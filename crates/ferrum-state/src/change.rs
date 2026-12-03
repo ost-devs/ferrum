@@ -451,7 +451,10 @@ impl ChangeSet {
     /// unchanged section of length 0 in these changes once the sections of `other` are all consumed; with `The change
     /// set holds no text for one of its insertions` (`design.md` §5, where cm6 fails with an engine `TypeError`) when
     /// `other` keeps part of an insertion of these changes whose text the set does not hold, as only a set derived
-    /// from what [`invert`](ChangeSet::invert) returns for a document shorter than the inverted set can be.
+    /// from what [`invert`](ChangeSet::invert) returns for a document shorter than the inverted set can be; with
+    /// `Position <pos> is not on a character boundary of the document` when `other` keeps unchanged a part of a text
+    /// these changes insert that starts or ends inside a character of that text (D1), `<pos>` being then the offset
+    /// in the inserted text, not a position of either document.
     ///
     /// cm6: ChangeSet.compose
     pub fn compose(&self, other: &ChangeSet) -> ChangeSet {
