@@ -259,3 +259,37 @@ A fact that does not fit this card, or a check you believe wrong, goes in the re
 **Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'fix(ferrum-state): conformance step 5 (e) I1a, change and selection' -- <the commit paths you changed>`. Never `git add -A`.
 
 **Report:** the checks' output, with the counts before and after and every changed fixture; each item's changes with file and line; the `# Panics` texts written, by function; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Conformance step 5 (e), run I1b: modules `text`, `column`, `char`, and Q166
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (e), run I1b. Conformance found what these modules still get wrong, and the checks of step 5 (c), (d) and W3 now fail on it. You change the code until the checks named below pass. You never change a test or a fixture.
+
+**First,** open `crates/ferrum-state/src/text.rs` with the Read tool, and change every file with Edit or Write, not through the shell: the rules of `crates/**` (`.claude/rules/decisions.md`, `rust-naming-decisions.md`, `rust-crates.md`) load only that way, and they bind this work.
+
+**What binds.** `.claude/rules/decisions.md` D1, D13 and D17; `docs/parity/ferrum-state/design.md` §2, §3 (the rule of an inherited member that depends on its receiver being the subclass, Q166) and §5 (the table of Ferrum's own panics, with `A text cannot be longer than isize::MAX bytes`; "Which functions document a panic"); `docs/decisions/ferrum-state.md` "Q157 to Q161" (Q159) and "Q165 to Q167, and three readings after I1a" (Q166); the row `state.cm6.216.d2` of `docs/parity/ferrum-state/raw/decisions.jsonl`; for each `# Panics` condition, the `condition` of the throw it ports in `docs/parity/ferrum-state/raw/throws.jsonl`.
+
+**The work:**
+1. D17 in `src/text.rs` (lines at fdcab8f): the new lengths at `:608` (`replace` on a leaf) and `:650` (`replace_general`) panic with `A text cannot be longer than isize::MAX bytes` before the length is stored; the casts to `isize` at `:1051-1052` (`PartialCursor`'s bounds) take every `usize` and give cm6's result for that number (D17's rule for a bound a caller passes).
+2. List the pairs of `src/text.rs:608` and `:650` in `docs/parity/ferrum-state/conformance/panics-unreached.txt` (a new file) with Q159's reason, one line a pair, in the form `tools/conf_check.py:2020` reads (`<site> <public function's site and name> - <reason>`); the pairs are the `open` lines of those two sites in `docs/parity/ferrum-state/conformance/panics-reach.txt`.
+3. `state.cm6.216.d2`, as the row decides.
+4. The `# Panics` texts and conditions of the public functions of `text`, `column` and `char` (`design.md` §5); at 527c465 `conf_check panics` listed `find_cluster_break`, `code_point_at`, `count_column`, `find_column`, `try_find_column`, `Text::line_at`, `replace`, `slice`, `slice_string` and `TextIterator::next` among them. The overturn pairs of step 5 (b) whose site lies in `src/text.rs`: `:479` through `EditorState::slice_doc`, `language_data_at`, `char_categorizer`, `word_at` and `Transaction::new_doc` (the `# Panics` text of those functions, by `design.md` §5; you change only their doc comments).
+5. Q166: `ChangeSet::iter_changed_ranges`, an inherent method beside the one `Deref` reaches, reading each insertion's text through Q152's private function `inserted_text` so that it panics where cm6's `iterChanges` does; its `# Panics` text; `ChangeDesc::iter_changed_ranges` unchanged. In `src/change.rs` read only: `ChangeDesc::iter_changed_ranges` (`:114`), `ChangeSet::iter_changes` (`:504`), the `Deref` impl (`:637-643`), `inserted_text` (`:886`) and the private `iter_changes` (`:937`).
+6. A `/// cm6 deviation:` line above every place where Ferrum now does what cm6 does not, naming the row or decision.
+
+**Read** `src/text.rs`, `src/column.rs` and `src/char.rs` whole; of other modules only what item 5 names and the doc comments you change. The tests that must pass: `crates/ferrum-state/tests/written_text.rs` and the test `iter_changed_ranges_on_a_set_that_holds_no_text_for_an_insertion_panics` of `written_change.rs` (read, never edit).
+
+**Commit paths**, checked by the orchestrator with `python3 .claude/hooks/guard.py paths implementer` before this run: `crates/ferrum-state/src/text.rs`, `src/column.rs`, `src/char.rs`, `src/change.rs`, `docs/parity/ferrum-state/conformance/panics-unreached.txt`, and doc comments only in `src/state.rs` and `src/transaction.rs` (item 4). Nothing else. A new file needs `git add -- <path>` before the commit.
+
+A fact that does not fit this card, or a check you believe wrong, goes in the report as a question in the shape of `CLAUDE.md` "Raising a question"; you go on with the rest.
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `cargo clippy -p ferrum-state --all-targets --features __test` with zero warnings;
+- `cargo test -q -p ferrum-state --features __test --no-fail-fast`: `a_column_beyond_isize_max`, `text_iter_range_takes_a_bound_beyond_every_position` and `iter_changed_ranges_on_a_set_that_holds_no_text_for_an_insertion_panics` pass; what still fails is exactly the replay test on `state:F8421`, `F8438`, `F8449`, the 13 failing tests of `written_rangeset.rs` and the 4 of `written_state.rs`, which later runs fix; the replay's counts per chunk before and after, with every fixture whose result changes;
+- `python3 tools/conf_check.py ferrum-state panics`: no function of `src/text.rs`, `src/column.rs`, `src/char.rs` or `src/change.rs` is listed (functions of other modules are, until their runs);
+- `python3 tools/conf_check.py ferrum-state panics --reach`: its check "every pair panics-unreached.txt lists is an `open` pair" passes.
+
+**Budget.** 165,000 tokens (`plan.md` step 5 (e), I1b). At 247,500, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'fix(ferrum-state): conformance step 5 (e) I1b, text, column, char and Q166' -- <the commit paths you changed>`. Never `git add -A`.
+
+**Report:** the checks' output, with the counts before and after and every changed fixture; each item's changes with file and line; the `# Panics` texts written, by function; the lines of `panics-unreached.txt`; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
