@@ -1,0 +1,13 @@
+--- cm6/state/src/rangeset.ts
++++ cm6/state/src/rangeset.ts
+@@ -278,7 +278,9 @@
+     let cur = new LayerCursor(this, null, -1).goto(0), i = 0, spill: Range<T>[] = []
+     let builder = new RangeSetBuilder<T>()
+     while (cur.value || i < add.length) {
+-      if (i < add.length && (cur.from - add[i].from || cur.startSide - add[i].value.startSide) >= 0) {
++      // state.cm6.183.d2: an ended cursor's position compares greater than every range added (cm6's C.Far is below
++      // a range added at or above 1e9, and the loop adds the ended cursor's null value forever)
++      if (i < add.length && (!cur.value || (cur.from - add[i].from || cur.startSide - add[i].value.startSide) >= 0)) {
+         let range = add[i++]
+         if (!builder.addInner(range.from, range.to, range.value, false)) spill.push(range)
+       } else if (cur.rangeIndex == 1 && cur.chunkIndex < this.chunk.length &&

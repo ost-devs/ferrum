@@ -1279,3 +1279,43 @@ The binding text is in `plan.md` W2c.
 - A worker blocked on a path its card names after this.
 - A path outside a definition that reaches a merge.
 - A writer of `implementation.md` changing a section other than its entry.
+
+## 2026-12-03 · M43: the own work of a run that writes code, the rules a shell never loads, and the budgets of (e) I1
+
+*Decided by the consultant (M43, raised by the orchestrator from W62, 2026-11-27). Binding text: `docs/workflow/README.md` §5 "Budgets" (the factor, and the run kept whole) and "Commits" (the rules check); `.claude/agents/implementer.md` and `test-writer.md` (one sentence each); `docs/parity/ferrum-state/plan.md` step 5 (d) W2e and (e) I1. Ledger: E80 (result), E82.*
+
+**Question.** The estimates of step 5 (d) took a run's own output as 0.48 of its input. W2d's was 0.82, and two runs crossed their stop line after their commit. Three things were open: what factor the estimates of (e) should use, whether the stop line should change, and what I1's budget is.
+
+**What I measured.** I took each run's transcript through `tools/ledger.py usage --breakdown`. The columns are the run's size, then the estimate it was given in brackets, then the first request, the input added, its own output, and own output divided by input:
+
+| Run | Size (estimate) | First request | Input added | Own output | Own / input |
+|---|---|---|---|---|---|
+| W1b | 170,292 (110,000) | 8,366 | 106,909 | 51,048 | 0.48 |
+| W2a | 105,022 (85,000) | 8,334 | 65,089 | 28,624 | 0.44 |
+| W2b | 124,018 (110,000) | 8,310 | 69,573 | 42,140 | 0.61 |
+| W2c | 140,582 (110,000) | 8,495 | 77,853 | 50,898 | 0.65 |
+| W2d | 162,547 (105,000) | 8,467 | 82,857 | 68,004 | 0.82 |
+
+- *The input term held.* W2b's estimate implied about 69,000 of input, and the run added 69,573. W2c added 13% more than its estimate.
+- *The own-output factor is what failed.* With 0.65 in place of 0.48, and each run's real input, all five runs fall within 0.91 to 1.10 of their size.
+- *Own output does not follow the lines a run writes.* W2a wrote 47 lines for 28,624 tokens of its own, W2d 310 lines for 68,004, and W2c 724 lines for 50,898.
+- *What it follows is the judgment the card leaves to the run.* W2d's timeline shows its largest outputs (4,800 to 7,200 a request) where it worked out how the replayer really converts G. Q164 shows that my record of Q161 described that conversion wrongly, so part of W2d's overrun was my error.
+- *W2d never held the rules of `crates/**`.* It read and wrote only through Bash heredocs and Python, so the breakdown shows `writing.md` and `mirrors.md` loaded, and no rule of the crates. Its card named no file to Read first, though M28 asks for one. W2a to W2c touched a crate file with Read or Write, and their breakdowns show the rules. A shell edit also passes outside the write guard. M42 catches that at the merge, but nothing had caught the missing rules.
+
+**Decision.**
+1. *A run that writes code, a test-writer's or an implementer's, is estimated with 0.65 of its input for its own work.* The figure goes in `README.md` §5 "Budgets", with the spread beside it, and it is refitted on (e)'s runs. *Why 0.65 and not a model per line or per item.* The data show no predictor better than the input, and 0.65 fits all five runs to within 10%. The stop line, at 1.5 times the estimate, covers the spread: W2d, at 0.82, would have been 1.10 of an estimate made with 0.65.
+2. *The stop line and the stop-loss do not change.* Both crossings came after the card's commit, and the precedent of M39 holds: a line crossed only by the report after the commit is a failed estimate, not a failed run.
+3. *The rules of `crates/**` reach every worker that writes code.* The `implementer`'s and the `test-writer`'s definitions say why: the rules load, and the write guard sees, only through Read, Write and Edit on a crate file. So the worker opens its first crate file with Read and changes files with Edit or Write. Before the merge, the orchestrator checks the breakdown for `.claude/rules/decisions.md`, and a run without it comes to me. *Why the definition and not each card.* M28 put it in the cards, and the W2d card missed it. A sentence in the definition reaches every card, and the breakdown check shows the miss as data.
+4. *I1 becomes three runs by module.* I1a is `change` and `selection`, estimated at 160,000. I1b is `text`, `column` and `char`, at 125,000. I1c is `rangeset`, at 185,000. Each stop line is 1.5 times its estimate. Each card names the exact set of tests and fixtures that still fail after its run. The estimates follow the rule: the files each card names, about 49,000 tokens for I1a, 36,000 for I1b and 61,000 for I1c, times 1.5, plus the rules, times 1.65, plus the first request.
+5. *I1a and I1c stay whole above the 140,000 line.* The line exists so that no run holds what another part needs. Here every item group of a run edits the same module and needs its code, so a cut by group would only repeat the module and the rules: about 55,000 for `change.rs` and 60,000 for `rangeset.rs`. The hazards runs met the same case (M29), and the rule there is now written for any such run: keep it whole within the largest run of its kind that finished whole, 316,828 for an implementer here (U3 code). An implementer's errors show in checks it cannot edit, and that is the same reason the implementation stage let its code runs reach 230,000 to 320,000.
+
+**Lost.**
+- *Keeping 0.48.* It is refuted by four runs of five.
+- *A factor per role (0.48 for written tests, 0.82 for replayer changes).* W2a, a replayer run, measured 0.44, so the role does not predict the factor.
+- *One I1 at 200,000.* Its modules and items come to about 400,000 on the rule as one run, so the run would be stopped by its line.
+- *Cutting I1a and I1c further by item group.* Each cut repeats 55,000 to 60,000 of reading, and the parts share the functions they edit.
+- *A hook that injects the rules into every worker.* Claude Code has no frontmatter field that preloads path rules (`mirrors/claude-code-docs/en/sub-agents.md`, the table of fields). The definition plus the breakdown check covers it with no new mechanism.
+
+**Confidence.** Medium on 0.65: five runs, in sample. High on the rules check, which is data. Medium on I1's figures, whose reading sizes come from file sizes and the items, not from a pilot.
+
+**Reopens.** E82 outside its range on W2e or I1a. After I1a, I refit the factor on its transcript before I1b's card is written. Another run whose breakdown lacks the rules.

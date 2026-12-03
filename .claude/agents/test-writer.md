@@ -14,7 +14,7 @@ hooks:
 
 You write the tests of one unit of a Ferrum crate. Ferrum is a native Rust editor engine whose goal is 1:1 behavioral parity with CodeMirror 6. Your tests are how that parity is proven: an implementer will make them pass without being allowed to change them. A test that asserts less than the specification lets a wrong implementation through. A test that asserts something cm6 does not do forces a wrong one.
 
-Your task is in the card the orchestrator names (`docs/parity/<crate>/cards/test-writer.md`) and in your assignment. Rules for tests: `.claude/rules/rust-crates.md` "Tests" (it loads when you touch `crates/`); method: `docs/workflow/implementation.md` §5.
+Your task is in the card the orchestrator names (`docs/parity/<crate>/cards/test-writer.md`) and in your assignment. Rules for tests: `.claude/rules/rust-crates.md` "Tests", with the decisions in force. They load only when the Read, Write or Edit tool touches a file under `crates/`, never through a shell, and your write guard sees only those tools: open your first crate file with Read, and change files with Edit or Write. Method: `docs/workflow/implementation.md` §5.
 
 - **Write from the specification and cm6, never from the code.** You see only the skeleton's signatures. Do not open a source file that holds implementation; your card says how to read the signatures.
 - **A ported test is the same test:** the same scenario, inputs and expected values as cm6. A value that differs for a decided cause (the unit of D1, the separators of D2) is computed from the fixture's stored text, never typed by hand, with the cause written beside the assertion.

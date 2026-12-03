@@ -1562,7 +1562,7 @@ Which mixing function is used is not observable to anything that consumes the fi
 - *`state/ops.rs` `by_arguments` (`:158-223`) parses three messages.* It passes on `Mismatched change set length (got G, expected L)` in Ferrum's numbers.
 - *`change/shared.rs` `thrown` (`:110-131`) does convert it, through one text for both numbers.* That text is the start document of the call (`ferrum`, `:77-85`). Rule 10's table measures G on the start document of the set given as a spec. The two are the same text only where the replayer built the nested set on the call's document, as in `change:F6070`. I did not check that this holds for every op of the chunk.
 - *A number that falls inside a character of that text is kept as Ferrum wrote it* (`units`, `:100-104`).
-- *`state:F2044` (doc `😀`, a `changes.of` set of length 3) compares `equal` by that fallback.* 3 bytes fall inside the emoji, so G stays 3, which is cm6's number only because the set was built on filler.
+- *`state:F2044` (doc `😀`, a `changes.of` set of length 3).* Corrected on 2026-12-03 ("Q163 and Q164"): this line said the fixture compared `equal` by that fallback, with G at 3 bytes inside the emoji. W2d's run shows otherwise: the replayer builds the set again through the state's document (rule 4), so Ferrum's G is 5 bytes, which converts back to 3 through that document and the filler after it. No fixture compared `equal` through the fallback.
 
 So a G measured on another non-ASCII text would be compared in the wrong unit (in chunk `state` always, in chunk `change` wherever the nested set's text differs), and the fallback can turn a wrong text into an `equal`. The hole fails visibly in most cases. A pass needs a coincidence, but it is a rule the replayer does not follow, and the fallback is a path to a false pass. The two filler writers are by design: a `changes.of` set has no document, and its numbers are cm6's. A filler entry has an empty text, so it fits only a message whose L is 0, and on an empty text it converts every number as any other empty text would. W2a deduced that and did not run it.
 
@@ -1609,3 +1609,53 @@ The fixed part repeated by the split is about 35,000, the price of keeping each 
 - *Treating the written tests as the only check.* The run above refutes that.
 
 **Confidence.** High. **Reopens.** An `against` result of `part` whose left-out record is not identity, or a row with a patch whose fixtures record a value the replayer does not compare.
+
+## 2026-12-03 · Q163 and Q164: an update and a compare above 1e9, and the record of `state:F2044`
+
+*Decided by the consultant (Q163 and Q164 raised by the orchestrator from the reports of the test-writers W2c and W2d, 2026-11-27). Binding text: `raw/decisions.jsonl` `state.cm6.183.d2` and `state.cm6.188.d3` (new), with their patches `oracle/patches/state.cm6.183.d2.patch` and `state.cm6.188.d3.patch`; `design.md` §2; `plan.md` "Conformance" step 5 (d) W2e and (e) I1. The Q161 record of "Q157 to Q161" is corrected in place.*
+
+**Q163. `RangeSet.update` and `RangeSet.compare` above 1e9 give cm6 no value.** Q158's decision says that between 1e9 and `isize::MAX` Ferrum computes as cm6 does. For these two calls cm6 computes nothing, so the control test had no value to assert there.
+
+*What I ran.* On cm6 6.7.6, in the harness, and under each patch with `tools/oracle_patch.py ferrum-state run`:
+- *`update`.* The loop compares each added range with a cursor over the set (`mirrors/cm6/state/src/rangeset.ts:281`). Once that cursor has ended it stands at `C.Far` (`:630`). An added range above 1e9 therefore never wins the comparison, and cm6 hands the cursor's `null` value to the builder. Two things follow, and W2c's deduction had only the second:
+  - when the builder's last range is below 1e9, cm6 throws `TypeError: Cannot read properties of null (reading 'point')` (`:537`). The case: a set `[1, 2]`, `[10, 20]` and a range added at 2e9;
+  - when the set holds a range above 1e9, the builder refuses the out-of-order value, cm6 spills it again on every turn, and the call does not return. The case: a range at 2^62 and one added above it, stopped after 15 s.
+
+  At 999,999,000 and at exactly 1e9 cm6 returns the right set.
+- *`compare`.* Once both span cursors have ended they stand at `C.Far` (`:818`), and the loop leaves only on an end beyond the gap's end (`:891`). A gap that ends at or beyond 1e9, in either document, never gives one. I ran three cases: a change description of length 2e9, one of length 2^62 + 4096, and a deletion of 1.5e9 at the start of a document 1.5e9 + 10 long, which puts the old side beyond 1e9 and the new side below it. None returned within 15 s. Below 1e9 the call reports `[20, 30]`.
+- *The patches.*
+  - The patch of `state.cm6.189.d2` and `.190.d2` (`:818`, the ended span cursor at `Infinity`) makes `compare` return in all three cases, with what cm6 reports below 1e9.
+  - A new one-line patch of `:281` makes `update` return in all five cases with every range in order. In it, an ended cursor compares greater than every range added.
+  - `oracle_patch.py ferrum-state check` on both rows: each patch changes 0 committed fixtures, and each row lists 0.
+
+*Decision.* Two deviation rows, both in the family of `state.cm6.189.d2`:
+- `state.cm6.183.d2`: `update` adds the range.
+- `state.cm6.188.d3`: `compare` returns.
+
+In both, Ferrum's result is cm6's with the ended cursor's position compared as greater than every bound or range added, and each row's patch is its reference. `design.md` §2 now names all four calls. W2e writes the tests, and (e) I1c the code.
+
+*Why.*
+- *cm6 gives no result to keep.* D11 does not reproduce a call that does not return (class (a)). It does not reproduce a `TypeError` that comes from reading a value past the end of the cursor's ranges either (class (c)). Neither has a Rust counterpart a caller could want.
+- *The result chosen is cm6's own.* It is what cm6 gives for the same sets below 1e9. Every input below 1e9 is unchanged, which the patch check shows on the committed fixtures, and the same patch stands for `eq`, `spans` and `compare`.
+- *No other result fits Q158.* Q158 put positions up to `isize::MAX` inside the domain of a range set. A panic here would refuse a call that Q158 accepts, and cm6 makes no such refusal.
+
+*Lost.*
+- *Leaving `update` and `compare` above 1e9 unasserted.* The control would then stay below 1e9, and Ferrum's answer there would be whatever the code gives, a silent gap.
+- *A panic at 1e9 in these two calls.* It would contradict Q158 and the `state.imp.006` direction, and cm6 makes no such refusal.
+- *Reproducing the `TypeError` where cm6 throws one.* That is an engine artifact (class (c)), and the hang next to it cannot be reproduced anyway.
+
+*Confidence.* High. Every case was run, and both patches were checked against every fixture.
+
+*Reopens.* A call of `update` or `compare` below 1e9 whose result the patch changes, which a fresh G5 run would show.
+
+**Q164. The record of `state:F2044`.** I read W2d's implementation and its entry in `implementation.md`, and ran the replay myself.
+- *The record was wrong.* The fixture never compared `equal` through the fallback. The replayer builds a `changes.of` set again through the state's document (rule 4), so Ferrum's G is 5 bytes. Before W2d, that number converted back through the same document and its filler to cm6's 3. I corrected the Q161 bullet in place, since a reader of the record would otherwise rely on it.
+- *What W2d built is the rule of Q161, implemented right.* It records the sets given as a spec, per call, with the length the program gave a `changes.of` set (which is cm6's number). It then converts G through that record, matching the bytes Ferrum holds, and fails the fixture when two given sets of those bytes disagree. That is what "G through filler" was meant to say: a set without a document has cm6's numbers as its own. W2d's replacement of the same fallback in `facet/values.rs` `thrown` for `Invalid position` is within that rule ("a number of one of rule 10's messages"), and its entry lists the file.
+- *Chunks `text` and `rangeset`, which W2d did not check.* Both build every change set on filler (`replay/text/changes.rs:129-133`; `replay/rangeset/sets.rs:166-177`), and both go through `change/shared.rs` `ferrum` with that filler. So G and L share one text, and it converts as the identity. This comes from reading the code: no run shows it.
+- *One hole is left.* Chunk `text`'s own `thrown` (`replay/text/host.rs:94`) still writes `Invalid position P in document of length L` as Ferrum gave it when a number does not convert, which Q161's rule forbids. I made that path a failure in a copy of the crate at 527c465 and ran the replay. It gave the same four mismatches and nothing else, so no fixture rests on the hole today. It is still a path to a false `equal` once the code changes, and the change is three lines. So W2e closes it before (e), in the card that also writes Q163's tests. The replayer part of that card reads one function, so M41's split by kind of work, which exists to keep a cold reading of the replayer's modules out of a card of written tests, has nothing to keep apart here.
+
+*Confidence.* High on the correction and on W2d's rule, which the replay run confirms. Medium-high on chunks `text` and `rangeset`, which I read but did not run.
+
+*Reopens.* A fixture of chunk `text` or `rangeset` whose change set is built on a document that is not filler.
+
+**The orchestrator's reading of W2c's card.** The card added `crates/ferrum-state/tests/written_state.rs` to the plan's commit paths, and that reading holds. The `WEAKER` lines `conformance-facet.jsonl:24` and `:27` name tests in that file, and the plan's item ("written tests narrowed to what they assert") could only be done there. W2c's diff of the file is two comments that narrow the tests to what they assert and name the tests in `written_facet.rs` that assert the rest. `guard.py paths test-writer --commit 5ba7875` reports 0 paths outside. The plan's list of paths was incomplete. The card's writer took the paths from the items, which is the right source, and nothing changes in the method.

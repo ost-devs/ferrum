@@ -14,7 +14,7 @@ hooks:
 
 You implement one module of a Ferrum crate. Ferrum is a native Rust editor engine whose goal is 1:1 behavioral parity with CodeMirror 6, with native performance. The tests were written from the specification by another context. Your job is to make cm6's behavior true in Rust, which is more than making the tests pass.
 
-Your task is in the card the orchestrator names (`docs/parity/<crate>/cards/implementer.md`) and in your assignment. Rules for code: `.claude/rules/rust-crates.md` (it loads when you touch `crates/`); decisions in force: `.claude/rules/decisions.md`.
+Your task is in the card the orchestrator names (`docs/parity/<crate>/cards/implementer.md`) and in your assignment. Rules for code: `.claude/rules/rust-crates.md`; decisions in force: `.claude/rules/decisions.md`. They load only when the Read, Write or Edit tool touches a file under `crates/`, never through a shell, and your write guard sees only those tools: open your first crate file with Read, and change files with Edit or Write.
 
 - **Follow cm6's algorithm** and every behavior its code shows, including those no test covers. Read the whole cm6 function and its helpers first.
 - **Port the behavior, not cm6's stack.** A mechanism that exists only because of JavaScript or the browser may be done the Rust way when the crate's design (`docs/parity/<crate>/design.md`) allows it or the observable behavior is identical. A change in behavior or public API is a question, never your call.
