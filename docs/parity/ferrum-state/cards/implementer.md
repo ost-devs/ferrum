@@ -395,3 +395,44 @@ A check you believe wrong goes in `questions.md` and your report; you go on with
 **Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'fix(ferrum-state): conformance step 5 (e) I2b, the texts and the readers, and Q171' -- <the commit paths you changed>`. Never `git add -A`.
 
 **Report:** the checks' output, with the counts before and after and every changed fixture; each item's changes with file and line; each `# Panics` text and `cm6 deviation:` line written, by item; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Conformance step 5 (e), run I3a: the open panic pairs of `text`, `char`, `column`, `selection`, `rangeset`, `config`
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (e), run I3 (its sentence there is the work; read it first), the first batch, I3a, the measured pilot. `python3 tools/conf_check.py ferrum-state panics --reach` ties each panic site of G9's list to every public function that reaches it on the call graph; a pair (site, function) is `open` when the function's doc comment does not state the panic. You close each open pair of this batch's functions, and you change doc comments and listed lines only: a code change you find needed is a question.
+
+**First,** open `crates/ferrum-state/src/text.rs` with the Read tool, and change every file with Edit or Write, not through the shell: the rules of `crates/**` (`.claude/rules/decisions.md`, `rust-naming-decisions.md`, `rust-crates.md`) load only that way, and they bind this work.
+
+**What binds.** `docs/parity/ferrum-state/design.md` §5 ("Which functions document a panic", the messages); `.claude/rules/decisions.md` D1, D13 and D17; `docs/decisions/method.md` "M44: records keyed by a source line, and the shape of I3" (the line format of `panics-unreached.txt`); for each condition, the rows of `docs/parity/ferrum-state/raw/throws.jsonl` whose `cm6` is the throw the site ports (their `condition`), and the row of `raw/decisions.jsonl` that decides it where one does.
+
+**The work.** The unit is the public function: its one `# Panics` text covers each of its open pairs, by the message and the condition under which it fires through that function, or by a link in a clause from `where` to `panics` to a callee whose text states it (`conf_check panics --reach` follows such a link, E84), or, when no input of the function meets the condition, by a line of `docs/parity/ferrum-state/conformance/panics-unreached.txt` in the form `<site key> <function> - <reason>`, the keys as `reach-open.txt` prints them. None is left silent. At b5f0c9a (code of a8488b1), 18 open pairs not listed, in 12 functions (the plan's figure is 19; the tool's output is the reference):
+
+| Function | Site key (site line) | Message |
+|---|---|---|
+| `combine_config` (`src/config.rs:19`) | `src/char.rs assert_char_boundary` (`:116`) | `Position <x> is inside a character of the string` |
+| `RangeSet::map` (`src/rangeset.rs:787`) | `src/char.rs assert_char_boundary` | same |
+| `RangeSet::compare` (`:870`) | `src/char.rs assert_char_boundary`; `src/change.rs ChangeDesc::try_map_pos` (`src/change.rs:243`) | same; `Position <x> is out of range for changeset of length <x>` |
+| `RangeSet::eq` (`:902`) | the same two | the same two |
+| `EditorSelection::map` (`src/selection.rs:222`), `add_range` (`:260`), `replace_range` (`:278`) | `src/selection.rs EditorSelection::create#1` (`:353`), `#2` (`:356`) | `A selection needs at least one range`; `Main index <x> is beyond the <x> ranges of the selection` |
+| `Text::replace` (`src/text.rs:321`), `slice` (`:350`), `slice_string` (`:368`) | `src/char.rs assert_char_boundary` | `Position <x> is inside a character of the string` |
+| `Text::append` (`:337`) | `src/char.rs assert_char_boundary`; `src/text.rs not_a_boundary` (`:504`) | same; `Position <x> is not on a character boundary of the document` |
+| `Text::iter_lines` (`:415`) | `src/text.rs not_a_boundary` | `Position <x> is not on a character boundary of the document` |
+
+Each pair's path (which callee, which crate closure) is in `.scratch/conformance/ferrum-state/panics/reach-open.txt` under its line; read the path before you judge it: a pair reached only through a closure the graph matches by its argument type may be one no input of the function meets, and its reason says why. The two pairs of `src/rangeset.rs RangeSetBuilder::add_inner` (`:1151`) are already listed; keep them.
+
+**Read**, at a8488b1's lines: for each function, its doc comment and body; the doc comments of the callees on its paths (`assert_char_boundary`, `src/char.rs:100-120`; `ChangeDesc::map_pos` and `try_map_pos`, `src/change.rs:180-245`; `EditorSelection::create`, `src/selection.rs:330-360`; `not_a_boundary`, `src/text.rs:495-510`); the lines of `reach-open.txt` of these 12 functions; `design.md` §5. Of the rest of `src/` only signatures.
+
+**Commit paths**, checked by the orchestrator with `python3 .claude/hooks/guard.py paths implementer` before this run: `crates/ferrum-state/src/text.rs`, `src/char.rs`, `src/column.rs`, `src/selection.rs`, `src/rangeset.rs`, `src/config.rs` (doc comments only), `docs/parity/ferrum-state/conformance/panics-unreached.txt`, and `docs/parity/ferrum-state/questions.md` (a question you raise, appended in the shape of `CLAUDE.md` "Raising a question", with the next id the file states, which you update). Nothing else.
+
+A check you believe wrong goes in `questions.md` and your report; you go on with the rest.
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `cargo clippy -p ferrum-state --all-targets --features __test` with zero warnings; `RUSTDOCFLAGS="-D warnings" cargo doc -p ferrum-state --no-deps` clean (every link resolves);
+- `cargo test -q -p ferrum-state --features __test --no-fail-fast`: every test passes;
+- `python3 tools/conf_check.py ferrum-state panics`: lists no function;
+- `python3 tools/conf_check.py ferrum-state panics --reach`: prints no `open` pair of these 12 functions that is not listed, and no listed line that is not `open`; give its counts before and after (open, listed, stated).
+
+**Budget.** 145,000 tokens (`plan.md` step 5 (e), I3a). At 217,500, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'docs(ferrum-state): conformance step 5 (e) I3a, the open panic pairs of text, char, column, selection, rangeset, config' -- <the commit paths you changed>`. Never `git add -A`.
+
+**Report:** the checks' output with the counts before and after; for each function, how each of its pairs is closed (stated, linked to which callee, or listed with which reason); how many pairs were stated and how many listed (the plan's 3-in-4 rule reads it); the questions; the two lines of `CLAUDE.md` "Reporting from a card".
