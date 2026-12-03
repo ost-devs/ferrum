@@ -2063,8 +2063,13 @@ def panic_reach(c, crate, args):
     `__test`). Each pair is `site-unreachable` when the site's standing panic line (its verdict, or the `derived` of an
     overturn of raw/recheck*.jsonl) is `UNREACHABLE`; `stated` when the function's `# Panics` quotes the site's message
     template or hands the caller to a function whose text does (panic_links); `discharged` when every path from the function to the site passes
-    through a public function whose pair conformance/panics-unreached.txt lists; else `open`. A listed pair is
-    `src/<file> <holder>[#k] <Type::name> - <reason>` (site, function; keys by name, M44). A panic line's site is
+    through a gate, else `open`. A line of conformance/panics-unreached.txt is
+    `src/<file> <holder>[#k] <Type::name> - <reason>` (site, function; keys by name, M44). Its function is a gate for
+    its site: a public function (the line lists that pair) or any other fn of the crate by its qualified name (an inner
+    gate: no input its types allow makes the site fire through it, judged once for every pair whose paths it closes;
+    docs/decisions/method.md 2026-12-03 "I3a and the 3-in-4 rule"). Fails on a listed public pair that the other
+    gates discharge (its reason is carried by them), on an inner gate that closes no pair, that holds its site or
+    whose name is not one fn's; prints each inner gate with the pairs it closes. A panic line's site is
     its id carried to the current source by its `at` (record_line): a line changed since has no standing line. Fails
     on a line of the listed file in another form, on two sites or functions with one key, on an `open` pair not listed,
     a listed pair that is not `open`, a public function or a site with no MIR body (a site found only in the build with
@@ -2125,24 +2130,29 @@ def panic_reach(c, crate, args):
         site_key[f"src/{f}:{l}"] = f"src/{f} {q}" + (f"#{peers.index(l) + 1}" if len(peers) > 1 else "")
     dup_sites = [k for k, n in collections.Counter(site_key.values()).items() if n > 1]
     for fn in public: fn_of_key.setdefault(fn["qual"], []).append(fn["key"])
+    inner_of_key = {}  # an inner gate's key: the qualified name of a fn that is not public
+    for fn in fns:
+        if not fn["public"] and fn.get("qual"): inner_of_key.setdefault(fn["qual"], []).append(fn["key"])
     dup_fns = [k for k, v in fn_of_key.items() if len(v) > 1]
     c.need(not dup_sites and not dup_fns, f"every site and public function has a key of its own for panics-unreached.txt: {len(dup_sites) + len(dup_fns)} keys are shared",
            dup_sites + dup_fns)
     key_site = {v: k for k, v in site_key.items()}
     fkey = lambda k: k.split(" ", 1)[1]  # a function's key, `src/<file>:<line> <qual>`, as the listed file names it
-    listed, unread = {}, []
+    listed, inner, unread = {}, {}, []
     if os.path.exists(listed_path):
         for t in ic.read(listed_path).split("\n"):
             if not t.strip() or t.startswith("#"): continue
             m = re.match(r"(src/[\w/]+\.rs \S+) (\S+) - (.+)$", t)
             if not m: unread.append(t[:160]); continue
-            s_, f_ = key_site.get(m.group(1)), fn_of_key.get(m.group(2), [None])[0]
-            listed[(s_ or m.group(1), f_ or m.group(2))] = m.group(3)
-    c.need(not unread, f"every line of panics-unreached.txt is a comment or `<site key> <function> - <reason>`: {len(unread)} are not", unread)
+            s_ = key_site.get(m.group(1))
+            if m.group(2) in fn_of_key: listed[(s_ or m.group(1), fn_of_key[m.group(2)][0])] = m.group(3)
+            elif len(inner_of_key.get(m.group(2), [])) == 1: inner[(s_ or m.group(1), inner_of_key[m.group(2)][0])] = m.group(3)
+            else: unread.append(t[:160] + ("   (the name is several fns')" if m.group(2) in inner_of_key else "   (no fn has this name)"))
+    c.need(not unread, f"every line of panics-unreached.txt is a comment or `<site key> <function> - <reason>`, its function one fn's name: {len(unread)} are not", unread)
     pub_node = {by_src[fn["key"]]["id"]: fn["key"] for fn in public if fn["key"] in by_src}
     R = {k: g["reach"](n) for n, k in pub_node.items()}
     def on_path(ids): return [pub_node[i] for i in ids if i in pub_node]
-    rows = []
+    rows, gate_holds, redundant = [], [], []
     for f, l in sites:
         sn = site_node[(f, l)]
         if sn is None: continue
@@ -2150,7 +2160,8 @@ def panic_reach(c, crate, args):
         msg = site_message(files[f], l, variants)
         verdict = standing.get(site)
         kind = "UNREACHABLE" if verdict == "UNREACHABLE" else "FINDING" if verdict == "FINDING" else "PRECONDITION"
-        gates = {by_src[k]["id"] for (s2, k) in listed if s2 == site and k in by_src}
+        gates = {by_src[k]["id"] for (s2, k) in list(listed) + list(inner) if s2 == site and k in by_src}
+        gate_holds += [f"{site_key[site]} {k.split(' ', 1)[1]}" for (s2, k) in inner if s2 == site and k in by_src and by_src[k]["id"] == sn]
         for fn in public:
             if fn["key"] not in R or sn not in R[fn["key"]]: continue
             me = by_src[fn["key"]]["id"]
@@ -2163,6 +2174,8 @@ def panic_reach(c, crate, args):
             elif (site, fn["key"]) not in listed and gates - {me} and sn not in g["reach"](me, frozenset(gates - {me})): r["mark"] = "discharged"
             else:
                 r["mark"] = "open"; r["listed"] = (site, fn["key"]) in listed
+                if r["listed"] and gates - {me} and sn not in g["reach"](me, frozenset(gates - {me})):
+                    redundant.append(f"{site_key[site]} {fkey(fn['key'])}")
                 p = g["path"](me, sn); r["path"] = p; r["through"] = [k for k in on_path(p or [])[1:]]
             rows.append(r)
     out = os.path.join(out_dir(crate), "panics", "reach.jsonl")
@@ -2189,6 +2202,18 @@ def panic_reach(c, crate, args):
     stale = sorted(f"{site_key.get(a, a)} {fkey(b) if b.startswith('src/') else b}" for a, b in listed
                    if not any(r["site"] == a and r["function"] == b and r["mark"] == "open" for r in rows))
     c.need(not stale, f"every pair panics-unreached.txt lists is an `open` pair: {len(stale)} are not", stale)
+    site_of = {f"src/{f}:{l}": n for (f, l), n in site_node.items()}
+    closes = {}  # each inner gate with the discharged pairs that have a path through it
+    for (s2, k) in inner:
+        n = by_src[k]["id"] if k in by_src else None
+        closes[(s2, k)] = [r for r in rows if n is not None and r["site"] == s2 and r["mark"] == "discharged"
+                           and n in R[r["function"]] and site_of.get(s2) in g["reach"](n)]
+    if inner: c.say("inner gates, each with the discharged pairs that have a path through it:" + "".join(
+        f"\n        {site_key.get(s2, s2)} {k.split(' ', 1)[1]}: {len(v)}" for (s2, k), v in sorted(closes.items())))
+    c.need(not gate_holds, f"no inner gate holds its site (a site no input reaches is a panic line's `UNREACHABLE`): {len(gate_holds)} do", gate_holds)
+    idle = [f"{site_key.get(s2, s2)} {k.split(' ', 1)[1]}" for (s2, k), v in closes.items() if not v]
+    c.need(not idle, f"every inner gate closes a pair: {len(idle)} close none", idle)
+    c.need(not redundant, f"every listed public pair needs its own line (no other gate discharges it): {len(redundant)} are discharged by other lines", redundant)
     left = [r for r in opened if not r["listed"]]
     c.need(not left, f"every `open` pair is listed in {os.path.relpath(listed_path, REPO)} with its reason ({len(listed)} listed): {len(left)} are not",
            [f"{site_key[r['site']]} {fkey(r['function'])}   ({r['site']}" + (f"; through {', '.join(r['through'])})" if r["through"] else ")") for r in left])

@@ -1411,3 +1411,54 @@ The binding text is in `plan.md` W2c.
 **Reopens.**
 - A listed line or panic line that the tool fails to carry although its code is unchanged (E87).
 - I3a outside 0.85 to 1.15 of 145,000 (E88).
+
+## 2026-12-03 · I3a and the 3-in-4 rule: a fact about an inner function is judged once
+
+*Decided by the consultant (plan step 5 (e): I3a's 3-in-4 rule fired, E73, E88; and the escape the I3a run found in `raw/throws.jsonl`). Binding text: `tools/conf_check.py` `panic_reach` and its row in `tools/README.md`; the header of `docs/parity/ferrum-state/conformance/panics-unreached.txt`; `docs/parity/ferrum-state/plan.md` step 5 (e) (I3) and (g). Ledger: E88 revised, E73 partial, E89.*
+
+**Question.** I3a (d4a952c) closed 18 open panic pairs: it stated 1 and listed 17 as unreachable. The plan sends a batch back to me when more than 3 in 4 of its pairs are listed rather than stated, because that would mean "the graph ties more than a reading should carry". What comes before I3b?
+
+**What I read and checked.**
+- *Every listed line, and the code each one rests on.* `Text::replace`, `slice`, `slice_string`, `append` and `iter_lines`; `Text`'s `eq` together with `scan_identical` and `RawCursor::next_inner`; every builder of `EditorSelection` (`new`, `normalized`, `from_json`, `single`, `as_single`); and `RangeSet::eq`'s call of `find_shared_chunks` (`src/rangeset.rs:922`, `None`).
+- *A probe.* 20,000 random documents of multibyte lines, from 1 to 2,000 lines so that tree nodes occur, at random boundary positions: `replace`, `slice`, `slice_string`, `append`, `iter_lines` and 60,000 `eq` calls on texts that share structure. None panicked.
+- *cm6 on the stated pair.* `RangeSet.compare([s], [s, t], ChangeSet.of({from: 2, insert: "x"}, 10), …)`, with `s` holding 15..20, throws `Position 15 is out of range for changeset of length 10`. With `s` only in the old group it does not throw. Ferrum's text is right.
+
+**What the 17 lines are** (my classing; the worker's count of 7 in its class A is 6 by the lines):
+- *13 rest on an invariant the function establishes on a real path.* Six `Text` functions check D1 before they cut. Six methods of `EditorSelection` rely on its invariant. One case is `RangeSet::eq`, which gives `find_shared_chunks` `None`. The graph is right that each of these paths exists. What it cannot see is the value on the path, and that is a reading's work.
+- *4 rest on one fact, that `Text`'s `eq` never slices a line inside a character.* Three of them (`RangeSet::map`, `compare`, `eq`) reach that function through a generic call to `T == T` that no `RangeValue` bound admits. `RangeSet::map` also reaches it through a closure that is matched by its type. Those edges are the graph's over-tying. But the orphan-rule half of their reasons is not a universal reason: a caller's own `RangeValue` type whose `eq` compares a `Text` does reach `Text`'s `eq`. The lines hold by their other half.
+
+So the rule's premise held for 4 of 17 lines. It fired because of where the batch sits. The bottom of the call order holds the crate's internal assertions, and their callers establish the condition. Listing those pairs there is what discharges the pairs above them: 0 were discharged before I3a and 23 after.
+
+**What the firing did show.** The costly pattern is a fact about an inner function that gets written again for each public caller. `Text`'s `eq` was written into 4 lines. The plan expected it to come back in I3c as about 23 more lines, through `EditorState::facet`, the slot machinery and `from_json`. The tool could already discharge a pair only through a listed public function, so a fact about a private function or a trait impl had no single place to live.
+
+**Decision.**
+1. *Inner gates.* A line of `panics-unreached.txt` may name any fn of the crate by its qualified name. Its reason must hold for every input that fn's types allow, closures included. It is then a gate for its site, like a listed public function: every pair all of whose paths reach the site through gates is `discharged`. The tool fails in four cases: an inner gate that closes no pair, an inner gate that holds its own site (that claim belongs to a panic line's `UNREACHABLE`), a name that is not exactly one fn's, and a listed public pair that the other gates already discharge (one reason per judgment). It prints each inner gate together with the pairs it closes.
+2. *The listing converted* (I applied this with the tool, as with M44). The 4 lines on `Text`'s `eq` became one line, `src/char.rs assert_char_boundary Text::eq`, which closes 27 pairs. The new check found 8 older lines that other lines already discharged: `Text::append` through `Text::replace`, `RangeSet::compare`'s `add_inner` pair through `ChangeDesc::iter_gaps`, and 6 of Q159's 17 through `ChangeSet` functions. They were removed. At d4a952c: listed 37 → 25, open and not listed 172 → 149 (state 107, change 16, transaction 14, facet 12), discharged 23 → 58. Every check passes except the one I3 exists to close.
+3. *The 3-in-4 rule is replaced by a check of what it was meant to catch.* At each merge, the orchestrator classes each new listed line by its reason:
+   - (i) an invariant the function or a callee establishes;
+   - (ii) a value that no input type holds;
+   - (iii) a graph edge the code cannot take.
+   
+   A batch comes back to me when more than 1 in 4 of its new lines are (iii), or when an inner fact is written in more than one line instead of as a gate. (g) judges every inner gate first, weighted by the count of pairs it closes. A gate that (g) overturns reopens each of those pairs.
+4. *Estimates.* From I3b on, the run's own work is counted at 0.30 (I3a measured 0.26). I3b (`change`, now 16 pairs) goes ahead as planned.
+5. *The throws row.* `raw/throws.jsonl`'s row of `change.ts:140` gains `RangeSet.compare (findSharedChunks with a textDiff, rangeset.ts:577)` in `public_entry`. The orchestrator adds it with I3b's card, since rows are not mine to write. The two cases of the cm6 run above go into `written_rangeset.rs`, with their values from `written/values.ts`, in the next `test-writer` run of the stage, or in one of their own before (i). Today no fixture or test records compare's throw.
+   - *No sweep of the other rows.* The functions a site reaches in Ferrum are now `panics --reach`'s output, which is complete over the crate's graph, and (g)'s card takes them from there. A miss left in `public_entry` therefore changes no verdict.
+   - *For later crates.* `public_entry` written by reading misses transitive reach. `ferrum-view`'s specification plan decides whether to derive it from a call graph of cm6 or from runs.
+
+**Why.**
+- *Which pairs a judged fact closes is data.* The graph knows it exactly. The plan's alternative was a card that names a repeated site "as an item judged once" whose reason a worker then copies to each caller. That costs a line per caller, and each line is one more place where the copy can drift.
+- *Soundness matches the public gate.* The reason must be universal over the gate's inputs, so a pair closed through it is closed for any caller. A false inner gate is a hidden error that weighs more, which is why (g) reads it first and weighted by its count.
+- *Removing the redundant lines* follows the same rule: a line that a gate carries is a second judgment of the same thing, and if the gate's reason falls, the lines that depend on it should reopen with it.
+
+**Lost.**
+- *Keeping the 3-in-4 bound and judging each batch by hand.* It measures the batch's place in the call order, not over-tying, so it would fire again in every batch whose sites are internal assertions.
+- *Making the graph precise:* dispatch on generic calls restricted by trait bounds, and data flow for closures. That covers 4 of 17 lines, and the gate covers them anyway. Bounds would also not remove the real path through a caller's own types.
+- *Letting public lines stand when another line carries them.* Harmless to soundness, but (g) would judge 8 lines for nothing.
+- *A sweep of `public_entry` across all rows.* Nothing that decides a verdict reads it for Ferrum's reach.
+
+**Confidence.** High on the classing and on the tool: every line was read against its code, the reach facts were probed and cm6 was run, and the tool was tried on the real tree and on seeded wrong lines (an unknown name, an idle gate). Medium on the 0.30 figure, which rests on one run.
+
+**Reopens.**
+- A batch whose lines are (iii) in more than 1 in 4 cases (E89).
+- An inner gate that (g) overturns.
+- A pair that (h) or later work finds open behind a gate.
