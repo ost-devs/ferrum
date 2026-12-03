@@ -435,6 +435,7 @@ where
     /// [`Error::ComputeStaticFacet`]: crate::error::Error::ComputeStaticFacet
     ///
     /// cm6: Facet.compute
+    /// cm6 deviation: a field among `deps` present in one of a reconfiguration's two states and missing from the other has changed, whatever its value, where cm6 compares its value with `undefined`, see state.cm6.040.d1
     pub fn compute(&self, deps: &[Slot], get: impl Fn(&EditorState) -> I + Send + Sync + 'static) -> Extension {
         if self.reader.inner.is_static {
             panic!("{}", Error::ComputeStaticFacet);
@@ -452,6 +453,7 @@ where
     /// [`Error::ComputeStaticFacet`]: crate::error::Error::ComputeStaticFacet
     ///
     /// cm6: Facet.computeN
+    /// cm6 deviation: a field among `deps` present in one of a reconfiguration's two states and missing from the other has changed, whatever its value, where cm6 compares its value with `undefined`, see state.cm6.040.d1
     pub fn compute_n(&self, deps: &[Slot], get: impl Fn(&EditorState) -> Vec<I> + Send + Sync + 'static) -> Extension {
         if self.reader.inner.is_static {
             panic!("{}", Error::ComputeStaticFacet);
@@ -470,6 +472,7 @@ where
     /// [`Error::ComputeStaticFacet`]: crate::error::Error::ComputeStaticFacet
     ///
     /// cm6: Facet.from
+    /// cm6 deviation: the field present in one of a reconfiguration's two states and missing from the other has changed, whatever its value, where cm6 compares its value with `undefined`, see state.cm6.040.d1
     pub fn from<T>(&self, field: &StateField<T>, get: impl Fn(&T) -> I + Send + Sync + 'static) -> Extension
     where
         T: PartialEq + Send + Sync + 'static,
@@ -947,6 +950,7 @@ impl Compartment {
     /// An effect that replaces the content of this compartment with `content`.
     ///
     /// cm6: Compartment.reconfigure
+    /// cm6 deviation: the transaction copies the start state's compartment map before its first write, where cm6 writes into it after a `reconfigure` or `appendConfig` effect of the same transaction, see state.cm6.059.d1
     pub fn reconfigure(&self, content: impl Into<Extension>) -> StateEffect {
         COMPARTMENT_RECONFIGURE.of(CompartmentReconfigure { compartment: self.clone(), extension: content.into() })
     }

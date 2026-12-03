@@ -15,7 +15,7 @@ use crate::facet::{
     AnyValue, BUILTINS, COMPARTMENT_RECONFIGURE, ComputeMode, Configuration, Extension, ExtensionKind, Facet,
     FacetInner, FacetReader, StateField, UNRESOLVED, Val, down, ensure_addr, get_addr,
 };
-use crate::selection::{EditorSelection, SelectionRange, SelectionSpec, check_selection};
+use crate::selection::{EditorSelection, SelectionRange, SelectionSpec, selection_in_document};
 use crate::text::{Text, TextSpec};
 use crate::transaction::{BuildTarget, StateEffect, Transaction, TransactionSpec, resolve_transaction};
 
@@ -193,7 +193,13 @@ impl EditorState {
     /// # Panics
     ///
     /// With `Field is not present in this state` ([`Error::FieldNotPresent`]) when the state does not have the
-    /// field (`state.cm6.008.d1`).
+    /// field (`state.cm6.008.d1`). When the state's construction has not finished (a state a field's or facet's
+    /// function was given while the state was built, during that build or after it panicked, `design.md` §6) and
+    /// the field's value is not computed yet: with Ferrum's message `A state under construction is read from a thread
+    /// that is not building it` on a thread other than the one that builds the state (`design.md` §5, §6), and on
+    /// that thread with `Cyclic dependency between fields and/or facets` when the field's value is being computed: the
+    /// read is made, directly or through other fields and facets, by a function computing the field's value, or that
+    /// function panicked earlier in the state's build (`state.Facet.B10`).
     ///
     /// [`Error::FieldNotPresent`]: crate::error::Error::FieldNotPresent
     ///
@@ -206,6 +212,16 @@ impl EditorState {
     }
 
     /// The value of a field of the state, or `None` when the state does not have it: cm6's `field(f, false)`.
+    ///
+    /// # Panics
+    ///
+    /// When the state's construction has not finished (a state a field's or facet's function was given while the
+    /// state was built, during that build or after it panicked, `design.md` §6) and the field's value is not computed
+    /// yet: with Ferrum's message `A state under construction is read from a thread that is not building it` on a
+    /// thread other than the one that builds the state (`design.md` §5, §6), and on that thread with `Cyclic
+    /// dependency between fields and/or facets` when the field's value is being computed: the read is made, directly
+    /// or through other fields and facets, by a function computing the field's value, or that function panicked
+    /// earlier in the state's build (`state.Facet.B10`).
     ///
     /// ferrum-only: cm6's overload field(f, false) as a function of its own, see state.cm6.008.d1
     pub fn try_field<T: Send + Sync + 'static>(&self, field: &StateField<T>) -> Option<&T> {
@@ -323,6 +339,17 @@ impl EditorState {
     /// The output of a facet in this state; a facet with no input gives its default. Two reads of an unchanged
     /// output give the same address (`design.md` §3). A [`Facet`] is passed as its reader (`&facet`).
     ///
+    /// # Panics
+    ///
+    /// When the state's construction has not finished (a state a field's or facet's function was given while the
+    /// state was built, during that build or after it panicked, `design.md` §6) and the facet's output, or a value it
+    /// is computed from, is not computed yet: with Ferrum's message `A state under construction is read from a thread
+    /// that is not building it` on a thread other than the one that builds the state (`design.md` §5, §6); on that
+    /// thread with `Cyclic dependency between fields and/or facets` when one of them is being computed: the read is
+    /// made, directly or through other fields and facets, by a function computing it, or that function panicked
+    /// earlier in the state's build (`state.Facet.B10`); and with `Field is not present in this state` when an input
+    /// made by [`Facet::from`] is computed for a field the state does not have (a state whose build panics with it).
+    ///
     /// cm6: EditorState.facet
     pub fn facet<O: Send + Sync + 'static>(&self, facet: &FacetReader<O>) -> &O {
         down::<O>(&**self.facet_value(&facet.inner))
@@ -337,6 +364,7 @@ impl EditorState {
     /// "<name>" has no to_json function` (`state.cm6.016.d1`).
     ///
     /// cm6: EditorState.toJSON
+    /// cm6 deviation: a field whose spec has no `to_json` panics with Ferrum's message where cm6 throws an engine `TypeError`, see state.cm6.016.d1
     pub fn to_json(&self, fields: &[(&str, StateField<dyn Any + Send + Sync>)]) -> serde_json::Value {
         let mut result = serde_json::Map::new();
         result.insert("doc".to_string(), serde_json::Value::String(self.slice_doc(0, self.doc().len())));
@@ -360,17 +388,22 @@ impl EditorState {
     ///
     /// # Errors
     ///
-    /// [`Error::InvalidEditorStateJson`] when `doc` is not a string, and the errors of
-    /// [`EditorSelection::from_json`].
+    /// [`Error::InvalidEditorStateJson`] when `doc` is not a string, the errors of [`EditorSelection::from_json`],
+    /// and [`Error::SelectionOutsideDocument`] for a range of the selection that ends beyond the document read from
+    /// `doc`, split on `config`'s line separator, which can be shorter than the document written (`state.cm6.017.d1`).
     ///
     /// # Panics
     ///
-    /// Where [`EditorState::create`] panics; for a field of `fields` whose name the JSON holds and whose spec has no
-    /// `from_json`, with Ferrum's message `Field "<name>" has no from_json function` (`state.cm6.016.d1`).
+    /// Where [`EditorState::create`] panics, but for a selection beyond the document, which is `Err`; for a field of
+    /// `fields` whose name the JSON holds and whose spec has no `from_json`, with Ferrum's message `Field "<name>" has
+    /// no from_json function` (`state.cm6.016.d1`).
     ///
     /// [`Error::InvalidEditorStateJson`]: crate::error::Error::InvalidEditorStateJson
+    /// [`Error::SelectionOutsideDocument`]: crate::error::Error::SelectionOutsideDocument
     ///
     /// cm6: EditorState.fromJSON
+    /// cm6 deviation: a field whose spec has no `from_json` panics with Ferrum's message where cm6 throws an engine `TypeError`, see state.cm6.016.d1
+    /// cm6 deviation: a selection position or index that is not a non-negative integer up to `isize::MAX` is `Err` where cm6 keeps it, see state.cm6.160.d1
     pub fn from_json(
         json: &serde_json::Value,
         config: EditorStateConfig,
@@ -398,24 +431,51 @@ impl EditorState {
         }
         let selection = EditorSelection::from_json(&json["selection"])?;
         extensions.push(config.extensions);
-        Ok(EditorState::create(EditorStateConfig {
+        // cm6's `create` throws for a selection beyond the document it splits from `doc` (`state.ts:249`), which
+        // can be shorter than the one written (`state.cm6.017.d1`): serialized data, so `Err` (D13)
+        EditorState::create_checked(EditorStateConfig {
             doc: TextSpec::String(doc.to_string()),
             selection: SelectionSpec::Selection(selection),
             extensions: extensions.into(),
-        }))
+        })
     }
 
     /// A new state. cm6's default for `config`, which the caller writes (D14), is `EditorStateConfig::default()`.
     ///
     /// # Panics
     ///
-    /// With `Selection points outside of document` for a selection beyond the document, with `Position <pos> is not
-    /// on a character boundary of the document` for a selection position inside a character of it (D1), and where
-    /// resolving the configuration panics (`Duplicate use of compartment in extensions`, `Cyclic dependency between
-    /// fields and/or facets`).
+    /// In cm6's order: with `Duplicate use of compartment in extensions` when the extensions hold two instances of one
+    /// compartment (two calls of its `of`), as the configuration is resolved; with `Selection points outside of
+    /// document` ([`Error::SelectionOutsideDocument`]) when a range of the selection ends beyond the document (only a
+    /// range's `to` is compared, so a range whose `from` is above its `to` may start beyond it); with `Position <pos>
+    /// is not on a character boundary of the document` for a selection position within the document that is inside a
+    /// character of it (D1); then, as the fields and facets are computed, with `Field is not present in this state`
+    /// when an input made by [`Facet::from`] is computed for a field the configuration does not hold, and with `Cyclic
+    /// dependency between fields and/or facets` when a field's or facet's function reads, directly or through others,
+    /// the value it computes.
+    ///
+    /// [`Error::SelectionOutsideDocument`]: crate::error::Error::SelectionOutsideDocument
     ///
     /// cm6: EditorState.create
     pub fn create(config: EditorStateConfig) -> EditorState {
+        match EditorState::create_checked(config) {
+            Ok(state) => state,
+            Err(e) => panic!("{e}"),
+        }
+    }
+
+    /// cm6's `create` (`state.ts:243`), its `checkSelection` failure returned: `create` panics with it, and
+    /// `from_json`, a reader of serialized data, returns it (D13).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::SelectionOutsideDocument`] for a range that ends beyond the document, after the configuration is
+    /// resolved and before any slot is computed.
+    ///
+    /// # Panics
+    ///
+    /// Where `create` panics, but for that error.
+    fn create_checked(config: EditorStateConfig) -> Result<EditorState, Error> {
         let configuration = Configuration::resolve(config.extensions, &Default::default(), None);
         let doc = match config.doc {
             TextSpec::Text(doc) => doc,
@@ -427,13 +487,13 @@ impl EditorState {
             SelectionSpec::Selection(selection) => selection,
             SelectionSpec::Single { anchor, head } => EditorSelection::single(anchor, head.unwrap_or(anchor)),
         };
-        check_selection(&selection, doc.len());
+        selection_in_document(&selection, doc.len())?;
         check_boundaries(&selection, &doc);
         if !*configuration.static_facet(&BUILTINS.allow_multiple_selections) {
             selection = selection.as_single();
         }
         let start_values = vec![None; configuration.dynamic_slots.len()];
-        EditorState::construct(Arc::new(configuration), doc, selection, start_values, ComputeMode::Create)
+        Ok(EditorState::construct(Arc::new(configuration), doc, selection, start_values, ComputeMode::Create))
     }
 
     /// The facet that allows a selection of more than one range. Default false.
@@ -488,6 +548,7 @@ impl EditorState {
     ///
     /// cm6: EditorState^phrases
     /// name: see N6
+    /// cm6 deviation: equal maps given as a new input are no change, where cm6 compares the input objects by identity, see state.cm6.026.d1
     pub const PHRASES: &LazyLock<Facet<HashMap<String, String>>> = &PHRASES;
 
     /// The translation of `phrase` from the first [`PHRASES`](EditorState::PHRASES) input that has it, or `phrase`;
@@ -525,6 +586,7 @@ impl EditorState {
     /// when `pos` is within the document and not on a `char` boundary (D1), before a provider is called.
     ///
     /// cm6: EditorState.languageDataAt
+    /// cm6 deviation: a value under `name` that is not a `T` panics with Ferrum's message where cm6 hands it to the caller, see state.cm6.029.d1
     pub fn language_data_at<T: Send + Sync + 'static>(&self, name: &str, pos: usize, side: i8) -> Vec<Arc<T>> {
         // cm6 passes any position through (`state.cm6.EditorState.languageDataAt.B2`); one inside a character of the
         // document is a violated precondition (D1)
@@ -558,6 +620,7 @@ impl EditorState {
     /// `char` boundary (D1).
     ///
     /// cm6: EditorState.charCategorizer
+    /// cm6 deviation: a `wordChars` that is not a `String` panics with Ferrum's message where cm6 reads its `length` and indexes it, see state.cm6.029.d1
     pub fn char_categorizer(&self, at: usize) -> impl Fn(&str) -> CharCategory + Send + Sync + 'static + use<> {
         let chars = self.language_data_at::<String>("wordChars", at, -1);
         make_categorizer(chars.first().map_or("", |chars| chars.as_str()))
@@ -599,7 +662,7 @@ impl EditorState {
     ///
     /// cm6: EditorState^changeFilter
     /// name: see N6
-    /// cm6 deviation: a change set longer than 1e9 positions is filtered to its end where cm6 does not terminate, see state.cm6.032
+    /// cm6 deviation: a change set longer than 1e9 positions is filtered to its end where cm6 does not terminate, see state.cm6.032.d3
     pub const CHANGE_FILTER: &LazyLock<Facet<ChangeFilter>> = &extension::CHANGE_FILTER;
 
     /// The facet of transaction filters, which can replace a transaction; run last to first.
@@ -618,15 +681,20 @@ impl EditorState {
 static TAB_SIZE: LazyLock<Facet<usize, usize>> = LazyLock::new(|| BUILTINS.tab_size.clone());
 static PHRASES: LazyLock<Facet<HashMap<String, String>>> = LazyLock::new(|| BUILTINS.phrases.clone());
 
-/// Every position of `selection` lies on a `char` boundary of `doc` (D1).
+/// Every position of `selection` within `doc` lies on a `char` boundary of it (D1). A position beyond the document is
+/// not D1's: it is accepted or refused by cm6's `checkSelection` rule alone, which compares only a range's `to`, so a
+/// range whose `from` is above its `to` may start beyond the document (`state.EditorStateConfig.selection.B10`).
 ///
 /// # Panics
 ///
-/// With `Position <pos> is not on a character boundary of the document` for one that does not.
+/// With `Position <pos> is not on a character boundary of the document` for one within it that does not.
 fn check_boundaries(selection: &EditorSelection, doc: &Text) {
     for range in selection.ranges() {
-        doc.assert_boundary(range.anchor());
-        doc.assert_boundary(range.head());
+        for pos in [range.anchor(), range.head()] {
+            if pos <= doc.len() {
+                doc.assert_boundary(pos);
+            }
+        }
     }
 }
 
@@ -711,6 +779,19 @@ impl EditorState {
     /// the construction has finished.
     pub(crate) fn end_construction(&self) {
         *self.inner.building.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+
+    /// After a build of a transaction's state that panicked: the transaction this state computes its slots with is
+    /// replaced by a copy that holds no state, so that the state does not hold the transaction whose cell holds it
+    /// (Q171, `design.md` §6, `state.cm6.036.d1`).
+    pub(crate) fn detach_transaction(&self) {
+        let mut building = self.inner.building.lock().unwrap_or_else(PoisonError::into_inner);
+        let Some(Building { mode: ComputeMode::Update(tr), .. }) = &mut *building else { return };
+        let copy = tr.without_state();
+        let original = std::mem::replace(tr, copy);
+        drop(building);
+        // the original transaction is dropped once the lock is released
+        drop(original);
     }
 
     /// Whether the state's construction has not finished: it is being built, or its build panicked (cm6's

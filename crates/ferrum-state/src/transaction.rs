@@ -172,6 +172,8 @@ impl StateEffect {
     /// The effect mapped through a change with its type's `map`; `None` when the mapping deletes it.
     ///
     /// cm6: StateEffect.map
+    /// cm6 deviation: the effect holds the value the type's `map` returns even when it is `==` to the old one, which for a signed zero is the other zero where cm6 keeps the old effect, see state.cm6.126.d1
+    /// cm6 deviation: an effect of a type without `map` keeps its value through every mapping, where cm6 deletes an effect whose value is `undefined`, see state.cm6.126.d2
     pub fn map(&self, mapping: &ChangeDesc) -> Option<StateEffect> {
         // cm6 gives back the same effect when the mapped value is `==` to the old one (`transaction.ts:81`); an
         // effect has no identity in Ferrum (`design.md` §10), so a mapped value is held as it is
@@ -202,6 +204,8 @@ impl StateEffect {
     /// The effects mapped through a change, those the mapping deletes left out.
     ///
     /// cm6: StateEffect^mapEffects
+    /// cm6 deviation: an effect holds the value its type's `map` returns even when it is `==` to the old one, which for a signed zero is the other zero where cm6 keeps the old effect, see state.cm6.126.d1
+    /// cm6 deviation: an effect of a type without `map` keeps its value through every mapping, where cm6 deletes an effect whose value is `undefined`, see state.cm6.126.d2
     pub fn map_effects(effects: &[StateEffect], mapping: &ChangeDesc) -> Vec<StateEffect> {
         effects.iter().filter_map(|effect| effect.map(mapping)).collect()
     }
@@ -393,14 +397,28 @@ impl Transaction {
     /// The new state, computed on first use and kept. Called by a field or facet function while this state is being
     /// built, it returns the state under construction (`state.cm6.100.d1`).
     ///
+    /// A panic of a field's or facet's function propagates, and the transaction keeps no state: the next call builds
+    /// it again (`state.cm6.036.d1`).
+    ///
     /// # Panics
     ///
-    /// With `Cyclic dependency between fields and/or facets` when a slot being computed is read again, and when a
-    /// user function panics (`state.cm6.036.d1`); where [`new_doc`](Transaction::new_doc) panics; with `Position
-    /// <pos> is not on a character boundary of the document` for a selection position inside a character of the new
-    /// document (D1).
+    /// First, with Ferrum's message `A transaction cannot start from a state whose construction has not finished`
+    /// when the start state's construction has not finished: a state a field's or facet's function was given while
+    /// it was built, kept during that build or after it panicked (`state.cm6.100.d2`, `design.md` §6). Otherwise:
+    /// when the effects reconfigure the state ([`StateEffect::RECONFIGURE`], [`StateEffect::APPEND_CONFIG`], a
+    /// compartment's `reconfigure`), with `Duplicate use of compartment in extensions` when the new configuration
+    /// holds two instances of one compartment (two calls of its `of`), before any field or facet is computed; where
+    /// [`new_doc`](Transaction::new_doc) panics; with `Position <pos> is not on a character boundary of the document`
+    /// for a selection position within the new document that is inside a character of it (D1); and, as the fields and
+    /// facets are computed, with `Field is not present in this state` when an input made by [`Facet::from`] is
+    /// computed for a field the new configuration does not hold, and with `Cyclic dependency between fields and/or
+    /// facets` when a field's or facet's function reads, directly or through others, the value it computes.
+    ///
+    /// [`Facet::from`]: crate::Facet::from
     ///
     /// cm6: Transaction.state
+    /// cm6 deviation: a build that panicked leaves the transaction no state, and the next call builds again where cm6 returns the half-built state, see state.cm6.036.d1
+    /// cm6 deviation: a transaction from a state whose construction has not finished panics where cm6 computes with the null of every slot not computed, see state.cm6.100.d2
     pub fn state(&self) -> &EditorState {
         self.inner.state.get_or_build(self)
     }
@@ -509,6 +527,24 @@ impl Transaction {
             }),
         }
     }
+
+    /// A copy of the transaction that holds no state: the same start state, changes, selection, effects,
+    /// annotations and new document, with cells of its own (Q171, `state.cm6.036.d1`).
+    pub(crate) fn without_state(&self) -> Transaction {
+        let tr = &self.inner;
+        Transaction {
+            inner: Arc::new(TransactionInner {
+                start_state: tr.start_state.clone(),
+                changes: tr.changes.clone(),
+                selection: tr.selection.clone(),
+                effects: tr.effects.clone(),
+                annotations: tr.annotations.clone(),
+                scroll_into_view: tr.scroll_into_view,
+                doc: tr.doc.clone(),
+                state: StateCells::default(),
+            }),
+        }
+    }
 }
 
 /// `Date.now()`: whole milliseconds since the Unix epoch, truncated (`state.cm6.105.d1`).
@@ -527,8 +563,10 @@ fn now() -> i64 {
 /// replaces (`state.Transaction.state.B12`). Each build stores its state in the first free cell of a chain that
 /// only grows, and the transaction's state is the last one stored by a build that did not panic, so a reference to
 /// an earlier one stays valid: the cells are never freed before the transaction. cm6 keeps the state of a build that
-/// threw; Ferrum keeps none (`state.cm6.036.d1`): the cell is marked failed and the next call builds again. Only the
-/// thread that builds sees a state under construction (D6): another thread waits for the build.
+/// threw; Ferrum keeps none (`state.cm6.036.d1`): the cell is marked failed and the next call builds again, and the
+/// failed state computes on demand with a copy of the transaction that holds no state ([`BuildGuard`], Q171), so the
+/// cell's state never holds the transaction that holds the cell. Only the thread that builds sees a state under
+/// construction (D6): another thread waits for the build.
 #[derive(Default)]
 pub(crate) struct StateCells {
     head: StateCell,
@@ -543,8 +581,6 @@ struct StateCell {
     state: OnceLock<EditorState>,
     done: AtomicBool,
     failed: AtomicBool,
-    /// Whether the state was handed to a reader while under construction (a `tr.state()` of a slot's function).
-    lent: AtomicBool,
     next: OnceLock<Box<StateCell>>,
 }
 
@@ -591,11 +627,7 @@ impl StateCells {
                 None => break,
             }
         }
-        let (cell, state) = last?;
-        if !cell.done.load(Ordering::SeqCst) {
-            cell.lent.store(true, Ordering::SeqCst);
-        }
-        Some(state)
+        last.map(|(_, state)| state)
     }
 
     /// The first cell that holds no state.
@@ -629,13 +661,15 @@ impl StateCells {
     }
 }
 
-/// Ends a build: on a panic, marks the cell of the state it stored failed.
+/// Ends a build: on a panic, marks the cell of the state it stored failed, and gives that state a copy of the
+/// transaction that holds no state in place of the transaction (Q171).
 ///
 /// The failed state keeps what it holds for its construction, so that a clone a slot's function kept goes on
 /// computing its slots on demand on this thread, as cm6's does (`design.md` §6); a transaction from it panics
-/// (`state.cm6.100.d2`). What it holds includes the transaction, whose cell holds the state: when no clone of the
-/// state exists and no reader was handed it, nothing can read it again, and the construction is ended so that the
-/// two are freed. A kept failed state and its transaction are freed by neither.
+/// (`state.cm6.100.d2`). The `update` of a slot it computes on demand receives the copy (`state.cm6.036.d1`), whose
+/// `state()` builds a state of its own. The state then holds the copy, the copy the start state, and nothing holds
+/// the state but the transaction's cell and the clones callers kept: once a caller drops every handle of the
+/// transaction, its start state and the kept state, all of them are freed, whatever a slot's function kept or read.
 struct BuildGuard<'a, 'b> {
     cells: &'a StateCells,
     target: &'b BuildTarget<'a>,
@@ -648,11 +682,8 @@ impl Drop for BuildGuard<'_, '_> {
             && !cell.done.load(Ordering::SeqCst)
         {
             cell.failed.store(true, Ordering::SeqCst);
-            if let Some(state) = cell.state.get()
-                && !cell.lent.load(Ordering::SeqCst)
-                && Arc::strong_count(&state.inner) == 1
-            {
-                state.end_construction();
+            if let Some(state) = cell.state.get() {
+                state.detach_transaction();
             }
         }
         self.cells.set_builder(self.previous);

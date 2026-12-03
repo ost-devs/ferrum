@@ -512,9 +512,20 @@ impl EditorSelection {
 /// With `Selection points outside of document` ([`Error::SelectionOutsideDocument`]) when a range ends beyond
 /// `doc_length`.
 pub(crate) fn check_selection(selection: &EditorSelection, doc_length: usize) {
-    for range in selection.ranges() {
-        if range.to > doc_length {
-            panic!("{}", Error::SelectionOutsideDocument);
-        }
+    if let Err(e) = selection_in_document(selection, doc_length) {
+        panic!("{e}");
     }
+}
+
+/// cm6's `checkSelection` (`selection.ts:239`) as a test: only each range's `to` is compared with `doc_length`, so a
+/// range whose `from` is above its `to` may start beyond the document (`state.EditorStateConfig.selection.B10`).
+///
+/// # Errors
+///
+/// [`Error::SelectionOutsideDocument`] when a range ends beyond `doc_length`.
+pub(crate) fn selection_in_document(selection: &EditorSelection, doc_length: usize) -> Result<(), Error> {
+    if selection.ranges().iter().any(|range| range.to > doc_length) {
+        return Err(Error::SelectionOutsideDocument);
+    }
+    Ok(())
 }

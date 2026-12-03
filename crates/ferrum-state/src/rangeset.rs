@@ -866,6 +866,7 @@ impl<T: RangeValue + Clone> RangeSet<T> {
     ///
     /// cm6: RangeSet^compare
     /// cm6 deviation: returns over a change description one of whose documents is 1e9 long or longer, where cm6 does not, see state.cm6.188.d3
+    /// cm6 deviation: an active range ending at exactly 1e9 gives the result of one ending above it, where cm6 throws an engine `TypeError`, see state.cm6.190.d3
     pub fn compare(
         old_sets: &[RangeSet<T>],
         new_sets: &[RangeSet<T>],
@@ -897,6 +898,7 @@ impl<T: RangeValue + Clone> RangeSet<T> {
     ///
     /// cm6: RangeSet^eq
     /// cm6 deviation: returns for a `to` at or above 1e9, where cm6 does not, see state.cm6.189.d2
+    /// cm6 deviation: an active range ending at exactly 1e9 gives the result of one ending above it, where cm6 throws an engine `TypeError`, see state.cm6.190.d3
     pub fn eq(old_sets: &[RangeSet<T>], new_sets: &[RangeSet<T>], from: usize, to: usize) -> bool {
         let a: Vec<RangeSet<T>> =
             old_sets.iter().filter(|set| !set.is_empty() && !new_sets.iter().any(|s| s.same(set))).cloned().collect();
@@ -935,6 +937,7 @@ impl<T: RangeValue + Clone> RangeSet<T> {
     ///
     /// cm6: RangeSet^spans
     /// cm6 deviation: returns for a `to` at or above 1e9, where cm6 does not, see state.cm6.190.d2
+    /// cm6 deviation: an active range ending at exactly 1e9 gives the result of one ending above it, where cm6 throws an engine `TypeError`, see state.cm6.190.d3
     pub fn spans(
         sets: &[RangeSet<T>],
         from: usize,
@@ -1454,7 +1457,7 @@ impl<T: RangeValue> HeapCursor<T> {
         }
         // cm6 reads `this.value!.endSide` only when `to` equals `pos`. With the value null, `to` is `C.Far`, so that
         // is a `pos` of exactly 1e9, the end of a point a set holds there (Q158 admits it): cm6 throws a `TypeError`,
-        // which no decision maps yet; the code reads the side as 0
+        // and the code reads the side as 0 (`state.cm6.190.d3`)
         let end_side = self.value_ref().map_or(0, |v| v.end_side() as i64);
         if self.to.cmp(&pos).then_with(|| end_side.cmp(&side)).is_lt() {
             self.next();
@@ -1840,7 +1843,7 @@ fn find_min_index<T: RangeValue>(value: &[T], array: &[i128]) -> i64 {
     let mut found_pos = FAR as i128;
     for i in 0..array.len() {
         // with nothing found yet the side term reads `value[-1]`, cm6's `TypeError`, for an active range ending at
-        // exactly 1e9, a position Q158 admits in a set; no decision maps that throw yet, and the term reads 0 here
+        // exactly 1e9, a position Q158 admits in a set; the term reads 0 here (`state.cm6.190.d3`)
         let diff = array[i].cmp(&found_pos).then_with(|| {
             if found < 0 { Ordering::Equal } else { value[i].end_side().cmp(&value[found as usize].end_side()) }
         });
