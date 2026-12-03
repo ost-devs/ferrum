@@ -163,6 +163,47 @@ def known_ids(crate):
 
 QUAL = re.compile(r"^\s*///\s*(ferrum-only|placement|name|cm6 impl|cm6 deviation):(.*)$", re.M)
 
+# Q168 of ferrum-state: decisions of .claude/rules/decisions.md that a `cm6 deviation:` line may cite in place of a row,
+# because the decision itself states the difference and its condition at every call it reaches, and no generated input
+# meets it (so no row carries a patch). Adding an id is a consultant's decision (docs/decisions/ferrum-state.md, "Q168").
+DEVIATION_DECISIONS = {"D17"}
+
+
+TEST_CFG = re.compile(r'^\s*#\[cfg\(feature\s*=\s*"__test"\)\]\s*$')
+
+
+def test_only_lines(text):
+    """The 1-based lines of `text` compiled only with the cargo feature `__test` (D15): every line of an item or a block
+    whose attributes hold `#[cfg(feature = "__test")]`, and a statement so marked (Q169). Braces in strings and comments
+    are not told apart; the crate's code has none at such items."""
+    out, stack, depth, pending, start = set(), [], 0, False, None
+    for n, l in enumerate(text.split("\n"), 1):
+        code = l.split("//", 1)[0]
+        if TEST_CFG.match(l): pending, start = True, n; continue
+        if pending and code.strip().startswith("#["): continue
+        for ch in code:
+            if ch == "{":
+                depth += 1
+                if pending: stack.append(depth); pending = False
+            elif ch == "}":
+                if stack and stack[-1] == depth: stack.pop(); out.update(range(start, n + 1)) if not stack else None
+                depth -= 1
+        if stack: out.add(n)
+        if pending and code.strip().endswith((";", ",")): out.update(range(start, n + 1)); pending = False  # a statement or a field
+    return out
+
+
+def doc_cm6(text, line):
+    """The `cm6:` name of the doc comment that holds the 1-based `line`, or None."""
+    lines = text.split("\n")
+    lo = hi = line - 1
+    while lo > 0 and lines[lo - 1].lstrip().startswith("///"): lo -= 1
+    while hi + 1 < len(lines) and lines[hi + 1].lstrip().startswith("///"): hi += 1
+    for l in lines[lo:hi + 1]:
+        m = re.match(r"\s*///\s*cm6(?: contract)?:\s*(\S+)", l)
+        if m: return m.group(1)
+    return None
+
 
 def qualifiers(crate):
     """(file, line, kind, text, [cited ids]) for every qualifier line of src/."""
@@ -482,8 +523,12 @@ def g6(c, crate, args):
     dev = [q for q in qualifiers(crate) if q[2] == "cm6 deviation"]
     c.say(f"`cm6 deviation:` lines: {len(dev)}")
     for f, l, _, t, ids in dev: c.say(f"        src/{f}:{l}: {t[:160]} -> {', '.join(f'{i} ({kinds.get(i, 'missing')})' for i in ids)}")
-    notrow = [f"src/{f}:{l}: cites {', '.join(f'{i} ({kinds.get(i, 'missing')})' for i in ids) or 'nothing'}" for f, l, _, _, ids in dev if not any(kinds.get(i) == "row" for i in ids)]
-    c.need(not notrow, f"every `cm6 deviation:` names a row of raw/decisions.jsonl: {len(notrow)} do not", notrow)
+    notrow = [f"src/{f}:{l}: cites {', '.join(f'{i} ({kinds.get(i, 'missing')})' for i in ids) or 'nothing'}" for f, l, _, _, ids in dev
+              if not any(kinds.get(i) == "row" or i in DEVIATION_DECISIONS for i in ids)]
+    c.need(not notrow, f"every `cm6 deviation:` names a row of raw/decisions.jsonl or a decision of {sorted(DEVIATION_DECISIONS)} (Q168): {len(notrow)} do not", notrow)
+    texts = src_files(crate)
+    nodoc = [f"src/{f}:{l}" for f, l, _, _, ids in dev if set(ids) & DEVIATION_DECISIONS and not doc_cm6(texts[f], l)]
+    c.need(not nodoc, f"every `cm6 deviation:` citing {sorted(DEVIATION_DECISIONS)} sits in a doc comment with a `cm6:` line, which ties it to its item: {len(nodoc)} do not", nodoc)
     # Q143: the other direction. A row of a deviation class is a difference a caller observes; prose naming it is not
     # the annotation, because neither this join nor a reader searching one form finds it.
     cited = {i for *_, ids in dev for i in ids}
@@ -1526,6 +1571,13 @@ def items(c, crate, args):
     q = qualifiers(crate)
     lined = {i for (_, _, kind, _, cited) in q if kind == "cm6 deviation" for i in cited}
     cited_items = {r["item_id"] for r in rows if r["id"] in lined}
+    # Q168: a line citing a decision of DEVIATION_DECISIONS is tied to the item of its doc comment's `cm6:` line
+    by_name = {v["item"]: k for k, v in inv.items()}
+    by_name.update({n.replace("^", "."): i for n, i in list(by_name.items()) if "^" in n})
+    texts = src_files(crate)
+    for f, l, kind, _, ids in q:
+        if kind == "cm6 deviation" and set(ids) & DEVIATION_DECISIONS and by_name.get(doc_cm6(texts[f], l)):
+            cited_items.add(by_name[doc_cm6(texts[f], l)])
     mism = collections.defaultdict(list)
     report = ic.target(crate, "report.jsonl")
     if "--report" in args: report = args[args.index("--report") + 1]
@@ -2125,9 +2177,12 @@ def panics(c, crate, args):
         known.add(re.sub(r"\{[^}]*\}", "<x>", x))
     shape = lambda m: next((k for k in sorted(known) if template_re(k).fullmatch(m)), m)  # a message by its template
     seen, bad, outside, sites = collections.Counter(), collections.defaultdict(set), collections.Counter(), {}
+    test_only, instrument = {}, collections.Counter()
     for r in rows:
         f, _, ln = r["at"].rpartition(":")
         if src_of(f) is None: outside[r["at"].split(":")[0]] += 1; continue  # a test's own panic or a user function's
+        if int(ln) in test_only.setdefault(src_of(f), test_only_lines(ic.read(os.path.join(ic.crate_dir(crate, "src"), src_of(f))))):
+            instrument[r["at"]] += 1; continue  # Q169: the `__test` instrument, absent from every application build (D15)
         frames = re.findall(r"^\s*\d+: (.+)\n\s+at (.+?):(\d+)(?::\d+)?$", r["backtrace"], re.M)
         chain = []  # the crate's frames from the panic outwards, up to the first frame of a test
         start = next((k for k, (_, path, line) in enumerate(frames) if src_of(path) == src_of(f) and line == ln), None)
@@ -2159,6 +2214,8 @@ def panics(c, crate, args):
     c.say(f"by site: {len(sites)} sites of src/, each with its messages and the public functions it was raised through: {os.path.relpath(sites_out, REPO)}")
     c.say(f"panics recorded: {len(rows)}; of the crate, by function and message: {len(seen)} pairs from {sum(seen.values())} panics; "
           f"left out (raised outside src/, or with no public function of the crate above them): {sum(outside.values())}")
+    c.say(f"left out as raised in code compiled only with `__test` (Q169), no `# Panics` asked: {sum(instrument.values())} panics at "
+          + (", ".join(f"{k} ({v})" for k, v in sorted(instrument.items())) or "none"))
     c.need(not bad, f"each public function's `# Panics` quotes the template of every message raised through it: {len(bad)} functions do not",
            [f"{n}: {m!r}" for n in sorted(bad) for m in sorted(bad[n])])
     # every quoted message is one the crate can raise

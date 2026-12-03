@@ -1,0 +1,24 @@
+--- cm6/state/src/rangeset.ts
++++ cm6/state/src/rangeset.ts
+@@ -702,7 +702,9 @@
+   forward(pos: number, side: number) {
+     for (let cur of this.heap) cur.forward(pos, side)
+     for (let i = this.heap.length >> 1; i >= 0; i--) heapBubble(this.heap, i)
+-    if ((this.to - pos || this.value!.endSide - side) < 0) this.next()
++    // state.cm6.190.d3: an ended cursor (value null, to at 1e9) met at pos 1e9 reads its side as 0, which gives what
++    // cm6 gives for a range ending above 1e9, where cm6 reads null.endSide
++    if ((this.to - pos || (this.value ? this.value.endSide : 0) - side) < 0) this.next()
+   }
+ 
+   next() {
+@@ -914,7 +916,9 @@
+ function findMinIndex(value: RangeValue[], array: number[]) {
+   let found = -1, foundPos = C.Far
+   for (let i = 0; i < array.length; i++)
+-    if ((array[i] - foundPos || value[i].endSide - value[found].endSide) < 0) {
++    // state.cm6.190.d3: an active range ending at 1e9 with nothing found yet ties with C.Far and reads the side term as
++    // 0, which gives what cm6 gives for a range ending above 1e9, where cm6 reads value[-1].endSide
++    if ((array[i] - foundPos || (found < 0 ? 0 : value[i].endSide - value[found].endSide)) < 0) {
+     found = i
+     foundPos = array[i]
+   }

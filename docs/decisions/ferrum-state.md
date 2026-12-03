@@ -1703,3 +1703,110 @@ In both, Ferrum's result is cm6's with the ended cursor's position compared as g
 **Reopens.**
 - A member of `ChangeDesc` in a later cm6 release that reads `inserted` through `this`. At the pinned release only `iterChangedRanges` does: `composeDesc` and `mapDesc` read texts only when `mkSet` is true (`change.ts:97`, `:103`, `:431`, `:496`).
 - `state.imp.019` declined. The inherent method then stays for good.
+
+## 2026-12-03 · Q168 to Q170, and the cut of I2
+
+*Decided by the consultant (questions raised by the orchestrator from the reports of step 5 (e) I1b, 6b66f80, and I1c, fbf8c55; the cut asked for by plan step 5 (e) before I2's card). Binding text: `.claude/rules/rust-crates.md` "Annotations" (Q168); `tools/conf_check.py` `DEVIATION_DECISIONS`, `doc_cm6`, `test_only_lines` and their rows in `tools/README.md` (Q168, Q169); `raw/decisions.jsonl` row `state.cm6.190.d3` and `oracle/patches/state.cm6.190.d3.patch` (Q170); `docs/parity/ferrum-state/plan.md` step 5 (e) I2; `docs/workflow/README.md` §5 "Budgets". Facts at c7bea03.*
+
+### Q168. A `cm6 deviation:` line for D17's panic
+
+**Question.** Ten `cm6 deviation:` lines cite `D17` (five in `change.rs`, two in `text.rs`, three in `rangeset.rs`), and `src/state.rs:599` cites the item id `state.cm6.032`. Gate g6 accepts only a row of `raw/decisions.jsonl`, as the rule in `rust-crates.md` asks.
+
+**Decision.**
+- *A line for D17's panic cites `D17`.* It sits in the doc comment that holds the item's `cm6:` line. No row is written per site.
+- *g6 accepts `D17`, and only it,* where it accepts a row (`DEVIATION_DECISIONS` in the tool). It fails on a line citing `D17` whose doc comment has no `cm6:` line.
+- *`items` ties such a line to the item of that `cm6:` line,* so that the item's verdict is derived as a decided deviation and lists it, as a row's line does.
+- *`src/state.rs:599` cites `state.cm6.032.d3`.* I2b writes it.
+
+**Why.**
+- *What the row requirement is for.* An item can have several rows, and the reader needs the one that allows the difference. A row also carries a patch of cm6 when the oracle meets the difference. Neither reason reaches D17. It is one id, and its text states the difference and its condition at every call it reaches (a length or a stored position above `isize::MAX`, a panic with a message of `design.md` §5). No generated input reaches that bound, so no patch is needed.
+- *What a row per site would cost.* Ten rows, more in `ferrum-view` (decorations are range sets), each repeating D17 with nothing of its own. Each new site would wait on me before its line could be written. That is two sources for one decision.
+- *What must not be lost.* The verdict of each item must still list the difference. That is why the tool ties the line to its item: without the tie, an item like `Text::replace` would be derived `CONFORMANT` while it panics where cm6 does not.
+
+**How it was tried.** At c7bea03 g6 accepts the 10 lines, and each one ties to its item (`state.cm6.156`, `.138`, `.141`, `.145`, `.146`, `.183`, `.191`, `.203`, `.234`, `.235`). `src/state.rs:599` is still reported. On seeded text, a line with no `cm6:` line in its doc comment is reported, and `D13` is not accepted. `items` runs to its end with the tie.
+
+**Lost.**
+- *A row per site (class `form`, as `state.cm6.216.d2`).* It repeats D17 and blocks every new site on a decision with nothing to decide. `216.d2` stays, because a column is a computed result, not a held length or position.
+- *Accepting any `D<n>`.* `D13` and `D11` need the item's row to say which condition and which message apply. Accepting them would let a line cite a class where the reader needs a case.
+- *Dropping the lines and relying on `# Panics`.* Neither the join nor a reader searching `cm6 deviation:` would find the difference (Q143).
+
+**Confidence.** High. **Reopens.** A generator that reaches lengths above `isize::MAX` (D17's sites would then need a patch, so a row). A second decision of `decisions.md` asking to be cited the same way: it is added to the set only by a decision.
+
+### Q169. `RangeSet::size` and the `__test` instrument's `NO TOUCH`
+
+**Question.** `conf_check panics` lists `RangeSet::size` for `NO TOUCH`, raised at `src/rangeset.rs:313` by `Marks::access`. That code is compiled only with the cargo feature `__test`. No `# Panics` can quote the message, because the check only knows messages of `design.md` §5 and `Error`.
+
+**Decision.** A panic raised on a line compiled only under `#[cfg(feature = "__test")]` (an item, a block, a field or a statement) asks no `# Panics`. `panics` counts it apart and prints its site. `RangeSet::size`'s text does not mention it.
+
+**Why.** The check exists for D13's purpose: a caller learns from a function's entry what to test before calling it. No application build has the feature (D15), so no caller can meet this panic. The panic is the replay's instrument for cm6's poisoned getter: the fixture expects the throw because cm6's `get size` reads `chunk.value` (`rangeset.ts:255`), and Ferrum matches it. Quoting it would document an API that does not exist. `panics --reach` already reads the MIR without `__test` and does not hold the site.
+
+**How it was tried.** At c7bea03, `panics` leaves out the one panic at `src/rangeset.rs:313` and lists the other five functions as before. The lines the tool marks are the `Marks` struct, `MarkState`, `impl Marks`, two fields and two statements of `rangeset.rs`, and the `__test` module line of `lib.rs`. On a seeded file, a panic beside a `__test` statement is still counted.
+
+**Lost.**
+- *Adding `NO TOUCH` to `design.md` §5.* That would declare a message no build of the crate raises.
+- *A skip list of functions.* It would hide a real panic added later to `size`.
+
+**Confidence.** High. **Reopens.** A `__test` item reached from code compiled without the feature (the build would fail first).
+
+### Q170. A range that ends at exactly 1e9
+
+**Question.** cm6 throws an engine `TypeError` when an active range ends at exactly 1e9 (`C.Far`). `findMinIndex` reads `value[-1].endSide` (`rangeset.ts:917`), and `HeapCursor.forward` reads `null.endSide` for its ended cursor at position 1e9 (`:705`). Since Q158, a set may store that position. Ferrum reads the missing side as 0 and returns a result, with comments saying that no decision covers it.
+
+**Facts** (a `cm6-researcher` run on cm6 6.7.6, 2026-12-03, `.scratch/cm6-researcher/q170/`):
+- With the two reads patched to 0, `spans` over `[v.range(0, 1e9)]` with `minPointSize` -1 gives exactly what unpatched cm6 gives for an end of 1e9+1: `span(0, 1e9, 1)`, then cm6 does not return. Unpatched, the end at 1e9 throws before any callback.
+- Over a point `[5, 1e9]` and a range `[1, 2]` to 999999999, the patched result equals the 1e9+1 result: three spans, `point(5, 999999999)`, return value 1. Unpatched cm6 throws after the three spans.
+- `compare` over a document shorter than 1e9, or exactly 1e9 long, gives what an end of 1e9+1 gives. From a length of 1e9 on, cm6 does not return either way, which is `state.cm6.188.d3`'s case.
+- `eq` builds its cursors with `minPoint` 0 (`rangeset.ts:398`), so it reaches `:705` only through points.
+- The patch changes 0 committed fixtures (`oracle_patch.py check`).
+
+**Decision.** `state.cm6.190.d3`, class `deviation-c`. At both sites Ferrum reads the side term as 0, which is the code at fbf8c55. That gives, in `spans`, `compare` and `eq`, the result cm6 gives for a range ending above 1e9. Its patch writes the same rule into cm6. I2b writes the lines on `RangeSet::spans`, `compare` and `eq`, and rewrites the two comments to cite the row.
+
+**Why not D13's panic.**
+- *D13's reach.* D13 has Ferrum panic where cm6 fails with an engine `TypeError`. Its reason is that cm6's failures guard a condition the caller can test first, so a failure is the caller's bug. Here the condition is a collision between a stored position, which Q158 admits, and cm6's internal "nothing found" sentinel. No caller can test it before calling `spans`. The rule's reach is its reason's.
+- *What the person editing would meet.* In `ferrum-view`, `spans` and `compare` draw decorations. A panic would end that draw for a document of 1e9 bytes, which Ferrum's UTF-8 positions reach at 1 GB.
+- *Continuity.* For every end above 1e9, Ferrum already reproduces cm6's result (`state.cm6.187.d1`). Reading the side as 0 at exactly 1e9 continues that result, and the run shows it is the same output.
+- *The class.* The result comes from cm6 reading before the start of an array and reading the `null` of an ended cursor, which is D11 (c). It is the same family as Q163 and Q164: a held value meeting a sentinel of cm6's own.
+
+**Lost.**
+- *A panic with a message of Ferrum's own.* It costs the person editing a crash for a document size Ferrum otherwise handles, and it guards nothing a caller could check.
+- *Treating "nothing found" as greater than every position*, the model of `state.cm6.183.d2`. That would also change the results of ends above 1e9, which cm6 gives and Ferrum reproduces. It is a second deviation with no reason of its own. The sentinel's real fix is `state.imp.006`.
+
+**Confidence.** High on the facts (a run on both sides). Medium-high that `eq` shows it: deduced from `SpanCursor.next` (`:839`) calling `forward` when a point opens with two layers, not run.
+
+**Reopens.** A run where the patched result at 1e9 differs from cm6's at 1e9+1 outside a non-terminating case. `state.imp.006` adopted, which removes the sentinel.
+
+### The cut of I2
+
+**The items, by module, at c7bea03.**
+- *Two need no run.*
+  - The `appendConfig` chain is already flat (`src/state.rs:749-760`, as cm6's `asArray(base).concat`), and its 96 KiB test passes.
+  - The position of `state.cm6.111`'s finding reaches `ChangeDesc::try_map_pos`, which compares in `usize` since I1a, and its test passes.
+- *The rest are of two kinds.*
+  - The behavior of a state's construction: `state.cm6.100.d2`, the thread guard, `compute_n`, `end_construction`, the nested cell, `state:F8421` and `F8438`. These sit in `facet.rs`, `state.rs` and `transaction.rs`, and three of the four failing tests of `written_state.rs` belong to them.
+  - Texts and readers: the `# Panics` of five functions, eleven deviation rows and the `:599` citation, `from_json`'s `Err` and `state:F8449`. These sit in `state.rs`, and in a few lines of the other modules.
+- *The order follows the kinds.* The texts quote the messages the construction raises (the 100.d2 message, the thread guard's message), so I2b runs after I2a.
+
+**Decision.**
+- *I2a* is estimated at 235,000, stop 352,500.
+  - Base 30,000.
+  - Sources about 202,000 bytes, about 88,000 tokens: `facet.rs`, `state.rs` and `transaction.rs`, the three tests, §5 and §6, five rows, the paragraphs of the Q141-Q142, Q154, Q155 and Q162 records, the fixtures and the cm6 code.
+  - Tool output about 14,000, and 30,000 of lookups.
+  - Own work 0.55.
+  - It is kept whole. Its items share the slot machinery, and a cut repeats about 60,000 of reading. It stays below the largest implementer run that finished whole (316,828).
+- *I2b* is estimated at 166,000, stop 249,000.
+  - Sources about 123,000 bytes: `state.rs` whole, parts of four modules, 44 throws rows, §5, 13 rows.
+  - The same lookup and tool terms.
+- *The exact failing sets* after each run are written in the plan.
+
+**Why.**
+- *The estimates now count lookups.* I1c, estimated at 185,000, ended at 251,046. Its own work stayed at 0.53 of input, and its input was 154,403 against about 103,000 estimated. The difference was what it read outside the card: `conf_check.py` for Q169, cm6's range set for Q170, design and record headings. That is about 50,000. §5 already counts a role's lookups; my implementer estimates had left the term out. With it, I1c's estimate would have been about 240,000.
+- *Two runs, not one.* One run of about 330,000 is above any finished implementer run.
+
+**Lost.**
+- *One I2.* See the last reason.
+- *A cut by module.* `state.rs` holds items of both kinds, so a cut by module would read it twice for both kinds of work. That repeat costs more than the reading the two runs share.
+- *Putting the deviation lines in I2a, beside the code they describe.* Its context is the largest. The lines are one doc line each, from rows I2b reads anyway.
+
+**Confidence.** Medium on the figures, which were derived from file sizes, not from a pilot. High on the order and on the failing sets, which follow from the tests at c7bea03 run by the consultant.
+
+**Reopens.** I2a or I2b outside 0.85 to 1.15 of its estimate (E85).
