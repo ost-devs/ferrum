@@ -436,3 +436,40 @@ A check you believe wrong goes in `questions.md` and your report; you go on with
 **Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'docs(ferrum-state): conformance step 5 (e) I3a, the open panic pairs of text, char, column, selection, rangeset, config' -- <the commit paths you changed>`. Never `git add -A`.
 
 **Report:** the checks' output with the counts before and after; for each function, how each of its pairs is closed (stated, linked to which callee, or listed with which reason); how many pairs were stated and how many listed (the plan's 3-in-4 rule reads it); the questions; the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Conformance step 5 (e), run I3b: the open panic pairs of `change`
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (e), run I3 (its sentence there is the work; read it first), the second batch, I3b. `python3 tools/conf_check.py ferrum-state panics --reach` ties each panic site of G9's list to every public function that reaches it on the call graph; a pair (site, function) is `open` when the function's doc comment does not state the panic. You close each open pair of this batch's functions, and you change doc comments and listed lines only: a code change you find needed is a question.
+
+**First,** open `crates/ferrum-state/src/change.rs` with the Read tool, and change every file with Edit or Write, not through the shell: the rules of `crates/**` (`.claude/rules/decisions.md`, `rust-naming-decisions.md`, `rust-crates.md`) load only that way, and they bind this work.
+
+**What binds.** `docs/parity/ferrum-state/design.md` §5 ("Which functions document a panic", the messages); `.claude/rules/decisions.md` D1, D13 and D17; `docs/decisions/method.md` "M44: records keyed by a source line, and the shape of I3" and "I3a and the 3-in-4 rule: a fact about an inner function is judged once" (the line format and the inner gates of `panics-unreached.txt`, its header says both); for each condition, the rows of `docs/parity/ferrum-state/raw/throws.jsonl` whose `cm6` is the throw the site ports (their `condition`), and the row of `raw/decisions.jsonl` that decides it where one does.
+
+**The work.** The unit is the public function: its one `# Panics` text covers each of its open pairs, by the message and the condition under which it fires through that function, or by a link in a clause from `where` to `panics` to a callee whose text states it (`panics --reach` follows such a link, E84), or, when no input meets the condition, by a line of `docs/parity/ferrum-state/conformance/panics-unreached.txt`. A reason that is a fact about a fn on the paths, true for every input that fn's types allow, is written once as that fn's line, an inner gate, which closes every pair whose paths all run through it; never once a caller. None is left silent. At 8007047 (code of d4a952c), 16 open pairs not listed, in 10 functions:
+
+| Function (line at d4a952c) | Site key (site line) | Message |
+|---|---|---|
+| `ChangeDesc::inverted_desc` (`src/change.rs:129`), `compose_desc` (`:151`), `ChangeDesc::from_json` (`:291`), `ChangeSet::invert` (`:425`), `compose` (`:457`), `ChangeSet::from_json` (`:627`) | `src/change.rs change_too_long` (`:895`) | `A change cannot be longer than isize::MAX` |
+| `ChangeDesc::iter_changed_ranges` (`:114`), `compose_desc` | `src/change.rs inserted_text` (`:914`) | `The change set holds no text for one of its insertions` |
+| `ChangeSet::of` (`:587`), `ChangeSet::from_json` | `src/text.rs Text::of` (`src/text.rs:467`) | `A document must have at least one line` |
+| `ChangeDesc::iter_changed_ranges`, `compose_desc`, `ChangeSet::compose`, `iter_changes` (`:504`), `ChangeSet::iter_changed_ranges` (`:524`), `ChangeSet::of` | `src/text.rs not_a_boundary` (`src/text.rs:504`) | `Position <x> is not on a character boundary of the document` |
+
+Each pair's path is in `.scratch/conformance/ferrum-state/panics/reach-open.txt` under its line; read it before you judge the pair. The sites `src/change.rs:234`, `:702` and `:716` have no standing line since their code changed after the `at` of their records (`panics --reach` prints them; they are read as precondition sites): you may state or list their pairs, and (g) judges those lines again (E87).
+
+**Read**, at d4a952c's lines: for each function, its doc comment and body; the callees on its paths, with their doc comments (`change_too_long` and `inserted_text`, `src/change.rs:880-930`; `Text::of` and `not_a_boundary`, `src/text.rs:455-510`); the lines of `reach-open.txt` of these 10 functions; `design.md` §5; the throws rows of `change.ts` and `text.ts`. Of the rest of `src/` only signatures.
+
+**Commit paths**, checked by the orchestrator with `python3 .claude/hooks/guard.py paths implementer` before this run: `crates/ferrum-state/src/change.rs` (doc comments only), `docs/parity/ferrum-state/conformance/panics-unreached.txt`, and `docs/parity/ferrum-state/questions.md` (a question you raise, appended in the shape of `CLAUDE.md` "Raising a question", with the next id the file states, which you update). Nothing else.
+
+A check you believe wrong goes in `questions.md` and your report; you go on with the rest.
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `cargo clippy -p ferrum-state --all-targets --features __test` with zero warnings; `RUSTDOCFLAGS="-D warnings" cargo doc -p ferrum-state --no-deps` clean (every link resolves);
+- `cargo test -q -p ferrum-state --features __test --no-fail-fast`: every test passes;
+- `python3 tools/conf_check.py ferrum-state panics`: lists no function;
+- `python3 tools/conf_check.py ferrum-state panics --reach`: prints no `open` pair of these 10 functions that is not listed, no listed line that is not `open`, and no failure of the gate checks; give its counts before and after (open, listed, stated, discharged) and each gate it prints with the pairs it closes.
+
+**Budget.** 120,000 tokens (`plan.md` step 5 (e), I3; by `docs/workflow/README.md` §5: the card's sources about 36,000, the rules of `crates/**` about 18,000, lookups 30,000, own work 0.30). At 180,000, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'docs(ferrum-state): conformance step 5 (e) I3b, the open panic pairs of change' -- <the commit paths you changed>`. Never `git add -A`.
+
+**Report:** the checks' output with the counts before and after; for each function, how each of its pairs is closed (stated, linked to which callee, listed with which reason, or closed by which gate); each listed line you add with its reason in one line; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
