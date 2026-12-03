@@ -662,3 +662,34 @@ A fact that does not fit this card goes in the report as a question in the shape
 
 **Report:** the checks' output, with the counts before and after and every changed fixture; the changes of items 1 and 2, with their files and lines; the ops of item 1's check; the literal tests' names; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
 
+
+## Conformance step 5 (d), run W2e: chunk `text`'s `thrown`, and the written tests of Q163
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (d), run W2e; the decision is `docs/decisions/ferrum-state.md` "Q163 and Q164". Two kinds of work in one card, each small: the replayer part reads one function and the tests of `rules.rs` it is modelled on, not the replayer's modules.
+
+**First,** open `crates/ferrum-state/tests/replay/text/host.rs` with the Read tool, and change every file with Edit or Write, not through the shell: the rules of `crates/**` load only that way.
+
+**The work.**
+1. Chunk `text`'s `thrown` (`crates/ferrum-state/tests/replay/text/host.rs:94-111`) writes `Invalid position P in document of length L` as Ferrum gave it when P or L does not convert through the document. Make that a `Flow::Fail`, as the replayer's own failure, by the rule of Q161 that W2d applied in `change/shared.rs` `units` and `facet/values.rs` `thrown`. Add one literal test in `crates/ferrum-state/tests/replay/rules.rs` in the form of W2d's (its last three tests, from `:858`). The replay's result does not change: at 527c465 no fixture reaches that path.
+2. Written tests in `crates/ferrum-state/tests/written_rangeset.rs` of two rows of `docs/parity/ferrum-state/raw/decisions.jsonl`, each test on a thread with a timeout through the file's `returns` (`:257`), in the form of `eq_returns_for_every_bound` (`:278`), with `// covers:` naming the row:
+   - `state.cm6.183.d2`: `RangeSet::update` adding a range at or above 1e9 after every range of the set. The cases of the row's sentence: a range added at 999,999,000, 1e9, 2e9 and 2^62 after `[1, 2]`, `[10, 20]`, and one added above a range at 2^62.
+   - `state.cm6.188.d3`: `RangeSet::compare` over a change description with a document of 1e9 or longer. The cases of the row's sentence: old set `[1, 2]`, `[10, 20]`, new set `[1, 2]`, `[10, 30]`, over `ChangeSet::empty` of 999,999,000, of 2e9 and of 2^62 + 4096, and over a deletion of 1.5e9 at the start of a document of 1.5e9 + 10.
+   The values come from new scripts under `docs/parity/ferrum-state/written/`, one a row, written in the form of `written/patched.ts` (header with its run line), each run with `python3 tools/oracle_patch.py ferrum-state run <row> <script>` and its output committed beside it; each test's comment names the script and the label of its output line. Where cm6's double differs from the exact integer, assert the exact integer (D17). These tests fail at the current code (they time out or panic); (e) I1c makes them pass.
+3. The comment of `docs/parity/ferrum-state/written/values.ts:126-131` made true: cm6 throws a `TypeError` for an update that adds a range at 2e9 to a set below 1e9, and does not return when the set holds a range above 1e9; both are now the row `state.cm6.183.d2`, and `compare` is the row `state.cm6.188.d3`. Run `values.ts` again by its header's run line; `values.out` must be byte-equal (`git diff --exit-code` on it).
+
+**Read** only: the ranges named above, the two rows of `raw/decisions.jsonl` (`state.cm6.183.d2`, `state.cm6.188.d3`), the decision's section, `written/patched.ts`, and the tests of `written_rangeset.rs` from `:257` to `:340`. `crates/ferrum-state/src/` is not yours to read beyond signatures.
+
+**Commit paths**, checked by the orchestrator with `python3 .claude/hooks/guard.py paths test-writer` before this run: `crates/ferrum-state/tests/replay`, `crates/ferrum-state/tests/written_rangeset.rs`, `docs/parity/ferrum-state/written`, and in `docs/parity/ferrum-state/implementation.md` only your entry, appended at the end of "Changes to checks after their code" in the form of the entries there. Nothing else.
+
+A fact that does not fit this card goes in the report as a question in the shape of `CLAUDE.md` "Raising a question".
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `cargo clippy -p ferrum-state --all-targets --features __test` with zero warnings;
+- `cargo test -q -p ferrum-state --features __test --no-fail-fast`: the replay test fails on `change:F8018`, `state:F8421`, `F8438` and `F8449` and on no other fixture, with the replay's counts per chunk unchanged (`target/replay/ferrum-state/report.jsonl`); the other failing tests are exactly the 25 written tests of W1b (aaa3960), W2b (c74a0bd) and W2c (5ba7875) and your new tests of item 2; name each of yours;
+- `python3 tools/conf_check.py ferrum-state tests`, passing whole.
+
+**Budget.** 80,000 tokens (`plan.md` step 5 (d), W2e). At 120,000, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, with explicit paths, on the current branch, without pushing: `git add -- <your new files>`, then `git commit -m 'test(ferrum-state): conformance step 5 (d) W2e, chunk text thrown and the written tests of Q163' -- crates/ferrum-state/tests/replay crates/ferrum-state/tests/written_rangeset.rs docs/parity/ferrum-state/written docs/parity/ferrum-state/implementation.md`. Never `git add -A`.
+
+**Report:** the checks' output; item 1's change with its file and lines and the literal test's name; the tests of item 2 with their scripts and labels; that `values.out` is unchanged; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
