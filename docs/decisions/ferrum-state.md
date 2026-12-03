@@ -1911,3 +1911,45 @@ I ran `panics --reach` with the new `by` field. `ChangeSet::of`, `EditorState::c
 - A pair stated through a link that (g) or (h) overturns for a condition the linker could not test.
 - An input of `of` or `change_by_range` that cuts an inserted character.
 - A caller that needs the offset within the inserted text.
+
+## 2026-12-03 · I3c's merge, Q174 and the `from_json` escape
+
+*Decided by the consultant (plan step 5 (e): I3c's merge rule fired; Q174 raised by the implementer of I3c; the escape the orchestrator recorded from the same run). Binding text: `plan.md` "Conformance" step 5 (e) (the merge rule, I3c's outcome, W6, I3d); `design.md` §5 (the row of `to_json` and `from_json`); `raw/decisions.jsonl` `state.cm6.016.d1`; `raw/improvements.jsonl` `state.imp.021`. The method's part: `docs/decisions/method.md`, same date, "I3c's merge". Facts at 5c7474b.*
+
+**What I checked.**
+- *The eight lines the orchestrator classed (iii).* They are `Facet::from` and `StateField::define`, each at four sites (`ensure_addr`, `EditorState::field`, `EditorState::from_json`, `EditorState::compute_mode`). The graph reaches the sites because `tools/mir_graph.py` makes a body's naming of a closure an edge: both functions build closures and return them in an `Extension` without calling them. I agree with the class. I also searched the paths of all 117 open pairs for an edge from a function to its own closure. Only listed pairs rest on one: these eight, and two older lines (`map_layer`, `ChangeSet::apply`) whose closures are called. So no pair still to judge depends on that edge.
+- *The six inner gates,* against `ensure_addr`, `get_addr`, `compute_mode`, `facet_value`, `field_value` and `apply_transaction` (`src/facet.rs:1281-1312`, `src/state.rs:810-850`). `ensure_addr` returns only after the slot is computed or the construction has finished, which leaves every slot computed. Otherwise it panics. Every branch of `compute_slot` stores a value. I found nothing against the gates. (g) still judges them first, weighted by the 20 or 2 pairs each one closes.
+- *The escape, run in cm6* (the harness, 2026-12-03). The first program: `fromJSON` of `{doc: "ab", …, f: 5}`, with `[f, c.of(Prec.highest(f.init(() => 7)))]` and `{f}`, and `f` without `fromJSON`. It reads `f` as 7. Then `update` with `c.reconfigure([])` returns, and `tr.state` throws `TypeError: field.spec.fromJSON is not a function` at `facet.ts:338-340` (`reInit.create`). The second program: the same JSON with `[Prec.highest(g)]`, where `g`'s `create` reads `state.field(f)`. It throws the same `TypeError` from inside `EditorState.field` (`state.ts:74`).
+- *I3c's `cut_inside_a_character`* (`src/change.rs:1174`). It calls `Text::empty().assert_boundary(pos)`. The call reaches D1's message only because the empty document's check fails for every position above its end. D1 (2026-11-27) says that a position beyond the end is not D1's question.
+
+**Decisions.**
+1. *I3c's eight (iii) lines stand.* Each is right, and a change to the graph would close none of the pairs still to come. The rule that fired counts lines. It now counts edges, and it fires only when an edge also lies on the path of an open pair that a later batch will judge (the method's entry).
+2. *Q174: `update`'s clause belongs to the `state` run, and `panics` fails on `update` until then.* My plan was at fault. It asked I3c's `panics` to list no function. It also left `update`'s D1 pair to the next run and kept `src/state.rs` outside I3c's paths. But W5's `sequential` test raises the message through `update`. The plan predicted the check's outcome from what the run was meant to do, not from what the check reads, which is the error of Q165. I3d writes the clause. Until then the failing set is named in each card: `update`, and whichever reader W6's second case raises through.
+3. *The escape: Ferrum's behavior is cm6's, and what was missing is where it is stated.* The initializer that `from_json` adds runs wherever cm6's runs. So the panic fires at the same condition, with Ferrum's own message where cm6 throws its `TypeError`, as `state.cm6.016.d1` decides. `design.md` §5 named only `to_json` and `from_json` as the places. It now also names `Transaction::state` (a reconfiguration that removes a higher-precedence `init`) and `field`, `try_field` and `facet` on a state under construction. The row is amended to match. Each of those four items gets the row's `cm6 deviation:` line, since its call shows the difference. W6 writes both cases, with cm6's values from `written/values.ts`. W6 runs before I3d, so that I3d's `panics` check has a test that raises the message through `field`.
+4. *Failing at once is better, and it is a candidate, not part of this run* (`state.imp.021`). A developer who passes a field without `from_json` hears of it at a transaction far from the cause, or never while another `init` hides it. Refusing in `from_json` would also refuse a call that cm6 completes. It is weighed at the improvement delta with a patch of cm6 as its reference.
+5. *The `state` run (I3d) judges two classes once each, not 70 pairs one by one.*
+   - *Class A, 51 pairs.* These are the sites of the slot machinery, reached because a function reads a facet or field of `self`. On a state under construction, that read computes the slot. `facet`, `field` and `try_field` state every panic of a slot computed this way. Every other function links the reader it calls on `self`, naming the argument (`TAB_SIZE`).
+   - *Why the link is right here (Q172).* The caller knows both arguments, `self` and the facet that the text names. The conditions concern the state's construction and its configuration, both of which the caller made.
+   - *Class B, 19 pairs.* These are the sites of `change`, `selection` and `text`, judged by I3's rules.
+   - *`cut_inside_a_character` calls `not_a_boundary` directly* (made `pub(crate)`). The message then no longer depends on a check outside D1's reach.
+6. *I3d's figure.* Own work is 0.40. I3a measured 0.26 and I3b 0.34. I3c measured 0.53, but with a code item, which I3d has only in two lines. The run is one if it stays within 200,000. Otherwise it is cut by class, A first, because B's texts link A's readers.
+
+**Why.**
+- *What an escape needs here.* The condition and the timing are cm6's own, so no new deviation is needed. A reader who saw only `from_json` and `to_json` named would not expect the panic from `Transaction::state`. The `panics` check, which runs the tests, finds such a gap only where a test raises the message. Hence W6 before I3d.
+- *Why class A is decided once.* The 51 pairs are one fact asked 51 times: a read of a state under construction computes, and computing can fail in four ways. Writing each condition into 16 texts would be 16 copies to judge in (g) and to keep in step. A link from a function to the reader it calls on `self` gives the caller the same conditions, and `by` lets (g) re-read a pair when the reader's text changes.
+
+**Lost.**
+- *Moving the eight lines into the tool* (dropping an edge for closures that are only stored). It needs data flow through `Box` and `Arc` in the MIR. It closes no pair still to come. It is also unsound for a closure passed to code outside the crate, which only the naming edge reaches.
+- *Writing `update`'s clause in I3c under a widened path list.* The run was already over its estimate. The clause belongs with `state`'s texts.
+- *Stating the four slot messages in each of the 16 functions.* That gives the same conditions as the link, with 16 places to drift.
+- *Leaving `cut_inside_a_character` as it is.* The tests pass, but the message rests on reading `is_char_boundary` past the end, which D1 says is not its question. A later change made in D1's spirit would silently remove a panic that only W5's tests would then catch.
+
+**Confidence.**
+- High on the classing, on the gates' reading and on the escape: cm6 was run for both cases.
+- Medium-high that class A's link closes the pairs the tool prints. That rests on `by` matching the reader's message. A pair whose function cannot meet its site through such a read remains a judgment for I3d.
+- Medium on 0.40.
+
+**Reopens.**
+- (g) overturning an inner gate of I3c, or a line of class A.
+- A function of class A whose read of `self` the caller cannot see from its text.
+- I3d outside 0.85 to 1.15 of its estimate.

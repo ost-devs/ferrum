@@ -1503,3 +1503,25 @@ So the rule's premise held for 4 of 17 lines. It fired because of where the batc
 - A batch in which the pointing lines grow past a few per fact. A value gate would then pay for itself.
 - (g) overturning a line that others point to.
 - I3c outside 0.85 to 1.15 of its estimate (E89).
+
+## 2026-12-03 · I3c's merge: a graph edge the code cannot take is counted once
+
+*Decided by the consultant (plan step 5 (e): I3c's merge rule fired, E89; the crate's part in `docs/decisions/ferrum-state.md`, same date, "I3c's merge, Q174 and the `from_json` escape"). Binding text: `docs/parity/ferrum-state/plan.md` step 5 (e) (the merge rule). Ledger: E89 partial, E91.*
+
+**Question.** 8 of I3c's 15 new lines of `panics-unreached.txt` were class (iii), against a bound of 1 in 4. All eight rest on one edge of `tools/mir_graph.py`, a body's naming of a closure. Two constructors, `Facet::from` and `StateField::define`, build closures and return them uncalled, and a line is written for each of the four sites the graph reaches through them.
+
+**Decision.** (iii) lines are counted by the edge they rest on, not by pair. A batch comes back to me when one such edge also lies on the path of an `open` pair that a later batch will judge. The orchestrator finds this by searching the paths of `reach-open.txt` for the edge's two ends. The second trigger, one fact about a fn on every path written in more than one line, is unchanged.
+
+**Why.**
+- *What the bound was for.* It was meant to show when the graph's imprecision costs more lines than a change to the tool would. A change pays only for the pairs it would still close. Lines already written and judged right cost (g) a reading whether the tool changes or not.
+- *The line count measured composition again, which is the error of the 3-in-4 rule.* One edge kind gave one line per site, because lines are keyed by pair. Searching the paths measures the premise directly. Here no open pair rests on the edge.
+
+**Lost.**
+- *Changing the graph so that a closure coerced to `dyn` and stored is not reached from where it is named.* It needs data flow through `Box` and `Arc`, which the MIR reader does not do. It closes nothing still to come. It is unsound for a closure handed to code outside the crate, which only the naming edge reaches.
+- *Keeping the line bound and judging each firing by hand.* It would fire on every batch whose public functions are constructors.
+
+**Confidence.** High that the rule measures its premise. For this crate it matters only for I3d, the last batch. It carries to the crates above, whose constructors (`ViewPlugin`, decorations) build closures the same way.
+
+**Reopens.**
+- A pair that (g) finds open behind an edge counted once.
+- A crate in which one edge kind recurs across batches without lying on an open path, if (g)'s cost for those lines then exceeds a change to the tool.
