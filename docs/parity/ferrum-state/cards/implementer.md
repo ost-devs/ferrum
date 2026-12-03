@@ -473,3 +473,45 @@ A check you believe wrong goes in `questions.md` and your report; you go on with
 **Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'docs(ferrum-state): conformance step 5 (e) I3b, the open panic pairs of change' -- <the commit paths you changed>`. Never `git add -A`.
 
 **Report:** the checks' output with the counts before and after; for each function, how each of its pairs is closed (stated, linked to which callee, listed with which reason, or closed by which gate); each listed line you add with its reason in one line; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Conformance step 5 (e), run I3c: Q173's position, `ChangeSet::of`'s text (Q172), and the open panic pairs of `facet` and `transaction`
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (e), run I3, the third batch, I3c (the orchestrator's cut: `facet` and `transaction` with the first run's items in `src/change.rs`; `state` follows in its own runs). What you need of the plan and the decisions is quoted here; do not read the plan's whole item (e). `python3 tools/conf_check.py ferrum-state panics --reach` ties each panic site of G9's list to every public function that reaches it on the call graph; a pair (site, function) is `open` when the function's doc comment does not state the panic.
+
+**First,** open `crates/ferrum-state/src/change.rs` with the Read tool, and change every file with Edit or Write, not through the shell: the rules of `crates/**` (`.claude/rules/decisions.md`, `rust-naming-decisions.md`, `rust-crates.md`) load only that way, and they bind this work.
+
+**What binds.** `docs/parity/ferrum-state/design.md` §5 (the D1 row, the paragraph "Which functions document a panic", the messages); `.claude/rules/decisions.md` D1, D13 and D17; in `docs/decisions/ferrum-state.md`, "Q172 and Q173: a link that carries a condition the caller cannot test, and the position in `compose`'s D1 message", parts "Q172. Decision" and "Q173. Decision"; the header of `docs/parity/ferrum-state/conformance/panics-unreached.txt` (its line format and inner gates); for each condition, the rows of `raw/throws.jsonl` whose `cm6` is the throw the site ports.
+
+**The rules of I3, quoted from the plan.** The unit is the public function: its one `# Panics` text covers each of its open pairs, by the message and condition, by a link in a clause from `where` to `panics`, or by a listed line. A link hands the caller the callee's conditions on the arguments the function passes it, so it is the right form only where the caller knows those arguments (Q172). A reason that is a fact about a fn on the paths, true for every input that fn's types allow, is written once as that fn's line, an inner gate, which closes every pair whose paths all run through it; a fact about a value a fn returns is written once and the other lines name that line. The run writes doc comments and listed lines only, except items 1 and 2 below; a code change it finds needed is a question. `src/facet.rs:1311` (`get_addr`) and `:1351` (`start_value`) stand as `FINDING` lines of step 3: a reason that lists their pairs is checked by (g), which judges those lines again.
+
+**The work, in this order:**
+1. **Q173, code.** `compose`'s D1 message gives the position of the cut in the document `other` starts in (the document these changes produce); when both ends of a kept piece are inside characters, the first in document order. Write it where `compose_sets` (`src/change.rs:1085`) slices an inserted text (`text_bit`, `:1205`), and `ChangeSet::compose`'s `# Panics` text with it. The message stays `design.md` §5's, whole. W5's four tests must then pass: `compose_panics_where_other_deletes_part_of_a_character_the_set_inserts`, `compose_panics_where_other_inserts_inside_a_character_the_set_inserts`, `compose_panics_at_the_start_of_a_kept_piece_that_begins_inside_an_inserted_character` (`crates/ferrum-state/tests/written_change.rs`), and `update_with_a_sequential_spec_that_cuts_a_character_an_earlier_spec_inserts_panics` (`written_state.rs`); read them, never edit them.
+2. **Q172, `ChangeSet::of`'s text** (`src/change.rs:590`): its conditions through its own `map` and `compose` calls stated in terms of `changes` and `length`, from the rows those texts cite (`state.cm6.156.d2`; the rows of `change.ts:509` and `:563` in `raw/throws.jsonl`), and no link to `map` or `compose`. Then `of`'s pairs at the D1 site (`src/text.rs not_a_boundary`) and at `change.ts:563`'s, stated today only through the link (`reach.jsonl`'s `by`), open; judge them: `of`'s compose of a set mapped over the changes before it never cuts a text those insert (`map_set` keeps each of their insertions whole; 400,000 random `of` calls with multibyte insertions, half with `from_json`'s odd sections, none panicked with D1's message, the consultant's probe of 2026-12-03). The same pairs of `EditorState::changes`, `change_by_range` and `update` open too; they are `state`'s, for the next run: leave them open.
+3. **The open pairs of `facet` and `transaction`**, 26 at 17c8f6f (code of 373aa4e), as `.scratch/conformance/ferrum-state/panics/reach-open.txt` prints them with their keys and paths; read each path before you judge its pair:
+
+| Function (line at 373aa4e) | Sites (key) |
+|---|---|
+| `Facet::from` (`src/facet.rs:476`), `StateField::define` (`:694`) | `src/facet.rs ensure_addr` (`Cyclic …`), `get_addr`, `start_value`; `src/state.rs EditorState::field` (`Field is not present in this state`), `EditorState::from_json` (`Field "<x>" has no from_json function`), `EditorState::compute_mode` (the thread guard's message) |
+| `Transaction::state` (`src/transaction.rs:422`), `reconfigured` (`:450`) | `src/change.rs ChangeDesc::try_map_pos`, `inserted_text`; `src/facet.rs get_addr`, `start_value`; `src/state.rs EditorState::from_json`, `EditorState::compute_mode` |
+| `Transaction::new_selection` (`:390`) | `src/change.rs ChangeDesc::try_map_pos` |
+| `Transaction::new_doc` (`:383`) | `src/change.rs inserted_text` |
+
+Most paths of `Facet::from` and `StateField::define` run through the crate closures they build and `EditorState::field` / `try_field`, whose texts I2b wrote: the slot sites are items judged once (an inner gate where the fact holds for every input of a fn), not once per function.
+
+**Read**, at 373aa4e's lines: `src/change.rs:560-640` (`of`), `:1085-1260` (`compose_sets`, `text_bit`), `:880-930`; `src/facet.rs:460-500`, `:680-720`, `:1275-1380` (the slots); `src/transaction.rs:375-460`; `src/state.rs:195-240`, `:400-470`, `:800-830`; the lines of `reach-open.txt` of these 7 functions; `design.md` §5; the throws rows of `change.ts`, `facet.ts` and `state.ts`. Of the rest of `src/` only signatures.
+
+**Commit paths**, checked by the orchestrator with `python3 .claude/hooks/guard.py paths implementer` before this run: `crates/ferrum-state/src/change.rs` (items 1 and 2), `src/facet.rs` and `src/transaction.rs` (doc comments only), `docs/parity/ferrum-state/conformance/panics-unreached.txt`, and `docs/parity/ferrum-state/questions.md` (a question you raise, in the shape of `CLAUDE.md` "Raising a question", with the next id the file states, which you update). Nothing else.
+
+A check you believe wrong goes in `questions.md` and your report; you go on with the rest.
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `cargo clippy -p ferrum-state --all-targets --features __test` with zero warnings; `RUSTDOCFLAGS="-D warnings" cargo doc -p ferrum-state --no-deps` clean;
+- `cargo test -q -p ferrum-state --features __test --no-fail-fast`: every test passes, W5's four included;
+- `python3 tools/conf_check.py ferrum-state panics`: lists no function;
+- `python3 tools/conf_check.py ferrum-state panics --reach`: no `open` pair of `ChangeSet::of`, `ChangeSet::compose` or the 7 functions of item 3 that is not listed, no listed line that is not `open`, no failure of the gate checks; its counts before and after (open, listed, stated, discharged), and each gate it prints with the pairs it closes.
+
+**Budget.** 165,000 tokens (by `docs/workflow/README.md` §5: the card's sources about 70,000, the rules of `crates/**` about 18,000, lookups 30,000, own work 0.34). At 247,500, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'fix(ferrum-state): conformance step 5 (e) I3c, Q173, ChangeSet::of by Q172, and the open panic pairs of facet and transaction' -- <the commit paths you changed>`. Never `git add -A`.
+
+**Report:** the checks' output with the counts before and after; items 1 and 2 with file and line; for each function, how each of its pairs is closed (stated, linked to which callee, listed with which reason, or closed by which gate); each listed line you add with its reason in one line; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
