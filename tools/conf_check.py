@@ -1886,6 +1886,43 @@ def panic_sections(crate):
     return out
 
 
+def panic_links(fns, files):
+    """The functions a `# Panics` hands its caller to, followed through their own: each link inside a clause from `where`
+    to `panic` or `panics` (`where [`new_doc`](Transaction::new_doc) panics`, or rustdoc's shortcut form `where
+    [`ChangeSet::of`] panics`), since a link elsewhere (`a set derived from [`invert`](ChangeSet::invert)`) names a
+    function without saying its panics are this one's. Each link's last segment is the function's
+    name, and a segment before it, when it is a type the crate implements, picks the functions of that type; else those
+    of that name in the same file when one is there, else anywhere. A text whose link leads to another link reaches what
+    that one states (Q167, 2026-12-03: `EditorState::update` links `ChangeSet::of`, which links `ChangeSet::compose`)."""
+    spans = {f: impl_types(t) for f, t in files.items()}
+    def self_type(fn):
+        inside = [sp for sp in spans.get(fn["file"], []) if sp[0] <= fn["line"] <= sp[1]]
+        return inside[-1][2] if inside else None
+    for fn in fns: fn.setdefault("self_type", self_type(fn))
+    by_file = {}
+    for fn in fns: by_file.setdefault(fn["file"], []).append(fn)
+    types = {fn["self_type"] for fn in fns if fn["self_type"]}
+    def direct(fn):
+        out = []
+        clauses = " ".join(m.group(1) for m in re.finditer(r"\b[Ww]here\b(.*?)\bpanics?\b", fn["panics"] or "", re.S))
+        targets = re.findall(r"\[`[^`]*`\]\(([\w:]+)\)", clauses) + re.findall(r"\[`([\w:]+)`\](?![(\[:])", clauses)
+        for target in targets:
+            seg = target.split("::")
+            n, ty = seg[-1], (seg[-2] if len(seg) > 1 and seg[-2] in types else None)
+            pub = [g for g in fns if g["name"] == n and g["public"]]
+            if ty: out += [g for g in pub if g["self_type"] == ty]
+            else: out += [g for g in by_file.get(fn["file"], []) if g["name"] == n and g["public"]] or pub
+        return out
+    def linked(fn):
+        seen, todo, out = {(fn["file"], fn["line"])}, direct(fn), []
+        while todo:
+            g = todo.pop()
+            if (g["file"], g["line"]) in seen: continue
+            seen.add((g["file"], g["line"])); out.append(g); todo += direct(g)
+        return out
+    return linked
+
+
 def message_templates(text):
     """The messages a `# Panics` text quotes: each backticked span that starts with a capital and holds a space."""
     spans = [m.group(1) or m.group(2) for m in re.finditer(r"``\s?(.+?)\s?``|`([^`]+)`", text or "")]  # ``a `b` c`` holds backticks
@@ -1931,7 +1968,7 @@ def panic_reach(c, crate, args):
     of the crate that reaches it on the call graph the compiler resolves (tools/mir_graph.py, the library's MIR without
     `__test`). Each pair is `site-unreachable` when the site's standing panic line (its verdict, or the `derived` of an
     overturn of raw/recheck*.jsonl) is `UNREACHABLE`; `stated` when the function's `# Panics` quotes the site's message
-    template or links a function whose text does; `discharged` when every path from the function to the site passes
+    template or hands the caller to a function whose text does (panic_links); `discharged` when every path from the function to the site passes
     through a public function whose pair conformance/panics-unreached.txt lists; else `open`. A listed pair is
     `src/<file>:<line> src/<file>:<line> <Type::name> - <reason>` (site, function). Fails on an `open` pair not listed,
     a listed pair that is not `open`, a public function or a site with no MIR body (a site found only in the build with
@@ -1974,13 +2011,7 @@ def panic_reach(c, crate, args):
         path = ic.spec(crate, "raw", f)
         for r in (ic.rows(path) if os.path.exists(path) else []):
             if r.get("kind") == "panic" and r.get("outcome") == "overturn": standing[r["id"]] = r["derived"]
-    def linked(fn):
-        out = []
-        for target in re.findall(r"\[`[^`]*`\]\(([\w:]+)\)", fn["panics"] or ""):
-            n = target.split("::")[-1]
-            same = [h for h in by_file[fn["file"]] if h["name"] == n and h["public"]]
-            out += same or [h for h in fns if h["name"] == n and h["public"]]
-        return out
+    linked = panic_links(fns, files)
     norm = lambda t: re.sub(r"<[^>]+>", "<x>", t)
     listed_path = ic.spec(crate, os.path.join("conformance", "panics-unreached.txt"))
     listed = {}
@@ -2045,7 +2076,8 @@ def panic_reach(c, crate, args):
 def panics(c, crate, args):
     """Every panic the crate's tests and the replay raise, recorded with the outermost public function of the crate on
     its backtrace (in the run of the crate's frames that ends at the panic: a user function of a test stops it); that
-    function's `# Panics` must quote the message's template, or name a function whose `# Panics` does; and every
+    function's `# Panics` must quote the message's template, or hand the caller to a function whose `# Panics` does
+    (panic_links); and every
     message a `# Panics` quotes must be one the crate can raise (design.md §5's messages, the `Display` of `Error`).
     Runs on a copy of the crate whose src/lib.rs gains a recording hook (PANIC_LOG_RS), the repository untouched;
     --log <file> reads a log written before instead of running."""
@@ -2079,15 +2111,7 @@ def panics(c, crate, args):
     def holder(file, line):
         inside = [fn for fn in by_file.get(file, []) if fn["line"] <= line <= fn["end"]]
         return max(inside, key=lambda fn: fn["line"]) if inside else None
-    def linked(fn):
-        """The functions a `# Panics` links to (`where [`new_doc`](Transaction::new_doc) panics`): of that name in the
-        same file when one is there, else anywhere."""
-        out = []
-        for target in re.findall(r"\[`[^`]*`\]\(([\w:]+)\)", fn["panics"] or ""):
-            n = target.split("::")[-1]
-            same = [g for g in by_file[fn["file"]] if g["name"] == n and g["public"]]
-            out += same or [g for g in fns if g["name"] == n and g["public"]]
-        return out
+    linked = panic_links(fns, src_files(crate))
     def src_of(path):
         m = re.search(r"(?:^|/)crates/" + re.escape(crate) + r"/src/(\S+\.rs)$|^(?:\./)?src/(\S+\.rs)$", path)
         return (m.group(1) or m.group(2)) if m else None

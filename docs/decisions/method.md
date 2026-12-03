@@ -1319,3 +1319,52 @@ The binding text is in `plan.md` W2c.
 **Confidence.** Medium on 0.65: five runs, in sample. High on the rules check, which is data. Medium on I1's figures, whose reading sizes come from file sizes and the items, not from a pilot.
 
 **Reopens.** E82 outside its range on W2e or I1a. After I1a, I refit the factor on its transcript before I1b's card is written. Another run whose breakdown lacks the rules.
+
+## 2026-12-03 · M43 refitted on W2e and I1a, and the links a `# Panics` hands its caller through
+
+*Decided by the consultant (the refit M43 asked for before I1b's card; the tool from Q167 of `ferrum-state`, whose record is `docs/decisions/ferrum-state.md` "Q165 to Q167, and three readings after I1a"). Binding text: `docs/workflow/README.md` §5 "Budgets"; `docs/parity/ferrum-state/plan.md` step 5 (e); `tools/conf_check.py` `panic_links` and its row in `tools/README.md`. Ledger: E82 (result), E83, E84.*
+
+**The refit.** These are the two runs measured under M43, taken from their transcripts (`tools/ledger.py usage --breakdown`, `--timeline`):
+
+| Run | Size (estimate) | First request | Input added | Own output | Own / input |
+|---|---|---|---|---|---|
+| W2e | 112,028 (80,000) | 8,509 | 77,717 | 23,044 | 0.30 |
+| I1a | 197,679 (160,000) | 9,586 | 125,421 | 58,329 | 0.47 |
+
+- *Own output.* Across all seven runs that wrote code in steps 5 (d) and (e), own output totals 322,087 against 605,419 of input, which is 0.53. With 0.55 and each run's real input, all seven fall within 0.84 to 1.15 of their size. With 0.65, W2e is at 1.22. So the factor is 0.55, and the spread stays where M43 put it: own output follows the judgment a card leaves to the run.
+- *Input was the term that failed this time.* It came in at 1.38 of its term in I1a and 1.79 in W2e.
+  - *I1a.* I estimated it from its two modules and its tests, about 49,000. Its card also named as binding the design's §1, §2 and §5, the records of Q152 and Q157 to Q161, two decision rows and the 19 rows of `raw/throws.jsonl` its conditions come from. Counting every source the card names at its size (0.43 tokens a byte), its predicted input is about 123,700 against the 125,421 measured, 0.99. So the rule of §5 held. My estimate had left out what the card called binding.
+  - *W2e.* Its largest single read was `git show e1f8ef0`, W2d's whole diff, at 26,047 tokens. Its card pointed to "the rule W2d applied in `change/shared.rs` `units` and `facet/values.rs` `thrown`" by run, not by line.
+
+**Decision.**
+1. *A run that writes code is estimated with 0.55 of its input for its own work* (`README.md` §5).
+2. *The input term counts every source the card names, at its size, the binding ones as much as the code.* A model to follow is given by its file and lines, never by the run that wrote it. Both go in the same paragraph of §5.
+3. *The estimates of (e).*
+   - *W3*, the new test-writer run of Q166 and Q167, is 100,000. Its sources are about 65,000 bytes: the card, `written_change.rs`, `written/values.ts`, three throws rows and the decided cases.
+   - *I1b* is 165,000. Its sources are about 127,000 bytes: `text.rs`, `char.rs`, `column.rs`, `written_text.rs`, the design's §1, §2 and §5, eight throws rows, the rows of `state.cm6.216`, and the lines of `change.rs` that Q166 needs. It is kept whole by M43's rule 5, because its groups share `text.rs`. A cut would repeat about 30,000 of base and rules for a part of about 40,000.
+   - *I1c* comes to about 187,000 by the rule, so its 185,000 stands.
+   - *I2* comes to about 310,000. That leaves no margin below the largest implementer run that finished whole (316,828), and its five modules do not share one reading. So before its card I cut it from a list of its items by module.
+4. *The tool that checks `# Panics` texts follows the links a text uses to hand its caller on.* A link counts when it sits inside a clause from `where` to `panic` or `panics`, in the inline form or rustdoc's shortcut form, and the check follows it through the callee's own such links. A `Type::name` link picks that type's function. `design.md` §5 of `ferrum-state` says the same for writers.
+
+**How the tool was tried.** On the panics log of e083034:
+- `panics` lists 24 functions in place of 27. `EditorState::update`, `changes` and `from_json` drop out, and each hands its caller on by a shortcut link (`[`ChangeSet::of`]`, `[`EditorState::create`]`) that the old pattern missed.
+- `panics --reach` moves 22 pairs from `open` to `stated`. I checked each one: every path runs through a `where … panics` clause.
+- `--reach` also moves 2 pairs from `stated` to `open`: `ChangeSet::compose` and `ChangeSet::iter_changes`, on D1's message. The old one-level reading had counted them as stated through a link to `invert` that sits in a sentence about which sets fire Q152's panic, not in a `where … panics` clause.
+- A first version that followed every link was tried and dropped. Chained through `compose` → `invert`, it counted `ChangeSet::of` as stating D1's message.
+
+**Why.**
+- *The factor.* Seven runs, pooled, are better evidence than five, and the two new runs both fell below 0.65.
+- *The input rule is not new, but my estimates had not applied it.* I1a's figure, recomputed with it, lands at 0.99. A rule that holds when it is applied is fixed by applying it, and by saying so where the next estimate is made.
+- *The links.* The check exists for D13's purpose: a caller can learn from a function's entry what to test first. A rustdoc shortcut link is a link the reader follows, and so is a chain of them. A link in a sentence that is not about the function's panics hands the reader nothing, and counting it hid two open pairs.
+
+**Lost.**
+- *Keeping 0.65.* Both new runs refute it.
+- *Raising the 1.5 multiplier to 2.0, which would fit both runs without changing what is counted.* It would inflate every card that names its sources fully, and it would leave the cause in place.
+- *Following every link.* It counts a function as stated through a link the text does not hand on, which is the hidden error this check exists to show.
+- *Asking writers to quote every message instead of linking.* It would duplicate conditions in many texts. A link to the callee is what §5 already asks for.
+
+**Confidence.** Medium on 0.55 (seven runs, in sample) and on 165,000, which no pilot measured. High on the link rule, which was tried on the real log and every changed pair checked.
+
+**Reopens.**
+- I1b or W3 outside 0.85 to 1.15 of its estimate (E83).
+- A pair that (g)'s verifiers find `stated` through a chain whose texts do not state its condition for that function (E84).
