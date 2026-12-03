@@ -724,3 +724,33 @@ A fact that does not fit this card goes in the report as a question in the shape
 **Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'test(ferrum-state): conformance step 5 (e) W3, the written tests of Q166 and Q167' -- crates/ferrum-state/tests/written_change.rs docs/parity/ferrum-state/written docs/parity/ferrum-state/implementation.md`. Never `git add -A`.
 
 **Report:** the checks' output; your tests by item, with the labels of `values.out` they read; the lines added to `values.out`; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Conformance step 5 (e), run W4: the freeing of a state kept from a build that panicked (Q171)
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (e), run W4 (its sentence there is the work list; read it first); the decision is `docs/decisions/ferrum-state.md` "Q171: a state kept from a build that panicked is freed", and the binding text `docs/parity/ferrum-state/design.md` §6 (its paragraph on ownership and threading, the sentences on a build that panicked). Written tests only; no change to the replayer. cm6 has no value to record here: its collector frees the same objects.
+
+**First,** open `crates/ferrum-state/tests/written_state.rs` with the Read tool, and change every file with Edit or Write, not through the shell: the rules of `crates/**` load only that way.
+
+**The work**, in `crates/ferrum-state/tests/written_state.rs`, each test with `// covers: state.Transaction.state.B11, state.cm6.036.d1` and a comment naming Q171. In each case: a field whose value holds something whose drops a shared counter counts; a field whose `update` panics, after a field whose `update`
+1. keeps a clone of `tr.state()`; the kept clone then computes a later field on demand, as `state.Transaction.state.B11` says;
+2. only reads `tr.state()`, as cm6's history field does (`mirrors/cm6/commands/src/history.ts:56`);
+3. keeps a clone of the transaction and never reads its state.
+
+The build is caught; then every handle the test holds (the transaction, its start state, the kept clone in (1), the kept transaction in (3)) is dropped. The counter reads 0 before the last handle goes and 1 after. Cases (1) and (2) fail at 0800ef1 (0 drops, the consultant's probe); (3) passes.
+
+**Models, by file and line** (at 0800ef1): the helpers `panics` (`written_state.rs:71`), `state_of` (`:89`) and `kept_after_a_panicked_build` (`:758`); the tests at `:169-196` (`state.cm6.036.d1`) and `:784-857` (`state.Transaction.state.B10` and the thread guard). Read only these, the plan's sentence of W4 and the decision's section. Read nothing under `crates/ferrum-state/src/` but the signatures of `StateField::define`, `StateFieldSpec::new`, `EditorState::update`, `Transaction::state` and `EditorState::field`.
+
+**Commit paths**, checked by the orchestrator with `python3 .claude/hooks/guard.py paths test-writer` before this run: `crates/ferrum-state/tests/written_state.rs`, and in `docs/parity/ferrum-state/implementation.md` only your entry, appended at the end of "Changes to checks after their code" in the form of the entries there. Nothing else.
+
+A fact that does not fit this card goes in the report as a question in the shape of `CLAUDE.md` "Raising a question".
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `cargo clippy -p ferrum-state --all-targets --features __test` with zero warnings;
+- `cargo test -q -p ferrum-state --features __test --no-fail-fast`: what fails is exactly your tests of cases (1) and (2), `to_json_then_from_json_splits_again_a_line_that_holds_a_separator` and the replay test on `state:F8449` alone. Name each of your tests and whether it passes;
+- `python3 tools/conf_check.py ferrum-state tests`, passing whole.
+
+**Budget.** 85,000 tokens (`plan.md` step 5 (e), W4). At 127,500, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'test(ferrum-state): conformance step 5 (e) W4, the freeing of a state kept from a build that panicked' -- crates/ferrum-state/tests/written_state.rs docs/parity/ferrum-state/implementation.md`. Never `git add -A`.
+
+**Report:** the checks' output; your tests by case, each with whether it passes; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
