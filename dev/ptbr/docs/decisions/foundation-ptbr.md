@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/decisions/foundation.md` (commit `b7b261c`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/decisions/foundation.md` (commit `e083034`). O original em inglês é o que vale.
 
 # Decisões: foundation
 
@@ -407,3 +407,124 @@ os implementadores esbarram.
 **Perdido.** Manter tais valores excluídos: a chamada que todo chamador real faz é comparada em lugar nenhum, aqui e em `@codemirror/view`.
 
 **Confiança.** Alta. **Reabre:** um site onde o cm6 converte um primitivo e também o lê de outro modo no mesmo caminho.
+
+## 2026-11-24 · Q128: quem protege a pessoa que edita de um panic do motor
+
+*Decidido pelo consultor (Q128 do `ferrum-state`, levantada pelo mantenedor em 2026-11-20). Texto que obriga: [`.claude/rules/decisions.md`](../../claude/rules/decisions-ptbr.md) D13 (emendada); `docs/parity/ferrum-view/questions.md` Q3, onde o projeto do `ferrum-view` a retoma.*
+
+**Pergunta.** D13 faz o Ferrum dar panic onde o cm6 lança exceção numa precondição violada. Uma aplicação embute o Ferrum: quem pode causar um panic desses, e como o autor da aplicação e a pessoa que edita são protegidos de perder a sessão?
+
+**O que encontrei.** O cm6 lança exceções, mas nada que ele lança encerra o editor. `@codemirror/view` captura toda exceção de código que uma aplicação fornece (plugins, update listeners, callbacks de medição, input handlers, tooltips) e a encaminha para `logException` e `EditorView.exceptionSink` (`mirrors/cm6/view/src/extension.ts:91`, com dez chamadores, entre eles `extension.ts:238`, `input.ts:235`, `editorview.ts:336`); um plugin que quebrou é desligado. O que ele não captura, um comando que lança durante um toque de tecla, é contido pelo navegador: a exceção do handler é relatada e a página segue. Em Rust um panic faz unwinding até o topo da thread; um panic que alcança um callback do sistema operacional (o tratador de eventos da superfície, uma função `extern "C"`) aborta o processo desde o Rust 1.81, e a pessoa que edita perde tudo o que não foi salvo. Então D13 como estava escrita ficava abaixo do piso de estabilidade do cm6 para as camadas de cima, embora certa para o `ferrum-state`.
+
+**Quem pode causar o panic.** Código que passa ao motor um valor que não tirou do estado que ele mantém: o próprio código de uma aplicação ou de um plugin (um bug, como no cm6); e dados de fora do programa, que nenhum chamador pode conferir antes: estado serializado (já um `Result`, D13), mudanças de um par em colaboração (chegam serializadas), uma posição que um método de entrada dá em unidades UTF-16, uma posição LSP. Comandos e a view derivam suas posições do estado, como os do cm6.
+
+**Decisão.** D13 mantém o panic para uma precondição violada e acrescenta três regras para as camadas de cima. (1) Dados de fora do programa entram por um leitor que retorna `Result`, e a conversão da posição de uma plataforma ou de um protocolo para a unidade de D1 é um leitor desses. (2) Onde o cm6 captura uma exceção de código de uma aplicação, o Ferrum captura o panic em unwinding no mesmo lugar, com a mesma consequência, e o relata do mesmo jeito. (3) Um panic que escapa de um ponto de entrada pelo qual uma superfície entrega um evento ao motor não encerra a aplicação; o motor segue como o cm6 segue depois de uma exceção não capturada num handler, e o projeto do `ferrum-view` deriva o que isso deixa. Estados imutáveis (D6) são o que torna isso seguro: o estado de antes da chamada está intacto.
+
+**Por quê.** É o piso do mantenedor lido literalmente: a mesma estabilidade do cm6 ou melhor. (2) é paridade de comportamento que o `ferrum-view` precisa portar de qualquer modo; (1) e (3) são o que faz a mesma experiência chegar à pessoa que edita numa pilha nativa. O panic permanece para um bug de quem chama porque a alternativa, um `Result` em cada chamada, é o que D13 já pesou e rejeitou, e as variantes falíveis que serviriam a um chamador com posições de fora são a candidata `state.imp.009`, avaliada na especificação do `ferrum-view`.
+
+**O que o autor da aplicação precisa saber, para a documentação da fachada.** A proteção de (2) e (3) precisa que panics façam unwinding, que é o padrão do Rust; uma aplicação compilada com `panic = "abort"` abre mão dela. Essa frase pertence à documentação da fachada quando ela for escrita (`docs/parity/ferrum-view/questions.md` Q3 a carrega até lá).
+
+**Perdido.** *Mudar D13 para `Result` em toda parte*: todo chamador desembrulha valores que tirou do estado, e um bug se esconde como um `Err` silencioso. *Deixar a proteção a cada superfície*: cada superfície reinventaria onde o cm6 captura, e de modo diferente. *Decidir agora como o `ferrum-view` captura* (`catch_unwind` em quais funções, o que seus plugins se tornam): isso é o projeto dele, feito com a especificação dele.
+
+**Confiança.** Alta nas regras: elas decorrem do código do cm6 e do que um abort custa à pessoa que edita. Média em (3) até o projeto do `ferrum-view` mostrar que estado a view mantém depois de um panic no meio de uma atualização (o cm6 tem a mesma questão, `editorview.ts:303`). **Reabre.** Uma superfície cujo toolkit não consegue fazer unwinding através do seu loop de eventos; um caso em que o cm6 captura e o estado de antes da chamada não é o certo a manter.
+
+## 2026-11-24 · Q129: a API pública durante a fundação
+
+*Decidido pelo consultor (Q129 do `ferrum-state`, perguntada pelo mantenedor em 2026-11-20). Texto que obriga: [`docs/workflow/README.md`](../workflow/README-ptbr.md#4-etapas-e-suas-aprovações) §4, "A API pública durante a fundação (The public API during the foundation)". O objetivo que ele lê, inalterado: `ferrum-foundation.md` §1, "A stable public API for applications, reached through the facade crate `ferrum` once the foundation is complete".*
+
+**As quatro perguntas do mantenedor, respondidas.**
+1. *As APIs públicas dos crates de fundação são provisórias até a fundação estar completa e validada?* Sim. O objetivo coloca a estabilidade na fachada, quando a fundação estiver completa, e nada é lançado antes. A API de um crate em conformidade está provada dar o comportamento do cm6; ainda não está provada ser a forma certa para os crates de cima, que são seus primeiros chamadores de verdade.
+2. *Revisões que quebram são permitidas quando aparece um projeto claramente melhor?* Sim, cada uma como uma decisão minha com o que quem chama ganha e o que custa, feita como um passo próprio naquele crate, depois do qual seus portões rodam de novo e seu veredicto é redeclarado. O melhor momento é antes que o crate de cima escreva código contra a forma antiga, e é por isso que o esqueleto de cada crate é aprovado lendo como o crate de cima o chama.
+3. *Quando a estabilidade passa a obrigar?* No primeiro lançamento da fachada `ferrum`: dali em diante a API dela segue o versionamento semântico, e os crates atrás dela mudam só atrás dela.
+4. *O que justifica manter uma API declarada em vez de uma melhor agora?* Só o custo dela, nunca o fato de estar escrita: os pontos de chamada nos testes e nos crates de cima, o que um desenvolvedor que conhece o cm6 deixa de reconhecer (um objetivo por si), e o risco de uma mudança no meio de uma etapa. Uma melhoria de API que tem esses custos é uma linha do registro do crate (D16), pesada e agendada como qualquer outra (`state.imp.011` é uma).
+
+**Por que não congelar antes.** Congelar a API do `ferrum-state` no seu veredicto tornaria permanente toda forma desajeitada que o `ferrum-view` encontrar, sem nenhum usuário de fora a proteger. *Por que não deixar em aberto sem regra.* Uma mudança feita em silêncio invalidaria o veredicto sem que ninguém rodasse seus portões de novo.
+
+**O que presumi sobre os desejos do mantenedor.** Que nenhuma aplicação, o próprio editor de Markdown dele incluído, depende de um crate de fundação antes de a fachada ser lançada (`ferrum-foundation.md` §5 diz que nada mais começa antes). Se ele quiser que uma dependa, o ponto em que a estabilidade obriga passa para esse dia para os crates que ela usa, e essa decisão é dele.
+
+**Confiança.** Alta. **Reabre.** Um consumidor de fora antes da fachada; uma mudança sob esta regra que custe mais do que seu registro estimou.
+
+## 2026-11-24 · D6: um tipo que só carrega um argumento para dentro de uma chamada
+
+*Decidido pelo consultor (Q130 do `ferrum-state`; a parte do crate: [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), "Q130 a Q134"). Texto que obriga: [`.claude/rules/decisions.md`](../../claude/rules/decisions-ptbr.md) D6 (emendada).*
+
+**Pergunta.** D6 diz que todo valor público da fundação é `Send + Sync`; D14 deixa sem esses bounds um callback chamado só dentro da sua chamada. Um tipo público que guarda um callback desses (uma config que `define` consome, o alvo de um comando, a especificação de uma atualização) então não é nem `Send` nem `Sync`. Ele é um "valor público" no sentido de D6?
+
+**Decisão.** Não. Um tipo desses não é compartilhado com thread nenhuma: a chamada o consome e não guarda nada dele, e D6 é verificada através do que a chamada guarda, já que todo valor que o crate retorna ou mantém precisa ser `Send + Sync`, e falharia se guardasse um destes. O `design.md` de cada crate nomeia seus tipos desse gênero, e a verificação G1 dele aceita esses e nenhum outro.
+
+**Por quê.** O motivo de D6 é um snapshot lido fora da thread principal (parsing, busca, indexação), o que precisa que os valores que o crate guarda e retorna sejam compartilháveis. O motivo de D14 para o callback vale para o tipo que o carrega: bounds proibiriam o que os chamadores do cm6 escrevem ali (um closure que coleta numa variável local) e não comprariam nada. O `ferrum-view` vai encontrar a mesma forma (a especificação de um plugin, o alvo de um comando), então a regra é escrita uma vez para todo crate.
+
+**Perdido.** Bounds nos callbacks; uma verificação G1 que dispensa um tipo por um teste geral (se alguma função o retorna: construtores retornam).
+
+**Confiança.** Alta. **Reabre.** Um chamador que precise construir um tipo desses numa thread e usá-lo em outra.
+
+## 2026-11-26 · D11 (a) ampliada para uma pilha esgotada, e D17: o domínio de inteiros
+
+*Decidido pelo consultor (a partir de Q138 a Q140 do `ferrum-state`; a parte do crate: [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), "Q137 a Q140"). Texto que obriga: [`.claude/rules/decisions.md`](../../claude/rules/decisions-ptbr.md) D11, D17.*
+
+**Pergunta.** Três unidades do `ferrum-state` encontraram a mesma forma: um `usize` igual ou acima de 2^63 convertido (cast) para um tipo com sinal dá a volta, ou uma soma de valores dentro do domínio estoura, e nenhuma decisão dizia quais valores cabe ao Ferrum tratar. A mesma verificação achou que o cm6 falha com um estouro de pilha do JavaScript em camadas profundas, onde o Ferrum aborta o seu processo.
+
+**D17.** Um limite que quem chama passa e que o cm6 só compara aceita todo `usize` e dá o resultado do cm6; todo comprimento e posição que o Ferrum guarda é no máximo `isize::MAX`, uma construção em memória que o excederia dá panic nessa construção, e um leitor de dados de fora retorna `Err` para um total além dele; uma posição que o cm6 confere contra o documento mantém o panic de D13. *Por quê.* Chamadores Rust escrevem `usize::MAX` para "até o fim", como chamadores do cm6 escrevem `1e9`, e o cm6 dá um resultado para isso; um wrap dá uma resposta errada que nenhum teste com um documento comum mostra (um filtro de mudanças que não bloqueia nada, dois conjuntos diferentes relatados como iguais). O limite sobre valores guardados não custa nada que um documento consiga alcançar e é o que deixa todo cast posterior dentro da faixa, então a regra pede uma conferência nos poucos lugares que constroem ou leem comprimentos e em nenhum outro. O panic numa construção segue o precedente de que uma precondição falha no argumento que a viola, não onde os dados primeiro a disparam. *Para os crates de cima:* os limites de viewport, alturas e coordenadas do `ferrum-view`, e os leitores de LSP e de método de entrada de D13, encontram os mesmos três casos. *Perdido:* uma precondição em todo limite (um panic onde o cm6 dá um resultado, na chamada mais comum); aritmética checada em toda parte (um custo em todo caminho por valores que nenhum documento alcança).
+
+**D11 (a).** O cm6 falhar porque a pilha do motor se esgotou conta junto com não terminar: a profundidade é do motor (variou entre duas execuções do mesmo programa), e um estouro de pilha em Rust aborta o processo, o que a proteção que D13 dá à pessoa que edita não consegue conter. O Ferrum dá o resultado do cm6 com uma pilha grande o bastante, que é uma referência que roda (`node --stack-size` sob `ulimit -s unlimited`), e torna iterativa a recursão cuja profundidade cresce com um documento ou com dados feitos a partir dele. A recursão sobre uma estrutura que um programa constrói (aninhamento de extensões) fica como o cm6 a tem.
+
+**Confiança.** Alta. **Reabre.** Um limite que o cm6 use em aritmética além de uma comparação; uma plataforma cuja maior pilha não consiga rodar a referência.
+
+## 2026-11-26 · D11 (c): o `undefined` de uma busca que não achou e o `null` de um valor não computado
+
+*Decidido pelo consultor (a partir de Q141 e Q142 do `ferrum-state`; a parte do crate: [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), "Q141 e Q142"). Texto que obriga: [`.claude/rules/decisions.md`](../../claude/rules/decisions-ptbr.md) D11 (c).*
+
+**Pergunta.** Dois achados do `ferrum-state` encontraram o cm6 usando `null` e `undefined` como substitutos que fluem para um resultado: `==` igualando o `null` armazenado de um campo ao `undefined` que um campo ausente dá, e o `null` que um estado guarda para cada slot que não computou, entregue ao `update` de um usuário. D11 (c) nomeava "calcular com `NaN` ou `undefined`"; se uma comparação é calcular, e se o `null` de preenchimento está coberto, cada verifier teria de adivinhar.
+
+**Decisão.** D11 (c) nomeia os dois: calcular com o `null` que o cm6 guarda para um valor que não computou, e comparar um valor armazenado com o `undefined` de uma busca que não achou nada, que é calcular com `undefined`. Cada caso ainda precisa da sua linha (`raw/decisions.jsonl`) com um patch do cm6 que escreve a regra do Ferrum, para que o oráculo atribua o que ele muda.
+
+**Por quê.** O motivo da classe (c) vale para os dois: os tipos do Ferrum não têm valor para ficar onde fica o substituto do cm6 (o valor de um campo é um `T` do tipo de quem chama, sem `null` próprio), então nenhum valor de Rust reproduz o resultado, e dar um exigiria API que não serve a nenhum chamador. Não é D12: o valor ausente de D12 é o `None` de um tipo que o tem; estes são valores que o tipo de quem chama não tem.
+
+**Até onde alcança.** Todo crate que guarda valores de usuário em slots tipados: os plugins e campos de view do `ferrum-view`, os dados de linguagem e o estado de parse do `ferrum-language`. Onde o cm6 compara um slot desses de forma frouxa ou lê um ainda não computado, a linha nomeia esta classe.
+
+**Perdido.** Deixar o texto como estava (cada verifier levantaria a mesma pergunta por crate). Dobrar estes casos para dentro de D12 (D12 mapeia para um `None` que existe; aqui não existe nenhum).
+
+**Confiança.** Alta. **Reabre.** Um caso em que o tipo de quem chama de fato guarde um valor que o substituto do cm6 significa, e os chamadores dependam do resultado do cm6.
+
+## 2026-11-27 · D1: uma posição além do documento
+
+*Decidido pelo consultor (a partir de Q155 do `ferrum-state`; a parte do crate: [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), "Q155 e Q156"). Texto que obriga: [`.claude/rules/decisions.md`](../../claude/rules/decisions-ptbr.md) D1 (emendada).*
+
+**Pergunta.** D1 dizia que "uma posição fica numa fronteira de `char`; uma que não fica é uma precondição violada". O `str::is_char_boundary` do Rust é falso para um índice além do fim. Então um crate podia ler D1 como recusando toda posição além do documento, com a mensagem de D1. O `create` do `ferrum-state` fazia exatamente isso para um intervalo que o cm6 aceita (`state:F8449`: anchor 4 num documento de comprimento 3, mantido pelo `checkSelection` do cm6, que compara só `to`).
+
+**Decisão.** A regra de fronteira de D1 se aplica a uma posição dentro do documento. Uma posição além do fim dele não é assunto de D1. Ela é recortada, aceita ou recusada como faz o código do cm6 para aquela chamada, com a mensagem do cm6 onde o cm6 lança (D13).
+
+**Por quê.**
+- *Para que serve a regra de D1.* Ela existe porque um byte UTF-8 pode cair dentro de um caractere, o que uma posição UTF-16 do cm6 nunca faz do mesmo modo. Uma posição além do fim não cai dentro de nada.
+- *O que o cm6 já decide.* O cm6 decide, por chamada, o que significa uma posição além do fim. `Text.replace` e `slice` a recortam, `lineAt` lança `Invalid position`, `mapPos` lança o seu erro de faixa, e `checkSelection` mantém um intervalo cujo `from` está além do fim. Aplicar D1 ali substitui cada um desses comportamentos por uma só recusa e uma mensagem que nomeia a condição errada.
+- *O `ferrum-state` já segue essa leitura.* Suas funções de `Text` recortam e depois conferem a fronteira. A única exceção foi o caso que levantou a pergunta.
+
+**Até onde alcança.** Todo crate que recebe posições de quem chama. Os limites de viewport, os resultados de `posAtCoords` e os intervalos de decoração do `ferrum-view`, e os leitores de LSP e de entrada, que convertem posições de fora e mantêm o `Result` de D13 para essas.
+
+**Perdido.**
+- *Ler D1 também como uma conferência de faixa.* Acrescentaria recusas que o cm6 não faz, cada uma uma diferença que nenhuma linha registra. Onde recusar é melhor que o cm6, é uma melhoria com referência própria: `state.imp.004` guarda o caso do `checkSelection`.
+
+**Confiança.** Alta. **Reabre.** Uma chamada em que o cm6 indexa uma string com uma posição além do fim e dá um resultado que é um artefato do motor. Isso é D11 (c), não D1.
+
+## 2026-11-27 · D17: uma posição que um range set guarda, e aritmética com um sentinela
+
+*Decidido pelo consultor (a partir de Q158 do `ferrum-state`; a parte do crate: [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), "Q157 a Q161"). Texto que obriga: [`.claude/rules/decisions.md`](../../claude/rules/decisions-ptbr.md) D17 (emendada).*
+
+**Pergunta.** D17 diz que todo comprimento e posição que o Ferrum guarda é no máximo `isize::MAX`, mas o seu panic nomeava só um texto e uma descrição de mudanças. Um range set também guarda posições. No `ferrum-state` um intervalo em 2^63 deu a volta ao ser convertido para `i64`. Um primeiro intervalo em `isize::MAX` estourou quando o builder subtraiu o `-1e9` do cm6, embora essa posição esteja dentro do limite.
+
+**Decisão.**
+- *O panic cobre também um range set.* Uma chamada que guardaria, num range set, um intervalo cuja posição está acima de `isize::MAX` dá panic nessa chamada, com uma mensagem própria do Ferrum.
+- *Aritmética com um sentinela.* Onde o cm6 combina um valor guardado com um sentinela próprio (o ±1e9 de um range set) subtraindo para comparar, o código Rust compara, de modo que todo valor guardado dê o resultado do cm6.
+
+**Por quê.**
+- *O alcance da regra é o do seu motivo.* O motivo (nenhum valor guardado além do limite, para que todo cast posterior esteja na faixa) cobre um intervalo guardado exatamente como cobre um texto, e a enumeração no texto dela era mais estreita que o motivo.
+- *A frase sobre aritmética presumia algo que não dizia.* "Dentro do limite a aritmética não é conferida de novo" presumia que todo operando está dentro do limite. Um sentinela somado a um valor guardado ou subtraído dele pode sair dele. Comparar em vez de subtrair dá o mesmo resultado e não precisa de conferência.
+
+**Para os crates de cima.** As decorações do `ferrum-view` são range sets, então herdam as duas regras. O heightmap e o viewport dele vão encontrar o mesmo padrão de um valor guardado e um sentinela.
+
+**Perdido.**
+- *Um recorte (clip).* É silencioso.
+- *Um limite em 1e9, o sentinela de fim do próprio cm6.* É uma recusa que o cm6 não faz, e `state.imp.006` elevaria esse limite em vez de recusar além dele.
+- *Aritmética mais larga em toda parte.* Custa a toda operação, por valores que nenhum documento alcança.
+
+**Confiança.** Alta. **Reabre.** Um crate cujas posições guardadas se combinem com um sentinela numa aritmética que não seja uma comparação (uma soma que é saída).

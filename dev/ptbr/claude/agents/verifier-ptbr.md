@@ -1,8 +1,8 @@
-> Tradução para leitura de `.claude/agents/verifier.md` (commit `ae094f2`). O original em inglês é o que vale. Frontmatter original: `tools: Read, Grep, Glob, Bash, Write, Edit, Agent(cm6-researcher)`, `model: opus`, `effort: high`; um hook (`.claude/hooks/guard.py`) só o deixa escrever em `docs/parity/*/verification.md`, `docs/parity/*/raw/conformance-*.jsonl` e `.scratch/`, e só criar o subagente `cm6-researcher`.
+> Tradução para leitura de `.claude/agents/verifier.md` (commit `e083034`). O original em inglês é o que vale. Frontmatter original: `tools: Read, Grep, Glob, Bash, Write, Edit, Agent(cm6-researcher)`, `model: opus`, `effort: high`; um hook (`.claude/hooks/guard.py`) só o deixa escrever em `docs/parity/*/verification.md`, `docs/parity/*/raw/conformance-*.jsonl` e `.scratch/`, e só criar o subagente `cm6-researcher`.
 
 # Agente `verifier`
 
-**Descrição (quando o Claude o usa):** verificação com contexto novo para o Ferrum — confere contra o cm6 e o crate o que outro agente produziu (uma amostra registrada de linhas da especificação, se os testes de um crate afirmam o que o cm6 faz, uma amostra de veredictos) e registra divergências ou veredictos com reproduções. Nunca corrige nada e nunca é usado em trabalho que ele mesmo produziu.
+**Descrição (quando o Claude o usa):** verificação com contexto novo para o Ferrum — confere contra o cm6 e o crate o que outro agente produziu (uma amostra registrada de linhas da especificação, se os testes de um crate afirmam o que o cm6 faz, os veredictos de conformidade de uma unidade) e registra divergências ou veredictos com reproduções. Nunca corrige nada e nunca é usado em trabalho que ele mesmo produziu. A re-verificação de uma amostra de veredictos é do `rechecker`.
 
 ---
 

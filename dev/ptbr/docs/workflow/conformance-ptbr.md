@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/workflow/conformance.md` (commit `b7b261c`). O original em inglês é o que vale; as seções citadas (§2, G5…) seguem a numeração do original. O modelo de cartão (apêndice) também está traduzido; o orquestrador usa o do original, em inglês.
+> Tradução para leitura de `docs/workflow/conformance.md` (commit `e083034`). O original em inglês é o que vale; as seções citadas (§2, G5…) seguem a numeração do original. O modelo de cartão (apêndice) também está traduzido; o orquestrador usa o do original, em inglês.
 
 # Etapa de conformidade
 
@@ -25,7 +25,7 @@ Um crate é `CONFORMANT` quando todo portão da §2 passa. Não há limiar perce
 
 **Veredictos de teste** (um caso do cm6 contra seu teste do Ferrum):
 - `EQUIVALENT`: passa;
-- `CHANGED`: um valor esperado difere por uma causa decidida; passa;
+- `CHANGED`: difere do caso do cm6 em um literal (uma entrada do cenário, um argumento ou um valor esperado), cada diferença com uma causa decidida ao lado, como o G3 confere; passa. Um argumento que o cm6 omite e que a chamada em Rust escreve com o padrão do cm6 (D14) não é diferença: o cenário é o do cm6, e o comentário `// literal` que dá ao valor escrito a sua causa para a verificação de literais do G3 deixa o teste `EQUIVALENT`;
 - `WEAKER`, `DIFFERENT`, `MISSING`: falham.
 
 **Todo veredicto lista os itens do cm6 que não foram portados** (`DROP`, ou excluídos por uma decisão), com a decisão que cobre cada um, **e toda linha do registro de melhorias** com seu status e, para uma adotada, o número de fixtures e testes que ela muda: "em conformidade com `@codemirror/<pacote>@<versão>`; N itens não portados, listados; M melhorias adotadas, K agendadas ou em avaliação, listadas".
@@ -40,6 +40,7 @@ Um crate é `CONFORMANT` quando todo portão da §2 passa. Não há limiar perce
 **Registrar:**
 - `cargo --version` e a versão do Node;
 - a versão do cm6 (`@codemirror/<pacote>@<versão>`) e o commit do mirror dela, que precisam ser iguais àqueles em que a especificação foi aprovada (`/mirrors check`); o veredicto declara paridade só com essa versão ([`docs/workflow/README.md`](README-ptbr.md#1-forma) §1 "The cm6 reference").
+- todo comando que roda de novo um portão no commit do veredicto, cada um lendo só entradas commitadas ou o que um comando anterior da lista escreve (um config editado à mão sob `.scratch/` é commitado ao lado da sua saída): uma mudança de toolchain ([`docs/workflow/README.md`](README-ptbr.md#5-conduzindo-o-trabalho) §5 "Versions") e um crate reaberto os rodam como escritos.
 
 **Saídas:**
 - `docs/parity/<crate>/conformance.md`, renderizado a partir de `raw/conformance.jsonl` (`id, kind (item|behavior|test|fixture|gate), verdict, evidence, repro`);
@@ -62,7 +63,7 @@ Os portões mecânicos rodam primeiro, para o crate inteiro, pelo orquestrador, 
 - Verificação por leitura, para os testes escritos: o teste realmente afirma o comportamento, na classe de entrada certa e sobre o resultado observável inteiro que o comportamento declara; senão o teste é `WEAKER`. Para o replayer, uma vez: ele roda a entrada gravada e compara a saída gravada inteira, sem pular nenhum campo.
 - Arquivos de teste e o replayer sem mudança desde o commit que precedeu o código da sua unidade, exceto mudanças listadas (`git log`).
 - **Cobertura do código do Ferrum pelas verificações:** toda linha e todo ramo do crate que nenhum replay de fixture e nenhum teste alcança é listado. Cada um é código pelo qual nenhuma evidência fala: ganha uma verificação, um motivo, ou é removido.
-- **Mutação** (`cargo-mutants`) nas funções que o plano do crate nomeia. Um mutante sobrevivente que um comportamento proíbe é uma verificação faltando ou fraca.
+- **Mutação** (`cargo-mutants`) nas funções que o plano do crate nomeia. Um mutante sobrevivente que um comportamento proíbe é uma verificação faltando ou fraca. Um mutante que estoura o tempo roda de novo com um limite de cerca de trinta vezes a execução dos testes sem mutação: um cujo log então mostra um teste, que sem mutação termina em menos de um segundo, ainda rodando depois de um minuto é pego por travamento, contado à parte; qualquer outro roda mais uma vez com dez vezes esse limite, e conta pelo resultado dele ali ou como travamento (M26).
 
 **G3. Testes do cm6 portados.**
 - Todo caso `LOGIC-ONLY`, `NEEDS LAYOUT` e `NEEDS GRAMMAR` tem seu teste `test_cm6_<file>_<nn>_<slug>`.
@@ -71,7 +72,7 @@ Os portões mecânicos rodam primeiro, para o crate inteiro, pelo orquestrador, 
 - Nenhum `#[ignore]`. `#[should_panic]` só onde o cm6 lança uma exceção e o contrato de erro decidido é um panic.
 - A semântica que cada caso `DOM-ONLY` fixa é coberta por algum outro teste.
 
-**G4. Fixtures de referência.** Toda fixture é reproduzida contra o crate, com as posições convertidas para a unidade de D1 e os separadores conforme D2. Uma fixture listada em `fixtures/improved/<row id>.jsonl` é comparada com a saída gravada ali. Exigido: 0 divergências; o relatório conta as fixtures iguais ao cm6 e, por melhoria, as que diferem dele. Antes do replay, a ferramenta regenera cada arquivo de `fixtures/improved/` a partir do patch, byte a byte, e confirma que toda fixture mudada nomeia um comportamento da sua linha.
+**G4. Fixtures de referência.** Toda fixture é reproduzida contra o crate, com as posições convertidas para a unidade de D1 e os separadores conforme D2. Uma fixture listada em `fixtures/improved/<row id>.jsonl` é comparada com a saída gravada ali. Uma fixture listada por uma linha de desvio de `raw/decisions.jsonl` que não declara condição para o replayer é `none` no replay, dê o crate o que der; onde a linha tem um patch do cm6 (`oracle/patches/<row id>.patch`), que escreve o resultado observável do crate, suas fixtures listadas também são reproduzidas contra a saída do cm6 com patch, regenerada a partir do patch a cada execução (`tools/oracle_patch.py <crate> against`), e precisam comparar como `equal` ou `part`. Exigido: 0 divergências; o relatório conta as fixtures iguais ao cm6 e, por melhoria, as que diferem dele. Antes do replay, a ferramenta regenera cada arquivo de `fixtures/improved/` a partir do patch, byte a byte, e confirma que toda fixture mudada nomeia um comportamento da sua linha.
 
 **G5. Oráculo diferencial.**
 - Todo gerador em `oracle/cm6/` roda de novo com sementes que a implementação nunca viu; o cm6 produz as saídas e o replayer do crate roda as mesmas entradas gravadas. Pelo menos 5.000 casos por grupo de itens. Exigido: 0 divergências depois da conversão de unidade decidida.
@@ -80,7 +81,7 @@ Os portões mecânicos rodam primeiro, para o crate inteiro, pelo orquestrador, 
 - **Sensibilidade:** numa cópia de rascunho, introduzir um desvio deliberado por grupo de itens (inverter o sinal de um `assoc`, remover uma deduplicação) e confirmar que o oráculo o relata. Um oráculo que fica em 0 não passa.
 
 **G6. Desvios.**
-- Todo `/// cm6 deviation:` corresponde a uma decisão ou a uma linha `adopted` de `raw/improvements.jsonl`; nenhuma linha com outro status tem código.
+- Todo `/// cm6 deviation:` corresponde a uma decisão ou a uma linha `adopted` de `raw/improvements.jsonl`; nenhuma linha com outro status tem código. Toda linha de uma classe `deviation-*` é citada por pelo menos uma dessas linhas (Q143).
 - Toda linha `candidate` nomeia o ponto em que é avaliada, e nenhuma passou dele.
 - Toda decisão que exige um desvio é aplicada onde quer que se aplique, por exemplo as conversões de D1 em toda API que recebe posições.
 - Nenhuma outra diferença existe.
@@ -94,7 +95,7 @@ Os portões mecânicos rodam primeiro, para o crate inteiro, pelo orquestrador, 
 - ids são determinísticos se D6 o exigir.
 
 **G8. Custo.**
-- Todo item cuja classe de custo é local ou logarítmica é medido em entradas de tamanho n, 10n e 100n (build release) e comparado com o cm6 nas mesmas entradas. Crescimento pior que a classe do cm6 é `NONCONFORMANT`.
+- Todo item cuja classe de custo é local ou logarítmica é medido em entradas de tamanho n, 10n e 100n (build release) e comparado com o cm6 nas mesmas entradas. Crescimento pior que a classe do cm6 é `NONCONFORMANT`. Onde a chamada do cm6 é plana porque passa seu trabalho para o próximo passo de quem chama (ela devolve um array interno que quem chama então serializa, ou o motor adia uma cópia até o resultado ser lido), a classe é lida na chamada seguida desse passo, cronometrada dos dois lados, e a chamada sozinha é relatada ao lado: o que quem chama espera é o par (Q144).
 - Grep atrás de materialização do documento inteiro em operações que o cm6 faz localmente.
 
 **G9. Regras.**
@@ -114,8 +115,8 @@ Os portões mecânicos rodam primeiro, para o crate inteiro, pelo orquestrador, 
   - todo item `CONTRACT`;
   - todo item que um desvio toca;
   - todo item com uma linha de comportamento que tem a chave `added` (escrita ou corrigida durante a implementação, depois da verificação própria da especificação: [`specification.md`](specification-ptbr.md#4-entregáveis-e-esquemas) §4).
-- Um `verifier` que não rodou nenhum portão então reconfere pelo menos 10% dos veredictos (mínimo 20). Ele roda de novo as reproduções deles, e acrescenta a `verification.md` as divergências e sua taxa. Os scripts dos portões são ferramentas que o orquestrador roda; nenhum worker os reescreve.
-- Um veredicto errado é corrigido como uma classe: a condição que um veredicto correto cumpre é testada em todo veredicto desse tipo, não nos amostrados. A amostra é uma medição e não é repetida até voltar limpa; uma segunda só é tirada quando a primeira achou um veredicto que deixou passar um item que falha, depois que o portão que o deixou passar é corrigido para todo item ([`docs/workflow/specification.md`](specification-ptbr.md) §8 itens 4–5 dão o motivo).
+- Um `verifier` que não rodou nenhum portão então reconfere pelo menos 10% dos veredictos que fecham uma questão (mínimo 20): os que dão como aprovado um teste, um risco, um mutante, um resultado ou uma entrada de lista. Um achado não está nessa amostra, porque o consultor lê todo achado antes do veredicto, e um errado aparece ali; uma aprovação errada não aparece em nenhum outro lugar. A reconferência deriva cada veredicto das fontes que o primeiro verificador tinha antes de ler a linha gravada, roda de novo a reprodução, e escreve uma linha por linha conferida; uma ferramenta conta a taxa por kind e por execução, e a saída dela vai para `verification.md` (M30, [`docs/decisions/method.md`](../decisions/method-ptbr.md)). Os scripts dos portões são ferramentas que o orquestrador roda; nenhum worker os reescreve.
+- Um veredicto errado é corrigido como uma classe: a condição que um veredicto correto cumpre é testada em todo veredicto desse tipo, não nos amostrados. Uma reversão que refuta uma premissa também é levada a toda linha que se apoia nela, achada por uma busca, na evidência de toda linha, pelo id e pelo lugar da linha revertida, e essas linhas são julgadas com o contraexemplo em mãos, não às cegas: um leitor cego deriva de novo a mesma premissa (`ferrum-state`, `conformance-change.jsonl:262`, 2026-11-27). A amostra é uma medição e não é repetida até voltar limpa; uma segunda só é tirada quando a primeira achou um veredicto que deixou passar um item que falha, depois que o portão que o deixou passar é corrigido para todo item ([`docs/workflow/specification.md`](specification-ptbr.md) §8 itens 4–5 dão o motivo).
 
 ## 4. Relatório e aceitação
 

@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/workflow/specification.md` (commit `b7b261c`). O original em inglês é o que vale; as seções citadas (§5, §9…) seguem a numeração do original. Os modelos de cartão (apêndices) também estão traduzidos; o orquestrador usa os do original, em inglês.
+> Tradução para leitura de `docs/workflow/specification.md` (commit `e083034`). O original em inglês é o que vale; as seções citadas (§5, §9…) seguem a numeração do original. Os modelos de cartão (apêndices) também estão traduzidos; o orquestrador usa os do original, em inglês.
 
 # Etapa de especificação
 
@@ -133,7 +133,7 @@ Para todo item no escopo (`CORE`, `CONTRACT`, a parte de `SURFACE` que pertence 
 
    Um comportamento que precisa de DOM ou de gramática ganha `golden_note` com o motivo, e seus valores esperados são tirados das asserções dos testes do cm6.
 4. **Valores de consumidores.** Faça grep em todo pacote do cm6 espelhado que usa o item, atrás das constantes e faixas que ele passa, por exemplo os lados de decoração ±1e8…±6e8, níveis de precedência e posições grandes. Inclua-os nos comportamentos e nas fixtures. Valores de consumidores caem bem fora dos testes do próprio pacote ([`docs/workflow/learnings.md`](learnings-ptbr.md) W2).
-5. **Geradores** para todo item puro: com semente, com um cabeçalho declarando a semente, o número de casos e como cobrem cada entrada desta lista (ou por que uma entrada não se aplica):
+5. **Geradores** para todo item puro: com semente por meio de `rng` de [`tools/cm6/oracle-lib.ts`](../../../../tools/cm6/oracle-lib.ts), que o G5 da conformidade ressemeia por meio de `ORACLE_SEED_SALT` (um gerador que precisa portar exatamente outra sequência de sorteios lê ele mesmo essa variável, para que o G5 ainda tire casos novos dele), com um cabeçalho declarando a semente, o número de casos e como cobrem cada entrada desta lista (ou por que uma entrada não se aplica):
    - entrada vazia, um elemento, muitos elementos;
    - elementos iguais e duplicados, incluindo o mesmo objeto reutilizado;
    - elementos adjacentes, sobrepostos e aninhados; entrada fora de ordem;

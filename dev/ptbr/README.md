@@ -19,11 +19,15 @@ Regras:
 |---|---|
 | [`claude/agent-memory/cm6-researcher/MEMORY-ptbr.md`](claude/agent-memory/cm6-researcher/MEMORY-ptbr.md) | [`.claude/agent-memory/cm6-researcher/MEMORY.md`](../../.claude/agent-memory/cm6-researcher/MEMORY.md) |
 | [`claude/agent-memory/consultant/MEMORY-ptbr.md`](claude/agent-memory/consultant/MEMORY-ptbr.md) | [`.claude/agent-memory/consultant/MEMORY.md`](../../.claude/agent-memory/consultant/MEMORY.md) |
+| [`claude/agent-memory/consultant/budgets-ptbr.md`](claude/agent-memory/consultant/budgets-ptbr.md) | [`.claude/agent-memory/consultant/budgets.md`](../../.claude/agent-memory/consultant/budgets.md) |
 | [`claude/agent-memory/consultant/feedback-maintainer-suggestions-ptbr.md`](claude/agent-memory/consultant/feedback-maintainer-suggestions-ptbr.md) | [`.claude/agent-memory/consultant/feedback-maintainer-suggestions.md`](../../.claude/agent-memory/consultant/feedback-maintainer-suggestions.md) |
+| [`claude/agent-memory/consultant/precedents-conformance-ptbr.md`](claude/agent-memory/consultant/precedents-conformance-ptbr.md) | [`.claude/agent-memory/consultant/precedents-conformance.md`](../../.claude/agent-memory/consultant/precedents-conformance.md) |
+| [`claude/agent-memory/consultant/precedents-proof-ptbr.md`](claude/agent-memory/consultant/precedents-proof-ptbr.md) | [`.claude/agent-memory/consultant/precedents-proof.md`](../../.claude/agent-memory/consultant/precedents-proof.md) |
 | [`claude/agent-memory/rust-researcher/MEMORY-ptbr.md`](claude/agent-memory/rust-researcher/MEMORY-ptbr.md) | [`.claude/agent-memory/rust-researcher/MEMORY.md`](../../.claude/agent-memory/rust-researcher/MEMORY.md) |
 | [`claude/agents/cm6-researcher-ptbr.md`](claude/agents/cm6-researcher-ptbr.md) | [`.claude/agents/cm6-researcher.md`](../../.claude/agents/cm6-researcher.md) |
 | [`claude/agents/consultant-ptbr.md`](claude/agents/consultant-ptbr.md) | [`.claude/agents/consultant.md`](../../.claude/agents/consultant.md) |
 | [`claude/agents/implementer-ptbr.md`](claude/agents/implementer-ptbr.md) | [`.claude/agents/implementer.md`](../../.claude/agents/implementer.md) |
+| [`claude/agents/rechecker-ptbr.md`](claude/agents/rechecker-ptbr.md) | [`.claude/agents/rechecker.md`](../../.claude/agents/rechecker.md) |
 | [`claude/agents/rust-researcher-ptbr.md`](claude/agents/rust-researcher-ptbr.md) | [`.claude/agents/rust-researcher.md`](../../.claude/agents/rust-researcher.md) |
 | [`claude/agents/spec-auditor-ptbr.md`](claude/agents/spec-auditor-ptbr.md) | [`.claude/agents/spec-auditor.md`](../../.claude/agents/spec-auditor.md) |
 | [`claude/agents/test-writer-ptbr.md`](claude/agents/test-writer-ptbr.md) | [`.claude/agents/test-writer.md`](../../.claude/agents/test-writer.md) |

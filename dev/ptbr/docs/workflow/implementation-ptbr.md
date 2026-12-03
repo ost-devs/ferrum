@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/workflow/implementation.md` (commit `b7b261c`). O original em inglês é o que vale; as seções citadas (§3, §5…) seguem a numeração do original.
+> Tradução para leitura de `docs/workflow/implementation.md` (commit `e083034`). O original em inglês é o que vale; as seções citadas (§3, §5…) seguem a numeração do original.
 
 # Etapa de implementação
 
@@ -63,7 +63,7 @@ Só as anotações de correspondência e os doc comments necessários para usar 
 ## 7. Entrega
 
 O crate vai para a conformidade quando todo item no escopo está implementado ou `BLOCKED`, e estas verificações passam:
-- a varredura de anotações: todo item no escopo encontrado, todo item público anotado;
+- a varredura de anotações: todo item no escopo encontrado, todo item público anotado, toda linha de uma classe `deviation-*` de `raw/decisions.jsonl` citada por uma linha `/// cm6 deviation:` (Q143; o passo de código de cada unidade confere suas próprias linhas);
 - todo caso do cm6 portado sob o nome do seu teste;
 - todo id de comportamento nomeado por uma verificação que roda (§2 item 5), e todo id de `// covers:` existe;
 - arquivos de teste e o replayer sem mudança desde o commit que precedeu o código da sua unidade, exceto mudanças que o consultor decidiu, listadas;
