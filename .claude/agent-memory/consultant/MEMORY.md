@@ -49,6 +49,7 @@
 - A decided deviation with a patch: `against` (G4) is its fixtures' check of record; before calling a `part` blind to a value, swap the value in a copy and replay. `docs/decisions/ferrum-state.md` Q162
 - A deviation line's citation: a row, except a cross-crate decision that states the difference and its condition at every call and that no generated input meets (D17 only, a set in g6); the tool must still tie the line to its item, or the verdict hides it. `docs/decisions/ferrum-state.md` "Q168 to Q170"
 - cm6 engine error from a held value meeting its internal sentinel (no caller can test it): not D13's panic; deviation-c with the result cm6 gives for the neighbouring value, shown by a patched run; never a model that also changes the values cm6 handles. Same entry (Q170)
+- A leak where cm6's collector frees (an `Arc` cycle a mechanism makes): a defect below the floor, fixed with a test, never documented; before accepting "reached only when …", grep cm6's own extensions for the trigger (history reads `tr.state` in `update`). `docs/decisions/ferrum-state.md` Q171
 - Proof of parity (replayer, fixtures, patches, checks, rows): [precedents-proof.md](precedents-proof.md)
 - Conformance verdicts, re-checks, class corrections, G6/G8: [precedents-conformance.md](precedents-conformance.md)
 - Estimating runs: [budgets.md](budgets.md) — context size, decomposition, what the ledger's tokens mean
