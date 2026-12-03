@@ -626,3 +626,28 @@ fn sets_at_the_top_of_the_domain_are_built_updated_and_mapped_as_cm6_does() {
     let mapped = vec![(TOP - 1024, TOP - 1024, "b")];
     assert_eq!(got, (of.clone(), 1, of, updated, 2, mapped), "values.out \"Q158 a first range at 2^63-1024\"");
 }
+
+// ---- conformance step 5 (e) W5: the throw of `change.ts:140` through `RangeSet::compare` --------------------------
+
+// covers: state.ChangeDesc.mapPos.B6, state.RangeSet^compare.B2
+// The row of `mirrors/cm6/state/src/change.ts:140` (`ChangeDesc.mapPos`) in `raw/throws.jsonl`, at its public entry
+// `RangeSet.compare (findSharedChunks with a textDiff, rangeset.ts:577)`: the record of I3a (`docs/decisions/method.md`
+// "I3a and the 3-in-4 rule", *cm6 on the stated pair*). A chunk of a set in both groups is mapped through the text diff,
+// which throws for its position 15 beyond the diff's length 10; a set only in the old group is never mapped, and the
+// comparison runs over the diff's gaps, which end before 15.
+#[test]
+fn compare_maps_a_shared_chunk_through_the_diff_and_panics_beyond_its_length() {
+    let s = RangeSet::of(&[mark("a").range(15, 20)], false);
+    let t = RangeSet::of(&[mark("b").range(4, 6)], false);
+    let diff = ChangeSet::of(ChangeSpec::Change { from: 2, to: None, insert: Some("x".into()) }, 10, None);
+    // values.out "I3a compare [s] [s, t] over insert x at 2 of 10"
+    let mut cmp = CompareCalls::default();
+    let message =
+        panics(|| RangeSet::compare(std::slice::from_ref(&s), &[s.clone(), t.clone()], &diff, &mut cmp, None));
+    assert_eq!(message, "Position 15 is out of range for changeset of length 10");
+    assert_eq!(cmp.calls, []);
+    // values.out "I3a compare [s] [t] over insert x at 2 of 10"
+    let mut cmp = CompareCalls::default();
+    RangeSet::compare(&[s], &[t], &diff, &mut cmp, None);
+    assert_eq!(cmp.calls, [("range", 4, 6, vec![], vec!["b"])]);
+}

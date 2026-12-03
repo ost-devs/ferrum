@@ -1133,3 +1133,29 @@ fn a_state_kept_from_a_panicked_build_is_freed_with_its_transaction_when_a_field
     drop(start);
     assert_eq!(drops.load(Ordering::SeqCst), 1);
 }
+
+// ---- conformance step 5 (e), run W5 ------------------------------------------------------------------------------
+
+// covers: state.TransactionSpec.sequential.B1, state.ChangeSet.compose.B3, D1
+// Q173 (`docs/decisions/ferrum-state.md` "Q172 and Q173", part "Q173. Decision"; no cm6 counterpart, which keeps a lone
+// surrogate): a `sequential` spec is composed with the changes before it, so a deletion that cuts the "é" the first
+// spec inserts panics with D1's message of `design.md` section 5, its position in the sequential spec's own
+// coordinates, the document the first spec produces. Without `sequential` the same positions are in the start
+// document and cut nothing.
+#[test]
+fn update_with_a_sequential_spec_that_cuts_a_character_an_earlier_spec_inserts_panics() {
+    let (doc, at, inserted) = ("ab", "a".len(), "é");
+    let produced = format!("a{inserted}b");
+    let inside = at + 1;
+    assert!(!produced.is_char_boundary(inside));
+    let st = state_of(doc, vec![]);
+    let specs = [
+        TransactionSpec { changes: insertion_spec(at, inserted), ..TransactionSpec::default() },
+        TransactionSpec {
+            changes: ChangeSpec::Change { from: inside, to: Some(inside + 1), insert: None },
+            sequential: true,
+            ..TransactionSpec::default()
+        },
+    ];
+    assert_eq!(panics(|| drop(st.update(&specs).state().clone())), in_document(inside));
+}

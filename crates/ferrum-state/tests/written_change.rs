@@ -8,7 +8,8 @@
 //! return `Err` with cm6's message, one test per message of `raw/throws.jsonl` (D13); the unit's public value types are
 //! `Send + Sync` (D6). The JSON readers on numbers written as floats and on totals, and D17's bounds, with the values
 //! of `docs/parity/ferrum-state/written/values.ts`. Q166 and Q167: a change set that holds no text for one of its
-//! insertions panics where cm6 reads that text, and `compose` meets an unchanged section of length 0.
+//! insertions panics where cm6 reads that text, and `compose` meets an unchanged section of length 0. Q173: `compose`
+//! panics under D1 where `other` cuts a character the set inserts, with the position in the document `other` starts in.
 //!
 //! Positions are bytes (D1); every expected position is computed from the text beside it. A panic is asserted with a
 //! message other than the one of `todo!()`, so that no test passes while its function is unwritten.
@@ -596,7 +597,74 @@ fn of_given_a_set_that_holds_no_text_for_an_insertion_panics_where_cm6_reads_the
     assert_eq!(panics(|| drop(set.to_json())), NO_TEXT);
 }
 
-// ---- threading (D6) -------------------------------------------------------------------------------------------------
+// ---- conformance step 5 (e) W5, Q173: compose cuts a character the set inserts (D1) --------------------------------
+//
+// cm6 slices the inserted text in UTF-16 units and keeps a lone surrogate (`state.ChangeSet.compose.B3`); in bytes the
+// cut falls inside a `char`, D1's precondition. The values are the decision's (`docs/decisions/ferrum-state.md` "Q172
+// and Q173", part "Q173. Decision"), with no cm6 counterpart: the message of `design.md` section 5, its position the
+// cut in the document `other` starts in, which is the document the set produces, and the first in document order when
+// both ends of a kept piece are inside characters.
+
+/// `ChangeSet.of(spec, length)` of one change.
+fn change_of(from: usize, to: Option<usize>, insert: Option<&str>, length: usize) -> ChangeSet {
+    ChangeSet::of(ChangeSpec::Change { from, to, insert: insert.map(Into::into) }, length, None)
+}
+
+// covers: state.ChangeSet.compose.B3, D1
+// Q173: "é" inserted at 1 of "a"; `other` deletes its second byte, keeping its first: the kept piece ends at 2, inside
+// "é" in "aé". The probe of the decision.
+#[test]
+fn compose_panics_where_other_deletes_part_of_a_character_the_set_inserts() {
+    let (start, inserted) = ("a", "é");
+    let produced = format!("{start}{inserted}");
+    let inside = start.len() + 1;
+    assert!(!produced.is_char_boundary(inside));
+    let set = change_of(start.len(), None, Some(inserted), start.len());
+    let other = change_of(inside, Some(produced.len()), None, produced.len());
+    assert_eq!(panics(|| drop(set.compose(&other))), in_document(inside));
+}
+
+// covers: state.ChangeSet.compose.B3, D1
+// Q173: `other` inserts "z" inside the "é" the set inserted: both pieces kept of "é" are cut at the same position.
+#[test]
+fn compose_panics_where_other_inserts_inside_a_character_the_set_inserts() {
+    let (start, inserted) = ("a", "é");
+    let produced = format!("{start}{inserted}");
+    let inside = start.len() + 1;
+    let set = change_of(start.len(), None, Some(inserted), start.len());
+    let other = change_of(inside, None, Some("z"), produced.len());
+    assert_eq!(panics(|| drop(set.compose(&other))), in_document(inside));
+}
+
+// covers: state.ChangeSet.compose.B3, D1
+// Q173: "😀" inserted at 1 of "ab"; `other` deletes 1..2, its first byte: the kept piece of "😀" starts inside it, at
+// 2, and ends on its end, a boundary. The position is the start of the kept piece.
+#[test]
+fn compose_panics_at_the_start_of_a_kept_piece_that_begins_inside_an_inserted_character() {
+    let (start, at, inserted) = ("ab", "a".len(), "😀");
+    let produced = format!("a{inserted}b");
+    let inside = at + 1;
+    assert!(!produced.is_char_boundary(inside) && produced.is_char_boundary(at + inserted.len()));
+    let set = change_of(at, None, Some(inserted), start.len());
+    let other = change_of(at, Some(inside), None, produced.len());
+    assert_eq!(panics(|| drop(set.compose(&other))), in_document(inside));
+}
+
+// covers: state.ChangeSet.compose.B3, D1
+// Q173, where the condition ends: the cut is inside a character of the start document ("é"), not of a text the set
+// inserts, so `compose` holds no text to cut and returns; the set's positions wait for `apply` to meet the document.
+#[test]
+fn compose_returns_where_other_cuts_a_character_of_the_start_document() {
+    let start = "é";
+    let inside = 1;
+    assert!(!start.is_char_boundary(inside));
+    let set = change_of(start.len(), None, Some("x"), start.len());
+    let other = change_of(inside, Some(start.len()), None, start.len() + "x".len());
+    let composed = set.compose(&other);
+    assert_eq!(composed.to_json(), json!([inside, [start.len() - inside], [0, "x"]]));
+}
+
+// ---- threading (D6)-------------------------------------------------------------------------------------------------
 
 fn send_sync<T: Send + Sync>() {}
 

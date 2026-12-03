@@ -95,3 +95,5 @@ Q167 desc composeDesc [5] [5,0] => {"ok":[5,-1,0,-1]}
 Q167 of [B3, q at 7] 8 => {"error":"TypeError","message":"Cannot read properties of undefined (reading 'slice')"}
 Q167 of [w at 0, B3] 8 => {"length":8,"newLength":8,"desc":[0,1,3,-1,3,2,2,-1]}
 Q167 of [w at 0, B3] 8 toJSON => {"error":"TypeError","message":"Cannot read properties of undefined (reading 'toJSON')"}
+I3a compare [s] [s, t] over insert x at 2 of 10 => {"result":{"error":"RangeError","message":"Position 15 is out of range for changeset of length 10"},"calls":[]}
+I3a compare [s] [t] over insert x at 2 of 10 => {"result":{},"calls":[["range",4,6,[],["b"]]]}

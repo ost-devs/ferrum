@@ -1,4 +1,4 @@
-// Conformance step 5 (d) W1, W1b and W2c (Q158, Q160), and (e) W3 (Q166, Q167): the cm6 values of the written tests of units text, change and rangeset.
+// Conformance step 5 (d) W1, W1b and W2c (Q158, Q160), (e) W3 (Q166, Q167) and W5 (the record of I3a): the cm6 values of the written tests of units text, change and rangeset.
 // Run: npx tsx --tsconfig .harness/state/tsconfig.json docs/parity/ferrum-state/written/values.ts \
 //   > docs/parity/ferrum-state/written/values.out
 import {ChangeDesc, ChangeSet, EditorState, SelectionRange, Text, RangeSet, RangeSetBuilder, RangeValue, countColumn, findColumn} from "@codemirror/state"
@@ -177,4 +177,22 @@ for (const t of ["[9007199254740991.0]", "[961402497.0000000000000]", '[[9614024
   const w = tryIt(() => ChangeSet.of([{from: 0, insert: "w"}, b3], 8))
   out("Q167 of [w at 0, B3] 8", w.ok ? {length: w.ok.length, newLength: w.ok.newLength, desc: w.ok.desc.toJSON()} : w)
   out("Q167 of [w at 0, B3] 8 toJSON", tryIt(() => w.ok.toJSON()))
+}
+
+// (e) W5, the record of I3a ("cm6 on the stated pair", docs/decisions/method.md): RangeSet.compare maps the position of
+// a chunk shared by both groups through the text diff (findSharedChunks, rangeset.ts:577), which throws for a chunk
+// beyond the diff's length (change.ts:140); a set only in the old group is never mapped.
+{
+  const s = RangeSet.of([a.range(15, 20)]), t = RangeSet.of([b.range(4, 6)])
+  const diff = ChangeSet.of({from: 2, insert: "x"}, 10)
+  for (const [label, oldSets, newSets] of [["[s] [s, t]", [s], [s, t]], ["[s] [t]", [s], [t]]] as [string, RangeSet<M>[], RangeSet<M>[]][]) {
+    const calls: any[] = []
+    const names = (vs: readonly M[]) => vs.map(v => v.name)
+    const cmp = {
+      compareRange: (f: number, t: number, x: M[], y: M[]) => calls.push(["range", f, t, names(x), names(y)]),
+      comparePoint: (f: number, t: number, x: M | null, y: M | null) => calls.push(["point", f, t, x ? [x.name] : [], y ? [y.name] : []])
+    }
+    const r = tryIt(() => RangeSet.compare(oldSets, newSets, diff, cmp))
+    out(`I3a compare ${label} over insert x at 2 of 10`, {result: r, calls})
+  }
 }
