@@ -693,3 +693,34 @@ A fact that does not fit this card goes in the report as a question in the shape
 **Commit** alone, with explicit paths, on the current branch, without pushing: `git add -- <your new files>`, then `git commit -m 'test(ferrum-state): conformance step 5 (d) W2e, chunk text thrown and the written tests of Q163' -- crates/ferrum-state/tests/replay crates/ferrum-state/tests/written_rangeset.rs docs/parity/ferrum-state/written docs/parity/ferrum-state/implementation.md`. Never `git add -A`.
 
 **Report:** the checks' output; item 1's change with its file and lines and the literal test's name; the tests of item 2 with their scripts and labels; that `values.out` is unchanged; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Conformance step 5 (e), run W3: the written tests of Q166 and Q167
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (e), run W3; the decision is `docs/decisions/ferrum-state.md` "Q165 to Q167, and three readings after I1a". Written tests only; no change to the replayer.
+
+**First,** open `crates/ferrum-state/tests/written_change.rs` with the Read tool, and change every file with Edit or Write, not through the shell: the rules of `crates/**` load only that way.
+
+**The work**, in `crates/ferrum-state/tests/written_change.rs`, each test with `// covers:` naming its row and a comment naming the label of its line in `values.out`:
+1. Q166, on the set of `state.ChangeSet.invert.B3` built through the public API: `ChangeSet::of` of `{from: 2, to: 4, insert: "abc"}` on length 6, `invert` on the document `ab`, `map` through an insertion of `z` at 0 on length 7. `iter_changed_ranges` called on the set panics with Q152's message (`design.md` §5, `The change set holds no text for one of its insertions`) for `individual` false and true; called on `desc()` it gives `(3, 6, 3, 5)`. This test fails until I1b.
+2. Q167, `state.cm6.156.d2`: `compose` and `compose_desc` with equal lengths and an unchanged section of length 0, which only `from_json` builds. `[5, 0]` composed with `[[5, "x"]]`, and `[[2, "a"], 3, 0]` composed with `[[1, "z"], 3]`, panic with `Mismatched change set lengths`. `[5, 0]` composed with `[5]`, and `[5]` composed with `[5, 0]`, give `[5, 0]`.
+3. Q167, Q152's entries: `ChangeSet::of` given that set followed by an insertion of `q` at 7 on length 8 panics with Q152's message. Given an insertion of `w` at 0 followed by the set, it returns a set whose `to_json` panics with it.
+Cases 2 and 3 pass at 117b3c9 (a run of the consultant).
+
+The cm6 values come from cases added at the end of `docs/parity/ferrum-state/written/values.ts`, under labels of their own beginning `Q166` and `Q167`. Where cm6 throws, the label's line records the throw's class and message as the script's `tryIt` gives them. Run the script again by its header's run line. The earlier lines of `values.out` must stay unchanged: `git diff docs/parity/ferrum-state/written/values.out` adds lines only.
+
+**Models, by file and line:** the helper `panics` (`written_change.rs:25`); the tests that read `values.out` labels (`written_change.rs:317-395`); `tryIt` and `out` (`values.ts:6-7`); `exact` (`values.ts:106`); the Q160 block (`values.ts:119-125`). Read only these, the plan's sentence of W3 and the decision's section. Read nothing under `crates/ferrum-state/src/` but the signatures of `ChangeSet::of`, `invert`, `map`, `compose`, `compose_desc`, `iter_changed_ranges`, `to_json`, `from_json` and `desc`.
+
+**Commit paths**, checked by the orchestrator with `python3 .claude/hooks/guard.py paths test-writer` before this run: `crates/ferrum-state/tests/written_change.rs`, `docs/parity/ferrum-state/written`, and in `docs/parity/ferrum-state/implementation.md` only your entry, appended at the end of "Changes to checks after their code" in the form of the entries there. Nothing else.
+
+A fact that does not fit this card goes in the report as a question in the shape of `CLAUDE.md` "Raising a question".
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `cargo clippy -p ferrum-state --all-targets --features __test` with zero warnings;
+- `cargo test -q -p ferrum-state --features __test --no-fail-fast`: what fails is exactly your tests of item 1; the replay test on `state:F8421`, `F8438`, `F8449`; the 13 failing tests of `written_rangeset.rs`; the 2 of `written_text.rs`; and the 4 of `written_state.rs`. Name each of your tests and whether it passes;
+- `python3 tools/conf_check.py ferrum-state tests`, passing whole.
+
+**Budget.** 100,000 tokens (`plan.md` step 5 (e), W3). At 150,000, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'test(ferrum-state): conformance step 5 (e) W3, the written tests of Q166 and Q167' -- crates/ferrum-state/tests/written_change.rs docs/parity/ferrum-state/written docs/parity/ferrum-state/implementation.md`. Never `git add -A`.
+
+**Report:** the checks' output; your tests by item, with the labels of `values.out` they read; the lines added to `values.out`; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
