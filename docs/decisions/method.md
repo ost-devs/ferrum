@@ -1462,3 +1462,44 @@ So the rule's premise held for 4 of 17 lines. It fired because of where the batc
 - A batch whose lines are (iii) in more than 1 in 4 cases (E89).
 - An inner gate that (g) overturns.
 - A pair that (h) or later work finds open behind a gate.
+
+## 2026-12-03 · I3b's merge: a fact about a returned value, and a statement carried by a link
+
+*Decided by the consultant (plan step 5 (e): I3b's merge rule fired, E89; the crate's part, Q172 and Q173, in `docs/decisions/ferrum-state.md`, same date). Binding text: `docs/parity/ferrum-state/plan.md` step 5 (e) (the merge rule, I3c's estimate and cards) and (g); `tools/conf_check.py` `panic_reach` (`by`) and its row in `tools/README.md`. Ledger: E89 partial, E90.*
+
+**Question.** I3b (373aa4e) added 14 listed lines. The orchestrator classed 3 of them (iii) and 11 (i). The batch came back to me because one fact, the bound that `compose_sets` puts on the totals of its result, is written in two lines (`ChangeDesc::compose_desc` and `ChangeSet::compose` at `change_too_long`), and because the "`mk_set` false" fact of `compose_desc` sits in two lines at two sites.
+
+**What I checked.**
+- *Every one of the 14 lines, against the code.* My classing agrees with the orchestrator's: 11 are (i), and 3 are (iii). All three (iii) lines have one cause. The graph matches `ChangeSet::apply`'s closure to the `dyn FnMut` call of the inner `iter_changes` by its argument types, while only `apply` passes that closure.
+- *The tool's rule for gates.* A gate must lie on every path from the public function to the site. `compose_sets` returns sections, and then `compose_desc` or `compose` passes them to `create`, which panics. `compose_sets` is not on that path, so no gate on it can discharge the pair. The worker said so, and the graph agrees.
+- *The two lines at two sites.* They are one function at two sites. The tool keys a line by its pair, so one line per pair is the form, not a repetition. Nor could the fact be a gate on `compose_sets`, because with `mk_set` true, from `compose`, it does reach both sites.
+
+**Decision.**
+1. *The rule fires only where a gate could carry the fact.* It now reads: "when one fact about a fn that lies on every path of the pairs is written in more than one line instead of as that fn's gate". A fact about a value that a fn returns to the line's function cannot be a gate. Examples are `compose_sets`'s bound, and `map_set` keeping the other set's insertions whole, which I3c will need for `of` and `change_by_range`. Such a fact is written once, in the first line that needs it, and every other line names that line, as I3b did. If (g) overturns the first line, the lines that name it fall with it.
+2. *A statement carried by a link is found when the linked text changes.* `panics --reach` marks a pair `stated` when the message appears in the function's text or in any text it links. So the new condition I3b wrote in `compose` made `of`, `changes`, `change_by_range` and `update` stated at the D1 site, without anyone reading them. For `update` this hid a path, the `sequential` composition, that no text describes (Q172). `reach.jsonl` now records `by` for each `stated` pair: the texts that quote the message. (g) judges again every pair stated only through a link to a text the round changed. At 373aa4e there are 33 such pairs.
+3. *I3c's estimate and cards.* I3b measured 145,090 of 120,000, with own/input 0.34. By its timeline, the input beyond the card was:
+   - the plan's (e) item, read whole for its I3 sentence (14,886);
+   - I3a's decision (7,886);
+   - for Q172, `conf_check`'s source (12,921) and a probe.
+
+   I3c is estimated with 0.34. Its cards quote what the run needs of (e) rather than sending the run to the item.
+
+**Why.**
+- *What the rule was for.* It stops a fact from being judged once per caller where the tool could carry it once. Where the tool cannot carry it, the next cheapest form is one line that holds the reason and short lines that point to it. That is what the run did. A rule that sends that batch back costs a consultant run and finds nothing.
+- *Why record `by` rather than restrict links in the tool.* The silent error is a callee's new condition that changes what its linkers state. The tool can see which text quotes the message, and it cannot judge the condition. So it records the first and leaves the second to the reading it selects.
+
+**Lost.**
+- *A value gate in the tool* (a fn whose returned value cannot meet the site's condition). It needs data flow from a return to a later call, for two facts so far.
+- *Moving the call to `create` into `compose_sets`.* That changes the code to suit a tool.
+- *Making the graph match closures by where they were created.* It is unsound here: the facet and slot machinery store closures that later run from other paths.
+- *Leaving the (g) selection as it was* ("functions whose text the round changed"). It misses each function whose statement changed through a link.
+
+**Confidence.**
+- High on the classing and on the rule's scope. Each line was read against its code, and the gate condition is the tool's own.
+- High on `by`. It ran on the real tree, and the counts were unchanged.
+- Medium on 0.34 as I3c's figure. It rests on two runs, and I3b's overrun had a cause particular to it.
+
+**Reopens.**
+- A batch in which the pointing lines grow past a few per fact. A value gate would then pay for itself.
+- (g) overturning a line that others point to.
+- I3c outside 0.85 to 1.15 of its estimate (E89).

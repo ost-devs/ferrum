@@ -1850,3 +1850,64 @@ In both, Ferrum's result is cm6's with the ended cursor's position compared as g
 - A way for a caller to observe a transaction's identity.
 - A test of W4 that the change cannot make pass.
 - A fixture whose replay changes with the copy.
+
+## 2026-12-03 · Q172 and Q173: a link that carries a condition the caller cannot test, and the position in `compose`'s D1 message
+
+*Decided by the consultant (Q172 and Q173 raised by the implementer of conformance step 5 (e) I3b; the escape the orchestrator recorded from the same run). Binding text: `design.md` §5 (the D1 row, and the paragraph "Which functions document a panic"); `plan.md` "Conformance" step 5 (e) (I3b, W5, I3c) and (g); `tools/conf_check.py` `panic_reach` (`by`) and its row in `tools/README.md`. Facts at 373aa4e.*
+
+**What I ran.** A probe outside the crate, on its code at 373aa4e:
+- `ChangeSet::of({from: 1, insert: "é"}, 1).compose(ChangeSet::of({from: 2, to: 3}, 3))` panics with `Position 1 is not on a character boundary of the document`. With `{from: 2, insert: "z"}` as `other`, the panic is the same.
+- `ChangeSet::of({from: 2, insert: "x"}, 2).compose(ChangeSet::of({from: 1, to: 2}, 3))` returns `[1,[1],[0,"x"]]`. Here the cut falls inside a character of the start document, not inside an inserted text, so compose does not panic and the set waits for `apply`.
+- 200,000 random calls of `ChangeSet::of` on documents of multibyte characters, with lists that mix changes and sets whose insertions are multibyte, all at boundary positions. None panicked.
+- 200,000 more calls in which the sets came from `from_json`, with the odd sections only that reader builds: unchanged sections of length 0, changes of length 0, and insertions beside them. None panicked with D1's message. 76,819 panicked with `Mismatched change set lengths`, the case of `state.cm6.156.d2`.
+- `EditorState::update` on `"ab"` with `[{changes: {from: 1, insert: "é"}}, {changes: {from: 2, to: 3}, sequential: true}]` panics with `Position 1 …`. Without `sequential`, positions are in the start document and nothing is cut.
+
+I ran `panics --reach` with the new `by` field. `ChangeSet::of`, `EditorState::changes`, `change_by_range` and `update` are `stated` at the D1 site through `compose`'s text alone. `of`, `changes` and `change_by_range` are also stated through it at the site of the missing text (`change.ts:563`).
+
+**Q172. Decision.** A link hands the caller the callee's conditions *on the arguments this function passes it*. It is the right form only where the caller knows those arguments, whether they are its own inputs or values the function's text names from them. `ChangeSet::of` calls `compose` and `map` on its running total, which the caller never sees. So `of` states its own conditions, in terms of `changes` and `length`, and does not link those two. A condition that a link carries but that the passed values visibly cannot meet is left as it is. D17's `length` through a function that passes a document's length is one such case. `design.md` §5 now says this. Two follow-ups:
+- The first I3c run rewrites `of`'s text.
+- Then the four functions' pairs at the D1 site open up, and the batch judges them. `of` and `change_by_range` compose a set mapped over the changes before it, which never cuts a text those changes insert. `update` with a `sequential` spec does cut one, so it states it.
+
+*Why.* D13's purpose is that a caller can test first what the text states. `compose`'s condition, "`other` keeps unchanged part of a text these changes insert, cut inside a character", is about values internal to `of`. A caller of `of` can neither evaluate it nor learn from it that `of` never meets it.
+
+*The hidden error is the larger one.* `panics --reach` marks a pair `stated` when the message appears in the function's text or in a text it links. So when a callee's text gains a condition, every one of its linkers becomes `stated` for it, and no reader is asked. That is how `update`'s pair at the D1 site came to be stated through `of`'s link to `compose` and not through its own path, the `sequential` composition, which no text described. Two changes close this:
+- `reach.jsonl` now records, for each `stated` pair, which texts quote the message (`by`).
+- (g) judges again every pair stated only through a link to a text that the round changed.
+
+*Lost.*
+- *Allowing any overstatement through a link (Q167's reading as it stood).* It is literally true that "`of` panics where `compose`, as `of` calls it, panics". But it gives the caller nothing to test, and through the message match it hides paths whose condition no text states.
+- *Forbidding every link that carries a condition the linker cannot meet.* Every linker would then have to restate the callee's conditions, D17's `length` through `update` among them. That costs text in each function for conditions the caller can see are never met.
+- *Restricting links by message in the tool* (a clause naming the messages it carries). It is a new syntax that would carry a condition just as blindly within one message, as with the two cases of `Mismatched change set lengths` that `of` cannot meet.
+
+**Q173. Decision.** `compose`'s D1 message gives the position of the cut in the document `other` starts in, which is the document these changes produce. When both ends of a kept piece are inside characters, it gives the first in document order. `update` gives the same position for a `sequential` spec, which is in that spec's own coordinates. For the probe: `Position 2`, not `Position 1`. The message stays the one of `design.md` §5, whole.
+
+*Why.* The message says "of the document", and `design.md` §5 gives `<pos>` in D1's unit, a position of a document. The caller's error is a position of `other` that falls inside a character of that document. This number is the one the caller wrote, so it can be found and tested. The offset within an inserted text is not a position of any document the caller holds. cm6 gives no number to follow, because it slices a surrogate pair without a check. `compose_sets` already walks the document between the two sets, so the position costs one counter.
+
+*Lost.*
+- *Keeping the offset and saying so in the text, as I3b did.* The message would mean two things.
+- *A new message* ("inside a character inserted by the change set"). The condition is D1's own, a position not on a boundary of a document. A second message for it would split one precondition in two.
+- *A position in the start document.* It does not exist when the cut falls inside an inserted text.
+
+**The escape (the ledger's row of 2026-12-03, severity medium).** I accept its class and severity. The specification described cm6's lone surrogate (`state.ChangeSet.compose.B3`, `deps` D1), as it does for `Text.slice`. It listed the fixture `F0360` and 22 others of `set.compose` as `char`, so nothing ran Ferrum on that input. Nothing then asked which function meets D1 there.
+
+*What it needs.*
+- *A row: none.* A position inside a character is D1's precondition. It is not a deviation row, and no `cm6 deviation:` line cites D1 anywhere in the crate. Behavior row B3 already names D1 in `deps`.
+- *A test: W5.* It writes the cases, with the values this entry decides. They need no cm6 run, since cm6 has no counterpart. They are:
+  - the probe, `Position 2`;
+  - `other` inserting `"z"` at 2, `Position 2`;
+  - `"😀"` inserted at 1 on `"ab"`, with `other` deleting 1..2, `Position 2` (the start of the kept piece);
+  - the cut inside the start document's character, which returns `[1,[1],[0,"x"]]` (where the condition ends);
+  - `update`'s `sequential` case, `Position 2`.
+- *Code: I3c's first run.* It writes the message's position and `compose`'s text, until W5's cases pass.
+
+**Where else this pattern can occur.** I checked every function that slices a text a change set holds. `filter` takes each insertion whole, `map` keeps insertions whole, `iter_changes` appends whole texts, and `invert` slices the document at the set's positions, which its text already states. Only `compose_sets` slices an inserted text at the other set's bounds.
+
+**Confidence.**
+- High on Q173. Its premises are the message's own words and D13's purpose, and the probe shows the numbers.
+- High on Q172's rule and on the `by` selection. The tool ran on the real tree with its counts unchanged.
+- Medium-high that `of` never cuts an inserted text. The claim rests on `map_set`'s code and on 400,000 random calls, half of them with `from_json`'s odd sections, not on a proof over all sets.
+
+**Reopens.**
+- A pair stated through a link that (g) or (h) overturns for a condition the linker could not test.
+- An input of `of` or `change_by_range` that cuts an inserted character.
+- A caller that needs the offset within the inserted text.

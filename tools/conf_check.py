@@ -2170,7 +2170,11 @@ def panic_reach(c, crate, args):
                  "direct": sn in g["reach"](me, frozenset(others))}
             quoted = {norm(t) for h in [fn] + linked(fn) for t in message_templates(h["panics"])}
             if kind == "UNREACHABLE": r["mark"] = "site-unreachable"
-            elif msg is not None and norm(msg) in quoted: r["mark"] = "stated"
+            elif msg is not None and norm(msg) in quoted:
+                r["mark"] = "stated"
+                # the texts that quote the message: the function's own and those its links reach (Q172: a pair stated
+                # only through a link is read again when the linked text changes, plan step 5 (g))
+                r["by"] = [h["key"] for h in [fn] + linked(fn) if norm(msg) in {norm(t) for t in message_templates(h["panics"])}]
             elif (site, fn["key"]) not in listed and gates - {me} and sn not in g["reach"](me, frozenset(gates - {me})): r["mark"] = "discharged"
             else:
                 r["mark"] = "open"; r["listed"] = (site, fn["key"]) in listed
