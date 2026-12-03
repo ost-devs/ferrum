@@ -864,6 +864,15 @@ impl<T: RangeValue + Clone> RangeSet<T> {
     /// every range, its position compares greater than every other, so the call returns over a document of any
     /// length (`state.cm6.188.d3`).
     ///
+    /// # Panics
+    ///
+    /// With `Position <pos> is out of range for changeset of length <length>`, where [`ChangeDesc::map_pos`] panics,
+    /// when a chunk of ranges that holds no point range longer than 0 is held both by a set of `old_sets` and by a set
+    /// of `new_sets` that `min_point_size` keeps (the same set in both groups, or a new set that
+    /// [`map`](RangeSet::map) or [`update`](RangeSet::update) built from an old one, which keep the chunks they leave
+    /// unchanged), and starts, in the old set, beyond the old document of `text_diff`. Old sets with no range that starts beyond
+    /// `text_diff.length()` never meet it.
+    ///
     /// cm6: RangeSet^compare
     /// cm6 deviation: returns over a change description one of whose documents is 1e9 long or longer, where cm6 does not, see state.cm6.188.d3
     /// cm6 deviation: an active range ending at exactly 1e9 gives the result of one ending above it, where cm6 throws an engine `TypeError`, see state.cm6.190.d3
