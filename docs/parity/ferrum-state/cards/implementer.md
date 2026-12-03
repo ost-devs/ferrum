@@ -293,3 +293,36 @@ A fact that does not fit this card, or a check you believe wrong, goes in the re
 **Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'fix(ferrum-state): conformance step 5 (e) I1b, text, column, char and Q166' -- <the commit paths you changed>`. Never `git add -A`.
 
 **Report:** the checks' output, with the counts before and after and every changed fixture; each item's changes with file and line; the `# Panics` texts written, by function; the lines of `panics-unreached.txt`; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Conformance step 5 (e), run I1c: module `rangeset`
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (e), run I1c. Conformance found what this module still gets wrong, and the checks of step 5 (c) and (d) now fail on it. You change the code until the checks named below pass. You never change a test or a fixture.
+
+**First,** open `crates/ferrum-state/src/rangeset.rs` with the Read tool, and change every file with Edit or Write, not through the shell: the rules of `crates/**` (`.claude/rules/decisions.md`, `rust-naming-decisions.md`, `rust-crates.md`) load only that way, and they bind this work.
+
+**What binds.** `.claude/rules/decisions.md` D11, D13 and D17 (the integer domain, and "where cm6 combines a held value with a sentinel of its own (the ±1e9 of a range set), the code gives cm6's result for every held value, comparing where cm6 subtracts to compare"); `docs/parity/ferrum-state/design.md` §2 (Q158's panic and the four calls of Q163) and §5; `docs/decisions/ferrum-state.md` "Q157 to Q161" (Q158) and "Q163 and Q164"; the rows `state.cm6.181.d1`, `.183.d1`, `.183.d2`, `.188.d3`, `.189.d2`, `.190.d2` of `docs/parity/ferrum-state/raw/decisions.jsonl`, and their patches `docs/parity/ferrum-state/oracle/patches/<row>.patch` (cm6 as the row decides it); for each `# Panics` condition, the `condition` of the throw it ports in `docs/parity/ferrum-state/raw/throws.jsonl`.
+
+**The work:**
+1. The 24 sentinel sites: the `FINDING` lines of `docs/parity/ferrum-state/raw/conformance-rangeset.jsonl` whose id is a site `src/rangeset.rs:<line>`, `:159` to `:237` of that file (`:153`, the panic of `RangeSet::map`, is not one). Their lines are those of `src/rangeset.rs` when the findings were written; each evidence says the expression. Every bound a caller passes takes every `usize` and gives cm6's result for that number (D17).
+2. Q158: `A range set cannot hold a position above isize::MAX` (`design.md` §5) at the three entries that store a caller's range: `RangeSetBuilder::add`, `RangeSet::of` and `RangeSet::update`. The arithmetic of the sentinels is compared, so no stored position up to `isize::MAX` overflows (`design.md` §2).
+3. `state.cm6.181.d1` (20,000 layers on a small stack, D11 a), and `state.cm6.183.d2`, `.188.d3`, `.189.d2`, `.190.d2`: an ended cursor's position compares greater than every bound or added range, as the rows and their patches decide.
+4. The `# Panics` texts and conditions of the public functions of the module (`design.md` §5), `RangeSet::update`'s by the corrected `state.cm6.183.d1`. At fb2bc99 `conf_check panics` lists `RangeSet::size` (`NO TOUCH`, the `__test` instrument's message), `update` and `of`. An `open` pair of a `src/rangeset.rs` site that no input of the function meets gets a line of `docs/parity/ferrum-state/conformance/panics-unreached.txt` in that file's form, with the reason.
+5. A `/// cm6 deviation:` line above every place where Ferrum now does what cm6 does not, naming the row of `raw/decisions.jsonl` (`.claude/rules/rust-crates.md` "Annotations"). Where only D17 decides, write it as I1a and I1b did, citing D17: Q168 (`docs/parity/ferrum-state/questions.md`) is open, and the consultant settles those lines together.
+
+**Read** `src/rangeset.rs` whole; of other modules only signatures, and the doc comments you change. The tests that must pass: `crates/ferrum-state/tests/written_rangeset.rs` (read, never edit), whose scripts are under `docs/parity/ferrum-state/written/` (`values.ts`, `layers.ts`, `patched.ts`, `update.ts`, `compare.ts`, with their `.out`).
+
+**Commit paths**, checked by the orchestrator with `python3 .claude/hooks/guard.py paths implementer` before this run: `crates/ferrum-state/src/rangeset.rs`, `docs/parity/ferrum-state/conformance/panics-unreached.txt`, and doc comments only in `src/state.rs`, `src/transaction.rs`, `src/selection.rs` and `src/change.rs`, for a function there whose `# Panics` text a `rangeset` panic reaches. Nothing else.
+
+A fact that does not fit this card, or a check you believe wrong, goes in the report as a question in the shape of `CLAUDE.md` "Raising a question"; you go on with the rest.
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `cargo clippy -p ferrum-state --all-targets --features __test` with zero warnings;
+- `cargo test -q -p ferrum-state --features __test --no-fail-fast`: the 13 failing tests of `written_rangeset.rs` pass (`a_builder_given_a_position_above_isize_max_panics`, `a_cursor_started_beyond_every_range_has_ended`, `a_minimum_point_size_of_any_size_leaves_out_the_smaller_layers`, `a_set_of_twenty_thousand_layers_is_handled_on_a_small_stack`, `between_reports_up_to_and_from_any_bound`, `compare_returns_over_a_document_of_1e9_or_longer`, `eq_returns_for_every_bound`, `range_set_of_a_position_above_isize_max_panics`, `sets_at_the_top_of_the_domain_are_built_updated_and_mapped_as_cm6_does`, `spans_returns_for_every_bound`, `update_adding_a_position_above_isize_max_panics`, `update_adds_a_range_at_or_above_1e9_after_every_range_of_the_set`, `update_filters_up_to_and_from_any_bound`); what still fails is exactly the replay test on `state:F8421`, `F8438`, `F8449` and the 4 failing tests of `written_state.rs`, which I2 fixes; the replay's counts per chunk before and after, with every fixture whose result changes;
+- `python3 tools/conf_check.py ferrum-state panics`: no function of `src/rangeset.rs` is listed;
+- `python3 tools/conf_check.py ferrum-state panics --reach`: its check "every pair panics-unreached.txt lists is an `open` pair" passes.
+
+**Budget.** 185,000 tokens (`plan.md` step 5 (e), I1c). At 277,500, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'fix(ferrum-state): conformance step 5 (e) I1c, rangeset' -- <the commit paths you changed>`. Never `git add -A`.
+
+**Report:** the checks' output, with the counts before and after and every changed fixture; each item's changes with file and line, the 24 sites one by one; the `# Panics` texts written, by function; the lines added to `panics-unreached.txt`; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
