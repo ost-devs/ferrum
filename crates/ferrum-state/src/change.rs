@@ -143,8 +143,9 @@ impl ChangeDesc {
     ///
     /// # Panics
     ///
-    /// With `Mismatched change set lengths` when the lengths do not match and neither side is empty
-    /// (`state.cm6.140.d1`).
+    /// When neither side is empty, with `Mismatched change set lengths` when the new length of these changes is not
+    /// the length of `other` (`state.cm6.140.d1`), and also, with matching lengths, when the walk over both meets an
+    /// unchanged section of length 0 in these changes once the sections of `other` are all consumed.
     ///
     /// cm6: ChangeDesc.composeDesc
     pub fn compose_desc(&self, other: &ChangeDesc) -> ChangeDesc {
@@ -163,10 +164,15 @@ impl ChangeDesc {
     ///
     /// # Panics
     ///
-    /// With `Mismatched change set lengths` when the lengths do not match and `other` is not empty
-    /// (`state.cm6.140.d1`, `state.cm6.156.d1`, `state.cm6.156.d2`).
+    /// When `other` is not empty: with `Mismatched change set lengths` when the lengths do not match
+    /// (`state.cm6.140.d1`, `state.cm6.156.d1`), and also, with equal lengths, when the walk over both meets an
+    /// unchanged section of length 0 in one of them once the other's sections are all consumed (`state.cm6.156.d2`);
+    /// with `A change cannot be longer than isize::MAX` when the result's new length would be above `isize::MAX`
+    /// (D17).
     ///
     /// cm6: ChangeDesc.mapDesc
+    /// cm6 deviation: where cm6's walk does not terminate, Ferrum panics with `Mismatched change set lengths`, see state.cm6.156.d1
+    /// cm6 deviation: a result whose new length would be above `isize::MAX` panics, see D17
     pub fn map_desc(&self, other: &ChangeDesc, before: bool) -> ChangeDesc {
         if other.is_empty() { self.clone() } else { ChangeDesc::create(map_set(self, &[], other, before, false).0) }
     }
@@ -204,17 +210,20 @@ impl ChangeDesc {
     ///
     /// ferrum-only: cm6's overload mapPos(pos, assoc, mode), which can give null, see N13
     pub fn try_map_pos(&self, pos: usize, assoc: i8, mode: MapMode) -> Option<usize> {
-        let pos = pos as isize;
+        // computed in `usize`, so that a `pos` above `isize::MAX` compares greater than every position and meets cm6's
+        // throw (D17)
         let (mut pos_a, mut pos_b) = (0, 0);
         for s in self.sections.chunks_exact(2) {
-            let (len, ins) = (s[0], s[1]);
+            let (len, ins) = (s[0] as usize, s[1]);
             let end_a = pos_a + len;
             if ins < 0 {
+                // `pos_a <= pos`: a section that ends after `pos` returns before the next one is read
                 if end_a > pos {
-                    return Some((pos_b + (pos - pos_a)) as usize);
+                    return Some(pos_b + (pos - pos_a));
                 }
                 pos_b += len;
             } else {
+                let ins = ins as usize;
                 if mode != MapMode::Simple
                     && end_a >= pos
                     && (mode == MapMode::TrackDel && pos_a < pos && end_a > pos
@@ -224,30 +233,31 @@ impl ChangeDesc {
                     return None;
                 }
                 if end_a > pos || end_a == pos && assoc < 0 && len == 0 {
-                    return Some(if pos == pos_a || assoc < 0 { pos_b } else { pos_b + ins } as usize);
+                    return Some(if pos == pos_a || assoc < 0 { pos_b } else { pos_b + ins });
                 }
                 pos_b += ins;
             }
             pos_a = end_a;
         }
         if pos > pos_a {
-            panic!("{}", Error::PositionOutOfRange { pos: pos as usize, length: pos_a as usize });
+            panic!("{}", Error::PositionOutOfRange { pos, length: pos_a });
         }
-        Some(pos_b as usize)
+        Some(pos_b)
     }
 
     /// Whether the changes touch the range `from..to`, and whether one covers it. cm6's default for `to` is `from`,
-    /// which the caller writes (D14).
+    /// which the caller writes (D14). `from` and `to` take every `usize` (D17).
     ///
     /// cm6: ChangeDesc.touchesRange
     pub fn touches_range(&self, from: usize, to: usize) -> TouchesRange {
-        let (from, to) = (from as isize, to as isize);
+        // computed in `usize`: cm6 only compares the bounds, so a bound above `isize::MAX` compares greater than every
+        // position (D17)
         let mut pos = 0;
         for s in self.sections.chunks_exact(2) {
             if pos > to {
                 break;
             }
-            let (len, ins) = (s[0], s[1]);
+            let (len, ins) = (s[0] as usize, s[1]);
             let end = pos + len;
             if ins >= 0 && pos <= to && end >= from {
                 return if pos < from && end > to { TouchesRange::Cover } else { TouchesRange::True };
@@ -268,13 +278,16 @@ impl ChangeDesc {
     ///
     /// # Errors
     ///
-    /// [`Error::InvalidChangeDescJson`] for a value that is not an array of an even number of numbers, and for a
-    /// number that is not a non-negative integer where a length is read, or below -1 where an inserted length is
-    /// read (`state.cm6.160.d1`, `state.cm6.156.d2`).
+    /// [`Error::InvalidChangeDescJson`] for a value that is not an array of an even number of numbers, for a number
+    /// that is not a non-negative integer of at most `isize::MAX` where a length is read, or below -1 where an
+    /// inserted length is read, and for a description whose length or new length would be above `isize::MAX`
+    /// (`state.cm6.160.d1`, `state.cm6.156.d2`, D17). A number is read as JavaScript's `JSON.parse` reads it, as the
+    /// nearest double.
     ///
     /// [`Error::InvalidChangeDescJson`]: crate::error::Error::InvalidChangeDescJson
     ///
     /// cm6: ChangeDesc.fromJSON
+    /// cm6 deviation: a number outside the non-negative integers up to `isize::MAX`, or a total above `isize::MAX`, is `Err` where cm6 keeps it, see state.cm6.160.d1
     pub fn from_json(json: &serde_json::Value) -> Result<ChangeDesc, crate::error::Error> {
         let invalid = || Error::InvalidChangeDescJson;
         let parts = json.as_array().ok_or_else(invalid)?;
@@ -288,6 +301,8 @@ impl ChangeDesc {
             sections.push(json_length(&pair[0]).ok_or_else(invalid)?);
             sections.push(json_inserted_length(&pair[1]).ok_or_else(invalid)?);
         }
+        // cm6 adds the numbers as doubles (`change.ts:34-48`); a total beyond `isize::MAX` is `Err` (D17)
+        totals(&sections).ok_or_else(invalid)?;
         Ok(ChangeDesc::create(sections))
     }
 }
@@ -358,7 +373,9 @@ impl ChangeSet {
     ///
     /// With `Applying change set to a document with the wrong length` ([`Error::ApplyWrongLength`]) when
     /// `doc.len()` is not the set's length, and with `Position <pos> is not on a character boundary of the document`
-    /// when a change starts or ends inside a character of the document it replaces in (D1).
+    /// when a change starts or ends inside a character of the document it replaces in (D1); then where
+    /// [`iter_changes`](ChangeSet::iter_changes) panics, with `The change set holds no text for one of its
+    /// insertions`, for a set that does not hold the text of one of its insertions.
     ///
     /// [`Error::ApplyWrongLength`]: crate::error::Error::ApplyWrongLength
     ///
@@ -382,10 +399,14 @@ impl ChangeSet {
     ///
     /// # Panics
     ///
-    /// With `Mismatched change set lengths` when the lengths do not match (`state.cm6.140.d1`,
-    /// `state.cm6.156.d1`).
+    /// With `Mismatched change set lengths` when the lengths do not match (`state.cm6.140.d1`, `state.cm6.156.d1`),
+    /// and also, with equal lengths, when the walk over both meets an unchanged section of length 0 in one of them
+    /// once the other's sections are all consumed (`state.cm6.156.d2`); with `A change cannot be longer than
+    /// isize::MAX` when the result's new length would be above `isize::MAX` (D17).
     ///
     /// cm6: ChangeSet.mapDesc
+    /// cm6 deviation: where cm6's walk does not terminate, Ferrum panics with `Mismatched change set lengths`, see state.cm6.156.d1
+    /// cm6 deviation: a result whose new length would be above `isize::MAX` panics, see D17
     pub fn map_desc(&self, other: &ChangeDesc, before: bool) -> ChangeDesc {
         // cm6 runs `mapSet` with the text (`change.ts:213`); the sections it gives do not depend on the text, and the
         // result is a `ChangeDesc` (`design.md` section 3), so the text is not built
@@ -425,8 +446,12 @@ impl ChangeSet {
     ///
     /// # Panics
     ///
-    /// With `Mismatched change set lengths` when the lengths do not match and neither side is empty
-    /// (`state.cm6.140.d1`).
+    /// When neither side is empty: with `Mismatched change set lengths` when the new length of these changes is not
+    /// the length of `other` (`state.cm6.140.d1`), and also, with matching lengths, when the walk over both meets an
+    /// unchanged section of length 0 in these changes once the sections of `other` are all consumed; with `The change
+    /// set holds no text for one of its insertions` (`design.md` §5, where cm6 fails with an engine `TypeError`) when
+    /// `other` keeps part of an insertion of these changes whose text the set does not hold, as only a set derived
+    /// from what [`invert`](ChangeSet::invert) returns for a document shorter than the inverted set can be.
     ///
     /// cm6: ChangeSet.compose
     pub fn compose(&self, other: &ChangeSet) -> ChangeSet {
@@ -445,10 +470,15 @@ impl ChangeSet {
     ///
     /// # Panics
     ///
-    /// With `Mismatched change set lengths` when the lengths do not match and `other` is not empty
-    /// (`state.cm6.140.d1`, `state.cm6.156.d1`).
+    /// When `other` is not empty: with `Mismatched change set lengths` when the lengths do not match
+    /// (`state.cm6.140.d1`, `state.cm6.156.d1`), and also, with equal lengths, when the walk over both meets an
+    /// unchanged section of length 0 in one of them once the other's sections are all consumed (`state.cm6.156.d2`);
+    /// with `A change cannot be longer than isize::MAX` when the result's new length would be above `isize::MAX`
+    /// (D17).
     ///
     /// cm6: ChangeSet.map
+    /// cm6 deviation: where cm6's walk does not terminate, Ferrum panics with `Mismatched change set lengths`, see state.cm6.156.d1
+    /// cm6 deviation: a result whose new length would be above `isize::MAX` panics, see D17
     pub fn map(&self, other: &ChangeDesc, before: bool) -> ChangeSet {
         if other.is_empty() {
             self.clone()
@@ -462,6 +492,13 @@ impl ChangeSet {
     /// range that replaces it in the new one, and the text inserted. When `individual` is true, adjacent changes are
     /// reported separately. cm6's default for `individual` is false, which the caller writes (D14). `f` is called
     /// only before the call returns (D14).
+    ///
+    /// # Panics
+    ///
+    /// With `The change set holds no text for one of its insertions` (`design.md` §5, where cm6 fails with an engine
+    /// `TypeError`) when the set does not hold the text of one of its insertions, as only a set derived from what
+    /// [`invert`](ChangeSet::invert) returns for a document shorter than the inverted set can be; `f` is called for
+    /// the changes before that insertion's.
     ///
     /// cm6: ChangeSet.iterChanges
     pub fn iter_changes(&self, f: impl FnMut(usize, usize, usize, usize, &Text), individual: bool) {
@@ -479,6 +516,12 @@ impl ChangeSet {
     /// The set as JSON: an unchanged section as its length, a deletion as `[length]`, a replacement as
     /// `[length, ...inserted lines]`.
     ///
+    /// # Panics
+    ///
+    /// With `The change set holds no text for one of its insertions` (`design.md` §5, where cm6 fails with an engine
+    /// `TypeError`) when the set does not hold the text of one of its insertions, as only a set derived from what
+    /// [`invert`](ChangeSet::invert) returns for a document shorter than the inverted set can be.
+    ///
     /// cm6: ChangeSet.toJSON
     pub fn to_json(&self) -> serde_json::Value {
         let mut parts = Vec::with_capacity(self.sections.len() / 2);
@@ -490,7 +533,7 @@ impl ChangeSet {
                 parts.push(serde_json::Value::from(vec![len]));
             } else {
                 let mut part = vec![serde_json::Value::from(len)];
-                part.extend(self.inserted[k].to_json().into_iter().map(serde_json::Value::from));
+                part.extend(inserted_text(&self.inserted, k).to_json().into_iter().map(serde_json::Value::from));
                 parts.push(serde_json::Value::Array(part));
             }
         }
@@ -503,16 +546,24 @@ impl ChangeSet {
     /// # Panics
     ///
     /// With `Invalid change range <from> to <to> (in doc of length <length>)` ([`Error::InvalidChangeRange`]) for a
-    /// change outside the document or with `from > to`, and with `Mismatched change set length (got <got>, expected
-    /// <length>)` ([`Error::MismatchedChangeSetLength`]) for a change set of another length.
+    /// change outside the document or with `from > to` (`from` and `to` take every `usize`, D17), and with
+    /// `Mismatched change set length (got <got>, expected <length>)` ([`Error::MismatchedChangeSetLength`]) for a
+    /// change set of another length. With `A change cannot be longer than isize::MAX` when `length` is above
+    /// `isize::MAX`, before `changes` is read, and when the new length of the result would be above it (D17). When
+    /// `changes` holds a change set, that set is joined to the changes around it by mapping each over the changes
+    /// before it and composing them: then also where [`map`](ChangeSet::map) and [`compose`](ChangeSet::compose)
+    /// panic.
     ///
     /// [`Error::InvalidChangeRange`]: crate::error::Error::InvalidChangeRange
     /// [`Error::MismatchedChangeSetLength`]: crate::error::Error::MismatchedChangeSetLength
     ///
     /// cm6: ChangeSet.of
+    /// cm6 deviation: a `length`, or a new length of the result, above `isize::MAX` panics, see D17
     pub fn of(changes: ChangeSpec, length: usize, line_sep: Option<&str>) -> ChangeSet {
-        let mut of =
-            Of { sections: Vec::new(), inserted: Vec::new(), pos: 0, total: None, length: length as isize, line_sep };
+        if isize::try_from(length).is_err() {
+            change_too_long();
+        }
+        let mut of = Of { sections: Vec::new(), inserted: Vec::new(), pos: 0, total: None, length, line_sep };
         of.process(&changes);
         let force = of.total.is_none();
         of.flush(force);
@@ -524,21 +575,30 @@ impl ChangeSet {
 
     /// The set that changes nothing in a document of length `length`.
     ///
+    /// # Panics
+    ///
+    /// With `A change cannot be longer than isize::MAX` when `length` is above `isize::MAX` (D17).
+    ///
     /// cm6: ChangeSet.empty
+    /// cm6 deviation: a `length` above `isize::MAX` panics, see D17
     pub fn empty(length: usize) -> ChangeSet {
-        ChangeSet::create_set(if length != 0 { vec![length as isize, -1] } else { Vec::new() }, Vec::new())
+        let Ok(length) = isize::try_from(length) else { change_too_long() };
+        ChangeSet::create_set(if length != 0 { vec![length, -1] } else { Vec::new() }, Vec::new())
     }
 
     /// Reads a change set from its JSON form.
     ///
     /// # Errors
     ///
-    /// [`Error::InvalidChangeSetJson`] for a value of another shape, and for a number that is not a non-negative
-    /// integer where a length is read (`state.cm6.160.d1`).
+    /// [`Error::InvalidChangeSetJson`] for a value of another shape, for a number that is not a non-negative integer
+    /// of at most `isize::MAX` where a length is read, and for a set whose length or new length would be above
+    /// `isize::MAX` (`state.cm6.160.d1`, D17). A number is read as JavaScript's `JSON.parse` reads it, as the nearest
+    /// double.
     ///
     /// [`Error::InvalidChangeSetJson`]: crate::error::Error::InvalidChangeSetJson
     ///
     /// cm6: ChangeSet.fromJSON
+    /// cm6 deviation: a number outside the non-negative integers up to `isize::MAX`, or a total above `isize::MAX`, is `Err` where cm6 keeps it, see state.cm6.160.d1
     pub fn from_json(json: &serde_json::Value) -> Result<ChangeSet, crate::error::Error> {
         let invalid = || Error::InvalidChangeSetJson;
         let parts = json.as_array().ok_or_else(invalid)?;
@@ -568,6 +628,8 @@ impl ChangeSet {
                 inserted.push(text);
             }
         }
+        // cm6 adds the numbers as doubles (`change.ts:34-48`); a total beyond `isize::MAX` is `Err` (D17)
+        totals(&sections).ok_or_else(invalid)?;
         Ok(ChangeSet::create_set(sections, inserted))
     }
 }
@@ -589,7 +651,15 @@ impl fmt::Debug for ChangeSet {
 
 impl ChangeDesc {
     /// cm6's `@internal` `ChangeDesc.create` (`change.ts:178`).
+    ///
+    /// # Panics
+    ///
+    /// With `A change cannot be longer than isize::MAX` when the length or the new length of `sections` would be
+    /// above `isize::MAX` (D17), before the description is stored; so `length` and `new_length` never overflow.
     pub(crate) fn create(sections: Vec<isize>) -> ChangeDesc {
+        if totals(&sections).is_none() {
+            change_too_long();
+        }
         ChangeDesc { sections: sections.into() }
     }
 }
@@ -605,23 +675,25 @@ impl ChangeSet {
     pub(crate) fn filter(&self, ranges: &[usize]) -> (ChangeSet, ChangeDesc) {
         let (mut result_sections, mut result_inserted, mut filtered_sections) = (Vec::new(), Vec::new(), Vec::new());
         let mut iter = SectionIter::new(&self.sections, &self.inserted);
-        let (mut i, mut pos) = (0, 0);
+        // `pos` and the bounds are compared in `usize`: cm6 only compares a filter's bounds, so a bound above
+        // `isize::MAX` compares greater than every position (D17)
+        let (mut i, mut pos) = (0, 0usize);
         // `ranges[i++]` past the end is `undefined` in cm6, for which every comparison is false: `None` here
         'done: loop {
             // cm6 takes 1e9 after the last pair (`change.ts:273`); Ferrum keeps every change to the end, with no bound
             // (`state.cm6.032.d3`)
             let next = if i == ranges.len() {
-                Some(isize::MAX)
+                Some(usize::MAX)
             } else {
                 i += 1;
-                ranges.get(i - 1).map(|&n| n as isize)
+                ranges.get(i - 1).copied()
             };
             if let Some(next) = next {
                 while pos < next || pos == next && iter.len == 0 {
                     if iter.done() {
                         break 'done;
                     }
-                    let len = iter.len.min(next - pos);
+                    let len = (iter.len as usize).min(next - pos) as isize;
                     add_section(&mut filtered_sections, len, -1, false);
                     let ins = if iter.ins == -1 {
                         -1
@@ -635,17 +707,16 @@ impl ChangeSet {
                         add_insert(&mut result_inserted, &result_sections, iter.text());
                     }
                     iter.forward(len);
-                    pos += len;
+                    pos += len as usize;
                 }
             }
             i += 1;
             if let Some(&end) = ranges.get(i - 1) {
-                let end = end as isize;
                 while pos < end {
                     if iter.done() {
                         break 'done;
                     }
-                    let len = iter.len.min(end - pos);
+                    let len = (iter.len as usize).min(end - pos) as isize;
                     add_section(&mut result_sections, len, -1, false);
                     let ins = if iter.ins == -1 {
                         -1
@@ -656,7 +727,7 @@ impl ChangeSet {
                     };
                     add_section(&mut filtered_sections, len, ins, false);
                     iter.forward(len);
-                    pos += len;
+                    pos += len as usize;
                 }
             }
         }
@@ -670,7 +741,9 @@ struct Of<'a> {
     inserted: Vec<Text>,
     pos: isize,
     total: Option<ChangeSet>,
-    length: isize,
+    /// At most `isize::MAX`, which `ChangeSet::of` checks first (D17); compared in `usize` with a change's bounds,
+    /// which take every `usize`.
+    length: usize,
     line_sep: Option<&'a str>,
 }
 
@@ -679,8 +752,9 @@ impl Of<'_> {
         if !force && self.sections.is_empty() {
             return;
         }
-        if self.pos < self.length {
-            add_section(&mut self.sections, self.length - self.pos, -1, false);
+        let length = self.length as isize;
+        if self.pos < length {
+            add_section(&mut self.sections, length - self.pos, -1, false);
         }
         let set = ChangeSet::create_set(std::mem::take(&mut self.sections), std::mem::take(&mut self.inserted));
         self.total = Some(match self.total.take() {
@@ -698,11 +772,8 @@ impl Of<'_> {
                 }
             }
             ChangeSpec::Set(set) => {
-                if set.length() as isize != self.length {
-                    panic!(
-                        "{}",
-                        Error::MismatchedChangeSetLength { got: set.length(), expected: self.length as usize }
-                    );
+                if set.length() != self.length {
+                    panic!("{}", Error::MismatchedChangeSetLength { got: set.length(), expected: self.length });
                 }
                 self.flush(false);
                 self.total = Some(match self.total.take() {
@@ -712,9 +783,10 @@ impl Of<'_> {
             }
             ChangeSpec::Change { from, to, insert } => {
                 let (from, to) = (*from, to.unwrap_or(*from));
-                if from > to || to as isize > self.length {
-                    panic!("{}", Error::InvalidChangeRange { from, to, length: self.length as usize });
+                if from > to || to > self.length {
+                    panic!("{}", Error::InvalidChangeRange { from, to, length: self.length });
                 }
+                // in range: `from <= to <= length <= isize::MAX`
                 let (from, to) = (from as isize, to as isize);
                 // `!insert`: an absent insert and the empty string insert nothing (`change.ts:335`)
                 let ins_text = match insert {
@@ -768,15 +840,54 @@ pub(crate) fn split_lines<'s>(s: &'s str, line_sep: Option<&str>) -> Vec<&'s str
     lines
 }
 
-/// A length, position or index read from JSON: a non-negative integer, where cm6 takes any number
-/// (`state.cm6.160.d1`). `None` for any other value.
+/// A length, position or index read from JSON, where cm6 takes any number (`state.cm6.160.d1`): the number as
+/// `JSON.parse` reads it, the nearest double, when that double is a non-negative integer of at most `isize::MAX`
+/// (D17). `None` for any other value.
 pub(crate) fn json_length(v: &serde_json::Value) -> Option<isize> {
-    if let Some(n) = v.as_u64() {
-        return isize::try_from(n).ok();
+    // `serde_json` keeps an integer literal as an exact `u64` or `i64`; `JSON.parse` gives the nearest double, which
+    // the cast gives too (round to nearest, ties to even), so that `9223372036854775807` reads as 2^63, as in cm6
+    let f = match (v.as_u64(), v.as_i64()) {
+        (Some(n), _) => n as f64,
+        (None, Some(n)) => n as f64,
+        (None, None) => v.as_f64()?,
+    };
+    // 2^63: the least double above `isize::MAX`; every double below it that has no fraction is an exact `isize`
+    (f >= 0.0 && f.fract() == 0.0 && f < 9_223_372_036_854_775_808.0).then_some(f as isize)
+}
+
+/// The length and the new length of `sections`, or `None` when one would be above `isize::MAX` (D17).
+fn totals(sections: &[isize]) -> Option<(isize, isize)> {
+    let (mut length, mut new_length) = (0isize, 0isize);
+    for s in sections.chunks_exact(2) {
+        length = length.checked_add(s[0])?;
+        new_length = new_length.checked_add(if s[1] < 0 { s[0] } else { s[1] })?;
     }
-    let f = v.as_f64()?;
-    // 2^53: every integer below it is exact in an f64, as in a JavaScript number
-    (f >= 0.0 && f.fract() == 0.0 && f < 9_007_199_254_740_992.0).then_some(f as isize)
+    Some((length, new_length))
+}
+
+/// D17's panic for a change description that would be longer than `isize::MAX` (`design.md` §5).
+fn change_too_long() -> ! {
+    panic!("A change cannot be longer than isize::MAX")
+}
+
+/// `a + b` for a length or position of a change description being built, which panics as
+/// [`change_too_long`] above `isize::MAX` (D17).
+fn add_length(a: isize, b: isize) -> isize {
+    match a.checked_add(b) {
+        Some(sum) => sum,
+        None => change_too_long(),
+    }
+}
+
+/// The text of the insertion at `index` of a set's `inserted`, read where cm6 reads `inserted[i]` without a guard
+/// (`change.ts:305`, `:416`, `:563`). A set derived from what `invert` returns for a document shorter than the inverted
+/// set can lack it, where cm6 fails with an engine `TypeError` (Q152): this function alone writes the panic of
+/// `design.md` §5 for it.
+fn inserted_text(inserted: &[Text], index: usize) -> &Text {
+    match inserted.get(index) {
+        Some(text) => text,
+        None => panic!("The change set holds no text for one of its insertions"),
+    }
 }
 
 /// The inserted length of a section read from JSON: -1 (unchanged) or a length (`state.cm6.156.d2`).
@@ -789,15 +900,16 @@ fn add_section(sections: &mut Vec<isize>, len: isize, ins: isize, force_join: bo
     if len == 0 && ins <= 0 {
         return;
     }
+    // a sum above `isize::MAX` panics as D17 says, before `create` sees the totals
     let n = sections.len();
     if n >= 2 && ins <= 0 && ins == sections[n - 1] {
-        sections[n - 2] += len;
+        sections[n - 2] = add_length(sections[n - 2], len);
     } else if n >= 2 && len == 0 && sections[n - 2] == 0 {
-        sections[n - 1] += ins;
+        sections[n - 1] = add_length(sections[n - 1], ins);
     } else if force_join {
         // `open`, the only source of `forceJoin`, is set only once a section was added (`change.ts:523`)
-        sections[n - 2] += len;
-        sections[n - 1] += ins;
+        sections[n - 2] = add_length(sections[n - 2], len);
+        sections[n - 1] = add_length(sections[n - 1], ins);
     } else {
         sections.extend([len, ins]);
     }
@@ -841,7 +953,7 @@ fn iter_changes(
                 end_a += len;
                 end_b += ins;
                 if let Some(inserted) = inserted.filter(|_| ins != 0) {
-                    text = text.append(&inserted[(i - 2) >> 1]);
+                    text = text.append(inserted_text(inserted, (i - 2) >> 1));
                 }
                 if individual || i == sections.len() || sections[i + 1] < 0 {
                     break;
@@ -1067,7 +1179,8 @@ impl<'a> SectionIter<'a> {
         if index >= self.inserted.len() as isize && len == 0 {
             Text::empty()
         } else {
-            self.inserted[index as usize].slice(self.off as usize, (self.off + len) as usize)
+            // `index >= 0`: `compose_sets` reads it only within an insertion section
+            inserted_text(self.inserted, index as usize).slice(self.off as usize, (self.off + len) as usize)
         }
     }
 

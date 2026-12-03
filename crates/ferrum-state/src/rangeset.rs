@@ -671,6 +671,12 @@ impl<T: RangeValue + Clone> RangeSet<T> {
     /// The set mapped through changes. A chunk a change covers is dropped without mapping its ranges
     /// (`state.cm6.184.d1`).
     ///
+    /// # Panics
+    ///
+    /// With `Position <pos> is out of range for changeset of length <length>` when the changes are not empty and
+    /// ranges of the set lie beyond their old document: where [`ChangeDesc::map_pos`] panics, for the start of a
+    /// chunk of ranges that no change touches, or for a range of a chunk that a change touches without covering it.
+    ///
     /// cm6: RangeSet.map
     pub fn map(&self, changes: &ChangeDesc) -> RangeSet<T> {
         let Some(this) = &self.inner else { return self.clone() };

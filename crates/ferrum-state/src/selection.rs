@@ -157,12 +157,14 @@ impl SelectionRange {
     ///
     /// # Errors
     ///
-    /// [`Error::InvalidSelectionRangeJson`] when `anchor` or `head` is missing or is not a non-negative integer
-    /// (`state.cm6.160.d1`).
+    /// [`Error::InvalidSelectionRangeJson`] when `anchor` or `head` is missing or is not a non-negative integer of at
+    /// most `isize::MAX` (`state.cm6.160.d1`, D17). A number is read as JavaScript's `JSON.parse` reads it, as the
+    /// nearest double.
     ///
     /// [`Error::InvalidSelectionRangeJson`]: crate::error::Error::InvalidSelectionRangeJson
     ///
     /// cm6: SelectionRange.fromJSON
+    /// cm6 deviation: a position outside the non-negative integers up to `isize::MAX` is `Err` where cm6 keeps it, see state.cm6.160.d1
     pub fn from_json(json: &serde_json::Value) -> Result<SelectionRange, crate::error::Error> {
         let invalid = || Error::InvalidSelectionRangeJson;
         // `!json`, and a member read from a value that is no object, both end in the throw (`selection.ts:103-104`)
@@ -254,6 +256,7 @@ impl EditorSelection {
     /// which the caller writes (D14).
     ///
     /// cm6: EditorSelection.addRange
+    /// cm6 deviation: the main range is followed through the sort and the merge by its index, not by object identity, see state.cm6.073.d2
     pub fn add_range(&self, range: SelectionRange, main: bool) -> EditorSelection {
         let mut ranges = Vec::with_capacity(self.ranges.len() + 1);
         ranges.push(range);
@@ -271,6 +274,7 @@ impl EditorSelection {
     /// <n> ranges of the selection` (cm6 fails with an engine `TypeError`, `design.md` §5).
     ///
     /// cm6: EditorSelection.replaceRange
+    /// cm6 deviation: the main range is followed through the sort and the merge by its index, not by object identity, see state.cm6.073.d2
     pub fn replace_range(&self, range: SelectionRange, which: usize) -> EditorSelection {
         let mut ranges = self.ranges.to_vec();
         match which.cmp(&ranges.len()) {
@@ -298,13 +302,15 @@ impl EditorSelection {
     /// # Errors
     ///
     /// [`Error::InvalidEditorSelectionJson`] for a value of another shape or a `main` not below the number of
-    /// ranges, for a number that is not a non-negative integer where a position or index is read
-    /// (`state.cm6.160.d1`), and [`Error::InvalidSelectionRangeJson`] for a range that cannot be read.
+    /// ranges, for a `main` that is not a non-negative integer (`state.cm6.160.d1`), and
+    /// [`Error::InvalidSelectionRangeJson`] for a range that cannot be read, as [`SelectionRange::from_json`] reads
+    /// it. A number is read as JavaScript's `JSON.parse` reads it, as the nearest double.
     ///
     /// [`Error::InvalidEditorSelectionJson`]: crate::error::Error::InvalidEditorSelectionJson
     /// [`Error::InvalidSelectionRangeJson`]: crate::error::Error::InvalidSelectionRangeJson
     ///
     /// cm6: EditorSelection.fromJSON
+    /// cm6 deviation: a position or index outside the non-negative integers up to `isize::MAX` is `Err` where cm6 keeps it, see state.cm6.160.d1
     pub fn from_json(json: &serde_json::Value) -> Result<EditorSelection, crate::error::Error> {
         let invalid = || Error::InvalidEditorSelectionJson;
         let Some(ranges) = json.get("ranges").and_then(serde_json::Value::as_array) else { return Err(invalid()) };
@@ -340,6 +346,8 @@ impl EditorSelection {
     /// [`Error::EmptySelection`]: crate::error::Error::EmptySelection
     ///
     /// cm6: EditorSelection.create
+    /// cm6 deviation: a `main_index` not below the number of ranges panics where cm6 keeps an undefined main range, see state.cm6.073.d1
+    /// cm6 deviation: the main range is followed through the sort and the merge by its index, not by object identity, see state.cm6.073.d2
     pub fn create(ranges: &[SelectionRange], main_index: usize) -> EditorSelection {
         if ranges.is_empty() {
             panic!("{}", Error::EmptySelection);

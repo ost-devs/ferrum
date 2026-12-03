@@ -417,7 +417,14 @@ impl Transaction {
         !self.inner.changes.is_empty()
     }
 
-    /// Whether the transaction reconfigures the state (through a compartment or a root configuration effect).
+    /// Whether the transaction reconfigures the state (through a compartment or a root configuration effect). It
+    /// builds the new state.
+    ///
+    /// # Panics
+    ///
+    /// Where [`state`](Transaction::state) panics: with `Applying change set to a document with the wrong length`
+    /// when the changes do not fit the start document, as a change set given as a spec's changes of another length
+    /// does (`state.cm6.098.d1`).
     ///
     /// cm6: Transaction.reconfigured
     pub fn reconfigured(&self) -> bool {

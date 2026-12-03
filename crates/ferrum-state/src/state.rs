@@ -214,7 +214,14 @@ impl EditorState {
     /// # Panics
     ///
     /// Where [`ChangeSet::of`] panics, for the changes of a spec, and with `Selection points outside of document`
-    /// for a selection beyond the new document.
+    /// for a selection beyond the new document. Where [`ChangeDesc::map_pos`] panics, with `Position <pos> is out of
+    /// range for changeset of length <length>`, when a selection is mapped through changes whose start document it
+    /// ends beyond, as a spec is merged into the specs before it: their selection, when the spec has changes and no
+    /// selection, through the spec's changes (mapped over theirs unless the spec is `sequential`); or the spec's own
+    /// selection, when the spec is not `sequential` and the specs before it have changes, through their changes
+    /// mapped over the spec's, which start in the document the spec's changes produce.
+    ///
+    /// [`ChangeDesc::map_pos`]: crate::ChangeDesc::map_pos
     ///
     /// cm6: EditorState.update
     pub fn update(&self, specs: &[TransactionSpec]) -> Transaction {
@@ -242,6 +249,14 @@ impl EditorState {
 
     /// Calls `f` for each selection range and merges the changes, ranges and effects it returns. `f` is called only
     /// before the call returns (D14).
+    ///
+    /// # Panics
+    ///
+    /// Where [`changes`](EditorState::changes) panics, for the changes `f` returns: with `Invalid change range <from>
+    /// to <to> (in doc of length <length>)` for a change outside the document or with `from > to`, and with
+    /// `Mismatched change set length (got <got>, expected <length>)` for a change set nested in a list whose length is
+    /// not the document's. Then where [`ChangeSet::map`], [`ChangeSet::compose`] and [`SelectionRange::map`] panic,
+    /// as the changes and the range `f` returns for a range are joined with those of the ranges before it.
     ///
     /// cm6: EditorState.changeByRange
     pub fn change_by_range(&self, mut f: impl FnMut(SelectionRange) -> RangeChange) -> ChangeByRange {
