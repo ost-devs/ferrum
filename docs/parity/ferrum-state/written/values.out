@@ -97,3 +97,7 @@ Q167 of [w at 0, B3] 8 => {"length":8,"newLength":8,"desc":[0,1,3,-1,3,2,2,-1]}
 Q167 of [w at 0, B3] 8 toJSON => {"error":"TypeError","message":"Cannot read properties of undefined (reading 'toJSON')"}
 I3a compare [s] [s, t] over insert x at 2 of 10 => {"result":{"error":"RangeError","message":"Position 15 is out of range for changeset of length 10"},"calls":[]}
 I3a compare [s] [t] over insert x at 2 of 10 => {"result":{},"calls":[["range",4,6,[],["b"]]]}
+W6 fromJSON (1) reconfigure: fromJSON, f => {"ok":7}
+W6 fromJSON (1) reconfigure: update => {"ok":1}
+W6 fromJSON (1) reconfigure: tr.state => {"error":"TypeError","message":"field.spec.fromJSON is not a function"}
+W6 fromJSON (2) field read in a create => {"error":"TypeError","message":"field.spec.fromJSON is not a function"}

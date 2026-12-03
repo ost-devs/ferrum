@@ -1,7 +1,7 @@
-// Conformance step 5 (d) W1, W1b and W2c (Q158, Q160), (e) W3 (Q166, Q167) and W5 (the record of I3a): the cm6 values of the written tests of units text, change and rangeset.
+// Conformance step 5 (d) W1, W1b and W2c (Q158, Q160), (e) W3 (Q166, Q167), W5 (the record of I3a) and W6 (the `from_json` escape): the cm6 values of the written tests of units text, change, rangeset and state.
 // Run: npx tsx --tsconfig .harness/state/tsconfig.json docs/parity/ferrum-state/written/values.ts \
 //   > docs/parity/ferrum-state/written/values.out
-import {ChangeDesc, ChangeSet, EditorState, SelectionRange, Text, RangeSet, RangeSetBuilder, RangeValue, countColumn, findColumn} from "@codemirror/state"
+import {ChangeDesc, ChangeSet, Compartment, EditorState, Prec, SelectionRange, StateField, Text, RangeSet, RangeSetBuilder, RangeValue, countColumn, findColumn} from "@codemirror/state"
 
 const out = (name: string, v: any) => console.log(name, "=>", JSON.stringify(v))
 const tryIt = (f: () => any) => { try { return {ok: f()} } catch (e: any) { return {error: e.constructor.name, message: e.message} } }
@@ -195,4 +195,24 @@ for (const t of ["[9007199254740991.0]", "[961402497.0000000000000]", '[[9614024
     const r = tryIt(() => RangeSet.compare(oldSets, newSets, diff, cmp))
     out(`I3a compare ${label} over insert x at 2 of 10`, {result: r, calls})
   }
+}
+
+// (e) W6, the `from_json` escape (docs/decisions/ferrum-state.md "I3c's merge, Q174 and the `from_json` escape", item
+// 3): `f` has no fromJSON, so the initializer fromJSON adds for it (state.ts:229) throws wherever it runs. (1) A higher
+// `init` hides it at fromJSON (facet.ts:318); a reconfiguration that removes that `init` makes the JSON initializer the
+// field's new one, and the slot's reconfigure runs it (facet.ts:339-340) when `tr.state` is built. (2) A field of higher
+// precedence reads `f` in its `create`, which runs the JSON initializer through `EditorState.field` (state.ts:74).
+{
+  const json = {doc: "ab", selection: {ranges: [{anchor: 0, head: 0}], main: 0}, f: 5}
+  const f = StateField.define<number>({create: () => 1, update: v => v})
+  const c = new Compartment
+  let st: EditorState | undefined
+  out("W6 fromJSON (1) reconfigure: fromJSON, f", tryIt(() => { st = EditorState.fromJSON(json, {extensions: [f, c.of(Prec.highest(f.init(() => 7)))]}, {f}); return st.field(f) }))
+  let tr: any
+  // `update` returns: the value read is the transaction's effect count, which does not build `tr.state`
+  // (`tr.reconfigured` would: transaction.ts:237)
+  out("W6 fromJSON (1) reconfigure: update", tryIt(() => { tr = st!.update({effects: c.reconfigure([])}); return tr.effects.length }))
+  out("W6 fromJSON (1) reconfigure: tr.state", tryIt(() => tr.state.field(f)))
+  const g = StateField.define<number>({create: s => s.field(f) + 1, update: v => v})
+  out("W6 fromJSON (2) field read in a create", tryIt(() => EditorState.fromJSON(json, {extensions: [Prec.highest(g)]}, {f}).field(g)))
 }
