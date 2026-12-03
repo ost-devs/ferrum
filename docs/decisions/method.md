@@ -1368,3 +1368,46 @@ The binding text is in `plan.md` W2c.
 **Reopens.**
 - I1b or W3 outside 0.85 to 1.15 of its estimate (E83).
 - A pair that (g)'s verifiers find `stated` through a chain whose texts do not state its condition for that function (E84).
+
+## 2026-12-03 · M44: records keyed by a source line, and the shape of I3
+
+*Decided by the consultant (M44 of `docs/workflow/questions.md`, raised by the orchestrator with W65; I3 from plan step 5 (e)). Binding text: `tools/conf_check.py` `line_now`, `record_line`, `panic_reach`, `item_tie`, and their row in `tools/README.md`; the header of `docs/parity/ferrum-state/conformance/panics-unreached.txt`; `docs/parity/ferrum-state/cards/verifier.md` "What you write"; `docs/parity/ferrum-state/plan.md` step 5 (e) (I3) and (g). Ledger: E85 and E86 (results), E87, E88.*
+
+**Question.** M44 asked what keys a line of `panics-unreached.txt`, since 10 of its 20 lines stopped matching their pairs after I2b moved lines by adding doc comments. I3 will write many such lines and edit doc comments between them, so every batch would make the earlier lines stale.
+
+**What the question did not ask.** The same cause reaches two more readers, and both matter more than the listed file.
+- *The standing panic lines.* `panics --reach` looks up each site's panic line by `src/<file>:<line>`. Every panic line was written at the source of dbc4530, which stayed unchanged until 117b3c9. After (e)'s edits, 30 of the 45 sites found no line and were read as `PRECONDITION`. Among them were the seven sites judged `UNREACHABLE` whose lines had only moved: `line_inner`, the two of `decompose`, `map_pos`'s, `ChangeSet::of`'s `flush(true)`, and `facet.rs`'s `build` and `resolve`. Together they hold 101 pairs. These are the "internal invariant marked PRECONDITION" sites the orchestrator noticed. Reading them would have cost I3 about 150,000 tokens to list pairs no input reaches. The opposite case is a hidden error: an old line number that lands on another site would give that site a verdict that is not its own.
+- *`items`, the verdict tool of (i).* It ties each code-line finding to an item through the function that holds the line now. At a8488b1, 33 of the 84 finding lines whose code line is unchanged were tied to different items by the old reading. A finding tied to the wrong item lets the right item pass, and nothing would have shown it. A further 43 finding lines sit on a code line (e) changed.
+
+**Decision.**
+1. *A record about a code line carries `at`, the commit whose source its line number refers to.* The tool carries the line to the working tree through `git diff -U0 <at>` (`line_now`). A line unchanged since `at` keeps its record. A line that was changed or deleted has none, and so goes back to be judged. All 647 existing code-line records, in `raw/conformance-*.jsonl` and `raw/recheck*.jsonl`, got `"at": "dbc4530"`; their source is unchanged from 7efee43 through 36cd774. A code-line record without `at` makes the tool exit. Verifiers write `at` from now on (the card).
+   - In `panics --reach`, a site whose panic line changed since `at` has no standing line, and the tool prints those lines (11 at a8488b1).
+   - In `items`, a finding or `UNVERIFIED` line whose code line changed fails a check that lists it. (g) judges each of these again and replaces the line with the current line and `at`.
+2. *`panics-unreached.txt` is keyed by names, not lines.* The site is `src/<file> <holder>`, the qualified name of the innermost fn that holds it, with `#<k>` when that fn holds several sites of G9's list. The function is its qualified name (`ChangeDesc::map_desc`). `panics --reach` prints both keys for each open pair, and fails on a line in another form or on two sites or functions that share a key (none at a8488b1). The 20 lines were converted.
+3. *I3's unit is the public function.* One `# Panics` text covers each of its open pairs. The batches go up the modules in call order, with `panics --reach` run between them: I3a (`text`, `char`, `column`, `selection`, `rangeset`, `config`: 12 functions, 19 pairs) is the measured pilot, I3b is `change` (15 functions, 30 pairs), and then `state`, `facet` and `transaction` (24 functions, 164 pairs) are cut from I3a's measurement. Those last cards name each repeated site, together with the crate closure the path enters it through, as an item judged once. The checks add `cargo doc` with warnings denied, because the texts are links (it passes at a8488b1). The estimates use 0.40 for own work. Plan step 5 (e) has the detail.
+
+**How it was tried.** At a8488b1, with the tree's code:
+- *`panics --reach`, before:* 328 open, 117 stated, 6 discharged, 34 site-unreachable, and 10 listed lines that were not open.
+- *After:* 233 open (20 listed, all `open`, so the stale check passes), 117 stated, 135 site-unreachable, and 0 discharged. The 6 pairs once discharged are now listed directly, because the listing that gated them is read again.
+- *The counts orchestrator asked about (68 and 66).* Both are right. `direct` means that some path avoids the other public functions. For two pairs, `EditorState::to_json` and `Transaction::state` at `src/char.rs:116`, the one shortest path that is printed passes through one.
+- *Rewriting the records.* Every one of the 647 rewritten lines differs from its original only by the `at` key (checked by script).
+
+**Why.**
+- *Anchored lines for the records, names for the list.* A record is history and is cited by id in other files: `lists.md`, `coverage.txt`, the re-checks. Its id cannot change, so it needs the commit its id means. "The line unchanged since" is also the right condition for a verdict to carry over: a verdict about a line that was edited is a verdict about other code.
+- *Why not anchor the listed file too.* It is a living list that each I3 batch edits before it commits, so its lines would be written against a working tree that no commit names. Names survive the edits, and both keys are unique at a8488b1.
+- *`at` in the data, not found in git history.* The precedent stands: a record that must be found later cannot depend on how deep a clone's history goes.
+- *The function as I3's unit.* A function's text is one edit, whatever number of pairs it covers. The repeated classes (the slot readers) are many pairs with one judgment each.
+
+**Lost.**
+- *Keys by function name with line numbers refreshed by a tool.* That repairs the symptom, and it misses both the standing lookup and `items`.
+- *Re-keying the records by name.* Their ids are cited across files.
+- *Finding each record's commit from `git log`.* It is implicit, and it is wrong in a shallow clone.
+- *A message in the site key.* It is longer, it holds backticks, and order within the holder is enough to keep keys unique.
+- *Mapping a changed line to its nearest unchanged neighbour.* It would tie edited findings to a guessed function, which is the error this decision removes.
+- *Leaving `src/facet.rs:1311` and `:1351` (40 pairs) for (g).* That would leave known open pairs through (f), and a reachable site would then need another text run after (g). I3 judges them once per site and (g) checks the result.
+
+**Confidence.** High on the mapping: it is data, it was tried on the real tree, and every rewritten line was checked. Medium on I3's figures, because no run of this kind has been measured.
+
+**Reopens.**
+- A listed line or panic line that the tool fails to carry although its code is unchanged (E87).
+- I3a outside 0.85 to 1.15 of 145,000 (E88).

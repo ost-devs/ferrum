@@ -132,6 +132,43 @@ def out_dir(crate):
     d = os.path.join(REPO, ".scratch", "conformance", crate); os.makedirs(d, exist_ok=True); return d
 
 
+LINE_MAPS = {}
+
+
+def line_now(crate, at, f, line):
+    """The line of the working tree's crates/<crate>/src/<f> that is src/<f>:<line> of commit <at>, unchanged since
+    (`git diff -U0 <at>`); None when that line was changed or deleted since, or the file renamed. A record's code-line
+    id (`src/<file>:<line>`) is at the commit its `at` names, so that an edit above the line leaves the record its line
+    and an edit of the line itself sends it back to be judged (M44, docs/decisions/method.md 2026-12-03)."""
+    key = (crate, at, f)
+    if key not in LINE_MAPS:
+        r = subprocess.run(["git", "diff", "-U0", "--no-color", "--no-ext-diff", at, "--", f"crates/{crate}/src/{f}"],
+                           cwd=REPO, capture_output=True, text=True)
+        if r.returncode != 0: sys.exit(f"git diff {at} -- crates/{crate}/src/{f}: {r.stderr.strip()} (a record's `at` must be a commit of this history)")
+        hunks = [(int(a), 1 if b == "" else int(b), 1 if d == "" else int(d))
+                 for a, b, _, d in re.findall(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", r.stdout, re.M)]
+        gone = bool(re.search(r"^deleted file mode", r.stdout, re.M))
+        LINE_MAPS[key] = (hunks, gone)
+    hunks, gone = LINE_MAPS[key]
+    if gone: return None
+    shift = 0
+    for a, b, d in hunks:
+        if b == 0:  # lines inserted after old line a
+            if line > a: shift += d
+        elif line >= a + b: shift += d - b
+        elif line >= a: return None
+    return line + shift
+
+
+def record_line(crate, r):
+    """(file, current line) of a record whose id is a code line, by its `at` (line_now); (file, None) when its line
+    changed since `at`; None when the id is not a code line. Exits when a code-line record has no `at`."""
+    m = re.match(r"src/(\S+?):(\d+)", r.get("id", ""))
+    if not m: return None
+    if not r.get("at"): sys.exit(f"a record about a code line has no `at` (the commit its line refers to): {json.dumps(r)[:200]}")
+    return m.group(1), line_now(crate, r["at"], m.group(1), int(m.group(2)))
+
+
 def src_files(crate):
     d = ic.crate_dir(crate, "src")
     return {os.path.relpath(os.path.join(b, f), d): ic.read(os.path.join(b, f))
@@ -1539,11 +1576,12 @@ def item_tie(crate):
             if m: return {fixture_item.get((m.group(1), m.group(2)))} - {None}
             return {beh[i]} if i in beh else set()
         own = set(x.get("items") or [])  # the verifier's `items` key, where the call rule cannot reach (cards/verifier.md)
-        m = re.match(r"src/(\S+?):(\d+)", i)
-        if m:
-            name = cm6_of_line(texts, m.group(1), int(m.group(2)))
+        at = record_line(crate, x)
+        if at:
+            if at[1] is None: return own  # its line changed since `at`: items lists it to be judged again (M44)
+            name = cm6_of_line(texts, at[0], at[1])
             if name in by_name: return {by_name[name]} | own
-            h = holder(m.group(1), int(m.group(2)))
+            h = holder(at[0], at[1])
             via = callers.get((h["file"], h["line"]), set()) if h else set()
             return {by_name[n] for n in via} | own
         return own
@@ -1553,9 +1591,9 @@ def item_tie(crate):
             for n, r in enumerate(raw(f), 1): lines.append({**r, "file": f, "line": n})
     def by_graph(x):
         """The items the MIR graph alone ties to a code line (Q151's union)."""
-        m = re.match(r"src/(\S+?):(\d+)", x["id"])
-        if not m or cm6_of_line(texts, m.group(1), int(m.group(2))) in by_name: return set()
-        h = holder(m.group(1), int(m.group(2)))
+        at = record_line(crate, x)
+        if not at or at[1] is None or cm6_of_line(texts, at[0], at[1]) in by_name: return set()
+        h = holder(at[0], at[1])
         return {by_name[n] for n in graph_only.get((h["file"], h["line"]), set())} if h else set()
     return {"inv": inv, "beh": beh, "rows": rows, "lines": lines, "tie": tie, "fixture_item": fixture_item, "by_graph": by_graph}
 
@@ -1588,12 +1626,15 @@ def items(c, crate, args):
     for x in rep:
         if x["result"] in ("mismatch", "pending"): mism[fixture_item.get((x["chunk"], x["fixture"]))].append(f"{x['chunk']}:{x['fixture']} {x['result']}")
     finding = RECHECK_FINDINGS - {"UNVERIFIED"}
-    why = collections.defaultdict(list); unver = collections.defaultdict(list); untied = []; proof = []
+    why = collections.defaultdict(list); unver = collections.defaultdict(list); untied = []; proof = []; moved = []
     for x in lines:
         if x["kind"] == "item": continue
         if x["verdict"] not in finding and x["verdict"] != "UNVERIFIED": continue
         if x["id"].startswith("replayer:"):  # a finding about the proof: tied to no item, and blocks the verdict (Q147)
             proof.append(f"{x['file']}:{x['line']} {x['kind']} {x['id']} {x['verdict']}"); continue
+        at = record_line(crate, x)
+        if at and at[1] is None:
+            moved.append(f"{x['file']}:{x['line']} {x['kind']} {x['id']} at {x['at']} {x['verdict']}"); continue
         t = tie(x) & set(inv)
         if not t: untied.append(f"{x['file']}:{x['line']} {x['kind']} {x['id']} {x['verdict']}"); continue
         for i in t: (why if x["verdict"] in finding else unver)[i].append(f"{x['kind']} {x['id']} {x['verdict']}")
@@ -1622,6 +1663,7 @@ def items(c, crate, args):
     c.say(f"disagreements with the recorded item lines, for the consultant: {len(diff)}")
     for d in diff: c.say("    " + d)
     c.need(not proof, f"no finding about the proof (an id `replayer:...`) is open: {len(proof)} are; each blocks the verdict, whatever the items derive (Q147)", proof)
+    c.need(not moved, f"every finding or UNVERIFIED line about a code line has that line unchanged since its `at`: {len(moved)} do not; each is judged again on the current code and its line replaced by one with the current line and `at` (M44)", moved)
     c.need(not untied, f"every finding or UNVERIFIED line is tied to an item (by its behavior, its test's covers, the `cm6:` line of the function that holds it or of every annotated function whose calls reach that helper, or its `items` key): {len(untied)} are not", untied)
 
 
@@ -2022,7 +2064,9 @@ def panic_reach(c, crate, args):
     overturn of raw/recheck*.jsonl) is `UNREACHABLE`; `stated` when the function's `# Panics` quotes the site's message
     template or hands the caller to a function whose text does (panic_links); `discharged` when every path from the function to the site passes
     through a public function whose pair conformance/panics-unreached.txt lists; else `open`. A listed pair is
-    `src/<file>:<line> src/<file>:<line> <Type::name> - <reason>` (site, function). Fails on an `open` pair not listed,
+    `src/<file> <holder>[#k] <Type::name> - <reason>` (site, function; keys by name, M44). A panic line's site is
+    its id carried to the current source by its `at` (record_line): a line changed since has no standing line. Fails
+    on a line of the listed file in another form, on two sites or functions with one key, on an `open` pair not listed,
     a listed pair that is not `open`, a public function or a site with no MIR body (a site found only in the build with
     `__test` is printed), and a site inside an impl of a trait the crate does not define. Writes
     .scratch/conformance/<crate>/panics/reach.jsonl and reach-open.txt (each `open` pair with one shortest call path
@@ -2056,21 +2100,45 @@ def panic_reach(c, crate, args):
     foreign = [f"src/{f}:{l} in impl {h['impl'][3]} for {h['impl'][2]}" for f, l in sites for h in [holder(f, l)]
                if h and h["impl"] and h["impl"][3] and h["impl"][3] not in traits]
     c.need(not foreign, f"no site inside an impl of a trait defined outside the crate (the standard library may call it where the MIR shows no call): {len(foreign)}", foreign)
-    standing = {}
+    standing, lost = {}, []  # by the site's current line (record_line): a site whose line changed since has none
+    def stand(r, verdict):
+        at = record_line(crate, r)
+        if at and at[1] is not None: standing[f"src/{at[0]}:{at[1]}"] = verdict
+        elif at: lost.append(f"{r['id']} at {r['at']} ({verdict})")
     for x in item_tie(crate)["lines"]:
-        if x["kind"] == "panic": standing[x["id"]] = x["verdict"]
+        if x["kind"] == "panic": stand(x, x["verdict"])
     for f in ("recheck.jsonl", "recheck-class.jsonl"):
         path = ic.spec(crate, "raw", f)
         for r in (ic.rows(path) if os.path.exists(path) else []):
-            if r.get("kind") == "panic" and r.get("outcome") == "overturn": standing[r["id"]] = r["derived"]
+            if r.get("kind") == "panic" and r.get("outcome") == "overturn": stand(r, r["derived"])
     linked = panic_links(fns, files)
     norm = lambda t: re.sub(r"<[^>]+>", "<x>", t)
     listed_path = ic.spec(crate, os.path.join("conformance", "panics-unreached.txt"))
-    listed = {}
+    # A listed pair is keyed by names, so that an edit above it leaves its line valid (M44): the site as `src/<file>
+    # <holder>` (the qualified name of the innermost fn that holds it, with `#<k>` when that fn holds more than one site
+    # of G9's list, k its order there), the public function by its qualified name.
+    site_key, fn_of_key = {}, {}
+    for f, l in sites:
+        h = holder(f, l)
+        q = h["qual"] if h else "-"
+        peers = [l2 for f2, l2 in sites if f2 == f and holder(f2, l2) is h]
+        site_key[f"src/{f}:{l}"] = f"src/{f} {q}" + (f"#{peers.index(l) + 1}" if len(peers) > 1 else "")
+    dup_sites = [k for k, n in collections.Counter(site_key.values()).items() if n > 1]
+    for fn in public: fn_of_key.setdefault(fn["qual"], []).append(fn["key"])
+    dup_fns = [k for k, v in fn_of_key.items() if len(v) > 1]
+    c.need(not dup_sites and not dup_fns, f"every site and public function has a key of its own for panics-unreached.txt: {len(dup_sites) + len(dup_fns)} keys are shared",
+           dup_sites + dup_fns)
+    key_site = {v: k for k, v in site_key.items()}
+    fkey = lambda k: k.split(" ", 1)[1]  # a function's key, `src/<file>:<line> <qual>`, as the listed file names it
+    listed, unread = {}, []
     if os.path.exists(listed_path):
         for t in ic.read(listed_path).split("\n"):
-            m = re.match(r"(src/\S+:\d+) (src/\S+:\d+ \S+) - (.+)", t)
-            if m: listed[(m.group(1), m.group(2))] = m.group(3)
+            if not t.strip() or t.startswith("#"): continue
+            m = re.match(r"(src/[\w/]+\.rs \S+) (\S+) - (.+)$", t)
+            if not m: unread.append(t[:160]); continue
+            s_, f_ = key_site.get(m.group(1)), fn_of_key.get(m.group(2), [None])[0]
+            listed[(s_ or m.group(1), f_ or m.group(2))] = m.group(3)
+    c.need(not unread, f"every line of panics-unreached.txt is a comment or `<site key> <function> - <reason>`: {len(unread)} are not", unread)
     pub_node = {by_src[fn["key"]]["id"]: fn["key"] for fn in public if fn["key"] in by_src}
     R = {k: g["reach"](n) for n, k in pub_node.items()}
     def on_path(ids): return [pub_node[i] for i in ids if i in pub_node]
@@ -2103,7 +2171,7 @@ def panic_reach(c, crate, args):
     opened = [r for r in rows if r["mark"] == "open"]
     with open(os.path.join(out_dir(crate), "panics", "reach-open.txt"), "w", encoding="utf8") as fh:
         for r in opened:
-            fh.write(f"{r['site']} {r['function']} [{r['kind']}{', listed' if r['listed'] else ''}] `{r['message']}`\n"
+            fh.write(f"{site_key[r['site']]} {fkey(r['function'])}   ({r['site']}, {r['function'].split(' ')[0]}) [{r['kind']}{', listed' if r['listed'] else ''}] `{r['message']}`\n"
                      f"    public on the path: {', '.join(r['through']) or 'none (reached directly)'}\n    path: {' -> '.join(r['path'] or [])}\n")
     n_sites = len({r["site"] for r in rows})
     c.say(f"panic sites of G9's list: {len(sites)}; with a public function reaching them: {n_sites}; pairs (site, public function): {len(rows)}")
@@ -2117,11 +2185,13 @@ def panic_reach(c, crate, args):
         miss = [f"{s['site']} through {t}" for s in ic.rows(through_path) for t in s["through"] if (s["site"], t.split(" ")[0]) not in pairs]
         c.say(f"pairs a run passed through (`panics`' sites.jsonl) that the graph does not reach: {len(miss)}" + "".join(f"\n        {m}" for m in miss))
     else: c.say("no sites.jsonl: run `panics` to compare the graph with the pairs a run passed through")
-    stale = sorted(f"{a} {b}" for a, b in listed if not any(r["site"] == a and r["function"] == b and r["mark"] == "open" for r in rows))
+    if lost: c.say(f"panic lines whose site line changed since their `at`, so that the site has no standing line (its pairs are read as at a PRECONDITION site): {len(lost)}" + "".join(f"\n        {x}" for x in lost))
+    stale = sorted(f"{site_key.get(a, a)} {fkey(b) if b.startswith('src/') else b}" for a, b in listed
+                   if not any(r["site"] == a and r["function"] == b and r["mark"] == "open" for r in rows))
     c.need(not stale, f"every pair panics-unreached.txt lists is an `open` pair: {len(stale)} are not", stale)
     left = [r for r in opened if not r["listed"]]
     c.need(not left, f"every `open` pair is listed in {os.path.relpath(listed_path, REPO)} with its reason ({len(listed)} listed): {len(left)} are not",
-           [f"{r['site']} {r['function']}" + (f" (through {', '.join(r['through'])})" if r["through"] else "") for r in left])
+           [f"{site_key[r['site']]} {fkey(r['function'])}   ({r['site']}" + (f"; through {', '.join(r['through'])})" if r["through"] else ")") for r in left])
     return rows
 
 
