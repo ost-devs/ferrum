@@ -326,3 +326,38 @@ A fact that does not fit this card, or a check you believe wrong, goes in the re
 **Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'fix(ferrum-state): conformance step 5 (e) I1c, rangeset' -- <the commit paths you changed>`. Never `git add -A`.
 
 **Report:** the checks' output, with the counts before and after and every changed fixture; each item's changes with file and line, the 24 sites one by one; the `# Panics` texts written, by function; the lines added to `panics-unreached.txt`; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Conformance step 5 (e), run I2a: the construction of a state
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (e), run I2a (its sentence there is the work list; read it first). Conformance found what the construction of a state still gets wrong, and the checks of step 5 (c) and (d) fail on it. You change the code until the checks named below pass. You never change a test or a fixture.
+
+**First,** open `crates/ferrum-state/src/state.rs` with the Read tool, and change every file with Edit or Write, not through the shell: the rules of `crates/**` (`.claude/rules/decisions.md`, `rust-naming-decisions.md`, `rust-crates.md`) load only that way, and they bind this work.
+
+**What binds.** `.claude/rules/decisions.md` D6, D11 and D13; `.claude/rules/rust-crates.md` "Annotations" (a `cm6 deviation:` line, Q168); `docs/parity/ferrum-state/design.md` §5 and §6 (ownership and threading, the thread guard and its message); in `docs/decisions/ferrum-state.md`, the paragraphs on Q154 ("Q154: the cases of two decided deviations listed, and the cut of F4"), Q155 ("Q155 and Q156: F4a's nine mismatches, …"), Q162 ("Q162: the fixtures of a decided deviation, and which check asserts them") and the cut of I2 ("Q168 to Q170, and the cut of I2"); the rows `state.cm6.100.d1`, `.100.d2` and `.126.d1` of `docs/parity/ferrum-state/raw/decisions.jsonl`, with the patch `docs/parity/ferrum-state/oracle/patches/state.cm6.100.d2.patch` (cm6 as the row decides it).
+
+**The work** (the items of plan step 5 (e) I2a):
+1. The panic of `state.cm6.100.d2`, raised by `Transaction::state` before any slot of the new state is computed (under the patch `state:F8400` calls no field's `update`; Ferrum at c7bea03 calls `update a` and then reaches an `unreachable!`; `state:F8401` reaches the other).
+2. The thread guard of `design.md` §6, with its message of §5.
+3. `Facet::compute_n` (`src/facet.rs:455`, `docs/parity/ferrum-state/raw/conformance-facet.jsonl:213`).
+4. `end_construction` (`src/state.rs:694`, `raw/conformance-state.jsonl:430`).
+5. The nested state cell (`StateCells`, `src/transaction.rs:530`, `raw/conformance-state.jsonl:401`).
+6. `state:F8421` (`state.Transaction.state.B11`) and `state:F8438` (`.B12`), as plan step 5 (e) I2a and Q155 decide.
+
+**Read**, at c7bea03's lines: `src/state.rs` whole (784 lines); `src/transaction.rs:313-560` (`TransactionInner`, `Transaction`, `Transaction::state`, `StateCells`); `src/facet.rs:438-600` (`compute`, `compute_n`, `Slot`, `FacetProvider`), `:1059-1170` (`Configuration::resolve`) and `:1275-1528` (the slots: `ensure_addr` to `FacetSlot`). Of the rest of `src/` only signatures. The tests that must pass: `a_state_under_construction_read_on_another_thread_panics_and_on_its_own_computes_the_slot`, `a_transaction_from_a_state_under_construction_panics_when_its_state_is_built` and `a_transaction_from_a_state_whose_build_panicked_panics_when_its_state_is_built` of `crates/ferrum-state/tests/written_state.rs` (read, never edit). A failing fixture: `FERRUM_REPLAY_CHUNKS=state FERRUM_REPLAY_TRACE=state:<id> cargo test -p ferrum-state --features __test --test replay`, then `python3 tools/trace_diff.py ferrum-state state <id> target/replay/ferrum-state/trace/state-<id>.jsonl`.
+
+**Commit paths**, checked by the orchestrator with `python3 .claude/hooks/guard.py paths implementer` before this run: `crates/ferrum-state/src/facet.rs`, `src/state.rs`, `src/transaction.rs`, `src/error.rs`, and `docs/parity/ferrum-state/questions.md` (a question you raise, appended in the shape of `CLAUDE.md` "Raising a question", with the next id the file states, which you update). Nothing else.
+
+A check you believe wrong goes in `questions.md` and your report; you go on with the rest.
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `cargo clippy -p ferrum-state --all-targets --features __test` with zero warnings;
+- `cargo test -q -p ferrum-state --features __test --no-fail-fast`: what fails is exactly `to_json_then_from_json_splits_again_a_line_that_holds_a_separator` of `written_state.rs` and the replay test on `state:F8449` alone, which I2b fixes; the replay's counts per chunk before and after, with every fixture whose result changes;
+- `python3 tools/oracle_patch.py ferrum-state against state.cm6.100.d2 state.cm6.126.d1`: ends `ok` on both rows (at c7bea03 `.100.d2` fails on `state:F8400` and `F8401`);
+- `python3 tools/conf_check.py ferrum-state panics`: lists no function but `EditorState::field`, `try_field`, `facet`, `create` and `Transaction::state`, and no message `internal error: entered unreachable code` (reaching one is a defect of this run);
+- `python3 tools/conf_check.py ferrum-state g6`: fails as at c7bea03, on `src/state.rs:599` and the 11 uncited rows only (I2b writes them).
+
+**Budget.** 235,000 tokens (`plan.md` step 5 (e), I2a). At 352,500, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'fix(ferrum-state): conformance step 5 (e) I2a, the construction of a state' -- <the commit paths you changed>`. Never `git add -A`.
+
+**Report:** the checks' output, with the counts before and after and every changed fixture; each item's changes with file and line; each panic message added or changed, by function; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
