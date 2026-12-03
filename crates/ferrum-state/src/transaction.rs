@@ -377,7 +377,10 @@ impl Transaction {
     ///
     /// With `Applying change set to a document with the wrong length` when the changes do not fit the start
     /// document (`state.cm6.098.d1`); with `Position <pos> is not on a character boundary of the document` when a
-    /// change starts or ends inside a character of the start document (D1).
+    /// change starts or ends inside a character of the start document (D1); with `The change set holds no text for
+    /// one of its insertions` (`design.md` §5, where cm6 fails with an engine `TypeError`) when the changes lack the
+    /// text of one of their insertions, as only changes that bring in a set derived from what
+    /// [`ChangeSet::invert`] returns for a document shorter than the inverted set can.
     ///
     /// cm6: Transaction.newDoc
     pub fn new_doc(&self) -> &Text {
@@ -385,6 +388,15 @@ impl Transaction {
     }
 
     /// The new selection: the one the transaction sets, or the start selection mapped through the changes.
+    ///
+    /// # Panics
+    ///
+    /// With `Position <pos> is out of range for changeset of length <length>` ([`Error::PositionOutOfRange`]) when
+    /// the transaction sets no selection and a position of the start selection is beyond the length of the changes:
+    /// a change set given as a spec's changes is not checked against the start document, and one shorter than it
+    /// fails here (`state.cm6.098.d1`).
+    ///
+    /// [`Error::PositionOutOfRange`]: crate::error::Error::PositionOutOfRange
     ///
     /// cm6: Transaction.newSelection
     pub fn new_selection(&self) -> EditorSelection {
@@ -408,11 +420,16 @@ impl Transaction {
     /// when the effects reconfigure the state ([`StateEffect::RECONFIGURE`], [`StateEffect::APPEND_CONFIG`], a
     /// compartment's `reconfigure`), with `Duplicate use of compartment in extensions` when the new configuration
     /// holds two instances of one compartment (two calls of its `of`), before any field or facet is computed; where
-    /// [`new_doc`](Transaction::new_doc) panics; with `Position <pos> is not on a character boundary of the document`
-    /// for a selection position within the new document that is inside a character of it (D1); and, as the fields and
-    /// facets are computed, with `Field is not present in this state` when an input made by [`Facet::from`] is
-    /// computed for a field the new configuration does not hold, and with `Cyclic dependency between fields and/or
-    /// facets` when a field's or facet's function reads, directly or through others, the value it computes.
+    /// [`new_selection`](Transaction::new_selection) panics, and then where [`new_doc`](Transaction::new_doc) panics;
+    /// with `Position <pos> is not on a character boundary of the document` for a selection position within the new
+    /// document that is inside a character of it (D1); and, as the fields and facets are computed, with `Field is
+    /// not present in this state` when an input made by [`Facet::from`] is computed for a field the new
+    /// configuration does not hold, with `Cyclic dependency between fields and/or facets` when a field's or facet's
+    /// function reads, directly or through others, the value it computes, and with Ferrum's message `Field "<name>"
+    /// has no from_json function` (`state.cm6.016.d1`) when a reconfiguration creates a field anew with the
+    /// initializer [`EditorState::from_json`] added for a field of its `fields` whose spec has no `from_json`: the
+    /// state `from_json` built did not run it, since an `init` of the field at a higher precedence came first, and
+    /// the reconfiguration removes that `init`.
     ///
     /// [`Facet::from`]: crate::Facet::from
     ///

@@ -453,8 +453,10 @@ impl ChangeSet {
     /// `other` keeps part of an insertion of these changes whose text the set does not hold, as only a set derived
     /// from what [`invert`](ChangeSet::invert) returns for a document shorter than the inverted set can be; with
     /// `Position <pos> is not on a character boundary of the document` when `other` keeps unchanged a part of a text
-    /// these changes insert that starts or ends inside a character of that text (D1), `<pos>` being then the offset
-    /// in the inserted text, not a position of either document.
+    /// these changes insert that starts or ends inside a character of that text (D1), `<pos>` being then the
+    /// position of that cut in the document `other` starts in, the first in document order when both ends of the
+    /// part are inside characters. A position of `other` inside a character these changes keep from their own start
+    /// document is no such cut: `compose` holds no document and does not check it.
     ///
     /// cm6: ChangeSet.compose
     pub fn compose(&self, other: &ChangeSet) -> ChangeSet {
@@ -577,10 +579,18 @@ impl ChangeSet {
     /// change outside the document or with `from > to` (`from` and `to` take every `usize`, D17), and with
     /// `Mismatched change set length (got <got>, expected <length>)` ([`Error::MismatchedChangeSetLength`]) for a
     /// change set of another length. With `A change cannot be longer than isize::MAX` when `length` is above
-    /// `isize::MAX`, before `changes` is read, and when the new length of the result would be above it (D17). When
-    /// `changes` holds a change set, that set is joined to the changes around it by mapping each over the changes
-    /// before it and composing them: then also where [`map`](ChangeSet::map) and [`compose`](ChangeSet::compose)
-    /// panic.
+    /// `isize::MAX`, before `changes` is read, and when the new length of the result would be above it (D17).
+    ///
+    /// The parts of `changes` are joined by mapping each over the parts before it and composing it onto them. That
+    /// panics only for a change set of `changes` that [`from_json`](ChangeSet::from_json) read or that was derived
+    /// from what [`invert`](ChangeSet::invert) returns, and only beside other changes:
+    /// - with `Mismatched change set lengths` for a set that holds an unchanged section of length 0, which only
+    ///   `from_json` reads, where the walk that joins it to the parts before or after it meets that section once
+    ///   the other side's sections are all consumed, as at the end of the document (`state.cm6.156.d2`);
+    /// - with `The change set holds no text for one of its insertions` (`design.md` §5, where cm6 fails with an
+    ///   engine `TypeError`) for a set that lacks the text of one of its insertions, as only a set derived from what
+    ///   `invert` returns for a document shorter than the inverted set can, followed by a change that keeps that
+    ///   insertion, where composing the change onto the set reads the missing text (`change.ts:563`).
     ///
     /// [`Error::InvalidChangeRange`]: crate::error::Error::InvalidChangeRange
     /// [`Error::MismatchedChangeSetLength`]: crate::error::Error::MismatchedChangeSetLength
@@ -1081,7 +1091,9 @@ fn map_set(
 ///
 /// # Panics
 ///
-/// With `Mismatched change set lengths` where cm6 throws it.
+/// With `Mismatched change set lengths` where cm6 throws it; with `The change set holds no text for one of its
+/// insertions` and `Position <pos> is not on a character boundary of the document` where `text_bit` slices a text of
+/// A that is missing or cut inside a character.
 fn compose_sets(
     set_a: &ChangeDesc,
     inserted_a: &[Text],
@@ -1094,6 +1106,8 @@ fn compose_sets(
     let mut a = SectionIter::new(&set_a.sections, inserted_a);
     let mut b = SectionIter::new(&set_b.sections, inserted_b);
     let mut open = false;
+    // the position reached in the document B starts in, A's result: where a cut of A's inserted text lies (Q173)
+    let mut pos = 0;
     loop {
         if a.done() && b.done() {
             return (sections, insert);
@@ -1128,7 +1142,7 @@ fn compose_sets(
             } else if b.ins == -1 {
                 add_section(&mut sections, if a.off != 0 { 0 } else { a.len }, len, open);
                 if mk_set {
-                    add_insert(&mut insert, &sections, a.text_bit(len));
+                    add_insert(&mut insert, &sections, a.text_bit(len, pos));
                 }
             } else {
                 add_section(
@@ -1144,12 +1158,21 @@ fn compose_sets(
             open = (a.ins > len || b.ins >= 0 && b.len > len) && (open || sections.len() > section_len);
             a.forward2(len);
             b.forward(len);
+            // at most B's length, which is at most isize::MAX (D17)
+            pos += len;
         }
     }
 }
 
 fn mismatched_lengths() -> ! {
     panic!("{}", Error::MismatchedChangeSetLengths)
+}
+
+/// D1's panic for `pos`, a position inside a character of a document `compose_sets` holds no `Text` of (Q173). The
+/// message has one writer, in `src/text.rs` (`design.md` §5): the empty document's check reaches it for every `pos`
+/// above 0, and a position inside a character is above 0.
+fn cut_inside_a_character(pos: usize) {
+    Text::empty().assert_boundary(pos);
 }
 
 /// cm6's `SectionIter` (`change.ts:530`): a walk over the sections of a description, the inserted texts of a set
@@ -1202,13 +1225,26 @@ impl<'a> SectionIter<'a> {
         }
     }
 
-    fn text_bit(&self, len: isize) -> Text {
+    /// cm6's `textBit(len)`: `len` units of the current insertion's text from `off`. `pos` is where that piece
+    /// starts in the document the other set of `compose_sets` starts in (Q173).
+    fn text_bit(&self, len: isize, pos: isize) -> Text {
         let index = self.index();
         if index >= self.inserted.len() as isize && len == 0 {
             Text::empty()
         } else {
             // `index >= 0`: `compose_sets` reads it only within an insertion section
-            inserted_text(self.inserted, index as usize).slice(self.off as usize, (self.off + len) as usize)
+            let text = inserted_text(self.inserted, index as usize);
+            let (from, to) = (self.off as usize, (self.off + len) as usize);
+            // cm6 cuts a lone surrogate here (`state.ChangeSet.compose.B3`); in bytes the cut is D1's precondition,
+            // given as a position of the document the other set starts in, the first end in document order that
+            // falls inside a character (Q173). An end beyond the text is clipped by `slice`, as before, and is a
+            // boundary
+            if from <= text.len() && !text.is_char_boundary(from) {
+                cut_inside_a_character(pos as usize);
+            } else if to <= text.len() && !text.is_char_boundary(to) {
+                cut_inside_a_character((pos + len) as usize);
+            }
+            text.slice(from, to)
         }
     }
 
