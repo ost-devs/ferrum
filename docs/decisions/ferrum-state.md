@@ -1810,3 +1810,43 @@ In both, Ferrum's result is cm6's with the ended cursor's position compared as g
 **Confidence.** Medium on the figures, which were derived from file sizes, not from a pilot. High on the order and on the failing sets, which follow from the tests at c7bea03 run by the consultant.
 
 **Reopens.** I2a or I2b outside 0.85 to 1.15 of its estimate (E85).
+
+## 2026-12-03 · Q171: a state kept from a build that panicked is freed
+
+*Decided by the consultant (from Q171, raised by the implementer of conformance step 5 (e) I2a). Binding text: `docs/parity/ferrum-state/design.md` §6; the row `state.cm6.036.d1` (`raw/decisions.jsonl`, one sentence added); `docs/parity/ferrum-state/plan.md` step 5 (e), W4 and I2b. Ledger: E86.*
+
+**Question.** Since I2a, a state whose build panicked keeps the means to compute its slots on demand, as cm6's does (`state.Transaction.state.B11`, `state:F8421`). For a transaction's state those means include the transaction, and the transaction's cell holds the state. The two hold each other, so neither is freed. `BuildGuard::drop` (`src/transaction.rs`) broke the cycle only when no clone of the state existed and no slot's function had read `tr.state()` during the build.
+
+**What I checked.**
+- *The probe, rerun.* I ran it on a copy of the crate at 41a5f7c, with a value whose drops a counter counts and a field whose `update` panics. After the build was caught and every handle dropped, the counter read 0 in two cases: when a field's `update` kept a clone of `tr.state()`, and when it only read `tr.state()`. It read 1 when the field kept a clone of the transaction and never read its state.
+- *The second case is the common one.* cm6's own history field reads `tr.state.facet(historyConfig)` in its `update` (`mirrors/cm6/commands/src/history.ts:56`), and so do `fold.ts:116`, `language.ts:557` and `lint.ts:187`, `:225`. So in an editor with history, any field that panics in its `update` leaks the transaction, its start state and the half-built state. D13 has `ferrum-view` catch that panic and go on, so a defective extension that panics on each transaction leaks a state per event for the whole session. Nothing would show it but memory.
+- *The fix, tried.* On the same copy, `BuildGuard::drop` gives every state whose build panicked a copy of the transaction that holds no state of its own: same start state, changes, selection, effects, annotations and new document, and fresh cells. Then the state holds the copy, the copy holds the start state, and nothing holds the state back but the original transaction's cell and the caller's clones. All three cases read 1. The whole suite fails on exactly the set I2a left: the replay test on `state:F8449` alone, and `to_json_then_from_json_splits_again_a_line_that_holds_a_separator`. `state:F8421` stays `equal`, and clippy is clean.
+
+**Decision.**
+1. *A state whose build panicked holds a copy of its transaction, never the transaction itself.* The copy is made when the build panics. It is the transaction the `update` of a slot computed on demand receives. It holds no state, so its `state()` builds one of its own, as `state.cm6.036.d1` already says of the transaction. The `lent` flag and the strong-count test in `BuildGuard::drop` go: they guessed when the cycle could be broken, and the copy breaks it in every case.
+2. *The text goes in `design.md` §6,* beside the rule it limits, and one sentence goes in `state.cm6.036.d1`. That sentence says what the copy changes that a caller could see.
+3. *The work.* A `test-writer` run, W4, comes before I2b. It writes the three cases of the probe in `written_state.rs`, estimated at 85,000, stop 127,500. I2b takes the change in `src/transaction.rs` and `src/state.rs`, which are already among its paths. Its estimate goes from 166,000 to 176,000, stop 264,000, for the record, §6, and `transaction.rs` from `StateCells` to `BuildGuard`.
+
+**Why.**
+- *This is a defect, not a choice between behaviors.* cm6's collector frees these objects, so a leak is worse than the floor. Users cannot see it, and an embedding application only notices it as growing memory. That is exactly the kind of error the work must fix when it is found, not record.
+- *The copy changes nothing that cm6's results show.*
+  - `Transaction` has no equality and no identity in its API, so no caller can tell the copy from the original.
+  - Its changes, selection, effects, annotations and start state are the same values.
+  - The one difference is where a state built through the copy's `state()` is kept. That happens only on a path `state.cm6.036.d1` already sets apart from cm6, where cm6 returns the half-built state and Ferrum builds again. On that path, the transaction's own next `state()` builds again too, so a slot's `update` there can run one more time. The row now says so.
+- *Why it waits for I2b, not a run of its own.* An implementer run of its own would read the same three modules again, about 40,000 to 60,000 of base, for a change of about thirty lines in files I2b already edits. The test must exist before the code, and only a `test-writer` writes it, so W4 comes first.
+
+**Lost.**
+- *Keeping the leak and documenting it.* It is silent, it grows per event, and the pattern that triggers it is in cm6's own history extension.
+- *Ending the construction when the build panics.* The kept state would stop computing on demand, which breaks `state.Transaction.state.B11` (`state:F8421`, `equal` since I2a).
+- *A weak reference from the state to its transaction.* A caller who drops the transaction and keeps the state would find the transaction gone at the next on-demand read. That read could only panic where cm6 gives a value.
+- *A weak reference from the cell to the state.* `tr.state()` hands out a reference borrowed from the transaction, so the cell must own the state for as long as the transaction lives.
+- *A fresh copy at each on-demand read.* Each read would rebuild separately through its own copy. One copy per failed build keeps the reads of one state together.
+
+**Boundary.** A cycle that user code makes itself is not this decision's to break. An example is a field's value that holds a clone of the state it lives in. It is the caller's own `Arc` cycle, as in any Rust program. `EditorState::create` and a reconfiguration's intermediate state hold no transaction, so they hold no cycle.
+
+**Confidence.** High. The probe and the fix both ran on the crate's code, with the whole suite.
+
+**Reopens.**
+- A way for a caller to observe a transaction's identity.
+- A test of W4 that the change cannot make pass.
+- A fixture whose replay changes with the copy.
