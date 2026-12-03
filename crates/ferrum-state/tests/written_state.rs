@@ -992,3 +992,144 @@ fn three_thousand_append_config_transactions_run_on_a_stack_of_96_kib() {
     assert_eq!(values.len(), 3002);
     assert_eq!(values, expected);
 }
+
+// ---- conformance step 5 (e), run W4 ------------------------------------------------------------------------------
+// Q171 (`docs/decisions/ferrum-state.md` "Q171: a state kept from a build that panicked is freed", `design.md`
+// section 6): once a caller drops every handle it holds of a transaction whose build panicked, of its start state and
+// of a state kept from that build, all of them are freed. cm6 has no value to record: its collector frees the same
+// objects. The one value of the start state's field `counted` is shared by every state built from it, so its single
+// drop shows that the start state, the transaction that holds it and the half-built state that holds the value are
+// all freed. A kept handle is taken out of the closure's cell before it is dropped: a cell the configuration holds
+// keeping it would be the test's own cycle (the decision's "Boundary").
+
+/// A value whose drop `drops` counts; equal only to itself.
+struct Counted(Arc<AtomicUsize>);
+
+impl Drop for Counted {
+    fn drop(&mut self) {
+        self.0.fetch_add(1, Ordering::SeqCst);
+    }
+}
+
+impl PartialEq for Counted {
+    fn eq(&self, other: &Counted) -> bool {
+        std::ptr::eq(self, other)
+    }
+}
+
+/// A field whose `create` makes one `Counted` value and whose `update` keeps it, and the counter of its drops.
+fn counted_field() -> (StateField<Arc<Counted>>, Arc<AtomicUsize>) {
+    let drops = Arc::new(AtomicUsize::new(0));
+    let in_create = drops.clone();
+    let field = StateField::define(StateFieldSpec::new(
+        move |_: &EditorState| Arc::new(Counted(in_create.clone())),
+        |v: &Arc<Counted>, _: &Transaction| v.clone(),
+    ));
+    (field, drops)
+}
+
+/// A field whose `update` panics with `update failed`.
+fn failing_field() -> StateField<i64> {
+    StateField::define(StateFieldSpec::new(
+        |_: &EditorState| 0i64,
+        |_: &i64, _: &Transaction| -> i64 { panic!("update failed") },
+    ))
+}
+
+/// The build of `tr`'s state, caught: it panics with the message of `failing_field`.
+fn caught_build(tr: &Transaction) {
+    assert_eq!(outcome(|| drop(tr.state().clone())), Err("update failed".to_string()));
+}
+
+// covers: state.Transaction.state.B11, state.cm6.036.d1
+// Q171, case (1): a field's `update` keeps a clone of `tr.state()`, the state under construction, and a later field's
+// `update` panics. The kept clone then computes a field after the failing one on demand, once, with its start value and
+// the transaction (10 + 5 = 15, `state.Transaction.state.B11`), and the keeping field reads its value (0 + 1). Every
+// handle dropped, the counted value is dropped once.
+#[test]
+fn a_state_kept_from_a_panicked_build_is_freed_with_its_transaction_when_a_field_kept_a_clone_of_it() {
+    let (counted, drops) = counted_field();
+    let kept: Arc<Mutex<Option<EditorState>>> = Arc::new(Mutex::new(None));
+    let keep = kept.clone();
+    let keeper = StateField::define(StateFieldSpec::new(
+        |_: &EditorState| 0i64,
+        move |v: &i64, tr: &Transaction| {
+            *keep.lock().expect("the kept state") = Some(tr.state().clone());
+            v + 1
+        },
+    ));
+    let later_calls = Arc::new(AtomicUsize::new(0));
+    let in_later = later_calls.clone();
+    let later = StateField::define(StateFieldSpec::new(
+        |_: &EditorState| 10i64,
+        move |v: &i64, _: &Transaction| {
+            in_later.fetch_add(1, Ordering::SeqCst);
+            v + 5
+        },
+    ));
+    let start =
+        state_of("", vec![counted.extension(), keeper.extension(), failing_field().extension(), later.extension()]);
+    let tr = start.update(&[TransactionSpec::default()]);
+    caught_build(&tr);
+    let kept_state = kept.lock().expect("the kept state").take().expect("the keeper's update ran before the panic");
+    assert_eq!(later_calls.load(Ordering::SeqCst), 0);
+    assert_eq!((*kept_state.field(&later), *kept_state.field(&later)), (15, 15));
+    assert_eq!(later_calls.load(Ordering::SeqCst), 1);
+    assert_eq!(*kept_state.field(&keeper), 1);
+
+    drop(tr);
+    drop(kept_state);
+    assert_eq!(drops.load(Ordering::SeqCst), 0);
+    drop(start);
+    assert_eq!(drops.load(Ordering::SeqCst), 1);
+}
+
+// covers: state.Transaction.state.B11, state.cm6.036.d1
+// Q171, case (2): a field's `update` only reads `tr.state()`, as cm6's history field reads
+// `tr.state.facet(historyConfig)` (`mirrors/cm6/commands/src/history.ts:56`), and a later field's `update` panics.
+// Every handle dropped, the counted value is dropped once.
+#[test]
+fn a_state_kept_from_a_panicked_build_is_freed_with_its_transaction_when_a_field_only_read_it() {
+    let (counted, drops) = counted_field();
+    let config: Facet<i64, Vec<i64>> = Facet::define(FacetConfig::default());
+    let read = config.clone();
+    let reader = StateField::define(StateFieldSpec::new(
+        |_: &EditorState| 0i64,
+        move |_: &i64, tr: &Transaction| tr.state().facet(&read).len() as i64,
+    ));
+    let start = state_of("", vec![counted.extension(), config.of(1), reader.extension(), failing_field().extension()]);
+    let tr = start.update(&[TransactionSpec::default()]);
+    caught_build(&tr);
+
+    drop(tr);
+    assert_eq!(drops.load(Ordering::SeqCst), 0);
+    drop(start);
+    assert_eq!(drops.load(Ordering::SeqCst), 1);
+}
+
+// covers: state.Transaction.state.B11, state.cm6.036.d1
+// Q171, case (3): a field's `update` keeps a clone of the transaction and never reads its state, and a later field's
+// `update` panics. Every handle dropped, the kept transaction among them, the counted value is dropped once.
+#[test]
+fn a_state_kept_from_a_panicked_build_is_freed_with_its_transaction_when_a_field_kept_a_clone_of_the_transaction() {
+    let (counted, drops) = counted_field();
+    let kept: Arc<Mutex<Option<Transaction>>> = Arc::new(Mutex::new(None));
+    let keep = kept.clone();
+    let keeper = StateField::define(StateFieldSpec::new(
+        |_: &EditorState| 0i64,
+        move |v: &i64, tr: &Transaction| {
+            *keep.lock().expect("the kept transaction") = Some(tr.clone());
+            v + 1
+        },
+    ));
+    let start = state_of("", vec![counted.extension(), keeper.extension(), failing_field().extension()]);
+    let tr = start.update(&[TransactionSpec::default()]);
+    caught_build(&tr);
+    let kept_tr = kept.lock().expect("the kept transaction").take().expect("the keeper's update ran before the panic");
+
+    drop(tr);
+    drop(kept_tr);
+    assert_eq!(drops.load(Ordering::SeqCst), 0);
+    drop(start);
+    assert_eq!(drops.load(Ordering::SeqCst), 1);
+}
