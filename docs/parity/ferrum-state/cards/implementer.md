@@ -515,3 +515,51 @@ A check you believe wrong goes in `questions.md` and your report; you go on with
 **Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'fix(ferrum-state): conformance step 5 (e) I3c, Q173, ChangeSet::of by Q172, and the open panic pairs of facet and transaction' -- <the commit paths you changed>`. Never `git add -A`.
 
 **Report:** the checks' output with the counts before and after; items 1 and 2 with file and line; for each function, how each of its pairs is closed (stated, linked to which callee, listed with which reason, or closed by which gate); each listed line you add with its reason in one line; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Conformance step 5 (e), run I3d: the open panic pairs of `state`
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (e), run I3d (its sentence there, beginning "(I3d) an `implementer` run", is the work list: read that sentence and the one before it on I3's merge rule, not the whole item (e)). `python3 tools/conf_check.py ferrum-state panics --reach` ties each panic site of G9's list to every public function that reaches it on the call graph; a pair (site, function) is `open` when the function's doc comment does not state the panic; `reach.jsonl`'s `by` names the callee through whose text a stated pair is stated.
+
+**First,** open `crates/ferrum-state/src/state.rs` with the Read tool, and change every file with Edit or Write, not through the shell: the rules of `crates/**` (`.claude/rules/decisions.md`, `rust-naming-decisions.md`, `rust-crates.md`) load only that way, and they bind this work.
+
+**What binds.** `docs/parity/ferrum-state/design.md` §5 (the D1 row, the row of `to_json` and `from_json` as amended 2026-12-03, the paragraph "Which functions document a panic", the messages); `.claude/rules/decisions.md` D1, D13 and D17; in `docs/decisions/ferrum-state.md`, "I3c's merge, Q174 and the `from_json` escape" (its "Decisions" items 2, 3 and 5) and "Q172 and Q173: …" (parts "Q172. Decision" and "Q173. Decision"); the header of `docs/parity/ferrum-state/conformance/panics-unreached.txt` (its line format and inner gates); `raw/decisions.jsonl` row `state.cm6.016.d1`.
+
+**The rules of I3, quoted from the plan.** The unit is the public function: its one `# Panics` text covers each of its open pairs, by the message and condition, by a link in a clause from `where` to `panics`, or by a listed line. A link hands the caller the callee's conditions on the arguments the function passes it, so it is the right form only where the caller knows those arguments (Q172). A reason that is a fact about a fn on the paths, true for every input that fn's types allow, is written once as that fn's line, an inner gate, which closes every pair whose paths all run through it; a fact about a value a fn returns is written once and the other lines name that line. The run writes doc comments and listed lines only, except the two functions of item 3; a code change it finds needed is a question.
+
+**The work:**
+1. **Class A, 51 pairs**, decided once (the consultant, item 5): the sites of the slot machinery, `src/facet.rs ensure_addr` (the cycle), `src/state.rs EditorState::compute_mode` (the thread guard), `EditorState::field` (`Field is not present in this state`, for an input made by `Facet::from`), `EditorState::from_json` (`Field "<name>" has no from_json function`, for a field whose initializer `from_json` added), which a function reaches by reading a facet or field of `self`, computed on demand while the state is under construction. `EditorState::facet`, `field` and `try_field` state every panic of a slot so computed, each where its own reads meet it. Every other function links, in a clause from `where` to `panics`, the reader it calls on `self` with the argument its text names (`where [`facet`](EditorState::facet) panics for [`EditorState::TAB_SIZE`]`; `slice_doc` through `line_break`, a chain, Q167). A pair whose function cannot meet its site through such a read (a state it builds itself on the calling thread; a path that enters `Facet::from`'s getter only through a `dyn Fn` call matched by argument types, as `try_field`'s) is a listed line or an inner gate, by I3's rules.
+2. **Class B, 19 pairs**, each by I3's rules: Q172's for `change_by_range` (its compose never cuts an inserted text); `update`'s `# Panics` states Q173's `sequential` case (`<pos>` in that spec's own coordinates; Q174).
+3. **With them:** a `/// cm6 deviation:` line citing `state.cm6.016.d1` on `Transaction::state`, `EditorState::field`, `try_field` and `facet`, whose calls raise `from_json`'s message; `not_a_boundary` (`src/text.rs:503`) made `pub(crate)`, and `cut_inside_a_character` (`src/change.rs:1174`) calling it and returning `!`, in place of `Text::empty().assert_boundary(pos)`.
+
+The 70 pairs at 6c2a15d (code of 5c7474b), as `.scratch/conformance/ferrum-state/panics/reach-open.txt` prints them with their keys and paths; read each path of class B before you judge its pair, and of class A only where the function's read of `self` is not plain from its body:
+
+| Function | Class A pairs | Class B sites (key) |
+|---|---|---|
+| `EditorState::replace_selection` | 4 | `src/change.rs ChangeDesc::try_map_pos`, `Of::process#1`, `Of::process#2`, `change_too_long`, `inserted_text`, `mismatched_lengths`; `src/selection.rs EditorSelection::create#1`, `#2`; `src/text.rs Text::of`, `not_a_boundary` |
+| `EditorState::update` | 4 | `src/selection.rs check_selection`, `src/text.rs not_a_boundary` |
+| `EditorState::change_by_range` | 4 | `src/selection.rs EditorSelection::create#1`, `#2` |
+| `EditorState::to_text` | 4 | `src/text.rs Text::of` |
+| `EditorState::to_json` | 4 | `src/text.rs not_a_boundary` |
+| `changes`, `slice_doc`, `tab_size`, `line_break`, `read_only`, `phrase` | 4 each | — |
+| `EditorState::create` | 2 | `src/state.rs EditorState::create`, `src/text.rs Text::of` |
+| `EditorState::try_field` | 2 | — |
+| `EditorState::from_json` | 1 | `src/text.rs Text::of` |
+| `EditorState::field`, `EditorState::facet` | 1 each | — |
+
+**Read**, at 5c7474b's lines: `src/state.rs:195-600` and `:790-920`; `src/facet.rs:1275-1400` (the slots); `src/transaction.rs:415-460`; `src/text.rs:495-510`; `src/change.rs:1165-1185`; the lines of `reach-open.txt` of these 16 functions; `design.md` §5. Of the rest of `src/` only signatures and the `# Panics` texts your links name.
+
+**Commit paths**, checked by the orchestrator with `python3 .claude/hooks/guard.py paths implementer` before this run: `crates/ferrum-state/src/state.rs`, `src/transaction.rs` and `src/facet.rs` (doc lines only), `src/text.rs` and `src/change.rs` (the two functions of item 3 only), `docs/parity/ferrum-state/conformance/panics-unreached.txt`, and `docs/parity/ferrum-state/questions.md` (a question you raise, in the shape of `CLAUDE.md` "Raising a question", with the next id the file states, which you update). Nothing else.
+
+A check you believe wrong goes in `questions.md` and your report; you go on with the rest.
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `cargo clippy -p ferrum-state --all-targets --features __test` with zero warnings; `RUSTDOCFLAGS="-D warnings" cargo doc -p ferrum-state --no-deps` clean;
+- `cargo test -q -p ferrum-state --features __test --no-fail-fast`: every test passes;
+- `python3 tools/conf_check.py ferrum-state panics`: lists no function (before this run it lists `EditorState::field` for `from_json`'s message and `EditorState::update` for D1's);
+- `python3 tools/conf_check.py ferrum-state panics --reach`: no `open` pair that is not listed, no listed line that is not `open`, no failure of the gate checks; its counts before and after (open, listed, stated, discharged), and each gate it prints with the pairs it closes.
+
+**Budget.** 140,000 tokens (by `docs/workflow/README.md` §5: the card's sources about 44,000, the rules of `crates/**` about 18,000, lookups 30,000, own work 0.40). At 210,000, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'fix(ferrum-state): conformance step 5 (e) I3d, the open panic pairs of state' -- <the commit paths you changed>`. Never `git add -A`.
+
+**Report:** the checks' output with the counts before and after; item 3 with file and line; for each function, how each of its pairs is closed (stated, linked to which callee, listed with which reason, or closed by which gate); each listed line you add with its reason in one line; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
