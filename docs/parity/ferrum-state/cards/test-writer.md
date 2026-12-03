@@ -788,3 +788,32 @@ A fact that does not fit this card goes in the report as a question in the shape
 **Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'test(ferrum-state): conformance step 5 (e) W5, compose's D1 cases and RangeSet::compare's throw' -- <the commit paths you changed>`. Never `git add -A`.
 
 **Report:** the checks' output; your tests by item, each with whether it passes and, if not, its message; the lines added to `values.out`; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Conformance step 5 (e), run W6: `from_json`'s message where a later read creates the field
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (e), run W6 (its sentence there, beginning "(W6) a `test-writer` run", is the work list; read only that sentence); the decision is `docs/decisions/ferrum-state.md` "I3c's merge, Q174 and the `from_json` escape" (its item 3 and its part "What I checked", the escape run in cm6). Written tests only; no change to the replayer.
+
+**First,** open `crates/ferrum-state/tests/written_state.rs` with the Read tool, and change every file with Edit or Write, not through the shell: the rules of `crates/**` load only that way.
+
+**The work**, in `written_state.rs`, each test with `// covers:` naming its rows (`state.cm6.016.d1` and the behaviors of `EditorState.fromJSON` and `Transaction.state` you find in `raw/behaviors.jsonl`; `// covers:` takes behavior and decision ids only) and a comment naming the record. `f` is a field of `number` with `create` 1, `update` the identity and no `from_json`; the JSON is `{doc: "ab", selection: {ranges: [{anchor: 0, head: 0}], main: 0}, f: 5}` and the fields `{f}`:
+1. `EditorState::from_json` with the extensions `[f, c.of(Prec::highest(f.init(|_| 7)))]`, `c` a `Compartment`, reads `f` as 7; `update` with `c.reconfigure([])` returns a transaction whose `state()` panics with `Field "f" has no from_json function`.
+2. The extensions `[Prec::highest(g)]`, `g` a field whose `create` reads `state.field(&f)`: `from_json` panics with the same message.
+
+cm6's values: add both programs at the end of `docs/parity/ferrum-state/written/values.ts` under labels of their own beginning `W6 fromJSON` (cm6 throws a `TypeError`, `field.spec.fromJSON is not a function`, at `tr.state` in (1) and inside `fromJSON` in (2); the value before it, `f` read as 7, is cm6's too), name W6 in its header, and run the script again by its header's run line; the earlier lines of `values.out` must stay unchanged (`git diff docs/parity/ferrum-state/written/values.out` adds lines only). Ferrum's message where cm6 throws its `TypeError` is `state.cm6.016.d1`'s.
+
+**Models, by file and line** (at fa9a6f5): in `written_state.rs`, `panics` (`:71`), `state_of` (`:89`), `plain_field` and the test `from_json_with_a_field_that_has_no_from_json_panics_with_ferrum_s_message` (`:221`), and a compartment test (`:378-400`); in `values.ts`, `out` and `tryIt` (`:6-7`) and the W5 block at its end. Read only these, the plan's sentence of W6 and the decision's parts. Read nothing under `crates/ferrum-state/src/` but the signatures of `EditorState::from_json`, `update`, `field`, `Transaction::state`, `StateField::define`, `StateFieldSpec`, `StateField::init`, `Compartment::of`, `reconfigure`, `Prec::highest`.
+
+**Commit paths**, checked by the orchestrator with `python3 .claude/hooks/guard.py paths test-writer` before this run: `crates/ferrum-state/tests/written_state.rs`, `docs/parity/ferrum-state/written`, and in `docs/parity/ferrum-state/implementation.md` only your entry, appended at the end of "Changes to checks after their code" in the form of the entries there. Nothing else.
+
+A fact that does not fit this card goes in the report as a question in the shape of `CLAUDE.md` "Raising a question".
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `cargo clippy -p ferrum-state --all-targets --features __test` with zero warnings;
+- `cargo test -q -p ferrum-state --features __test --no-fail-fast`: every test passes, yours included (the code raises this message at these calls already, by the I3c run's probe); a test of yours that fails is reported with its message, never changed to pass;
+- `python3 tools/conf_check.py ferrum-state tests`, passing whole.
+
+**Budget.** 80,000 tokens (by `docs/workflow/README.md` §5: the card's sources about 15,000, the rules of `crates/**` about 18,000, lookups 30,000, own work 0.55; W5, of the same kind with seven cases, measured 95,200 of 100,000). At 120,000, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'test(ferrum-state): conformance step 5 (e) W6, from_json'"'"'s message where a later read creates the field' -- <the commit paths you changed>`. Never `git add -A`.
+
+**Report:** the checks' output; your tests, each with whether it passes and, if not, its message; the lines added to `values.out`; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
