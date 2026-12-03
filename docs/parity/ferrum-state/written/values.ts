@@ -1,4 +1,4 @@
-// Conformance step 5 (d) W1, W1b and W2c (Q158, Q160): the cm6 values of the written tests of units text, change and rangeset.
+// Conformance step 5 (d) W1, W1b and W2c (Q158, Q160), and (e) W3 (Q166, Q167): the cm6 values of the written tests of units text, change and rangeset.
 // Run: npx tsx --tsconfig .harness/state/tsconfig.json docs/parity/ferrum-state/written/values.ts \
 //   > docs/parity/ferrum-state/written/values.out
 import {ChangeDesc, ChangeSet, EditorState, SelectionRange, Text, RangeSet, RangeSetBuilder, RangeValue, countColumn, findColumn} from "@codemirror/state"
@@ -148,4 +148,33 @@ for (const t of ["[9007199254740991.0]", "[961402497.0000000000000]", '[[9614024
   control("a range at 2^62", [a.range(1, 2), b.range(P, P + 1024)], [c.range(5, 6)], {from: 0, insert: "x".repeat(1024)}, P + 4096)
   control("a range ending at 2^63-1024", [a.range(1, 2), b.range(P, T)], [c.range(5, 6)], {from: 0, to: 1024}, T)
   control("a first range at 2^63-1024", [b.range(T, T)], [a.range(5, 6)], {from: 0, to: 1024}, T)
+}
+// (e) W3, Q166 and Q167 (docs/decisions/ferrum-state.md "Q165 to Q167"). The set of state.ChangeSet.invert.B3: `invert`
+// given a document shorter than the set, then mapped, holds no text for its insertion (Q152). `calls` are the callback's
+// calls before the result or the throw.
+{
+  const b3 = ChangeSet.of({from: 2, to: 4, insert: "abc"}, 6).invert(Text.of(["ab"])).map(ChangeSet.of({from: 0, insert: "z"}, 7))
+  out("Q166 B3 set", {length: b3.length, newLength: b3.newLength, desc: b3.desc.toJSON()})
+  for (const individual of [false, true]) {
+    for (const [name, target] of [["set", b3], ["desc", b3.desc]] as [string, any][]) {
+      const calls: number[][] = []
+      const r = tryIt(() => target.iterChangedRanges((fA: number, tA: number, fB: number, tB: number) => calls.push([fA, tA, fB, tB]), individual))
+      out(`Q166 ${name} iterChangedRanges ${individual}`, {result: r, calls})
+    }
+  }
+  // compose with equal lengths and an unchanged section of length 0, which only fromJSON builds (state.cm6.156.d2).
+  // composeDesc is called on the descriptions: called on a set whose operand is empty it returns the set itself
+  // (change.ts:97), an identity Ferrum's ChangeDesc result does not have
+  for (const [a, b] of [[[5, 0], [[5, "x"]]], [[[2, "a"], 3, 0], [[1, "z"], 3]], [[5, 0], [5]], [[5], [5, 0]]] as any[][]) {
+    const x = ChangeSet.fromJSON(a), y = ChangeSet.fromJSON(b)
+    const label = `${JSON.stringify(a)} ${JSON.stringify(b)}`
+    out(`Q167 lengths ${label}`, {newLength: x.newLength, length: y.length})
+    out(`Q167 compose ${label}`, tryIt(() => x.compose(y).toJSON()))
+    out(`Q167 desc composeDesc ${label}`, tryIt(() => x.desc.composeDesc(y.desc).toJSON()))
+  }
+  // ChangeSet.of given the B3 set beside another change (change.ts:320, :330, :563)
+  out("Q167 of [B3, q at 7] 8", tryIt(() => ChangeSet.of([b3, {from: 7, insert: "q"}], 8).toJSON()))
+  const w = tryIt(() => ChangeSet.of([{from: 0, insert: "w"}, b3], 8))
+  out("Q167 of [w at 0, B3] 8", w.ok ? {length: w.ok.length, newLength: w.ok.newLength, desc: w.ok.desc.toJSON()} : w)
+  out("Q167 of [w at 0, B3] 8 toJSON", tryIt(() => w.ok.toJSON()))
 }
