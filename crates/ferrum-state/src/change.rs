@@ -506,6 +506,31 @@ impl ChangeSet {
         iter_changes(&self.sections, Some(&self.inserted), &mut f, individual)
     }
 
+    /// Calls `f(from_a, to_a, from_b, to_b)` for each changed range, in the old and in the new document, as
+    /// [`ChangeDesc::iter_changed_ranges`] does. When `individual` is true, adjacent changes are reported separately.
+    /// cm6's default for `individual` is false, which the caller writes (D14). `f` is called only before the call
+    /// returns (D14). cm6's method is the description's, inherited; it passes the set to `iterChanges`, which reads
+    /// each insertion's text although `f` takes none (`change.ts:80`, `:407`, `:416`), so the set's own method reads
+    /// them too, where [`desc`](ChangeSet::desc)`().iter_changed_ranges` reads none (Q166).
+    ///
+    /// # Panics
+    ///
+    /// With `The change set holds no text for one of its insertions` (`design.md` §5, where cm6 fails with an engine
+    /// `TypeError`) when the set does not hold the text of one of its insertions, as only a set derived from what
+    /// [`invert`](ChangeSet::invert) returns for a document shorter than the inverted set can be; `f` is called for
+    /// the changes before that insertion's.
+    ///
+    /// cm6: ChangeDesc.iterChangedRanges
+    pub fn iter_changed_ranges(&self, f: impl FnMut(usize, usize, usize, usize), individual: bool) {
+        let mut f = f;
+        iter_changes(
+            &self.sections,
+            Some(&self.inserted),
+            &mut |from_a, to_a, from_b, to_b, _| f(from_a, to_a, from_b, to_b),
+            individual,
+        )
+    }
+
     /// The description of these changes, without the inserted text.
     ///
     /// cm6: ChangeSet.desc

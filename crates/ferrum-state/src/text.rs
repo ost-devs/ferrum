@@ -106,6 +106,15 @@ fn slice_text(text: &[Arc<str>], from: usize, to: usize) -> Vec<Arc<str>> {
     append_text(text, vec![Arc::from("")], from, to)
 }
 
+/// D17's bound on the length of a text built in memory: `length` itself, or the panic of `design.md` §5 when it is
+/// above `isize::MAX`, before the length is stored. The one function that writes that panic.
+fn checked_text_length(length: usize) -> usize {
+    if length > isize::MAX as usize {
+        panic!("A text cannot be longer than isize::MAX bytes");
+    }
+    length
+}
+
 /// cm6's `clip` (`text.ts:580`): `from` into the document, `to` into `from..=length`.
 fn clip(text: &Text, from: usize, to: usize) -> (usize, usize) {
     let from = min(text.len(), from);
@@ -265,7 +274,8 @@ impl Text {
     /// # Panics
     ///
     /// With `Invalid position <pos> in document of length <len>` ([`Error::InvalidPosition`]) when `pos` is beyond
-    /// the end, and when `pos` is not on a `char` boundary (D1).
+    /// the end, and with `Position <pos> is not on a character boundary of the document` when `pos` is not on a
+    /// `char` boundary (D1).
     ///
     /// [`Error::InvalidPosition`]: crate::error::Error::InvalidPosition
     ///
@@ -302,9 +312,12 @@ impl Text {
     ///
     /// # Panics
     ///
-    /// When `from` or `to`, after clipping, is not on a `char` boundary (D1).
+    /// With `Position <pos> is not on a character boundary of the document` when `from` or `to`, after clipping, is
+    /// not on a `char` boundary (D1); then with `A text cannot be longer than isize::MAX bytes` when the result would
+    /// be longer than `isize::MAX` bytes (D17).
     ///
     /// cm6: Text.replace
+    /// cm6 deviation: a result longer than `isize::MAX` bytes panics, see D17
     pub fn replace(&self, from: usize, to: usize, text: &Text) -> Text {
         let (from, to) = clip(self, from, to);
         self.assert_boundary(from);
@@ -314,7 +327,13 @@ impl Text {
 
     /// Appends another document to this one.
     ///
+    /// # Panics
+    ///
+    /// With `A text cannot be longer than isize::MAX bytes` when the result would be longer than `isize::MAX` bytes
+    /// (D17).
+    ///
     /// cm6: Text.append
+    /// cm6 deviation: a result longer than `isize::MAX` bytes panics, see D17
     pub fn append(&self, other: &Text) -> Text {
         self.replace(self.len(), self.len(), other)
     }
@@ -324,7 +343,8 @@ impl Text {
     ///
     /// # Panics
     ///
-    /// When `from` or `to`, after clipping, is not on a `char` boundary (D1).
+    /// With `Position <pos> is not on a character boundary of the document` when `from` or `to`, after clipping, is
+    /// not on a `char` boundary (D1).
     ///
     /// cm6: Text.slice
     pub fn slice(&self, from: usize, to: usize) -> Text {
@@ -341,7 +361,8 @@ impl Text {
     ///
     /// # Panics
     ///
-    /// When `from` or `to` is not on a `char` boundary (D1).
+    /// With `Position <pos> is not on a character boundary of the document` when `from` or `to`, after clipping as
+    /// [`slice`](Text::slice) clips, is not on a `char` boundary (D1).
     ///
     /// cm6: Text.sliceString
     pub fn slice_string(&self, from: usize, to: usize, line_sep: &str) -> String {
@@ -362,11 +383,13 @@ impl Text {
     }
 
     /// A cursor over the range `from..to`; when `from > to` it walks backward. cm6's default for `to` is
-    /// [`len`](Text::len), which the caller writes (D14).
+    /// [`len`](Text::len), which the caller writes (D14). A bound beyond the end is not clipped: it compares greater
+    /// than every position, whatever its value (D17).
     ///
     /// # Panics
     ///
-    /// When `from` or `to` is not on a `char` boundary (D1).
+    /// With `Position <pos> is not on a character boundary of the document` when `from` or `to` is within the
+    /// document and not on a `char` boundary (D1).
     ///
     /// cm6: Text.iterRange
     pub fn iter_range(&self, from: usize, to: usize) -> TextIterator {
@@ -421,6 +444,7 @@ impl Text {
     /// The children of a branch node; `None` for a leaf (a document of at most 32 lines).
     ///
     /// cm6: Text.children
+    /// cm6 deviation: the children are borrowed and cannot be changed, where cm6 hands out the node's own array, see state.cm6.229.d1
     pub fn children(&self) -> Option<&[Text]> {
         match &*self.node {
             Tree::Leaf(_) => None,
@@ -437,6 +461,7 @@ impl Text {
     /// [`Error::EmptyDocument`]: crate::error::Error::EmptyDocument
     ///
     /// cm6: Text.of
+    /// cm6 deviation: the lines are copied, where cm6 keeps the caller's array as the leaf's storage, see state.cm6.229.d1
     pub fn of<S: AsRef<str>>(text: &[S]) -> Text {
         if text.is_empty() {
             panic!("{}", Error::EmptyDocument);
@@ -595,13 +620,14 @@ impl Text {
         match (&*self.node, &*text.node) {
             (Tree::Leaf(leaf), Tree::Leaf(insert)) => {
                 let (from, to) = clip(self, from, to);
+                // both lengths are at most `isize::MAX`, so the sum does not overflow (D17)
+                let new_len = checked_text_length(leaf.length + insert.length - (to - from));
                 let lines = append_text(
                     &leaf.text,
                     append_text(&insert.text, slice_text(&leaf.text, 0, from), 0, usize::MAX),
                     to,
                     usize::MAX,
                 );
-                let new_len = leaf.length + insert.length - (to - from);
                 if lines.len() <= BRANCH {
                     Text::leaf(lines, new_len)
                 } else {
@@ -611,6 +637,8 @@ impl Text {
             (Tree::Leaf(_), Tree::Node(_)) => self.replace_general(from, to, text),
             (Tree::Node(node), _) => {
                 let (from, to) = clip(self, from, to);
+                // checked before a child is changed: every path gives the node this length (D17)
+                let length = checked_text_length(node.length - (to - from) + text.len());
                 if text.lines() < node.lines {
                     let mut pos = 0;
                     for (i, child) in node.children.iter().enumerate() {
@@ -625,7 +653,7 @@ impl Text {
                             {
                                 let mut copy = node.children.clone();
                                 copy[i] = updated;
-                                return Text::node(copy, node.length - (to - from) + text.len());
+                                return Text::node(copy, length);
                             }
                             return self.replace_general(pos, end, &updated);
                         }
@@ -641,13 +669,14 @@ impl Text {
     /// and rebuilt by `TextNode.from`.
     fn replace_general(&self, from: usize, to: usize, text: &Text) -> Text {
         let (from, to) = clip(self, from, to);
+        let length = checked_text_length(self.len() - (to - from) + text.len());
         let mut parts = Vec::new();
         self.decompose(0, from as isize, &mut parts, OPEN_TO);
         if !text.is_empty() {
             text.decompose(0, text.len() as isize, &mut parts, OPEN_FROM | OPEN_TO);
         }
         self.decompose(to as isize, self.len() as isize, &mut parts, OPEN_FROM);
-        node_from(parts, Some(self.len() - (to - from) + text.len()))
+        node_from(parts, Some(length))
     }
 
     /// cm6's `sliceString` (`text.ts:211`, `:304`), writing into `result`. A node gives its children `from - pos`,
@@ -1029,33 +1058,35 @@ fn step(offset: &mut usize, forward: bool) {
 }
 
 /// cm6's `PartialTextCursor` (`text.ts:475`). Its positions are signed, as cm6's: before the first step of a reverse
-/// cursor a positive skip is clipped to a negative one (`text.ts:507-509`, `state.cm6.225.d1`).
+/// cursor a positive skip is clipped to a negative one (`text.ts:507-509`, `state.cm6.225.d1`). They are `i128`, which
+/// holds every `usize` a caller passes as a bound and every sum cm6 makes of them exactly, so a bound above
+/// `isize::MAX` compares greater than every position and gives cm6's result for that number (D17).
 pub(crate) struct PartialCursor {
     cursor: RawCursor,
     value: Value,
-    pos: isize,
-    from: isize,
-    to: isize,
+    pos: i128,
+    from: i128,
+    to: i128,
     done: bool,
 }
 
 impl PartialCursor {
     fn new(text: Text, start: usize, end: usize) -> PartialCursor {
         let backward = start > end;
-        let pos = if backward { text.len() as isize } else { 0 };
+        let pos = if backward { text.len() as i128 } else { 0 };
         let dir = if backward { IterDirection::Backward } else { IterDirection::Forward };
         PartialCursor {
             cursor: RawCursor::new(text, dir),
             value: Value::Empty,
             pos,
-            from: min(start, end) as isize,
-            to: max(start, end) as isize,
+            from: min(start, end) as i128,
+            to: max(start, end) as i128,
             done: false,
         }
     }
 
     /// cm6's `nextInner` (`text.ts:490`).
-    fn next_inner(&mut self, mut skip: isize, dir: IterDirection) {
+    fn next_inner(&mut self, mut skip: i128, dir: IterDirection) {
         let backward = dir == IterDirection::Backward;
         if if backward { self.pos <= self.from } else { self.pos >= self.to } {
             self.value = Value::Empty;
@@ -1068,9 +1099,12 @@ impl PartialCursor {
             skip = limit;
         }
         limit -= skip;
-        self.cursor.next(skip);
+        // `skip` is at least `isize::MIN` (it starts as one and only grows) and can pass `isize::MAX` only toward a
+        // bound beyond the document: the raw cursor then reaches the end whether it skips that or `isize::MAX`, since
+        // no text is longer (D17)
+        self.cursor.next(min(skip, isize::MAX as i128) as isize);
         let value = self.cursor.value.clone();
-        let len = value.as_str().len() as isize;
+        let len = value.as_str().len() as i128;
         self.pos += (len + skip) * if backward { -1 } else { 1 };
         self.value = if len <= limit {
             value
@@ -1085,7 +1119,7 @@ impl PartialCursor {
     /// cm6's `next` (`text.ts:507`): the skip is clipped by the forward bounds whatever the direction
     /// (`state.cm6.225.d1`).
     fn next(&mut self, skip: isize) {
-        let mut skip = skip;
+        let mut skip = skip as i128;
         if skip < 0 {
             skip = max(skip, self.from - self.pos);
         } else if skip > 0 {
@@ -1151,7 +1185,8 @@ impl TextIterator {
     ///
     /// # Panics
     ///
-    /// When the skip ends inside a character (D1).
+    /// With `Position <pos> is inside a character of the string` when the skip ends inside a character (D1), `<pos>`
+    /// being an offset into the line, or the part of a line, that the skip ends in.
     ///
     /// cm6: TextIterator.next
     pub fn next(&mut self, skip: isize) -> &mut TextIterator {

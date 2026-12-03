@@ -1,7 +1,7 @@
 //! Grapheme clusters and code points: cm6's `char.ts` (`mirrors/cm6/state/src/char.ts`) and the algorithm and table of
 //! `@marijn/find-cluster-break` 1.0.4 (`mirrors/marijn/find-cluster-break/`), ported on `char`s (D2).
 //!
-//! Every caller in the crate reaches the cluster rule through one private function, [`cluster_break`], which
+//! Every caller in the crate reaches the cluster rule through one private function, `cluster_break`, which
 //! `state.imp.001` replaces in the improvement delta (`design.md` §4). Offsets are UTF-8 byte offsets into the string
 //! given (D1).
 
@@ -187,9 +187,12 @@ fn prev_cluster_break(s: &str, pos: usize, include_extending: bool) -> usize {
 ///
 /// # Panics
 ///
-/// When `pos` is greater than the length of `s` (`state.cm6.212.d1`) or not on a `char` boundary (D1).
+/// With `Position <pos> is beyond the end of a string of length <len>` when `pos` is greater than the length of `s`
+/// (`state.cm6.212.d1`); with `Position <pos> is inside a character of the string` when `pos` is not on a `char`
+/// boundary (D1).
 ///
 /// cm6: findClusterBreak
+/// cm6 deviation: a `pos` beyond the end of `s` panics where cm6 returns a number computed from `NaN`, see state.cm6.212.d1
 pub fn find_cluster_break(s: &str, pos: usize, forward: bool, include_extending: bool) -> usize {
     if pos > s.len() {
         // cm6 computes a number from `NaN` here (`state.cm6.212.d1`)
@@ -203,7 +206,7 @@ pub fn find_cluster_break(s: &str, pos: usize, forward: bool, include_extending:
 ///
 /// # Panics
 ///
-/// When `pos` is inside a character (D1).
+/// With `Position <pos> is inside a character of the string` when `pos` is inside a character (D1).
 ///
 /// cm6: codePointAt
 pub fn code_point_at(s: &str, pos: usize) -> Option<char> {

@@ -15,24 +15,35 @@ fn assert_tab_size(tab_size: usize) {
 ///
 /// # Panics
 ///
-/// When `tab_size` is 0 (`state.cm6.216.d1`), and when `to` is inside a character (D1).
+/// With `Invalid tab size 0` when `tab_size` is 0, whatever `string` holds (`state.cm6.216.d1`); with
+/// `Position <pos> is inside a character of the string` when `to` is inside a character (D1); with
+/// `A column cannot be larger than isize::MAX` at the step where the column would pass `isize::MAX`, which only a
+/// `tab_size` near that bound reaches (`state.cm6.216.d2`).
 ///
 /// cm6: countColumn
+/// cm6 deviation: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1
+/// cm6 deviation: a column above `isize::MAX` panics where cm6 returns a number, see state.cm6.216.d2
 pub fn count_column(string: &str, tab_size: usize, to: usize) -> usize {
     assert_tab_size(tab_size);
     if to <= string.len() {
         assert_char_boundary(string, to);
     }
-    let mut n = 0;
+    let mut n: usize = 0;
     let mut i = 0;
     while i < to && i < string.len() {
-        if string.as_bytes()[i] == b'\t' {
-            n += tab_size - (n % tab_size);
+        // `n` is at most `isize::MAX` before each step, so a step that would pass it is caught whether or not the sum
+        // overflows `usize` (`state.cm6.216.d2`)
+        let step = if string.as_bytes()[i] == b'\t' {
             i += 1;
+            tab_size - (n % tab_size)
         } else {
-            n += 1;
             i = cluster_break(string, i, true, true);
-        }
+            1
+        };
+        n = match n.checked_add(step) {
+            Some(sum) if sum <= isize::MAX as usize => sum,
+            _ => panic!("A column cannot be larger than isize::MAX"),
+        };
     }
     n
 }
@@ -41,7 +52,7 @@ pub fn count_column(string: &str, tab_size: usize, to: usize) -> usize {
 /// to return -1 or the length.
 fn find_column_inner(string: &str, col: usize, tab_size: usize) -> Option<usize> {
     assert_tab_size(tab_size);
-    let (mut i, mut n) = (0, 0);
+    let (mut i, mut n) = (0, 0usize);
     loop {
         if n >= col {
             return Some(i);
@@ -49,7 +60,9 @@ fn find_column_inner(string: &str, col: usize, tab_size: usize) -> Option<usize>
         if i == string.len() {
             return None;
         }
-        n += if string.as_bytes()[i] == b'\t' { tab_size - (n % tab_size) } else { 1 };
+        // the column is only compared with `col`, so a sum that saturates at `usize::MAX` is at least every `col`
+        // and gives cm6's result (`state.cm6.216.d2`)
+        n = n.saturating_add(if string.as_bytes()[i] == b'\t' { tab_size - (n % tab_size) } else { 1 });
         i = cluster_break(string, i, true, true);
     }
 }
@@ -60,9 +73,10 @@ fn find_column_inner(string: &str, col: usize, tab_size: usize) -> Option<usize>
 ///
 /// # Panics
 ///
-/// When `tab_size` is 0 (`state.cm6.216.d1`).
+/// With `Invalid tab size 0` when `tab_size` is 0, whatever `string` holds (`state.cm6.216.d1`).
 ///
 /// cm6: findColumn
+/// cm6 deviation: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1
 pub fn find_column(string: &str, col: usize, tab_size: usize) -> usize {
     find_column_inner(string, col, tab_size).unwrap_or(string.len())
 }
@@ -72,9 +86,10 @@ pub fn find_column(string: &str, col: usize, tab_size: usize) -> usize {
 ///
 /// # Panics
 ///
-/// When `tab_size` is 0 (`state.cm6.216.d1`).
+/// With `Invalid tab size 0` when `tab_size` is 0, whatever `string` holds (`state.cm6.216.d1`).
 ///
 /// ferrum-only: cm6's overload findColumn(string, col, tabSize, true), which can give -1, see N13
+/// cm6 deviation: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1
 pub fn try_find_column(string: &str, col: usize, tab_size: usize) -> Option<usize> {
     find_column_inner(string, col, tab_size)
 }

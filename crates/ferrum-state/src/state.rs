@@ -307,6 +307,11 @@ impl EditorState {
     /// The document between `from` and `to` as a string, its breaks written with the state's line break. cm6's
     /// defaults, which the caller writes (D14): `from` 0, `to` the length of the document.
     ///
+    /// # Panics
+    ///
+    /// With `Position <pos> is not on a character boundary of the document` when `from` or `to`, after clipping to
+    /// the document as [`Text::slice_string`] clips, is not on a `char` boundary (D1).
+    ///
     /// cm6: EditorState.sliceDoc
     pub fn slice_doc(&self, from: usize, to: usize) -> String {
         self.doc().slice_string(from, to, self.line_break())
@@ -513,7 +518,8 @@ impl EditorState {
     ///
     /// When a value under `name` is not a `T`, with Ferrum's message `Language data field "<name>" holds a value that is
     /// not a <T>`, which names the field and the type asked for, `<T>` being `std::any::type_name::<T>()`
-    /// (`state.cm6.029.d1`, `design.md` §5).
+    /// (`state.cm6.029.d1`, `design.md` §5). With `Position <pos> is not on a character boundary of the document`
+    /// when `pos` is within the document and not on a `char` boundary (D1), before a provider is called.
     ///
     /// cm6: EditorState.languageDataAt
     pub fn language_data_at<T: Send + Sync + 'static>(&self, name: &str, pos: usize, side: i8) -> Vec<Arc<T>> {
@@ -542,6 +548,12 @@ impl EditorState {
     /// A function that tells whether a string (one grapheme cluster) is a word, whitespace or other, with the
     /// `wordChars` of the language data at `at`.
     ///
+    /// # Panics
+    ///
+    /// Where [`language_data_at`](EditorState::language_data_at) panics, called with `"wordChars"`, `at` and -1: with
+    /// `Position <pos> is not on a character boundary of the document` when `at` is within the document and not on a
+    /// `char` boundary (D1).
+    ///
     /// cm6: EditorState.charCategorizer
     pub fn char_categorizer(&self, at: usize) -> impl Fn(&str) -> CharCategory + Send + Sync + 'static + use<> {
         let chars = self.language_data_at::<String>("wordChars", at, -1);
@@ -549,6 +561,13 @@ impl EditorState {
     }
 
     /// The range of word characters around `pos`; `None` when no word character is next to it.
+    ///
+    /// # Panics
+    ///
+    /// With `Invalid position <pos> in document of length <len>` when `pos` is beyond the end of the document, and
+    /// with `Position <pos> is not on a character boundary of the document` when it is not on a `char` boundary (D1),
+    /// as [`Text::line_at`] gives them; then where [`char_categorizer`](EditorState::char_categorizer) panics, at
+    /// `pos`.
     ///
     /// cm6: EditorState.wordAt
     pub fn word_at(&self, pos: usize) -> Option<SelectionRange> {

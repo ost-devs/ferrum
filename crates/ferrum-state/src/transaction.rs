@@ -371,7 +371,8 @@ impl Transaction {
     /// # Panics
     ///
     /// With `Applying change set to a document with the wrong length` when the changes do not fit the start
-    /// document (`state.cm6.098.d1`).
+    /// document (`state.cm6.098.d1`); with `Position <pos> is not on a character boundary of the document` when a
+    /// change starts or ends inside a character of the start document (D1).
     ///
     /// cm6: Transaction.newDoc
     pub fn new_doc(&self) -> &Text {
