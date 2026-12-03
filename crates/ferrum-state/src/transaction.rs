@@ -5,6 +5,7 @@
 //! value is read through the type that made it (`design.md` §3).
 
 use std::any::Any;
+use std::cell::Cell;
 use std::marker::PhantomData;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, OnceLock, PoisonError};
@@ -520,12 +521,14 @@ fn now() -> i64 {
 
 /// Where a transaction keeps its state: cm6's `_state` (`transaction.ts:167`).
 ///
-/// cm6 stores the state under construction in `_state` before it computes its slots, so that a field reading
-/// `tr.state` gets it (`state.ts:58`, `state.cm6.100.d1`), and keeps it when a slot throws; Ferrum keeps no state of
-/// a build that panicked (`state.cm6.036.d1`). A build that panicked leaves its cell marked failed, and the next
-/// call builds into the next cell: the cells are never freed before the transaction, so a reference to a state
-/// lives as long as the transaction. Only the thread that builds sees the state under construction (D6): another
-/// thread waits for the build.
+/// cm6's constructor writes the state under construction to `_state` before it computes its slots, so that a field
+/// reading `tr.state` gets it (`state.ts:58`, `state.cm6.100.d1`), and the last state written is the transaction's:
+/// a `tr.state` read before the outer build writes its state builds a nested one, which the outer state then
+/// replaces (`state.Transaction.state.B12`). Each build stores its state in the first free cell of a chain that
+/// only grows, and the transaction's state is the last one stored by a build that did not panic, so a reference to
+/// an earlier one stays valid: the cells are never freed before the transaction. cm6 keeps the state of a build that
+/// threw; Ferrum keeps none (`state.cm6.036.d1`): the cell is marked failed and the next call builds again. Only the
+/// thread that builds sees a state under construction (D6): another thread waits for the build.
 #[derive(Default)]
 pub(crate) struct StateCells {
     head: StateCell,
@@ -536,11 +539,29 @@ pub(crate) struct StateCells {
 }
 
 #[derive(Default)]
-pub(crate) struct StateCell {
-    pub(crate) state: OnceLock<EditorState>,
+struct StateCell {
+    state: OnceLock<EditorState>,
     done: AtomicBool,
     failed: AtomicBool,
+    /// Whether the state was handed to a reader while under construction (a `tr.state()` of a slot's function).
+    lent: AtomicBool,
     next: OnceLock<Box<StateCell>>,
+}
+
+/// Where one build of a transaction stores its state: the first free cell of the transaction's chain, taken when
+/// the state is stored, after any nested build of the same transaction has taken its own.
+pub(crate) struct BuildTarget<'a> {
+    cells: &'a StateCells,
+    cell: Cell<Option<&'a StateCell>>,
+}
+
+impl<'a> BuildTarget<'a> {
+    /// Stores `state`, under construction, as the transaction's state, and returns it.
+    pub(crate) fn store(&self, state: EditorState) -> &'a EditorState {
+        let cell = self.cells.free_cell();
+        self.cell.set(Some(cell));
+        cell.state.get_or_init(move || state)
+    }
 }
 
 impl StateCells {
@@ -552,19 +573,29 @@ impl StateCells {
         std::mem::replace(&mut *self.builder.lock().unwrap_or_else(PoisonError::into_inner), builder)
     }
 
-    /// A state this thread may see: a built one, or the one this thread is building.
+    /// The state this thread may see: while a build runs, only its own thread sees one, the last state stored by a
+    /// build that did not panic, finished or under construction (cm6's `_state`); otherwise the last one stored, every
+    /// stored state being then finished or failed.
     fn find(&self, me: ThreadId) -> Option<&EditorState> {
-        let mut cell = &self.head;
-        loop {
-            let state = cell.state.get()?;
-            if !cell.failed.load(Ordering::SeqCst) {
-                if cell.done.load(Ordering::SeqCst) || self.builder() == Some(me) {
-                    return Some(state);
-                }
-                return None;
-            }
-            cell = cell.next.get()?;
+        if self.builder().is_some_and(|builder| builder != me) {
+            return None;
         }
+        let mut last = None;
+        let mut cell = &self.head;
+        while let Some(state) = cell.state.get() {
+            if !cell.failed.load(Ordering::SeqCst) {
+                last = Some((cell, state));
+            }
+            match cell.next.get() {
+                Some(next) => cell = next,
+                None => break,
+            }
+        }
+        let (cell, state) = last?;
+        if !cell.done.load(Ordering::SeqCst) {
+            cell.lent.store(true, Ordering::SeqCst);
+        }
+        Some(state)
     }
 
     /// The first cell that holds no state.
@@ -586,33 +617,43 @@ impl StateCells {
         if !nested && let Some(state) = self.find(me) {
             return state;
         }
-        let cell = self.free_cell();
         let previous = self.set_builder(Some(me));
-        let guard = BuildGuard { cells: self, cell, previous };
-        tr.inner.start_state.apply_transaction(tr, cell);
-        cell.done.store(true, Ordering::SeqCst);
-        drop(guard);
-        match cell.state.get() {
-            Some(state) => state,
-            None => unreachable!("applying a transaction stores its state"),
+        let target = BuildTarget { cells: self, cell: Cell::new(None) };
+        let guard = BuildGuard { cells: self, target: &target, previous };
+        let state = tr.inner.start_state.apply_transaction(tr, &target);
+        if let Some(cell) = target.cell.get() {
+            cell.done.store(true, Ordering::SeqCst);
         }
+        drop(guard);
+        state
     }
 }
 
-/// Ends a build: on a panic, marks the cell failed and drops what the half-built state holds of the build.
-struct BuildGuard<'a> {
+/// Ends a build: on a panic, marks the cell of the state it stored failed.
+///
+/// The failed state keeps what it holds for its construction, so that a clone a slot's function kept goes on
+/// computing its slots on demand on this thread, as cm6's does (`design.md` §6); a transaction from it panics
+/// (`state.cm6.100.d2`). What it holds includes the transaction, whose cell holds the state: when no clone of the
+/// state exists and no reader was handed it, nothing can read it again, and the construction is ended so that the
+/// two are freed. A kept failed state and its transaction are freed by neither.
+struct BuildGuard<'a, 'b> {
     cells: &'a StateCells,
-    cell: &'a StateCell,
+    target: &'b BuildTarget<'a>,
     previous: Option<ThreadId>,
 }
 
-impl Drop for BuildGuard<'_> {
+impl Drop for BuildGuard<'_, '_> {
     fn drop(&mut self) {
-        if !self.cell.done.load(Ordering::SeqCst)
-            && let Some(state) = self.cell.state.get()
+        if let Some(cell) = self.target.cell.get()
+            && !cell.done.load(Ordering::SeqCst)
         {
-            self.cell.failed.store(true, Ordering::SeqCst);
-            state.end_construction();
+            cell.failed.store(true, Ordering::SeqCst);
+            if let Some(state) = cell.state.get()
+                && !cell.lent.load(Ordering::SeqCst)
+                && Arc::strong_count(&state.inner) == 1
+            {
+                state.end_construction();
+            }
         }
         self.cells.set_builder(self.previous);
     }

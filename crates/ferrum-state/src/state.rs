@@ -4,6 +4,7 @@ use std::any::Any;
 use std::collections::HashMap;
 use std::sync::atomic::AtomicU8;
 use std::sync::{Arc, LazyLock, Mutex, OnceLock, PoisonError};
+use std::thread::{self, ThreadId};
 
 use crate::change::{ChangeSet, ChangeSpec, split_lines};
 use crate::char::cluster_break;
@@ -16,7 +17,7 @@ use crate::facet::{
 };
 use crate::selection::{EditorSelection, SelectionRange, SelectionSpec, check_selection};
 use crate::text::{Text, TextSpec};
-use crate::transaction::{StateCell, StateEffect, Transaction, TransactionSpec, resolve_transaction};
+use crate::transaction::{BuildTarget, StateEffect, Transaction, TransactionSpec, resolve_transaction};
 
 /// The options of [`EditorState::create`]. Each default is cm6's.
 ///
@@ -67,6 +68,8 @@ pub(crate) struct StateInner {
 struct Building {
     mode: ComputeMode,
     start_values: Vec<Option<Val>>,
+    /// The thread that builds the state, the only one on which its slots are computed (`design.md` §6).
+    thread: ThreadId,
 }
 
 /// The facets read from a state without a provider in it, which keep alive the default each read returns: a facet's
@@ -430,7 +433,7 @@ impl EditorState {
             selection = selection.as_single();
         }
         let start_values = vec![None; configuration.dynamic_slots.len()];
-        EditorState::construct(Arc::new(configuration), doc, selection, start_values, ComputeMode::Create, None)
+        EditorState::construct(Arc::new(configuration), doc, selection, start_values, ComputeMode::Create)
     }
 
     /// The facet that allows a selection of more than one range. Default false.
@@ -657,49 +660,80 @@ fn interpolate(phrase: &str, insert: &[&str]) -> String {
 }
 
 impl EditorState {
-    /// cm6's private constructor (`state.ts:42`): every dynamic slot is computed before it returns. A state of a
-    /// transaction is stored in the transaction's cell first, so that the slots' functions reading `tr.state()` get
-    /// it (`state.ts:58`).
+    /// cm6's private constructor (`state.ts:42`) for a state that is not a transaction's: every dynamic slot is
+    /// computed before it returns.
     fn construct(
         config: Arc<Configuration>,
         doc: Text,
         selection: EditorSelection,
         start_values: Vec<Option<Val>>,
         mode: ComputeMode,
-        cell: Option<&StateCell>,
+    ) -> EditorState {
+        let state = EditorState::under_construction(config, doc, selection, start_values, mode);
+        state.compute_slots();
+        state
+    }
+
+    /// The state cm6's constructor makes before it computes a slot (`state.ts:54-55`): its construction has not
+    /// finished, and it is built on the calling thread.
+    fn under_construction(
+        config: Arc<Configuration>,
+        doc: Text,
+        selection: EditorSelection,
+        start_values: Vec<Option<Val>>,
+        mode: ComputeMode,
     ) -> EditorState {
         let n = config.dynamic_slots.len();
-        let state = EditorState {
+        EditorState {
             inner: Arc::new(StateInner {
                 config,
                 doc,
                 selection,
                 values: (0..n).map(|_| OnceLock::new()).collect(),
                 status: (0..n).map(|_| AtomicU8::new(UNRESOLVED)).collect(),
-                building: Mutex::new(Some(Building { mode, start_values })),
+                building: Mutex::new(Some(Building { mode, start_values, thread: thread::current().id() })),
                 absent: Absent::default(),
             }),
-        };
-        if let Some(cell) = cell {
-            let _ = cell.state.set(state.clone());
         }
-        for i in 0..n {
-            ensure_addr(&state, i << 1);
-        }
-        state.end_construction();
-        state
     }
 
-    /// Drops what the state holds for its construction (cm6's `this.computeSlot = null`, `state.ts:60`).
+    /// The rest of cm6's constructor (`state.ts:59-60`): every dynamic slot is computed, then the construction ends.
+    /// When a slot's function panics the construction does not end, so that a state a function kept goes on
+    /// computing its slots on demand, as cm6's does (`design.md` §6).
+    fn compute_slots(&self) {
+        for i in 0..self.inner.config.dynamic_slots.len() {
+            ensure_addr(self, i << 1);
+        }
+        self.end_construction();
+    }
+
+    /// Drops what the state holds for its construction (cm6's `this.computeSlot = null`, `state.ts:60`): from then on
+    /// the construction has finished.
     pub(crate) fn end_construction(&self) {
         *self.inner.building.lock().unwrap_or_else(PoisonError::into_inner) = None;
     }
 
-    /// How the state computes its slots, while it is under construction.
-    pub(crate) fn compute_mode(&self) -> ComputeMode {
+    /// Whether the state's construction has not finished: it is being built, or its build panicked (cm6's
+    /// `computeSlot` not null).
+    pub(crate) fn is_under_construction(&self) -> bool {
+        self.inner.building.lock().unwrap_or_else(PoisonError::into_inner).is_some()
+    }
+
+    /// How the state computes its slots, while its construction has not finished; `None` once it has, when every
+    /// slot is computed.
+    ///
+    /// # Panics
+    ///
+    /// With Ferrum's message `A state under construction is read from a thread that is not building it`
+    /// (`design.md` §5, §6) on a thread other than the one that builds the state.
+    pub(crate) fn compute_mode(&self) -> Option<ComputeMode> {
         match &*self.inner.building.lock().unwrap_or_else(PoisonError::into_inner) {
-            Some(building) => building.mode.clone(),
-            None => unreachable!("every slot of a state is computed before its constructor returns"),
+            Some(building) if building.thread != thread::current().id() => {
+                // no two threads compute one slot, and no slot's function runs twice (Q142)
+                panic!("A state under construction is read from a thread that is not building it")
+            }
+            Some(building) => Some(building.mode.clone()),
+            None => None,
         }
     }
 
@@ -730,8 +764,19 @@ impl EditorState {
         Some(get_addr(self, addr))
     }
 
-    /// cm6's `@internal` `applyTransaction` (`state.ts:96`): builds the transaction's state into `cell`.
-    pub(crate) fn apply_transaction(&self, tr: &Transaction, cell: &StateCell) {
+    /// cm6's `@internal` `applyTransaction` (`state.ts:96`): builds the transaction's state, stored through `target`
+    /// before any of its slots is computed, as cm6's constructor writes `tr._state` (`state.ts:58`).
+    ///
+    /// # Panics
+    ///
+    /// With Ferrum's message `A transaction cannot start from a state whose construction has not finished` when this
+    /// state's construction has not finished (`state.cm6.100.d2`), before anything else.
+    pub(crate) fn apply_transaction<'a>(&self, tr: &Transaction, target: &BuildTarget<'a>) -> &'a EditorState {
+        // `state.cm6.100.d2`: cm6 goes on with the `null` it holds for every slot it has not computed; its patch
+        // throws at the start of `applyTransaction`, before a field's `update` runs
+        if self.is_under_construction() {
+            panic!("A transaction cannot start from a state whose construction has not finished");
+        }
         let start_config = &self.inner.config;
         let mut reconfigured = false;
         let mut base = start_config.base.clone();
@@ -766,7 +811,7 @@ impl EditorState {
             let nulls = vec![None; config.dynamic_slots.len()];
             let mode = ComputeMode::Reconfigure(self.clone());
             let intermediate =
-                EditorState::construct(config.clone(), self.doc().clone(), self.selection().clone(), nulls, mode, None);
+                EditorState::construct(config.clone(), self.doc().clone(), self.selection().clone(), nulls, mode);
             let values = intermediate.inner.values.iter().map(|v| v.get().cloned()).collect();
             (config, values)
         } else {
@@ -779,6 +824,9 @@ impl EditorState {
         };
         let doc = tr.new_doc().clone();
         check_boundaries(&selection, &doc);
-        EditorState::construct(config, doc, selection, start_values, ComputeMode::Update(tr.clone()), Some(cell));
+        let mode = ComputeMode::Update(tr.clone());
+        let state = target.store(EditorState::under_construction(config, doc, selection, start_values, mode));
+        state.compute_slots();
+        state
     }
 }

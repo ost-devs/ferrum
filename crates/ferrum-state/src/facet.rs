@@ -1270,7 +1270,9 @@ pub(crate) enum ComputeMode {
 ///
 /// # Panics
 ///
-/// With `Cyclic dependency between fields and/or facets` ([`Error::CyclicDependency`]) when the slot is being
+/// With `A state under construction is read from a thread that is not building it` (`design.md` §5, §6) when the
+/// slot is not computed and the calling thread is not the one that builds the state, before the check for a cycle;
+/// with `Cyclic dependency between fields and/or facets` ([`Error::CyclicDependency`]) when the slot is being
 /// computed.
 pub(crate) fn ensure_addr(state: &EditorState, addr: usize) -> u8 {
     if addr & 1 == 1 {
@@ -1278,14 +1280,18 @@ pub(crate) fn ensure_addr(state: &EditorState, addr: usize) -> u8 {
     }
     let idx = addr >> 1;
     let status = state.inner.status[idx].load(Ordering::SeqCst);
-    if status == COMPUTING {
-        panic!("{}", Error::CyclicDependency);
-    }
     if status & COMPUTED != 0 {
         return status;
     }
+    let Some(mode) = state.compute_mode() else {
+        // the construction finished on its own thread after the status was read, and it computed every slot
+        return state.inner.status[idx].load(Ordering::SeqCst);
+    };
+    if status == COMPUTING {
+        panic!("{}", Error::CyclicDependency);
+    }
     state.inner.status[idx].store(COMPUTING, Ordering::SeqCst);
-    let changed = compute_slot(state, idx);
+    let changed = compute_slot(state, idx, mode);
     let status = COMPUTED | changed;
     state.inner.status[idx].store(status, Ordering::SeqCst);
     status
@@ -1316,8 +1322,7 @@ fn ensure_all(state: &EditorState, addrs: &[usize]) -> bool {
 
 /// The state's `computeSlot` for slot `idx`: the slot's `create`, `update` or `reconfigure`, which stores the slot's
 /// value and says whether it changed.
-fn compute_slot(state: &EditorState, idx: usize) -> u8 {
-    let mode = state.compute_mode();
+fn compute_slot(state: &EditorState, idx: usize, mode: ComputeMode) -> u8 {
     match (&state.inner.config.dynamic_slots[idx], mode) {
         (DynamicSlot::Field { field, idx }, mode) => field_slot(state, field, *idx, &mode),
         (DynamicSlot::Provider { provider, idx, dep_doc, dep_sel, dep_addrs }, mode) => {
