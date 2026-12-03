@@ -124,11 +124,13 @@ for (const t of ["[9007199254740991.0]", "[961402497.0000000000000]", '[[9614024
   out(`Q160 set ${t}`, tryIt(() => { const s = ChangeSet.fromJSON(JSON.parse(t)); return {json: s.toJSON(), length: exact(s.length), newLength: exact(s.newLength)} }))
 }
 // W2c, Q158: three sets at the top of the domain, built, updated and mapped; every position is a multiple of
-// 1024 at or above 2^62, so that cm6's doubles are the exact integers. The ranges added by `update` are below 1e9: an
-// added range above 1e9 after the set's last range does not return in cm6 (its cursor ends at C.Far = 1e9, below the
-// range, and `update` adds the ended cursor's null value forever, rangeset.ts:280-294, a deduction; a probe at 2^62 ran 20 s and was stopped). `RangeSet.compare` is not
-// run: with a document longer than 1e9 it does not return in cm6 (a probe at 2^62 ran 20 s and was stopped; that its
-// SpanCursor ends at C.Far, below the end of the gap, is a deduction)
+// 1024 at or above 2^62, so that cm6's doubles are the exact integers. The ranges added by `update` are below 1e9: once
+// its cursor has ended it stands at C.Far = 1e9 (rangeset.ts:630), below a range added above 1e9 after the set's last
+// range, and cm6 hands the cursor's null value to the builder (rangeset.ts:281). It throws a TypeError for a range
+// added at 2e9 to a set below 1e9 (rangeset.ts:537), and does not return when the set holds a range above 1e9; both are
+// the row state.cm6.183.d2 (written/update.ts). `RangeSet.compare` is not run here: over a change description whose
+// document is 1e9 long or longer it does not return in cm6 (rangeset.ts:818, :891), the row state.cm6.188.d3
+// (written/compare.ts)
 {
   const T = 9223372036854774784, P = 2 ** 62
   const c = new M("c")

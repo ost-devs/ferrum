@@ -3,11 +3,13 @@
 //! `F0237` by `state.cm6.201.d1`, `F0002` by `state.cm6.229.d1`): what Ferrum does with those inputs, where its types
 //! can write them. That the unit's public value types are `Send + Sync` (D6). The bounds a caller passes to a query,
 //! which take every `usize` and give cm6's result for that number (D17, `state.cm6.187.d1`), with `RangeSet::eq` and
-//! `RangeSet::spans` returning where cm6 does not (`state.cm6.189.d2`, `state.cm6.190.d2`); a set of 20,000 layers on
-//! a small stack (`state.cm6.181.d1`).
+//! `RangeSet::spans` returning where cm6 does not (`state.cm6.189.d2`, `state.cm6.190.d2`), and `RangeSet::update` and
+//! `RangeSet::compare` above 1e9 (`state.cm6.183.d2`, `state.cm6.188.d3`); a set of 20,000 layers on a small stack
+//! (`state.cm6.181.d1`).
 //!
 //! Expected values come from the committed cm6 scripts of `docs/parity/ferrum-state/written/` (`values.ts`, `layers.ts`
-//! and, for the two rows of cm6 patched, `patched.ts`), each named with the label of its output line. cm6 writes the
+//! and, for the rows of cm6 patched, `patched.ts`, `update.ts` and `compare.ts`), each named with the label of its
+//! output line. cm6 writes the
 //! largest bound as `2 ** 64`, the number Rust's `usize::MAX` stands for (D17); every position here is ASCII, so the
 //! numbers are the same in both units (D1).
 
@@ -332,6 +334,85 @@ fn spans_returns_for_every_bound() {
     });
     assert_eq!(calls, [(1 << 63, usize::MAX, vec![], false)]);
     assert_eq!(open, 0);
+}
+
+// covers: state.cm6.183.d2
+#[test]
+fn update_adds_a_range_at_or_above_1e9_after_every_range_of_the_set() {
+    // update.out (cm6 under the patch of state.cm6.183.d2): a range [from, from + 1024] added after [1, 2], [10, 20];
+    // unpatched cm6 throws a TypeError at 2e9 and 2^62. Every position is a double that is the exact integer.
+    for from in [999_999_000, 1_000_000_000, 2_000_000_000, P62] {
+        let (ranges, size) = returns(move || {
+            let set = RangeSet::of(&[mark("a").range(1, 2), mark("b").range(10, 20)], false);
+            let add = vec![mark("d").range(from, from + 1024)];
+            let updated = set.update(RangeSetUpdate { add, ..RangeSetUpdate::default() });
+            (list(&updated), updated.size())
+        });
+        assert_eq!(
+            ranges,
+            [(1, 2, "a"), (10, 20, "b"), (from, from + 1024, "d")],
+            "update.out \"update [1,2] [10,20] add {from}\""
+        );
+        assert_eq!(size, 3, "update.out \"update [1,2] [10,20] add {from}\"");
+    }
+    // update.out "update [1,2] [10,20] [2^62,2^62+1024] add 2^62+2048": unpatched cm6 does not return
+    let (ranges, size) = returns(|| {
+        let set =
+            RangeSet::of(&[mark("a").range(1, 2), mark("b").range(10, 20), mark("c").range(P62, P62 + 1024)], false);
+        let add = vec![mark("d").range(P62 + 2048, P62 + 3072)];
+        let updated = set.update(RangeSetUpdate { add, ..RangeSetUpdate::default() });
+        (list(&updated), updated.size())
+    });
+    assert_eq!(ranges, [(1, 2, "a"), (10, 20, "b"), (P62, P62 + 1024, "c"), (P62 + 2048, P62 + 3072, "d")]);
+    assert_eq!(size, 4);
+}
+
+/// A call of `compare`, as `(kind, from, to, names of the old side, names of the new side)`.
+type CompareCall = (&'static str, usize, usize, Vec<&'static str>, Vec<&'static str>);
+
+/// The calls of `compare`.
+#[derive(Default)]
+struct CompareCalls {
+    calls: Vec<CompareCall>,
+}
+
+impl RangeComparator<Mark> for CompareCalls {
+    fn compare_range(&mut self, from: usize, to: usize, a: &[Mark], b: &[Mark]) {
+        let names = |xs: &[Mark]| xs.iter().map(|m| m.name).collect();
+        self.calls.push(("range", from, to, names(a), names(b)));
+    }
+    fn compare_point(&mut self, from: usize, to: usize, a: Option<&Mark>, b: Option<&Mark>) {
+        let names = |x: Option<&Mark>| x.map(|m| m.name).into_iter().collect();
+        self.calls.push(("point", from, to, names(a), names(b)));
+    }
+}
+
+// covers: state.cm6.188.d3
+#[test]
+fn compare_returns_over_a_document_of_1e9_or_longer() {
+    // compare.out (cm6 under the patch of state.cm6.188.d3): old set [1, 2], [10, 20], new set [1, 2], [10, 30]; the
+    // last three do not return in unpatched cm6. 2^62 + 4096 is a double that is the exact integer.
+    let compared = |changes: fn() -> ChangeSet| {
+        returns(move || {
+            let old = RangeSet::of(&[mark("a").range(1, 2), mark("b").range(10, 20)], false);
+            let new = RangeSet::of(&[mark("a").range(1, 2), mark("b").range(10, 30)], false);
+            let mut cmp = CompareCalls::default();
+            RangeSet::compare(&[old], &[new], &changes(), &mut cmp, None);
+            cmp.calls
+        })
+    };
+    let b_extended = [("range", 20, 30, vec![], vec!["b"])];
+    // compare.out "compare [1,2] [10,20] to [1,2] [10,30] over empty 999999000"
+    assert_eq!(compared(|| ChangeSet::empty(999_999_000)), b_extended);
+    // compare.out "compare [1,2] [10,20] to [1,2] [10,30] over empty 2000000000"
+    assert_eq!(compared(|| ChangeSet::empty(2_000_000_000)), b_extended);
+    // compare.out "compare [1,2] [10,20] to [1,2] [10,30] over empty 2^62+4096"
+    assert_eq!(compared(|| ChangeSet::empty(P62 + 4096)), b_extended);
+    // compare.out "compare [1,2] [10,20] to [1,2] [10,30] over delete 0 to 1500000000 of 1500000010": the old side
+    // beyond 1e9, the new side below it
+    let delete =
+        || ChangeSet::of(ChangeSpec::Change { from: 0, to: Some(1_500_000_000), insert: None }, 1_500_000_010, None);
+    assert_eq!(compared(delete), [("range", 1, 2, vec![], vec!["a"])]);
 }
 
 // ---- many layers (state.cm6.181.d1) -------------------------------------------------------------------------------

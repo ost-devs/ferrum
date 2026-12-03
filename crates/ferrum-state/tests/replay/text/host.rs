@@ -89,18 +89,24 @@ pub fn read<T>(what: &str, f: impl FnOnce() -> T) -> Result<T, Flow> {
 
 /// The error cm6 throws for the message of a panic of Ferrum. The three messages of `text.ts` are `RangeError`s; in
 /// `Invalid position P in document of length L` (`mirrors/cm6/state/src/text.ts:40`) P and L are converted back
-/// through the document `lineAt` was called on (`plan.md` "Positions", rule 10). Any other panic is no throw of cm6's
-/// here, and is written as it came, so that it is compared and fails.
+/// through the document `lineAt` was called on (`plan.md` "Positions", rule 10); a number that does not convert
+/// through it (inside a character, or a call given no document) fails the fixture as the replayer's own, and is never
+/// written as Ferrum gave it (`docs/decisions/ferrum-state.md`, "Q157 to Q161", Q161). Any other panic is no throw of
+/// cm6's here, and is written as it came, so that it is compared and fails.
 pub fn thrown(m: &str, doc: Option<&str>) -> Flow {
-    if let (Some(rest), Some(doc)) = (m.strip_prefix("Invalid position "), doc)
+    if let Some(rest) = m.strip_prefix("Invalid position ")
         && let Some((pos, len)) = rest.split_once(" in document of length ")
         && let (Ok(pos), Ok(len)) = (pos.parse::<usize>(), len.parse::<usize>())
-        && let (Ok(pos), Ok(len)) = (utf8_to_utf16(doc, pos), utf8_to_utf16(doc, len))
     {
-        return Flow::throw(
-            "RangeError",
-            &format!("Invalid position {} in document of length {}", pos.get(), len.get()),
-        );
+        return match doc.map(|d| (utf8_to_utf16(d, pos), utf8_to_utf16(d, len))) {
+            Some((Ok(p), Ok(l))) => {
+                Flow::throw("RangeError", &format!("Invalid position {} in document of length {}", p.get(), l.get()))
+            }
+            _ => Flow::Fail(format!(
+                "the numbers of Ferrum's message {m:?} do not convert through the document `lineAt` is called on \
+                 (plan.md \"Positions\", rule 10)"
+            )),
+        };
     }
     let cm6 = m.starts_with("Invalid line number ")
         || m.starts_with("Invalid position ")

@@ -943,3 +943,36 @@ fn rule_a_filler_entry_of_the_arguments_does_not_convert_a_message_on_a_non_asci
     let r = run_state(&input("", 2, empty), &error("Invalid change range 2 to 1 (in doc of length 0)"));
     assert_eq!((r.result, r.note.as_str()), ("equal", ""));
 }
+
+/// Chunk `text`'s `Invalid position P in document of length L` (`mirrors/cm6/state/src/text.ts:40`) in cm6's unit
+/// (rule 10 of `plan.md` "Positions"; `docs/decisions/ferrum-state.md`, "Q157 to Q161", Q161, and "Q163 and Q164"):
+/// P and L through the document `lineAt` was called on. On `aéb` (4 bytes, 3 units) Ferrum's `4 ... 4` is cm6's
+/// `3 ... 3`, and a P beyond the end converts as filler (`6 ... 4` is `5 ... 3`). A P or an L at byte 2, inside `é`,
+/// and a message of a call given no document do not convert: the fixture fails as the replayer's own, and no
+/// message with Ferrum's numbers is thrown. No fixture reaches this path at 527c465, so the case is literal.
+#[test]
+fn rule_a_text_invalid_position_that_does_not_convert_fails_the_fixture() {
+    use super::lang::value::js;
+    use super::text::host::thrown;
+    let thrown_as = |m: &str, doc: Option<&str>| match thrown(m, doc) {
+        Flow::Throw(e) => Some((e.name, e.message)),
+        Flow::Fail(f) => {
+            assert!(f.contains(m), "the failure names Ferrum's message: {f}");
+            None
+        }
+        other => panic!("neither a throw nor a failure: {other:?}"),
+    };
+    let range_error = |m: &str| Some(("RangeError".to_string(), js(m)));
+    let doc = Some("aéb");
+    assert_eq!(
+        thrown_as("Invalid position 4 in document of length 4", doc),
+        range_error("Invalid position 3 in document of length 3")
+    );
+    assert_eq!(
+        thrown_as("Invalid position 6 in document of length 4", doc),
+        range_error("Invalid position 5 in document of length 3")
+    );
+    assert_eq!(thrown_as("Invalid position 2 in document of length 4", doc), None, "P inside `é`");
+    assert_eq!(thrown_as("Invalid position 5 in document of length 2", doc), None, "L inside `é`");
+    assert_eq!(thrown_as("Invalid position 6 in document of length 4", None), None, "no document");
+}

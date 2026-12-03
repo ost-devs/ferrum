@@ -459,3 +459,8 @@ Conformance step 5 (d) W2d (`docs/parity/ferrum-state/plan.md` "Conformance", st
 - `crates/ferrum-state/tests/replay/state/specs.rs`
 - `crates/ferrum-state/tests/replay/state/values.rs`
 - `crates/ferrum-state/tests/replay/rules.rs`
+
+Conformance step 5 (d) W2e (`docs/parity/ferrum-state/plan.md` "Conformance", step 5 (d); `cards/test-writer.md` "Conformance step 5 (d), run W2e"; `docs/decisions/ferrum-state.md` "Q163 and Q164"). Chunk `text`'s `thrown` (`text/host.rs`): a number of `Invalid position P in document of length L` that does not convert through the document `lineAt` is called on (inside a character), or a message of a call given no document, now fails the fixture as the replayer's own, where it was written as Ferrum gave it (Q161's rule, as W2d applied it in `change/shared.rs` `units` and `facet/values.rs` `thrown`). A literal test in `rules.rs`, `rule_a_text_invalid_position_that_does_not_convert_fails_the_fixture`. No fixture's result changes: the replay's counts per chunk are those of 527c465. Written tests of `state.cm6.183.d2` (`update_adds_a_range_at_or_above_1e9_after_every_range_of_the_set`) and `state.cm6.188.d3` (`compare_returns_over_a_document_of_1e9_or_longer`), each call on a thread with a timeout; expected values from the cm6 scripts `docs/parity/ferrum-state/written/update.ts` and `compare.ts` (new) run under each row's patch, with their outputs. The comment of `written/values.ts` on `update` and `compare` above 1e9 now states what cm6 does and names the two rows; `values.out` is byte-equal. Files:
+- `crates/ferrum-state/tests/replay/text/host.rs`
+- `crates/ferrum-state/tests/replay/rules.rs`
+- `crates/ferrum-state/tests/written_rangeset.rs`
