@@ -227,3 +227,35 @@ No test changes; no other public signature changes.
 **Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'feat(ferrum-state): unit state, no hidden per-call state (Q119)' -- crates/ferrum-state/src docs/parity/ferrum-state/implementation.md`.
 
 **Report:** the output of the check and of the `grep`; what you changed; then the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Conformance step 5 (e), run I1a: modules `change` and `selection`
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (e), run I1a. The units were implemented and handed off at the end of the implementation stage; conformance found what they still get wrong, and the checks of step 5 (c) and (d) now fail on it. You change the code until the checks named below pass. You never change a test or a fixture.
+
+**First,** open `crates/ferrum-state/src/change.rs` with the Read tool, and change every file with Edit or Write, not through the shell: the rules of `crates/**` (`.claude/rules/decisions.md`, `rust-naming-decisions.md`, `rust-crates.md`) load only that way, and they bind this work.
+
+**What binds.** `.claude/rules/decisions.md` D1, D13 and D17 (the integer domain); `docs/parity/ferrum-state/design.md` §1, §2 and §5 (the messages of Ferrum's own panics, "Which functions document a panic"); `docs/decisions/ferrum-state.md` "Step 5 (c) after F1: Q152, Q153 …" (Q152) and "Q157 to Q161" (Q157, Q160); the rows `state.cm6.160.d1` and `state.cm6.156.d2` of `docs/parity/ferrum-state/raw/decisions.jsonl`; for each `# Panics` condition, the `condition` of the throw it ports in `docs/parity/ferrum-state/raw/throws.jsonl`.
+
+**The work** (the items of plan step 5 (e) that lie in modules `change` and `selection`):
+1. D17 in `src/change.rs`: the totals of a change description, `ChangeSet::of` (`:514`) and `ChangeSet::empty` panic, with Ferrum's message, for a length above `isize::MAX`; the change filter's bounds (`:617`, `:643`; `conformance-change.jsonl:130`, `:131`, reached through `src/transaction.rs:749-763`) take every `usize` and give cm6's result.
+2. The readers of both modules (`ChangeDesc::from_json`, `ChangeSet::from_json`, `SelectionRange::from_json`, and any other `from_json` of the two modules): `serde_json`'s feature `float_roundtrip` in `crates/ferrum-state/Cargo.toml`; `json_length` reading an integer literal above 2^53 as the double `JSON.parse` gives (`design.md` §1); `state.cm6.160.d1`'s reading of a number (an integral float read as cm6 reads it up to `isize::MAX`, `Err` above it; a total beyond `isize::MAX` is `Err`, D17).
+3. Q152: the panic of `design.md` §5 for a change set that holds no text for one of its insertions, raised by one private function that every unguarded read of an insertion's text goes through (cm6's `toJSON` `:305`, `iterChanges` `:416`, `SectionIter.textBit` `:563`); today `compose` and `to_json` panic `index out of bounds` (`src/change.rs:1070`, `:493`). Fixture `change:F8018` compares it, through op `set.invertMapCompose`, as cm6's engine `TypeError` (`design.md` §10 "Engine errors").
+4. The `# Panics` texts and conditions of the public functions of both modules (`design.md` §5), the equal-length case of `state.cm6.156.d2` in `ChangeSet::map`, `ChangeSet::map_desc` and `ChangeDesc::map_desc` among them; Q152's message under `# Panics` of each public function that reaches it; and the overturn pairs of step 5 (b) whose site lies in `src/change.rs`: `src/change.rs:234` through `RangeSet::map` and `EditorState::update`, `:368` through `Transaction::reconfigured`, `:702` and `:716` through `EditorState::change_by_range` (the `# Panics` text of those functions, by `design.md` §5; you change only their doc comments).
+5. A `/// cm6 deviation:` line above every place where Ferrum now does what cm6 does not, naming the row or decision.
+
+**Read** `src/change.rs` and `src/selection.rs` whole; of other modules only the signatures and doc comments you change. The tests that must pass: `crates/ferrum-state/tests/written_change.rs` (read, never edit).
+
+**Commit paths**, checked by the orchestrator with `python3 .claude/hooks/guard.py paths implementer` before this run: `crates/ferrum-state/src/change.rs`, `src/selection.rs`, `crates/ferrum-state/Cargo.toml`, and doc comments only in `src/rangeset.rs`, `src/state.rs`, `src/transaction.rs` (item 4). Nothing else; `Cargo.lock` too if the feature changes it.
+
+A fact that does not fit this card, or a check you believe wrong, goes in the report as a question in the shape of `CLAUDE.md` "Raising a question"; you go on with the rest.
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `cargo clippy -p ferrum-state --all-targets --features __test` with zero warnings;
+- `cargo test -q -p ferrum-state --features __test --no-fail-fast`: the 8 tests of `written_change.rs` that fail at ab3a660 pass (`a_change_filter_range_takes_every_bound`, `a_change_longer_than_isize_max_panics`, `json_readers_read_an_integral_float_as_cm6_reads_it`, `json_readers_return_err_for_a_total_beyond_isize_max`, `json_text_parsed_by_serde_json_reads_a_float_literal_as_json_parse_does`, `map_pos_and_touches_range_take_every_bound`, `of_with_a_range_beyond_the_document_panics_for_every_bound`, `selection_range_from_json_reads_the_nearest_double`); `change:F8018` is `equal` in `target/replay/ferrum-state/report.jsonl`; what still fails is exactly the replay test on `state:F8421`, `F8438`, `F8449`, the 13 failing tests of `written_rangeset.rs`, the 2 of `written_text.rs` and the 4 of `written_state.rs`, which later runs fix; the replay's counts per chunk before and after, with every fixture whose result changes;
+- `python3 tools/conf_check.py ferrum-state panics`: no function of `src/change.rs` or `src/selection.rs` is listed (functions of other modules are, until their runs).
+
+**Budget.** 160,000 tokens (`plan.md` step 5 (e), I1a). At 240,000, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'fix(ferrum-state): conformance step 5 (e) I1a, change and selection' -- <the commit paths you changed>`. Never `git add -A`.
+
+**Report:** the checks' output, with the counts before and after and every changed fixture; each item's changes with file and line; the `# Panics` texts written, by function; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
