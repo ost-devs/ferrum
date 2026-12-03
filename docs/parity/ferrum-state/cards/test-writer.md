@@ -754,3 +754,37 @@ A fact that does not fit this card goes in the report as a question in the shape
 **Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'test(ferrum-state): conformance step 5 (e) W4, the freeing of a state kept from a build that panicked' -- crates/ferrum-state/tests/written_state.rs docs/parity/ferrum-state/implementation.md`. Never `git add -A`.
 
 **Report:** the checks' output; your tests by case, each with whether it passes; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Conformance step 5 (e), run W5: `compose`'s D1 cases (Q173) and `RangeSet::compare`'s throw
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (e), run W5 (its sentence there is the work list; read only that sentence); the decisions are `docs/decisions/ferrum-state.md` "Q172 and Q173: a link that carries a condition the caller cannot test, and the position in `compose`'s D1 message" (its part "Q173. Decision" and the list of W5's cases) and `docs/decisions/method.md` "I3a and the 3-in-4 rule: a fact about an inner function is judged once" (its item *cm6 on the stated pair*). Written tests only; no change to the replayer.
+
+**First,** open `crates/ferrum-state/tests/written_change.rs` with the Read tool, and change every file with Edit or Write, not through the shell: the rules of `crates/**` load only that way.
+
+**The work**, each test with `// covers:` naming its row (`state.ChangeSet.compose.B3` and D1 for the compose cases, the row of `change.ts:140` in `raw/throws.jsonl` for `compare`) and a comment naming Q173 or the record of I3a:
+1. In `written_change.rs`, the cases of Q173, whose values the decision gives (cm6 has no counterpart, so no cm6 run): the message is `design.md` §5's D1 message, `Position <pos> is not on a character boundary of the document`, with `<pos>` the position of the cut in the document `other` starts in (the first, when both ends of a kept piece cut a character):
+   - `ChangeSet::of({from: 1, insert: "é"}, 1).compose(ChangeSet::of({from: 2, to: 3}, 3))` panics with `Position 2 …`;
+   - the same with `{from: 2, insert: "z"}` as `other`: `Position 2 …`;
+   - `"😀"` inserted at 1 on `"ab"`, with `other` deleting 1..2: `Position 2 …`;
+   - `ChangeSet::of({from: 2, insert: "x"}, 2).compose(ChangeSet::of({from: 1, to: 2}, 3))` returns the set whose `to_json` is `[1,[1],[0,"x"]]` (a cut inside a character of the start document, not of an inserted text: no panic).
+2. In `written_state.rs`, `update`'s case: `EditorState::update` on `"ab"` with `[{changes: {from: 1, insert: "é"}}, {changes: {from: 2, to: 3}, sequential: true}]`, building the transaction's document or state, panics with `Position 2 …`.
+3. In `written_rangeset.rs`, the two cases of `RangeSet::compare`'s throw, with cm6's values from cases added at the end of `docs/parity/ferrum-state/written/values.ts` under labels of their own beginning `I3a compare`: `RangeSet.compare([s], [s, t], ChangeSet.of({from: 2, insert: "x"}, 10), …)`, with `s` a set holding a range 15..20 and `t` another set, throws `Position 15 is out of range for changeset of length 10`; with `s` only in the old group (`[s]`, `[t]`) it does not throw. Run the script again by its header's run line; the earlier lines of `values.out` must stay unchanged (`git diff docs/parity/ferrum-state/written/values.out` adds lines only).
+
+The panics of items 1 and 2 give `Position 1` at 373aa4e, so those four tests fail until I3c's first run changes the message; the fourth case of item 1 and the cases of item 3 pass.
+
+**Models, by file and line** (at de53901): the helper `panics` (`written_change.rs:26`) and a test that asserts a panic's message (`:103`); in `written_state.rs`, `panics` (`:71`) and `state_of` (`:89`); in `written_rangeset.rs`, `Mark` (`:28-40`) and the comparators `Compared` (`:226`) and `CompareCalls` (`:379`); in `values.ts`, `out` and `tryIt` (`:6-7`), the class `M` (`:62`) and the compare case at `:81-83`. Read only these, the plan's sentence of W5 and the two decisions' parts. Read nothing under `crates/ferrum-state/src/` but the signatures of `ChangeSet::of`, `compose`, `to_json`, `ChangeSpec`, `TransactionSpec`, `EditorState::update`, `Transaction::state`, `RangeSet::compare`, `RangeSet::of` and `RangeComparator`.
+
+**Commit paths**, checked by the orchestrator with `python3 .claude/hooks/guard.py paths test-writer` before this run: `crates/ferrum-state/tests/written_change.rs`, `written_state.rs`, `written_rangeset.rs`, `docs/parity/ferrum-state/written`, and in `docs/parity/ferrum-state/implementation.md` only your entry, appended at the end of "Changes to checks after their code" in the form of the entries there. Nothing else.
+
+A fact that does not fit this card goes in the report as a question in the shape of `CLAUDE.md` "Raising a question".
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `cargo clippy -p ferrum-state --all-targets --features __test` with zero warnings;
+- `cargo test -q -p ferrum-state --features __test --no-fail-fast`: what fails is exactly your four tests whose panic expects `Position 2` (three of item 1, the one of item 2), each with `Position 1` where it expects `Position 2`. Name each of your tests and whether it passes;
+- `python3 tools/conf_check.py ferrum-state tests`, passing whole.
+
+**Budget.** 100,000 tokens (by `docs/workflow/README.md` §5: the card's sources about 25,000, the rules of `crates/**` about 18,000, lookups 30,000, own work 0.55; W3, of the same kind with a `values.ts` run, measured 104,000 of 100,000). At 150,000, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'test(ferrum-state): conformance step 5 (e) W5, compose's D1 cases and RangeSet::compare's throw' -- <the commit paths you changed>`. Never `git add -A`.
+
+**Report:** the checks' output; your tests by item, each with whether it passes and, if not, its message; the lines added to `values.out`; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
