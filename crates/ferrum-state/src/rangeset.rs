@@ -5,9 +5,13 @@
 //! (`state.cm6.187.d1`); sides are `i32` (`design.md` §2).
 
 // cm6 computes with signed numbers where a position is compared or made relative (`a - b || c - d`, the `-1` of an
-// unset chunk start, `-C.Far` before the first range); the code here does the same in `i64`. A chunk stores its
-// positions relative to its start as cm6 does, as `isize`: an offset is negative for a range stored with `from > to`
-// and for a range added after one (`state.cm6.201.d1`, `state.RangeSetBuilder.add.B6`; Q100).
+// unset chunk start, `-C.Far` before the first range). A set holds no position above `isize::MAX` (D17, Q158), so a
+// held position and a held offset fit `i64`. Where cm6 subtracts to compare (`a - b || c - d` against 0), the code
+// here compares (`a.cmp(&b).then(…)`), so that a held position next to a sentinel (`±C.Far`) never overflows
+// (`design.md` §2). A cursor's position and a bound a caller passes are `i128`: a bound is any `usize`, compared as
+// the number it is (D17), and an ended span cursor stands at [`INF`]. A chunk stores its positions relative to its
+// start as cm6 does, as `isize`: an offset is negative for a range stored with `from > to` and for a range added
+// after one (`state.cm6.201.d1`, `state.RangeSetBuilder.add.B6`; Q100).
 
 use std::borrow::Cow;
 use std::cmp::Ordering;
@@ -25,10 +29,22 @@ pub(crate) type FilterFn<'a, T> = &'a mut dyn FnMut(usize, usize, &T) -> bool;
 pub(crate) const CHUNK_SIZE: usize = 250;
 /// cm6's `C.Far` (`rangeset.ts:98`): the end sentinel and the bound of positions and sides.
 pub(crate) const FAR: i64 = 1_000_000_000;
+/// The position of an ended span cursor, greater than every bound a caller passes and every position a set holds:
+/// cm6's `C.Far` there under the patch of `state.cm6.189.d2`, `.190.d2` and `.188.d3` (`this.to = Infinity`,
+/// `rangeset.ts:818`).
+const INF: i128 = i128::MAX;
 
-/// cm6's `a - b || c - d`: the first difference that is not zero.
+/// cm6's `a - b || c - d` where no sentinel takes part (`Chunk.map`): the first difference that is not zero.
 fn or(a: i64, b: impl FnOnce() -> i64) -> i64 {
     if a != 0 { a } else { b() }
+}
+
+/// D17's bound on a position a range set stores (Q158): the panic of `design.md` §5 for a `from` or `to` above
+/// `isize::MAX`, before the range is stored. The one function that writes that panic.
+fn check_stored(from: usize, to: usize) {
+    if from > isize::MAX as usize || to > isize::MAX as usize {
+        panic!("A range set cannot hold a position above isize::MAX");
+    }
 }
 
 /// A side as the `assoc` of `ChangeDesc::map_pos`, which reads only its sign (`assoc < 0`, `change.ts:134-135`).
@@ -197,7 +213,7 @@ impl<T: RangeValue + Clone> RangeCursor<T> {
     ///
     /// cm6: RangeCursor.goto
     pub fn goto(&mut self, pos: usize) {
-        self.inner.goto(pos as i64, -FAR)
+        self.inner.goto(pos as i128, -FAR)
     }
 
     /// The value of the current range; `None` at the end.
@@ -369,8 +385,9 @@ impl<T> Chunk<T> {
 
 impl<T: RangeValue> Chunk<T> {
     /// cm6's `findIndex` (`rangeset.ts:116-126`): the index of the given position and side among the starts, or the
-    /// ends when `end`. The value is read only when the positions are equal (`arr[mid] - pos || …`).
-    fn find_index(&self, pos: i64, side: i64, end: bool, start_at: usize) -> usize {
+    /// ends when `end`. `pos` is relative to the chunk's start. The value is read only when the positions are equal
+    /// (`arr[mid] - pos || …`).
+    fn find_index(&self, pos: i128, side: i64, end: bool, start_at: usize) -> usize {
         let arr = if end { &self.to } else { &self.from };
         let (mut lo, mut hi) = (start_at, arr.len());
         loop {
@@ -378,14 +395,14 @@ impl<T: RangeValue> Chunk<T> {
                 return lo;
             }
             let mid = (lo + hi) >> 1;
-            let diff = or(arr[mid] as i64 - pos, || {
+            let diff = (arr[mid] as i128).cmp(&pos).then_with(|| {
                 let v = self.read(mid);
-                (if end { v.end_side() } else { v.start_side() }) as i64 - side
+                ((if end { v.end_side() } else { v.start_side() }) as i64).cmp(&side)
             });
             if mid == lo {
-                return if diff >= 0 { lo } else { hi };
+                return if diff.is_ge() { lo } else { hi };
             }
-            if diff >= 0 {
+            if diff.is_ge() {
                 hi = mid;
             } else {
                 lo = mid + 1;
@@ -395,8 +412,9 @@ impl<T: RangeValue> Chunk<T> {
 }
 
 impl<T: RangeValue + Clone> Chunk<T> {
-    /// cm6's `Chunk.between` (`rangeset.ts:128-131`); false when `f` stopped the walk.
-    fn between(&self, offset: usize, from: i64, to: i64, f: &mut impl FnMut(usize, usize, &T) -> bool) -> bool {
+    /// cm6's `Chunk.between` (`rangeset.ts:128-131`), `from` and `to` relative to `offset`; false when `f` stopped
+    /// the walk.
+    fn between(&self, offset: usize, from: i128, to: i128, f: &mut impl FnMut(usize, usize, &T) -> bool) -> bool {
         let mut i = self.find_index(from, -FAR, true, 0);
         let e = self.find_index(to, FAR, false, i);
         while i < e {
@@ -520,9 +538,25 @@ impl<T> RangeSetInner<T> {
     }
 }
 
+impl<T> Drop for RangeSetInner<T> {
+    /// Drops the layers below this one that nothing else holds one by one, where the drop glue would recurse once per
+    /// layer (`state.cm6.181.d1`).
+    fn drop(&mut self) {
+        let mut next = self.next_layer.inner.take();
+        while let Some(layer) = next {
+            next = match Arc::try_unwrap(layer) {
+                Ok(mut layer) => layer.next_layer.inner.take(),
+                // held elsewhere: whoever drops it last unlinks the rest
+                Err(_) => None,
+            };
+        }
+    }
+}
+
 /// An immutable collection of ranges, efficient to map through changes and to update.
 ///
 /// cm6: RangeSet
+/// cm6 deviation: a set of any number of layers is handled where cm6 exhausts the JavaScript stack, see state.cm6.181.d1
 pub struct RangeSet<T> {
     /// `None` is cm6's `RangeSet.empty`, the one empty set, whose `nextLayer` is itself (`rangeset.ts:467`, `:482`):
     /// every empty set is that one, so `isEmpty` (`nextLayer == this`, `rangeset.ts:356`) is `is_none`.
@@ -583,91 +617,163 @@ impl<T: RangeValue + Clone> RangeSet<T> {
         size
     }
 
-    /// The set with ranges added and filtered out. Unsorted `add` without `sort` panics on an empty set and is
-    /// accepted on a non-empty one, as in cm6 (`state.cm6.183.d1`).
+    /// The set with ranges added and filtered out. Unsorted `add` without `sort` panics wherever cm6 builds ranges out
+    /// of order with [`RangeSet::of`]: on an empty set, and on a non-empty set when the ranges that fit none of its
+    /// layers, in the order the update meets them, reach the empty layer below the last one out of order; ranges that
+    /// fit, or such ranges in order, are accepted (`state.cm6.183.d1`). A range added after every range of the set is
+    /// added whatever its position (`state.cm6.183.d2`). `filter_from` and `filter_to` take every `usize` and compare
+    /// as that number (D17).
     ///
     /// # Panics
     ///
-    /// With ``Ranges must be added sorted by `from` position and `startSide` `` where cm6 throws it.
+    /// With `A range set cannot hold a position above isize::MAX` when a range of `add` has a `from` or a `to` above
+    /// `isize::MAX` (D17), before the filter is called. Then, where [`RangeSet::of`] panics for the ranges that reach
+    /// an empty layer, unsorted: `add` itself when the set is empty, else the ranges that fit none of the set's
+    /// layers, in the order the update meets them (`state.cm6.183.d1`).
     ///
     /// cm6: RangeSet.update
+    /// cm6 deviation: a range of `add` with a position above `isize::MAX` panics, see D17
+    /// cm6 deviation: a range added after every range of the set at or above 1e9 is added, where cm6 throws or does not return, see state.cm6.183.d2
     pub fn update(&self, update_spec: RangeSetUpdate<'_, T>) -> RangeSet<T> {
-        let RangeSetUpdate { add, sort, filter, filter_from, filter_to } = update_spec;
-        self.update_inner(add, sort, filter, filter_from, filter_to)
-    }
-
-    /// cm6's `update` (`rangeset.ts:271-300`), with the update spec as parameters, so that the lower layers get the
-    /// same filter.
-    fn update_inner(
-        &self,
-        mut add: Vec<Range<T>>,
-        sort: bool,
-        mut filter: Option<FilterFn<'_, T>>,
-        filter_from: usize,
-        filter_to: Option<usize>,
-    ) -> RangeSet<T> {
-        let filter_to = match filter_to {
-            Some(to) => to as i64,
-            None => self.length(),
-        };
-        let filter_from = filter_from as i64;
+        let RangeSetUpdate { mut add, sort, mut filter, filter_from, filter_to } = update_spec;
+        for range in &add {
+            check_stored(range.from, range.to);
+        }
+        // cm6's default is the set's length, and its lower layers get the bound as computed here (`rangeset.ts:272`,
+        // `:299`)
+        let filter_to = filter_to.unwrap_or_else(|| self.length() as usize);
         if add.is_empty() && filter.is_none() {
             return self.clone();
         }
         if sort {
             add.sort_by(cmp_range);
         }
-        let Some(this) = &self.inner else {
-            return if !add.is_empty() { RangeSet::of(&add, false) } else { self.clone() };
-        };
-
-        let mut cur = LayerCursor::new(this.clone(), None, -1, 0, 0);
-        cur.goto(0, -FAR);
-        let mut add = add.into_iter().peekable();
-        let mut spill: Vec<Range<T>> = Vec::new();
-        let mut builder = RangeSetBuilder::new();
-        while cur.value.is_some() || add.peek().is_some() {
-            let take_added = add
-                .peek()
-                .is_some_and(|r| or(cur.from - r.from as i64, || cur.start_side() - r.value.start_side() as i64) >= 0);
-            if take_added {
-                if let Some(range) = add.next()
-                    && let Err(value) = builder.add_inner(range.from, range.to, range.value, false)
-                {
-                    spill.push(Range { from: range.from, to: range.to, value });
-                }
-            } else if cur.range_index == 1
-                && cur.chunk_index < this.chunk.len()
-                && add.peek().is_none_or(|r| this.chunk_end(cur.chunk_index) < r.from as i64)
-                && (filter.is_none()
-                    || filter_from > this.chunk_end(cur.chunk_index)
-                    || filter_to < this.chunk_pos[cur.chunk_index] as i64)
-                && builder.add_chunk(this.chunk_pos[cur.chunk_index], &this.chunk[cur.chunk_index])
-            {
-                cur.next_chunk();
-            } else {
-                if let Some(value) = cur.value_ref() {
-                    let (from, to) = (cur.from as usize, cur.to as usize);
-                    let keep = match filter.as_mut() {
-                        None => true,
-                        Some(f) => filter_from > cur.to || filter_to < cur.from || f(from, to, value),
-                    };
-                    if keep && let Err(value) = builder.add_inner(from, to, value.clone(), false) {
-                        spill.push(Range { from, to, value });
-                    }
-                }
-                cur.next();
+        // cm6 updates the next layer by a recursive call with the spill as `add` (`rangeset.ts:298-299`); the layers
+        // are walked down here, and their builders finished from the bottom up (`state.cm6.181.d1`)
+        let mut builders = Vec::new();
+        let mut layer = self.clone();
+        let bottom = loop {
+            let Some(this) = layer.inner.clone() else {
+                break if !add.is_empty() { RangeSet::of(&add, false) } else { layer };
+            };
+            let (builder, spill) = update_layer(&this, add, &mut filter, filter_from, filter_to);
+            builders.push(builder);
+            if this.next_layer.is_empty() && spill.is_empty() {
+                break RangeSet::empty();
             }
-        }
-
-        let next = if this.next_layer.is_empty() && spill.is_empty() {
-            RangeSet::empty()
-        } else {
-            this.next_layer.update_inner(spill, false, filter, filter_from as usize, Some(filter_to as usize))
+            // the first test of cm6's call on the next layer
+            if spill.is_empty() && filter.is_none() {
+                break this.next_layer.clone();
+            }
+            layer = this.next_layer.clone();
+            add = spill;
         };
-        builder.finish_inner(next)
+        builders.into_iter().rev().fold(bottom, |next, builder| builder.finish_inner(next))
     }
+}
 
+/// The loop of cm6's `update` over one layer (`rangeset.ts:278-296`): the builder of the layer and the ranges that do
+/// not fit it, in the order they are met.
+fn update_layer<T: RangeValue + Clone>(
+    this: &Arc<RangeSetInner<T>>,
+    add: Vec<Range<T>>,
+    filter: &mut Option<FilterFn<'_, T>>,
+    filter_from: usize,
+    filter_to: usize,
+) -> (RangeSetBuilder<T>, Vec<Range<T>>) {
+    let (filter_from, filter_to) = (filter_from as i128, filter_to as i128);
+    let mut cur = LayerCursor::new(this.clone(), None, -1, 0, 0);
+    cur.goto(0, -FAR);
+    let mut add = add.into_iter().peekable();
+    let mut spill: Vec<Range<T>> = Vec::new();
+    let mut builder = RangeSetBuilder::new();
+    while cur.value.is_some() || add.peek().is_some() {
+        // an ended cursor, at `C.Far` in cm6, compares greater than every range added (`state.cm6.183.d2`)
+        let take_added = add.peek().is_some_and(|r| {
+            cur.value.is_none()
+                || cur
+                    .from
+                    .cmp(&(r.from as i128))
+                    .then_with(|| cur.start_side().cmp(&(r.value.start_side() as i64)))
+                    .is_ge()
+        });
+        if take_added {
+            if let Some(range) = add.next()
+                && let Err(value) = builder.add_inner(range.from, range.to, range.value, false)
+            {
+                spill.push(Range { from: range.from, to: range.to, value });
+            }
+        } else if cur.range_index == 1
+            && cur.chunk_index < this.chunk.len()
+            && add.peek().is_none_or(|r| (this.chunk_end(cur.chunk_index) as i128) < r.from as i128)
+            && (filter.is_none()
+                || filter_from > this.chunk_end(cur.chunk_index) as i128
+                || filter_to < this.chunk_pos[cur.chunk_index] as i128)
+            && builder.add_chunk(this.chunk_pos[cur.chunk_index], &this.chunk[cur.chunk_index])
+        {
+            cur.next_chunk();
+        } else {
+            if let Some(value) = cur.value_ref() {
+                let (from, to) = (cur.from as usize, cur.to as usize);
+                let keep = match filter.as_mut() {
+                    None => true,
+                    Some(f) => filter_from > cur.to || filter_to < cur.from || f(from, to, value),
+                };
+                if keep && let Err(value) = builder.add_inner(from, to, value.clone(), false) {
+                    spill.push(Range { from, to, value });
+                }
+            }
+            cur.next();
+        }
+    }
+    (builder, spill)
+}
+
+/// One layer of a set mapped through changes, as cm6's `map` builds it before its recursive call
+/// (`rangeset.ts:306-329`): the mapped chunks, their positions, their largest point, and the builder of the ranges
+/// that do not fit.
+type MappedLayer<T> = (Vec<Arc<Chunk<T>>>, Vec<usize>, i64, Option<RangeSetBuilder<T>>);
+
+/// The chunks of one layer mapped through `changes` (`rangeset.ts:306-329`).
+fn map_layer<T: RangeValue + Clone>(this: &RangeSetInner<T>, changes: &ChangeDesc) -> MappedLayer<T> {
+    let mut chunks: Vec<Arc<Chunk<T>>> = Vec::new();
+    let mut chunk_pos: Vec<usize> = Vec::new();
+    let mut max_point: i64 = -1;
+    let mut spilled: Option<RangeSetBuilder<T>> = None;
+    for i in 0..this.chunk.len() {
+        let (start, chunk) = (this.chunk_pos[i], &this.chunk[i]);
+        let touch = changes.touches_range(start, (start as i64 + chunk.length()) as usize);
+        match touch {
+            TouchesRange::False => {
+                max_point = max_point.max(chunk.max_point);
+                chunks.push(chunk.clone());
+                chunk_pos.push(changes.map_pos(start, -1));
+            }
+            TouchesRange::True => {
+                let (prev_pos, prev_side) = match (chunks.last(), chunk_pos.last()) {
+                    (Some(last), Some(&pos)) => {
+                        let n = last.value_len();
+                        (pos as i64 + last.length(), last.read(n - 1).end_side() as i64)
+                    }
+                    _ => (-1, -1),
+                };
+                let (mapped, pos) = chunk.map(start, changes, prev_pos, prev_side, &mut |from, to, value| {
+                    spilled.get_or_insert_with(RangeSetBuilder::new).add_range(from, to, value, false)
+                });
+                if let Some(mapped) = mapped {
+                    max_point = max_point.max(mapped.max_point);
+                    chunks.push(Arc::new(mapped));
+                    chunk_pos.push(pos as usize);
+                }
+            }
+            // a chunk a change covers is dropped (`state.cm6.184.d1`)
+            TouchesRange::Cover => {}
+        }
+    }
+    (chunks, chunk_pos, max_point, spilled)
+}
+
+impl<T: RangeValue + Clone> RangeSet<T> {
     /// The set mapped through changes. A chunk a change covers is dropped without mapping its ranges
     /// (`state.cm6.184.d1`).
     ///
@@ -679,76 +785,49 @@ impl<T: RangeValue + Clone> RangeSet<T> {
     ///
     /// cm6: RangeSet.map
     pub fn map(&self, changes: &ChangeDesc) -> RangeSet<T> {
-        let Some(this) = &self.inner else { return self.clone() };
-        if changes.is_empty() {
+        if self.is_empty() || changes.is_empty() {
             return self.clone();
         }
-
-        let mut chunks: Vec<Arc<Chunk<T>>> = Vec::new();
-        let mut chunk_pos: Vec<usize> = Vec::new();
-        let mut max_point: i64 = -1;
-        let mut spilled: Option<RangeSetBuilder<T>> = None;
-        for i in 0..this.chunk.len() {
-            let (start, chunk) = (this.chunk_pos[i], &this.chunk[i]);
-            let touch = changes.touches_range(start, (start as i64 + chunk.length()) as usize);
-            match touch {
-                TouchesRange::False => {
-                    max_point = max_point.max(chunk.max_point);
-                    chunks.push(chunk.clone());
-                    chunk_pos.push(changes.map_pos(start, -1));
-                }
-                TouchesRange::True => {
-                    let (prev_pos, prev_side) = match (chunks.last(), chunk_pos.last()) {
-                        (Some(last), Some(&pos)) => {
-                            let n = last.value_len();
-                            (pos as i64 + last.length(), last.read(n - 1).end_side() as i64)
-                        }
-                        _ => (-1, -1),
-                    };
-                    let (mapped, pos) = chunk.map(start, changes, prev_pos, prev_side, &mut |from, to, value| {
-                        spilled.get_or_insert_with(RangeSetBuilder::new).add_range(from, to, value, false)
-                    });
-                    if let Some(mapped) = mapped {
-                        max_point = max_point.max(mapped.max_point);
-                        chunks.push(Arc::new(mapped));
-                        chunk_pos.push(pos as usize);
-                    }
-                }
-                // a chunk a change covers is dropped (`state.cm6.184.d1`)
-                TouchesRange::Cover => {}
+        // cm6 maps the next layer by a recursive call after the chunks of this one (`rangeset.ts:330`); the layers'
+        // chunks are mapped from the top down here, and the layers built from the bottom up (`state.cm6.181.d1`)
+        let mut layers = Vec::new();
+        let mut layer = self;
+        while let Some(this) = &layer.inner {
+            layers.push(map_layer(this, changes));
+            layer = &this.next_layer;
+        }
+        let mut next = RangeSet::empty();
+        for (chunks, chunk_pos, max_point, spilled) in layers.into_iter().rev() {
+            if let Some(spilled) = spilled {
+                next = spilled.finish_inner(next);
+            }
+            if !chunks.is_empty() {
+                next = RangeSet {
+                    inner: Some(Arc::new(RangeSetInner {
+                        chunk_pos: chunk_pos.into(),
+                        chunk: chunks.into(),
+                        next_layer: next,
+                        max_point,
+                    })),
+                };
             }
         }
-        let mut next = this.next_layer.map(changes);
-        if let Some(spilled) = spilled {
-            next = spilled.finish_inner(next);
-        }
-        if chunks.is_empty() {
-            next
-        } else {
-            RangeSet {
-                inner: Some(Arc::new(RangeSetInner {
-                    chunk_pos: chunk_pos.into(),
-                    chunk: chunks.into(),
-                    next_layer: next,
-                    max_point,
-                })),
-            }
-        }
+        next
     }
 
     /// Calls `f(from, to, value)` for each range that touches `from..to`, until it returns false. `f` is called only
-    /// before the call returns (D14).
+    /// before the call returns (D14). `from` and `to` take every `usize` and compare as that number (D17).
     ///
     /// cm6: RangeSet.between
     pub fn between(&self, from: usize, to: usize, mut f: impl FnMut(usize, usize, &T) -> bool) {
-        let (from, to) = (from as i64, to as i64);
+        let (from, to) = (from as i128, to as i128);
         let mut layer = self;
         while let Some(l) = &layer.inner {
             for i in 0..l.chunk.len() {
                 let (start, chunk) = (l.chunk_pos[i], &l.chunk[i]);
-                if to >= start as i64
-                    && from <= start as i64 + chunk.length()
-                    && !chunk.between(start, from - start as i64, to - start as i64, &mut f)
+                if to >= start as i128
+                    && from <= l.chunk_end(i) as i128
+                    && !chunk.between(start, from - start as i128, to - start as i128, &mut f)
                 {
                     return;
                 }
@@ -758,31 +837,35 @@ impl<T: RangeValue + Clone> RangeSet<T> {
     }
 
     /// A cursor over the ranges of the set, starting at the first range that ends at or after `from`. cm6's default
-    /// for `from` is 0, which the caller writes (D14).
+    /// for `from` is 0, which the caller writes (D14); a `from` beyond every range gives an ended cursor (D17).
     ///
     /// cm6: RangeSet.iter
     pub fn iter(&self, from: usize) -> RangeCursor<T> {
         let mut inner = CursorKind::from_sets(std::slice::from_ref(self), None, -1);
-        inner.goto(from as i64, -FAR);
+        inner.goto(from as i128, -FAR);
         RangeCursor { inner }
     }
 
     /// A cursor over the ranges of several sets together, starting at the first range that ends at or after `from`.
-    /// cm6's default for `from` is 0, which the caller writes (D14).
+    /// cm6's default for `from` is 0, which the caller writes (D14); a `from` beyond every range gives an ended
+    /// cursor (D17).
     ///
     /// cm6: RangeSet^iter
     /// name: see N14
     pub fn iter_sets(sets: &[RangeSet<T>], from: usize) -> RangeCursor<T> {
         let mut inner = CursorKind::from_sets(sets, None, -1);
-        inner.goto(from as i64, -FAR);
+        inner.goto(from as i128, -FAR);
         RangeCursor { inner }
     }
 
     /// Walks two groups of sets and reports their differences to `comparator`; `text_diff` says how the document
     /// changed between them. `min_point_size` set ignores ranges that are not points, and points smaller than it;
-    /// `None` is cm6's default -1, comparing every range.
+    /// `None` is cm6's default -1, comparing every range; a size takes every `usize` (D17). Once a side has passed
+    /// every range, its position compares greater than every other, so the call returns over a document of any
+    /// length (`state.cm6.188.d3`).
     ///
     /// cm6: RangeSet^compare
+    /// cm6 deviation: returns over a change description one of whose documents is 1e9 long or longer, where cm6 does not, see state.cm6.188.d3
     pub fn compare(
         old_sets: &[RangeSet<T>],
         new_sets: &[RangeSet<T>],
@@ -790,8 +873,9 @@ impl<T: RangeValue + Clone> RangeSet<T> {
         comparator: &mut impl RangeComparator<T>,
         min_point_size: Option<usize>,
     ) {
-        let min_point_size = min_point_size.map_or(-1, |n| n as i64);
-        let keep = |set: &&RangeSet<T>| set.max_point() > 0 || !set.is_empty() && set.max_point() >= min_point_size;
+        let min_point_size = min_point_size.map_or(-1, |n| n as i128);
+        let keep =
+            |set: &&RangeSet<T>| set.max_point() > 0 || !set.is_empty() && set.max_point() as i128 >= min_point_size;
         let a: Vec<RangeSet<T>> = old_sets.iter().filter(keep).cloned().collect();
         let b: Vec<RangeSet<T>> = new_sets.iter().filter(keep).cloned().collect();
         let shared_chunks = Arc::new(find_shared_chunks(&a, &b, Some(text_diff)));
@@ -807,9 +891,12 @@ impl<T: RangeValue + Clone> RangeSet<T> {
     }
 
     /// Whether two groups of sets hold the same point ranges between `from` and `to` (`state.cm6.189.d1`). cm6's
-    /// defaults, which the caller writes (D14): `from` 0, `to` `999_999_999`.
+    /// defaults, which the caller writes (D14): `from` 0, `to` `999_999_999`. `from` and `to` take every `usize`
+    /// (D17); once the sets have no range left, their position compares greater than every `to`
+    /// (`state.cm6.189.d2`).
     ///
     /// cm6: RangeSet^eq
+    /// cm6 deviation: returns for a `to` at or above 1e9, where cm6 does not, see state.cm6.189.d2
     pub fn eq(old_sets: &[RangeSet<T>], new_sets: &[RangeSet<T>], from: usize, to: usize) -> bool {
         let a: Vec<RangeSet<T>> =
             old_sets.iter().filter(|set| !set.is_empty() && !new_sets.iter().any(|s| s.same(set))).cloned().collect();
@@ -823,9 +910,9 @@ impl<T: RangeValue + Clone> RangeSet<T> {
         }
         let shared_chunks = Arc::new(find_shared_chunks(&a, &b, None));
         let mut side_a = SpanCursor::new(&a, Some(shared_chunks.clone()), 0);
-        side_a.goto(from as i64, -FAR);
+        side_a.goto(from as i128, -FAR);
         let mut side_b = SpanCursor::new(&b, Some(shared_chunks), 0);
-        side_b.goto(from as i64, -FAR);
+        side_b.goto(from as i128, -FAR);
         loop {
             if side_a.to != side_b.to
                 || !same_values(&side_a.active, &side_b.active)
@@ -833,7 +920,7 @@ impl<T: RangeValue + Clone> RangeSet<T> {
             {
                 return false;
             }
-            if side_a.to > to as i64 {
+            if side_a.to > to as i128 {
                 return true;
             }
             side_a.next();
@@ -842,9 +929,12 @@ impl<T: RangeValue + Clone> RangeSet<T> {
     }
 
     /// Walks the sets together from `from` to `to`, reporting to `iterator` the values that cover every stretch.
-    /// Returns the number of ranges still open at `to`. `min_point_size` as in [`RangeSet::compare`].
+    /// Returns the number of ranges still open at `to`. `min_point_size` as in [`RangeSet::compare`]. `from` and `to`
+    /// take every `usize` (D17); once the sets have no range left, their position compares greater than every `to`,
+    /// so the last stretch reaches `to` (`state.cm6.190.d2`).
     ///
     /// cm6: RangeSet^spans
+    /// cm6 deviation: returns for a `to` at or above 1e9, where cm6 does not, see state.cm6.190.d2
     pub fn spans(
         sets: &[RangeSet<T>],
         from: usize,
@@ -852,8 +942,8 @@ impl<T: RangeValue + Clone> RangeSet<T> {
         iterator: &mut impl SpanIterator<T>,
         min_point_size: Option<usize>,
     ) -> usize {
-        let (from, to) = (from as i64, to as i64);
-        let mut cursor = SpanCursor::new(sets, None, min_point_size.map_or(-1, |n| n as i64));
+        let (from, to) = (from as i128, to as i128);
+        let mut cursor = SpanCursor::new(sets, None, min_point_size.map_or(-1, |n| n as i128));
         cursor.goto(from, -FAR);
         let mut pos = from;
         let mut open_ranges = cursor.open_start;
@@ -894,9 +984,13 @@ impl<T: RangeValue + Clone> RangeSet<T> {
     ///
     /// # Panics
     ///
-    /// With ``Ranges must be added sorted by `from` position and `startSide` `` for unsorted ranges.
+    /// With `A range set cannot hold a position above isize::MAX` for a range whose `from` or `to` is above
+    /// `isize::MAX` (D17), and with ``Ranges must be added sorted by `from` position and `startSide` `` for unsorted
+    /// ranges: where [`RangeSetBuilder::add`] panics for the first range, in the order given or sorted, that meets
+    /// either condition.
     ///
     /// cm6: RangeSet^of
+    /// cm6 deviation: a range with a position above `isize::MAX` panics, see D17
     pub fn of(ranges: &[Range<T>], sort: bool) -> RangeSet<T> {
         let mut build = RangeSetBuilder::new();
         let ranges = if sort { lazy_sort(ranges) } else { Cow::Borrowed(ranges) };
@@ -1012,13 +1106,16 @@ impl<T: RangeValue + Clone> RangeSetBuilder<T> {
     ///
     /// # Panics
     ///
-    /// With ``Ranges must be added sorted by `from` position and `startSide` `` ([`Error::UnsortedRanges`]) for a
-    /// range out of order.
+    /// With `A range set cannot hold a position above isize::MAX` when `from` or `to` is above `isize::MAX` (D17),
+    /// before the order is checked. With ``Ranges must be added sorted by `from` position and `startSide` ``
+    /// ([`Error::UnsortedRanges`]) for a range out of order.
     ///
     /// [`Error::UnsortedRanges`]: crate::error::Error::UnsortedRanges
     ///
     /// cm6: RangeSetBuilder.add
+    /// cm6 deviation: a range with a position above `isize::MAX` panics, see D17
     pub fn add(&mut self, from: usize, to: usize, value: T) {
+        check_stored(from, to);
         self.add_range(from, to, value, true)
     }
 
@@ -1037,33 +1134,36 @@ impl<T: RangeValue + Clone> RangeSetBuilder<T> {
         }
     }
 
-    /// cm6's `addInner` (`rangeset.ts:524-539`); the value back when the range does not fit (cm6's `false`).
+    /// cm6's `addInner` (`rangeset.ts:524-539`); the value back when the range does not fit (cm6's `false`). Every
+    /// caller passes positions of at most `isize::MAX`: [`RangeSetBuilder::add`] and [`RangeSet::update`] check them,
+    /// and the others pass a set's positions or mapped ones (D17).
     pub(crate) fn add_inner(&mut self, from: usize, to: usize, value: T, strict: bool) -> Result<(), T> {
-        let (start_side, end_side) = (value.start_side() as i64, value.end_side() as i64);
+        let (start_side, end_side) = (value.start_side(), value.end_side());
+        let (from_i, to_i) = (from as i64, to as i64);
         // `last` is unset only while `last_to` is `-C.Far`, and `from` is never `-C.Far` (D12)
-        let diff = or(from as i64 - self.last_to, || start_side - self.last.map_or(0, |l| l.1 as i64));
-        if strict
-            && diff <= 0
-            && or(from as i64 - self.last_from, || start_side - self.last.map_or(0, |l| l.0 as i64)) < 0
+        let (last_start_side, last_end_side) = self.last.unwrap_or((0, 0));
+        let diff = from_i.cmp(&self.last_to).then_with(|| start_side.cmp(&last_end_side));
+        if strict && diff.is_le() && from_i.cmp(&self.last_from).then_with(|| start_side.cmp(&last_start_side)).is_lt()
         {
             panic!("{}", Error::UnsortedRanges);
         }
-        if diff < 0 {
+        if diff.is_lt() {
             return Err(value);
         }
         if self.from.len() == CHUNK_SIZE {
             self.finish_chunk();
         }
         if self.chunk_start < 0 {
-            self.chunk_start = from as i64;
+            self.chunk_start = from_i;
         }
-        self.from.push((from as i64 - self.chunk_start) as isize);
-        self.to.push((to as i64 - self.chunk_start) as isize);
-        self.last = Some((start_side as i32, end_side as i32));
-        self.last_from = from as i64;
-        self.last_to = to as i64;
+        // both at most `isize::MAX` and at least 0: the offset fits `isize` (D17)
+        self.from.push((from_i - self.chunk_start) as isize);
+        self.to.push((to_i - self.chunk_start) as isize);
+        self.last = Some((start_side, end_side));
+        self.last_from = from_i;
+        self.last_to = to_i;
         if value.point() {
-            self.max_point = self.max_point.max(to as i64 - from as i64);
+            self.max_point = self.max_point.max(to_i - from_i);
         }
         self.value.push(value);
         Ok(())
@@ -1071,8 +1171,8 @@ impl<T: RangeValue + Clone> RangeSetBuilder<T> {
 
     /// cm6's `addChunk` (`rangeset.ts:542-553`): the chunk shared whole when it fits after what was added.
     pub(crate) fn add_chunk(&mut self, from: usize, chunk: &Arc<Chunk<T>>) -> bool {
-        let (from_i, last_end_side) = (from as i64, self.last.map_or(0, |l| l.1 as i64));
-        if or(from_i - self.last_to, || chunk.read(0).start_side() as i64 - last_end_side) < 0 {
+        let (from_i, last_end_side) = (from as i64, self.last.map_or(0, |l| l.1));
+        if from_i.cmp(&self.last_to).then_with(|| chunk.read(0).start_side().cmp(&last_end_side)).is_lt() {
             return false;
         }
         if !self.from.is_empty() {
@@ -1097,25 +1197,42 @@ impl<T: RangeValue + Clone> RangeSetBuilder<T> {
         self.finish_inner(RangeSet::empty())
     }
 
-    /// cm6's `finishInner` (`rangeset.ts:560-567`): the layers built over `next`.
+    /// cm6's `finishInner` (`rangeset.ts:560-567`): the layers built over `next`. cm6 finishes the builder of the
+    /// next layer by a recursive call; the chain is finished here from the bottom up (`state.cm6.181.d1`).
     pub(crate) fn finish_inner(mut self, next: RangeSet<T>) -> RangeSet<T> {
-        if !self.from.is_empty() {
-            self.finish_chunk();
+        let mut lower = self.next_layer.take();
+        let mut chain = vec![self];
+        while let Some(mut builder) = lower {
+            lower = builder.next_layer.take();
+            chain.push(*builder);
         }
-        if self.chunks.is_empty() {
-            return next;
+        // a builder with no chunk gives `next`, and cm6 does not reach the builders below it
+        if let Some(end) = chain.iter_mut().position(|builder| {
+            if !builder.from.is_empty() {
+                builder.finish_chunk();
+            }
+            builder.chunks.is_empty()
+        }) {
+            chain.truncate(end);
         }
-        let next_layer = match self.next_layer.take() {
-            Some(builder) => builder.finish_inner(next),
-            None => next,
-        };
-        RangeSet {
+        chain.into_iter().rev().fold(next, |next_layer, mut builder| RangeSet {
             inner: Some(Arc::new(RangeSetInner {
-                chunk_pos: self.chunk_pos.into(),
-                chunk: self.chunks.into(),
+                chunk_pos: std::mem::take(&mut builder.chunk_pos).into(),
+                chunk: std::mem::take(&mut builder.chunks).into(),
                 next_layer,
-                max_point: self.set_max_point,
+                max_point: builder.set_max_point,
             })),
+        })
+    }
+}
+
+impl<T> Drop for RangeSetBuilder<T> {
+    /// Drops the builders of the lower layers one by one, where the drop glue would recurse once per layer
+    /// (`state.cm6.181.d1`).
+    fn drop(&mut self) {
+        let mut next = self.next_layer.take();
+        while let Some(mut builder) = next {
+            next = builder.next_layer.take();
         }
     }
 }
@@ -1170,12 +1287,13 @@ fn find_shared_chunks<T>(a: &[RangeSet<T>], b: &[RangeSet<T>], text_diff: Option
 pub(crate) struct LayerCursor<T> {
     layer: Arc<RangeSetInner<T>>,
     skip: Option<Arc<HashSet<usize>>>,
-    min_point: i64,
+    /// A size a caller passes, any `usize`, or -1 (D17).
+    min_point: i128,
     rank: usize,
     /// The place of the layer in the `HeapCursor` that holds the cursor.
     id: usize,
-    from: i64,
-    to: i64,
+    from: i128,
+    to: i128,
     /// The chunk and range index of the current value.
     value: Option<(usize, usize)>,
     chunk_index: usize,
@@ -1186,7 +1304,7 @@ impl<T: RangeValue> LayerCursor<T> {
     fn new(
         layer: Arc<RangeSetInner<T>>,
         skip: Option<Arc<HashSet<usize>>>,
-        min_point: i64,
+        min_point: i128,
         rank: usize,
         id: usize,
     ) -> LayerCursor<T> {
@@ -1209,16 +1327,19 @@ impl<T: RangeValue> LayerCursor<T> {
         self.skip.as_ref().is_some_and(|s| s.contains(&chunk_id(chunk)))
     }
 
-    fn goto(&mut self, pos: i64, side: i64) {
+    /// `pos` is a held position, or a bound a caller passes, any `usize` (D17).
+    fn goto(&mut self, pos: i128, side: i64) {
         self.chunk_index = 0;
         self.range_index = 0;
         self.goto_inner(pos, side, false);
     }
 
-    fn goto_inner(&mut self, pos: i64, side: i64, mut forward: bool) {
+    fn goto_inner(&mut self, pos: i128, side: i64, mut forward: bool) {
         while self.chunk_index < self.layer.chunk.len() {
             let next = &self.layer.chunk[self.chunk_index];
-            if !(self.skipped(next) || self.layer.chunk_end(self.chunk_index) < pos || next.max_point < self.min_point)
+            if !(self.skipped(next)
+                || (self.layer.chunk_end(self.chunk_index) as i128) < pos
+                || (next.max_point as i128) < self.min_point)
             {
                 break;
             }
@@ -1227,7 +1348,7 @@ impl<T: RangeValue> LayerCursor<T> {
         }
         if self.chunk_index < self.layer.chunk.len() {
             let range_index = self.layer.chunk[self.chunk_index].find_index(
-                pos - self.layer.chunk_pos[self.chunk_index] as i64,
+                pos - self.layer.chunk_pos[self.chunk_index] as i128,
                 side,
                 true,
                 0,
@@ -1239,8 +1360,8 @@ impl<T: RangeValue> LayerCursor<T> {
         self.next();
     }
 
-    fn forward(&mut self, pos: i64, side: i64) {
-        if or(self.to - pos, || self.end_side() - side) < 0 {
+    fn forward(&mut self, pos: i128, side: i64) {
+        if self.to.cmp(&pos).then_with(|| self.end_side().cmp(&side)).is_lt() {
             self.goto_inner(pos, side, true);
         }
     }
@@ -1248,15 +1369,15 @@ impl<T: RangeValue> LayerCursor<T> {
     fn next(&mut self) {
         loop {
             if self.chunk_index == self.layer.chunk.len() {
-                self.from = FAR;
-                self.to = FAR;
+                self.from = FAR as i128;
+                self.to = FAR as i128;
                 self.value = None;
                 break;
             } else {
                 let layer = &self.layer;
-                let (chunk_pos, chunk) = (layer.chunk_pos[self.chunk_index] as i64, &layer.chunk[self.chunk_index]);
-                self.from = chunk_pos + chunk.from[self.range_index] as i64;
-                self.to = chunk_pos + chunk.to[self.range_index] as i64;
+                let (chunk_pos, chunk) = (layer.chunk_pos[self.chunk_index] as i128, &layer.chunk[self.chunk_index]);
+                self.from = chunk_pos + chunk.from[self.range_index] as i128;
+                self.to = chunk_pos + chunk.to[self.range_index] as i128;
                 let point = chunk.read(self.range_index).point();
                 self.value = Some((self.chunk_index, self.range_index));
                 self.set_range_index(self.range_index + 1);
@@ -1287,14 +1408,14 @@ impl<T: RangeValue> LayerCursor<T> {
         self.next();
     }
 
-    fn compare(&self, other: &LayerCursor<T>) -> i64 {
-        or(self.from - other.from, || {
-            or(self.start_side() - other.start_side(), || {
-                or(self.rank as i64 - other.rank as i64, || {
-                    or(self.to - other.to, || self.end_side() - other.end_side())
-                })
-            })
-        })
+    /// cm6's `compare` (`rangeset.ts:663-666`), its chain of differences read as one comparison.
+    fn compare(&self, other: &LayerCursor<T>) -> Ordering {
+        self.from
+            .cmp(&other.from)
+            .then_with(|| self.start_side().cmp(&other.start_side()))
+            .then_with(|| self.rank.cmp(&other.rank))
+            .then_with(|| self.to.cmp(&other.to))
+            .then_with(|| self.end_side().cmp(&other.end_side()))
     }
 }
 
@@ -1303,8 +1424,8 @@ impl<T: RangeValue> LayerCursor<T> {
 pub(crate) struct HeapCursor<T> {
     heap: Vec<LayerCursor<T>>,
     layers: Vec<Arc<RangeSetInner<T>>>,
-    from: i64,
-    to: i64,
+    from: i128,
+    to: i128,
     value: Option<(usize, usize, usize)>,
     rank: i64,
 }
@@ -1314,7 +1435,7 @@ impl<T: RangeValue> HeapCursor<T> {
         self.value.map(|(id, c, r)| &self.layers[id].chunk[c].value[r])
     }
 
-    fn goto(&mut self, pos: i64, side: i64) {
+    fn goto(&mut self, pos: i128, side: i64) {
         for cur in self.heap.iter_mut() {
             cur.goto(pos, side);
         }
@@ -1324,25 +1445,26 @@ impl<T: RangeValue> HeapCursor<T> {
         self.next();
     }
 
-    fn forward(&mut self, pos: i64, side: i64) {
+    fn forward(&mut self, pos: i128, side: i64) {
         for cur in self.heap.iter_mut() {
             cur.forward(pos, side);
         }
         for i in (0..=self.heap.len() >> 1).rev() {
             heap_bubble(&mut self.heap, i);
         }
-        // cm6 reads `this.value!.endSide`; the value is null only at the end, where `to` is `C.Far`, beyond every
-        // position of the domain (`state.cm6.187.d1`)
+        // cm6 reads `this.value!.endSide` only when `to` equals `pos`. With the value null, `to` is `C.Far`, so that
+        // is a `pos` of exactly 1e9, the end of a point a set holds there (Q158 admits it): cm6 throws a `TypeError`,
+        // which no decision maps yet; the code reads the side as 0
         let end_side = self.value_ref().map_or(0, |v| v.end_side() as i64);
-        if or(self.to - pos, || end_side - side) < 0 {
+        if self.to.cmp(&pos).then_with(|| end_side.cmp(&side)).is_lt() {
             self.next();
         }
     }
 
     fn next(&mut self) {
         if self.heap.is_empty() {
-            self.from = FAR;
-            self.to = FAR;
+            self.from = FAR as i128;
+            self.to = FAR as i128;
             self.value = None;
             self.rank = -1;
         } else {
@@ -1366,10 +1488,10 @@ fn heap_bubble<T: RangeValue>(heap: &mut [LayerCursor<T>], mut index: usize) {
         if child_index >= heap.len() {
             break;
         }
-        if child_index + 1 < heap.len() && heap[child_index].compare(&heap[child_index + 1]) >= 0 {
+        if child_index + 1 < heap.len() && heap[child_index].compare(&heap[child_index + 1]).is_ge() {
             child_index += 1;
         }
-        if heap[index].compare(&heap[child_index]) < 0 {
+        if heap[index].compare(&heap[child_index]).is_lt() {
             break;
         }
         heap.swap(index, child_index);
@@ -1379,12 +1501,12 @@ fn heap_bubble<T: RangeValue>(heap: &mut [LayerCursor<T>], mut index: usize) {
 
 impl<T: RangeValue> CursorKind<T> {
     /// cm6's `HeapCursor.from` (`rangeset.ts:678-691`): one layer cursor alone, else a heap of them.
-    fn from_sets(sets: &[RangeSet<T>], skip: Option<Arc<HashSet<usize>>>, min_point: i64) -> CursorKind<T> {
+    fn from_sets(sets: &[RangeSet<T>], skip: Option<Arc<HashSet<usize>>>, min_point: i128) -> CursorKind<T> {
         let mut heap = Vec::new();
         for (i, set) in sets.iter().enumerate() {
             let mut cur = set;
             while let Some(l) = &cur.inner {
-                if l.max_point >= min_point {
+                if l.max_point as i128 >= min_point {
                     let id = heap.len();
                     heap.push(LayerCursor::new(l.clone(), skip.clone(), min_point, i, id));
                 }
@@ -1400,14 +1522,14 @@ impl<T: RangeValue> CursorKind<T> {
         CursorKind::Heap(HeapCursor { heap, layers, from: 0, to: 0, value: None, rank: -1 })
     }
 
-    fn goto(&mut self, pos: i64, side: i64) {
+    fn goto(&mut self, pos: i128, side: i64) {
         match self {
             CursorKind::Layer(c) => c.goto(pos, side),
             CursorKind::Heap(c) => c.goto(pos, side),
         }
     }
 
-    fn forward(&mut self, pos: i64, side: i64) {
+    fn forward(&mut self, pos: i128, side: i64) {
         match self {
             CursorKind::Layer(c) => c.forward(pos, side),
             CursorKind::Heap(c) => c.forward(pos, side),
@@ -1428,14 +1550,14 @@ impl<T: RangeValue> CursorKind<T> {
         }
     }
 
-    fn from(&self) -> i64 {
+    fn from(&self) -> i128 {
         match self {
             CursorKind::Layer(c) => c.from,
             CursorKind::Heap(c) => c.from,
         }
     }
 
-    fn to(&self) -> i64 {
+    fn to(&self) -> i128 {
         match self {
             CursorKind::Layer(c) => c.to,
             CursorKind::Heap(c) => c.to,
@@ -1459,21 +1581,22 @@ impl<T: RangeValue> CursorKind<T> {
 struct SpanCursor<T> {
     cursor: CursorKind<T>,
     active: Vec<T>,
-    active_to: Vec<i64>,
+    active_to: Vec<i128>,
     active_rank: Vec<i64>,
     min_active: i64,
     /// A currently active point range, if any
     point: Option<T>,
-    point_from: i64,
+    point_from: i128,
     point_rank: i64,
-    to: i64,
+    /// A held position, a bound a caller passed to [`SpanCursor::goto`], or [`INF`] once the cursor has ended.
+    to: i128,
     end_side: i64,
     /// The amount of open active ranges at the start of the iterator. Not including points.
     open_start: i64,
 }
 
 impl<T: RangeValue + Clone> SpanCursor<T> {
-    fn new(sets: &[RangeSet<T>], skip: Option<Arc<HashSet<usize>>>, min_point: i64) -> SpanCursor<T> {
+    fn new(sets: &[RangeSet<T>], skip: Option<Arc<HashSet<usize>>>, min_point: i128) -> SpanCursor<T> {
         SpanCursor {
             cursor: CursorKind::from_sets(sets, skip, min_point),
             active: Vec::new(),
@@ -1483,13 +1606,13 @@ impl<T: RangeValue + Clone> SpanCursor<T> {
             point: None,
             point_from: 0,
             point_rank: 0,
-            to: -FAR,
+            to: -FAR as i128,
             end_side: 0,
             open_start: -1,
         }
     }
 
-    fn goto(&mut self, pos: i64, side: i64) {
+    fn goto(&mut self, pos: i128, side: i64) {
         self.cursor.goto(pos, side);
         self.active.clear();
         self.active_to.clear();
@@ -1501,10 +1624,10 @@ impl<T: RangeValue + Clone> SpanCursor<T> {
         self.next();
     }
 
-    fn forward(&mut self, pos: i64, side: i64) {
+    fn forward(&mut self, pos: i128, side: i64) {
         while self.min_active > -1 && {
             let m = self.min_active as usize;
-            or(self.active_to[m] - pos, || self.active[m].end_side() as i64 - side) < 0
+            self.active_to[m].cmp(&pos).then_with(|| (self.active[m].end_side() as i64).cmp(&side)).is_lt()
         } {
             self.remove_active(self.min_active as usize);
         }
@@ -1518,12 +1641,12 @@ impl<T: RangeValue + Clone> SpanCursor<T> {
         self.min_active = find_min_index(&self.active, &self.active_to);
     }
 
-    fn add_active(&mut self, track_open: Option<&mut Vec<i64>>) {
+    fn add_active(&mut self, track_open: Option<&mut Vec<i128>>) {
         let Some(value) = self.cursor.value().cloned() else { return };
         let (to, rank) = (self.cursor.to(), self.cursor.rank());
         let mut i = 0;
         // Organize active marks by rank first, then by size
-        while i < self.active_rank.len() && or(rank - self.active_rank[i], || to - self.active_to[i]) > 0 {
+        while i < self.active_rank.len() && rank.cmp(&self.active_rank[i]).then(to.cmp(&self.active_to[i])).is_gt() {
             i += 1;
         }
         self.active.insert(i, value);
@@ -1541,13 +1664,14 @@ impl<T: RangeValue + Clone> SpanCursor<T> {
         let from = self.to;
         let was_point = self.point.is_some();
         self.point = None;
-        let mut track_open: Option<Vec<i64>> = if self.open_start < 0 { Some(Vec::new()) } else { None };
+        let mut track_open: Option<Vec<i128>> = if self.open_start < 0 { Some(Vec::new()) } else { None };
         loop {
             let a = self.min_active;
             if a > -1
-                && or(self.active_to[a as usize] - self.cursor.from(), || {
-                    self.active[a as usize].end_side() as i64 - self.cursor.start_side()
-                }) < 0
+                && self.active_to[a as usize]
+                    .cmp(&self.cursor.from())
+                    .then_with(|| (self.active[a as usize].end_side() as i64).cmp(&self.cursor.start_side()))
+                    .is_lt()
             {
                 let a = a as usize;
                 if self.active_to[a] > from {
@@ -1560,7 +1684,9 @@ impl<T: RangeValue + Clone> SpanCursor<T> {
                     track_open.remove(a);
                 }
             } else if self.cursor.value().is_none() {
-                self.to = FAR;
+                // cm6's `C.Far` for both; the position compares greater than every bound (`state.cm6.189.d2`,
+                // `.190.d2`, `.188.d3`, whose patch sets `this.to = Infinity`)
+                self.to = INF;
                 self.end_side = FAR;
                 break;
             } else if self.cursor.from() > from {
@@ -1602,7 +1728,7 @@ impl<T: RangeValue + Clone> SpanCursor<T> {
 
     /// cm6's `activeForPoint` (`rangeset.ts:850-859`). cm6 returns its own `active` array when it is empty, a new one
     /// otherwise; a slice of either is the same to the callee.
-    fn active_for_point(&self, to: i64) -> Vec<T> {
+    fn active_for_point(&self, to: i128) -> Vec<T> {
         let mut active = Vec::new();
         if self.active.is_empty() {
             return active;
@@ -1620,7 +1746,7 @@ impl<T: RangeValue + Clone> SpanCursor<T> {
         active
     }
 
-    fn open_end(&self, to: i64) -> i64 {
+    fn open_end(&self, to: i128) -> i64 {
         let mut open = 0;
         for &active_to in self.active_to.iter().rev() {
             if active_to <= to {
@@ -1643,17 +1769,20 @@ fn compare<T: RangeValue + Clone>(
     length: usize,
     comparator: &mut impl RangeComparator<T>,
 ) {
-    let (start_a, start_b) = (start_a as i64, start_b as i64);
+    let (start_a, start_b) = (start_a as i128, start_b as i128);
     a.goto(start_a, -FAR);
     b.goto(start_b, -FAR);
-    let end_b = start_b + length as i64;
+    let end_b = start_b + length as i128;
     let mut pos = start_b;
     let d_pos = start_b - start_a;
     let mut bound_change = false;
     loop {
-        let d_end = (a.to + d_pos) - b.to;
-        let diff = or(d_end, || a.end_side - b.end_side);
-        let end = if diff < 0 { a.to + d_pos } else { b.to };
+        // under the patch of `state.cm6.188.d3` an ended side's `to` is `Infinity`: a sum with it stays `Infinity`,
+        // and the difference of two is `NaN`, which `dEnd || …` and `dEnd || a.openEnd(end) != …` read as 0
+        let a_to = if a.to == INF { INF } else { a.to + d_pos };
+        let d_end = a_to.cmp(&b.to);
+        let diff = d_end.then(a.end_side.cmp(&b.end_side));
+        let end = if diff.is_lt() { a_to } else { b.to };
         let clip_end = end.min(end_b);
         if a.point.is_some() || b.point.is_some() {
             let same = match (&a.point, &b.point) {
@@ -1674,7 +1803,7 @@ fn compare<T: RangeValue + Clone>(
             if clip_end > pos && !same_values(&a.active, &b.active) {
                 comparator.compare_range(pos as usize, clip_end as usize, &a.active, &b.active);
             }
-            if clip_end < end_b && (d_end != 0 || a.open_end(end) != b.open_end(end)) {
+            if clip_end < end_b && (d_end.is_ne() || a.open_end(end) != b.open_end(end)) {
                 bound_change = true;
             }
         }
@@ -1682,10 +1811,10 @@ fn compare<T: RangeValue + Clone>(
             break;
         }
         pos = end;
-        if diff <= 0 {
+        if diff.is_le() {
             a.next();
         }
-        if diff >= 0 {
+        if diff.is_ge() {
             b.next();
         }
     }
@@ -1706,16 +1835,16 @@ fn same_values<T: RangeValue>(a: &[T], b: &[T]) -> bool {
 }
 
 /// cm6's `findMinIndex` (`rangeset.ts:914-922`): the active range that ends first, by position then `endSide`.
-fn find_min_index<T: RangeValue>(value: &[T], array: &[i64]) -> i64 {
+fn find_min_index<T: RangeValue>(value: &[T], array: &[i128]) -> i64 {
     let mut found: i64 = -1;
-    let mut found_pos = FAR;
+    let mut found_pos = FAR as i128;
     for i in 0..array.len() {
-        // with nothing found yet the side term would read `value[-1]` (cm6's TypeError), reached only by a range
-        // ending at `C.Far`, beyond the domain (`state.cm6.187.d1`)
-        let diff = or(array[i] - found_pos, || {
-            if found < 0 { 0 } else { value[i].end_side() as i64 - value[found as usize].end_side() as i64 }
+        // with nothing found yet the side term reads `value[-1]`, cm6's `TypeError`, for an active range ending at
+        // exactly 1e9, a position Q158 admits in a set; no decision maps that throw yet, and the term reads 0 here
+        let diff = array[i].cmp(&found_pos).then_with(|| {
+            if found < 0 { Ordering::Equal } else { value[i].end_side().cmp(&value[found as usize].end_side()) }
         });
-        if diff < 0 {
+        if diff.is_lt() {
             found = i as i64;
             found_pos = array[i];
         }
