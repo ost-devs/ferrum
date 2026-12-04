@@ -500,7 +500,7 @@ impl Text {
 }
 
 /// The D1 panic of a document position inside a character.
-fn not_a_boundary(pos: usize) -> ! {
+pub(crate) fn not_a_boundary(pos: usize) -> ! {
     panic!("Position {pos} is not on a character boundary of the document")
 }
 

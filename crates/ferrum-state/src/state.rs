@@ -199,11 +199,16 @@ impl EditorState {
     /// that is not building it` on a thread other than the one that builds the state (`design.md` §5, §6), and on
     /// that thread with `Cyclic dependency between fields and/or facets` when the field's value is being computed: the
     /// read is made, directly or through other fields and facets, by a function computing the field's value, or that
-    /// function panicked earlier in the state's build (`state.Facet.B10`).
+    /// function panicked earlier in the state's build (`state.Facet.B10`). And with Ferrum's message `Field "<name>"
+    /// has no from_json function` (`state.cm6.016.d1`) when the value so computed is the one of the initializer
+    /// [`EditorState::from_json`] added for the field, its `fields` naming it `<name>` and the JSON holding that name,
+    /// and the field's spec has no `from_json`: in the state `from_json` builds, or in one a transaction builds from it
+    /// whose reconfiguration removes an `init` of the field that came first at a higher precedence (`design.md` §5).
     ///
     /// [`Error::FieldNotPresent`]: crate::error::Error::FieldNotPresent
     ///
     /// cm6: EditorState.field
+    /// cm6 deviation: a field computed by the initializer `from_json` added, whose spec has no `from_json`, panics with Ferrum's message where cm6 throws an engine `TypeError`, see state.cm6.016.d1
     pub fn field<T: Send + Sync + 'static>(&self, field: &StateField<T>) -> &T {
         match self.try_field(field) {
             Some(value) => value,
@@ -221,9 +226,14 @@ impl EditorState {
     /// thread other than the one that builds the state (`design.md` §5, §6), and on that thread with `Cyclic
     /// dependency between fields and/or facets` when the field's value is being computed: the read is made, directly
     /// or through other fields and facets, by a function computing the field's value, or that function panicked
-    /// earlier in the state's build (`state.Facet.B10`).
+    /// earlier in the state's build (`state.Facet.B10`). And with Ferrum's message `Field "<name>" has no from_json
+    /// function` (`state.cm6.016.d1`) when the value so computed is the one of the initializer
+    /// [`EditorState::from_json`] added for the field, its `fields` naming it `<name>` and the JSON holding that name,
+    /// and the field's spec has no `from_json`: in the state `from_json` builds, or in one a transaction builds from it
+    /// whose reconfiguration removes an `init` of the field that came first at a higher precedence (`design.md` §5).
     ///
     /// ferrum-only: cm6's overload field(f, false) as a function of its own, see state.cm6.008.d1
+    /// cm6 deviation: a field computed by the initializer `from_json` added, whose spec has no `from_json`, panics with Ferrum's message where cm6 throws an engine `TypeError`, see state.cm6.016.d1
     pub fn try_field<T: Send + Sync + 'static>(&self, field: &StateField<T>) -> Option<&T> {
         self.field_value(&field.erased()).map(|value| down::<T>(&**value))
     }
@@ -238,7 +248,15 @@ impl EditorState {
     /// ends beyond, as a spec is merged into the specs before it: their selection, when the spec has changes and no
     /// selection, through the spec's changes (mapped over theirs unless the spec is `sequential`); or the spec's own
     /// selection, when the spec is not `sequential` and the specs before it have changes, through their changes
-    /// mapped over the spec's, which start in the document the spec's changes produce.
+    /// mapped over the spec's, which start in the document the spec's changes produce. With `Position <pos> is not on
+    /// a character boundary of the document` when a `sequential` spec's changes keep unchanged a part of a text the
+    /// specs before it insert that starts or ends inside a character of that text (D1, Q173), `<pos>` being the
+    /// position of that cut in the spec's own coordinates, the document the specs before it produce, and the first in
+    /// document order when both ends of the part are inside characters; a position inside a character of this state's
+    /// document is not checked by `update` (`design.md` §5).
+    ///
+    /// Where [`facet`](EditorState::facet) panics, on this state, for [`EditorState::TRANSACTION_EXTENDER`], and for
+    /// [`EditorState::CHANGE_FILTER`] and [`EditorState::TRANSACTION_FILTER`] unless a spec's `filter` is false.
     ///
     /// [`ChangeDesc::map_pos`]: crate::ChangeDesc::map_pos
     ///
@@ -248,6 +266,14 @@ impl EditorState {
     }
 
     /// A spec that replaces every selection range with `text`, leaving a cursor after it.
+    ///
+    /// # Panics
+    ///
+    /// With `Invalid change range <from> to <to> (in doc of length <length>)` for the first range of the selection
+    /// whose `from` is above its `to`: a range [`EditorSelection::undirectional_range`] made with its ends in that
+    /// order, which a state keeps when its `to` is within the document (`state.EditorStateConfig.selection.B10`). With
+    /// `A change cannot be longer than isize::MAX` when the document that replacing one range with `text`, or every
+    /// range up to one in the selection's order, would produce is longer than `isize::MAX` (D17).
     ///
     /// cm6: EditorState.replaceSelection
     pub fn replace_selection(&self, text: impl Into<TextSpec>) -> TransactionSpec {
@@ -274,8 +300,25 @@ impl EditorState {
     /// Where [`changes`](EditorState::changes) panics, for the changes `f` returns: with `Invalid change range <from>
     /// to <to> (in doc of length <length>)` for a change outside the document or with `from > to`, and with
     /// `Mismatched change set length (got <got>, expected <length>)` for a change set nested in a list whose length is
-    /// not the document's. Then where [`ChangeSet::map`], [`ChangeSet::compose`] and [`SelectionRange::map`] panic,
-    /// as the changes and the range `f` returns for a range are joined with those of the ranges before it.
+    /// not the document's. A change set `f` returns as its changes is taken as it is, whatever its length.
+    ///
+    /// When the selection has more than one range, the changes and the range `f` returns for each range are joined
+    /// with those of the ranges before it, which panics:
+    /// - with `Position <pos> is out of range for changeset of length <length>` for a range `f` returns that ends
+    ///   beyond the document its changes produce, `<length>` being the new length of those changes;
+    /// - with `Mismatched change set lengths` for a change set whose length is not the one of the change sets of the
+    ///   ranges before it; when those are all empty, a range of a range before it that ends beyond that set's length
+    ///   is mapped through the set first, and panics with the message above, `<length>` being that set's length;
+    /// - with `Mismatched change set lengths` also for a set that holds an unchanged section of length 0, which only
+    ///   [`ChangeSet::from_json`] reads, as the walk that joins it to the changes of the other ranges meets that
+    ///   section once the other side's sections are all consumed, as at the end of the document
+    ///   (`state.cm6.156.d2`);
+    /// - with `The change set holds no text for one of its insertions` (`design.md` §5, where cm6 fails with an engine
+    ///   `TypeError`) for a set that lacks the text of one of its insertions, as only a set derived from what
+    ///   [`ChangeSet::invert`] returns for a document shorter than the inverted set can, returned for a range that a
+    ///   range whose changes are not empty follows;
+    /// - with `A change cannot be longer than isize::MAX` when the changes of the ranges up to one, joined, would
+    ///   produce a document longer than `isize::MAX` (D17).
     ///
     /// cm6: EditorState.changeByRange
     pub fn change_by_range(&self, mut f: impl FnMut(SelectionRange) -> RangeChange) -> ChangeByRange {
@@ -347,10 +390,16 @@ impl EditorState {
     /// that is not building it` on a thread other than the one that builds the state (`design.md` §5, §6); on that
     /// thread with `Cyclic dependency between fields and/or facets` when one of them is being computed: the read is
     /// made, directly or through other fields and facets, by a function computing it, or that function panicked
-    /// earlier in the state's build (`state.Facet.B10`); and with `Field is not present in this state` when an input
-    /// made by [`Facet::from`] is computed for a field the state does not have (a state whose build panics with it).
+    /// earlier in the state's build (`state.Facet.B10`); with `Field is not present in this state` when an input
+    /// made by [`Facet::from`] is computed for a field the state does not have (a state whose build panics with it);
+    /// and with Ferrum's message `Field "<name>" has no from_json function` (`state.cm6.016.d1`) when a field one of
+    /// them reads is computed by the initializer [`EditorState::from_json`] added for it, its `fields` naming it
+    /// `<name>` and the JSON holding that name, and the field's spec has no `from_json`: in the state `from_json`
+    /// builds, or in one a transaction builds from it whose reconfiguration removes an `init` of the field that came
+    /// first at a higher precedence (`design.md` §5).
     ///
     /// cm6: EditorState.facet
+    /// cm6 deviation: a field computed by the initializer `from_json` added, whose spec has no `from_json`, panics with Ferrum's message where cm6 throws an engine `TypeError`, see state.cm6.016.d1
     pub fn facet<O: Send + Sync + 'static>(&self, facet: &FacetReader<O>) -> &O {
         down::<O>(&**self.facet_value(&facet.inner))
     }
@@ -361,7 +410,8 @@ impl EditorState {
     /// # Panics
     ///
     /// For a field of `fields` that the state has and whose spec has no `to_json`, with Ferrum's message `Field
-    /// "<name>" has no to_json function` (`state.cm6.016.d1`).
+    /// "<name>" has no to_json function` (`state.cm6.016.d1`). Where [`try_field`](EditorState::try_field) panics,
+    /// for each field of `fields` that the state has and whose spec has a `to_json`, read on this state.
     ///
     /// cm6: EditorState.toJSON
     /// cm6 deviation: a field whose spec has no `to_json` panics with Ferrum's message where cm6 throws an engine `TypeError`, see state.cm6.016.d1
@@ -510,6 +560,10 @@ impl EditorState {
 
     /// The size of a tab in this state.
     ///
+    /// # Panics
+    ///
+    /// Where [`facet`](EditorState::facet) panics for [`EditorState::TAB_SIZE`], read on this state.
+    ///
     /// cm6: EditorState.tabSize
     pub fn tab_size(&self) -> usize {
         *self.facet(&**EditorState::TAB_SIZE)
@@ -539,6 +593,10 @@ impl EditorState {
 
     /// Whether this state is read-only.
     ///
+    /// # Panics
+    ///
+    /// Where [`facet`](EditorState::facet) panics for [`EditorState::READ_ONLY`], read on this state.
+    ///
     /// cm6: EditorState.readOnly
     pub fn read_only(&self) -> bool {
         *self.facet(&**EditorState::READ_ONLY)
@@ -553,6 +611,10 @@ impl EditorState {
 
     /// The translation of `phrase` from the first [`PHRASES`](EditorState::PHRASES) input that has it, or `phrase`;
     /// then `$1`, `$2`… (and `$`, as `$1`) are replaced by the elements of `insert`, and `$$` by `$`.
+    ///
+    /// # Panics
+    ///
+    /// Where [`facet`](EditorState::facet) panics for [`EditorState::PHRASES`], read on this state.
     ///
     /// cm6: EditorState.phrase
     pub fn phrase(&self, phrase: &str, insert: &[&str]) -> String {

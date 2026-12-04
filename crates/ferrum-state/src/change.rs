@@ -9,7 +9,7 @@ use std::ops::Deref;
 use std::sync::Arc;
 
 use crate::error::Error;
-use crate::text::{Text, TextSpec};
+use crate::text::{Text, TextSpec, not_a_boundary};
 
 /// How a position is mapped through a deletion.
 ///
@@ -1169,10 +1169,9 @@ fn mismatched_lengths() -> ! {
 }
 
 /// D1's panic for `pos`, a position inside a character of a document `compose_sets` holds no `Text` of (Q173). The
-/// message has one writer, in `src/text.rs` (`design.md` §5): the empty document's check reaches it for every `pos`
-/// above 0, and a position inside a character is above 0.
-fn cut_inside_a_character(pos: usize) {
-    Text::empty().assert_boundary(pos);
+/// message has one writer, `not_a_boundary` in `src/text.rs` (`design.md` §5).
+fn cut_inside_a_character(pos: usize) -> ! {
+    not_a_boundary(pos)
 }
 
 /// cm6's `SectionIter` (`change.ts:530`): a walk over the sections of a description, the inserted texts of a set

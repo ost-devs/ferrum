@@ -436,6 +436,7 @@ impl Transaction {
     /// cm6: Transaction.state
     /// cm6 deviation: a build that panicked leaves the transaction no state, and the next call builds again where cm6 returns the half-built state, see state.cm6.036.d1
     /// cm6 deviation: a transaction from a state whose construction has not finished panics where cm6 computes with the null of every slot not computed, see state.cm6.100.d2
+    /// cm6 deviation: a field a reconfiguration creates anew with the initializer `from_json` added, whose spec has no `from_json`, panics with Ferrum's message where cm6 throws an engine `TypeError`, see state.cm6.016.d1
     pub fn state(&self) -> &EditorState {
         self.inner.state.get_or_build(self)
     }
