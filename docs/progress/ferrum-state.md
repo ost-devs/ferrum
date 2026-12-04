@@ -7,10 +7,9 @@ Where the work is, and nothing else (`docs/workflow/README.md` §5 "State"): wha
 - **Next, in order:**
   1. When the 3,000 s run ends: `python3 tools/conf_check.py ferrum-state mutants-missed .scratch/conformance/ferrum-state/f/mutation --rerun .scratch/conformance/ferrum-state/f/mutation-timeout --rerun .scratch/conformance/ferrum-state/f/mutation-timeout-2`, its output and the mutation outputs into `docs/parity/ferrum-state/conformance/f/` with their rows.
   2. G8's timed run with the pairs, alone on the machine (plan step 5 (f); `conformance.md` G8).
-  3. Into `docs/parity/ferrum-state/conformance/`, each with its row: step 1's `mutants-1.toml`, `mutants-2.toml`, `mutants-timeout.toml` (now under `.scratch/conformance/ferrum-state/`).
-  4. Plan step 5 (g), (h) and (i), then the consultant's end-of-stage review (`docs/workflow/README.md` §7).
-  5. The improvement delta (`docs/parity/ferrum-state/plan.md` "Improvement delta").
-  6. `ferrum-view` S0, in a new session.
+  3. Plan step 5 (g), (h) and (i), then the consultant's end-of-stage review (`docs/workflow/README.md` §7).
+  4. The improvement delta (`docs/parity/ferrum-state/plan.md` "Improvement delta").
+  5. `ferrum-view` S0, in a new session.
 - **Waiting on:** `python3 tools/conf_check.py ferrum-state items` fails on the finding lines whose code line moved since their `at` and on the three open findings about the proof, until (g) replaces and judges them (Q176); known, not a defect of (f). No draft waits for the maintainer.
 - **Read before acting:** `docs/workflow/README.md` whole; `docs/workflow/conformance.md`; `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (f) to (i); `tools/README.md`, the rows of `tools/conf_check.py` and `tools/ledger.py`.
 - **Set up a session:** `python3 .claude/skills/mirrors/fetch_mirrors.py` if `mirrors/cm6/` is missing; `python3 tools/cm6/setup_harness.py state` if `.harness/state/` is missing; the Rust of every check is the one `rust-toolchain.toml` pins, and coverage the dated nightly the plan names; then `python3 tools/spec_check.py ferrum-state` must end with "checks passed".

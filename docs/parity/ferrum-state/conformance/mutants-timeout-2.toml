@@ -1,0 +1,11 @@
+# the 8 timeouts left after the rerun at 300 s that are not hangs (M26), run once more at 3,000 s
+examine_re = [
+  "^crates/ferrum\\-state/src/char\\.rs:124:5:\\ replace\\ cluster_break\\ \\->\\ usize\\ with\\ 0$",
+  "^crates/ferrum\\-state/src/char\\.rs:124:5:\\ replace\\ cluster_break\\ \\->\\ usize\\ with\\ 1$",
+  "^crates/ferrum\\-state/src/char\\.rs:131:5:\\ replace\\ next_cluster_break\\ \\->\\ usize\\ with\\ 0$",
+  "^crates/ferrum\\-state/src/char\\.rs:155:17:\\ replace\\ \\+=\\ with\\ \\-=\\ in\\ next_cluster_break$",
+  "^crates/ferrum\\-state/src/column\\.rs:31:15:\\ replace\\ \\+=\\ with\\ \\*=\\ in\\ count_column$",
+  "^crates/ferrum\\-state/src/column\\.rs:31:15:\\ replace\\ \\+=\\ with\\ \\-=\\ in\\ count_column$",
+  "^crates/ferrum\\-state/src/rangeset\\.rs:1269:38:\\ replace\\ \\+=\\ with\\ \\*=\\ in\\ LayerCursor<T>::set_range_index$",
+  "^crates/ferrum\\-state/src/rangeset\\.rs:1269:38:\\ replace\\ \\+=\\ with\\ \\-=\\ in\\ LayerCursor<T>::set_range_index$",
+]
