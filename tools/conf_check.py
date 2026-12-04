@@ -2218,6 +2218,11 @@ def panic_reach(c, crate, args):
     idle = [f"{site_key.get(s2, s2)} {k.split(' ', 1)[1]}" for (s2, k), v in closes.items() if not v]
     c.need(not idle, f"every inner gate closes a pair: {len(idle)} close none", idle)
     c.need(not redundant, f"every listed public pair needs its own line (no other gate discharges it): {len(redundant)} are discharged by other lines", redundant)
+    # Q175: a message formatted from a value the site does not name (`panic!("{e}")`) can be quoted by no text, so
+    # every pair of the site would stay open or be listed falsely; design.md section 5 gives the form `panic!("{}", Error::...)`
+    blind = sorted({r["site"] for r in rows if r["kind"] != "UNREACHABLE" and r["message"] is not None
+                    and not re.sub(r"<x>", "", r["message"]).strip()}, key=lambda s: (s.split(":")[0], int(s.split(":")[1])))
+    c.need(not blind, f"every reached panic site's message holds literal text (a template of only `<x>` can be quoted by no `# Panics`): {len(blind)} do not", blind)
     left = [r for r in opened if not r["listed"]]
     c.need(not left, f"every `open` pair is listed in {os.path.relpath(listed_path, REPO)} with its reason ({len(listed)} listed): {len(left)} are not",
            [f"{site_key[r['site']]} {fkey(r['function'])}   ({r['site']}" + (f"; through {', '.join(r['through'])})" if r["through"] else ")") for r in left])
