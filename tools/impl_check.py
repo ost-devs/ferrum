@@ -646,11 +646,14 @@ def left_out_groups(c, path):
 
 def left_out_diff(c, crate, args):
     if len(args) != 2: sys.exit("left-out-diff <before report.jsonl> <after report.jsonl>")
+    ops = {}
     def fixtures(path):
-        out = {}
+        out, ops[path] = {}, set()
         try:
             for x in rows(path):
                 if "fixture" in x: out[(x["chunk"], x["fixture"])] = x
+                elif "op" in x: ops[path].add((x["chunk"], x["op"]))
+                else: raise ValueError(f"a line with neither fixture nor op: {x}")
         except (OSError, ValueError, KeyError) as e:
             c.need(False, f"{path} reads as a report.jsonl", [repr(e)])
         return out
@@ -684,6 +687,9 @@ def left_out_diff(c, crate, args):
         c.say(f"fixtures {side}: {len(only)}, {len(groups)} group(s) by reason, chunk and op")
         for (why, ch, op), fxs in sorted(groups.items(), key=lambda kv: tuple(str(p) for p in kv[0])):
             c.say(f"        {why or '(no entry)'} {ch} {op or ''}: {len(fxs)}, e.g. {fxs[0]}")
+    for side, mine, other in (("before only", args[0], args[1]), ("after only", args[1], args[0])):
+        only = sorted(ops[mine] - ops[other])
+        c.say(f"ops the replayer registers {side}: {len(only)}" + "".join(f"\n        {ch} {op}" for ch, op in only))
 
 def skeleton(c, crate, args):
     cargo(c, "cargo build", ["build", "--workspace"])

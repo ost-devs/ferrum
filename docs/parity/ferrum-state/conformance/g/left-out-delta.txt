@@ -1,0 +1,13 @@
+fixtures: 5015 before, 5015 after, 5015 in both
+entries added: 0
+entries removed: 0
+results changed: 0
+apart, result before mismatch or pending (entries not comparable): 0
+fixtures before only: 0, 0 group(s) by reason, chunk and op
+fixtures after only: 0, 0 group(s) by reason, chunk and op
+ops the replayer registers before only: 0
+ops the replayer registers after only: 2
+        change set.invertMapCompose
+        text text.sharedNodes
+
+checks passed
