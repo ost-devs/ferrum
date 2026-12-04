@@ -1,7 +1,7 @@
-// Conformance step 5 (d) W1, W1b and W2c (Q158, Q160), (e) W3 (Q166, Q167), W5 (the record of I3a) and W6 (the `from_json` escape): the cm6 values of the written tests of units text, change, rangeset and state.
+// Conformance step 5 (d) W1, W1b and W2c (Q158, Q160), (e) W3 (Q166, Q167), W5 (the record of I3a), W6 (the `from_json` escape) and W7 (the escapes of `replaceSelection` and `update`): the cm6 values of the written tests of units text, change, rangeset and state.
 // Run: npx tsx --tsconfig .harness/state/tsconfig.json docs/parity/ferrum-state/written/values.ts \
 //   > docs/parity/ferrum-state/written/values.out
-import {ChangeDesc, ChangeSet, Compartment, EditorState, Prec, SelectionRange, StateField, Text, RangeSet, RangeSetBuilder, RangeValue, countColumn, findColumn} from "@codemirror/state"
+import {ChangeDesc, ChangeSet, Compartment, EditorSelection, EditorState, Prec, SelectionRange, StateField, Text, RangeSet, RangeSetBuilder, RangeValue, countColumn, findColumn} from "@codemirror/state"
 
 const out = (name: string, v: any) => console.log(name, "=>", JSON.stringify(v))
 const tryIt = (f: () => any) => { try { return {ok: f()} } catch (e: any) { return {error: e.constructor.name, message: e.message} } }
@@ -215,4 +215,45 @@ for (const t of ["[9007199254740991.0]", "[961402497.0000000000000]", '[[9614024
   out("W6 fromJSON (1) reconfigure: tr.state", tryIt(() => tr.state.field(f)))
   const g = StateField.define<number>({create: s => s.field(f) + 1, update: v => v})
   out("W6 fromJSON (2) field read in a create", tryIt(() => EditorState.fromJSON(json, {extensions: [Prec.highest(g)]}, {f}).field(g)))
+}
+
+// (e) W7, the two escapes of docs/decisions/ferrum-state.md "I3d's merge, Q175 and two escapes", items 4 and 5. Each
+// call is read only for whether it returns; a throw is printed with the file and line of its first stack frame (`site`,
+// the source of `.harness/state/cm6/state/src`, which is `mirrors/cm6/state/src` at the pin), which names the row of
+// `raw/throws.jsonl` it raises. (1) `replaceSelection` builds its changes in `changeByRange` (state.ts:131) from each
+// range's `from` and `to`, which `undirectionalRange` stores as given (selection.ts:218); the second document puts a
+// character outside ASCII (two UTF-16 units) before the range, and its positions are offsets past it. (2) `update` merges
+// a second spec whose changes are a ChangeSet without checking its length (transaction.ts:334, :348-349). (3) A single
+// spec whose ChangeSet has another length: what `update` and then `tr.state` do.
+{
+  const trySite = (f: () => any) => {
+    try { return {ok: f()} } catch (e: any) {
+      const frame = /([\w.-]+\.ts):(\d+):\d+/.exec(String(e.stack))
+      return {error: e.constructor.name, message: e.message, site: frame ? `${frame[1]}:${frame[2]}` : null}
+    }
+  }
+  for (const prefix of ["", "\u{1F600}"]) {
+    const p = prefix.length
+    const st = EditorState.create({
+      doc: prefix + "abcd",
+      selection: EditorSelection.create([EditorSelection.cursor(0), EditorSelection.undirectionalRange(p + 3, p + 1)]),
+      extensions: EditorState.allowMultipleSelections.of(true)
+    })
+    const label = `W7 replaceSelection (1) ${JSON.stringify(prefix + "abcd")} [cursor(0), undirectionalRange(${p + 3}, ${p + 1})]`
+    out(`${label}: create, ranges`, st.selection.ranges.map(r => [r.from, r.to]))
+    out(`${label}: replaceSelection("x")`, trySite(() => { st.replaceSelection("x"); return "returned" }))
+  }
+  const abc = EditorState.create({doc: "abc"})
+  const first = {changes: {from: 0, insert: "x"}}
+  out("W7 update (2) insert x at 0, then a set of length 3, sequential", trySite(() => {
+    abc.update(first, {changes: ChangeSet.of({from: 0, insert: "y"}, 3), sequential: true}); return "returned"
+  }))
+  out("W7 update (2) insert x at 0, then a set of length 4, not sequential", trySite(() => {
+    abc.update(first, {changes: ChangeSet.of({from: 0, insert: "y"}, 4), sequential: false}); return "returned"
+  }))
+  let tr: any
+  out("W7 update (3) one set of length 4: update", trySite(() => {
+    tr = abc.update({changes: ChangeSet.of({from: 0, insert: "y"}, 4)}); return "returned"
+  }))
+  if (tr) out("W7 update (3) one set of length 4: tr.state", trySite(() => tr.state.doc.toString()))
 }

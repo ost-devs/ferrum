@@ -296,6 +296,74 @@ fn from_json_s_initializer_of_a_field_without_from_json_panics_when_another_fiel
     assert_eq!(message, r#"Field "f" has no from_json function"#);
 }
 
+// covers: state.EditorState.changeByRange.B7, state.ChangeSet^of.B6, state.EditorSelection^undirectionalRange.B1, state.cm6.076.d1, state.cm6.087.d1
+// Conformance step 5 (e) W7, escape (a) (`docs/decisions/ferrum-state.md` "I3d's merge, Q175 and two escapes", item 4):
+// `undirectional_range(3, 1)` keeps its ends as given and the state keeps it (`checkSelection` reads only `to`,
+// `mirrors/cm6/state/src/selection.ts:239`); `replace_selection` asks `ChangeSet.of` for the change from its `from` to
+// its `to` (`mirrors/cm6/state/src/state.ts:131`), which throws for the second range on the start document's length.
+// The row is `raw/throws.jsonl` `change.ts:334 (ChangeSet.of, process)`, `public_entry` `EditorState.replaceSelection`.
+// cm6's values: `docs/parity/ferrum-state/written/values.ts`, labels `W7 replaceSelection (1) "abcd" [cursor(0),
+// undirectionalRange(3, 1)]: create, ranges` => [[0,0],[3,1]] and `…: replaceSelection("x")` => "Invalid change range 3
+// to 1 (in doc of length 4)" at `change.ts:334`; the same with "😀abcd" and `undirectionalRange(5, 3)` => [[0,0],[5,3]]
+// and "Invalid change range 5 to 3 (in doc of length 6)". D1: cm6's positions there are the UTF-16 units of "😀" (2)
+// plus 3 and 1, and its length 2 + 4; Ferrum's are the same offsets in bytes of the text, computed from it.
+#[test]
+fn replace_selection_on_an_undirectional_range_whose_from_is_above_its_to_panics_with_invalid_change_range() {
+    for prefix in ["", "😀"] {
+        let doc = format!("{prefix}abcd");
+        let (from, to) = (prefix.len() + 3, prefix.len() + 1);
+        let ranges = [EditorSelection::cursor(0, 0, None, None), EditorSelection::undirectional_range(from, to)];
+        let st = EditorState::create(EditorStateConfig {
+            doc: doc.as_str().into(),
+            selection: SelectionSpec::Selection(EditorSelection::create(&ranges, 0)),
+            extensions: EditorState::ALLOW_MULTIPLE_SELECTIONS.of(true),
+        });
+        let kept: Vec<(usize, usize)> = st.selection().ranges().iter().map(|r| (r.from(), r.to())).collect();
+        assert_eq!(kept, vec![(0, 0), (from, to)], "{doc}");
+
+        let message = panics(|| drop(st.replace_selection("x")));
+        assert_eq!(message, format!("Invalid change range {from} to {to} (in doc of length {})", doc.len()), "{doc}");
+    }
+}
+
+// covers: state.TransactionSpec.changes.B2, state.TransactionSpec.sequential.B1, state.Transaction.newDoc.B3
+// Conformance step 5 (e) W7, escape (b) (`docs/decisions/ferrum-state.md` "I3d's merge, Q175 and two escapes", item 5):
+// `update` takes a spec's `ChangeSet` as it is (`mirrors/cm6/state/src/transaction.ts:334`) and merges each spec after
+// the first (`mergeTransaction`, `:310-320`): a `sequential` one is composed onto the changes before it, which end in a
+// document of the length of "xabc"; another is mapped over them, which start in "abc". A set of the other length throws
+// in either. Rows of `raw/throws.jsonl` whose `public_entry` names `EditorState.update`: `change.ts:509 (composeSets)`
+// for the sequential spec and `change.ts:439 (mapSet)` for the other (`change.ts:487` is the same check further in the
+// walk, which these inputs do not reach). cm6's values: `docs/parity/ferrum-state/written/values.ts`, labels `W7 update
+// (2) insert x at 0, then a set of length 3, sequential` => "Mismatched change set lengths" at `change.ts:509`, and
+// `W7 update (2) insert x at 0, then a set of length 4, not sequential` => the same message at `change.ts:439`.
+#[test]
+fn update_panics_when_a_spec_after_the_first_holds_a_change_set_of_another_length() {
+    let st = state_of("abc", vec![]);
+    let first = TransactionSpec { changes: insertion_spec(0, "x"), ..TransactionSpec::default() };
+    for (length, sequential) in [("abc".len(), true), ("xabc".len(), false)] {
+        let set = ChangeSet::of(insertion_spec(0, "y"), length, None);
+        let second = TransactionSpec { changes: ChangeSpec::Set(set), sequential, ..TransactionSpec::default() };
+        let message = panics(|| drop(st.update(&[first.clone(), second])));
+        assert_eq!(message, "Mismatched change set lengths", "length {length}, sequential {sequential}");
+    }
+}
+
+// covers: state.Transaction.newDoc.B3, state.TransactionSpec.changes.B2
+// Conformance step 5 (e) W7, escape (b)'s single spec (`docs/decisions/ferrum-state.md` "I3d's merge, Q175 and two
+// escapes", item 5): no merge runs, so `update` returns with a `ChangeSet` of length 4 on "abc"; building `tr.state()`
+// applies it to the start document (`mirrors/cm6/state/src/transaction.ts:204`), which throws. Row of
+// `raw/throws.jsonl`: `change.ts:208 (ChangeSet.apply)`, `public_entry` `Transaction.state (via applyTransaction)`.
+// cm6's values: `docs/parity/ferrum-state/written/values.ts`, labels `W7 update (3) one set of length 4: update` =>
+// {"ok":"returned"} and `… tr.state` => "Applying change set to a document with the wrong length" at `change.ts:208`.
+#[test]
+fn update_with_one_spec_of_a_change_set_of_another_length_returns_and_tr_state_panics() {
+    let st = state_of("abc", vec![]);
+    let set = ChangeSet::of(insertion_spec(0, "y"), "abc".len() + 1, None);
+    let tr = st.update(&[TransactionSpec { changes: ChangeSpec::Set(set), ..TransactionSpec::default() }]);
+    let message = panics(|| drop(tr.state().clone()));
+    assert_eq!(message, "Applying change set to a document with the wrong length");
+}
+
 // The reader of the unit returns `Err` with cm6's message (D13): `mirrors/cm6/state/src/state.ts:224`, a JSON value
 // that is not an object or whose `doc` is not a string.
 #[test]
