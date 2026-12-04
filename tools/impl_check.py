@@ -6,6 +6,11 @@
     python3 tools/impl_check.py <crate> checks <unit> [--chunk <chunk>]   (--chunk: one step of a unit checked in two)
     python3 tools/impl_check.py <crate> code <unit> --since <the unit's checks commit>
     python3 tools/impl_check.py <crate> handoff --since <unit>=<its checks commit>,...
+    python3 tools/impl_check.py <crate> tree      (after the hand-off: the checks of `handoff` that read the tree,
+                                                 mapping lines, ported cases, literals, `// covers:`, todo!(), allows;
+                                                 no test run and no replay. Every worker run that changes
+                                                 crates/<crate>/ runs it before it reports, and the orchestrator
+                                                 before each merge: M45)
     python3 tools/impl_check.py <crate> control [<seed> | all]   (the control run alone, on every unit's chunks;
                                                                  `all`, the default, alters every compared path)
     (--root <dir>: another tree than the repository, for trying the tool on a copy)
@@ -58,7 +63,9 @@ What the tool expects to find (the plan fixes what each thing is; this fixes whe
     trace/<chunk>-<id>.jsonl   the lines tools/trace_diff.py reads
 
   In a test file, comments the tool reads (each directly before the `fn`, or inside it):
-    // covers: <behavior id>[, <id> ...]
+    // covers: <behavior id>[, <id> ...]       ids of raw/behaviors.jsonl; beside them or alone, the decision the test
+                                                  checks: a row of raw/decisions.jsonl or raw/improvements.jsonl, or a
+                                                  D<n> of .claude/rules/decisions.md (never counted as a behavior)
     // passes against the skeleton: <reason>      a test that does not fail while its unit is `todo!()`
     // literal <value>: <cause>                   inside a ported case: a number or a string (in double quotes) that
                                                   the case and cm6's case do not hold the same number of times; the
@@ -304,7 +311,34 @@ def annotation_scan(c, crate):
     inv = rows(spec(crate, "raw", "inventory.jsonl"))
     norm = lambda s: s.replace("^", ".")
     want = collections.Counter(norm(x["item"]) for x in inv if x["disposition"] == "CORE")
-    got = collections.Counter(norm(m[len("cm6:"):].strip()) for x in items for m in x["mapping"] if m.startswith("cm6:"))
+    # A member cm6 inherits whose result depends on the receiver being the subclass is an inherent method of the same
+    # name on the type that derefs to the base (design.md §3 of the crate, Q166 of ferrum-state): a second counterpart
+    # of the base member's item, accepted when its type derefs (directly or not) to the type of a counterpart with the
+    # same method name and the same `cm6:` line, and printed.
+    deref, index = {}, json.load(open(doc))["index"]
+    for v in index.values():
+        imp = (v.get("inner") or {}).get("impl")
+        if not imp or v.get("crate_id") != 0 or not imp.get("trait") or imp["trait"]["path"].split("::")[-1] != "Deref": continue
+        src = ((imp.get("for") or {}).get("resolved_path") or {}).get("path", "").split("::")[-1]
+        for i in imp["items"]:
+            at = (index.get(str(i)) or {}).get("inner", {}).get("assoc_type")
+            tgt = ((at or {}).get("type") or {}).get("resolved_path", {}).get("path", "") if at else ""
+            if src and tgt: deref[src] = tgt.split("::")[-1]
+    def bases(t):
+        seen = []
+        while t in deref and deref[t] not in seen: t = deref[t]; seen.append(t)
+        return seen
+    held = collections.defaultdict(list)  # cm6 name -> [(owner type, method name)]
+    for x in items:
+        for m in x["mapping"]:
+            if m.startswith("cm6:"):
+                p = x["item"].split("::")
+                held[norm(m[len("cm6:"):].strip())].append((p[-2] if len(p) > 1 else "", p[-1]))
+    inherited = [f"{n}: {o}::{f} (its type derefs to {', '.join(b for b in bases(o) if (b, f) in held[n])})"
+                 for n, hs in held.items() for o, f in hs if any((b, f) in hs for b in bases(o))]
+    got = collections.Counter({n: len(hs) - sum(1 for o, f in hs if any((b, f) in hs for b in bases(o))) for n, hs in held.items()})
+    c.say(f"inherent methods of a type that derefs to the type of the item's counterpart, each a second counterpart (design.md §3): {len(inherited)}")
+    for x in inherited: c.say("        " + x)
     via_impl = [norm(m[len("cm6 impl:"):].split(", see")[0].strip()) for x in impls for m in x["mapping"]]
     got.update(via_impl)
     c.say(f"`cm6 impl:` lines on impl blocks and traits, each a counterpart: {len(via_impl)} ({', '.join(sorted(via_impl))})")
@@ -350,13 +384,19 @@ def ported(c, crate, test_files, sources):
 
 def covers(c, crate, sources):
     ids = {r["id"] for r in rows(spec(crate, "raw", "behaviors.jsonl"))} | {r["id"] for r in rows(spec(crate, "raw", "decisions.jsonl"))}
-    named, bad = set(), []
+    imp = spec(crate, "raw", "improvements.jsonl")
+    ids |= {r["id"] for r in rows(imp)} if os.path.exists(imp) else set()
+    # a rule of Ferrum's own with no row (D17's bound, D1's boundary) is named by its id in .claude/rules/decisions.md
+    rules = set(re.findall(r"^\| (D\d+) \|", read(os.path.join(REPO, ".claude", "rules", "decisions.md")), re.M))
+    named, bad, by_rule = set(), [], collections.Counter()
     for path, text in sources.items():
         for m in re.finditer(r"//\s*covers:([^\n]*)", text):
             for i in re.split(r"[,\s]+", m.group(1).strip()):
                 if not i: continue
+                if i in rules: by_rule[i] += 1; continue
                 named.add(i)
                 if i not in ids: bad.append(f"{path}: {i}")
+    c.say(f"`// covers:` names of a decision in force with no row (.claude/rules/decisions.md), by id: {dict(sorted(by_rule.items()))}")
     c.need(not bad, f"`// covers:` ids that exist: {len(named) - len(set(b.split(': ')[1] for b in bad))} of {len(named)}", bad)
     return named
 
@@ -734,6 +774,7 @@ def code(c, crate, args):
         bad += [f"{tgt}: {n}: {x}" for n, x in sorted(v.items()) if x != "ok"]
     c.need(not bad, f"every test of the units done ({', '.join(done)}) and of the replayer passes: {len(bad)} do not", bad)
     no_todo(c, crate, set(u["modules"]), f"the unit's modules ({', '.join(u['modules'])})")
+    annotation_scan(c, crate)  # holds from the skeleton on; a unit's code can break it (M45)
     verdicts, r, fixtures, ops = replay(crate)
     report_counts(c, fixtures)
     mism = [f"{f['chunk']} {f['fixture']}" for f in fixtures if f["result"] == "mismatch"]
@@ -761,17 +802,8 @@ def code(c, crate, args):
     literals(c, crate, cases, found)
     fmt(c)
 
-def handoff(c, crate, args):
-    if len(args) < 2 or args[0] != "--since": sys.exit("handoff --since <unit>=<its checks commit>,...")
-    us = units(crate)
-    since = dict(x.split("=") for x in args[1].split(","))
-    if set(since) != set(us): sys.exit(f"--since needs every unit: {', '.join(us)}")
-    cargo(c, "cargo build", ["build", "--workspace"])
-    cargo(c, "cargo clippy", ["clippy", "--workspace", "--all-targets"])
-    cargo(c, "cargo test (build)", ["test", "--workspace", "--no-run"])
-    t = run(["cargo", "test", "--workspace", "--no-fail-fast"])
-    failed = re.findall(r"^test (\S+) \.\.\. (?:FAILED|ignored)", t.stdout, re.M)
-    c.need(t.returncode == 0 and not failed, f"cargo test: exit {t.returncode}, {len(failed)} failed or ignored", failed)
+def tree_checks(c, crate):
+    """The checks of `handoff` that read the tree and hold at every commit after the hand-off (M45)."""
     annotation_scan(c, crate)
     src = test_sources(crate)
     mine, found = ported(c, crate, None, src)
@@ -783,6 +815,25 @@ def handoff(c, crate, args):
     tests = crate_dir(crate, "tests")
     allow = [f for f in sorted(os.listdir(tests)) if f.endswith(".rs") and re.search(r"#!\[allow", read(os.path.join(tests, f)))] if os.path.isdir(tests) else []
     c.need(not allow, "no target-level allow in a test target of tests/", allow)
+    return mine, found, named
+
+def tree(c, crate, args):
+    tree_checks(c, crate)
+    fmt(c)
+
+
+def handoff(c, crate, args):
+    if len(args) < 2 or args[0] != "--since": sys.exit("handoff --since <unit>=<its checks commit>,...")
+    us = units(crate)
+    since = dict(x.split("=") for x in args[1].split(","))
+    if set(since) != set(us): sys.exit(f"--since needs every unit: {', '.join(us)}")
+    cargo(c, "cargo build", ["build", "--workspace"])
+    cargo(c, "cargo clippy", ["clippy", "--workspace", "--all-targets"])
+    cargo(c, "cargo test (build)", ["test", "--workspace", "--no-run"])
+    t = run(["cargo", "test", "--workspace", "--no-fail-fast"])
+    failed = re.findall(r"^test (\S+) \.\.\. (?:FAILED|ignored)", t.stdout, re.M)
+    c.need(t.returncode == 0 and not failed, f"cargo test: exit {t.returncode}, {len(failed)} failed or ignored", failed)
+    mine, found, named = tree_checks(c, crate)
     verdicts, r, fixtures, ops = replay(crate)
     report_counts(c, fixtures)
     chunks = [ch for u in us.values() for ch in u["chunks"]]
@@ -852,7 +903,7 @@ def main():
     argv = sys.argv[1:]
     if "--root" in argv:
         i = argv.index("--root"); ROOT = os.path.abspath(argv[i + 1]); del argv[i:i + 2]
-    steps = {"skeleton": skeleton, "core": core, "checks": checks, "code": code, "handoff": handoff, "control": control_run}
+    steps = {"skeleton": skeleton, "core": core, "checks": checks, "code": code, "handoff": handoff, "tree": tree, "control": control_run}
     if len(argv) < 2 or argv[1] not in steps:
         print(__doc__); return 2
     c = Check()

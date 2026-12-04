@@ -1550,3 +1550,31 @@ So the rule's premise held for 4 of 17 lines. It fired because of where the batc
 **Reopens.**
 - W7 or I3e outside 0.85 to 1.15 of its estimate.
 - A crate above whose sites must choose their message at run time.
+
+## 2026-12-04 · M45: a check that holds from the hand-off on runs at every merge from then on
+
+*Decided by the consultant (M45, from W66; the crate's part, Q177 and Q178: `docs/decisions/ferrum-state.md`, same date). Binding text: `tools/impl_check.py` (`tree`, and the annotation scan in `code`) with its row in `tools/README.md`; `.claude/agents/implementer.md` and `.claude/agents/test-writer.md` ("Run the check of your step yourself"); `docs/workflow/README.md` §2 ("Tools before agents"). Ledger: E94.*
+
+**Question.** Two checks of `impl_check handoff` failed at conformance step 5 (f). The causes were written one day and seven days before, in step (d) W1b and step (e) I1b and W5. No card of (d) or (e) named those checks. Each card named the checks of its own outcome. The plan ran `handoff` only at (f). Nothing in the method says which checks of the hand-off a later step re-runs.
+
+**Decision.**
+1. *`impl_check <crate> tree`.* It is the part of `handoff` that reads the tree: the annotation scan, the ported cases and their literals, the `// covers:` ids, no `todo!()`, no allow, and `cargo fmt --check`. It does not build or run the tests or the replay. At 8d02908 it ran in 2 s with the rustdoc JSON built.
+2. *Who runs it.* After a crate's hand-off, every implementer and test-writer run runs it before it reports. This is in their definitions, not in each card, because the cards of (d) and (e) are where it was missed. The orchestrator runs it before each merge that changes `crates/<crate>/`. `handoff` stays a gate of (f), as the whole of what held at the hand-off.
+3. *`code` also runs the annotation scan.* The mapping lines hold from the skeleton on, and before this only `skeleton` and `handoff` checked them. So during implementation a unit's broken mapping line also waited for the hand-off.
+4. *The general rule* (`docs/workflow/README.md` §2): a check that holds at every commit from some step on runs at every worker run and merge from that step on, not only at the gates.
+
+**Why.**
+- *Where the defect was cheapest to fix.* W5's worker had the card text that caused its line, and I1b's had Q166 open. Each could have fixed or raised it in its own context. The gate found it a week later, and it cost two questions and a consultant run.
+- *Why a subcommand and not "run `handoff`".* `handoff` takes 308 s and fails in the middle of a round for reasons that are not the worker's: a test written before its code fails `cargo test`. The tree checks do not depend on the round's order. They hold or they do not.
+- *Why in the definitions.* A card names the checks of its own outcome. It was exactly the card's selection that missed these. A definition holds for every card.
+
+**Lost.**
+- *Naming the checks in each card.* That is the selection that failed.
+- *Running the whole `handoff` at each merge.* It costs five minutes, and it fails on known, intended states during a round, so its failures would have to be read every time.
+- *Leaving it to the gates and fixing there.* That makes each defect cost a round trip through questions.
+
+**Confidence.** High. The rule is cheap and deterministic. Its premise, that these checks hold at every commit after the hand-off, is what the hand-off itself asserts.
+
+**Reopens.**
+- A tree check that a round must break on purpose in the middle. Then the card names the failing set, as Q155 and Q156 decided for fixtures.
+- A gate finding a failure that `tree` would have shown at an earlier merge.

@@ -2035,3 +2035,41 @@ I ran `panics --reach` with the new `by` field. `ChangeSet::of`, `EditorState::c
 **Reopens.**
 - (g) leaving one of the three open with a run that shows it.
 - The attribution's try finding a case met and then stopped. Its handling is then mine.
+
+## 2026-12-04 · Q177 and Q178, the mutation set of (f), and how E79's trial is judged
+
+*Decided by the consultant (plan step 5 (f), asked by the orchestrator after `handoff` failed two checks at 8d02908). Binding text: `.claude/rules/rust-crates.md` "Annotations" (the inherited member); `docs/workflow/implementation.md` §2 item 5 (what a `// covers:` names); `tools/impl_check.py` `annotation_scan` and `covers`, with its row in `tools/README.md`; `docs/parity/ferrum-state/plan.md` step 5 (f) (the `handoff` gate, the mutation set, E79's comparison). The method's part, M45: `docs/decisions/method.md`, same date. Ledger: E94.*
+
+**Q177. Two counterparts of `ChangeDesc.iterChangedRanges`.**
+- *What the check is for.* "Every CORE item has exactly one counterpart" catches two errors: an item nobody implemented, and a function that claims a cm6 name it does not implement, which ties the item's verdict to the wrong code. Neither is the case here. Q166 put an inherent `iter_changed_ranges` on `ChangeSet` because cm6's one member gives a different result through a `ChangeSet` receiver. Both functions are that member, and both must be judged against it. `conf_check items` and the mutation selection already tie both through their `cm6:` lines.
+- *Decision.* The second method keeps `/// cm6: ChangeDesc.iterChangedRanges`. The annotation scan accepts a second counterpart when it is an inherent method of the same name on a type that derefs, directly or not, to the type of the item's other counterpart. It prints each one it accepts. Any other second counterpart still fails. The annotation rule says so, so that the crates above (whose view classes inherit the same way) meet a rule and not a failure. No code changes.
+- *Tried.* At 8d02908 the check passes and prints `ChangeSet::iter_changed_ranges`. On a copy of the tree with `ChangeDesc.invertedDesc`'s line replaced by `ChangeDesc.iterChangedRanges`, it fails on both items and still accepts the `ChangeSet` method.
+- *Lost.*
+  - *A qualifier line on the subclass method* (`cm6 receiver: ChangeSet, see …`). It would need an implementer run and a new annotation term. Its only checker would be the tool, which reads the deref from rustdoc anyway. The reason for the method is already in its doc text (Q166). A wrong subclass method is judged against the same cm6 item by every reader, so the inference hides no behavior.
+  - *A row `ChangeSet.iterChangedRanges` in the inventory.* cm6 declares no such member. The inventory lists what cm6 exports, and a made-up row would be judged against code cm6 does not have.
+
+**Q178. `// covers: D17` and `D1`.**
+- *What a `// covers:` id is read for.* `handoff` and `code` use it to find the behaviors a written test names. `conf_check` uses it to tie a test's verdict line to its items. "Ids that exist" catches a typo or a stale id, which would make a behavior look named when it is not. `D17` and `D1` are neither: they are entries of `.claude/rules/decisions.md`. A test of D17's bound tests a rule cm6 does not have, so no behavior id fits it. Naming the rule is how a reader finds the evidence of that rule in each crate.
+- *Decision.* A `// covers:` line may name, beside behavior ids or alone, the decision the test checks: a row of `raw/decisions.jsonl` or `raw/improvements.jsonl`, or the id of an entry of `.claude/rules/decisions.md` that has no row. The check accepts ids of that file, counts them apart and prints them. They never count as behaviors. Improvement rows are added now because the improvement delta will write their tests next. No test changes.
+- *Tried.* At 8d02908: `D1` 5 and `D17` 13 printed, `// covers:` ids that exist 92 of 92.
+- *The one test with `D17` alone* (`written_change.rs:431`) ties to no item through its covers. The deviation it shows is tied to its items by their `cm6 deviation: … see D17` lines (Q168 to Q170). A finding on that test would be tied to nothing, and `conf_check items` fails on an untied finding line, so that error would show.
+- *Lost.* *Rewriting the 18 lines.* It would remove the one searchable pointer from a D17 test to its rule, and buy a test-writer run.
+
+**(f)'s mutation set** (the orchestrator's reading, confirmed).
+- *Changed functions' private callees belong in the set.* The plan's parenthetical qualifies the whole selection. The reason holds: the round's change to a function changes which inputs reach its callees. At 8d02908 the 39 functions the reading adds are 30 changed functions and 9 callees: `split_lines`, `json_inserted_length`, `init_erased`, `static_facet`, `same`, two `next`, `builder`, `set_builder`. None of the 9 is in the named set, so their mutants have never run. Leaving them out would leave untested exactly the code the round's changes call.
+- *dbc4530 is the right base.* "Changed" means changed since the code the first pass mutated. No line of `src/` changed between bbba3bb, the last change before that pass (2026-11-24), and dbc4530.
+
+**E79's comparison.**
+- *Decision.* The profile is judged against the `test` profile at the same code, not against the first pass. The first pass differs from today's code and tests, so a difference from it does not isolate the profile.
+- *The rule.* `opt-level = 1` is used when no mutant ends `missed` in one profile and `caught` or `timeout` in the other, and the `unviable` mutants are the same in both. cargo-mutants sets each run's timeout from its own baseline (52 s under `opt-level = 1`, where the baseline test took 10 s), so `caught` and `timeout` are one class here. The timeouts of the pass are re-run, as in step 3. A mutant that ends the same in both profiles and differently from the first pass is a change of the round, judged with (f)'s survivors.
+- *The run found 64 mutants for a config drawn for 50.* The comparison is over every mutant both runs tested, the 50 drawn printed apart.
+
+**Confidence.**
+- High on Q177 and Q178. Both checks keep their purpose, and both were tried in both directions.
+- High on the mutation set and its base: both rest on the diff.
+- High on the profile comparison. Medium that `caught` and `timeout` should be one class in every case: a mutant that loops only under one profile would show as a timeout there, and the re-run of timeouts resolves it.
+
+**Reopens.**
+- A second counterpart that the deref rule accepts and that (g) finds tied to the wrong cm6 member.
+- A `// covers:` naming only a rule, where a verdict needs the test tied to an item and no `items` key does it.
+- The trial showing a `caught` and `missed` split between profiles.

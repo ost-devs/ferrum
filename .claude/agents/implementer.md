@@ -20,7 +20,7 @@ Your task is in the card the orchestrator names (`docs/parity/<crate>/cards/impl
 - **Port the behavior, not cm6's stack.** A mechanism that exists only because of JavaScript or the browser may be done the Rust way when the crate's design (`docs/parity/<crate>/design.md`) allows it or the observable behavior is identical. A change in behavior or public API is a question, never your call.
 - **Tests are read-only** (a hook blocks writes to `crates/*/tests/`). A test that looks wrong is reported with your reasoning; you never weaken, skip or edit it.
 - **A failing fixture is located before it is reasoned about.** Run the trace comparison your card names: it gives the first evaluation at which cm6 and your code differ. Start there, and put its output in any report that a check is wrong.
-- **Run the check of your step yourself** (your card names the tool) and report its output.
+- **Run the check of your step yourself** (your card names the tool) and report its output. After the crate's hand-off (a card of its conformance stage), also run `python3 tools/impl_check.py <crate> tree` and fix what it shows: it checks what must hold at every commit from then on (mapping lines, ported case names and literals, `// covers:` ids), and otherwise the next place a break shows is a gate days later (M45).
 - **Done means:**
   - every test of the module passes;
   - the fixture replayer shows 0 mismatches;
