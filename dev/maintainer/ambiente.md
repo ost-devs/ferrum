@@ -13,3 +13,9 @@ rustup toolchain install nightly-2026-11-23 --profile minimal --component llvm-t
 ```
 
 A linha foi rodada nesta sessão e terminou com código 0. Sem ela a sessão instala o mesmo nightly sozinha, em cerca de 20 segundos; a linha só poupa esse tempo.
+
+## Credencial para `git push` no `dev-sandbox` (pedido em 2026-12-04)
+
+**Para quê.** O orquestrador faz commit e push depois de cada worker e de cada merge (`docs/workflow/README.md` §5), para que o trabalho valha em qualquer máquina. Nesta sessão o `git push` para `https://github.com/ost-devs/ferrum.git` falhou com `fatal: could not read Username for 'https://github.com'`: o contêiner não tem credencial do GitHub nem o `gh`. Os commits ficam no `main` local, à frente de `origin/main`, até um push feito do host.
+
+**Onde.** Na configuração do `dev-sandbox`: um token ou chave SSH com escrita no repositório, disponível ao `git` do contêiner. Até lá, rode `git push` no host depois da sessão.
