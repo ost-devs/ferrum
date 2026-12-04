@@ -1630,3 +1630,15 @@ So the rule's premise held for 4 of 17 lines. It fired because of where the batc
 - A finding of the progress checks that the orchestrator raises as false.
 - An orchestrator compaction whose transcript lacks the hook's two parts.
 - The file above 4,000 bytes at a commit, or a `living-file-drift` escape in any of the three files (E95).
+
+## 2026-12-04 · From Q182 and Q183: a step over its figure, and a change to the replayer after its reading
+
+*Decided by the consultant (from Q182 and Q183 of `ferrum-state`; the crate's part, with the reasoning: `docs/decisions/ferrum-state.md`, "Q182 and Q183"). Binding text: `docs/workflow/README.md` §5 "Budgets"; `docs/workflow/conformance.md` G2. Ledger: E98, E99.*
+
+**Decision.**
+1. *A step whose cards add up to more than 1.5 times its figure comes to me before its first card.* The rule already covered one card over the plan's figure: the card takes its estimate. It said nothing about a whole step over its figure. Such a step would otherwise run as cut and trip the stop-loss run after run. 1.5 is the stop-loss ratio, so the question comes up at the point where a stop would have raised it anyway, only earlier, before any tokens are spent.
+2. *A listed change to the replayer made after its reading is read before the verdict.* The reading is scoped by data: the `left_out` delta between a replay before the change and one after it lists every comparison the change stops making. The exhaustive control run alters only what is still compared, so it cannot show what a change stopped comparing.
+
+**Lost.** Raising the plan's figures by a margin instead (it does not fix a figure guessed before the input existed). A reading of every replayer change whole without the delta (it reads the right code, but it cannot list the exclusions a change makes on data it never sees).
+
+**Confidence.** High. **Reopens.** A step that comes back under rule 1 although its plan figure was computed from listed input (then the figures, not the timing, are wrong).

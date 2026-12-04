@@ -2152,3 +2152,58 @@ I ran `panics --reach` with the new `by` field. `ChangeSet::of`, `EditorState::c
 **Reopens.**
 - A G5 run of `ferrum-state` or `ferrum-view` (whose decorations are range sets, on documents that are often non-ASCII) where more than 3% of the range-set cases leave a `maxPoint` out as `char`. The cases are then traced by scope (E97).
 - A lineage `char` whose nearest set, measured alone, converts to a value other than cm6's recorded one. That would mean a Ferrum bound differs and the `char` absorbed it.
+
+## 2026-12-04 · Q182 and Q183: what step 5 (g) reads, and its runs
+
+*Decided by the consultant (Q182 and Q183, raised by the orchestrator from `conf_check round` at 26e1378). Binding text: `plan.md` "Conformance" step 5 (g) ("The runs of (g)"), (h) and the round's cost line; `docs/workflow/README.md` §5 "Budgets" (a step over its figure); `docs/workflow/conformance.md` G2 (a change to the replayer after its reading). Method side: `docs/decisions/method.md`, "From Q182 and Q183". Ledger: one escape; E98, E99.*
+
+**Questions.**
+- *Q182.* The lister puts about 1.43 million tokens of lines into step (g), by the figures of (b), where the plan gave it three runs and about 0.5 million. Does the step run as cut, or come back to the plan first?
+- *Q183.* Five commits changed the replayer during the round. The plan's (g) reads the parts of two of them, the ones that bear on the three findings about the proof. W2d, W2e and W8 are read by nobody. The exhaustive control run after W8 shows that every path still compared is compared. It does not show that what rule 11 now leaves out holds no counterpart.
+
+**What I checked.**
+- The rows of `.scratch/conformance/ferrum-state/round/`, by part, kind, verdict and module, against the plan's text for (g).
+- The mutation log of the 3,000 s run in progress. The 12 `timeout` rows are `char`, `column`, `rangeset` and `transaction` mutants. Those that have ended there are still timeouts at 3,000 s, which M26 counts as hangs.
+- How the panic rows relate to `reach.jsonl`. Of the 45 sites in the last `reach.jsonl` (9e3a97b), the lister's rows reach all but `src/config.rs:34` and `src/text.rs:306`.
+- Whether the round's tests and its finding lines overlap. A join of `// covers:` with the open finding ids finds 10 tests of 94 on a finding's behavior, so reading the findings does not read the tests.
+- The 85 `replayer` rows. They are functions of `tests/replay/`: ops, conversions and the literal tests of `rules.rs`, not tests with `// covers:`.
+- The replay reports on disk. One from 2026-12-03, before W2e, against one at f115f87, after W8: on all 5,168 committed fixtures the `left_out` entries are unchanged, except that four fixtures that were `mismatch` before now compare, and `change:F8018` leaves out two `engine` entries. So on the committed fixtures W2e and W8 stop comparing nothing. No report from dbc4530 exists for W1a, W2a and W2d.
+- Who wrote the lines (g) must read. The 80 lines of `panics-unreached.txt` and the 61 `# Panics` texts are the implementer's own, written in (e) I3. The 94 tests are the `test-writer`'s, from findings. No verifier has read any of them.
+
+**Decision on Q182.**
+1. *(g) reads everything it was going to read. The plan's figure was wrong, not the scope.* Every line (g) reads is either a claim the author of the code made about that code, or a test nobody has checked against the behavior it names. A wrong one passes the verdict silently: an undocumented panic, a gate that does not hold, a test weaker than its row. Sampling these would leave such errors standing, and sampling is how a re-check measures a rate, not how a first reading is done.
+2. *What comes off, because data already settle it.*
+   - The lines `round` sorts `closed`.
+   - The 12 timeouts. The lister runs again after the 3,000 s run, which turns them into hangs.
+   - The 85 replayer functions as G2 lines. They have no `// covers:`, so a test reading has nothing to check in them; R reads them as replayer code.
+3. *What changes shape, so that one reading serves several lines.*
+   - Panic work is done by site, not by function. Each site is read once, with its line, the changed texts stated for it, its links and its gates. The whole site list is only two sites more than the rows already reach, so reading all of them also saves anyone from working out which call paths the round changed.
+   - The three findings about the proof move from V1 and V3 into the replayer run R, where they share the reading of the replayer.
+4. *The cut follows README §5: by kind of work, then by module group.* T reads tests and hazards, C the code findings, P the panic sites, R the replayer. That gives 15 runs and about 2.1 million tokens by the fitted figures. P has no measured run of its kind, so P1 is its pilot. T and C are kinds that steps 3 and (b) measured.
+5. *(h) is re-estimated as well.* 10% of about 400 lines is about 40, one run of about 170,000. The round comes to about 4.0 million.
+
+**Decision on Q183.**
+1. *R reads every commit since dbc4530 that changes `tests/replay/`.* Each commit is read against its listed change and its decision. Three things are read:
+   - every comparison it stops making, which data give: the `left_out` delta between a replay of dbc4530's tree and one at the round's commit, on dbc4530's fixtures;
+   - every conversion it adds or changes;
+   - every exclusion it adds, which must be recorded in `left_out` and not skipped silently.
+2. *The literal tests of `rules.rs` are each rule's statement, not G2 test lines.* R checks that they assert the rule as decided: Q161, Q163, and Q181's four cases.
+3. *The rule for later crates* goes into `conformance.md` G2: a change to the replayer after its reading is read before the verdict, with the delta.
+
+**Why the delta and not a reading of the whole diff alone.** A change to the replayer can hide a difference in only two ways. It can stop comparing something, or it can convert both sides wrongly in the same way. The control run cannot see either, because it alters only what is still compared. The delta lists the first kind completely and cheaply, entry by entry, so R spends its reading on whether each entry holds no counterpart. It only has to read the second kind, the conversions, in the code. The report diff I ran is the delta's trial: on 5,168 fixtures it gives five changes, each with its cause.
+
+**Lost.**
+- *Running the three runs as the plan wrote them, each far over its line.* Each would stop at 1.5 times its estimate with part of its lines unread, and a stopped run is not resumed.
+- *Sampling the tests or the gates.* That is thinner evidence on a first reading. The (b) class read overturned 7 of 26 panic lines.
+- *Larger runs, up to the 242,302 of the largest verifier run that finished whole.* E58 could not resolve whether long runs thin their verdicts. But lines, not fixed parts, make up two thirds of the total, so larger runs would save little against an unmeasured risk.
+- *Reading the whole replayer again.* Step 3 read it. The control runs and the delta cover what changed in it.
+- *Leaving Q183 to the control run.* It cannot show what it does not alter.
+
+**The error.** I wrote "g about 0.5" on 2026-11-27, before the round had written the tests, texts and gates (g) reads. That figure was a guess about work that did not exist yet, and nothing sent the step back to me when its listed input turned out three times larger. Now README §5 does.
+
+**Confidence.** High that the scope is right and that nothing in it can come off without thinning the evidence. Medium on the figures for P, which is a new kind: P1 refits them. Medium-high on R's estimate.
+
+**Reopens.**
+- P1 outside 0.85 to 1.15 of its estimate (E98).
+- R finding an entry of the delta that no commit or row explains (E99).
+- A run of (g) overturning a gate or a test at a rate that calls into question the round's other output of the same author.
