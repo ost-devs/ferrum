@@ -1,0 +1,13 @@
+ok    behaviors no pattern settles, sorted in bench/sort.jsonl (class local, logarithmic, linear or more, or none, with a reason): 173 of 173
+ok    bench/rust.jsonl: 726 lines, each with entry, item_id, size, n, median_ns: 0 do not
+ok    bench/cm6.jsonl: 726 lines, each with entry, item_id, size, n, median_ns: 0 do not
+ok    items with a local or logarithmic behavior (237) timed by bench/rust.jsonl at n,10n,100n: 0 missing
+ok    items with a local or logarithmic behavior (237) timed by bench/cm6.jsonl at n,10n,100n: 0 missing
+ok    every entry and size timed on both sides: 0 on one side only
+long-line entries (state.imp.010) on the Rust side: 12
+entries whose k(rust) exceeds k(cm6) by more than 0.1: 9 of 242
+entries whose k(rust) exceeds k(cm6) by more than 0.25: 2 of 242
+entries whose k(rust) exceeds k(cm6) by more than 0.5: 2 of 242
+written docs/parity/ferrum-state/conformance/g8-growth.txt
+
+checks passed

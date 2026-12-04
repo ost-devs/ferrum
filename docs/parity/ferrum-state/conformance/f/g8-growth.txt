@@ -1,0 +1,244 @@
+# G8 growth, n to 100n: exponent k of t ~ n^k on each side; sorted by k(rust) - k(cm6)
+# diff	entry	item	k_rust	k_cm6	rust_ns_at_100n	cm6_ns_at_100n	floor
++1.51	change_desc.to_json	state.cm6.159	1.42	-0.09	6.76482e+07	7.5	
++1.03	long.replace	state.cm6.234	1.15	0.12	4.31995e+06	136	
++0.20	change_set	state.cm6.136	1.25	1.04	3.02816e+06	3.07059e+06	
++0.15	change_desc.to_json.stringify	state.cm6.159	1.18	1.03	1.06807e+08	3.77228e+07	
++0.15	range_set_builder.finish	state.cm6.204	0.51	0.36	7454	2943	
++0.14	change_set.apply	state.cm6.137	-0.06	-0.20	2718.4	1021.8	
++0.12	text.replace	state.cm6.234	-0.08	-0.20	2336.1	962.5	
++0.12	change_desc	state.cm6.148	1.19	1.07	2.15043e+06	2.3715e+06	
++0.10	range_cursor.goto	state.cm6.196	1.18	1.08	16412.3	29447.7	
++0.09	editor_selection.map	state.cm6.064	1.12	1.03	4.62362e+06	5.2071e+06	
++0.09	range_comparator.compare_range	state.cm6.206	0.62	0.52	721262	681857	
++0.08	text_iterator.next	state.cm6.225	0.01	-0.07	692.4	967.3	
++0.08	range_comparator.bound_change	state.cm6.208	0.60	0.52	669070	736900	
++0.08	transaction.new_doc	state.cm6.098	-0.12	-0.20	1932.6	1081.3	
++0.07	transaction.state	state.cm6.100	-0.09	-0.16	2370.8	1400.1	
++0.07	range_value.map_mode	state.cm6.174	0.67	0.60	178256	179946	
++0.07	range_set.size	state.cm6.182	1.20	1.13	20491.9	16396.9	
++0.06	range_set.map	state.cm6.184	0.66	0.60	167498	181930	
++0.06	range_set_builder.add	state.cm6.203	-0.06	-0.12	15.8	29.1	
++0.06	span_iterator.point	state.cm6.211	0.72	0.66	17061.3	25835.2	
++0.05	range_set.between	state.cm6.185	1.09	1.04	20749.2	30367.2	
++0.05	range_set.eq	state.cm6.189	1.03	0.98	439846	418654	
++0.05	range_set_update.filter	state.cm6.262	0.74	0.69	230728	274945	
++0.05	editor_selection.add_range	state.cm6.068	1.11	1.07	3.53533e+06	3.36059e+06	
++0.04	range_set.spans	state.cm6.190	0.71	0.67	17017.8	25390.5	
++0.04	state_field_spec.to_json	state.cm6.257	0.04	0.00	1251.7	368.5	
++0.04	state_effect.define	state.cm6.128	0.03	-0.00	29.6	87.9	
++0.04	range_set.update	state.cm6.183	0.73	0.69	228309	315053	
++0.04	change_set.compose	state.cm6.140	1.07	1.03	3.32447e+08	6.10367e+08	
++0.04	range_set_update.filter_to	state.cm6.264	0.73	0.69	221848	276368	
++0.03	map_mode	state.cm6.161	0.00	-0.03	7.8	20.1	
++0.03	combine_config	state.cm6.134	0.98	0.95	10143.6	254944	
++0.03	editor_state.transaction_filter	state.cm6.033	-0.05	-0.08	3898.5	3952.9	
++0.03	range_set_update.sort	state.cm6.261	0.72	0.70	228198	277833	
++0.03	editor_state.change_filter	state.cm6.032	-0.05	-0.07	3909.5	4006.9	
++0.03	range_comparator	state.cm6.205	1.05	1.02	645950	638326	
++0.03	column.find_column	state.cm6.217	0.00	-0.02	406.6	1349	
++0.02	transaction.is_user_event	state.cm6.104	0.02	-0.01	9.1	32	
++0.02	editor_state.transaction_extender	state.cm6.034	-0.05	-0.07	3871.1	3983.8	
++0.02	column.count_column	state.cm6.216	-0.00	-0.02	603.6	1840	
++0.02	range_set.compare	state.cm6.188	0.63	0.61	716115	813570	
++0.02	span_iterator.span	state.cm6.210	0.64	0.62	17168.1	28124.5	
++0.02	editor_selection.create	state.cm6.073	1.10	1.08	2.6439e+06	2.87277e+06	
++0.02	span_iterator	state.cm6.209	0.62	0.60	35400	52352	
++0.02	state_field.init	state.cm6.048	0.01	-0.01	228	42.9	
++0.02	range_value	state.cm6.170	0.00	-0.02	282.5	195	
++0.02	range	state.cm6.177	0.00	-0.02	271.9	200.8	
++0.02	editor_state.changes	state.cm6.012	0.02	0.01	325	1234.4	
++0.01	charcategory.space	state.cm6.168	0.00	-0.01	3.7	26.6	
++0.01	transaction_spec.effects	state.cm6.112	0.01	-0.00	438.1	1762.9	
++0.01	editor_state.from_json	state.cm6.017	0.01	0.00	38.4	29954.2	
++0.01	change_set.empty	state.cm6.146	0.01	0.00	81.2	96.2	
++0.01	editor_state.to_text	state.cm6.013	0.01	-0.00	129.3	140.3	
++0.01	editor_selection.undirectional_range	state.cm6.076	0.00	-0.01	1.4	43.7	
++0.01	text.iter	state.cm6.239	0.01	0.01	46.6	33.5	
++0.00	transaction.new_selection	state.cm6.099	0.01	0.01	140.9	214.5	
++0.00	transaction.user_event	state.cm6.106	0.00	-0.00	57.4	83.1	
++0.00	editor_state.allow_multiple_selections	state.cm6.019	0.02	0.01	6.5	41.3	
++0.00	state_effect.map_effects	state.cm6.129	0.01	0.01	70.7	122	
++0.00	editor_selection.cursor	state.cm6.074	0.01	0.00	8	43.7	
++0.00	compartment.reconfigure	state.cm6.059	0.01	0.01	36.9	17.9	
++0.00	map_mode.track_after	state.cm6.165	0.01	0.00	6.9	20.2	
++0.00	editor_selection	state.cm6.061	0.00	-0.00	34.7	48.1	
++0.00	editor_state.change_by_range	state.cm6.011	0.01	0.00	368	1408.5	
++0.00	prec.lowest	state.cm6.056	0.02	0.02	23.4	21.7	
++0.00	change_spec	state.cm6.135	0.01	0.00	297.9	1299.2	
++0.00	state_field.define	state.cm6.047	-0.00	-0.00	74.7	888.3	
+-0.00	state_effect.reconfigure	state.cm6.130	-0.00	-0.00	31.2	86	
+-0.00	editor_state.update	state.cm6.009	0.02	0.02	594.2	2001.7	
+-0.00	editor_selection.as_single	state.cm6.067	0.01	0.01	43.1	21.3	
+-0.00	transaction.doc_changed	state.cm6.102	0.00	0.00	2	13.8	
+-0.00	state_command	state.cm6.035	0.00	0.00	9.3	418	
+-0.00	transaction_spec.sequential	state.cm6.117	0.00	0.01	1569.4	3966.8	
+-0.00	facet.from	state.cm6.042	-0.00	0.00	136.8	51.8	
+-0.00	transaction_spec.filter	state.cm6.116	0.00	0.00	525.7	1908.9	
+-0.00	text.iter_lines	state.cm6.241	0.04	0.04	275.4	449	
+-0.00	facet_config.enables	state.cm6.252	-0.00	0.00	83.9	130.3	
+-0.00	transaction_spec.scroll_into_view	state.cm6.115	0.00	0.00	330.6	1765	
+-0.00	state_effect.append_config	state.cm6.131	0.00	0.00	30.3	88.7	
+-0.00	text.symbol_iterator	state.cm6.245	0.04	0.05	234.7	129.1	
+-0.00	editor_selection.range	state.cm6.075	0.00	0.00	9.2	47.2	
+-0.00	map_mode.simple	state.cm6.162	0.00	0.00	7.8	20.1	
+-0.00	map_mode.track_before	state.cm6.164	0.00	0.00	6.8	20.1	
+-0.00	editor_state_config	state.cm6.001	0.00	0.00	426	1266.8	
+-0.00	range_set_builder.constructor	state.cm6.202	0.00	0.01	7.4	89.9	
+-0.00	change_set.of	state.cm6.145	0.00	0.00	312.1	1318.8	
+-0.00	range_set_update.filter_from	state.cm6.263	1.03	1.03	246362	275319	
+-0.00	editor_state.tab_size_facet	state.cm6.020	0.01	0.01	99.7	49	
+-0.00	prec.low	state.cm6.055	0.00	0.01	21.8	20.7	
+-0.00	facet_config.compare	state.cm6.249	0.01	0.02	2306.9	2823.3	
+-0.00	range_set.empty	state.cm6.193	0.00	0.00	0.3	36.4	below 1 ns
+-0.00	selection_range.extend	state.cm6.088	0.00	0.01	10.1	18.5	
+-0.01	char.code_point_size	state.cm6.215	0.00	0.01	0.6	52.4	below 1 ns
+-0.01	prec.high	state.cm6.053	0.00	0.01	21.7	20.7	
+-0.01	map_mode.track_del	state.cm6.163	0.00	0.01	6.9	20.6	
+-0.01	transaction.changes	state.cm6.094	0.00	0.01	3.4	16.1	
+-0.01	editor_selection.single	state.cm6.072	0.00	0.01	41.6	50.5	
+-0.01	state_field_spec.from_json	state.cm6.258	0.98	0.99	1.04002e+06	1.54746e+06	
+-0.01	transaction.add_to_history	state.cm6.107	0.00	0.01	36	87.4	
+-0.01	compartment	state.cm6.057	0.01	0.01	25.1	61	
+-0.01	charcategory	state.cm6.166	0.00	0.01	6.1	55.6	
+-0.01	transaction_spec.user_event	state.cm6.114	0.00	0.01	392.3	2070.8	
+-0.01	text.empty	state.cm6.247	0.01	0.01	11	40.9	
+-0.01	transaction	state.cm6.092	0.00	0.01	317.9	1729.7	
+-0.01	state_field_spec.update	state.cm6.254	0.01	0.02	2050.5	2564.9	
+-0.01	change_desc.map_desc	state.cm6.156	1.06	1.07	2.05871e+07	1.04773e+08	
+-0.01	extension	state.cm6.050	-0.00	0.00	31.8	16.1	
+-0.01	prec.highest	state.cm6.052	-0.01	0.00	21.1	20.4	
+-0.01	editor_state	state.cm6.005	0.01	0.01	708.7	1865.4	
+-0.01	facet.define	state.cm6.038	0.00	0.01	89.3	133.7	
+-0.01	annotation.define	state.cm6.121	0.00	0.01	26	84.5	
+-0.01	editor_state.read_only	state.cm6.025	0.00	0.01	7.1	26.1	
+-0.01	selection_range	state.cm6.077	0.00	0.01	9.2	45.4	
+-0.01	range_set.iter_sets	state.cm6.187	1.04	1.04	33766.3	60766.9	
+-0.01	state_field_spec.compare	state.cm6.255	0.01	0.02	2054.8	2615.6	
+-0.01	change_desc.compose_desc	state.cm6.155	1.05	1.06	2.58595e+07	9.47539e+07	
+-0.01	editor_state.facet	state.cm6.015	0.01	0.02	27.4	40.6	
+-0.01	prec.default	state.cm6.054	-0.01	0.00	21.2	20.5	
+-0.01	compartment.get	state.cm6.060	0.02	0.03	25.7	18.9	
+-0.01	editor_state.line_separator	state.cm6.022	0.00	0.01	111	48.9	
+-0.01	transaction.time	state.cm6.105	0.00	0.01	5.4	96.3	
+-0.01	selection_range.from	state.cm6.078	0.02	0.03	1.2	6.9	
+-0.01	selection_range.to	state.cm6.079	0.02	0.03	1.2	6.9	
+-0.01	line	state.cm6.218	0.10	0.12	57.1	221	
+-0.01	charcategory.word	state.cm6.167	0.00	0.01	4.9	58	
+-0.01	editor_state.tab_size	state.cm6.021	0.00	0.01	7.2	13.5	
+-0.01	editor_state.field	state.cm6.008	0.01	0.02	33.1	41.2	
+-0.01	transaction.scroll_into_view	state.cm6.097	0.00	0.01	1.7	13.3	
+-0.01	compartment.of	state.cm6.058	0.01	0.02	28.1	14.5	
+-0.01	transaction_spec.selection	state.cm6.111	-0.00	0.01	372.7	1861.9	
+-0.01	change_set.desc	state.cm6.143	0.00	0.01	12.6	13.9	
+-0.01	editor_state.line_break	state.cm6.023	-0.00	0.01	7.8	15.2	
+-0.01	editor_state_config.doc	state.cm6.002	0.00	0.02	386.5	1171.4	
+-0.01	selection_range.head	state.cm6.082	0.02	0.03	1.2	7.2	
+-0.01	state_effect.map	state.cm6.126	-0.00	0.01	47.5	21.9	
+-0.01	transaction_spec.changes	state.cm6.110	-0.00	0.01	552.3	1957	
+-0.01	text.line	state.cm6.233	0.10	0.12	57	220.7	
+-0.01	range_value.point	state.cm6.175	0.00	0.01	0.6	7.6	below 1 ns
+-0.01	transaction.remote	state.cm6.108	0.00	0.01	36	85.6	
+-0.02	text.iter_range	state.cm6.240	-0.01	0.01	127.2	41.8	
+-0.02	change_set.map	state.cm6.141	1.07	1.08	5.91584e+07	1.88479e+08	
+-0.02	facet.of	state.cm6.039	-0.00	0.02	97.2	22.1	
+-0.02	range_value.eq	state.cm6.171	0.00	0.02	0.9	30.3	below 1 ns
+-0.02	facet_config.compare_input	state.cm6.250	0.01	0.02	2317.1	2970.3	
+-0.02	state_effect_type.of	state.cm6.133	0.00	0.02	36.3	14.1	
+-0.02	state_effect_type	state.cm6.132	0.03	0.04	0.9	8.6	below 1 ns
+-0.02	range_cursor	state.cm6.194	-0.00	0.02	97.9	78.7	
+-0.02	range_set.iter	state.cm6.186	1.05	1.06	16709.6	28064.4	
+-0.02	editor_state_config.selection	state.cm6.003	-0.01	0.00	394.9	1180	
+-0.02	facet_config.static	state.cm6.251	-0.00	0.02	96.9	22.6	
+-0.02	range_set_builder	state.cm6.201	0.00	0.02	276.3	202.5	
+-0.02	annotation_type.of	state.cm6.123	0.00	0.02	36.4	14.2	
+-0.02	charcategory.other	state.cm6.169	0.00	0.02	5.9	58.3	
+-0.02	transaction.selection	state.cm6.095	0.00	0.02	1.7	13.9	
+-0.02	state_effect_spec.map	state.cm6.259	0.00	0.02	49.4	26.6	
+-0.02	selection_range.undirectional	state.cm6.085	0.00	0.02	1.1	7.7	
+-0.02	editor_selection.main	state.cm6.066	0.03	0.05	1.7	15.4	
+-0.02	range_value.range	state.cm6.176	0.00	0.02	1.1	15.8	
+-0.02	editor_state.read_only_facet	state.cm6.024	0.00	0.02	97.9	52.3	
+-0.02	change_desc.map_pos	state.cm6.157	-0.00	0.02	7.7	18.9	
+-0.02	facet.compute	state.cm6.040	0.01	0.03	87.8	33	
+-0.02	range_cursor.value	state.cm6.197	0.00	0.02	3.2	8.1	
+-0.02	range_set.join	state.cm6.192	-0.00	0.02	70.7	57.7	
+-0.02	transaction_spec	state.cm6.109	-0.00	0.02	324.2	1759.4	
+-0.02	editor_state.phrase	state.cm6.027	-0.00	0.02	26.8	16	
+-0.02	range_cursor.to	state.cm6.199	0.00	0.02	0.6	6.9	below 1 ns
+-0.02	selection_range.bidi_level	state.cm6.086	0.00	0.02	1.4	7.7	
+-0.03	annotation.value	state.cm6.120	0.01	0.03	2.9	7.1	
+-0.03	line.from	state.cm6.219	0.00	0.03	0.6	6.9	below 1 ns
+-0.03	line.to	state.cm6.220	0.00	0.03	0.6	6.9	below 1 ns
+-0.03	range_cursor.from	state.cm6.198	0.00	0.03	0.6	6.9	below 1 ns
+-0.03	text_iterator.value	state.cm6.226	0.00	0.03	3.9	7.5	
+-0.03	line.length	state.cm6.223	0.00	0.03	0.6	8	below 1 ns
+-0.03	range_cursor.rank	state.cm6.200	0.00	0.03	1.4	7.1	
+-0.03	prec	state.cm6.051	-0.01	0.02	40.6	112.1	
+-0.03	editor_selection.main_index	state.cm6.063	0.00	0.03	0.6	6.9	below 1 ns
+-0.03	text.length	state.cm6.230	0.00	0.03	0.6	6.9	below 1 ns
+-0.03	text.lines	state.cm6.231	0.00	0.03	0.6	6.9	below 1 ns
+-0.03	line.text	state.cm6.222	0.00	0.03	0.6	7.6	below 1 ns
+-0.03	selection_range.eq	state.cm6.089	0.01	0.04	2.7	12.1	
+-0.03	selection_range.to_json	state.cm6.090	-0.01	0.02	95.3	16	
+-0.03	range.value	state.cm6.180	0.00	0.03	0.6	8	below 1 ns
+-0.03	selection_range.anchor	state.cm6.081	0.00	0.03	1.1	7.2	
+-0.03	selection_range.empty	state.cm6.083	0.00	0.03	1.1	7.9	
+-0.03	range.to	state.cm6.179	0.00	0.03	0.6	7.1	below 1 ns
+-0.03	range_value.end_side	state.cm6.173	0.00	0.03	0.6	7	below 1 ns
+-0.03	range_value.start_side	state.cm6.172	0.00	0.03	0.6	7	below 1 ns
+-0.03	state_field_spec.create	state.cm6.253	-0.00	0.03	31	42.9	
+-0.03	change_desc.empty	state.cm6.151	0.00	0.03	0.7	8.1	below 1 ns
+-0.04	selection_range.from_json	state.cm6.091	0.00	0.04	33.6	59.5	
+-0.04	editor_selection.ranges	state.cm6.062	0.00	0.04	0.6	7.3	below 1 ns
+-0.04	editor_state.doc	state.cm6.006	0.00	0.04	0.8	7.3	below 1 ns
+-0.04	range.from	state.cm6.178	0.00	0.04	0.6	7.2	below 1 ns
+-0.04	selection_range.assoc	state.cm6.084	0.00	0.04	1.3	7.2	
+-0.04	text_iterator	state.cm6.224	0.01	0.04	168.3	128.2	
+-0.04	facet_reader	state.cm6.044	-0.01	0.03	24.7	41.5	
+-0.04	text.slice	state.cm6.236	-0.06	-0.03	421.9	384.1	
+-0.04	text.children	state.cm6.244	0.00	0.04	1	7.7	
+-0.04	selection_range.goal_column	state.cm6.080	0.00	0.04	1.4	7.5	
+-0.04	text_iterator.done	state.cm6.227	0.00	0.04	1	7.5	
+-0.04	text_iterator.line_break	state.cm6.228	0.00	0.04	2	7.5	
+-0.04	editor_state.word_at	state.cm6.031	-0.06	-0.02	176.3	855.9	
+-0.04	state_field.extension	state.cm6.049	0.01	0.04	43.7	7.5	
+-0.04	annotation_type	state.cm6.122	0.01	0.05	4	10.6	
+-0.04	annotation	state.cm6.118	0.00	0.04	35.5	7.7	
+-0.04	editor_state_config.extensions	state.cm6.004	1.00	1.04	972067	1.56847e+06	
+-0.04	state_effect.value	state.cm6.125	0.00	0.04	2.8	8.3	
+-0.04	state_effect.is	state.cm6.127	0.00	0.04	0.7	8.7	below 1 ns
+-0.04	state_field	state.cm6.046	-0.01	0.04	26.2	14	
+-0.04	facet.reader	state.cm6.037	0.00	0.04	10.6	7.5	
+-0.05	text.of	state.cm6.246	1.05	1.09	6.43981e+07	1.97809e+07	
+-0.05	text.append	state.cm6.235	0.15	0.19	4848.7	5675.3	
+-0.05	text.slice_string	state.cm6.237	-0.08	-0.03	281.4	298.6	
+-0.05	annotation.type	state.cm6.119	0.00	0.05	0.7	8.7	below 1 ns
+-0.05	editor_state.slice_doc	state.cm6.014	-0.08	-0.03	289.8	327.3	
+-0.05	facet	state.cm6.036	-0.02	0.03	22	13.7	
+-0.05	facet.compute_n	state.cm6.041	0.01	0.06	87.7	36.9	
+-0.05	editor_selection.replace_range	state.cm6.069	1.18	1.23	877976	699058	
+-0.05	range_comparator.compare_point	state.cm6.207	1.02	1.07	1.07623e+08	1.19022e+08	
+-0.05	long.line_at	state.cm6.232	0.00	0.05	15.3	13.5	
+-0.05	state_effect	state.cm6.124	0.01	0.07	37.3	8.2	
+-0.06	facet_config.combine	state.cm6.248	-0.03	0.03	24.8	40.8	
+-0.06	editor_selection.eq	state.cm6.065	0.00	0.06	2	9.2	
+-0.06	line.number	state.cm6.221	0.00	0.06	0.6	8	below 1 ns
+-0.06	range_cursor.next	state.cm6.195	0.01	0.07	14.5	22.3	
+-0.07	editor_state.selection	state.cm6.007	0.00	0.07	1.8	11.1	
+-0.07	text.line_at	state.cm6.232	-0.04	0.03	38.7	209.3	
+-0.07	text	state.cm6.229	-0.05	0.02	38.2	208.7	
+-0.07	text.eq	state.cm6.238	0.01	0.08	3.2	9.5	
+-0.08	editor_state.char_categorizer	state.cm6.030	-0.04	0.03	67.4	105.9	
+-0.08	state_field_spec.provide	state.cm6.256	-0.08	-0.00	232.8	1356.7	
+-0.09	selection_range.map	state.cm6.087	0.01	0.09	20.3	59.7	
+-0.11	range_set.of	state.cm6.191	1.03	1.14	1.66999e+07	4.22488e+07	
+-0.11	range_set	state.cm6.181	-0.02	0.09	19	36.9	
+-0.13	change_set.from_json	state.cm6.147	1.04	1.17	2.10861e+08	2.73038e+08	
+-0.16	transaction.start_state	state.cm6.093	0.00	0.16	1.7	13.2	
+-0.17	char.code_point_at	state.cm6.213	0.00	0.17	2.5	121	
+-0.19	editor_state.to_json	state.cm6.016	1.12	1.32	1.873e+07	7.36952e+07	
+-0.24	char.find_cluster_break	state.cm6.212	0.00	0.24	9.2	109	
+-0.25	long.slice_string	state.cm6.237	0.00	0.25	62.8	79	
+-0.27	editor_selection.from_json	state.cm6.071	1.15	1.43	8.7365e+06	7.02392e+06	
+-0.28	long.replace.read	state.cm6.234	1.15	1.42	4.25749e+06	4.63919e+06	
