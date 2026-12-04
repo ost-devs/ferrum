@@ -363,6 +363,45 @@ pub struct SetV {
     /// For a set `set.of` built from numbers: its ranges in cm6's unit and its `sort`, from which a call that measures
     /// it on another document builds it again (`plan.md` "Positions", rule 12).
     pub of: Option<Rc<OfSpec>>,
+    /// The sets the program obtained this one from, the set arguments of the op that returned it (rule 11's lineage,
+    /// Q180); empty for a set built from ranges or numbers.
+    pub from: Vec<Rc<Origin>>,
+}
+
+/// A set of a set's lineage (`plan.md` "Positions", rule 11, Q180): the set, the document it is measured on, and the
+/// sets it was obtained from in turn. A chunk that `update`, `map` or `join` reuses whole keeps the `maxPoint` it had
+/// in one of them (`mirrors/cm6/state/src/rangeset.ts:286-288`, `:313-316`, `:461`, `:545`).
+pub struct Origin {
+    pub set: RangeSet<Rv>,
+    pub doc: Doc,
+    pub from: Vec<Rc<Origin>>,
+}
+
+/// A range at absolute byte positions, and whether its value is a point.
+pub type RangeAt = (usize, usize, bool);
+
+/// The ranges of each set of a lineage, with the document it is measured on.
+pub type LineageRanges = Vec<(Doc, Vec<RangeAt>)>;
+
+/// A set value as a set of the lineage of the sets obtained from it.
+pub fn origin(s: &SetV) -> Rc<Origin> {
+    Rc::new(Origin { set: s.set.clone(), doc: s.doc.clone(), from: s.from.clone() })
+}
+
+/// The point ranges of every set of a lineage, each with the document it is measured on, each set once however many
+/// paths reach it (a `set.join` of one set twice).
+pub fn lineage_ranges(from: &[Rc<Origin>]) -> Result<LineageRanges, Flow> {
+    let mut seen = std::collections::HashSet::new();
+    let mut todo: Vec<&Rc<Origin>> = from.iter().collect();
+    let mut out = Vec::new();
+    while let Some(o) = todo.pop() {
+        if !seen.insert(Rc::as_ptr(o)) {
+            continue;
+        }
+        out.push((o.doc.clone(), layer_ranges(&o.set)?));
+        todo.extend(&o.from);
+    }
+    Ok(out)
 }
 
 /// The ranges of a `set.of` call in cm6's unit, with its `sort`.
@@ -403,6 +442,8 @@ pub struct ChunkV {
     pub doc: Doc,
     /// The set the chunk was read from, whose point ranges widen the scope of its `maxPoint` (rule 11).
     pub set: RangeSet<Rv>,
+    /// The lineage of the set the chunk was read from (`SetV::from`), the scope after `set` (rule 11, Q180).
+    pub from: Vec<Rc<Origin>>,
 }
 
 /// A value object of the input (`value`, `range.value`, a cursor's `value`): identity by the entry it is.
@@ -705,15 +746,23 @@ pub fn min_point(p: &mut Program, op: &str, a: &Value, sets: &[(&RangeSet<Rv>, &
     }
 }
 
+/// The point ranges of the sets of a lineage beyond the set itself, each with its document (`lineage_ranges`), read
+/// by `max_point_back` only when the set has no point range of the byte length it converts.
+pub type Lineage<'a> = &'a dyn Fn() -> Result<LineageRanges, Flow>;
+
 /// A `maxPoint` Ferrum gave (`-1`: no point), as the program's number (`plan.md` "Positions", rule 11; Q99, Q101): -1,
 /// 0 and every value on a document that converts as filler are the same number. Otherwise its scope is the point
 /// ranges of `scope` (absolute byte positions, the chunk or the layer with those below it), and, when none of them
 /// has the byte length Ferrum gives, every point range of the set it is read from (`set`: `Chunk.map` counts a point
-/// before it spills it to a lower layer, `mirrors/cm6/state/src/rangeset.ts:153`, `:155`). A value that is the byte
-/// length of no point range of the set is written as Ferrum gave it (a `mismatch`). It converts to that range's
-/// length in cm6's unit when the scope gives one answer: every point range of that byte length has the same length
-/// in cm6's unit, and none of the scope's point ranges no longer than it in bytes is longer in cm6's unit. Otherwise
-/// D1 changes which range is the largest: no counterpart, reason `char`.
+/// before it spills it to a lower layer, `mirrors/cm6/state/src/rangeset.ts:153`, `:155`), and, when none of those
+/// has it either, every point range of the set's lineage (Q180): `set` on `doc` and what `lineage` gives, the point
+/// ranges of every set the program obtained it from, each with the document it is measured on, read only when this
+/// step is reached (a chunk that `update`, `map` or `join` reuses whole keeps a `maxPoint` that may name a point a
+/// filter has since dropped). A value that is the byte length of no point range of the lineage is written as Ferrum
+/// gave it (a `mismatch`). It converts to that range's length in cm6's unit when the scope gives one answer: every
+/// point range of that byte length has the same length in cm6's unit, and none of the scope's point ranges no longer
+/// than it in bytes is longer in cm6's unit. Otherwise D1 changes which range is the largest: no counterpart, reason
+/// `char`.
 pub fn max_point_back(
     p: &mut Program,
     op: &str,
@@ -721,32 +770,40 @@ pub fn max_point_back(
     doc: &Doc,
     scope: &[(usize, usize, bool)],
     set: &[(usize, usize, bool)],
+    lineage: Lineage<'_>,
 ) -> R<Value> {
     if n <= 0 || doc.ascii {
         return Ok(Value::Num(n as f64));
     }
     let has = |sc: &[(usize, usize, bool)]| sc.iter().any(|&(f, t, point)| point && t >= f && (t - f) as i64 == n);
-    let scope = if has(scope) {
-        scope
+    let wider;
+    let scope: Vec<(&Doc, &[RangeAt])> = if has(scope) {
+        vec![(doc, scope)]
     } else if has(set) {
-        set
+        vec![(doc, set)]
     } else {
-        return Ok(Value::Num(n as f64));
+        wider = lineage()?;
+        if !wider.iter().any(|(_, r)| has(r)) {
+            return Ok(Value::Num(n as f64));
+        }
+        std::iter::once((doc, set)).chain(wider.iter().map(|(d, r)| (d, r.as_slice()))).collect()
     };
     let mut at_n: Option<f64> = None;
     let mut one = true;
     let mut longest = f64::MIN;
-    for &(from, to, point) in scope {
-        if !point || to < from || (to - from) as i64 > n {
-            continue;
-        }
-        let u = units_len(doc, from, to)?;
-        longest = longest.max(u);
-        if (to - from) as i64 == n {
-            match at_n {
-                None => at_n = Some(u),
-                Some(x) if x == u => {}
-                Some(_) => one = false,
+    for (doc, ranges) in scope {
+        for &(from, to, point) in ranges {
+            if !point || to < from || (to - from) as i64 > n {
+                continue;
+            }
+            let u = units_len(doc, from, to)?;
+            longest = longest.max(u);
+            if (to - from) as i64 == n {
+                match at_n {
+                    None => at_n = Some(u),
+                    Some(x) if x == u => {}
+                    Some(_) => one = false,
+                }
             }
         }
     }
@@ -788,12 +845,17 @@ pub fn hv(h: impl Host) -> Value {
 
 /// A set as a program value.
 pub fn set_value(set: RangeSet<Rv>, doc: Doc) -> Value {
-    hv(SetV { set, doc, of: None })
+    set_value_from(set, doc, Vec::new())
+}
+
+/// A set an op returned from sets, the program value with its lineage: those sets (rule 11, Q180).
+pub fn set_value_from(set: RangeSet<Rv>, doc: Doc, from: Vec<Rc<Origin>>) -> Value {
+    hv(SetV { set, doc, of: None, from })
 }
 
 /// A set `set.of` built, with its numbers.
 pub fn set_value_of(set: RangeSet<Rv>, doc: Doc, of: OfSpec) -> Value {
-    hv(SetV { set, doc, of: Some(Rc::new(of)) })
+    hv(SetV { set, doc, of: Some(Rc::new(of)), from: Vec::new() })
 }
 
 /// An absolute position: a chunk's position plus a signed offset (`design.md` section 2, Q100). A negative result is
@@ -869,12 +931,14 @@ fn doc_agreement() {
     // rule 11: a maxPoint on a non-ASCII document is the unit length of the point range of its byte length
     let lang = crate::replay::lang::Language::new("t", &[]);
     let mut p = Program::new(&lang);
-    let mut mp =
-        |n: i64, doc: &Doc, scope: &[(usize, usize, bool)]| match max_point_back(&mut p, "x", n, doc, scope, scope) {
-            Ok(Value::Num(x)) => format!("{x}"),
-            Ok(Value::NoCounterpart(l)) => l.reason.clone(),
-            _ => "other".into(),
-        };
+    let none: Lineage<'_> = &|| Ok(Vec::new());
+    let mut mp = |n: i64, doc: &Doc, scope: &[(usize, usize, bool)]| match max_point_back(
+        &mut p, "x", n, doc, scope, scope, none,
+    ) {
+        Ok(Value::Num(x)) => format!("{x}"),
+        Ok(Value::NoCounterpart(l)) => l.reason.clone(),
+        _ => "other".into(),
+    };
     // "é" is 2 bytes and 1 unit; "ab" 2 bytes and 2 units; "😀" 4 bytes and 2 units; "abc" 3 bytes and 3 units
     assert_eq!(mp(2, &t, &[(0, 2, true)]), "1");
     assert_eq!(mp(-1, &t, &[]), "-1");
@@ -891,8 +955,8 @@ fn doc_agreement() {
     assert_eq!(mp(4, &wide, &[(0, 4, true), (4, 7, true)]), "char");
     assert_eq!(mp(4, &wide, &[(0, 4, true), (4, 6, true)]), "2");
     // Q101: a chunk with no point of that byte length takes the scope of the whole set
-    let got = max_point_back(&mut p, "x", 4, &wide, &[(4, 6, true)], &[(4, 6, true), (0, 4, true)]);
+    let got = max_point_back(&mut p, "x", 4, &wide, &[(4, 6, true)], &[(4, 6, true), (0, 4, true)], none);
     assert!(matches!(got, Ok(Value::Num(x)) if x == 2.0));
-    let got = max_point_back(&mut p, "x", 5, &wide, &[(4, 6, true)], &[(4, 6, true), (0, 4, true)]);
+    let got = max_point_back(&mut p, "x", 5, &wide, &[(4, 6, true)], &[(4, 6, true), (0, 4, true)], none);
     assert!(matches!(got, Ok(Value::Num(x)) if x == 5.0));
 }

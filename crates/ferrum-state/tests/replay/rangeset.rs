@@ -12,7 +12,8 @@
 
 mod harness;
 mod sets;
-mod values;
+// read by the literal tests of rule 11 in `rules.rs`
+pub(super) mod values;
 mod walks;
 
 use std::rc::Rc;

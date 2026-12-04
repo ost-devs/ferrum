@@ -976,3 +976,164 @@ fn rule_a_text_invalid_position_that_does_not_convert_fails_the_fixture() {
     assert_eq!(thrown_as("Invalid position 5 in document of length 2", doc), None, "L inside `é`");
     assert_eq!(thrown_as("Invalid position 6 in document of length 4", None), None, "no document");
 }
+
+/// One fixture `rangeset:F1` run through chunk `rangeset`'s language.
+fn run_rangeset(input: &str, output: &str) -> Run {
+    let mut lang = Language::new("rangeset", &[]);
+    crate::replay::rangeset::register(&mut lang);
+    let decisions = Decisions::default();
+    let ops = HashMap::new();
+    let ctx = Ctx { decisions: &decisions, chunk_ops: &ops, control: None, trace: None, trace_dir: "unused".into() };
+    let fixture = parse(&format!(r#"{{"id":"F1","input":{input},"output":{output}}}"#)).expect("the fixture is JSON");
+    run_one(&lang, &fixture, &ctx)
+}
+
+/// Rule 11's lineage scope (`plan.md` "Positions"; `docs/decisions/ferrum-state.md`, "Q179 and Q180", Q180), on the
+/// steps of G5's `rangeset:S87.F5018` (`docs/parity/ferrum-state/conformance/f/g5/rangeset-S87.F5018.json`, steps 1,
+/// 10, 11 and 14) that make its updated set: `set.map` through a change that inserts U+2028 (1 unit, 3 bytes) over 1
+/// to 4, then `set.update` with a filter from 3, which reuses whole the chunk at 1 of layer 1, holding two empty
+/// ranges of `v4`. Its `maxPoint` names the point [1, 5] of `v0` that `Chunk.map` counted before it spilled it
+/// (bytes 1 to 7, Ferrum's 6) and that the filter dropped: the updated set holds no point of 6 bytes, so the scope is
+/// its lineage, the mapped set and the set `set.of` built on filler. The mapped set's points of 6 bytes are 4 units;
+/// the filler set's [1, 7] of `v0` is 6 bytes and 6 units (the change replaced 3 bytes with 3 bytes), so the lineage
+/// gives no one answer, and both `maxPoint`s of layer 1 have no counterpart, reason `char`, whichever number the
+/// recorded dump holds: Ferrum's 6 is not written as it gave it. The expected dump is the case's recorded
+/// `updated.dump`. The conversion to cm6's 4 through a lineage whose points of 6 bytes agree:
+/// `rule_a_max_point_converts_through_the_lineage_that_holds_its_point`.
+#[test]
+fn rule_a_max_point_a_reused_chunk_keeps_is_measured_on_the_sets_whole_lineage() {
+    let input = r#"{"values":[{"name":"v0","startSide":-1,"endSide":-1,"point":true,"mapMode":1},
+        {"name":"v1","startSide":1,"endSide":-1,"point":false,"mapMode":2},
+        {"name":"v2","startSide":200000001,"endSide":-1,"point":false,"mapMode":2},
+        {"name":"v3","startSide":-600000000,"endSide":-600000000,"point":false,"mapMode":2},
+        {"name":"v4","startSide":2,"endSide":2,"point":false,"mapMode":0},
+        {"name":"v5","startSide":-100000001,"endSide":-100000001,"point":true,"mapMode":3}],
+      "steps":[{"op":"set.of","ranges":[[5,5,4],[1,7,0],[7,7,2],[7,7,4],[2,6,0],[1,1,4],[5,7,3],[2,3,2],[1,1,1],[2,3,2],
+          [6,6,1],[2,6,0],[1,1,4],[5,7,3],[0,0,2],[6,7,0],[3,7,2],[6,7,5],[1,7,5],[3,7,2],[4,7,2],[5,7,3],[6,6,3],[7,7,4],
+          [6,6,2],[2,7,1],[6,6,0],[6,7,5],[6,6,3],[0,7,1],[2,7,0],[7,7,3],[4,7,5],[7,7,4],[2,6,0],[2,7,5],[7,7,5]],
+          "sort":true,"as":"set"},
+        {"op":"changes.of","spec":[{"from":1,"to":4,"insert":" "}],"length":7,"as":"cs"},
+        {"op":"set.map","set":{"$":"set"},"changes":{"$":"cs"},"as":"mapped"},
+        {"op":"set.update","set":{"$":"mapped"},"spec":{"add":[],"sort":true,
+          "filter":{"fn":"filter","keep":{"mod":2,"rem":1},"log":"filterCalls"},"filterFrom":3,
+          "filterTo":{"js_undefined":true}},"as":"updated"},
+        {"op":"set.dump","set":{"$":"updated"},"as":"updatedDump"}],
+      "out":{"dump":{"$":"updatedDump"}}}"#;
+    let output = |mp: u32| {
+        format!(
+            r#"{{"ok":{{"dump":[{{"maxPoint":-1,"chunks":[{{"pos":0,"maxPoint":-1,"from":[0],"to":[5],"v":[1]}}]}},
+            {{"maxPoint":{mp},"chunks":[{{"pos":1,"maxPoint":{mp},"from":[0,0],"to":[0,0],"v":[4,4]}}]}},
+            {{"maxPoint":1,"chunks":[{{"pos":4,"maxPoint":1,"from":[0],"to":[1],"v":[0]}}]}},
+            {{"maxPoint":0,"chunks":[{{"pos":4,"maxPoint":0,"from":[0],"to":[0],"v":[0]}}]}},
+            {{"maxPoint":-1,"chunks":[{{"pos":2,"maxPoint":-1,"from":[0],"to":[3],"v":[1]}}]}},
+            {{"maxPoint":-1,"chunks":[{{"pos":2,"maxPoint":-1,"from":[0],"to":[3],"v":[2]}}]}},
+            {{"maxPoint":-1,"chunks":[{{"pos":2,"maxPoint":-1,"from":[0],"to":[3],"v":[2]}}]}},
+            {{"maxPoint":3,"chunks":[{{"pos":2,"maxPoint":3,"from":[0],"to":[3],"v":[5]}}]}},
+            {{"maxPoint":-1,"chunks":[{{"pos":2,"maxPoint":-1,"from":[0],"to":[3],"v":[2]}}]}},
+            {{"maxPoint":1,"chunks":[{{"pos":4,"maxPoint":1,"from":[0,0,0],"to":[0,0,1],"v":[3,3,5]}}]}},
+            {{"maxPoint":1,"chunks":[{{"pos":4,"maxPoint":1,"from":[0],"to":[1],"v":[5]}}]}}]}}}}"#
+        )
+    };
+    for mp in [4, 6] {
+        let r = run_rangeset(input, &output(mp));
+        assert_eq!(r.result, "part", "recorded {mp}: {:?}", entries(&r));
+        assert_eq!(entries(&r), vec![e("char", "set.dump"), e("char", "set.dump")], "recorded {mp}");
+    }
+}
+
+/// Rule 11 (Q180), the shape of `rangeset:S87.F5018` on `a\u{2028}bcd` (7 bytes, 5 units, the mapped document with
+/// ASCII letters for filler): the updated set's ranges in bytes, the chunk's two empty ranges of `v4` at 1, and the
+/// points of the mapped set it was obtained from, of which [1, 7] (`v0` and `v5`, 4 units) is the only length of 6
+/// bytes, [1, 6] 5 bytes and 3 units, [4, 7] 3 bytes and 3 units. Ferrum's 6 converts to cm6's 4 through the mapped
+/// set. With the set on filler that the mapped set was obtained from, whose [1, 7] is 6 bytes and 6 units, the lineage
+/// gives no one answer: `char`, as in that case.
+#[test]
+fn rule_a_max_point_converts_through_the_lineage_that_holds_its_point() {
+    use super::change::form::Form;
+    use super::lang::eval::Program;
+    use super::rangeset::values::{Doc, Lineage, max_point_back};
+    let doc = Doc { form: Rc::new(Form::text("a\u{2028}bcd")), ascii: false };
+    let chunk = [(1, 1, false), (1, 1, false)];
+    let updated = [
+        (0, 7, false),
+        (1, 1, false),
+        (1, 1, false),
+        (4, 7, true),
+        (4, 7, false),
+        (6, 6, false),
+        (6, 7, true),
+        (6, 7, true),
+        (6, 6, true),
+        (6, 7, true),
+    ];
+    let mapped = vec![(1, 7, true), (1, 7, true), (1, 6, true), (1, 7, true), (4, 7, true), (6, 7, true), (6, 6, true)];
+    let lang = Language::new("t", &[]);
+    let mut p = Program::new(&lang);
+    let mut mp = |lineage: Lineage<'_>| match max_point_back(&mut p, "set.dump", 6, &doc, &chunk, &updated, lineage) {
+        Ok(Value::Num(x)) => format!("{x}"),
+        Ok(Value::NoCounterpart(l)) => l.reason.clone(),
+        _ => "other".into(),
+    };
+    assert_eq!(mp(&|| Ok(vec![(doc.clone(), mapped.clone())])), "4");
+    let with_source = || Ok(vec![(doc.clone(), mapped.clone()), (Doc::filler(), vec![(1, 7, true), (2, 6, true)])]);
+    assert_eq!(mp(&with_source), "char");
+}
+
+/// A `maxPoint` read from a set and the lineage given to `max_point_back` (`rangeset/values.rs`), as a number, or the
+/// reason of its no counterpart.
+fn max_point_in_lineage(
+    n: i64,
+    doc: &super::rangeset::values::Doc,
+    set: &[(usize, usize, bool)],
+    lineage: super::rangeset::values::Lineage<'_>,
+) -> String {
+    let lang = Language::new("t", &[]);
+    let mut p = super::lang::eval::Program::new(&lang);
+    match super::rangeset::values::max_point_back(&mut p, "x", n, doc, set, set, lineage) {
+        Ok(Value::Num(x)) => format!("{x}"),
+        Ok(Value::NoCounterpart(l)) => l.reason.clone(),
+        _ => "other".into(),
+    }
+}
+
+/// Rule 11 (Q180): a value that is the byte length of no point range of the chunk, the set or any set of its lineage
+/// is written as Ferrum gave it, a `mismatch`, never no counterpart; one the lineage holds converts through it. On
+/// `a\u{2028}b` (5 bytes, 3 units) the lineage's point [0, 4] is 4 bytes and 2 units; the set holds only an empty
+/// range that is no point.
+#[test]
+fn rule_a_max_point_no_point_of_the_lineage_measures_is_written_as_ferrum_gave_it() {
+    use super::change::form::Form;
+    use super::rangeset::values::{Doc, Lineage};
+    let doc = Doc { form: Rc::new(Form::text("a\u{2028}b")), ascii: false };
+    let set = [(1, 1, false)];
+    let lineage: Lineage<'_> = &|| Ok(vec![(doc.clone(), vec![(0, 4, true)])]);
+    assert_eq!(max_point_in_lineage(4, &doc, &set, lineage), "2", "the lineage's point of 4 bytes");
+    assert_eq!(max_point_in_lineage(6, &doc, &set, lineage), "6", "no point of 6 bytes in the lineage");
+    assert_eq!(max_point_in_lineage(3, &doc, &set, lineage), "3", "no point of 3 bytes in the lineage");
+    let empty: Lineage<'_> = &|| Ok(Vec::new());
+    assert_eq!(max_point_in_lineage(4, &doc, &set, empty), "4", "a set obtained from no set");
+}
+
+/// Rule 11 (Q180): each set of the lineage is measured on its own document, and the one-answer condition applies to
+/// the whole lineage, the set's own points with it. A set on `a\u{2028}b` obtained by `set.map` from a set on filler:
+/// the point [0, 4] is 2 units on the first and 4 on the second, so D1 changes which range is the largest and the value
+/// has no counterpart, reason `char`. When the set itself holds a point of that byte length, the lineage is not its
+/// scope: the set's [1, 5] (2 units) gives 2 whatever its lineage holds.
+#[test]
+fn rule_a_max_point_whose_lineage_points_differ_in_cm6s_unit_has_no_counterpart() {
+    use super::change::form::Form;
+    use super::rangeset::values::{Doc, Lineage};
+    let doc = Doc { form: Rc::new(Form::text("a\u{2028}b")), ascii: false };
+    let two: Lineage<'_> =
+        &|| Ok(vec![(doc.clone(), vec![(0, 4, true)]), (Doc::filler(), vec![(0, 4, true), (4, 4, false)])]);
+    assert_eq!(max_point_in_lineage(4, &doc, &[(1, 1, false)], two), "char");
+    let filler: Lineage<'_> = &|| Ok(vec![(Doc::filler(), vec![(0, 4, true)])]);
+    assert_eq!(max_point_in_lineage(4, &doc, &[(1, 1, false)], filler), "4", "one set of the lineage on filler");
+    assert_eq!(max_point_in_lineage(4, &doc, &[(1, 5, true)], filler), "2", "the set's own point");
+    // the set's own points are in the lineage's scope: on `abc\u{2028}` the lineage's [2, 6] is 4 bytes and 2 units,
+    // and the set's [0, 3], 3 bytes and 3 units, is longer in cm6's unit
+    let abc = Doc { form: Rc::new(Form::text("abc\u{2028}")), ascii: false };
+    let c: Lineage<'_> = &|| Ok(vec![(abc.clone(), vec![(2, 6, true)])]);
+    assert_eq!(max_point_in_lineage(4, &abc, &[(0, 0, false)], c), "2");
+    assert_eq!(max_point_in_lineage(4, &abc, &[(0, 3, true)], c), "char");
+}
