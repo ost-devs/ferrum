@@ -11,7 +11,7 @@
 
 ## Most used, in one line each (the full line is in its file)
 - Producers bring facts and questions, never options: I build the alternatives (method)
-- A predicted check outcome is written from a run of the check now plus the change, never from memory (method; missed 4 times)
+- A predicted check outcome is written from a run of the check now plus the change, never from memory (method; missed 5 times; a check not yet written: apply the rule to its whole scope)
 - A rule that must bind a running session is a check at the write or a hook, not skill text (method, M46)
 - cm6 that looks like a bug is reproduced, except hangs, identity, NaN arithmetic (design, D11)
 - cm6 worse than it could be: keep as floor, open an improvement row; never "no goal asks for it" (design)

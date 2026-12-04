@@ -2121,3 +2121,34 @@ I ran `panics --reach` with the new `by` field. `ChangeSet::of`, `EditorState::c
 - A G5 case whose `maxPoint` matches no point of its lineage.
 - A patch of `state.cm6.073.d2` that takes a case Ferrum does not equal under it.
 - A G5 question whose case a patchless row of its item covers, despite the print (E96).
+
+## 2026-12-04 · Q181: rule 11's lineage scope leaves `rangeset:S87.F5018`'s `maxPoint` without a counterpart
+
+*Decided by the consultant (Q181, raised by W8's `test-writer`, 1eef705). Binding text: `plan.md` "Positions" rule 11, unchanged; `plan.md` "Conformance" step 5 (f), the sentence on W8's literal tests, corrected. Ledger: one escape; E97.*
+
+**Question.** My decision on Q180 widened rule 11's scope to the set's lineage, "transitively, each range measured on the document of the set that holds it", and predicted that `rangeset:S87.F5018` then compares `equal`, with cm6's 4. W8 wrote the rule as worded, and the case gives `part`: both `maxPoint`s of layer 1 of the updated set have no counterpart, reason `char`.
+
+**What I checked.**
+- *The rule, applied to the case.* I read `max_point_back` and `lineage_ranges` (`crates/ferrum-state/tests/replay/rangeset/values.rs`, 1eef705) and the literal test `rule_a_max_point_a_reused_chunk_keeps_is_measured_on_the_sets_whole_lineage` (`tests/replay/rules.rs`). The updated set holds no point of 6 bytes. Its lineage holds two sets:
+  - the mapped set, whose points of 6 bytes span U+2028 and are 4 units;
+  - the set `set.of` built on filler. There the same ranges, before the change, are 6 bytes and 6 units, since the change replaced 3 bytes by the 3 bytes of U+2028.
+
+  Two lengths in cm6's unit, so the one-answer condition fails and the result is `char`. W8 implemented the text exactly. My prediction applied the rule to the mapped set, the set that motivated it, and not to the whole scope I had written.
+- *Where the bound was measured.* cm6's 4 was counted by `Chunk.map` when the mapped set was built (`mirrors/cm6/state/src/rangeset.ts:153`), on the mapped document. `update` reused that chunk whole (`:286-288`, `:545`). So the right document for this value is the mapped set's. A scope that looks at the nearest sets of the lineage first would give 4 here.
+- *What the `char` leaves uncompared.* Only a Ferrum value equal to the byte length of a lineage point whose unit lengths disagree. Here that is 6, the byte length of the very range cm6's 4 measures. The same case's mapped dump compares that chunk's bound `equal` (4 against Ferrum's 6, converted through the mapped set), and the reuse itself stays checked: a rebuilt chunk would give -1, which is compared as the number. A Ferrum value of 5 would find no point of 5 bytes and be a `mismatch`. On the fresh cases of salts 63 to 124 this is the only case W8 changed: 4,074 `equal`, 696 none, 252 `part`, 0 mismatch in chunk `rangeset`.
+
+**Decision.** Rule 11 stays as written, and so does the replayer. `rangeset:S87.F5018` is `part`, with its two `maxPoint`s listed as no counterpart `char`, as `conformance/f/g5/attributed-run-2.txt` records it. Nothing follows for (f) beyond what runs: the exhaustive control run started after W8 is the one the plan requires, since the replayer does not change again.
+
+**Why not the nearest-first scope.** It is the more exact model of where a bound is measured, and it would compare this value. It would also cost a second change to the replayer: a `test-writer` run, the exhaustive control run again, and G5's replay again. And it would add no evidence on this case, whose chunk bound is already compared through the mapped set. The `char` is listed, never silent, and it cannot hide a wrong value except one equal to the byte length of a point the lineage holds. Every `char` of rule 11 carries that same residual.
+
+**Lost.**
+- *Nearest sets first* (the lineage by distance, deciding at the first distance that holds a point of that byte length). It is kept as the change to make if E97's count rises. A false conversion under it would show as a `mismatch`, so it would not hide errors either.
+- *Narrowing the lineage to the sets on the value's own document.* This is the same idea with a test of document equality the replayer does not hold. It would also miss a bound that a map kept whole from an older document.
+
+**The error, and what I change.** This is the fifth time I wrote a predicted outcome that the check's own rule does not give (Q165, Q174, I3d's example, Q176). This time no run was possible, since the check was not yet written. Applying my own rule by hand to every set of its scope would have shown it. Precedent: a prediction for a check that is still to be written enumerates the rule's whole scope on the case's data, not the part that motivated the rule. The method caught the error where it should. The literal test of the case's shape followed the binding text, and the test-writer raised the divergence instead of bending either side. The cost was this question, with nothing hidden and nothing blocked.
+
+**Confidence.** High on the outcome, which is read from the code and the literal test. High that keeping it costs no evidence on this case. Medium on how rare the class is, since one G5 run shows one case. For scale: of the 5,022 fresh cases of chunk `rangeset`, 82 already leave a `maxPoint` out as `char` through rule 11's narrower scopes, which Q99 and Q101 accepted. The lineage scope adds one. E97 measures the rate.
+
+**Reopens.**
+- A G5 run of `ferrum-state` or `ferrum-view` (whose decorations are range sets, on documents that are often non-ASCII) where more than 3% of the range-set cases leave a `maxPoint` out as `char`. The cases are then traced by scope (E97).
+- A lineage `char` whose nearest set, measured alone, converts to a value other than cm6's recorded one. That would mean a Ferrum bound differs and the `char` absorbed it.
