@@ -1953,3 +1953,47 @@ I ran `panics --reach` with the new `by` field. `ChangeSet::of`, `EditorState::c
 - (g) overturning an inner gate of I3c, or a line of class A.
 - A function of class A whose read of `self` the caller cannot see from its text.
 - I3d outside 0.85 to 1.15 of its estimate.
+
+## 2026-12-04 · I3d's merge, Q175 and two escapes
+
+*Decided by the consultant (plan step 5 (e): I3d merged at 9e3a97b; Q175 raised by the implementer of I3d; the departure, the classing and the two escapes brought by the orchestrator). Binding text: `plan.md` "Conformance" step 5 (e) (I3d's outcome, (O), W7, I3e) and (f); `design.md` §5 (the form of a panic). The method's part: `docs/decisions/method.md`, same date. Facts at 9e3a97b.*
+
+**What I checked.**
+- *Q175's two sites.* `src/selection.rs:516` (`check_selection`) and `src/state.rs:513` (`create`) both write `panic!("{e}")`. In both, `e` comes from `selection_in_document` (`src/selection.rs:526`), whose only `Err` is `Error::SelectionOutsideDocument`. `create_checked` returns no other error. Every other panic of the crate that raises an `Error` names its variant at the site (`src/state.rs:215`, `src/facet.rs:441`, `src/rangeset.rs:1160` and others). `design.md` §5 already gives that form: "everywhere else the failure is `panic!("{}", Error::…)`".
+- *The departure from my example.* `line_break` (`src/state.rs:581`), `changes` (`:355`) and `to_text` (`:365`) read only `LINE_SEPARATOR`. It is defined static (`src/facet.rs:118`). `Facet::compute`, `compute_n` and `from` panic for a static facet (`:441`, `:459`), so all of its inputs are static. `facet_value` (`src/state.rs:892`) then reaches either the default or `ensure_addr`, which returns before any slot or mode for an odd (static) address (`src/facet.rs:1282`). So these functions cannot meet the slot sites. A link to `facet` would hand the caller conditions that no input meets.
+- *The orchestrator's classing of the new lines.* The diff of `panics-unreached.txt` from 081accf to 9e3a97b adds 25 lines, not the 28 the orchestrator counted; no line is removed. I read the 13 that are not about `LINE_SEPARATOR` against their code. None is (iii): 24 are (i) and 1 is (ii). The (ii) line is `from_json` at `create`: the initializer lives in the base of the state `from_json` builds, outside every compartment, and no function returns that base.
+- *The escapes, in cm6's code.* `undirectionalRange` stores its ends as given (`selection.ts:218`). `checkSelection` compares only `to` (`:239`). `replaceSelection` gives `ChangeSet.of` the change from `from` to `to`, which throws `Invalid change range` when `from` is above `to`. For updates, `resolveTransaction` (`transaction.ts:343-349`) merges each spec after the first. `mergeTransaction` (`:310-320`) then composes a `sequential` spec's set onto the changes before it, or maps a non-sequential one over them and the reverse. Each of these throws `Mismatched change set lengths` when the lengths differ. Ferrum's `merge_transaction` (`src/transaction.rs:749`) makes the same calls. `update`'s text (`src/state.rs:245`) reaches that message only through `ChangeSet::of`'s link, whose conditions concern `from_json`'s sections, not a set of the wrong length.
+
+**Decisions.**
+1. *Q175: the code is brought to `design.md` §5, not the tool to the code.* `check_selection` and `create` raise the failure at a site that names `Error::SelectionOutsideDocument`, and `from_json` still returns it (I3e). `design.md` §5 now says why: the variant is named at the site, never an `Error` held in a variable, because a reader of the site and `panics --reach` both take the message from there. From now on `panics --reach` fails on any site whose message template has no literal text (the method's entry).
+2. *The departure stands, and the error was mine.* My example "`slice_doc` through `line_break`, a chain" came from what I meant to happen, not from what `line_break` reads. That is Q165's error again. The run applied the rule that follows the example in the same sentence: a function that cannot meet its site through such a read is a listed line. The plan keeps the example, marked as wrong, with a pointer.
+3. *The second trigger does not fire.* The `LINE_SEPARATOR` fact is about the value passed to `facet`. It is not about a function that lies on every path, since `facet` and `facet_value` do reach the slot sites for a dynamic facet. So it cannot be a gate. I3b's rule fits this case: the fact is written once, and the other lines name that line. If (g) overturns it, the 11 lines that point to it fall with it.
+4. *Escape (a), `replace_selection` with an undirectional range whose `from` is above its `to`.* Ferrum's result follows cm6's code. What is missing is evidence that runs. W7 writes the case, with cm6's values, once on an ASCII document and once with a character outside ASCII before the range. The orchestrator adds `EditorState.replaceSelection` to the `public_entry` of the throw's row, as it did for `RangeSet.compare` after I3a. I3d already wrote the text. I3e checks it against the case.
+5. *Escape (b), `update` and a `ChangeSet` of another length.* The `# Panics` text of `update` states the condition from cm6's code: a spec after the first whose changes are a `ChangeSet` whose length is not the length of the document it starts in. For a `sequential` spec, that is the document the specs before it produce. Otherwise it is this state's document. W7 writes both cases. It also writes the single-spec case, whose outcome in cm6 I have not run. Neither `resolveTransaction` nor `mergeTransaction` checks a first spec's length, so the outcome is cm6's later throw, wherever it falls. A Ferrum outcome that differs is a question, not an edited test.
+6. *What (f) needs.* First (O), W7 and I3e, in that order. Then the attribution of `state.cm6.225.d2` and `.d3` and the check of Q156, both before G5, as the plan already says. At I3e's commit, `panics`, `panics --reach`, `g6` and `tests` must pass. `items` must fail on exactly the finding lines whose code line has moved. Its list is (g)'s input, written into (f) so that nobody reads it as a failure of (f).
+
+**Why.**
+- *Why not a tool that reads `{e}`.* Three ways would teach the tool the message:
+  - data flow from the callee's `Err` through `?`;
+  - the messages the test runs observed at the site;
+  - a hand-written template per site.
+
+  Each one trusts something that can drift from the code without anyone seeing it: a missed `map_err`, a variant no test raises, a line nobody re-reads. Naming the variant at the site is the crate's own form at every other site. It costs two lines, and it makes the static list complete. The check that rejects an unnamed message keeps it so in the crates above, where D13's pattern of a fallible variant wrapped by a function that panics will recur.
+- *Why this is not "changing the code to suit a tool"* (lost at I3b's merge). Moving `create`'s call into `compose_sets` would have bent the structure to fit the gate rule, and no reader would have gained anything. Here the code returns to its design's stated form. Someone reading `create` learns its message at the site.
+- *Why a test for each escape, even where the behavior is already right.* `conf_check panics` checks a text only where a test raises its message. Without the cases, a later change that moves either panic would pass.
+
+**Lost.**
+- *Listing Q175's pairs.* A listed line says that no input meets the pair, which is false for both.
+- *A gate on `facet` for static facets (an argument gate in `tools/mir_graph.py`).* It would close no pair still open in this crate. For 12 lines, judging one reason is cheaper than the tool. The method's entry says when it pays.
+- *Writing escape (b)'s clause without W7's runs.* The single-spec case is not known from cm6's code alone.
+
+**Confidence.**
+- High on Q175: the design text and every other site agree.
+- High on the departure and the classing: I read each line against the code.
+- High on escape (a)'s outcome, by deduction from cm6's code. W7 makes it a run.
+- Medium on escape (b)'s third case, which nobody has run.
+
+**Reopens.**
+- (g) overturning the `LINE_SEPARATOR` line. That would mean a static facet can be computed.
+- W7's case (3) showing a Ferrum outcome other than cm6's.
+- A site of the crates above that formats an `Error` held in a variable because its message is chosen at run time. In that case a site names a set of variants, and the tool must read it.

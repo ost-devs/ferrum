@@ -1525,3 +1525,28 @@ So the rule's premise held for 4 of 17 lines. It fired because of where the batc
 **Reopens.**
 - A pair that (g) finds open behind an edge counted once.
 - A crate in which one edge kind recurs across batches without lying on an open path, if (g)'s cost for those lines then exceeds a change to the tool.
+
+## 2026-12-04 · I3d's merge: a panic's message is named at its site, and the figure for a run that changes code
+
+*Decided by the consultant (plan step 5 (e): I3d merged at 9e3a97b, 197,364 tokens of 140,000; the crate's part, Q175 and the escapes, in `docs/decisions/ferrum-state.md`, same date). Binding text: `docs/parity/ferrum-state/plan.md` step 5 (e) ((O), the figures of W7 and I3e); `tools/conf_check.py` `panic_reach` and its row in `tools/README.md`, written by the orchestrator. Ledger: E89, E91 partial; E92.*
+
+**Question.** There are three questions. First, Q175 showed that a panic whose message is formatted from a value the site does not name cannot be stated, so `panics --reach` leaves it open. Second, I3d ran at 1.41 times its estimate. Third, a fact about a value, `LINE_SEPARATOR` is static, is named by 11 lines. I3b's "Reopens" said that once pointing lines grow past a few per fact, a value gate pays for itself.
+
+**Decision.**
+1. *`panics --reach` fails on a site of G9's list whose message template holds no literal text.* The failure names the site. It is tried at 9e3a97b, where it must name exactly the two sites of Q175. This makes `design.md` §5's form, `panic!("{}", Error::…)` with the variant at the site, a check at the write, in this crate and in the crates above.
+2. *The own-work figure is set by the kind of run, not by the batch.* A run that writes doc lines only is estimated at 0.30 (I3a 0.26, I3b 0.34). A run that changes code is estimated at 0.55, M43's refit (I3c 0.53, I3d 0.56). I3d had a code item in two functions and was estimated at 0.40. That accounts for most of its overrun. The rest is input it added beyond the card: 117,511 tokens against about 66,000 of its own work.
+3. *No argument gate in `tools/mir_graph.py` for now.* I3b's reopen condition, pointing lines past a few per fact, is met: there are 11. But the premise of that condition was that a tool change closes pairs still to come, and in this crate none remain. For a crate above, the orchestrator counts, before its first panic batch, the open pairs whose path enters the slot machinery through a read of a static facet. If they are more than one batch's handful, a gate on a call of `facet` whose argument is a static facet's reader is written and tried first.
+
+**Why.**
+- *Why the check sits at the write.* A text can quote a message only if the site names it. The crates above will wrap fallible variants in functions that panic (D13), and the convenient `panic!("{e}")` would come back each time. Nothing would show it until a batch found its pairs unstatable, which is what happened here, at the end of the crate's last batch.
+- *Why the kind of run.* The four I3 runs fall into two clusters, and the clusters split by whether the run changed code, not by module or by size of batch.
+
+**Lost.**
+- *Teaching the tool to read `{e}`*, through data flow, observed runs or a template per site. The crate's part gives the reasons: each trusts something that drifts unseen.
+- *A figure averaged over all four runs, about 0.42.* It would be wrong by a third for both kinds.
+
+**Confidence.** High on 1: the form is already the design's and every other site's. Medium on the two figures, which rest on two runs each.
+
+**Reopens.**
+- W7 or I3e outside 0.85 to 1.15 of its estimate.
+- A crate above whose sites must choose their message at run time.
