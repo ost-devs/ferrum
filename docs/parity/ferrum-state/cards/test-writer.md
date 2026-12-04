@@ -847,3 +847,32 @@ A fact that does not fit this card goes in the report as a question in the shape
 **Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'test(ferrum-state): conformance step 5 (e) W7, replace_selection on an undirectional range and update given a change set of another length' -- <the commit paths you changed>`. Never `git add -A`.
 
 **Report:** the checks' output; your tests, each with whether it passes and, if not, its message; the lines added to `values.out`; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Conformance step 5 (f), run W8: rule 11's lineage scope (Q180)
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (f), its last part ("*G5's two cases left after the attribution*"); the decision is `docs/decisions/ferrum-state.md` "2026-12-04 · Q179 and Q180: G5's two cases left after the attribution", Q180. The binding text is `plan.md` "Positions" rule 11, from "When no point range of the set has that byte length either". You change the replayer only; no written test of the API.
+
+The case: G5's `rangeset:S87.F5018` (`docs/parity/ferrum-state/conformance/f/g5/rangeset-S87.F5018.json`, its trace `rangeset-S87.F5018-trace.txt`). After `set.update` (step 13) of a set `set.map` returned, the dump of the result holds a chunk whose `maxPoint` is 4 in cm6 and 6 in Ferrum: `update` reused the mapped chunk whole, and the point that gave it that size was dropped by the filter, so no point range of the updated set has 6 bytes and `max_point_back` writes 6 as Ferrum gave it.
+
+**The work.**
+1. In `max_point_back` (`crates/ferrum-state/tests/replay/rangeset/values.rs:708-757`, with its doc comment) and the set values that feed it, the scope rule 11 now names after the set: the set's lineage, the point ranges of the set and of every set the program obtained it from through the set arguments of the op that returned it (the receiver of `set.map` and `set.update`, each set of `set.join`, the set `set.nextLayer` reads), transitively, each range measured on the document of the set that holds it. The one-answer condition and the `char` rule apply to that scope as they do today; a value matching no point range of the lineage is written as Ferrum gave it. A chunk read from a set (`ChunkV`, `values.rs:400-406`) takes the lineage of the set it was read from. The call sites are `rangeset/sets.rs:507`, `:578`, `:644`, `:651`, `:801`; the ops that return a set from sets are `set_join`, `set_map`, `set_update` with `update_call`, `set_next_layer` (`sets.rs:247-487`); sets are built by `set_value` and `set_value_of` (`values.rs:789-797`), and `SetV` is at `values.rs:359-366`. How a set holds its lineage is yours.
+2. Literal tests in `crates/ferrum-state/tests/replay/rules.rs`, in the form of the tests there: this case's shape (a mapped chunk keeping the size of a point a filter dropped) giving cm6's 4; a value that matches no point range of the lineage, written as Ferrum gave it; a lineage whose point ranges of that byte length differ in cm6's unit, giving no counterpart `char`. The existing literal tests of rule 11 are in `values.rs:860-898` (`doc_agreement`); keep them passing, and change them only where item 1 changes the function's signature, saying so in your entry.
+3. Your entry at the end of `docs/parity/ferrum-state/implementation.md` "Changes to checks after their code", in the form of the entries there, with rule 11 as its rule and Q180 as its decision.
+
+**Read** only: rule 11 in `plan.md` "Positions"; the decision's Q180 part; `values.rs:355-420` and `:700-898`; `sets.rs:240-520` and `:560-660`, `:790-805`; the last 80 lines of `rules.rs` as the model of a literal test. Do not read the other replayer modules whole. `crates/ferrum-state/src/` is not yours to read beyond signatures, and `rangeset.rs`'s `__test` items (`Chunk`, `same_range_set`) only as far as you call them.
+
+**Commit paths**, checked by the orchestrator with `python3 .claude/hooks/guard.py paths test-writer --commit <your commit>` after this run: `crates/ferrum-state/tests/replay` and, in `docs/parity/ferrum-state/implementation.md`, only your entry. Nothing else.
+
+A fact that does not fit this card goes in the report as a question in the shape of `CLAUDE.md` "Raising a question".
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `cargo clippy -p ferrum-state --all-targets --features __test` with zero warnings;
+- `cargo test -q -p ferrum-state --features __test --no-fail-fast` before your change and after it: the same tests pass, and the replay's results per fixture are unchanged (`target/replay/ferrum-state/report.jsonl`: give the counts per chunk before and after, and every fixture whose result changes, which must be none);
+- the G5 case: `FERRUM_REPLAY_FIXTURES=.scratch/conformance/ferrum-state/fresh FERRUM_REPLAY_CHUNKS=rangeset cargo test -q -p ferrum-state --features __test --test replay` before your change and after it: `rangeset:S87.F5018` goes from `mismatch` to `equal` or `part`, and give every other case of that chunk whose result changes (the report is written to the same `report.jsonl`; run the committed replay last, so that the file it leaves is the committed one's);
+- `python3 tools/conf_check.py ferrum-state tests`, passing whole.
+
+**Budget.** 125,000 tokens (`docs/workflow/README.md` §5 "Budgets": about 31,000 of base with the rules of `crates/**` and this section, about 60,000 read with the runs' output and the role's lookups, its work 0.55 of that). At 187,500, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'test(ferrum-state): conformance step 5 (f) W8, rule 11 lineage scope (Q180)' -- crates/ferrum-state/tests/replay docs/parity/ferrum-state/implementation.md`. Never `git add -A`.
+
+**Report:** the checks' output, with the counts before and after and every changed result; where and how the lineage is held, with files and lines; the literal tests' names; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
