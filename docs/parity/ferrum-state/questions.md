@@ -2,4 +2,18 @@
 
 Open questions only (`docs/workflow/README.md` §3): a decided entry is removed in the commit that records the decision. Ids are stable and never reused.
 
-The next id is Q184.
+The next id is Q186.
+
+## Q184. A program reaches the D17 length panic of a text through `ChangeSet::apply`, whose `# Panics` does not state it, within 6.5 GB
+- **Found.** Run P1 of plan step 5 (g) (`raw/conformance-text.jsonl`, the `panic` line of `src/text.rs:113`, `round` P1). `Text::of(["", 2 GiB of x, ""])` appended to itself 31 times reaches 2^61 bytes at 2.7 GB RSS, and passes `isize::MAX / 2` at 6.5 GB RSS in 11 s in a release build (`.scratch/conformance/ferrum-state/round/P1/probe/examples/big.rs`, `big.out`). `ChangeSet::of([insert t at 0, delete 1..len], len)` on that text has a length and a new length below `isize::MAX`; `ChangeSet::apply(&t)` (`src/change.rs:383`) panics with `A text cannot be longer than isize::MAX bytes`, since the document after the first change is twice the length. `ChangeSet::apply`'s `# Panics` does not state it; `Text::replace` and `Text::append` do. With 1 MiB lines, 2^51 bytes took 827 MB (`examples/dbl.rs`).
+- **Open because.** The 11 gates of `conformance/panics-unreached.txt` for this site cite Q159 (`docs/decisions/ferrum-state.md`, Q159), which holds that memory grows with the length and reopens for "a program found to build a text past 2^62 within a few hundred megabytes". The verifier measured memory growing with the number of lines (about 0.3 to 1 byte a line of structure, whole lines and children shared by `append`); the program needs 6.5 GB, above Q159's threshold, and no decision says whether that counts as reach.
+- **Bears on it.** The pairs the apply gate discharged reopen, none stating the panic: `Transaction::new_doc`, `Transaction::state`, `Transaction::reconfigured`, `EditorState::replace_selection`, `EditorState::change_by_range`, `EditorState::changes`. The trigger is a change set whose ends are within `isize::MAX` and whose intermediate document (apply replaces change by change) is not. The verifier re-traced only the apply gate by running it; the other 10 gates rest on the same reason and were not traced input by input. cm6: Q159 recorded `Invalid array length` at step 22 of its own program; not run on this one. Deduction of the verifier: 2^62 bytes needs about 3 to 6.5 GB depending on line size.
+- **Blocks.** The verdict of the site `src/text.rs:113` and its 11 gates, and the `# Panics` texts of the functions above, from plan step 5 (g); (i).
+- **Raised by.** The verifier of run P1, 2026-12-04, queued by the orchestrator.
+
+## Q185. `EditorState::from_json` panics, where its other error of position returns `Err`, for a JSON selection position inside a character of its document
+- **Found.** Run P1 of plan step 5 (g). `EditorState::from_json` (`src/state.rs:472`) panics "where `EditorState::create` panics, but for a selection beyond the document, which is `Err`"; `create` runs `check_boundaries` (`src/state.rs:556`, `:768-776`), so a JSON selection position inside a character of the JSON's `doc` panics with `Position <pos> is not on a character boundary of the document`.
+- **Open because.** D13 sends data from outside the program through a reader that returns `Result`, and makes a D1 violation a panic; no row of `raw/decisions.jsonl` for `state.cm6.017` and no text of `design.md` addresses a boundary error in read data. The texts agree with the code, so it is no site finding.
+- **Bears on it.** cm6 does not throw here: its positions are UTF-16 and a position inside a surrogate pair is kept. A caller loading stored JSON cannot test the position before the call without parsing the document itself; the selection beyond the document of the same reader is already `Err`.
+- **Blocks.** Nothing in P1; the error contract of `from_json`, before (i).
+- **Raised by.** The verifier of run P1, 2026-12-04, queued by the orchestrator.
