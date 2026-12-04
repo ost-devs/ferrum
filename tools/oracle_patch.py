@@ -47,6 +47,9 @@ sentence states for G5, from the replayer's notes of a first fresh replay (--not
                      another row. A case whose entries also hold a stop (`flow`) is printed apart and not counted
                      (Q176: a stop after the row's step is not judged); the rows are tried in this order, a case
                      taken by the first not offered to the second
+With --notes it then prints each mismatch of the notes that nothing took, with the deviation rows of its case's item
+(`item_id`) that have no patch (Q179). Patches are written for the rows G5 meets: such a row is written as a patch,
+passes `check` and `against`, and attribute runs again, before the case is raised as a question.
 """
 import json, os, re, shutil, subprocess, sys
 
@@ -251,12 +254,31 @@ def attribute(crate, fresh, notes):
         added["state.cm6.188.d2"] = sorted(set(added.get("state.cm6.188.d2", [])) | set(hits))
         print(f"state.cm6.188.d2: {len(hits)} new cases meet its sentence for G5")
         by_run(crate, fresh, notes, dec, added)
+        unpatched(crate, fresh, notes, dec, added, present)
     with open(os.path.join(fresh, "decisions.jsonl"), "w", encoding="utf-8") as f:
         for r in dec:
             if added.get(r["id"]): r = dict(r, fixtures=list(r.get("fixtures") or []) + added[r["id"]])
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
     json.dump(added, open(os.path.join(fresh, "attributed.json"), "w"), indent=1)
     print(f"written {os.path.relpath(os.path.join(fresh, 'decisions.jsonl'), ROOT)}: {sum(len(v) for v in added.values())} new cases on {sum(1 for v in added.values() if v)} rows")
+
+
+def unpatched(crate, fresh, notes, dec, added, present):
+    """Each mismatch of the notes that nothing attributed, with the deviation rows of its case's item that have no
+    patch (Q179): such a row is written as a patch, checked (`check`, `against`) and attributed by a run before the
+    case is raised as a question; a case none of whose item's rows lacks a patch is printed with none."""
+    taken = {k for v in added.values() for k in v}
+    item = {}
+    for c in present:
+        for r in rows(os.path.join(fresh, c + ".jsonl")): item[f"{c}:{r['id']}"] = r.get("item_id")
+    have = set(patch_rows(crate))
+    for line in open(notes, encoding="utf-8"):
+        m = re.match(r"\s*(\w+) (\S+): ours ", line)
+        key = m and f"{m.group(1)}:{m.group(2)}"
+        if not key or key in taken: continue
+        free = [r["id"] for r in dec if r.get("item_id") == item.get(key)
+                and r.get("class", "").startswith("deviation") and r["id"] not in have]
+        print(f"not attributed: {key} (item {item.get(key)}): deviation rows of its item without a patch: {', '.join(free) or 'none'}")
 
 
 def main():

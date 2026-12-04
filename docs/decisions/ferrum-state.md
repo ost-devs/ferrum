@@ -2073,3 +2073,51 @@ I ran `panics --reach` with the new `by` field. `ChangeSet::of`, `EditorState::c
 - A second counterpart that the deref rule accepts and that (g) finds tied to the wrong cm6 member.
 - A `// covers:` naming only a rule, where a verdict needs the test tied to an item and no `items` key does it.
 - The trial showing a `caught` and `missed` split between profiles.
+
+## 2026-12-04 · Q179 and Q180: G5's two cases left after the attribution
+
+*Decided by the consultant (Q179 and Q180, raised by the orchestrator from G5 of plan step 5 (f), salts 63 to 124, at 3ef643f). Binding text: `oracle/patches/state.cm6.073.d2.patch` (new); `plan.md` "Positions" rule 11 and "Conformance" step 1 (G5's attribution) and step 5 (f); `tools/oracle_patch.py` (`attribute`, `unpatched`) and its row in `tools/README.md`. Ledger: one escape, E96.*
+
+**Q179. `EditorSelection.create` given one range object twice picks another main range than cm6 (`change:S67.F5381`).**
+- *What I checked.* The case passes the cursor at 0 at indexes 0 and 2, with main index 2. cm6 finds the main range again after the sort with `ranges.indexOf(main)` (`mirrors/cm6/state/src/selection.ts:224-226`), which returns the first copy, index 0. Ferrum follows the input index through its stable sort (`crates/ferrum-state/src/selection.rs`, `EditorSelection::normalized`), reaches index 2, and the merge of the cursor into 0-2 moves it to 1.
+- *It is already decided.* `state.cm6.073.d2` (class `deviation-b`, Q13 and Q75) says exactly this: the main range is followed by its index, and cm6's result when one object is given twice has no Rust counterpart, because a `SelectionRange` is a value and the index is the only identity the input carries. Its two committed fixtures, `change:F0543` and `F7500`, are the same shape. The question came because the row had no patch, so `attribute` could not take the case, and the search for a row did not find it.
+- *What I ran.* A patch that follows the index through the same stable sort and keeps cm6's array and objects (`oracle/patches/state.cm6.073.d2.patch`). `oracle_patch.py ferrum-state check state.cm6.073.d2`: the patch changes exactly the 2 listed fixtures. `against state.cm6.073.d2`: 2 `part`, each leaving out only `src` and `sameArray`, which are identity (`target/replay/ferrum-state/report.jsonl`). The case's input under the patch gives `mainIndex` 1 and main 0-2, Ferrum's result; plain cm6 gives 0 and the cursor.
+- *Decision.* The case is `state.cm6.073.d2`'s. The patch is committed with this record; nothing changes in the crate or the row. `attribute` runs again with it.
+- *Why the patch and not a sentence check.* A patch is a run of cm6 with Ferrum's rule, and it now also makes G4's `against` assert the row's value on its two fixtures, which before were `none` with no reference that runs (M40, Decision 3).
+
+**The cause behind Q179, and what changes.** Q133 said that each row that lists fixtures gets a patch. Seven rows got one: the rows G5 had met. The other nine never had a case, and that was a reasonable economy, since a missing patch fails visibly as a mismatch and never hides one. But the plan still said "each row", and nothing pointed from an unattributed mismatch to a row that lacked a patch. So a decided case cost a question round.
+- The plan now states the practice: a row gets its patch when G5 first meets it.
+- `attribute --notes` prints, for each mismatch nothing took, the deviation rows of the case's item that have no patch. The orchestrator writes that row's patch, checks it with `check` and `against`, and runs `attribute` again before raising anything. I tried it on this run's notes. It names `state.cm6.073.d1` and `.d2` for `change:S67.F5381`, and `state.cm6.181.d1` for the rangeset case. That row is not the case's cause, and the print is a pointer, not a verdict.
+- *Lost:* writing the nine patches now. That is about nine patches of orchestrator work and a minute of `check` each, for rows no fresh case has reached in 25,830 cases, and their absence cannot hide an error.
+
+**Q180. `RangeSet.update` with a filter leaves another `maxPoint` in a chunk than cm6 (`rangeset:S87.F5018`).**
+- *What I traced.* The program maps the set through `{from: 1, to: 4, insert: " "}`. U+2028 is one UTF-16 unit and three UTF-8 bytes, and not a line break in `Text`. Layer 3 of the mapped set is a chunk at 1 holding two empty non-point ranges of `v4`, with `maxPoint` 4. `Chunk.map` counted a point it then spilled to another layer (`rangeset.ts:153`, rule 11's F5017 case). That 4 is the point `[1, 5]` of `v0`, which is bytes 1 to 7 in Ferrum, so 6. Both sides agree on the mapped dump: the replayer converted Ferrum's 6 to 4 through that point, which the mapped set holds.
+- `update` with `filterFrom: 3` reuses that chunk whole, since its end 1 is before the filter's range (`rangeset.ts:286-288`, `addChunk` at `:542-545` keeps the chunk's `maxPoint`). Both sides do this. The filter drops `[1, 5, v0]`, which the updated list shows. The updated set holds no point of 6 bytes, so `max_point_back` (`crates/ferrum-state/tests/replay/rangeset/values.rs:717`) finds the length in neither the chunk nor the set, and writes Ferrum's 6 unconverted.
+- So Ferrum computes cm6's value. The difference is D1's unit, and the replayer cannot convert it.
+- Plan rule 11 foresaw this case ("an `update` that reuses the chunk whole keeps its `maxPoint` … the test-writer reports it as a question"), and this is that question.
+- *Who sees `maxPoint`.* It is `@internal` in cm6 (`rangeset.ts:234-235`). It decides which chunks and layers a cursor with `minPoint` skips (`:611`, `:686`) and which chunks `compare` shares (`:573`, `maxPoint <= 0`). Two positive bounds above every real point give the same iteration. A stale bound in Ferrum that was not cm6's would still matter, though: one below a real point would skip it. So the value stays compared, not left out.
+- *Decision.* Rule 11's scope widens once more, to the set's lineage. That is the point ranges of the set and of every set the program obtained it from through the set arguments of the op that returned it (the receiver of `set.map` and `set.update`, each set of `set.join`, the set `set.nextLayer` reads), transitively, each measured on its own document. The one-answer condition and the `char` no counterpart are unchanged, and a value matching nothing in the lineage is still a `mismatch`. A `test-writer` writes it in the replayer, with literal tests. It is a change of checks with rule 11 as its rule. No row, and no change to the crate.
+- *Why the lineage and nothing wider.* Every way a reused chunk keeps a bound comes from a set the value came from: `update`'s `addChunk`, `map`'s untouched chunks (`:313-316`) and `join`'s layers (`:461`). Since the documents differ along the lineage, each set's points convert through their own document. Every set the program holds would also convert this case. But on documents of a few characters, unrelated sets give many points of every small length, so more values would become ambiguous (`char`, no counterpart) or match by chance. That is where a wrong `maxPoint` would hide.
+- *Lost:*
+  - Leaving a value that matches no point in the set as no counterpart. Rule 11 forbids it for the reason just given.
+  - A decision row. Ferrum differs from cm6 in nothing but the unit, so there is nothing to decide about behavior.
+  - Comparing `maxPoint` only as "a bound at least the largest point". It would drop the check that Ferrum's chunk bounds are cm6's, which the `minPoint` skips depend on.
+
+**What follows for (f).**
+1. The patch of `state.cm6.073.d2` is committed with this record. The orchestrator runs `against` again on every patched row, since `f/against.txt` predates it.
+2. A `test-writer` card for rule 11's lineage scope, committed alone and listed in `implementation.md` "Changes to checks after their code". Its literal tests:
+   - this case's shape: a filtered `update` reusing a chunk whose `maxPoint` names a point the filter dropped, on a document holding U+2028, giving cm6's 4;
+   - a value that matches nothing in the lineage, written as Ferrum gave it;
+   - a lineage whose points of that byte length differ in cm6's unit, giving no counterpart `char`.
+3. Then, on the fresh directory of salts 63 to 124 as it stands:
+   - `attribute --notes` again. Predicted from the runs above: `state.cm6.073.d2` takes 1 new case, `change:S67.F5381`, and every other row's count is as in `f/g5/attribute.txt`, since the patch changes a case only where one range object is given twice and Ferrum, which follows the patched rule, mismatched on one case of chunk `change` alone.
+   - `--replay-only`, which must give 0 mismatch. The case `rangeset:S87.F5018` then compares `equal`.
+   - The replay of the committed fixtures with its results unchanged. The new branch is reached only where the old code wrote a mismatch, and no committed fixture has one.
+   - The exhaustive control run again, since the replayer changed: 0 altered paths passing.
+
+**Confidence.** High on both. Q179's cause, row and patch are runs. Q180's cause is read from the replayer's code and the case's dumps, with the byte arithmetic on one character, and its prediction is that the test-writer's literal test of this case gives 4.
+
+**Reopens.**
+- A G5 case whose `maxPoint` matches no point of its lineage.
+- A patch of `state.cm6.073.d2` that takes a case Ferrum does not equal under it.
+- A G5 question whose case a patchless row of its item covers, despite the print (E96).

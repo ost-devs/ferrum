@@ -1,0 +1,16 @@
+--- cm6/state/src/selection.ts
++++ cm6/state/src/selection.ts
+@@ -221,9 +221,11 @@
+ 
+   /// @internal
+   static normalized(ranges: SelectionRange[], mainIndex: number = 0): EditorSelection {
+-    let main = ranges[mainIndex]
++    // state.cm6.073.d2: the main range is followed through the stable sort by its index, not found again by
++    // identity, which differs only when one range object is given twice; the array is sorted as cm6 sorts it
++    let order = ranges.map((_, i) => i).sort((a, b) => ranges[a].from - ranges[b].from)
+     ranges.sort((a, b) => a.from - b.from)
+-    mainIndex = ranges.indexOf(main)
++    mainIndex = order.indexOf(mainIndex)
+     for (let i = 1; i < ranges.length; i++) {
+       let range = ranges[i], prev = ranges[i - 1]
+       if (range.empty ? range.from <= prev.to : range.from < prev.to) {
