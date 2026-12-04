@@ -13,6 +13,13 @@
                                                  before each merge: M45)
     python3 tools/impl_check.py <crate> control [<seed> | all]   (the control run alone, on every unit's chunks;
                                                                  `all`, the default, alters every compared path)
+    python3 tools/impl_check.py <crate> left-out-diff <before report.jsonl> <after report.jsonl>
+                                    (what a change to the replayer stops or starts leaving out, docs/workflow/
+                                    conformance.md G2: for a fixture in both reports, each `left_out` entry added
+                                    or removed and each change of result; apart, a fixture whose result before was
+                                    `mismatch` or `pending`, whose entries were not all reached; for a fixture in
+                                    one report only, its entries grouped by reason, chunk and op, with a count and
+                                    one fixture. Prints and fails nothing but an unreadable report)
     (--root <dir>: another tree than the repository, for trying the tool on a copy)
 
 Run from the repository root with the harness built (tools/cm6/setup_harness.py). A worker runs the subcommand of its
@@ -637,6 +644,47 @@ def left_out_groups(c, path):
         shown_vals = ", ".join(vs[:12]) + (f", … {len(vs) - 12} more" if len(vs) > 12 else "")
         c.say(f"        {ch} {why} {op} {arg}: {len(fxs)} fixture(s) {' '.join(sorted(fxs)[:8])}{' …' if len(fxs) > 8 else ''}; value(s) {shown_vals}")
 
+def left_out_diff(c, crate, args):
+    if len(args) != 2: sys.exit("left-out-diff <before report.jsonl> <after report.jsonl>")
+    def fixtures(path):
+        out = {}
+        try:
+            for x in rows(path):
+                if "fixture" in x: out[(x["chunk"], x["fixture"])] = x
+        except (OSError, ValueError, KeyError) as e:
+            c.need(False, f"{path} reads as a report.jsonl", [repr(e)])
+        return out
+    before, after = fixtures(args[0]), fixtures(args[1])
+    if c.failures: return
+    key = lambda e: json.dumps(e, ensure_ascii=False, sort_keys=True)
+    both = sorted(set(before) & set(after))
+    added, removed, changed, apart = [], [], [], []
+    for k in both:
+        b, a = before[k], after[k]
+        name = f"{k[0]}:{k[1]}"
+        bl, al = collections.Counter(map(key, b.get("left_out", []))), collections.Counter(map(key, a.get("left_out", [])))
+        if b["result"] in ("mismatch", "pending"):
+            if b["result"] != a["result"] or bl != al:
+                apart.append(f"{name}: {b['result']} to {a['result']}; left_out after: " + ("; ".join(sorted(al.elements())) or "none"))
+            continue
+        if b["result"] != a["result"]: changed.append(f"{name}: {b['result']} to {a['result']}")
+        added += [f"{name} {e}" for e in sorted((al - bl).elements())]
+        removed += [f"{name} {e}" for e in sorted((bl - al).elements())]
+    c.say(f"fixtures: {len(before)} before, {len(after)} after, {len(both)} in both")
+    for title, items in (("entries added", added), ("entries removed", removed), ("results changed", changed),
+                         ("apart, result before mismatch or pending (entries not comparable)", apart)):
+        c.say(f"{title}: {len(items)}")
+        for i in items: c.say("        " + i)
+    for side, mine, other in (("before only", before, after), ("after only", after, before)):
+        only = sorted(set(mine) - set(other))
+        groups = collections.defaultdict(list)
+        for k in only:
+            for e in mine[k].get("left_out", []) or [{}]:
+                groups[(e.get("reason"), k[0], e.get("op"))].append(f"{k[0]}:{k[1]}")
+        c.say(f"fixtures {side}: {len(only)}, {len(groups)} group(s) by reason, chunk and op")
+        for (why, ch, op), fxs in sorted(groups.items(), key=lambda kv: tuple(str(p) for p in kv[0])):
+            c.say(f"        {why or '(no entry)'} {ch} {op or ''}: {len(fxs)}, e.g. {fxs[0]}")
+
 def skeleton(c, crate, args):
     cargo(c, "cargo build", ["build", "--workspace"])
     r = cargo(c, "cargo test --no-run", ["test", "--workspace", "--no-run"])
@@ -903,7 +951,7 @@ def main():
     argv = sys.argv[1:]
     if "--root" in argv:
         i = argv.index("--root"); ROOT = os.path.abspath(argv[i + 1]); del argv[i:i + 2]
-    steps = {"skeleton": skeleton, "core": core, "checks": checks, "code": code, "handoff": handoff, "tree": tree, "control": control_run}
+    steps = {"skeleton": skeleton, "core": core, "checks": checks, "code": code, "handoff": handoff, "tree": tree, "control": control_run, "left-out-diff": left_out_diff}
     if len(argv) < 2 or argv[1] not in steps:
         print(__doc__); return 2
     c = Check()
