@@ -24,6 +24,21 @@
             "timeout": 60
           }
         ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 .claude/hooks/session_refresh.py rules",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 .claude/hooks/session_refresh.py state",
+            "timeout": 30
+          }
+        ]
       }
     ]
   }

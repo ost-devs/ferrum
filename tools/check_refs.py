@@ -16,9 +16,18 @@ Findings:
            docs/parity/<crate>/questions.md: docs/decisions/<crate>.md): the next question would take a used id
   PROGRESS a docs/progress/<crate>.md whose fields are not, in order, those of docs/workflow/README.md §5 "State"
            (open: Stage, Now, Next, in order, Waiting on, Read before acting, Set up a session; a crate whose
-           Stage starts with "done": Stage, Reopen), or that is longer than PROGRESS_MAX bytes: what is not the
-           current state (a finished run's outcome, a closed item, a fact about a tool) has crept in and goes
-           to its home (the ledger row's note, the evidence file, tools/README.md, the orchestrator's notes)
+           Stage starts with "done": Stage, Reopen), or that is longer than PROGRESS_MAX bytes; and, in an open
+           file, what data show is not current state (M46): a word that reports a finished item (done, merged,
+           decided, …) in Stage, Now or Next; a token count anywhere; more than PROGRESS_HASHES commits named in
+           Stage, Now and Next (a finished run's commit); a Stage that names no "step <id>"; and, when Stage names
+           "step <n> (<x>)", a sub-step before (<x>) named in Now, Next or Read before acting. Each finding says
+           where the fact goes instead (the ledger row's note, the evidence file, tools/README.md, the notes)
+  RECORD   a docs/parity/<crate>/conformance/README.md (conformance.md §1 "Record") in which a file of that
+           directory is named by no table row (a name ending in "/" covers the files under it, "<x>" any name); a
+           row naming an output but no "at <commit>", the commit its command ran at;
+           or a row last changed before its output was: the output was written again and its row was not (M46)
+  MEMORY   an agent's .claude/agent-memory/<agent>/MEMORY.md above MEMORY_MAX bytes: an index every run of the
+           agent loads has taken in content, which goes to a topic file it points to (M46)
 A line containing "refs:ignore" is skipped. A line that starts with "<!-- refs:planned " and lists repository paths declares
 paths the work will create: a missing path equal to one of them or under it is not MISSING in that file, and is
 counted as planned. Paths with placeholders (<, *, {, …) are skipped, and so are
@@ -126,12 +135,129 @@ def check(md, out):
 
 PROGRESS_FIELDS = ('Stage', 'Now', 'Next, in order', 'Waiting on', 'Read before acting', 'Set up a session')
 CLOSED_FIELDS = ('Stage', 'Reopen')
-PROGRESS_MAX = 8000   # the open file of ferrum-state, rewritten to its fields on 2026-11-27, was 3,249 bytes
+# The open file of ferrum-state was 3,249 bytes when rewritten to its fields on 2026-11-27 and 2,9xx at M46's rewrite;
+# it grew to 7,859 and 7,242 by appending finished runs while the limit was 8,000 (M46)
+PROGRESS_MAX = 6000
+# Commits named in Stage, Now and Next: 4 in the rewrite of 2026-11-27, all of finished runs, growing one a commit to
+# 25 at 9e36966; current state needs the base of a running or cut run and the commit a check is to run at (M46)
+PROGRESS_HASHES = 3
+FINISHED = re.compile(r'\b(done|merged|finished|completed|passed|confirmed|decided|settled|landed)\b', re.I)
+TOKENS = re.compile(r'\btokens\b|\b\d{1,3}(?:,\d{3})+ of \d')
+HEX = re.compile(r'(?<![\w./-])([0-9a-f]{7,40})(?![\w-])')
+MEMORY_MAX = 10000   # the consultant's index was 10,051 bytes after M37's cleaning and 17,404 at M46
 NEXT = re.compile(r'[Tt]he next(?: id)? is ([A-Z])(\d+)')
+_commits = {}
+
+
+def git(*args):
+    import subprocess
+    r = subprocess.run(['git', '-C', str(ROOT), *args], capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else None
+
+
+def is_commit(h):
+    if h not in _commits:
+        _commits[h] = git('rev-parse', '--verify', '--quiet', h + '^{commit}') is not None
+    return _commits[h]
+
+
+def progress_fields(text):
+    """Field name -> (line number, text including its sub-lines)."""
+    out, cur = {}, None
+    for i, line in enumerate(text.split('\n'), 1):
+        m = re.match(r'^- \*\*([^*]+?):\*\*(.*)', line)
+        if m:
+            cur = m.group(1)
+            out[cur] = [i, m.group(2)]
+        elif cur and line.startswith('  '):
+            out[cur][1] += '\n' + line
+        elif not line.strip():
+            cur = None
+    return out
+
+
+def check_progress(md, text, out):
+    f = progress_fields(text)
+    where = ('a finished item leaves the file: its outcome goes to its ledger row\'s note and its evidence file, '
+             'what follows from it to the field that names what runs or remains (docs/workflow/README.md §5 "State")')
+    for k in ('Stage', 'Now', 'Next, in order'):
+        if k not in f:
+            continue
+        i, v = f[k]
+        words = sorted({w.lower() for w in FINISHED.findall(v)})
+        if words:
+            out.append(('PROGRESS', md, i, f'{k} reports finished work ({", ".join(words)}): {where}'))
+    for k, (i, v) in f.items():
+        if TOKENS.search(v):
+            out.append(('PROGRESS', md, i, f'{k} holds a token count: it is a run\'s outcome, its home the ledger row\'s note'))
+    named = sorted({h for k in ('Stage', 'Now', 'Next, in order') if k in f
+                    for h in HEX.findall(f[k][1]) if is_commit(h)})
+    if len(named) > PROGRESS_HASHES:
+        out.append(('PROGRESS', md, f['Now'][0] if 'Now' in f else 1,
+                    f'{len(named)} commits named in Stage, Now and Next (at most {PROGRESS_HASHES}): a commit named there '
+                    f'is almost always a finished run\'s, whose home is its ledger row\'s note and its evidence file'))
+    if 'Stage' in f:
+        m = re.search(r'\bstep (\d+) \(([a-z])\)', f['Stage'][1])
+        if not re.search(r'\bstep [0-9A-Z]', f['Stage'][1]):
+            out.append(('PROGRESS', md, f['Stage'][0], 'Stage names no "step <id>" of the crate\'s plan'))
+        elif m:
+            for k in ('Now', 'Next, in order', 'Read before acting'):
+                if k in f:
+                    earlier = sorted({x for x in re.findall(r'(?<![\w`])\(([a-z])\)', f[k][1]) if x < m.group(2)})
+                    if earlier:
+                        out.append(('PROGRESS', md, f[k][0],
+                                    f'{k} names sub-step {", ".join("(" + x + ")" for x in earlier)}, before Stage\'s '
+                                    f'step {m.group(1)} ({m.group(2)}): what a finished step left that still matters is '
+                                    f'stated as what runs or remains, without its step'))
+
+
+def check_record(md, text, out):
+    """RECORD: every output of a conformance directory has a row with its command and commit, written after it."""
+    rows = [(i, line) for i, line in enumerate(text.split('\n'), 1) if line.startswith('|') and not line.startswith('|---')]
+    rows = rows[1:]   # the header row
+    blame = {}
+    porcelain = git('blame', '--porcelain', '--', str(md.relative_to(ROOT)))
+    if porcelain:
+        cur = None
+        for line in porcelain.split('\n'):
+            m = re.match(r'^([0-9a-f]{40}) \d+ (\d+)', line)
+            if m:
+                blame[int(m.group(2))] = m.group(1)
+    def pattern(name):   # `<x>` stands for any name; a name ending in `/` covers the files under it
+        body = re.sub(r'<[^>]*>', '[^/]+', re.escape(name).replace('\\<', '<').replace('\\>', '>'))
+        return re.compile('^' + body + ('.*' if name.endswith('/') else '$'))
+    first_cells = [(i, line, [pattern(n) for n in re.findall(r'`([^`]+)`', line.split('|')[1])]) for i, line in rows]
+    names_anywhere = ' '.join(line for _, line in rows)
+    entries = []
+    for p in sorted(md.parent.rglob('*')):
+        if p.is_file() and p != md and '__pycache__' not in p.parts:
+            entries.append(p.relative_to(md.parent).as_posix())
+    for e in entries:
+        hit = [(i, line) for i, line, pats in first_cells if any(pt.match(e) for pt in pats)]
+        if not hit:
+            if e not in names_anywhere:
+                out.append(('RECORD', md, 1, f'{e} is named by no row: its command and the commit it ran at go in a row'))
+            continue
+        i, line = hit[0]
+        if not any(is_commit(h) for h in re.findall(r'\bat `?([0-9a-f]{7,40})\b', line)):
+            out.append(('RECORD', md, i, f'the row of {e} names no "at <commit>": the commit its command ran at'))
+        rel = (md.parent / e).relative_to(ROOT).as_posix()
+        dirty = git('status', '--porcelain', '--', rel)
+        row_commit = blame.get(i)
+        if row_commit is None:
+            continue
+        row_dirty = row_commit == '0' * 40
+        if dirty and dirty.strip() and not row_dirty:
+            out.append(('RECORD', md, i, f'{e} is changed in the tree and its row is not'))
+            continue
+        last = (git('log', '-1', '--format=%H', '--', rel) or '').strip()
+        if last and not row_dirty and git('merge-base', '--is-ancestor', last, row_commit) is None:
+            out.append(('RECORD', md, i, f'{e} was written again at {last[:7]}, after its row ({row_commit[:7]})'))
 
 
 def check_state(md, out):
-    """COUNTER and PROGRESS: drift of the living files every session loads (docs/decisions/method.md, M34 to M38)."""
+    """COUNTER, PROGRESS, RECORD, MEMORY: drift of the living files every session loads or a verdict cites
+    (docs/decisions/method.md, M34 to M38 and M46)."""
     text = md.read_text(errors='replace')
     if md.name == 'questions.md':
         m = NEXT.search(text)
@@ -146,12 +272,22 @@ def check_state(md, out):
                             f'next {letter}{n}, but {letter}{max(used)} is used here or in {partner.relative_to(ROOT)}'))
     if md.parent == ROOT / 'docs/progress' and md.suffix == '.md':
         fields = tuple(re.findall(r'^- \*\*([^*]+?):\*\*', text, re.M))
-        want = CLOSED_FIELDS if re.search(r'^- \*\*Stage:\*\* done', text, re.M) else PROGRESS_FIELDS
+        closed = re.search(r'^- \*\*Stage:\*\* done', text, re.M)
+        want = CLOSED_FIELDS if closed else PROGRESS_FIELDS
         if fields != want:
             out.append(('PROGRESS', md, 1, f'fields {list(fields)}, not {list(want)}'))
         size = len(text.encode())
         if size > PROGRESS_MAX:
             out.append(('PROGRESS', md, 1, f'{size} bytes, above {PROGRESS_MAX}: move what is not the current state to its home'))
+        if not closed:
+            check_progress(md, text, out)
+    if md.name == 'README.md' and md.parent.name == 'conformance' and md.parent.parent.parent == ROOT / 'docs/parity':
+        check_record(md, text, out)
+    if md.name == 'MEMORY.md' and md.parent.parent == ROOT / '.claude/agent-memory':
+        size = len(text.encode())
+        if size > MEMORY_MAX:
+            out.append(('MEMORY', md, 1, f'{size} bytes, above {MEMORY_MAX}: an index the agent loads at every run; '
+                                         'content goes to a topic file the index points to'))
 
 
 def main():

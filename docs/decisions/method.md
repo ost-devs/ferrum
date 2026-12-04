@@ -1578,3 +1578,55 @@ So the rule's premise held for 4 of 17 lines. It fired because of where the batc
 **Reopens.**
 - A tree check that a round must break on purpose in the middle. Then the card names the failing set, as Q155 and Q156 decided for fixtures.
 - A gate finding a failure that `tree` would have shown at an earlier merge.
+
+## 2026-12-04 · M46: a rule reaches a running session through what runs then, and the progress file holds what remains
+
+*Decided by the consultant (M46, raised by the orchestrator on the maintainer's instruction of 2026-12-04: "a rewrite does not solve it for good"). Binding text: `tools/check_refs.py` (`PROGRESS` content checks, `RECORD`, `MEMORY`) and its row in `tools/README.md`; `.claude/hooks/session_refresh.py` and `.claude/settings.json` (`SessionStart`, matcher `compact`); `.claude/skills/ferrum-run/SKILL.md` items 1, 4 and 6; `docs/workflow/README.md` §5 "Context", "State", "Record as it happens", §8; `.claude/agents/consultant.md` (the report); `docs/progress/ferrum-state.md`, rewritten. My memory, split into topic files. Ledger: E69 refuted; three `living-file-drift` escapes; E95.*
+
+**Question.** The progress file of `ferrum-state` drifted again after M34 to M38 had fixed its fields, set a size limit and written the rule "the finished item leaves it" into the orchestrator's skill. The maintainer asked for a fix that holds in later sessions, for the orchestrator, for me and for any other part with the same drift.
+
+**What I checked.** Every version of `docs/progress/ferrum-state.md` since 2026-11-27, with a prototype of the checks below run on each. The transcript of the orchestrator session that wrote them (2026-11-26 to 2026-12-04): its compaction boundaries and what Claude Code re-attached after each. `mirrors/claude-code-docs/en/skills.md` "Skill content lifecycle" and `hooks.md` (`SessionStart`, `PreCompact`, `PostCompact`, `FileChanged`, the output caps). A hook tried through a real `/compact` in a `-p` session. Then the other living files: `docs/parity/ferrum-state/plan.md` step 5, the four cards and how workers read them (their transcripts), `.claude/skills/ferrum-run/notes.md`, both questions files, `docs/parity/ferrum-state/conformance/README.md` against its directory and its git history, the ledger report, and the three agent memories.
+
+**Why the rule lost, again.**
+1. *The rule never reached the session that wrote the file.* A skill's text enters a session once, rendered when the session invokes it, and Claude Code never reads the file again. At each compaction it re-attaches that same rendering. The orchestrator session invoked `/ferrum-run` before M34 was committed (2026-11-27 11:39). All twelve of its re-attachments, the last on 2026-12-04, hold item 6 as "update `docs/progress/<crate>.md` (… current state only)", and they also hold the progress file as it stood then. The compaction summary's shorter rule, which M46 noticed, copies that stale text. It did not lose anything itself.
+2. *The session obeyed exactly what ran.* `check_refs` is run fresh at every write, so the session did get M34's fields and size limit. It kept the fields, and when the file reached 7,859 bytes it cut it to 3,286 (ae67c50). Then it grew again. Text in force but not in context bound nothing. A tool bound at once.
+3. *The checks measured form, not content.* M34 itself expected this: fields and size "stop growth and wrong fields, not a stale sentence inside a right field". The prototype shows how the content drifted. Every version holds words that report finished work. The commits named in **Now** go from 4 to 25, one per commit: the file was a log of merges. My own rewrite of 2026-11-27 already listed finished runs in **Stage** and **Now**, so the form I left invited the log.
+
+**Decision.**
+1. *The progress file holds what runs and what remains, never what finished.* A to-do list that goes stale fails visibly: someone tries a step and finds it done. A log of what finished grows silently. `check_refs` now fails, in an open progress file, on:
+   - a word that reports finished work (`done`, `merged`, `decided`, `confirmed`, `settled`, …) in **Stage**, **Now** or **Next**;
+   - a token count in any field;
+   - more than three commits named in **Stage**, **Now** and **Next**;
+   - a **Stage** that names no `step <id>`;
+   - when **Stage** names `step <n> (<x>)`, a sub-step before `(<x>)` named in **Now**, **Next** or **Read before acting**;
+   - a file above 6,000 bytes (was 8,000).
+
+   Each finding says where the fact goes instead. That makes the check carry the rule at the moment of the write, whatever text the session holds. The orchestrator writes **Stage**, **Now** and **Next** again whole at each write rather than inserting a sentence (skill item 6).
+2. *After a compaction, a hook prints the current rules and state.* `.claude/hooks/session_refresh.py`, registered on `SessionStart` with matcher `compact`, prints two parts in an orchestrator session, each under the 10,000-character cap. The first is the skill's "How you work" as the file holds it now, with the commits since the session's invocation that changed the method it acts on. The second is the progress files and the orchestrator's notes. It says that where the re-attached copy differs, this text holds. Any other session gets nothing.
+3. *Between compactions, the consultant's report names what changed.* My report lists each change to text the orchestrator holds unchanged (its skill and notes, the workflow, the stage briefs), and skill item 4 tells the orchestrator to Read the changed part before its next step.
+4. *The same drift elsewhere, checked where data show it:*
+   - `conformance/README.md` (`RECORD`): every file of the directory is named by a row; a row names `at <commit>`, the commit its command ran at; an output written again after its row fails. At 297d704 this gives 47 findings. Twenty-one outputs have no row, including the whole of `g5/` but one file, `g5-trial/`, the coverage files, `control-all.txt`, `costs.jsonl` and `sample.jsonl`. `handoff.txt` and the five `hazards-*.md` were written after their rows, and the header claims one recorded commit for all. This is the record step 5 (i) cites (`conformance.md` §1 "Record", E71), so it goes now, while the commands are known.
+   - my memory index (`MEMORY`, above 10,000 bytes). It had grown from 10,051 to 17,404 bytes in a week, with 42 of 69 lines over 200 characters and one class repeated four times in one line. Its precedents moved verbatim to `precedents-method.md` and `precedents-design.md`, and the index points to the file of each class.
+
+**What I found holds, and why it stays as it is.**
+- *The cards* append a section per run. Every worker transcript I read opens only its own section by line range (`sed -n`, `Read` with `offset`), so the old sections are the record of what each run was told, and the escape analysis cites them.
+- *The plan's step paragraphs* are the binding procedure. Their parentheticals of what happened are the reasons for it, and the finished sub-steps are a record (M38).
+- *The questions files* hold only open questions, and `COUNTER` checks them.
+- *`notes.md`* has one line per practice, none superseded.
+- *The ledger report* is generated, so it cannot be stale. Its growth is one line per step.
+- *The memories of `cm6-researcher` and `rust-researcher`* hold dated facts at a pinned mirror and stay under the limit.
+
+**Lost.**
+- *Rewriting the file and repeating the rule.* That was the 2026-11-13 decision and M34. Twice the text was right and did not reach the writer.
+- *A `PreCompact` hook that instructs the summary.* It shapes a paraphrase. The `SessionStart` hook delivers the text itself.
+- *Removing `disable-model-invocation` so that the orchestrator re-invokes `/ferrum-run` after a compaction.* It relies on the model acting right after a compaction, the very step that failed, and it re-renders about 40,000 characters each time.
+- *A `FileChanged` hook on the skill for changes between compactions.* Its output does not reach the model (`hooks.md`, plain stdout reaches it on four events, not this one).
+- *A line-age check through `git blame`.* It needs one fact per line and catches nothing the commit count and the sub-step check do not.
+- *A check on every agent's memory lines.* The researchers' indexes are dated facts by design, and the size limit catches growth there too.
+
+**Confidence.** High on the cause: the transcript shows it at each compaction. High that the checks fire on the drift seen: each version of the file fails, and the rewrite passes. Medium on false positives of the word check in **Next**: a condition written as "after X is decided" fails, and must be written "after X". E95 counts any finding the orchestrator judges false.
+
+**Reopens.**
+- A finding of the progress checks that the orchestrator raises as false.
+- An orchestrator compaction whose transcript lacks the hook's two parts.
+- The file above 4,000 bytes at a commit, or a `living-file-drift` escape in any of the three files (E95).

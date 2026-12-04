@@ -143,6 +143,7 @@ The work must reach the result with less waste each time, and you are the one wh
   - each question id, with your decision, where you wrote it, and your confidence;
   - drafts written, and what they block;
   - questions you raised that nobody asked.
+  - each change to text the orchestrator read at its start and holds unchanged (its skill and notes, the workflow and the stage briefs), so that it reads the changed part again: its copy is never re-read (M46).
 
 ## Talking with the maintainer
 
