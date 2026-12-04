@@ -817,3 +817,33 @@ A fact that does not fit this card goes in the report as a question in the shape
 **Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'test(ferrum-state): conformance step 5 (e) W6, from_json'"'"'s message where a later read creates the field' -- <the commit paths you changed>`. Never `git add -A`.
 
 **Report:** the checks' output; your tests, each with whether it passes and, if not, its message; the lines added to `values.out`; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Conformance step 5 (e), run W7: `replace_selection` on an undirectional range, and `update` given a `ChangeSet` of another length
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (e), run W7 (its sentence there, beginning "(W7) a `test-writer` run", is the work list; read only that sentence); the decision is `docs/decisions/ferrum-state.md` "I3d's merge, Q175 and two escapes" (its parts on the two escapes). Written tests only; no change to the replayer.
+
+**First,** open `crates/ferrum-state/tests/written_state.rs` with the Read tool, and change every file with Edit or Write, not through the shell: the rules of `crates/**` load only that way.
+
+**The work**, in `written_state.rs`, each test with `// covers:` naming its behavior or decision ids (`raw/behaviors.jsonl`, `raw/decisions.jsonl`; `// covers:` takes no other id) and a comment naming the record and the `raw/throws.jsonl` row it exercises (`change.ts:334` for (1); the rows of `change.ts:439`, `:487` and `:509` whose `public_entry` names `EditorState.update` for (2)):
+1. `replace_selection("x")` on a state of `"abcd"` with `ALLOW_MULTIPLE_SELECTIONS` true and the selection `[cursor(0), undirectional_range(3, 1)]` panics with cm6's `Invalid change range <from> to <to> (in doc of length <n>)` message for the second range on the start document's length; the same on a document with a character outside ASCII before the range, its positions converted through the text (D1: Ferrum's positions are UTF-8 offsets; take them from the text beside the test, never as bare numbers).
+2. `update` with two specs on `"abc"`, the first an insertion of `"x"` at 0: the second a `ChangeSet` of length 3 with `sequential` true, and one of length 4 with `sequential` false; each panics with `Mismatched change set lengths` (cm6 `mergeTransaction`, `mirrors/cm6/state/src/transaction.ts:310-320`).
+3. `update` with one spec whose changes are a `ChangeSet` of length 4 on `"abc"`: cm6's outcome, the call that raises it (`update` or the transaction's `state()`) and its message, whatever they are. The test asserts cm6's outcome; a Ferrum outcome that differs is reported as a question, never made to pass by editing the test.
+
+cm6's values: add the programs at the end of `docs/parity/ferrum-state/written/values.ts` under labels of their own beginning `W7`, name W7 in its header, and run the script again by its header's run line; the earlier lines of `values.out` must stay unchanged (`git diff docs/parity/ferrum-state/written/values.out` adds lines only). In cm6 a getter can build a value lazily (W6 found `tr.reconfigured` builds `tr.state`, `transaction.ts:237`): read in each program only what tells where cm6 throws.
+
+**Models, by file and line** (at 0240db7): in `written_state.rs`, `panics` (`:71`), `field_of_one` and `json_with_f` (`:245-255`) and the W6 tests after them, `insertion_spec` (`:806`); in `values.ts`, `out` and `tryIt` (`:6-7`) and the W6 block at its end. Read only these, the plan's sentence of W7 and the decision's parts. Read nothing under `crates/ferrum-state/src/` but the signatures of `EditorState::create`, `update`, `replace_selection`, `EditorStateConfig`, `EditorSelection::create`, `SelectionRange::cursor`, `undirectional_range`, `ALLOW_MULTIPLE_SELECTIONS`, `ChangeSet::of`, `ChangeSpec`, `TransactionSpec`, `Transaction::state`.
+
+**Commit paths**, checked by the orchestrator with `python3 .claude/hooks/guard.py paths test-writer` before this run: `crates/ferrum-state/tests/written_state.rs`, `docs/parity/ferrum-state/written`, and in `docs/parity/ferrum-state/implementation.md` only your entry, appended at the end of "Changes to checks after their code" in the form of the entries there. Nothing else.
+
+A fact that does not fit this card goes in the report as a question in the shape of `CLAUDE.md` "Raising a question".
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `cargo clippy -p ferrum-state --all-targets --features __test` with zero warnings;
+- `cargo test -q -p ferrum-state --features __test --no-fail-fast`: name each of your tests and whether it passes; any other test failing is reported;
+- `python3 tools/conf_check.py ferrum-state tests`, passing whole.
+
+**Budget.** 95,000 tokens (by `docs/workflow/README.md` §5: the card's sources about 17,000, the rules of `crates/**` about 18,000, lookups 30,000, own work 0.55; W6, of the same kind with two cases, measured 88,514 of 80,000). At 142,500, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'test(ferrum-state): conformance step 5 (e) W7, replace_selection on an undirectional range and update given a change set of another length' -- <the commit paths you changed>`. Never `git add -A`.
+
+**Report:** the checks' output; your tests, each with whether it passes and, if not, its message; the lines added to `values.out`; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
