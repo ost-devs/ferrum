@@ -1,0 +1,16 @@
+state.cm6.040.d1: 0 new cases change under its patch
+state.cm6.073.d2: 1 new cases change under its patch
+state.cm6.100.d2: 0 new cases change under its patch
+state.cm6.126.d1: 0 new cases change under its patch
+state.cm6.126.d2: 0 new cases change under its patch
+state.cm6.134.d2: 170 new cases change under its patch
+state.cm6.183.d2: 0 new cases change under its patch
+state.cm6.188.d3: 0 new cases change under its patch
+state.cm6.189.d2: 0 new cases change under its patch
+state.cm6.190.d2: 0 new cases change under its patch
+state.cm6.190.d3: 0 new cases change under its patch
+state.cm6.212.d1: 871 new cases change under its patch
+state.cm6.188.d2: 167 new cases meet its sentence for G5
+state.cm6.225.d2: no case left to try
+state.cm6.225.d3: no case left to try
+written .scratch/conformance/ferrum-state/fresh/decisions.jsonl: 1209 new cases on 4 rows
