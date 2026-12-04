@@ -1884,12 +1884,40 @@ def mutants_missed(c, crate, args):
     """The survivors of one or more cargo-mutants runs, by unit (step 3's verifiers read their unit's part), and the
     timeouts sorted by M26 from the logs of the runs given with --rerun (in order, the last outcome counting; a timeout
     in the second or a later rerun, the one at ten times the limit, counts as a hang)."""
-    reruns = [args[i + 1] for i, a in enumerate(args) if a == "--rerun"]
-    firsts = [a for i, a in enumerate(args) if a != "--rerun" and (i == 0 or args[i - 1] != "--rerun")]
-    if not firsts: c.need(False, "give the --output directories of the cargo mutants runs"); return
+    if not [a for i, a in enumerate(args) if a != "--rerun" and (i == 0 or args[i - 1] != "--rerun")]:
+        c.need(False, "give the --output directories of the cargo mutants runs"); return
     us = ic.units(crate)
     unit_of = lambda f: next((f"{u['id']} {n}" for n, u in us.items() if os.path.basename(f)[:-3] in u["modules"]), "crate-wide")
     src = ic.crate_dir(crate, "src")
+    kinds, reasons, _ = survivors(c, args)
+    out = [f"# Mutants no check killed, {crate} (tools/conf_check.py mutants-missed)", "",
+           "Each `missed` mutant goes to its unit's verifier: a behavior no check forbids (a finding, with the input that shows the",
+           "difference) or a mutant equivalent to the code (with the reason).",
+           "A timeout is sorted by `docs/workflow/conformance.md` §2 (M26): run again at about thirty times the unmutated test run, it is `hang` (caught by a hang, counted apart) when its",
+           "log shows a test still running after a minute whose test binary finished in under a second unmutated; a `timeout` left",
+           "here is run once more at ten times that limit (the second --rerun), and one that times out there too is `hang`.", ""]
+    for k, rows in kinds.items():
+        out += [f"## {k} ({len(rows)})", ""]
+        by = collections.defaultdict(list)
+        for r in rows: by[(unit_of(r[0]), r[0])].append(r)
+        for (u, f) in sorted(by):
+            lines = ic.read(os.path.join(src, f)).split("\n")
+            out.append(f"### {u}: `crates/{crate}/src/{f}` ({len(by[(u, f)])})")
+            for r in sorted(by[(u, f)], key=lambda r: (r[1], r[2], r[3])):
+                out.append(f"- `src/{f}:{r[1]}:{r[2]}` {r[3]}  \n  `{lines[r[1] - 1].strip()}`" + (f"  \n  {reasons[r]}" if r in reasons else ""))
+            out.append("")
+        c.say(f"{k}: {len(rows)} by unit: " + ", ".join(f"{u} {n}" for u, n in sorted(collections.Counter(unit_of(r[0]) for r in rows).items())))
+    path = os.path.join(out_dir(crate), "mutants-missed.md")
+    with open(path, "w", encoding="utf8") as fh: fh.write("\n".join(out))
+    c.say(f"written: {os.path.relpath(path, REPO)}")
+
+
+def survivors(c, args):
+    """The outcomes of cargo-mutants runs given as `<dir> ... [--rerun <dir>] ...`: (kinds, reasons, final), kinds the
+    `missed`, `hang` and `timeout` mutants as (file, line, column, description), final every mutant name run with its
+    last (summary, log, baseline times)."""
+    reruns = [args[i + 1] for i, a in enumerate(args) if a == "--rerun"]
+    firsts = [a for i, a in enumerate(args) if a != "--rerun" and (i == 0 or args[i - 1] != "--rerun")]
     final = {}  # name -> (summary, log, baseline times)
     for d in firsts + reruns:
         o = json.load(open(os.path.join(d, "mutants.out", "outcomes.json")))
@@ -1925,26 +1953,190 @@ def mutants_missed(c, crate, args):
                 kinds["timeout"].append(r)
                 reasons[r] = ("not yet run again at the longer limit" if not last else
                               f"running over 60 s: {', '.join(running) or 'none named'}; no test of a binary under 1 s: run again at 3,000 s")
-    out = [f"# Mutants no check killed, {crate} (tools/conf_check.py mutants-missed)", "",
-           "Each `missed` mutant goes to its unit's verifier: a behavior no check forbids (a finding, with the input that shows the",
-           "difference) or a mutant equivalent to the code (with the reason).",
-           "A timeout is sorted by `docs/workflow/conformance.md` §2 (M26): run again at about thirty times the unmutated test run, it is `hang` (caught by a hang, counted apart) when its",
-           "log shows a test still running after a minute whose test binary finished in under a second unmutated; a `timeout` left",
-           "here is run once more at ten times that limit (the second --rerun), and one that times out there too is `hang`.", ""]
-    for k, rows in kinds.items():
-        out += [f"## {k} ({len(rows)})", ""]
-        by = collections.defaultdict(list)
-        for r in rows: by[(unit_of(r[0]), r[0])].append(r)
-        for (u, f) in sorted(by):
-            lines = ic.read(os.path.join(src, f)).split("\n")
-            out.append(f"### {u}: `crates/{crate}/src/{f}` ({len(by[(u, f)])})")
-            for r in sorted(by[(u, f)], key=lambda r: (r[1], r[2], r[3])):
-                out.append(f"- `src/{f}:{r[1]}:{r[2]}` {r[3]}  \n  `{lines[r[1] - 1].strip()}`" + (f"  \n  {reasons[r]}" if r in reasons else ""))
-            out.append("")
-        c.say(f"{k}: {len(rows)} by unit: " + ", ".join(f"{u} {n}" for u, n in sorted(collections.Counter(unit_of(r[0]) for r in rows).items())))
-    path = os.path.join(out_dir(crate), "mutants-missed.md")
-    with open(path, "w", encoding="utf8") as fh: fh.write("\n".join(out))
-    c.say(f"written: {os.path.relpath(path, REPO)}")
+    return kinds, reasons, final
+
+
+ROUND_RUNS = {"text": "V1", "change": "V1", "rangeset": "V2", "facet": "V3", "state": "V3"}  # plan step 5 (g)
+
+
+def tree_at(crate, rev):
+    """A copy of crates/<crate>/ at <rev> under .scratch, for reading its sources with ic.ROOT pointed at it."""
+    d = os.path.join(out_dir(crate), "round", f"tree-{rev}")
+    if not os.path.isdir(os.path.join(d, "crates", crate)):
+        os.makedirs(d, exist_ok=True)
+        a = subprocess.run(["git", "-C", REPO, "archive", rev, f"crates/{crate}"], capture_output=True, check=True)
+        subprocess.run(["tar", "-x", "-C", d], input=a.stdout, check=True)
+    return d
+
+
+def keyed_fns(texts, fns):
+    """{(file, qualified name, k): fn}: the qualified name `Type::name` inside an impl, k the order among fns of that key."""
+    spans = {f: impl_types(t) for f, t in texts.items()}
+    out, seen = {}, collections.Counter()
+    for fn in fns:
+        inside = [sp for sp in spans.get(fn["file"], []) if sp[0] <= fn["line"] <= sp[1]]
+        q = f"{inside[-1][2]}::{fn['name']}" if inside else fn["name"]
+        k = (fn["file"], q); out[(*k, seen[k])] = fn; seen[k] += 1
+    return out
+
+
+def fn_bodies(texts, fns):
+    """{key: source text of the fn, doc comment excluded} for keyed_fns' keys."""
+    return {k: "\n".join(texts[fn["file"]].split("\n")[fn["line"] - 1:fn["end"]]) for k, fn in keyed_fns(texts, fns).items()}
+
+
+def test_fns(root_tests):
+    """{(file under tests/, fn name): body text} for every fn of the test sources under <root_tests>."""
+    out = {}
+    for b, _, fs in os.walk(root_tests):
+        for f in fs:
+            if not f.endswith(".rs"): continue
+            text = ic.read(os.path.join(b, f)); rel = os.path.relpath(os.path.join(b, f), root_tests)
+            for fn in fns_with_spans(text):
+                out[(rel, fn["name"])] = "\n".join(text.split("\n")[fn["line"] - 1:fn["end"]])
+    return out
+
+
+def round_lines(c, crate, args):
+    """Plan step 5 (g)'s input, listed from data: `round <base> --coverage <coverage.txt> <mutation dir> ... [--rerun
+    <dir>] ...` (the dirs as `mutants-missed` takes them). For each verifier run (V1 `text` and `change`, V2
+    `rangeset`, V3 `facet` and `state`): (1) every finding or UNVERIFIED line of raw/conformance-*.jsonl but the item
+    lines and the proof's, as `closed` when the (f) run no longer lists it (a mutant run and caught or a hang there, a
+    branch outcome or a line the coverage no longer lists, each at its `at` line unchanged), `moved` when its code line
+    changed since its `at`, else `again`; (2) the proof's lines; (3) the lines of the ids given with `--also <id>,...`,
+    whatever their verdict (lines whose evidence a reading, not data, ties to the round); (4) each survivor and each
+    missed outcome or uncovered line of (f) that no line of the files judges at its current position; (5) every test fn
+    of tests/ added or changed since <base>; (6) every fn whose `# Panics` text changed since <base>, the panic lines
+    of the sites `panics --reach` pairs with it (its last reach.jsonl; a site with no standing line, one the round
+    added or whose line changed, listed as such), and every pair it marks `stated` only through a link to such a text; (7) the `UNREACHABLE` panic lines whose holder changed since <base>; (8) the lines of
+    conformance/panics-unreached.txt, by the file of their site. Test fns under tests/replay/ are listed as `replayer`. Writes
+    .scratch/conformance/<crate>/round/<run>.jsonl, one row per line to judge. Fails on a changed test or a line of
+    `--also` it cannot place."""
+    if not args or args[0].startswith("--"): c.need(False, "give the base commit of the round"); return
+    base, rest = args[0], args[1:]
+    if "--coverage" not in rest: c.need(False, "give --coverage <the coverage.txt of the round>"); return
+    i = rest.index("--coverage"); cov_path = rest[i + 1]; mut_args = rest[:i] + rest[i + 2:]
+    also = set()
+    if "--also" in mut_args:
+        i = mut_args.index("--also"); also = set(mut_args[i + 1].split(",")); mut_args = mut_args[:i] + mut_args[i + 2:]
+    t_ = item_tie(crate); lines = t_["lines"]
+    unit = lambda f: ROUND_RUNS.get(f[len("conformance-"):-len(".jsonl")], "?")
+    mod_run = {m: ROUND_RUNS[n if n in ROUND_RUNS else "facet"] for n, u in ic.units(crate).items() for m in u["modules"]}
+    run_of_src = lambda f: mod_run.get(os.path.basename(f)[:-3], "?")
+    out = collections.defaultdict(list)
+    def add(run, part, **row): out[run].append({"part": part, **row})
+    # (f)'s survivors and its coverage, at the round's code (the working tree's src/)
+    kinds, _, final = survivors(c, mut_args)
+    run_names = {}
+    for name, (summary, _, _) in final.items():
+        m = re.match(r"^crates/[\w-]+/src/(\S+?):(\d+):(\d+): (.*)$", name)
+        if m: run_names[(m.group(1), int(m.group(2)), int(m.group(3)), m.group(4))] = summary
+    alive = {r: k for k in ("missed", "timeout") for r in kinds[k]}
+    cov = ic.read(cov_path).split("\n")
+    missed_out = {}
+    for l in cov:
+        m = re.match(r"\s+\S+ \S+: src/(\S+?):(\d+):(\d+) (never (?:true|false)): `(.*)`$", l)
+        if m: missed_out[(m.group(1), int(m.group(2)), int(m.group(3)))] = m.group(4); continue
+        m = re.match(r"\s+\S+ \S+: src/(\S+?):(\d+) `(.*)`$", l)
+        if m: missed_out[(m.group(1), int(m.group(2)), None)] = "uncovered"
+    judged = set()  # current (file, line, col, description) of every code line the files judge, unchanged since its at
+    for x in lines:
+        at = record_line(crate, x)
+        if not at or at[1] is None: continue
+        m = re.match(r"src/\S+?:\d+(?::(\d+))?(?: (.*))?$", x["id"])
+        col = int(m.group(1)) if m and m.group(1) else None
+        judged.add((x["kind"], at[0], at[1], col, (m.group(2) or "") if m else ""))
+    open_v = RECHECK_FINDINGS - {"NONCONFORMANT"}
+    for x in lines:
+        if x["kind"] == "item": continue
+        run = unit(x["file"]); ref = f"{x['file']}:{x['line']}"
+        if x["id"].startswith("replayer:"):
+            if x["verdict"] in open_v: add(run, "proof", ref=ref, kind=x["kind"], id=x["id"], verdict=x["verdict"])
+            continue
+        if x["id"] in also: add(run, "also", ref=ref, kind=x["kind"], id=x["id"], verdict=x["verdict"], at=x.get("at")); also.discard(x["id"])
+        if x["verdict"] not in open_v: continue
+        at = record_line(crate, x); status = "again"
+        if at and at[1] is None: status = "moved"
+        elif at and x["kind"] == "mutant":
+            m = re.match(r"src/\S+?:\d+:(\d+) (.*)$", x["id"])
+            key = (at[0], at[1], int(m.group(1)), m.group(2)) if m else None
+            if key in run_names and key not in alive: status = "closed"
+        elif at and x["kind"] == "branch":
+            m = re.match(r"src/\S+?:\d+:(\d+)", x["id"])
+            if m and (at[0], at[1], int(m.group(1))) not in missed_out: status = "closed"
+        elif at and x["kind"] == "line":
+            if (at[0], at[1], None) not in missed_out: status = "closed"
+        add(run, "finding:" + status, ref=ref, kind=x["kind"], id=x["id"], verdict=x["verdict"], at=x.get("at"))
+    c.need(not also, f"every id of --also names a line: {len(also)} do not", sorted(also))
+    for r, k in sorted(alive.items()):
+        if ("mutant", r[0], r[1], r[2], r[3]) not in judged:
+            add(run_of_src(r[0]), "new:mutant", id=f"src/{r[0]}:{r[1]}:{r[2]} {r[3]}", outcome=k)
+    for (f, l, col), side in sorted(missed_out.items(), key=lambda kv: (kv[0][0], kv[0][1], kv[0][2] or 0)):
+        kind = "line" if col is None else "branch"
+        if (kind, f, l, col, "") not in judged:
+            add(run_of_src(f), f"new:{kind}", id=f"src/{f}:{l}" + (f":{col}" if col else ""), outcome=side)
+    # changed since <base>: tests, `# Panics` texts, holders
+    old_root = ic.ROOT
+    try:
+        ic.ROOT = tree_at(crate, base)
+        texts0 = src_files(crate); fns0 = panic_sections(crate)
+        tests0 = test_fns(ic.crate_dir(crate, "tests"))
+    finally: ic.ROOT = old_root
+    texts1 = src_files(crate); fns1 = panic_sections(crate)
+    tests1 = test_fns(ic.crate_dir(crate, "tests"))
+    us = ic.units(crate)
+    def test_run(f):
+        b = os.path.basename(f)
+        m = re.match(r"(?:written|cm6)_(\w+)\.rs$", b)
+        if m and m.group(1) in ROUND_RUNS: return ROUND_RUNS[m.group(1)]
+        if m:
+            u = next((n for n, u in us.items() if f"test-{m.group(1)}" in u["tests"]), None)
+            if u: return ROUND_RUNS["facet" if u == "state" and m.group(1) == "facet" else u]
+        return "replayer" if f.startswith("replay") else "?"
+    for k in sorted(set(tests1)):
+        if tests0.get(k) != tests1[k]:
+            add(test_run(k[0]), "test:" + ("added" if k not in tests0 else "changed"), id=f"crates/{crate}/tests/{k[0]}::{k[1]}")
+    c.need(not out["?"], f"every changed test of a unit's file: {sum(1 for x in out['?'] if x['part'].startswith('test'))} are not", [x["id"] for x in out["?"]])
+    k0 = keyed_fns(texts0, fns0); k1 = keyed_fns(texts1, fns1)
+    changed_text = {k for k, fn in k1.items() if fn["panics"] and (k not in k0 or k0[k]["panics"] != fn["panics"])}
+    b0 = fn_bodies(texts0, fns0); b1 = fn_bodies(texts1, fns1)
+    changed_body = {k for k in b1 if b0.get(k) != b1[k]}
+    name_of = lambda k: f"src/{k[0]} {k[1]}" + (f"#{k[2]}" if k[2] else "")
+    reach = [json.loads(l) for l in ic.read(os.path.join(out_dir(crate), "panics", "reach.jsonl")).split("\n") if l.strip()]
+    at_fn = {f"src/{fn['file']}:{fn['line']} {k[1]}": k for k, fn in k1.items()}
+    standing = {}
+    for x in lines:
+        if x["kind"] != "panic": continue
+        at = record_line(crate, x)
+        if at and at[1] is not None: standing[f"src/{at[0]}:{at[1]}"] = x
+    holder = lambda f, l: max((k for k, fn in k1.items() if fn["file"] == f and fn["line"] <= l <= fn["end"]), key=lambda k: k1[k]["line"], default=None)
+    for k in sorted(changed_text):
+        add(run_of_src(k[0]), "panics-text", id=name_of(k), new=("added" if k not in k0 or not k0[k]["panics"] else "changed"))
+    sites_of_changed = set()
+    for r in reach:
+        fk = at_fn.get(r["function"])
+        by = {at_fn.get(b) for b in r.get("by") or []}
+        if fk in changed_text: sites_of_changed.add(r["site"])
+        elif r["mark"] == "stated" and fk not in by and by & changed_text:
+            add(run_of_src(r["site"][4:].split(":")[0]), "panics-link", site=r["site"], function=r["function"], by=r["by"])
+    for site in sorted(sites_of_changed):
+        x = standing.get(site)
+        if x: add(unit(x["file"]), "panics-site", ref=f"{x['file']}:{x['line']}", id=site, verdict=x["verdict"])
+        else: add(run_of_src(site[4:].split(":")[0]), "panics-site:no-line", id=site)
+    for site, x in sorted(standing.items()):
+        if x["verdict"] != "UNREACHABLE": continue
+        f, l = site[4:].rsplit(":", 1); h = holder(f, int(l))
+        if h in changed_body: add(unit(x["file"]), "unreachable-holder", ref=f"{x['file']}:{x['line']}", id=site, holder=name_of(h))
+    for l in ic.read(ic.spec(crate, "conformance", "panics-unreached.txt")).split("\n"):
+        m = re.match(r"src/(\S+) (\S+) (\S+) - ", l)
+        if m: add(run_of_src(m.group(1)), "unreached", site=f"src/{m.group(1)} {m.group(2)}", function=m.group(3))
+    d = os.path.join(out_dir(crate), "round"); os.makedirs(d, exist_ok=True)
+    for run in sorted(out):
+        with open(os.path.join(d, f"{run}.jsonl"), "w", encoding="utf8") as fh:
+            for x in out[run]: fh.write(json.dumps(x, ensure_ascii=False) + "\n")
+        cnt = collections.Counter(x["part"] + (":" + x["kind"] if "kind" in x and x["part"].startswith("finding") else "") for x in out[run])
+        c.say(f"{run}: {len(out[run])} rows; " + ", ".join(f"{k} {v}" for k, v in sorted(cnt.items())))
+    c.say(f"written: {os.path.relpath(d, REPO)}/<run>.jsonl")
 
 
 def standalone_copy(crate, work):
@@ -2411,7 +2603,7 @@ def main():
     argv = sys.argv[1:]
     if "--root" in argv:
         i = argv.index("--root"); ic.ROOT = os.path.abspath(argv[i + 1]); del argv[i:i + 2]
-    steps = {"g1": g1, "g6": g6, "g9": g9, "g10": g10, "lists": lists, "mutants": mutants, "coverage": coverage, "costs": costs, "g8": g8, "sample": sample, "coverage-fresh": coverage_fresh, "mutants-missed": mutants_missed, "hazards": hazards, "mutant-probe": mutant_probe, "recheck": recheck, "items": items, "recheck-audit": recheck_audit, "recheck-derive": recheck_derive, "recheck-reveal": recheck_reveal, "recheck-settle": recheck_settle, "tests": tests, "panics": panics}
+    steps = {"g1": g1, "g6": g6, "g9": g9, "g10": g10, "lists": lists, "mutants": mutants, "coverage": coverage, "costs": costs, "g8": g8, "sample": sample, "coverage-fresh": coverage_fresh, "mutants-missed": mutants_missed, "hazards": hazards, "mutant-probe": mutant_probe, "recheck": recheck, "items": items, "recheck-audit": recheck_audit, "recheck-derive": recheck_derive, "recheck-reveal": recheck_reveal, "recheck-settle": recheck_settle, "tests": tests, "panics": panics, "round": round_lines}
     if len(argv) < 2 or argv[1] not in steps:
         print(__doc__); return 2
     c = ic.Check()
