@@ -1956,7 +1956,19 @@ def survivors(c, args):
     return kinds, reasons, final
 
 
-ROUND_RUNS = {"text": "V1", "change": "V1", "rangeset": "V2", "facet": "V3", "state": "V3"}  # plan step 5 (g)
+# plan step 5 (g), "The runs of (g)" (Q182): the run of each line by its kind (T tests and hazards, C code, P panic
+# sites, R the replayer), then by its unit (T) or the module of its code line (C, P); a T or C line with no module
+# goes by its unit's file
+ROUND_T = {"text": "T1", "change": "T1", "rangeset": "T2", "facet": "T3", "state": "T4"}
+ROUND_C = {"text": "C1", "char": "C1", "column": "C1", "charcategory": "C1", "change": "C2", "selection": "C2",
+           "rangeset": "C3", "facet": "C4", "config": "C4", "state": "C4", "transaction": "C4", "extension": "C4"}
+ROUND_P = {"text": "P1", "char": "P1", "column": "P1", "charcategory": "P1", "change": "P2", "selection": "P2",
+           "rangeset": "C3", "facet": "P3", "config": "P3", "state": "P4", "transaction": "P4", "extension": "P4"}
+ROUND_C_UNIT = {"text": "C1", "change": "C2", "rangeset": "C3", "facet": "C4", "state": "C4"}
+# the figures of plan step 5 (g) (M30): fixed a run, then per row of each part
+ROUND_FIXED = 50000
+ROUND_FIGURE = {"test": 3500, "hazard": 4300, "behavior": 4300, "mutant": 4000, "site": 5800, "branch": 2300,
+                "line": 2300, "sentinel": 2300, "shared": 2300, "link": 2300, "text": 2300, "unreached": 2300}
 
 
 def tree_at(crate, rev):
@@ -1998,20 +2010,20 @@ def test_fns(root_tests):
 
 
 def round_lines(c, crate, args):
-    """Plan step 5 (g)'s input, listed from data: `round <base> --coverage <coverage.txt> <mutation dir> ... [--rerun
-    <dir>] ...` (the dirs as `mutants-missed` takes them). For each verifier run (V1 `text` and `change`, V2
-    `rangeset`, V3 `facet` and `state`): (1) every finding or UNVERIFIED line of raw/conformance-*.jsonl but the item
-    lines and the proof's, as `closed` when the (f) run no longer lists it (a mutant run and caught or a hang there, a
-    branch outcome or a line the coverage no longer lists, each at its `at` line unchanged), `moved` when its code line
-    changed since its `at`, else `again`; (2) the proof's lines; (3) the lines of the ids given with `--also <id>,...`,
-    whatever their verdict (lines whose evidence a reading, not data, ties to the round); (4) each survivor and each
-    missed outcome or uncovered line of (f) that no line of the files judges at its current position; (5) every test fn
-    of tests/ added or changed since <base>; (6) every fn whose `# Panics` text changed since <base>, the panic lines
-    of the sites `panics --reach` pairs with it (its last reach.jsonl; a site with no standing line, one the round
-    added or whose line changed, listed as such), and every pair it marks `stated` only through a link to such a text; (7) the `UNREACHABLE` panic lines whose holder changed since <base>; (8) the lines of
-    conformance/panics-unreached.txt, by the file of their site. Test fns under tests/replay/ are listed as `replayer`. Writes
-    .scratch/conformance/<crate>/round/<run>.jsonl, one row per line to judge. Fails on a changed test or a line of
-    `--also` it cannot place."""
+    """Plan step 5 (g)'s input, listed from data: `round <base> --coverage <coverage.txt> [--also <id>,...] <mutation
+    dir> ... [--rerun <dir>] ...` (the dirs as `mutants-missed` takes them), by the runs of "The runs of (g)" (Q182):
+    T (G2, G3, G7: lines of kind test, hazard, behavior; every test fn of a unit's test file added or changed since
+    <base>), C (lines of kind mutant, branch, line, sentinel, shared; each survivor and missed outcome or uncovered line
+    of (f) that no line judges at its current position), P (every site of the last `panics --reach`, read once: its
+    standing line or none, the panic lines whose code line moved, each fn whose `# Panics` text changed since <base>
+    and that the tool marks `stated` for the site, each pair marked `stated` only through a link to such a text, the
+    site's lines of conformance/panics-unreached.txt), R (the proof's lines, the replayer's test fns changed since
+    <base>, as R's index). A T or C line is listed when it is a finding or UNVERIFIED and not `closed` (the (f) run no
+    longer lists it: a mutant run and caught or a hang there, a branch outcome or a line the coverage no longer lists,
+    each at its `at` line unchanged); `moved` when its code line changed since its `at`, else `again`. `--also` adds
+    the lines of the ids given, whatever their verdict. Writes .scratch/conformance/<crate>/round/<run>.jsonl and
+    prints each run's rows and its estimate by the figures of (g). Fails on a changed test of no unit, an id of
+    `--also` it cannot place, or a site of no module."""
     if not args or args[0].startswith("--"): c.need(False, "give the base commit of the round"); return
     base, rest = args[0], args[1:]
     if "--coverage" not in rest: c.need(False, "give --coverage <the coverage.txt of the round>"); return
@@ -2020,40 +2032,46 @@ def round_lines(c, crate, args):
     if "--also" in mut_args:
         i = mut_args.index("--also"); also = set(mut_args[i + 1].split(",")); mut_args = mut_args[:i] + mut_args[i + 2:]
     t_ = item_tie(crate); lines = t_["lines"]
-    unit = lambda f: ROUND_RUNS.get(f[len("conformance-"):-len(".jsonl")], "?")
-    mod_run = {m: ROUND_RUNS[n if n in ROUND_RUNS else "facet"] for n, u in ic.units(crate).items() for m in u["modules"]}
-    run_of_src = lambda f: mod_run.get(os.path.basename(f)[:-3], "?")
-    out = collections.defaultdict(list)
+    unit_of_file = lambda f: f[len("conformance-"):-len(".jsonl")]
+    mod_of = lambda path: os.path.basename(path.split(":")[0].split(" ")[0])[:-3]
+    def run_of_line(x):
+        if x["kind"] in ("test", "hazard", "behavior"): return ROUND_T.get(unit_of_file(x["file"]), "?")
+        if x["id"].startswith("src/") and mod_of(x["id"]) in ROUND_C: return ROUND_C[mod_of(x["id"])]
+        return ROUND_C_UNIT.get(unit_of_file(x["file"]), "?")
+    out = collections.defaultdict(list); closed = collections.Counter()
     def add(run, part, **row): out[run].append({"part": part, **row})
-    # (f)'s survivors and its coverage, at the round's code (the working tree's src/)
     kinds, _, final = survivors(c, mut_args)
     run_names = {}
     for name, (summary, _, _) in final.items():
         m = re.match(r"^crates/[\w-]+/src/(\S+?):(\d+):(\d+): (.*)$", name)
         if m: run_names[(m.group(1), int(m.group(2)), int(m.group(3)), m.group(4))] = summary
     alive = {r: k for k in ("missed", "timeout") for r in kinds[k]}
-    cov = ic.read(cov_path).split("\n")
     missed_out = {}
-    for l in cov:
+    for l in ic.read(cov_path).split("\n"):
         m = re.match(r"\s+\S+ \S+: src/(\S+?):(\d+):(\d+) (never (?:true|false)): `(.*)`$", l)
         if m: missed_out[(m.group(1), int(m.group(2)), int(m.group(3)))] = m.group(4); continue
         m = re.match(r"\s+\S+ \S+: src/(\S+?):(\d+) `(.*)`$", l)
         if m: missed_out[(m.group(1), int(m.group(2)), None)] = "uncovered"
-    judged = set()  # current (file, line, col, description) of every code line the files judge, unchanged since its at
+    judged = set()  # current (kind, file, line, col, description) of every code line the files judge, unchanged since its at
+    standing, moved_panic = {}, collections.defaultdict(list)
     for x in lines:
         at = record_line(crate, x)
+        if x["kind"] == "panic":
+            if at and at[1] is not None: standing[f"src/{at[0]}:{at[1]}"] = x
+            elif at: moved_panic[mod_of(x["id"])].append(x)
         if not at or at[1] is None: continue
         m = re.match(r"src/\S+?:\d+(?::(\d+))?(?: (.*))?$", x["id"])
         col = int(m.group(1)) if m and m.group(1) else None
         judged.add((x["kind"], at[0], at[1], col, (m.group(2) or "") if m else ""))
     open_v = RECHECK_FINDINGS - {"NONCONFORMANT"}
     for x in lines:
-        if x["kind"] == "item": continue
-        run = unit(x["file"]); ref = f"{x['file']}:{x['line']}"
+        if x["kind"] in ("item", "panic"): continue
+        ref = f"{x['file']}:{x['line']}"
         if x["id"].startswith("replayer:"):
-            if x["verdict"] in open_v: add(run, "proof", ref=ref, kind=x["kind"], id=x["id"], verdict=x["verdict"])
+            if x["verdict"] in open_v: add("R", "proof", ref=ref, kind=x["kind"], id=x["id"], verdict=x["verdict"])
             continue
-        if x["id"] in also: add(run, "also", ref=ref, kind=x["kind"], id=x["id"], verdict=x["verdict"], at=x.get("at")); also.discard(x["id"])
+        if x["id"] in also:
+            add(run_of_line(x), "also", ref=ref, kind=x["kind"], id=x["id"], verdict=x["verdict"], at=x.get("at")); also.discard(x["id"]); continue
         if x["verdict"] not in open_v: continue
         at = record_line(crate, x); status = "again"
         if at and at[1] is None: status = "moved"
@@ -2066,16 +2084,17 @@ def round_lines(c, crate, args):
             if m and (at[0], at[1], int(m.group(1))) not in missed_out: status = "closed"
         elif at and x["kind"] == "line":
             if (at[0], at[1], None) not in missed_out: status = "closed"
-        add(run, "finding:" + status, ref=ref, kind=x["kind"], id=x["id"], verdict=x["verdict"], at=x.get("at"))
-    c.need(not also, f"every id of --also names a line: {len(also)} do not", sorted(also))
+        if status == "closed": closed[run_of_line(x)] += 1; continue
+        add(run_of_line(x), "finding:" + status, ref=ref, kind=x["kind"], id=x["id"], verdict=x["verdict"], at=x.get("at"))
+    c.need(not also, f"every id of --also names a line that is no panic line: {len(also)} do not", sorted(also))
     for r, k in sorted(alive.items()):
         if ("mutant", r[0], r[1], r[2], r[3]) not in judged:
-            add(run_of_src(r[0]), "new:mutant", id=f"src/{r[0]}:{r[1]}:{r[2]} {r[3]}", outcome=k)
+            add(ROUND_C.get(mod_of(r[0]), "?"), "new:mutant", kind="mutant", id=f"src/{r[0]}:{r[1]}:{r[2]} {r[3]}", outcome=k)
     for (f, l, col), side in sorted(missed_out.items(), key=lambda kv: (kv[0][0], kv[0][1], kv[0][2] or 0)):
         kind = "line" if col is None else "branch"
         if (kind, f, l, col, "") not in judged:
-            add(run_of_src(f), f"new:{kind}", id=f"src/{f}:{l}" + (f":{col}" if col else ""), outcome=side)
-    # changed since <base>: tests, `# Panics` texts, holders
+            add(ROUND_C.get(mod_of(f), "?"), f"new:{kind}", kind=kind, id=f"src/{f}:{l}" + (f":{col}" if col else ""), outcome=side)
+    # changed since <base>: tests, `# Panics` texts
     old_root = ic.ROOT
     try:
         ic.ROOT = tree_at(crate, base)
@@ -2086,57 +2105,121 @@ def round_lines(c, crate, args):
     tests1 = test_fns(ic.crate_dir(crate, "tests"))
     us = ic.units(crate)
     def test_run(f):
-        b = os.path.basename(f)
-        m = re.match(r"(?:written|cm6)_(\w+)\.rs$", b)
-        if m and m.group(1) in ROUND_RUNS: return ROUND_RUNS[m.group(1)]
+        if f.startswith("replay"): return "R"
+        m = re.match(r"(?:written|cm6)_(\w+)\.rs$", os.path.basename(f))
+        if m and m.group(1) in ROUND_T: return ROUND_T[m.group(1)]
         if m:
             u = next((n for n, u in us.items() if f"test-{m.group(1)}" in u["tests"]), None)
-            if u: return ROUND_RUNS["facet" if u == "state" and m.group(1) == "facet" else u]
-        return "replayer" if f.startswith("replay") else "?"
+            if u: return ROUND_T["facet" if u == "state" and m.group(1) == "facet" else u]
+        return "?"
     for k in sorted(set(tests1)):
         if tests0.get(k) != tests1[k]:
-            add(test_run(k[0]), "test:" + ("added" if k not in tests0 else "changed"), id=f"crates/{crate}/tests/{k[0]}::{k[1]}")
-    c.need(not out["?"], f"every changed test of a unit's file: {sum(1 for x in out['?'] if x['part'].startswith('test'))} are not", [x["id"] for x in out["?"]])
+            run = test_run(k[0])
+            add(run, ("replayer:" if run == "R" else "test:") + ("added" if k not in tests0 else "changed"),
+                kind=None if run == "R" else "test", id=f"crates/{crate}/tests/{k[0]}::{k[1]}")
     k0 = keyed_fns(texts0, fns0); k1 = keyed_fns(texts1, fns1)
     changed_text = {k for k, fn in k1.items() if fn["panics"] and (k not in k0 or k0[k]["panics"] != fn["panics"])}
-    b0 = fn_bodies(texts0, fns0); b1 = fn_bodies(texts1, fns1)
-    changed_body = {k for k in b1 if b0.get(k) != b1[k]}
     name_of = lambda k: f"src/{k[0]} {k[1]}" + (f"#{k[2]}" if k[2] else "")
-    reach = [json.loads(l) for l in ic.read(os.path.join(out_dir(crate), "panics", "reach.jsonl")).split("\n") if l.strip()]
     at_fn = {f"src/{fn['file']}:{fn['line']} {k[1]}": k for k, fn in k1.items()}
-    standing = {}
-    for x in lines:
-        if x["kind"] != "panic": continue
-        at = record_line(crate, x)
-        if at and at[1] is not None: standing[f"src/{at[0]}:{at[1]}"] = x
-    holder = lambda f, l: max((k for k, fn in k1.items() if fn["file"] == f and fn["line"] <= l <= fn["end"]), key=lambda k: k1[k]["line"], default=None)
-    for k in sorted(changed_text):
-        add(run_of_src(k[0]), "panics-text", id=name_of(k), new=("added" if k not in k0 or not k0[k]["panics"] else "changed"))
-    sites_of_changed = set()
+    reach = [json.loads(l) for l in ic.read(os.path.join(out_dir(crate), "panics", "reach.jsonl")).split("\n") if l.strip()]
+    sites = collections.defaultdict(lambda: {"texts": [], "links": []})
+    texts_placed = set()
     for r in reach:
-        fk = at_fn.get(r["function"])
+        st = sites[r["site"]]; fk = at_fn.get(r["function"])
         by = {at_fn.get(b) for b in r.get("by") or []}
-        if fk in changed_text: sites_of_changed.add(r["site"])
+        if r["mark"] == "stated" and fk in changed_text:
+            st["texts"].append(r["function"]); texts_placed.add(fk)
         elif r["mark"] == "stated" and fk not in by and by & changed_text:
-            add(run_of_src(r["site"][4:].split(":")[0]), "panics-link", site=r["site"], function=r["function"], by=r["by"])
-    for site in sorted(sites_of_changed):
-        x = standing.get(site)
-        if x: add(unit(x["file"]), "panics-site", ref=f"{x['file']}:{x['line']}", id=site, verdict=x["verdict"])
-        else: add(run_of_src(site[4:].split(":")[0]), "panics-site:no-line", id=site)
-    for site, x in sorted(standing.items()):
-        if x["verdict"] != "UNREACHABLE": continue
+            st["links"].append({"function": r["function"], "by": r["by"]})
+    # a line of panics-unreached.txt is `src/<file> <holder>[#k] <gate> - <reason>`: its site keyed by names as
+    # panics --reach keys it (the innermost fn that holds it, `#k` its order there when that fn holds more than one)
+    holder = lambda f, l: max((k for k, fn in k1.items() if fn["file"] == f and fn["line"] <= l <= fn["end"]), key=lambda k: k1[k]["line"], default=None)
+    peers = collections.defaultdict(list)
+    for site in sites:
         f, l = site[4:].rsplit(":", 1); h = holder(f, int(l))
-        if h in changed_body: add(unit(x["file"]), "unreachable-holder", ref=f"{x['file']}:{x['line']}", id=site, holder=name_of(h))
+        if h: peers[(f, h[1])].append(int(l))
+    site_of_key = {}
+    for (f, q), ls in peers.items():
+        for l in sorted(ls): site_of_key[f"{f} {q}" + (f"#{sorted(ls).index(l) + 1}" if len(ls) > 1 else "")] = f"src/{f}:{l}"
+    unreached = collections.defaultdict(list); no_site = []
     for l in ic.read(ic.spec(crate, "conformance", "panics-unreached.txt")).split("\n"):
-        m = re.match(r"src/(\S+) (\S+) (\S+) - ", l)
-        if m: add(run_of_src(m.group(1)), "unreached", site=f"src/{m.group(1)} {m.group(2)}", function=m.group(3))
+        m = re.match(r"src/(\S+ \S+) (\S+) - ", l)
+        if not m: continue
+        site = site_of_key.get(m.group(1))
+        if site: unreached[site].append({"line": l.split(" - ")[0], "gate": m.group(2)})
+        else: no_site.append(l[:120])
+    c.need(not no_site, f"every line of panics-unreached.txt keys a site of the last panics --reach: {len(no_site)} do not", no_site)
+    bad = [s_ for s_ in sites if mod_of(s_) not in ROUND_P]
+    c.need(not bad, f"every site has a module of a run: {len(bad)} have not", bad)
+    for site in sorted(sites, key=lambda s_: (s_.split(":")[0], int(s_.rsplit(":", 1)[1]))):
+        x = standing.get(site); st = sites[site]
+        add(ROUND_P.get(mod_of(site), "?"), "site", id=site,
+            line=({"ref": f"{x['file']}:{x['line']}", "verdict": x["verdict"]} if x else None),
+            texts=st["texts"], links=st["links"], unreached=unreached.get(site, []))
+    for mod, xs in sorted(moved_panic.items()):
+        for x in xs: add(ROUND_P.get(mod, "?"), "panic:moved", ref=f"{x['file']}:{x['line']}", id=x["id"], verdict=x["verdict"], at=x.get("at"))
+    unplaced = sorted(name_of(k) for k in changed_text - texts_placed)
+    c.say(f"fns whose `# Panics` text changed since {base}: {len(changed_text)}; marked `stated` for no site: {len(unplaced)}" + (": " + ", ".join(unplaced) if unplaced else ""))
+    c.need(not out.get("?"), f"every row has a run: {len(out.get('?', []))} have not", [x.get("id") for x in out.get("?", [])])
+    # T3 and T4 (`facet` and `state`) cut by item group (group_of: a hazard's behavior, a test's first `// covers:`
+    # behavior), into two runs of near estimates: the groups of the larger weight first, each to the lighter run
+    src_cache = {}
+    def covers_of(test_id):
+        f, name = test_id.split("::", 1)
+        if f not in src_cache: src_cache[f] = ic.read(os.path.join(REPO, f)).split("\n")
+        ls = src_cache[f]; i = next((j for j, l in enumerate(ls) if re.match(rf"\s*(pub )?fn {re.escape(name)}\b", l)), None)
+        if i is None: return []
+        j = i - 1; found = []
+        while j >= 0 and (ls[j].strip().startswith("//") or ls[j].strip().startswith("#[")): j -= 1
+        k = i
+        while k < len(ls) and ls[k] != "}": k += 1
+        for l in ls[j + 1:k + 1]:
+            m = re.search(r"// covers: (.*)", l)
+            if m: found += [t.strip() for t in m.group(1).split(",")]
+        return found
+    item_name = {r["id"]: r["item"] for r in ic.rows(ic.spec(crate, "raw", "inventory.jsonl"))}
+    item_of_row = {r["id"]: r["item_id"] for r in ic.rows(ic.spec(crate, "raw", "decisions.jsonl"))}
+    ported = {r["id"]: r.get("behaviors") or [] for r in ic.rows(ic.spec(crate, "raw", "tests.jsonl"))}
+    def group_of_row(x):
+        """A behavior's group; a test's from its first covered behavior, else its first decision row's item, else
+        (a ported case) its first behavior in raw/tests.jsonl; a fn that is none of these, `helpers of <file>`."""
+        if x.get("kind") != "test": return group_of(x["id"].split(":")[0])
+        cv = covers_of(x["id"])
+        b = [t for t in cv if t.count(".") >= 2 and t.split(".")[1] != "cm6"]
+        if b: return group_of(b[0])
+        r = [item_of_row[t] for t in cv if t in item_of_row]
+        if r: return item_name[r[0]].split(".")[0].split("^")[0]
+        m = re.search(r"::test_cm6_(\w+?)_(\d+)_", x["id"])
+        if m:
+            bs = ported.get(f"test-{m.group(1).replace('_', '-')}#{m.group(2)}") or []
+            if bs: return group_of(bs[0])
+        return "helpers of " + os.path.basename(x["id"].split("::")[0])
+    weight = lambda x: ROUND_FIGURE.get(x.get("kind"), 0)
+    pool = out.pop("T3", []) + out.pop("T4", [])
+    groups = collections.defaultdict(list)
+    for x in pool: x["group"] = group_of_row(x); groups[x["group"]].append(x)
+    bins = {"T3": [], "T4": []}
+    for g, xs in sorted(groups.items(), key=lambda kv: (-sum(map(weight, kv[1])), kv[0])):
+        lighter = min(bins, key=lambda b: (sum(map(weight, bins[b])), b)); bins[lighter] += xs
+    for b, xs in bins.items():
+        if xs: out[b] = sorted(xs, key=lambda x: x["group"])
     d = os.path.join(out_dir(crate), "round"); os.makedirs(d, exist_ok=True)
+    for f in os.listdir(d):
+        if f.endswith(".jsonl") and not f.startswith("report-"): os.remove(os.path.join(d, f))
+    def estimate(run):
+        if run == "R": return None
+        n = ROUND_FIXED
+        for x in out[run]:
+            if x["part"] == "site": n += ROUND_FIGURE["site"] + ROUND_FIGURE["link"] * len(x["links"]) + ROUND_FIGURE["unreached"] * len(x["unreached"])
+            elif x.get("kind") in ROUND_FIGURE: n += ROUND_FIGURE[x["kind"]]
+        return n
     for run in sorted(out):
         with open(os.path.join(d, f"{run}.jsonl"), "w", encoding="utf8") as fh:
             for x in out[run]: fh.write(json.dumps(x, ensure_ascii=False) + "\n")
-        cnt = collections.Counter(x["part"] + (":" + x["kind"] if "kind" in x and x["part"].startswith("finding") else "") for x in out[run])
-        c.say(f"{run}: {len(out[run])} rows; " + ", ".join(f"{k} {v}" for k, v in sorted(cnt.items())))
-    c.say(f"written: {os.path.relpath(d, REPO)}/<run>.jsonl")
+        cnt = collections.Counter(x["part"] + (":" + x["kind"] if x.get("kind") and not x["part"].startswith("test") else "") for x in out[run])
+        e = estimate(run)
+        c.say(f"{run}: {len(out[run])} rows" + (f", about {e:,} by the figures of (g)" if e else "") + (f"; closed, not listed: {closed[run]}" if closed[run] else "") + "; " + ", ".join(f"{k} {v}" for k, v in sorted(cnt.items())))
+    c.say(f"in all, T, C and P: about {sum(estimate(r) for r in out if r != 'R'):,}; written: {os.path.relpath(d, REPO)}/<run>.jsonl")
 
 
 def standalone_copy(crate, work):
