@@ -2,8 +2,10 @@ ok    cargo build: exit 0, 0 warning(s) or error(s)
 ok    cargo clippy: exit 0, 0 warning(s) or error(s)
 ok    cargo test (build): exit 0, 0 warning(s) or error(s)
 ok    cargo test: exit 0, 0 failed or ignored
-public items: 347 ({'enum': 13, 'variant': 51, 'struct': 34, 'method': 169, 'function': 7, 'type_alias': 6, 'field': 38, 'trait': 4, 'trait method (provided)': 6, 'trait method': 4, 'assoc const': 15}); not asked for a mapping line: {'module': 13, 'trait impl method': 14, 're-export': 64}
+public items: 348 ({'enum': 13, 'variant': 51, 'struct': 34, 'method': 170, 'function': 7, 'type_alias': 6, 'field': 38, 'trait': 4, 'trait method (provided)': 6, 'trait method': 4, 'assoc const': 15}); not asked for a mapping line: {'module': 13, 'trait impl method': 15, 're-export': 64}
 ok    every public item carries exactly one mapping line: 0 do not
+inherent methods of a type that derefs to the type of the item's counterpart, each a second counterpart (design.md §3): 1
+        ChangeDesc.iterChangedRanges: ChangeSet::iter_changed_ranges (its type derefs to ChangeDesc)
 `cm6 impl:` lines on impl blocks and traits, each a counterpart: 4 (RangeValue.eq, Text.[Symbol.iterator], Text.eq, Text.toString)
 ok    every `cm6 impl:` line names its decision (`, see <decision>`): 0 do not
 inventory: 261 CORE items; 3 names are both a static and an instance member (two rows, two counterparts)
@@ -15,27 +17,28 @@ ok    each ported case is in the file of its cm6 test file: 0 are not
 ok    every `// literal` comment gives a cause that starts with a decision id (D<n>, N<n> or a row id): 0 do not
 `// literal` comments by the decision their cause names: {'N17': 6, 'D14': 24, 'D13': 5, 'D15': 2, 'D12': 5, 'N9': 3, 'state.cm6.236.d1': 2, 'N11': 1}
 ok    literals of ported cases against cm6's: 172 compared, 138 hold the same, 34 differ with a cause written for each of 45 literal(s), 0 with a difference that has no cause (write `// literal <value>: <cause>` in the test)
-ok    `// covers:` ids that exist: 60 of 60
+`// covers:` names of a decision in force with no row (.claude/rules/decisions.md), by id: {'D1': 5, 'D17': 13}
+ok    `// covers:` ids that exist: 92 of 92
 ok    no todo!() in src/: 0 left
 ok    no crate-level allow in src/lib.rs
 ok    no target-level allow in a test target of tests/
-replay change: {'equal': 633, 'part': 451, 'none': 171}
-replay facet: {'equal': 402, 'none': 116, 'part': 10}
+replay change: {'equal': 649, 'part': 456, 'none': 171}
+replay facet: {'equal': 417, 'none': 119, 'part': 10}
 replay lang: {'equal': 48}
-replay rangeset: {'part': 23, 'none': 28, 'equal': 343}
-replay state: {'equal': 833, 'part': 99, 'none': 196}
-replay text: {'equal': 861, 'none': 300, 'part': 501}
-left out, by chunk and reason: change char: 64, change engine: 1, change error: 21, change op: 1142, change state.cm6.073.d1: 5, change state.cm6.073.d2: 2, change state.cm6.156.d1: 3, change state.cm6.160.d1: 29, change type: 67, facet engine: 2, facet error: 61, facet identity: 9, facet op: 19, facet state.cm6.036.d1: 1, facet state.cm6.059.d1: 1, facet state.cm6.134.d1: 4, facet state.cm6.134.d2: 8, facet type: 111, rangeset char: 2, rangeset error: 2, rangeset identity: 2, rangeset op: 12, rangeset state.cm6.188.d2: 1, rangeset state.cm6.201.d1: 7, rangeset state.cm6.229.d1: 1, rangeset type: 47, state char: 102, state engine: 3, state error: 38, state flow: 30, state identity: 54, state op: 7, state state.cm6.026.d1: 1, state state.cm6.029.d1: 6, state state.cm6.032.d2: 6, state state.cm6.032.d3: 1, state state.cm6.059.d1: 1, state state.cm6.160.d1: 9, state type: 156, text char: 2163, text error: 21, text flow: 66, text identity: 18, text op: 6, text state.cm6.212.d1: 523, text state.cm6.216.d1: 6, text state.cm6.225.d2: 1, text state.cm6.229.d1: 2, text type: 12285
-ok    replay: 4967 of 4967 fixtures reported, exit 0, 0 mismatch or pending
+replay rangeset: {'part': 23, 'none': 28, 'equal': 375}
+replay state: {'equal': 855, 'part': 101, 'none': 206}
+replay text: {'equal': 909, 'none': 300, 'part': 501}
+left out, by chunk and reason: change char: 64, change engine: 3, change error: 21, change op: 1150, change state.cm6.073.d1: 5, change state.cm6.073.d2: 2, change state.cm6.156.d1: 3, change state.cm6.160.d1: 29, change type: 67, facet engine: 2, facet error: 61, facet identity: 9, facet op: 19, facet state.cm6.036.d1: 1, facet state.cm6.040.d1: 3, facet state.cm6.059.d1: 1, facet state.cm6.134.d1: 4, facet state.cm6.134.d2: 8, facet type: 111, rangeset char: 2, rangeset error: 2, rangeset identity: 2, rangeset op: 12, rangeset state.cm6.188.d2: 1, rangeset state.cm6.201.d1: 7, rangeset state.cm6.229.d1: 1, rangeset type: 47, state char: 102, state engine: 3, state error: 40, state flow: 30, state identity: 56, state op: 7, state state.cm6.026.d1: 1, state state.cm6.029.d1: 6, state state.cm6.032.d2: 6, state state.cm6.032.d3: 1, state state.cm6.059.d1: 1, state state.cm6.100.d2: 2, state state.cm6.126.d1: 2, state state.cm6.126.d2: 4, state state.cm6.160.d1: 9, state type: 158, text char: 2163, text error: 21, text flow: 66, text identity: 18, text op: 6, text state.cm6.212.d1: 523, text state.cm6.216.d1: 6, text state.cm6.225.d2: 1, text state.cm6.229.d1: 2, text type: 12285
+ok    replay: 5120 of 5120 fixtures reported, exit 0, 0 mismatch or pending
 ok    ops of the language registered: 28 of 28 in tools/cm6/program.ts
-ok    ops registered for chunk text: 76 of 76
-ok    ops registered for chunk change: 39 of 39
+ok    ops registered for chunk text: 77 of 77
+ok    ops registered for chunk change: 40 of 40
 ok    ops registered for chunk rangeset: 52 of 52
 ok    ops registered for chunk facet: 37 of 37
 ok    ops registered for chunk state: 87 of 87
 ok    language cases equal: 48 of 48
-ok    control run (seed 1) on text, change, rangeset, facet, state: 4204 compared fixtures altered ({'lang': 48, 'text': 1362, 'change': 1084, 'rangeset': 366, 'facet': 412, 'state': 932}), 0 still pass
-ok    fixtures left out with the reason `error` whose cm6 throw is at an evaluation Ferrum did not make: 143 of 143 hold, 0 do not
+ok    control run (seed 1) on text, change, rangeset, facet, state: 4344 compared fixtures altered ({'lang': 48, 'text': 1410, 'change': 1105, 'rangeset': 398, 'facet': 427, 'state': 956}), 0 still pass
+ok    fixtures left out with the reason `error` whose cm6 throw is at an evaluation Ferrum did not make: 145 of 145 hold, 0 do not
 `error` entries by chunk, the op cm6 throws in and the reason Ferrum's trace gives there: 38 group(s)
         change desc.composeDesc (char): 1
         change desc.mapDesc (char): 1
@@ -68,7 +71,7 @@ ok    fixtures left out with the reason `error` whose cm6 throw is at an evaluat
         state state.languageDataAt (type): 5
         state state.phrase (type): 4
         state state.update (char): 3
-        state state.update (type): 12
+        state state.update (type): 14
         state state.wordAt (type): 1
         text iter.drain (type): 3
         text text.iterLines (type): 1
@@ -76,7 +79,7 @@ ok    fixtures left out with the reason `error` whose cm6 throw is at an evaluat
         text text.lineAt (type): 9
         text text.replace (type): 1
 ok    fixtures/no-counterpart.jsonl is committed
-ok    what the replayer leaves out equals no-counterpart.jsonl: 1895 entries, 0 differ
+ok    what the replayer leaves out equals no-counterpart.jsonl: 1915 entries, 0 differ
 `type` and `char` entries of no-counterpart.jsonl by chunk, reason, op and argument: 149 group(s)
         change char desc.composeDesc spec: 1 fixture(s) F6013; value(s) {"from": 0, "to": 1}
         change char desc.mapDesc spec: 1 fixture(s) F6023; value(s) {"from": 0, "to": 1}
@@ -169,7 +172,7 @@ ok    what the replayer leaves out equals no-counterpart.jsonl: 1895 entries, 0 
         state type state.update effects: 1 fixture(s) F7255; value(s) null
         state type state.update foo: 1 fixture(s) F0402; value(s) {"annotations": {"ferrum": "Annotation"}, "changes": {"from": 0, "insert": "x"}, "foo": 1, "reconfigure": true}
         state type state.update selection: 3 fixture(s) F0457 F0529 F0530; value(s) 0, false, null
-        state type state.update selection.anchor: 3 fixture(s) F0452 F0453 F1321; value(s) -1, -2, -5
+        state type state.update selection.anchor: 5 fixture(s) F0452 F0453 F1321 F8426 F8427; value(s) -1, -2, -5, 10000000000000000000, 9223372036854776000
         state type state.update spec: 3 fixture(s) F7245 F7247 F7248; value(s) 5, null
         state type state.update transactionExtender: 8 fixture(s) F0466 F0746 F0747 F0748 F2079 F2080 F2082 F7250; value(s) [{"ferrum": "StateEffect"}], {"changes": {"from": 0, "insert": "Z"}, "scrollIntoView": true, "selection": {"anchor": 0}, "sequential": true, "userEvent": "x.y"}, {"changes": {"from": 0, "insert": "ZZ"}}, {"changes": {"from": 0, "insert": "\r\n"}}, {"changes": {"from": 0, "insert": "😀"}}, {"changes": {"from": 10}}, {"changes": {"from": 4}}, {"scrollIntoView": true}
         state type state.wordAt pos: 1 fixture(s) F0335; value(s) -1
@@ -227,8 +230,8 @@ ok    what the replayer leaves out equals no-counterpart.jsonl: 1895 entries, 0 
         text type text.slice to: 3 fixture(s) F1511 F4023 F4133; value(s) -1, {"js_number": "NaN"}
         text type text.sliceString from: 29 fixture(s) F0985 F0987 F1512 F4244 F6006 F6016 F6026 F6036 …; value(s) -0.5, -1, -5, 0.5, 1.5, 10.2, 10.5, 10.7, 101.5, 102.2, 102.5, 102.7, … 45 more
         text type text.sliceString to: 2 fixture(s) F0988 F7100; value(s) 13.5, 2.5, 3.5, 8.5, {"js_number": "NaN"}
-ok    decision rows that state a condition: 7, the fixtures in which the replayer met each equal its list: 7
-behaviors: 953; with a fixture compared whole 715, only in part 155; named by a ported case 323; by `// covers:` 46
+ok    decision rows that state a condition: 12, the fixtures in which the replayer met each equal its list: 12
+behaviors: 968; with a fixture compared whole 734, only in part 152; named by a ported case 323; by `// covers:` 66
 behaviors with no check that a row of class `form` of raw/decisions.jsonl names (the consultant reads this list): 11
         state.MapMode.B1: state.cm6.161.d1
         state.StateCommand.B2: state.cm6.035.d1
@@ -286,9 +289,9 @@ behaviors with no check whose every fixture needs input excluded by type, D12 (t
 ok    every behavior is named by a check that runs: 0 are not
 ok    checks of text: 9 file(s) under tests/ changed since c0ba180, 0 not listed in implementation.md "Changes to checks after their code"
 ok    checks of change: 7 file(s) under tests/ changed since ea896a1, 0 not listed in implementation.md "Changes to checks after their code"
-ok    checks of rangeset: 4 file(s) under tests/ changed since 126dad7, 0 not listed in implementation.md "Changes to checks after their code"
-ok    checks of state: 9 file(s) under tests/ changed since efdebd2, 0 not listed in implementation.md "Changes to checks after their code"
-ok    the replayer's core and shared test files (since the first unit's checks commit): 5 file(s) under tests/ changed since c0ba180, 0 not listed in implementation.md "Changes to checks after their code"
+ok    checks of rangeset: 5 file(s) under tests/ changed since 126dad7, 0 not listed in implementation.md "Changes to checks after their code"
+ok    checks of state: 10 file(s) under tests/ changed since efdebd2, 0 not listed in implementation.md "Changes to checks after their code"
+ok    the replayer's core and shared test files (since the first unit's checks commit): 7 file(s) under tests/ changed since c0ba180, 0 not listed in implementation.md "Changes to checks after their code"
 ok    THIRD-PARTY-NOTICES.md holds the notice of @marijn/find-cluster-break
 ok    cargo fmt --check: exit 0, 0 file(s) differ
         
