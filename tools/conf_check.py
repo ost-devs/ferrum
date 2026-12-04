@@ -2278,6 +2278,8 @@ def round_lines(c, crate, args):
         lighter = min(bins, key=lambda b: (sum(map(weight, bins[b])), b)); bins[lighter] += xs
     for b, xs in bins.items():
         if xs: out[b] = sorted(xs, key=lambda x: x["group"])
+    for b in ("T1", "T2"):
+        for x in out.get(b, []): x["group"] = group_of_row(x)
     d = os.path.join(out_dir(crate), "round"); os.makedirs(d, exist_ok=True)
     for f in os.listdir(d):
         if f.endswith(".jsonl") and not f.startswith("report-"): os.remove(os.path.join(d, f))
