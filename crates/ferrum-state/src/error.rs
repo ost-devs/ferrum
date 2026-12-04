@@ -2,8 +2,10 @@
 //! (`design.md` §5). The two throws of `flatten` for a value that is no extension (`facet.ts:550`, `:551`) are
 //! excluded by type and have none.
 //!
-//! A reader of serialized data (`from_json`) returns them; every other function panics with
-//! `panic!("{}", error)` where cm6 throws (D13). `Display` writes cm6's message, with the numbers in Ferrum's values.
+//! A reader of serialized data (`from_json`) returns them; every other function panics where cm6 throws (D13), with
+//! `panic!("{}", Error::…)`: the variant is named at the site, never an `Error` held in a variable, since a reader of
+//! the site and `conf_check panics --reach` take the message from there (`design.md` §5, Q175). `Display` writes
+//! cm6's message, with the numbers in Ferrum's values.
 
 use std::fmt;
 

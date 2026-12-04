@@ -242,18 +242,31 @@ impl EditorState {
     ///
     /// # Panics
     ///
-    /// Where [`ChangeSet::of`] panics, for the changes of a spec, and with `Selection points outside of document`
-    /// for a selection beyond the new document. Where [`ChangeDesc::map_pos`] panics, with `Position <pos> is out of
-    /// range for changeset of length <length>`, when a selection is mapped through changes whose start document it
-    /// ends beyond, as a spec is merged into the specs before it: their selection, when the spec has changes and no
-    /// selection, through the spec's changes (mapped over theirs unless the spec is `sequential`); or the spec's own
-    /// selection, when the spec is not `sequential` and the specs before it have changes, through their changes
-    /// mapped over the spec's, which start in the document the spec's changes produce. With `Position <pos> is not on
-    /// a character boundary of the document` when a `sequential` spec's changes keep unchanged a part of a text the
-    /// specs before it insert that starts or ends inside a character of that text (D1, Q173), `<pos>` being the
-    /// position of that cut in the spec's own coordinates, the document the specs before it produce, and the first in
-    /// document order when both ends of the part are inside characters; a position inside a character of this state's
-    /// document is not checked by `update` (`design.md` §5).
+    /// Where [`ChangeSet::of`] panics, for the changes of a spec, and with `Selection points outside of document` for a
+    /// selection beyond the new document. With `Mismatched change set lengths` for a spec after the first whose changes
+    /// are a [`ChangeSet`] whose length is not that of the document it starts in: for a `sequential` spec, the document
+    /// the specs before it produce, onto whose changes it is composed (no check when either side holds no change, as
+    /// cm6's `compose` returns the other side); for another spec, this state's document, over whose changes, those of
+    /// the specs before it, it is mapped. Those changes start in this state's document unless the first spec's changes
+    /// are a [`ChangeSet`] of another length, which a later spec that is not `sequential` then fails to match unless
+    /// its changes are a [`ChangeSet`] of that same length (`state.cm6.098.d1`; cm6 `transaction.ts:343-349`,
+    /// `mergeTransaction` `:310-320`). With matching lengths, the merge panics with that message where
+    /// [`ChangeSet::compose`] and [`ChangeSet::map_desc`] do for an unchanged section of length 0. The merged changes
+    /// are not compared with this state's document: when their length is not its length (a [`ChangeSet`] of another
+    /// length given as the first spec's changes, or as a `sequential` spec's after specs without changes, that no later
+    /// spec rejects), `update` returns, and the transaction's [`new_doc`](Transaction::new_doc), and so its
+    /// [`state`](Transaction::state), panic with `Applying change set to a document with the wrong length`.
+    ///
+    /// Where [`ChangeDesc::map_pos`] panics, with `Position <pos> is out of range for changeset of length <length>`,
+    /// when a selection is mapped through changes whose start document it ends beyond, as a spec is merged into the
+    /// specs before it: their selection, when the spec has changes and no selection, through the spec's changes (mapped
+    /// over theirs unless the spec is `sequential`); or the spec's own selection, when the spec is not `sequential` and
+    /// the specs before it have changes, through their changes mapped over the spec's, which start in the document the
+    /// spec's changes produce. With `Position <pos> is not on a character boundary of the document` when a `sequential`
+    /// spec's changes keep unchanged a part of a text the specs before it insert that starts or ends inside a character
+    /// of that text (D1, Q173), `<pos>` being the position of that cut in the spec's own coordinates, the document the
+    /// specs before it produce, and the first in document order when both ends of the part are inside characters; a
+    /// position inside a character of this state's document is not checked by `update` (`design.md` §5).
     ///
     /// Where [`facet`](EditorState::facet) panics, on this state, for [`EditorState::TRANSACTION_EXTENDER`], and for
     /// [`EditorState::CHANGE_FILTER`] and [`EditorState::TRANSACTION_FILTER`] unless a spec's `filter` is false.
@@ -271,7 +284,9 @@ impl EditorState {
     ///
     /// With `Invalid change range <from> to <to> (in doc of length <length>)` for the first range of the selection
     /// whose `from` is above its `to`: a range [`EditorSelection::undirectional_range`] made with its ends in that
-    /// order, which a state keeps when its `to` is within the document (`state.EditorStateConfig.selection.B10`). With
+    /// order, which a state keeps when its `to` is within the document (`state.EditorStateConfig.selection.B10`),
+    /// `<from>` and `<to>` being that range's `from` and `to` and `<length>` the length of this state's document, as
+    /// UTF-8 offsets (D1). With
     /// `A change cannot be longer than isize::MAX` when the document that replacing one range with `text`, or every
     /// range up to one in the selection's order, would produce is longer than `isize::MAX` (D17).
     ///
@@ -488,6 +503,7 @@ impl EditorState {
             selection: SelectionSpec::Selection(selection),
             extensions: extensions.into(),
         })
+        .ok_or(Error::SelectionOutsideDocument)
     }
 
     /// A new state. cm6's default for `config`, which the caller writes (D14), is `EditorStateConfig::default()`.
@@ -509,23 +525,20 @@ impl EditorState {
     /// cm6: EditorState.create
     pub fn create(config: EditorStateConfig) -> EditorState {
         match EditorState::create_checked(config) {
-            Ok(state) => state,
-            Err(e) => panic!("{e}"),
+            Some(state) => state,
+            None => panic!("{}", Error::SelectionOutsideDocument),
         }
     }
 
-    /// cm6's `create` (`state.ts:243`), its `checkSelection` failure returned: `create` panics with it, and
-    /// `from_json`, a reader of serialized data, returns it (D13).
-    ///
-    /// # Errors
-    ///
-    /// [`Error::SelectionOutsideDocument`] for a range that ends beyond the document, after the configuration is
-    /// resolved and before any slot is computed.
+    /// cm6's `create` (`state.ts:243`), its one failure that is not a panic, `checkSelection`'s, returned as `None`:
+    /// a range that ends beyond the document, found after the configuration is resolved and before D1's boundary
+    /// check, `allowMultipleSelections` and any slot. `create` panics with [`Error::SelectionOutsideDocument`] for it,
+    /// and `from_json`, a reader of serialized data, returns that `Err` (D13).
     ///
     /// # Panics
     ///
-    /// Where `create` panics, but for that error.
-    fn create_checked(config: EditorStateConfig) -> Result<EditorState, Error> {
+    /// Where `create` panics, but for that failure.
+    fn create_checked(config: EditorStateConfig) -> Option<EditorState> {
         let configuration = Configuration::resolve(config.extensions, &Default::default(), None);
         let doc = match config.doc {
             TextSpec::Text(doc) => doc,
@@ -537,13 +550,15 @@ impl EditorState {
             SelectionSpec::Selection(selection) => selection,
             SelectionSpec::Single { anchor, head } => EditorSelection::single(anchor, head.unwrap_or(anchor)),
         };
-        selection_in_document(&selection, doc.len())?;
+        if !selection_in_document(&selection, doc.len()) {
+            return None;
+        }
         check_boundaries(&selection, &doc);
         if !*configuration.static_facet(&BUILTINS.allow_multiple_selections) {
             selection = selection.as_single();
         }
         let start_values = vec![None; configuration.dynamic_slots.len()];
-        Ok(EditorState::construct(Arc::new(configuration), doc, selection, start_values, ComputeMode::Create))
+        Some(EditorState::construct(Arc::new(configuration), doc, selection, start_values, ComputeMode::Create))
     }
 
     /// The facet that allows a selection of more than one range. Default false.

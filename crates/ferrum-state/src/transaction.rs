@@ -375,8 +375,10 @@ impl Transaction {
     ///
     /// # Panics
     ///
-    /// With `Applying change set to a document with the wrong length` when the changes do not fit the start
-    /// document (`state.cm6.098.d1`); with `Position <pos> is not on a character boundary of the document` when a
+    /// With `Applying change set to a document with the wrong length` when the length of the changes is not that of
+    /// the start document: [`EditorState::update`] does not compare a [`ChangeSet`] given as a spec's changes with
+    /// that document, and returns a transaction whose changes are of another length when no merge of its specs
+    /// rejects such a set, as for a single spec (`state.cm6.098.d1`); with `Position <pos> is not on a character boundary of the document` when a
     /// change starts or ends inside a character of the start document (D1); with `The change set holds no text for
     /// one of its insertions` (`design.md` §5, where cm6 fails with an engine `TypeError`) when the changes lack the
     /// text of one of their insertions, as only changes that bring in a set derived from what
@@ -420,7 +422,10 @@ impl Transaction {
     /// when the effects reconfigure the state ([`StateEffect::RECONFIGURE`], [`StateEffect::APPEND_CONFIG`], a
     /// compartment's `reconfigure`), with `Duplicate use of compartment in extensions` when the new configuration
     /// holds two instances of one compartment (two calls of its `of`), before any field or facet is computed; where
-    /// [`new_selection`](Transaction::new_selection) panics, and then where [`new_doc`](Transaction::new_doc) panics;
+    /// [`new_selection`](Transaction::new_selection) panics, and then where [`new_doc`](Transaction::new_doc) panics,
+    /// among them with `Applying change set to a document with the wrong length` when the length of the changes is
+    /// not that of the start document, which [`EditorState::update`] does not check for a [`ChangeSet`] given as a
+    /// spec's changes;
     /// with `Position <pos> is not on a character boundary of the document` for a selection position within the new
     /// document that is inside a character of it (D1); and, as the fields and facets are computed, with `Field is
     /// not present in this state` when an input made by [`Facet::from`] is computed for a field the new
