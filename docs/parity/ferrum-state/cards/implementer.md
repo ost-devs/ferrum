@@ -563,3 +563,38 @@ A check you believe wrong goes in `questions.md` and your report; you go on with
 **Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'fix(ferrum-state): conformance step 5 (e) I3d, the open panic pairs of state' -- <the commit paths you changed>`. Never `git add -A`.
 
 **Report:** the checks' output with the counts before and after; item 3 with file and line; for each function, how each of its pairs is closed (stated, linked to which callee, listed with which reason, or closed by which gate); each listed line you add with its reason in one line; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Conformance step 5 (e), run I3e: Q175's code, `update`'s clause, and the texts of W7's cases
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (e), run I3e (its sentence there, beginning "(I3e) an `implementer` run", is the work list: read that sentence, not the whole item (e)); the decision is `docs/decisions/ferrum-state.md` "I3d's merge, Q175 and two escapes". `python3 tools/conf_check.py ferrum-state panics --reach` ties each panic site of G9's list to every public function that reaches it; a pair is `open` when the function's doc comment does not state the panic, and since (O) the check also fails on a reached site whose message template holds no literal text (`panic!("{e}")`).
+
+**First,** open `crates/ferrum-state/src/selection.rs` with the Read tool, and change every file with Edit or Write, not through the shell: the rules of `crates/**` (`.claude/rules/decisions.md`, `rust-naming-decisions.md`, `rust-crates.md`) load only that way, and they bind this work.
+
+**What binds.** `docs/parity/ferrum-state/design.md` §5 (the form `panic!("{}", Error::…)` and why, as sharpened 2026-12-04; "Which functions document a panic"; the messages); `.claude/rules/decisions.md` D1, D13 and D17; the decision named above.
+
+**The work:**
+1. **Q175, code.** No panic site formats an `Error` held in a variable. Today `check_selection` (`src/selection.rs:514`, its site `:516`) and `EditorState::create` (`src/state.rs:510`, its site `:513`, on `create_checked`'s `Err`) write `panic!("{e}")` on an `Err` of `selection_in_document` (`:526`), whose only variant is `Error::SelectionOutsideDocument`. `create`'s failure for a selection beyond the document is raised at a site that names `Error::SelectionOutsideDocument` (`check_selection`'s, or one of its own); `from_json` still returns that `Err`; the checks keep their order (beyond the document, then D1's boundary, then `allowMultipleSelections`); no new site of G9's list; `src/error.rs`'s module comment gives the form `panic!("{}", Error::…)`. Every test passes after it, unchanged.
+2. **`update`'s `# Panics`** (`src/state.rs`) states `Mismatched change set lengths` for a spec after the first whose changes are a `ChangeSet` whose length is not that of the document it starts in: the document the specs before it produce for a `sequential` spec, else this state's (cm6 `mirrors/cm6/state/src/transaction.ts:343-349` and `:310-320`, `mergeTransaction`). W7's test `update_panics_when_a_spec_after_the_first_holds_a_change_set_of_another_length` exercises it.
+3. **W7's case (3)**: `update` with one spec whose changes are a `ChangeSet` of length 4 on `"abc"` returns, and `tr.state()` panics with `Applying change set to a document with the wrong length` (cm6 `change.ts:208`; test `update_with_one_spec_of_a_change_set_of_another_length_returns_and_tr_state_panics`). The texts of the functions it raises through (`Transaction::state`, and `update` if it is where the caller passes the set) state that case by its condition; `conf_check panics` already finds the message quoted, so read the texts for the condition, not only the message.
+4. **`replace_selection`'s text** (written by I3d: `Invalid change range <from> to <to> …` for a range with `from` above `to` made by `undirectional_range`) checked against W7's test `replace_selection_on_an_undirectional_range_whose_from_is_above_its_to_panics_with_invalid_change_range` (positions as UTF-8 offsets, D1).
+
+Read the four tests named above in `crates/ferrum-state/tests/written_state.rs`; never edit a test.
+
+**Read**, at 0ab2d3c: `src/selection.rs:500-560`; `src/state.rs:240-280` (`update`, `replace_selection`), `:500-560` (`create`, `create_checked`); `src/transaction.rs:415-450` (`Transaction::state`), `:515-540` (`Transaction::create`), `:740-800` (`merge_transaction`); `src/error.rs` (its module comment and `SelectionOutsideDocument`); `design.md` §5; `mirrors/cm6/state/src/transaction.ts:300-352`. Of the rest of `src/` only signatures.
+
+**Commit paths**, checked by the orchestrator with `python3 .claude/hooks/guard.py paths implementer` before this run: `crates/ferrum-state/src/selection.rs`, `src/state.rs`, `src/error.rs` (the module comment), `src/transaction.rs` (doc lines), and `docs/parity/ferrum-state/questions.md` (a question you raise, in the shape of `CLAUDE.md` "Raising a question", with the next id the file states, which you update). Nothing else.
+
+A check you believe wrong goes in `questions.md` and your report; you go on with the rest.
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `cargo clippy -p ferrum-state --all-targets --features __test` with zero warnings; `RUSTDOCFLAGS="-D warnings" cargo doc -p ferrum-state --no-deps` clean;
+- `cargo test -q -p ferrum-state --features __test --no-fail-fast`: every test passes;
+- `python3 tools/conf_check.py ferrum-state panics`: lists no function;
+- `python3 tools/conf_check.py ferrum-state panics --reach`: passes whole (before this run it fails on Q175's two pairs and on the two sites of (O)); its counts before and after (open, listed, stated, discharged);
+- `python3 tools/conf_check.py ferrum-state g9`: the list of panic sites, with the count before and after (no new site).
+
+**Budget.** 115,000 tokens (by `docs/workflow/README.md` §5: the card's sources about 20,000, the rules of `crates/**` about 18,000, lookups 30,000, own work 0.55 for a run that changes code). At 172,500, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'fix(ferrum-state): conformance step 5 (e) I3e, Q175 and the texts of update and W7'"'"'s cases' -- <the commit paths you changed>`. Never `git add -A`.
+
+**Report:** the checks' output with the counts before and after; item 1 with file and line and how the order of the checks is kept; each text written or checked (items 2 to 4), with file and line; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
