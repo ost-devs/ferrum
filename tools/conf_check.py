@@ -118,6 +118,10 @@
                                                                 EQUIVALENT) against its `test` line; fails on a comment that
                                                                 marks only a D14 default (conformance.md §0); lists the
                                                                 D14 comments that name no default
+    python3 tools/conf_check.py <crate> round <base> --coverage <coverage.txt> [--also <id>,...] <dir> ... [--rerun <dir>]
+                                                                plan step 5 (g)'s rows by run (T, C, P, R), with each
+                                                                run's estimate; writes round/<run>.jsonl and meta.json
+    python3 tools/conf_check.py <crate> round-check <run>        a run of (g) wrote a line for every row it was given
     (--root <dir>: another tree than the repository, for trying the tool on a copy)
 
 Output files go to .scratch/conformance/<crate>/ (never committed: regenerated from the recorded commit).
@@ -2009,6 +2013,76 @@ def test_fns(root_tests):
     return out
 
 
+def is_test_fn(path, name):
+    """Whether the fn <name> of a test source carries #[test] among the attributes and comments right before it."""
+    ls = ic.read(path).split("\n")
+    i = next((j for j, l in enumerate(ls) if re.match(rf"\s*(pub )?fn {re.escape(name)}\b", l)), None)
+    j = (i or 0) - 1
+    while i is not None and j >= 0 and (ls[j].strip().startswith("//") or ls[j].strip().startswith("#[")):
+        if ls[j].strip().startswith("#[test]"): return True
+        j -= 1
+    return False
+
+
+def src_commit(crate):
+    return subprocess.run(["git", "-C", REPO, "log", "-1", "--format=%h", "--", f"crates/{crate}/src"], capture_output=True, text=True).stdout.strip()
+
+
+ROUND_VERDICTS = {"test": {"EQUIVALENT", "CHANGED", "WEAKER", "DIFFERENT", "MISSING"},
+                  "hazard": {"EXERCISED", "EXCLUDED", "UNOBSERVABLE", "FINDING"},
+                  "behavior": {"CONFORMANT", "DECIDED DEVIATION", "FINDING"},
+                  "mutant": {"FINDING", "EQUIVALENT MUTANT"}, "branch": {"FINDING", "UNREACHABLE"},
+                  "line": {"FINDING", "UNREACHABLE"}, "panic": {"FINDING", "UNREACHABLE", "PRECONDITION"},
+                  "shared": {"FINDING", "SAFE"}, "sentinel": {"FINDING", "SAFE"}}
+
+
+def round_check(c, crate, args):
+    """`round-check <run>`: a run of plan step 5 (g) wrote a line for every row `round` gave it (cards/verifier.md
+    "Step 5 (g)"): each line it wrote or replaced carries `"round": <run>`; a row with `ref` has the line there
+    replaced; a `new:` row and a test (not a helper) has a line of its kind and id; a `site` row has a `panic` line
+    of the site's id whose evidence names each fn of `texts`, each linker of `links` and each gate of `unreached`; R
+    has a line `replayer:round:<commit>` for each commit since the base that changed tests/replay/. Every line of the
+    run has the five keys, a verdict of its kind (or UNVERIFIED), and `at` the round's commit on a `src/` id."""
+    if len(args) != 1: c.need(False, "round-check <run>"); return
+    run = args[0]; d = os.path.join(out_dir(crate), "round")
+    meta = json.load(open(os.path.join(d, "meta.json"))); rows = ic.rows(os.path.join(d, f"{run}.jsonl"))
+    at_ref, mine = {}, []
+    for f in sorted(os.listdir(ic.spec(crate, "raw"))):
+        if not re.match(r"conformance-\w+\.jsonl$", f): continue
+        for n, l in enumerate(ic.read(ic.spec(crate, "raw", f)).split("\n"), 1):
+            if not l.strip(): continue
+            x = json.loads(l); at_ref[f"{f}:{n}"] = x
+            if x.get("round") == run: mine.append((f"{f}:{n}", x))
+    bad = [f"{r}: {x.get('kind')} {x.get('verdict')}" for r, x in mine
+           if not {"id", "kind", "verdict", "evidence", "repro"} <= set(x)
+           or x["verdict"] not in ROUND_VERDICTS.get(x["kind"], set()) | {"UNVERIFIED"}
+           or (x["id"].startswith("src/") and x.get("at") != meta["at"])]
+    c.need(not bad, f"every line of {run} has the five keys, a verdict of its kind and, on a src/ id, `at` {meta['at']}: {len(bad)} have not", bad)
+    by_id = collections.defaultdict(list)
+    for r, x in mine: by_id[(x["kind"], x["id"])].append(r)
+    missing, unnamed = [], []
+    for row in rows:
+        p = row["part"]
+        if "ref" in row:
+            if at_ref.get(row["ref"], {}).get("round") != run: missing.append(f"{p} {row['ref']} {row['id']}")
+        elif p.startswith("new:") or (p.startswith("test:") and not row.get("helper")):
+            if not by_id.get((row["kind"], row["id"])): missing.append(f"{p} {row['id']}")
+        elif p == "site":
+            hits = by_id.get(("panic", row["id"]))
+            if not hits: missing.append(f"site {row['id']}"); continue
+            ev = " ".join(at_ref[h]["evidence"] for h in hits)
+            names = [t.split(" ", 1)[1] for t in row["texts"]] + [k["function"].split(" ", 1)[1] for k in row["links"]] + [u["gate"] for u in row["unreached"]]
+            unnamed += [f"{row['id']}: {n}" for n in names if n.split("#")[0] not in ev]
+    if run == "R":
+        commits = subprocess.run(["git", "-C", REPO, "log", "--format=%h", f"{meta['base']}..HEAD", "--", f"crates/{crate}/tests/replay"],
+                                 capture_output=True, text=True).stdout.split()
+        missing += [f"replayer:round:{h}" for h in commits if not by_id.get(("behavior", f"replayer:round:{h}"))]
+    c.need(not missing, f"every row of {run} has its line: {len(missing)} have not", missing)
+    c.need(not unnamed, f"every site line names its changed texts, linkers and gates in its evidence: {len(unnamed)} do not", unnamed)
+    cnt = collections.Counter(f"{x['kind']} {x['verdict']}" for _, x in mine)
+    c.say(f"{run}: {len(rows)} rows, {len(mine)} lines; " + ", ".join(f"{k} {v}" for k, v in sorted(cnt.items())))
+
+
 def round_lines(c, crate, args):
     """Plan step 5 (g)'s input, listed from data: `round <base> --coverage <coverage.txt> [--also <id>,...] <mutation
     dir> ... [--rerun <dir>] ...` (the dirs as `mutants-missed` takes them), by the runs of "The runs of (g)" (Q182):
@@ -2115,8 +2189,9 @@ def round_lines(c, crate, args):
     for k in sorted(set(tests1)):
         if tests0.get(k) != tests1[k]:
             run = test_run(k[0])
-            add(run, ("replayer:" if run == "R" else "test:") + ("added" if k not in tests0 else "changed"),
-                kind=None if run == "R" else "test", id=f"crates/{crate}/tests/{k[0]}::{k[1]}")
+            row = dict(kind=None if run == "R" else "test", id=f"crates/{crate}/tests/{k[0]}::{k[1]}")
+            if run != "R" and not is_test_fn(os.path.join(ic.crate_dir(crate, "tests"), k[0]), k[1]): row["helper"] = True
+            add(run, ("replayer:" if run == "R" else "test:") + ("added" if k not in tests0 else "changed"), **row)
     k0 = keyed_fns(texts0, fns0); k1 = keyed_fns(texts1, fns1)
     changed_text = {k for k, fn in k1.items() if fn["panics"] and (k not in k0 or k0[k]["panics"] != fn["panics"])}
     name_of = lambda k: f"src/{k[0]} {k[1]}" + (f"#{k[2]}" if k[2] else "")
@@ -2213,6 +2288,8 @@ def round_lines(c, crate, args):
             if x["part"] == "site": n += ROUND_FIGURE["site"] + ROUND_FIGURE["link"] * len(x["links"]) + ROUND_FIGURE["unreached"] * len(x["unreached"])
             elif x.get("kind") in ROUND_FIGURE: n += ROUND_FIGURE[x["kind"]]
         return n
+    with open(os.path.join(d, "meta.json"), "w", encoding="utf8") as fh:
+        json.dump({"base": base, "at": src_commit(crate)}, fh)
     for run in sorted(out):
         with open(os.path.join(d, f"{run}.jsonl"), "w", encoding="utf8") as fh:
             for x in out[run]: fh.write(json.dumps(x, ensure_ascii=False) + "\n")
@@ -2686,7 +2763,7 @@ def main():
     argv = sys.argv[1:]
     if "--root" in argv:
         i = argv.index("--root"); ic.ROOT = os.path.abspath(argv[i + 1]); del argv[i:i + 2]
-    steps = {"g1": g1, "g6": g6, "g9": g9, "g10": g10, "lists": lists, "mutants": mutants, "coverage": coverage, "costs": costs, "g8": g8, "sample": sample, "coverage-fresh": coverage_fresh, "mutants-missed": mutants_missed, "hazards": hazards, "mutant-probe": mutant_probe, "recheck": recheck, "items": items, "recheck-audit": recheck_audit, "recheck-derive": recheck_derive, "recheck-reveal": recheck_reveal, "recheck-settle": recheck_settle, "tests": tests, "panics": panics, "round": round_lines}
+    steps = {"g1": g1, "g6": g6, "g9": g9, "g10": g10, "lists": lists, "mutants": mutants, "coverage": coverage, "costs": costs, "g8": g8, "sample": sample, "coverage-fresh": coverage_fresh, "mutants-missed": mutants_missed, "hazards": hazards, "mutant-probe": mutant_probe, "recheck": recheck, "items": items, "recheck-audit": recheck_audit, "recheck-derive": recheck_derive, "recheck-reveal": recheck_reveal, "recheck-settle": recheck_settle, "tests": tests, "panics": panics, "round": round_lines, "round-check": round_check}
     if len(argv) < 2 or argv[1] not in steps:
         print(__doc__); return 2
     c = ic.Check()
