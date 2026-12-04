@@ -1,0 +1,77 @@
+salt 63: new cases text 767, change 445, facet 183, state 306, rangeset 81
+salt 64: new cases text 1532, change 888, facet 366, state 610, rangeset 162
+salt 65: new cases text 2293, change 1326, facet 549, state 915, rangeset 243
+salt 66: new cases text 3053, change 1763, facet 732, state 1221, rangeset 324
+salt 67: new cases text 3812, change 2200, facet 915, state 1527, rangeset 405
+salt 68: new cases text 4573, change 2634, facet 1097, state 1831, rangeset 486
+salt 69: new cases text 5328, change 3064, facet 1279, state 2136, rangeset 567
+salt 70: new cases text 5328, change 3489, facet 1460, state 2442, rangeset 648
+salt 71: new cases text 5328, change 3919, facet 1643, state 2745, rangeset 729
+salt 72: new cases text 5328, change 4345, facet 1826, state 3049, rangeset 810
+salt 73: new cases text 5328, change 4774, facet 2009, state 3353, rangeset 891
+salt 74: new cases text 5328, change 5194, facet 2192, state 3656, rangeset 972
+salt 75: new cases text 5328, change 5194, facet 2375, state 3962, rangeset 1053
+salt 76: new cases text 5328, change 5194, facet 2557, state 4265, rangeset 1134
+salt 77: new cases text 5328, change 5194, facet 2739, state 4569, rangeset 1215
+salt 78: new cases text 5328, change 5194, facet 2922, state 4871, rangeset 1296
+salt 79: new cases text 5328, change 5194, facet 3105, state 5176, rangeset 1377
+salt 80: new cases text 5328, change 5194, facet 3287, state 5176, rangeset 1458
+salt 81: new cases text 5328, change 5194, facet 3470, state 5176, rangeset 1539
+salt 82: new cases text 5328, change 5194, facet 3651, state 5176, rangeset 1620
+salt 83: new cases text 5328, change 5194, facet 3834, state 5176, rangeset 1701
+salt 84: new cases text 5328, change 5194, facet 4016, state 5176, rangeset 1782
+salt 85: new cases text 5328, change 5194, facet 4198, state 5176, rangeset 1863
+salt 86: new cases text 5328, change 5194, facet 4379, state 5176, rangeset 1944
+salt 87: new cases text 5328, change 5194, facet 4562, state 5176, rangeset 2025
+salt 88: new cases text 5328, change 5194, facet 4744, state 5176, rangeset 2106
+salt 89: new cases text 5328, change 5194, facet 4927, state 5176, rangeset 2187
+salt 90: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 2268
+salt 91: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 2349
+salt 92: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 2430
+salt 93: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 2511
+salt 94: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 2592
+salt 95: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 2673
+salt 96: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 2754
+salt 97: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 2835
+salt 98: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 2916
+salt 99: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 2997
+salt 100: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 3078
+salt 101: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 3159
+salt 102: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 3240
+salt 103: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 3321
+salt 104: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 3402
+salt 105: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 3483
+salt 106: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 3564
+salt 107: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 3645
+salt 108: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 3726
+salt 109: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 3807
+salt 110: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 3888
+salt 111: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 3969
+salt 112: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 4050
+salt 113: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 4131
+salt 114: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 4212
+salt 115: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 4293
+salt 116: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 4374
+salt 117: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 4455
+salt 118: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 4536
+salt 119: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 4617
+salt 120: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 4698
+salt 121: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 4779
+salt 122: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 4860
+salt 123: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 4941
+salt 124: new cases text 5328, change 5194, facet 5110, state 5176, rangeset 5022
+salts used: 63..124 (62); new cases: {'text': 5328, 'change': 5194, 'facet': 5110, 'state': 5176, 'rangeset': 5022}
+replay of new cases, lang: {'equal': 48}
+replay of new cases, text: {'mismatch': 871, 'none': 786, 'part': 1650, 'equal': 2021}
+replay of new cases, change: {'equal': 2735, 'part': 1789, 'none': 669, 'mismatch': 1}
+replay of new cases, rangeset: {'equal': 4074, 'none': 529, 'part': 251, 'mismatch': 168}
+replay of new cases, facet: {'equal': 4930, 'mismatch': 170, 'none': 10}
+replay of new cases, state: {'equal': 3289, 'part': 635, 'none': 1252}
+kinds of left-out entry accepted by a decision (docs/parity/ferrum-state/conformance/g5/accepted-kinds.jsonl): 3
+        ('state', 'char', 'state.changeByRange', 'changes.from') (Q133): 31 case(s)
+        ('rangeset', 'char', 'set.update', 'filterFrom') (Q135): 14 case(s)
+        ('rangeset', 'char', 'set.update', 'filterTo') (Q135): 18 case(s)
+entries left out of new cases whose reason, op and argument neither the approved file nor an accepted kind holds: 0 kinds
+
+1 check(s) failed:
+  1210 new cases mismatch or pending: text S63.F2001: mismatch; text S63.F2002: mismatch; text S63.F2003: mismatch; text S63.F2005: mismatch; text S63.F2006: mismatch; text S63.F2008: mismatch; text S63.F2010: mismatch; text S63.F2011: mismatch; text S63.F2012: mismatch; text S63.F2013: mismatch; text S63.F2014: mismatch; text S63.F2016: mismatch; text S63.F2017: mismatch; text S63.F2018: mismatch; text S63.F2021: mismatch; text S63.F2022: mismatch; text S63.F2024: mismatch; text S63.F2025: mismatch; text S63.F2026: mismatch; text S63.F2027: mismatch; text S63.F2028: mismatch; text S63.F2029: mismatch; text S63.F2030: mismatch; text S63.F2031: mismatch; text S63.F2032: mismatch; text S63.F2033: mismatch; text S63.F2035: mismatch; text S63.F2036: mismatch; text S63.F2037: mismatch; text S63.F2038: mismatch

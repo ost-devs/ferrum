@@ -1,0 +1,13 @@
+ok    state.cm6.040.d1: 3 listed fixtures against the patched cm6: {'equal': 3}
+ok    state.cm6.100.d2: 2 listed fixtures against the patched cm6: {'equal': 2}
+ok    state.cm6.126.d1: 2 listed fixtures against the patched cm6: {'part': 2}
+ok    state.cm6.126.d2: 4 listed fixtures against the patched cm6: {'equal': 3, 'part': 1}
+ok    state.cm6.134.d2: 8 listed fixtures against the patched cm6: {'equal': 8}
+--    state.cm6.183.d2: the row lists no fixture
+--    state.cm6.188.d3: the row lists no fixture
+--    state.cm6.189.d2: the row lists no fixture
+--    state.cm6.190.d2: the row lists no fixture
+--    state.cm6.190.d3: the row lists no fixture
+--    state.cm6.212.d1: the row states a condition for the replayer, which compares its fixtures (G4 compares the rows that state none)
+
+checks passed

@@ -1,0 +1,169 @@
+ok    a replay report to read (target/replay/ferrum-state/report.jsonl: 5168 fixtures)
+ok    the report holds one run: 0 fixtures repeat
+finding or UNVERIFIED lines the MIR call graph ties to an item the call rule does not (Q151's union): 16
+        conformance-change.jsonl:266 branch src/selection.rs:182:44: state.cm6.008, state.cm6.009, state.cm6.015, state.cm6.016, state.cm6.017, state.cm6.018, state.cm6.031, state.cm6.038, state.cm6.047, state.cm6.089, state.cm6.100, state.cm6.134, state.cm6.152, state.cm6.184, state.cm6.188, state.cm6.189
+        conformance-facet.jsonl:189 panic src/facet.rs:1224: state.cm6.100
+        conformance-facet.jsonl:191 panic src/facet.rs:1301: state.cm6.100
+        conformance-facet.jsonl:192 panic src/facet.rs:1342: state.cm6.100
+        conformance-facet.jsonl:208 shared src/facet.rs:349: state.cm6.100
+        conformance-facet.jsonl:260 branch src/facet.rs:1440:47: state.cm6.100
+        conformance-facet.jsonl:267 mutant src/facet.rs:1440:65 replace || with && in provider_slot: state.cm6.100
+        conformance-rangeset.jsonl:296 mutant src/rangeset.rs:352:9 replace Chunk<T>::touch with (): state.cm6.152
+        conformance-rangeset.jsonl:333 mutant src/rangeset.rs:1499:31 replace > with < in SpanCursor<T>::forward: state.cm6.152, state.cm6.184
+        conformance-rangeset.jsonl:334 mutant src/rangeset.rs:1499:33 delete - in SpanCursor<T>::forward: state.cm6.152, state.cm6.184
+        conformance-state.jsonl:371 shared src/state.rs:643: state.cm6.100
+        conformance-state.jsonl:372 shared src/state.rs:644: state.cm6.100
+        conformance-state.jsonl:430 mutant src/state.rs:661:9 replace EditorState::end_construction with (): state.cm6.100
+        conformance-state.jsonl:436 mutant src/state.rs:719:21 delete match arm ExtensionKind::List(list) in EditorState::apply_transaction: state.cm6.100
+        conformance-text.jsonl:149 branch src/charcategory.rs:26:24: state.cm6.030, state.cm6.031
+        conformance-text.jsonl:159 branch src/text.rs:901:20: state.cm6.008, state.cm6.009, state.cm6.015, state.cm6.016, state.cm6.017, state.cm6.018, state.cm6.031, state.cm6.038, state.cm6.047, state.cm6.100, state.cm6.134, state.cm6.152, state.cm6.184, state.cm6.188, state.cm6.189
+items: 220 sampled; derived {'CONFORMANT': 119, 'NONCONFORMANT': 96, 'DECIDED DEVIATION': 5}; written .scratch/conformance/ferrum-state/items.jsonl
+ok    every sampled item has a recorded item line: 0 have none
+disagreements with the recorded item lines, for the consultant: 96
+    state.cm6.008 EditorState.field: recorded CONFORMANT, derived NONCONFORMANT: branch src/selection.rs:182:44 FINDING; panic src/facet.rs:1224 FINDING; panic src/facet.rs:1301 FINDING; panic src/facet.rs:1342 FINDING
+    state.cm6.009 EditorState.update: recorded CONFORMANT, derived NONCONFORMANT: mutant src/change.rs:634:28 replace > with >= in ChangeSet::filter FINDING; mutant src/change.rs:650:46 delete - in ChangeSet::filter FINDING; mutant src/change.rs:651:25 delete - in ChangeSet::filter FINDING; branch src/selection.rs:182:44 FINDING
+    state.cm6.011 EditorState.changeByRange: recorded CONFORMANT, derived NONCONFORMANT: mutant src/state.rs:157:13 delete field effects from struct TransactionSpec expression in <impl From<ChangeByRange> for TransactionSpec>::from FINDING
+    state.cm6.013 EditorState.toText: recorded CONFORMANT, derived NONCONFORMANT: mutant src/change.rs:634:28 replace > with >= in ChangeSet::filter FINDING; mutant src/change.rs:650:46 delete - in ChangeSet::filter FINDING; mutant src/change.rs:651:25 delete - in ChangeSet::filter FINDING
+    state.cm6.015 EditorState.facet: recorded CONFORMANT, derived NONCONFORMANT: branch src/selection.rs:182:44 FINDING; panic src/facet.rs:1224 FINDING; panic src/facet.rs:1301 FINDING; panic src/facet.rs:1342 FINDING
+    state.cm6.023 EditorState.lineBreak: recorded CONFORMANT, derived NONCONFORMANT: shared src/state.rs:57 FINDING
+    state.cm6.027 EditorState.phrase: recorded CONFORMANT, derived NONCONFORMANT: shared src/state.rs:57 FINDING
+    state.cm6.029 EditorState.languageDataAt: recorded DECIDED DEVIATION, derived NONCONFORMANT: shared src/state.rs:57 FINDING
+    state.cm6.031 EditorState.wordAt: recorded CONFORMANT, derived NONCONFORMANT: branch src/selection.rs:182:44 FINDING; shared src/state.rs:57 FINDING; branch src/charcategory.rs:26:24 FINDING; branch src/text.rs:901:20 FINDING
+    state.cm6.033 EditorState^transactionFilter: recorded CONFORMANT, derived NONCONFORMANT: mutant src/transaction.rs:303:13 delete field selection from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from FINDING; mutant src/transaction.rs:304:13 delete field effects from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from FINDING; mutant src/transaction.rs:306:13 delete field scroll_into_view from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from FINDING
+    state.cm6.036 Facet: recorded DECIDED DEVIATION, derived NONCONFORMANT: test crates/ferrum-state/tests/cm6_facet.rs::test_cm6_facet_16_survives_unrelated_reconfiguration_even_without_deep_compare WEAKER; test crates/ferrum-state/tests/cm6_facet.rs::test_cm6_facet_22_preserves_dynamic_facet_values_when_dependencies_stay_the_same WEAKER; test crates/ferrum-state/tests/written_state.rs::a_second_state_of_a_transaction_whose_first_build_panicked_is_built_again WEAKER
+    state.cm6.038 Facet^define: recorded CONFORMANT, derived NONCONFORMANT: branch src/selection.rs:182:44 FINDING; panic src/facet.rs:1224 FINDING; panic src/facet.rs:1301 FINDING; shared src/facet.rs:349 FINDING
+    state.cm6.039 Facet.of: recorded CONFORMANT, derived NONCONFORMANT: panic src/facet.rs:1224 FINDING; panic src/facet.rs:1301 FINDING; shared src/facet.rs:349 FINDING; shared src/facet.rs:670 FINDING
+    state.cm6.040 Facet.compute: recorded UNVERIFIED, derived NONCONFORMANT: test crates/ferrum-state/tests/cm6_facet.rs::test_cm6_facet_16_survives_unrelated_reconfiguration_even_without_deep_compare WEAKER; test crates/ferrum-state/tests/cm6_facet.rs::test_cm6_facet_22_preserves_dynamic_facet_values_when_dependencies_stay_the_same WEAKER; test crates/ferrum-state/tests/written_state.rs::a_provider_runs_again_when_a_facet_without_combine_recombines_an_equal_list_its_compare_calls_unequal WEAKER; hazard state.Facet.compute.B8:h1 FINDING
+    state.cm6.041 Facet.computeN: recorded CONFORMANT, derived NONCONFORMANT: hazard state.Facet.computeN.B3:h1 FINDING; panic src/facet.rs:1224 FINDING; panic src/facet.rs:1301 FINDING; shared src/facet.rs:230 FINDING
+    state.cm6.042 Facet.from: recorded CONFORMANT, derived NONCONFORMANT: panic src/facet.rs:1224 FINDING; panic src/facet.rs:1301 FINDING; panic src/facet.rs:1342 FINDING; shared src/facet.rs:349 FINDING
+    state.cm6.046 StateField: recorded UNVERIFIED, derived NONCONFORMANT: hazard state.StateField.B2:h1 FINDING; panic src/facet.rs:1301 FINDING; panic src/facet.rs:1342 FINDING; shared src/facet.rs:686 FINDING
+    state.cm6.047 StateField^define: recorded CONFORMANT, derived NONCONFORMANT: branch src/selection.rs:182:44 FINDING; panic src/facet.rs:1224 FINDING; panic src/facet.rs:1301 FINDING; shared src/facet.rs:349 FINDING
+    state.cm6.048 StateField.init: recorded CONFORMANT, derived NONCONFORMANT: panic src/facet.rs:1224 FINDING; panic src/facet.rs:1301 FINDING; shared src/facet.rs:349 FINDING; shared src/facet.rs:670 FINDING
+    state.cm6.050 Extension: recorded CONFORMANT, derived NONCONFORMANT: panic src/facet.rs:1224 FINDING
+    state.cm6.052 Prec.highest: recorded CONFORMANT, derived NONCONFORMANT: shared src/facet.rs:349 FINDING; shared src/facet.rs:670 FINDING; shared src/facet.rs:671 FINDING
+    state.cm6.053 Prec.high: recorded CONFORMANT, derived NONCONFORMANT: shared src/facet.rs:349 FINDING; shared src/facet.rs:670 FINDING; shared src/facet.rs:671 FINDING
+    state.cm6.054 Prec.default: recorded CONFORMANT, derived NONCONFORMANT: shared src/facet.rs:349 FINDING; shared src/facet.rs:670 FINDING; shared src/facet.rs:671 FINDING
+    state.cm6.055 Prec.low: recorded CONFORMANT, derived NONCONFORMANT: shared src/facet.rs:349 FINDING; shared src/facet.rs:670 FINDING; shared src/facet.rs:671 FINDING
+    state.cm6.056 Prec.lowest: recorded CONFORMANT, derived NONCONFORMANT: shared src/facet.rs:349 FINDING; shared src/facet.rs:670 FINDING; shared src/facet.rs:671 FINDING
+    state.cm6.057 Compartment: recorded CONFORMANT, derived NONCONFORMANT: panic src/facet.rs:1224 FINDING
+    state.cm6.060 Compartment.get: recorded DECIDED DEVIATION, derived NONCONFORMANT: panic src/facet.rs:1224 FINDING; panic src/facet.rs:1301 FINDING; shared src/facet.rs:349 FINDING; shared src/facet.rs:670 FINDING
+    state.cm6.061 EditorSelection: recorded CONFORMANT, derived NONCONFORMANT: branch src/selection.rs:234:9 FINDING; branch src/selection.rs:235:16 FINDING
+    state.cm6.062 EditorSelection.ranges: recorded DECIDED DEVIATION, derived CONFORMANT: 
+    state.cm6.063 EditorSelection.mainIndex: recorded DECIDED DEVIATION, derived CONFORMANT: 
+    state.cm6.066 EditorSelection.main: recorded DECIDED DEVIATION, derived CONFORMANT: 
+    state.cm6.067 EditorSelection.asSingle: recorded DECIDED DEVIATION, derived NONCONFORMANT: test crates/ferrum-state/tests/written_change.rs::create_with_a_main_index_beyond_the_ranges_panics WEAKER
+    state.cm6.068 EditorSelection.addRange: recorded DECIDED DEVIATION, derived CONFORMANT: 
+    state.cm6.069 EditorSelection.replaceRange: recorded CONFORMANT, derived NONCONFORMANT: test crates/ferrum-state/tests/written_change.rs::readers_return_err_for_numbers_outside_the_domain WEAKER
+    state.cm6.073 EditorSelection^create: recorded DECIDED DEVIATION, derived NONCONFORMANT: test crates/ferrum-state/tests/written_change.rs::create_follows_the_main_range_by_its_index_when_one_range_is_given_twice WEAKER; test crates/ferrum-state/tests/written_change.rs::add_range_follows_the_main_range_by_its_index_when_the_range_is_already_there WEAKER; test crates/ferrum-state/tests/written_change.rs::create_with_a_main_index_beyond_the_ranges_panics WEAKER
+    state.cm6.087 SelectionRange.map: recorded NONCONFORMANT, derived CONFORMANT: 
+    state.cm6.089 SelectionRange.eq: recorded CONFORMANT, derived NONCONFORMANT: branch src/selection.rs:146:9 FINDING; branch src/selection.rs:182:44 FINDING
+    state.cm6.092 Transaction: recorded CONFORMANT, derived NONCONFORMANT: sentinel src/transaction.rs:509 FINDING; mutant src/transaction.rs:509:19 delete - in now FINDING
+    state.cm6.095 Transaction.selection: recorded CONFORMANT, derived NONCONFORMANT: mutant src/transaction.rs:303:13 delete field selection from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from FINDING
+    state.cm6.096 Transaction.effects: recorded CONFORMANT, derived NONCONFORMANT: mutant src/transaction.rs:304:13 delete field effects from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from FINDING
+    state.cm6.097 Transaction.scrollIntoView: recorded CONFORMANT, derived NONCONFORMANT: mutant src/transaction.rs:306:13 delete field scroll_into_view from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from FINDING
+    state.cm6.105 Transaction^time: recorded CONFORMANT, derived NONCONFORMANT: sentinel src/transaction.rs:509 FINDING; mutant src/transaction.rs:509:19 delete - in now FINDING
+    state.cm6.109 TransactionSpec: recorded CONFORMANT, derived NONCONFORMANT: mutant src/transaction.rs:303:13 delete field selection from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from FINDING; mutant src/transaction.rs:304:13 delete field effects from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from FINDING; mutant src/transaction.rs:306:13 delete field scroll_into_view from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from FINDING
+    state.cm6.110 TransactionSpec.changes: recorded NONCONFORMANT, derived CONFORMANT: 
+    state.cm6.112 TransactionSpec.effects: recorded CONFORMANT, derived NONCONFORMANT: mutant src/transaction.rs:304:13 delete field effects from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from FINDING
+    state.cm6.115 TransactionSpec.scrollIntoView: recorded CONFORMANT, derived NONCONFORMANT: mutant src/transaction.rs:306:13 delete field scroll_into_view from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from FINDING
+    state.cm6.118 Annotation: recorded CONFORMANT, derived NONCONFORMANT: branch src/transaction.rs:52:12 FINDING
+    state.cm6.120 Annotation.value: recorded CONFORMANT, derived NONCONFORMANT: branch src/transaction.rs:52:12 FINDING
+    state.cm6.129 StateEffect^mapEffects: recorded CONFORMANT, derived NONCONFORMANT: test crates/ferrum-state/tests/written_state.rs::the_new_selection_of_a_transaction_with_a_selection_equals_it WEAKER
+    state.cm6.134 combineConfig: recorded DECIDED DEVIATION, derived NONCONFORMANT: branch src/selection.rs:182:44 FINDING; shared src/facet.rs:349 FINDING; shared src/facet.rs:670 FINDING; shared src/facet.rs:671 FINDING
+    state.cm6.137 ChangeSet.apply: recorded CONFORMANT, derived NONCONFORMANT: mutant src/change.rs:634:28 replace > with >= in ChangeSet::filter FINDING; mutant src/change.rs:650:46 delete - in ChangeSet::filter FINDING; mutant src/change.rs:651:25 delete - in ChangeSet::filter FINDING
+    state.cm6.138 ChangeSet.mapDesc: recorded DECIDED DEVIATION, derived NONCONFORMANT: mutant src/change.rs:881:35 replace || with && in map_set FINDING; mutant src/change.rs:889:23 replace < with <= in map_set FINDING
+    state.cm6.141 ChangeSet.map: recorded DECIDED DEVIATION, derived NONCONFORMANT: mutant src/change.rs:881:35 replace || with && in map_set FINDING; mutant src/change.rs:889:23 replace < with <= in map_set FINDING
+    state.cm6.143 ChangeSet.desc: recorded DECIDED DEVIATION, derived CONFORMANT: 
+    state.cm6.146 ChangeSet^empty: recorded NONCONFORMANT, derived DECIDED DEVIATION: cited by a cm6 deviation line
+    state.cm6.147 ChangeSet^fromJSON: recorded DECIDED DEVIATION, derived NONCONFORMANT: test crates/ferrum-state/tests/written_change.rs::readers_return_err_for_numbers_outside_the_domain WEAKER
+    state.cm6.149 ChangeDesc.length: recorded UNVERIFIED, derived NONCONFORMANT: test crates/ferrum-state/tests/written_change.rs::readers_return_err_for_numbers_outside_the_domain WEAKER; sentinel src/change.rs:72 FINDING
+    state.cm6.150 ChangeDesc.newLength: recorded UNVERIFIED, derived NONCONFORMANT: test crates/ferrum-state/tests/written_change.rs::readers_return_err_for_numbers_outside_the_domain WEAKER; sentinel src/change.rs:79 FINDING
+    state.cm6.152 ChangeDesc.iterGaps: recorded CONFORMANT, derived NONCONFORMANT: branch src/selection.rs:182:44 FINDING; mutant src/rangeset.rs:352:9 replace Chunk<T>::touch with () FINDING; mutant src/rangeset.rs:1499:31 replace > with < in SpanCursor<T>::forward FINDING; mutant src/rangeset.rs:1499:33 delete - in SpanCursor<T>::forward FINDING
+    state.cm6.153 ChangeDesc.iterChangedRanges: recorded CONFORMANT, derived NONCONFORMANT: hazard state.ChangeDesc.iterChangedRanges.B4:h1 FINDING; mutant src/change.rs:634:28 replace > with >= in ChangeSet::filter FINDING; mutant src/change.rs:650:46 delete - in ChangeSet::filter FINDING; mutant src/change.rs:651:25 delete - in ChangeSet::filter FINDING
+    state.cm6.156 ChangeDesc.mapDesc: recorded DECIDED DEVIATION, derived NONCONFORMANT: test crates/ferrum-state/tests/written_change.rs::add_range_follows_the_main_range_by_its_index_when_the_range_is_already_there WEAKER; test crates/ferrum-state/tests/written_change.rs::readers_return_err_for_numbers_outside_the_domain WEAKER; mutant src/change.rs:881:35 replace || with && in map_set FINDING; mutant src/change.rs:889:23 replace < with <= in map_set FINDING
+    state.cm6.157 ChangeDesc.mapPos: recorded NONCONFORMANT, derived CONFORMANT: 
+    state.cm6.158 ChangeDesc.touchesRange: recorded NONCONFORMANT, derived CONFORMANT: 
+    state.cm6.159 ChangeDesc.toJSON: recorded DECIDED DEVIATION, derived CONFORMANT: 
+    state.cm6.160 ChangeDesc^fromJSON: recorded DECIDED DEVIATION, derived NONCONFORMANT: test crates/ferrum-state/tests/written_change.rs::readers_return_err_for_numbers_outside_the_domain WEAKER
+    state.cm6.166 CharCategory: recorded CONFORMANT, derived NONCONFORMANT: branch src/charcategory.rs:26:24 FINDING
+    state.cm6.168 CharCategory.Space: recorded CONFORMANT, derived NONCONFORMANT: hazard state.CharCategory.Space.B2:h1 FINDING
+    state.cm6.169 CharCategory.Other: recorded CONFORMANT, derived NONCONFORMANT: hazard state.CharCategory.Other.B3:h1 FINDING
+    state.cm6.170 RangeValue: recorded DECIDED DEVIATION, derived CONFORMANT: 
+    state.cm6.180 Range.value: recorded CONFORMANT, derived NONCONFORMANT: mutant src/rangeset.rs:352:9 replace Chunk<T>::touch with () FINDING; mutant src/rangeset.rs:482:79 replace - with / in Chunk<T>::map FINDING; mutant src/rangeset.rs:482:115 replace > with >= in Chunk<T>::map FINDING; branch src/rangeset.rs:295:12 FINDING
+    state.cm6.183 RangeSet.update: recorded CONFORMANT, derived NONCONFORMANT: hazard state.RangeSet.update.B9:h1 FINDING; mutant src/rangeset.rs:352:9 replace Chunk<T>::touch with () FINDING; mutant src/rangeset.rs:482:79 replace - with / in Chunk<T>::map FINDING; mutant src/rangeset.rs:482:115 replace > with >= in Chunk<T>::map FINDING
+    state.cm6.185 RangeSet.between: recorded CONFORMANT, derived NONCONFORMANT: mutant src/rangeset.rs:352:9 replace Chunk<T>::touch with () FINDING; mutant src/rangeset.rs:482:79 replace - with / in Chunk<T>::map FINDING; mutant src/rangeset.rs:482:115 replace > with >= in Chunk<T>::map FINDING; branch src/rangeset.rs:295:12 FINDING
+    state.cm6.187 RangeSet^iter: recorded CONFORMANT, derived NONCONFORMANT: mutant src/rangeset.rs:352:9 replace Chunk<T>::touch with () FINDING; mutant src/rangeset.rs:482:79 replace - with / in Chunk<T>::map FINDING; mutant src/rangeset.rs:482:115 replace > with >= in Chunk<T>::map FINDING; branch src/rangeset.rs:295:12 FINDING
+    state.cm6.188 RangeSet^compare: recorded CONFORMANT, derived NONCONFORMANT: branch src/selection.rs:182:44 FINDING; mutant src/rangeset.rs:352:9 replace Chunk<T>::touch with () FINDING; mutant src/rangeset.rs:482:79 replace - with / in Chunk<T>::map FINDING; mutant src/rangeset.rs:482:115 replace > with >= in Chunk<T>::map FINDING
+    state.cm6.189 RangeSet^eq: recorded CONFORMANT, derived NONCONFORMANT: branch src/selection.rs:182:44 FINDING; mutant src/rangeset.rs:352:9 replace Chunk<T>::touch with () FINDING; mutant src/rangeset.rs:482:79 replace - with / in Chunk<T>::map FINDING; mutant src/rangeset.rs:482:115 replace > with >= in Chunk<T>::map FINDING
+    state.cm6.190 RangeSet^spans: recorded CONFORMANT, derived NONCONFORMANT: mutant src/rangeset.rs:352:9 replace Chunk<T>::touch with () FINDING; mutant src/rangeset.rs:482:79 replace - with / in Chunk<T>::map FINDING; mutant src/rangeset.rs:482:115 replace > with >= in Chunk<T>::map FINDING; branch src/rangeset.rs:295:12 FINDING
+    state.cm6.191 RangeSet^of: recorded CONFORMANT, derived NONCONFORMANT: mutant src/rangeset.rs:352:9 replace Chunk<T>::touch with () FINDING; mutant src/rangeset.rs:482:79 replace - with / in Chunk<T>::map FINDING; mutant src/rangeset.rs:482:115 replace > with >= in Chunk<T>::map FINDING; branch src/rangeset.rs:295:12 FINDING
+    state.cm6.192 RangeSet^join: recorded CONFORMANT, derived NONCONFORMANT: mutant src/rangeset.rs:352:9 replace Chunk<T>::touch with () FINDING; mutant src/rangeset.rs:482:79 replace - with / in Chunk<T>::map FINDING; mutant src/rangeset.rs:482:115 replace > with >= in Chunk<T>::map FINDING; branch src/rangeset.rs:295:12 FINDING
+    state.cm6.195 RangeCursor.next: recorded CONFORMANT, derived NONCONFORMANT: mutant src/rangeset.rs:352:9 replace Chunk<T>::touch with () FINDING; mutant src/rangeset.rs:482:79 replace - with / in Chunk<T>::map FINDING; mutant src/rangeset.rs:482:115 replace > with >= in Chunk<T>::map FINDING; branch src/rangeset.rs:295:12 FINDING
+    state.cm6.196 RangeCursor.goto: recorded CONFORMANT, derived NONCONFORMANT: mutant src/rangeset.rs:352:9 replace Chunk<T>::touch with () FINDING; mutant src/rangeset.rs:482:79 replace - with / in Chunk<T>::map FINDING; mutant src/rangeset.rs:482:115 replace > with >= in Chunk<T>::map FINDING; branch src/rangeset.rs:295:12 FINDING
+    state.cm6.197 RangeCursor.value: recorded CONFORMANT, derived NONCONFORMANT: mutant src/rangeset.rs:352:9 replace Chunk<T>::touch with () FINDING; mutant src/rangeset.rs:482:79 replace - with / in Chunk<T>::map FINDING; mutant src/rangeset.rs:482:115 replace > with >= in Chunk<T>::map FINDING; branch src/rangeset.rs:295:12 FINDING
+    state.cm6.203 RangeSetBuilder.add: recorded CONFORMANT, derived NONCONFORMANT: hazard state.RangeSetBuilder.add.B3:h1 FINDING; mutant src/rangeset.rs:352:9 replace Chunk<T>::touch with () FINDING; mutant src/rangeset.rs:482:79 replace - with / in Chunk<T>::map FINDING; mutant src/rangeset.rs:482:115 replace > with >= in Chunk<T>::map FINDING
+    state.cm6.206 RangeComparator.compareRange: recorded DECIDED DEVIATION, derived CONFORMANT: 
+    state.cm6.210 SpanIterator.span: recorded DECIDED DEVIATION, derived CONFORMANT: 
+    state.cm6.211 SpanIterator.point: recorded DECIDED DEVIATION, derived CONFORMANT: 
+    state.cm6.216 countColumn: recorded DECIDED DEVIATION, derived NONCONFORMANT: hazard state.countColumn.B6:h1 FINDING
+    state.cm6.217 findColumn: recorded DECIDED DEVIATION, derived CONFORMANT: 
+    state.cm6.223 Line.length: recorded DECIDED DEVIATION, derived CONFORMANT: 
+    state.cm6.225 TextIterator.next: recorded DECIDED DEVIATION, derived NONCONFORMANT: branch src/text.rs:901:20 FINDING
+    state.cm6.230 Text.length: recorded UNVERIFIED, derived CONFORMANT: 
+    state.cm6.234 Text.replace: recorded UNVERIFIED, derived NONCONFORMANT: mutant src/text.rs:149:24 replace > with < in Chunker::add FINDING; mutant src/text.rs:149:24 replace > with == in Chunker::add FINDING; mutant src/text.rs:149:24 replace > with >= in Chunker::add FINDING; mutant src/text.rs:155:31 replace > with >= in Chunker::add FINDING
+    state.cm6.236 Text.slice: recorded UNVERIFIED, derived NONCONFORMANT: mutant src/text.rs:149:24 replace > with < in Chunker::add FINDING; mutant src/text.rs:149:24 replace > with == in Chunker::add FINDING; mutant src/text.rs:149:24 replace > with >= in Chunker::add FINDING; mutant src/text.rs:155:31 replace > with >= in Chunker::add FINDING
+    state.cm6.240 Text.iterRange: recorded NONCONFORMANT, derived CONFORMANT: 
+    state.cm6.244 Text.children: recorded UNVERIFIED, derived CONFORMANT: 
+    state.cm6.246 Text^of: recorded DECIDED DEVIATION, derived NONCONFORMANT: mutant src/text.rs:149:24 replace > with < in Chunker::add FINDING; mutant src/text.rs:149:24 replace > with == in Chunker::add FINDING; mutant src/text.rs:149:24 replace > with >= in Chunker::add FINDING; mutant src/text.rs:155:31 replace > with >= in Chunker::add FINDING
+    state.cm6.248 Facet^define config FacetConfig.combine: recorded CONFORMANT, derived NONCONFORMANT: test crates/ferrum-state/tests/cm6_facet.rs::test_cm6_facet_16_survives_unrelated_reconfiguration_even_without_deep_compare WEAKER
+FAIL  no finding about the proof (an id `replayer:...`) is open: 3 are; each blocks the verdict, whatever the items derive (Q147)
+        conformance-state.jsonl:409 behavior replayer:thread_local FINDING
+        conformance-text.jsonl:162 behavior replayer:core:stop-unmet FINDING
+        conformance-text.jsonl:163 behavior replayer:core:host-encode FINDING
+FAIL  every finding or UNVERIFIED line about a code line has that line unchanged since its `at`: 43 do not; each is judged again on the current code and its line replaced by one with the current line and `at` (M44)
+        conformance-change.jsonl:119 sentinel src/change.rs:207 at dbc4530 FINDING
+        conformance-change.jsonl:120 sentinel src/change.rs:214 at dbc4530 FINDING
+        conformance-change.jsonl:124 sentinel src/change.rs:244 at dbc4530 FINDING
+        conformance-change.jsonl:126 sentinel src/change.rs:515 at dbc4530 FINDING
+        conformance-change.jsonl:127 sentinel src/change.rs:529 at dbc4530 FINDING
+        conformance-change.jsonl:130 sentinel src/change.rs:617 at dbc4530 FINDING
+        conformance-change.jsonl:131 sentinel src/change.rs:643 at dbc4530 FINDING
+        conformance-change.jsonl:134 sentinel src/change.rs:715 at dbc4530 FINDING
+        conformance-change.jsonl:249 branch src/change.rs:779:18 at dbc4530 FINDING
+        conformance-rangeset.jsonl:159 sentinel src/rangeset.rs:200 at dbc4530 FINDING
+        conformance-rangeset.jsonl:182 sentinel src/rangeset.rs:610 at dbc4530 FINDING
+        conformance-rangeset.jsonl:183 sentinel src/rangeset.rs:613 at dbc4530 FINDING
+        conformance-rangeset.jsonl:185 sentinel src/rangeset.rs:632 at dbc4530 FINDING
+        conformance-rangeset.jsonl:186 sentinel src/rangeset.rs:641 at dbc4530 FINDING
+        conformance-rangeset.jsonl:193 sentinel src/rangeset.rs:738 at dbc4530 FINDING
+        conformance-rangeset.jsonl:196 sentinel src/rangeset.rs:745 at dbc4530 FINDING
+        conformance-rangeset.jsonl:197 sentinel src/rangeset.rs:760 at dbc4530 FINDING
+        conformance-rangeset.jsonl:198 sentinel src/rangeset.rs:771 at dbc4530 FINDING
+        conformance-rangeset.jsonl:199 sentinel src/rangeset.rs:787 at dbc4530 FINDING
+        conformance-rangeset.jsonl:200 sentinel src/rangeset.rs:820 at dbc4530 FINDING
+        conformance-rangeset.jsonl:201 sentinel src/rangeset.rs:822 at dbc4530 FINDING
+        conformance-rangeset.jsonl:202 sentinel src/rangeset.rs:830 at dbc4530 FINDING
+        conformance-rangeset.jsonl:203 sentinel src/rangeset.rs:849 at dbc4530 FINDING
+        conformance-rangeset.jsonl:204 sentinel src/rangeset.rs:850 at dbc4530 FINDING
+        conformance-rangeset.jsonl:220 sentinel src/rangeset.rs:1038 at dbc4530 FINDING
+        conformance-rangeset.jsonl:221 sentinel src/rangeset.rs:1041 at dbc4530 FINDING
+        conformance-rangeset.jsonl:222 sentinel src/rangeset.rs:1052 at dbc4530 FINDING
+        conformance-rangeset.jsonl:223 sentinel src/rangeset.rs:1054 at dbc4530 FINDING
+        conformance-rangeset.jsonl:224 sentinel src/rangeset.rs:1055 at dbc4530 FINDING
+        conformance-rangeset.jsonl:226 sentinel src/rangeset.rs:1057 at dbc4530 FINDING
+        conformance-rangeset.jsonl:227 sentinel src/rangeset.rs:1058 at dbc4530 FINDING
+        conformance-rangeset.jsonl:228 sentinel src/rangeset.rs:1060 at dbc4530 FINDING
+        conformance-rangeset.jsonl:237 sentinel src/rangeset.rs:1224 at dbc4530 FINDING
+        conformance-rangeset.jsonl:314 mutant src/rangeset.rs:788:57 replace > with == in RangeSet<T>::compare at dbc4530 FINDING
+        conformance-rangeset.jsonl:315 mutant src/rangeset.rs:788:57 replace > with >= in RangeSet<T>::compare at dbc4530 FINDING
+        conformance-rangeset.jsonl:335 mutant src/rangeset.rs:1501:34 replace - with + in SpanCursor<T>::forward at dbc4530 FINDING
+        conformance-rangeset.jsonl:339 mutant src/rangeset.rs:1710:22 replace < with > in find_min_index at dbc4530 FINDING
+        conformance-state.jsonl:332 panic src/state.rs:668 at dbc4530 FINDING
+        conformance-state.jsonl:373 shared src/state.rs:645 at dbc4530 FINDING
+        conformance-state.jsonl:401 shared src/transaction.rs:532 at dbc4530 FINDING
+        ... and 3 more
+ok    every finding or UNVERIFIED line is tied to an item (by its behavior, its test's covers, the `cm6:` line of the function that holds it or of every annotated function whose calls reach that helper, or its `items` key): 0 are not
+
+2 check(s) failed:
+  no finding about the proof (an id `replayer:...`) is open: 3 are; each blocks the verdict, whatever the items derive (Q147)
+  every finding or UNVERIFIED line about a code line has that line unchanged since its `at`: 43 do not; each is judged again on the current code and its line replaced by one with the current line and `at` (M44)

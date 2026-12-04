@@ -1,0 +1,6 @@
+panics (G9): 46 lines
+shared state (G7): 119 lines
+sentinels and their arithmetic (G7): 175 lines
+written: .scratch/conformance/ferrum-state/lists.md
+
+checks passed

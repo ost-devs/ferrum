@@ -1,0 +1,42 @@
+8d02908
+== handoff: python3 tools/impl_check.py ferrum-state handoff --since text=c0ba180,change=ea896a1,rangeset=126dad7,state=efdebd2
+exit 1 in 308s
+FAIL  every CORE item has exactly one counterpart: 1 do not
+FAIL  `// covers:` ids that exist: 92 of 94
+2 check(s) failed:
+== control-all: python3 tools/impl_check.py ferrum-state control all
+exit 0 in 2254s
+checks passed
+== g1: python3 tools/conf_check.py ferrum-state g1 --skeleton 2881c16
+exit 0 in 2s
+checks passed
+== g6: python3 tools/conf_check.py ferrum-state g6
+exit 0 in 1s
+checks passed
+== g9: python3 tools/conf_check.py ferrum-state g9
+exit 0 in 0s
+checks passed
+== g10: python3 tools/conf_check.py ferrum-state g10
+exit 0 in 0s
+checks passed
+== lists: python3 tools/conf_check.py ferrum-state lists
+exit 0 in 1s
+checks passed
+== panics: python3 tools/conf_check.py ferrum-state panics
+exit 0 in 57s
+checks passed
+== panics-reach: python3 tools/conf_check.py ferrum-state panics --reach
+exit 0 in 9s
+checks passed
+== tests: python3 tools/conf_check.py ferrum-state tests
+exit 0 in 1s
+checks passed
+== items: python3 tools/conf_check.py ferrum-state items
+exit 1 in 3s
+FAIL  no finding about the proof (an id `replayer:...`) is open: 3 are; each blocks the verdict, whatever the items derive (Q147)
+FAIL  every finding or UNVERIFIED line about a code line has that line unchanged since its `at`: 43 do not; each is judged again on the current code and its line replaced by one with the current line and `at` (M44)
+2 check(s) failed:
+== against: python3 tools/oracle_patch.py ferrum-state against
+exit 0 in 111s
+checks passed
+done
