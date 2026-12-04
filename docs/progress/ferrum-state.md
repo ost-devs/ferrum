@@ -3,9 +3,9 @@
 Where the work is, and nothing else (`docs/workflow/README.md` §5 "State"): what runs and what remains, never what finished. What each finished run cost and found: its `step` row in `python3 tools/ledger.py report ferrum-state` and its evidence file; why: `docs/decisions/`. How this crate goes through the stage: `docs/parity/ferrum-state/plan.md`.
 
 - **Stage:** conformance (`docs/workflow/conformance.md`), step 5 (f) of `docs/parity/ferrum-state/plan.md` "Conformance": the gates again on the round's code.
-- **Now:** `python3 tools/impl_check.py ferrum-state control all` runs after W8's change to the replayer (into `.scratch/conformance/ferrum-state/f/control-all-2.txt`); `f/run4.sh` runs the 13 mutation timeouts left after 300 s that are no hang once more at 3,000 s (M26; `f/mutation-timeout-2/`); the consultant decides Q181 (`docs/parity/ferrum-state/questions.md`), with G5's passing run (`conformance/f/g5/attributed-run-2.txt`).
+- **Now:** `python3 tools/impl_check.py ferrum-state control all` runs after W8's change to the replayer (into `.scratch/conformance/ferrum-state/f/control-all-2.txt`); `f/run4.sh` runs the 13 mutation timeouts left after 300 s that are no hang once more at 3,000 s (M26; `f/mutation-timeout-2/`).
 - **Next, in order:**
-  1. When the control run ends: its output into `docs/parity/ferrum-state/conformance/f/` with its row (required: no altered path passing); what the consultant records for Q181.
+  1. When the control run ends: its output into `docs/parity/ferrum-state/conformance/f/` with its row (required: no altered path passing).
   2. When the 3,000 s run ends: `python3 tools/conf_check.py ferrum-state mutants-missed .scratch/conformance/ferrum-state/f/mutation --rerun .scratch/conformance/ferrum-state/f/mutation-timeout --rerun .scratch/conformance/ferrum-state/f/mutation-timeout-2`, its output and the mutation outputs into `docs/parity/ferrum-state/conformance/f/` with their rows.
   3. The rest of plan step 5 (f): G2's coverage; G8's timed run, alone on the machine; G6 both ways.
   4. Into `docs/parity/ferrum-state/conformance/`, each with its row: step 1's `mutants-1.toml`, `mutants-2.toml`, `mutants-timeout.toml` (now under `.scratch/conformance/ferrum-state/`).
