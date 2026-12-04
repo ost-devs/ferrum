@@ -1,0 +1,12 @@
+.scratch/conformance/ferrum-state/f/mutation: 1914 mutants, caught 1569, missed 66, timeout 78, unviable 201; 2026-12-04T05:30:19.652821122Z to None
+ok    .scratch/conformance/ferrum-state/f/mutation: the baseline log gives each test's binary time (408 tests)
+.scratch/conformance/ferrum-state/f/mutation-timeout (rerun): 92 mutants, caught 13, missed 1, timeout 78, unviable 0; 2026-12-04T10:38:12.790721425Z to 2026-12-04T14:03:48.984025942Z
+ok    .scratch/conformance/ferrum-state/f/mutation-timeout: the baseline log gives each test's binary time (408 tests)
+.scratch/conformance/ferrum-state/f/mutation-timeout-2 (rerun): 27 mutants, caught 13, missed 1, timeout 13, unviable 0; 2026-12-04T14:04:17.372082564Z to 2026-12-04T19:56:19.971423013Z
+ok    .scratch/conformance/ferrum-state/f/mutation-timeout-2: the baseline log gives each test's binary time (408 tests)
+missed: 66 by unit: U1 text 25, U2 change 10, U3 rangeset 22, U4 state 9
+hang: 78 by unit: U1 text 14, U2 change 36, U3 rangeset 22, U4 state 6
+timeout: 0 by unit: 
+written: .scratch/conformance/ferrum-state/mutants-missed.md
+
+checks passed
