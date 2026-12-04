@@ -19,7 +19,9 @@
                                                                 unwrap(), expect( and panic! (G9); every static, LazyLock,
                                                                 OnceLock, atomic, lock, Cell and thread_local! (G7, shared
                                                                 state); every sentinel and the arithmetic on it (G7)
-    python3 tools/conf_check.py <crate> mutants <cm6 name>,...  the functions whose `cm6:` line names one of these, and the
+    python3 tools/conf_check.py <crate> mutants <cm6 name>,... [--changed <rev>]  the functions whose `cm6:` line names
+                                                                one of these (with --changed, also every function whose
+                                                                body changed since <rev>), and the
                                                                 private functions of src/ they call, transitively; writes
                                                                 .scratch/conformance/<crate>/mutants.toml (`examine_re`,
                                                                 one exact name per mutant of those functions) for
@@ -815,10 +817,27 @@ def mutants(c, crate, args):
     seeds = [fn for fn in fns if any(names_it(fn, n) for n in names)]
     found = {n for n in names if any(names_it(fn, n) for fn in seeds)}
     c.need(found == set(names), f"each named cm6 item has a function whose `cm6:` line names it: {len(found)} of {len(names)}", sorted(set(names) - found))
+    if "--changed" in args:
+        # plan step 5 (f): the functions a round changed are seeds too; a fn is changed when a line of its body
+        # (first to last line) is added or changed since <rev>, or a line of it was deleted there
+        rev = args[args.index("--changed") + 1]
+        d = ic.run(["git", "diff", "-U0", rev, "--", os.path.relpath(ic.crate_dir(crate, "src"), REPO)]).stdout
+        touched, f = collections.defaultdict(set), None
+        for l in d.split("\n"):
+            m = re.match(r"^\+\+\+ b/.*?/src/(\S+)$", l)
+            if m: f = m.group(1); continue
+            m = re.match(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", l)
+            if m and f:
+                a, n = int(m.group(1)), int(m.group(2) or 1)
+                touched[f].update(range(a, a + n) if n else (a, a + 1))
+        changed = [fn for fn in fns if any(fn["line"] <= x <= fn["end"] for x in touched.get(fn["file"], ()))]
+        new = [fn for fn in changed if fn not in seeds]
+        c.say(f"functions changed since {rev}: {len(changed)}, {len(new)} of them not already a seed by name")
+        seeds = seeds + new
     by_name = reached(fns, seeds)
     by_graph = graph_reached(crate, fns, seeds, lambda fn: not fn["public"])
     chosen = {**by_graph, **by_name}
-    c.say(f"functions: {len(seeds)} with a named `cm6:` line, {len(chosen) - len(seeds)} private functions they call (transitively, the union of the call rule by name, "
+    c.say(f"functions: {len(seeds)} seeds (a named `cm6:` line, or changed with --changed), {len(chosen) - len(seeds)} private functions they call (transitively, the union of the call rule by name, "
           f"in another file only by a free or path call to a name no other private function has, and the MIR call graph, Q151): "
           f"{len(set(by_graph) - set(by_name))} only by the graph, {len(set(by_name) - set(by_graph))} only by name")
     r = ic.run(["cargo", "mutants", "-p", crate, "--features", "__test", "--list", "--json"])
