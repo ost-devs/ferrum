@@ -2258,7 +2258,9 @@ def round_lines(c, crate, args):
     def group_of_row(x):
         """A behavior's group; a test's from its first covered behavior, else its first decision row's item, else
         (a ported case) its first behavior in raw/tests.jsonl; a fn that is none of these, `helpers of <file>`."""
-        if x.get("kind") != "test": return group_of(x["id"].split(":")[0])
+        if x.get("kind") != "test":
+            b = x["id"].split(":")[0]
+            return group_of(b) if b.count(".") >= 2 else "G5 cases" if b == "g5" else b
         cv = covers_of(x["id"])
         b = [t for t in cv if t.count(".") >= 2 and t.split(".")[1] != "cm6"]
         if b: return group_of(b[0])
