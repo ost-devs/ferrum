@@ -1700,8 +1700,8 @@ Writing a line by hand is costly: a replace at `ref` in a shared JSONL file, key
 **Decision.**
 1. *A tool makes the write one checked call.* `conf_check <crate> line <run>` reads lines on stdin and checks each as `round-check` checks a line: its keys, a verdict of its kind, `round` the run, `at`, a row of the run. It writes the line at its row's `ref`, or appends it to its unit's file, under a lock on the file. It prints how many of the run's rows have their line. A line that fails is refused at the write, where its author still holds the reason, not at the end.
 2. *It is tried before a card names it.* Two processes writing interleaved lines to copies of the files must give the files written one after the other. C3's lines, written through the tool into copies of the files as they were before C3's merge (7765fd0), must give the files after it.
-3. *Every run started after that writes only through it.* That means T1, any fresh run of a stopped run's rows, and (g′)'s verifier. C1 and T4, already running, keep their cards.
-4. *One writer per file lapses between runs that all write it only through the tool.* A replace is one for one and an append goes at the end, so under the lock neither moves another run's `ref`. That lets T1 start beside a run writing one of its files, instead of waiting.
+3. *Every run started after that writes only through it.* That means any fresh run of a stopped run's rows, and (g′)'s verifier. T1, which started before this decision, keeps its card.
+4. *One writer per file lapses between runs that all write it only through the tool.* A replace is one for one and an append goes at the end, so under the lock neither moves another run's `ref`. Later runs can then start beside a run that writes one of their files, instead of waiting for it.
 
 **Why a tool and not a sharper sentence.** A rule that must bind a running session is a check at the write, not more text (M46). The tool also makes the right way the cheap one, and the orchestrator can see a run's progress in the files while it runs.
 
