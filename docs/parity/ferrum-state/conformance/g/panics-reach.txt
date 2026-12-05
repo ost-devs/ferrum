@@ -1,0 +1,55 @@
+ok    every public function maps to a MIR body (177 public, 466 of 733 bodies mapped to a source fn)
+sites with no body in the build without `__test`, present in the build with it: src/rangeset.rs:313
+ok    every site maps to a MIR body in one of the two builds: 0 do not
+ok    no site inside an impl of a trait defined outside the crate (the standard library may call it where the MIR shows no call): 0
+ok    every site and public function has a key of its own for panics-unreached.txt: 0 keys are shared
+ok    every line of panics-unreached.txt is a comment or `<site key> <function> - <reason>`, its function one fn's name: 0 are not
+panic sites of G9's list: 46; with a public function reaching them: 45; pairs (site, public function): 508
+by the site's standing line and mark: FINDING discharged 72, FINDING open 71, FINDING stated 119, PRECONDITION discharged 17, PRECONDITION open 10, PRECONDITION stated 35, UNREACHABLE site-unreachable 184
+open pairs at PRECONDITION sites: 0 reached through no other public function, 10 through one; each with a path: .scratch/conformance/ferrum-state/panics/reach-open.txt
+pairs a run passed through (`panics`' sites.jsonl) that the graph does not reach: 1
+        src/state.rs:215 through src/facet.rs:439 compute
+panic lines whose site line changed since their `at`, so that the site has no standing line (its pairs are read as at a PRECONDITION site): 4
+        src/change.rs:234 at dbc4530 (FINDING)
+        src/change.rs:702 at dbc4530 (FINDING)
+        src/change.rs:716 at dbc4530 (FINDING)
+        src/facet.rs:1282 at dbc4530 (FINDING)
+ok    every pair panics-unreached.txt lists is an `open` pair: 0 are not
+inner gates, each with the discharged pairs that have a path through it:
+        src/char.rs assert_char_boundary Text::eq: 29
+        src/facet.rs get_addr provider_slot: 0
+        src/facet.rs get_addr FacetSlot::compute: 0
+        src/facet.rs get_addr EditorState::facet_value: 0
+        src/facet.rs get_addr EditorState::field_value: 0
+        src/facet.rs start_value ensure_addr: 0
+        src/state.rs EditorState::field EditorState::field_value: 5
+        src/state.rs EditorState::compute_mode EditorState::create_checked: 2
+        src/state.rs EditorState::compute_mode EditorState::apply_transaction: 2
+        src/text.rs Text::of Of::process: 5
+        src/text.rs Text::of EditorState::create_checked: 2
+ok    no inner gate holds its site (a site no input reaches is a panic line's `UNREACHABLE`): 0 do
+FAIL  every inner gate closes a pair: 5 close none
+        src/facet.rs get_addr EditorState::field_value
+        src/facet.rs get_addr EditorState::facet_value
+        src/facet.rs get_addr FacetSlot::compute
+        src/facet.rs get_addr provider_slot
+        src/facet.rs start_value ensure_addr
+ok    every listed public pair needs its own line (no other gate discharges it): 0 are discharged by other lines
+ok    every reached panic site's message holds literal text (a template of only `<x>` can be quoted by no `# Panics`): 0 do not
+FAIL  every `open` pair is listed in docs/parity/ferrum-state/conformance/panics-unreached.txt with its reason (69 listed): 12 are not
+        src/facet.rs ensure_addr EditorState::language_data_at   (src/facet.rs:1295; through src/state.rs:418 EditorState::facet)
+        src/facet.rs ensure_addr EditorState::char_categorizer   (src/facet.rs:1295; through src/state.rs:667 EditorState::language_data_at, src/state.rs:418 EditorState::facet)
+        src/facet.rs ensure_addr EditorState::word_at   (src/facet.rs:1295; through src/state.rs:701 EditorState::char_categorizer, src/state.rs:667 EditorState::language_data_at, src/state.rs:418 EditorState::facet)
+        src/state.rs EditorState::field EditorState::language_data_at   (src/state.rs:215; through src/state.rs:418 EditorState::facet, src/state.rs:212 EditorState::field)
+        src/state.rs EditorState::field EditorState::char_categorizer   (src/state.rs:215; through src/state.rs:667 EditorState::language_data_at, src/state.rs:418 EditorState::facet, src/state.rs:212 EditorState::field)
+        src/state.rs EditorState::field EditorState::word_at   (src/state.rs:215; through src/state.rs:701 EditorState::char_categorizer, src/state.rs:667 EditorState::language_data_at, src/state.rs:418 EditorState::facet, src/state.rs:212 EditorState::field)
+        src/state.rs EditorState::from_json EditorState::language_data_at   (src/state.rs:491; through src/state.rs:418 EditorState::facet)
+        src/state.rs EditorState::from_json EditorState::char_categorizer   (src/state.rs:491; through src/state.rs:667 EditorState::language_data_at, src/state.rs:418 EditorState::facet)
+        src/state.rs EditorState::from_json EditorState::word_at   (src/state.rs:491; through src/state.rs:701 EditorState::char_categorizer, src/state.rs:667 EditorState::language_data_at, src/state.rs:418 EditorState::facet)
+        src/state.rs EditorState::compute_mode EditorState::language_data_at   (src/state.rs:891; through src/state.rs:418 EditorState::facet)
+        src/state.rs EditorState::compute_mode EditorState::char_categorizer   (src/state.rs:891; through src/state.rs:667 EditorState::language_data_at, src/state.rs:418 EditorState::facet)
+        src/state.rs EditorState::compute_mode EditorState::word_at   (src/state.rs:891; through src/state.rs:701 EditorState::char_categorizer, src/state.rs:667 EditorState::language_data_at, src/state.rs:418 EditorState::facet)
+
+2 check(s) failed:
+  every inner gate closes a pair: 5 close none
+  every `open` pair is listed in docs/parity/ferrum-state/conformance/panics-unreached.txt with its reason (69 listed): 12 are not

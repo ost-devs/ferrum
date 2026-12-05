@@ -28,7 +28,7 @@ def strip_generics(s):
             d, j = 0, i + (2 if s.startswith("::<", i) else 0)
             while j < len(s):
                 if s[j] == "<": d += 1
-                elif s[j] == ">":
+                elif s[j] == ">" and s[j - 1] != "-":  # the `>` of a `->` in an argument (`dyn Fn(..) -> T`) closes nothing
                     d -= 1
                     if d == 0: break
                 j += 1
