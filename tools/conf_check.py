@@ -118,9 +118,11 @@
                                                                 EQUIVALENT) against its `test` line; fails on a comment that
                                                                 marks only a D14 default (conformance.md §0); lists the
                                                                 D14 comments that name no default
-    python3 tools/conf_check.py <crate> round <base> --coverage <coverage.txt> [--also <id>,...] <dir> ... [--rerun <dir>]
+    python3 tools/conf_check.py <crate> round <base> --coverage <coverage.txt> [--also <id>,...] [--write <run>,...] <dir> ... [--rerun <dir>]
                                                                 plan step 5 (g)'s rows by run (T, C, P, R), with each
-                                                                run's estimate; writes round/<run>.jsonl and meta.json
+                                                                run's estimate; writes round/<run>.jsonl only for the
+                                                                runs of --write, and meta.json with them; else writes
+                                                                nothing (a run's rows file is its worker's input)
     python3 tools/conf_check.py <crate> round-check <run>        a run of (g) wrote a line for every row it was given
     (--root <dir>: another tree than the repository, for trying the tool on a copy)
 
@@ -1971,6 +1973,7 @@ ROUND_P = {"text": "P1", "char": "P1", "column": "P1", "charcategory": "P1", "ch
 ROUND_C_UNIT = {"text": "C1", "change": "C2", "rangeset": "C3", "facet": "C4", "state": "C4"}
 # the figures of plan step 5 (g) (M30): fixed a run, then per row of each part
 ROUND_FIXED = 50000
+ROUND_FACTOR = {"C": 1.27}  # the per-line part of a C run, by C3 and C4 (plan step 5 (g) "After the pilot", M47)
 ROUND_FIGURE = {"test": 3500, "hazard": 4300, "behavior": 4300, "mutant": 4000, "site": 5800, "branch": 2300,
                 "line": 2300, "sentinel": 2300, "shared": 2300, "link": 2300, "text": 2300, "unreached": 2300}
 
@@ -2103,9 +2106,11 @@ def round_lines(c, crate, args):
     base, rest = args[0], args[1:]
     if "--coverage" not in rest: c.need(False, "give --coverage <the coverage.txt of the round>"); return
     i = rest.index("--coverage"); cov_path = rest[i + 1]; mut_args = rest[:i] + rest[i + 2:]
-    also = set()
+    also, write = set(), set()
     if "--also" in mut_args:
         i = mut_args.index("--also"); also = set(mut_args[i + 1].split(",")); mut_args = mut_args[:i] + mut_args[i + 2:]
+    if "--write" in mut_args:
+        i = mut_args.index("--write"); write = set(mut_args[i + 1].split(",")); mut_args = mut_args[:i] + mut_args[i + 2:]
     t_ = item_tie(crate); lines = t_["lines"]
     unit_of_file = lambda f: f[len("conformance-"):-len(".jsonl")]
     mod_of = lambda path: os.path.basename(path.split(":")[0].split(" ")[0])[:-3]
@@ -2284,24 +2289,28 @@ def round_lines(c, crate, args):
     for b in ("T1", "T2"):
         for x in out.get(b, []): x["group"] = group_of_row(x)
     d = os.path.join(out_dir(crate), "round"); os.makedirs(d, exist_ok=True)
-    for f in os.listdir(d):
-        if f.endswith(".jsonl") and not f.startswith("report-"): os.remove(os.path.join(d, f))
+    c.need(not (write - set(out)), f"every run of --write is a run round lists: {len(write - set(out))} are not", sorted(write - set(out)))
+    if c.failures: return
     def estimate(run):
         if run == "R": return None
-        n = ROUND_FIXED
+        n = 0
         for x in out[run]:
             if x["part"] == "site": n += ROUND_FIGURE["site"] + ROUND_FIGURE["link"] * len(x["links"]) + ROUND_FIGURE["unreached"] * len(x["unreached"])
             elif x.get("kind") in ROUND_FIGURE: n += ROUND_FIGURE[x["kind"]]
-        return n
-    with open(os.path.join(d, "meta.json"), "w", encoding="utf8") as fh:
-        json.dump({"base": base, "at": src_commit(crate)}, fh)
+        return ROUND_FIXED + round(n * ROUND_FACTOR.get(run[0], 1))
+    if write:
+        with open(os.path.join(d, "meta.json"), "w", encoding="utf8") as fh:
+            json.dump({"base": base, "at": src_commit(crate)}, fh)
     for run in sorted(out):
-        with open(os.path.join(d, f"{run}.jsonl"), "w", encoding="utf8") as fh:
-            for x in out[run]: fh.write(json.dumps(x, ensure_ascii=False) + "\n")
+        if run in write:
+            with open(os.path.join(d, f"{run}.jsonl"), "w", encoding="utf8") as fh:
+                for x in out[run]: fh.write(json.dumps(x, ensure_ascii=False) + "\n")
         cnt = collections.Counter(x["part"] + (":" + x["kind"] if x.get("kind") and not x["part"].startswith("test") else "") for x in out[run])
         e = estimate(run)
         c.say(f"{run}: {len(out[run])} rows" + (f", about {e:,} by the figures of (g)" if e else "") + (f"; closed, not listed: {closed[run]}" if closed[run] else "") + "; " + ", ".join(f"{k} {v}" for k, v in sorted(cnt.items())))
-    c.say(f"in all, T, C and P: about {sum(estimate(r) for r in out if r != 'R'):,}; written: {os.path.relpath(d, REPO)}/<run>.jsonl")
+    c.say(f"in all, T, C and P: about {sum(estimate(r) for r in out if r != 'R'):,}; "
+          + (f"written: {', '.join(f'{os.path.relpath(d, REPO)}/{r}.jsonl' for r in sorted(write))} and meta.json" if write
+             else "no file written (give --write <run>[,<run>] to write those runs' rows and meta.json)"))
 
 
 def standalone_copy(crate, work):
