@@ -3,12 +3,11 @@
 Where the work is, and nothing else (`docs/workflow/README.md` §5 "State"): what runs and what remains, never what finished. What each finished run cost and found: its `step` row in `python3 tools/ledger.py report ferrum-state` and its evidence file; why: `docs/decisions/`. How this crate goes through the stage: `docs/parity/ferrum-state/plan.md`.
 
 - **Stage:** conformance (`docs/workflow/conformance.md`), step 5 (g) of `docs/parity/ferrum-state/plan.md` "Conformance": the lines the round changes, read whole, in the runs of "The runs of (g)".
-- **Now:** one `verifier` run of (g), from `cards/verifier.md` "Step 5 (g)": T1 (rows `.scratch/conformance/ferrum-state/round/T1.jsonl`; 171,900, stop 257,850; `-text`, `-change`).
+- **Now:** the orchestrator runs `conf_check round --close` on the lines of (g) (M48), then lists (g′)'s findings with `conf_check items`.
 - **Next, in order:**
-  1. `conf_check round --close` once every run of (g) has its lines in.
-  2. Step (g′), which also reads the 12 `open` pairs of `conformance/g/panics-reach.txt` (`language_data_at`, `char_categorizer`, `word_at`; P3's line of `src/facet.rs:1295` does not name them), then (h) and (i), then the consultant's end-of-stage review (`docs/workflow/README.md` §7).
-  3. The improvement delta (`docs/parity/ferrum-state/plan.md` "Improvement delta").
-  4. `ferrum-view` S0, in a new session.
+  1. Step (g′), which also reads the 12 `open` pairs of `conformance/g/panics-reach.txt` (`language_data_at`, `char_categorizer`, `word_at`; P3's line of `src/facet.rs:1295` does not name them), then (h) and (i), then the consultant's end-of-stage review (`docs/workflow/README.md` §7).
+  2. The improvement delta (`docs/parity/ferrum-state/plan.md` "Improvement delta").
+  3. `ferrum-view` S0, in a new session.
 - **Waiting on:** `python3 tools/conf_check.py ferrum-state items` fails on the finding lines whose code line moved since their `at` and on the three open findings about the proof, until (g) replaces and judges them (Q176); known, not a defect of (f). No draft waits for the maintainer.
 - **Read before acting:** `docs/workflow/README.md` whole; `docs/workflow/conformance.md`; `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (g) to (i); `tools/README.md`, the rows of `tools/conf_check.py` and `tools/ledger.py`.
 - **Set up a session:** `python3 .claude/skills/mirrors/fetch_mirrors.py` if `mirrors/cm6/` is missing; `python3 tools/cm6/setup_harness.py state` if `.harness/state/` is missing; the Rust of every check is the one `rust-toolchain.toml` pins, and coverage the dated nightly the plan names; then `python3 tools/spec_check.py ferrum-state` must end with "checks passed".
