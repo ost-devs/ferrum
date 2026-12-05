@@ -516,3 +516,17 @@ mechanical conversion settles anyway) or misses cases implementers hit.
 - *Wider arithmetic everywhere.* It costs every operation, for values no document reaches.
 
 **Confidence.** High. **Reopens.** A crate whose stored positions combine with a sentinel in arithmetic that is not a comparison (a sum that is output).
+
+## 2026-12-05 · D17: a longer value a call builds on the way to its result
+
+*Decided by the consultant (from Q187 of `ferrum-state`, after Q184; the crate's part, with the reasoning: `docs/decisions/ferrum-state.md`, "Q186 and Q187"). Binding text: `.claude/rules/decisions.md` D17 (amended).*
+
+**Question.** D17 panics on "a call that would make a longer text or change description". Twice a verifier found a call whose arguments and result are within `isize::MAX` but which builds a longer value on the way: `ChangeSet::apply`, with a document between two changes (Q184), and `ChangeSet::of`, with a part of its spec or the parts composed up to one (Q187). Both times the function's `# Panics` named only the result, and whether D17 covered the case was left to the reader.
+
+**Decision.** D17 covers it in words. The call panics also when the longer value is one it builds on the way to a result within the bound, and its `# Panics` states that condition. Its reason now names why: cm6 cannot hold a text near the bound and counts inexactly past 2^53, so an intermediate past it has no cm6 result to match.
+
+**Where it reaches.** Every crate that builds a value in steps from caller values. In `ferrum-view`, a heightmap or a decoration set built in parts. A function that would rather not panic there is an improvement with its own row (`state.imp.022`, `.023`, both declined).
+
+**Lost.** Leaving each case to its crate's questions. Two rounds of questions on one reading is the cost of that.
+
+**Confidence.** High. **Reopens.** An intermediate past the bound that a real document reaches, or one where cm6 gives an exact result.

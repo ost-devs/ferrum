@@ -1684,3 +1684,30 @@ So `round` writes a rows file only for the runs named in `--write <run>[,<run>]`
 - *For M48:* writing `FINDING` with closed evidence. `items` reads the verdict, not the prose. Re-reading the 56 lines in (g) would be a reading of what data already decide. And `items` could consult the mutation run itself, but that is a second source of the same fact, one the files would contradict.
 
 **Confidence.** High on the cause of C2's overrun, from the transcript. Medium on 1.27, fitted on two runs that agree. High on M48. **Reopens.** C1 or C2r outside 0.85 to 1.15 (E100). An item that (i) derives `NONCONFORMANT` through a line that (f)'s run closed (E101). A running worker's rows file changed by a lister (E103).
+
+## 2026-12-05 · M49: a run of (g) writes each line as it judges it, through a tool
+
+*Decided by the consultant (M49, raised by the orchestrator on 2026-12-05, with C2r's run added). Binding text: `docs/parity/ferrum-state/plan.md` "Conformance" step 5 (g), "The runs of (g)". The orchestrator writes `conf_check line`, its row in `tools/README.md`, and the card's sentence once the tool is tried. Ledger: E105.*
+
+**What I found.** The card already asks for it: "Judge one row or one function's rows at a time, append or replace its line" (`cards/verifier.md` "Step 5 (g)", "Budget"). Of the four runs whose writing I know, none wrote each line as it judged it:
+- C3 wrote its 43 lines at request 65 of 68.
+- P3, cut by the usage limit, had written none, and judged its rows again after the reset.
+- C2 had written 14 of 20 at its stop line.
+- C2r wrote none before the usage limit and resumed from its probe outputs.
+
+Writing a line by hand is costly: a replace at `ref` in a shared JSONL file, keys and verdicts that only `round-check` validates, at the end. So a worker saves it for one script at the end. The card's sentence is text that a running session weighs against that cost, and it loses. What it costs: every row judged and not written is judged again by the fresh run, whenever a run is stopped or cut, which has happened to three runs of (g) so far (C2, P3, C2r).
+
+**Decision.**
+1. *A tool makes the write one checked call.* `conf_check <crate> line <run>` reads lines on stdin and checks each as `round-check` checks a line: its keys, a verdict of its kind, `round` the run, `at`, a row of the run. It writes the line at its row's `ref`, or appends it to its unit's file, under a lock on the file. It prints how many of the run's rows have their line. A line that fails is refused at the write, where its author still holds the reason, not at the end.
+2. *It is tried before a card names it.* Two processes writing interleaved lines to copies of the files must give the files written one after the other. C3's lines, written through the tool into copies of the files as they were before C3's merge (7765fd0), must give the files after it.
+3. *Every run started after that writes only through it.* That means T1, any fresh run of a stopped run's rows, and (g′)'s verifier. C1 and T4, already running, keep their cards.
+4. *One writer per file lapses between runs that all write it only through the tool.* A replace is one for one and an append goes at the end, so under the lock neither moves another run's `ref`. That lets T1 start beside a run writing one of its files, instead of waiting.
+
+**Why a tool and not a sharper sentence.** A rule that must bind a running session is a check at the write, not more text (M46). The tool also makes the right way the cheap one, and the orchestrator can see a run's progress in the files while it runs.
+
+**Lost.**
+- *A hook that refuses direct writes to `raw/conformance-*.jsonl`.* It would have to recognise every shell form of a write. The tool alone takes away the reason to batch. If a run still batches through it, the hook is the next step (E105).
+- *A partial write at fixed fractions of the budget.* It still loses up to a fraction of the rows, and leaves the validation at the end.
+- *Writing to a per-run scratch file merged at the end.* That is safe against a cut too, but it adds a merge step, and the lines do not reach the files the checks read until it runs.
+
+**Confidence.** High on the cause: the card's sentence was there, and the runs did otherwise. Medium that the tool alone changes the behaviour, which E105 measures. **Reopens.** A run that writes through the tool but still in one batch at its end, or a lock or a `ref` error in the tool's trial.

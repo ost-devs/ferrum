@@ -2251,3 +2251,56 @@ The value is nil for every real caller, and the cost is an unproven path. That i
 - An application that holds texts of 2^62 logical bytes (Q184).
 - A reader that knows its JSON's unit (Q185).
 - The fixed `find` giving any reader a state under construction under the delay, or (g′) above 1.5 times its figure (E102).
+
+## 2026-12-05 · Q186 and Q187: a chunk's `maxPoint` read through the wrong point, and `ChangeSet::of`'s panic on a part
+
+*Decided by the consultant (Q186 raised by the verifier of run T2, Q187 by the verifier of run P2 with C2r's case added, all of step 5 (g), queued by the orchestrator on 2026-12-05). Binding text: `plan.md` "Positions" rule 11; `plan.md` "Conformance" step 5 (g′), items 1, 2 and 4; `.claude/rules/decisions.md` D17 (amended, record in `docs/decisions/foundation.md`); `raw/improvements.jsonl` `state.imp.023` (declined). Ledger: one escape; E104.*
+
+**Q186. `rangeset:S57.F5063`: rule 11 converts a chunk's `maxPoint` through a point of the same byte length that cm6 did not count.**
+
+*What I traced.* The case maps a set through an insertion of 😀 at 3 (two UTF-16 units, four bytes) and two other changes. In the mapped set, the chunk of layer 4 holds the point `[2, 6]` of `v1` (units), which is bytes 2 to 8: 6 bytes, 4 units. cm6 records the chunk's `maxPoint` as 6. That 6 is the point `[8, 14]` of `v3`: `Chunk.map` counted it (`mirrors/cm6/state/src/rangeset.ts:153`) and then spilled it (`:174`) into a layer below, where the mapped set holds it at layer 5. It is ASCII, so 6 bytes and 6 units. Ferrum gives 6 bytes, the right value. `max_point_back` (`crates/ferrum-state/tests/replay/rangeset/values.rs`) finds a 6-byte point in the chunk, `v1`'s, and converts through it to 4. So the replayer writes a false mismatch. The crate is right.
+
+*Where the rule went wrong.* Rule 11 already said that a map-built chunk's scope holds the points it spilled (Q101). But its next sentence widened the scope only when the chunk had no point of that byte length, and the replayer wrote exactly that. The chunk-first step is sound only when a chunk's points are all its `maxPoint` counts. A builder's chunk satisfies that, since `addInner` counts a point only after it accepts it (`rangeset.ts:528`, `:537`). A chunk built by `Chunk.map` does not. I wrote both sentences at Q101, so the escape is mine.
+
+*Decision.* For a chunk's `maxPoint` read from a set that `set.map` returned, or from a layer of one that `set.nextLayer` reads, the first scope is the chunk's points together with those of every layer below its layer. The one-answer condition applies to that whole scope at once. That is where a spilled point lands: the spilled builder is finished on top of the mapped lower layers (`rangeset.ts:307-311`, `:331`). It is also the scope a layer's `maxPoint` already uses. Any other set's chunks keep the chunk-first scope. The wider steps, the set and then the lineage, are unchanged. A `test-writer` makes the change in (g′) step 1 with literal tests, and (g′)'s verifier reads it with the `left_out` delta, as G2 asks of a change after the replayer's reading.
+
+*The prediction, over the whole scope of the rule on this case.* I enumerated, with a script over cm6's recorded dump (positions to bytes through the emoji), the points of each chunk and of every layer below it:
+- Layer 3's chunk, `[8, 14]` of `v3`, 6 bytes and 6 units, has `v1`'s 6-byte, 4-unit point below it at layer 4. So it becomes `char`. Today it compares `equal`.
+- Layer 4's chunk becomes `char`, since `v3`'s 6-byte, 6-unit point lies below it. That is the fix.
+- Layer 5's chunk has no 6-byte point below it, so it stays `equal`.
+- The 3-byte values of layers 0 and 1 have one answer: no span over the emoji is shorter than 4 bytes.
+- The updated set is `set.update`'s and keeps chunk first, so its `4` stays `equal`.
+
+The case becomes `part` with no mismatch, and two `maxPoint`s are listed as `char`.
+
+*Why not the exact scope.* The exact scope would be the chunk's points plus the points spilled from that chunk. It would compare both values. But the replayer would have to follow each range from its source chunk through the map, by position, since the values are shared among many ranges. That means re-implementing part of `Chunk.map` in the proof, and a slip there could convert falsely. The union lists what it cannot decide, and it never converts through a point cm6 did not count. It costs `char`s only where two points of one byte length differ in cm6's unit, which is the residual every scope of rule 11 already carries, and E97 already measures it. If the change pushes the rate past E97's 3%, the exact scope is the change to make. The test-writer's count says so first (E104).
+
+*Lost.*
+- *Converting to whichever point gives cm6's number.* That chooses the conversion by the expected value, "any text that fits" (Q60).
+- *Asking the crate which point it counted.* That takes the scope from the code under test, and adds a hook to `__test` for an internal bound.
+- *Union for every set with `set.map` in its lineage.* That would turn the updated set's `equal` 4 into `char`, although a builder rebuilt that chunk and counts exactly.
+
+**Q187. `ChangeSet::of` panics with D17's message when one part it builds alone is past `isize::MAX` and the set it returns is not.**
+
+*What I checked.* I read cm6's `of` (`mirrors/cm6/state/src/change.ts:312-349`). It cuts the spec into runs before each change that starts before the end of the one before it and around each change set. It builds each run alone on the document of `length` and composes it onto the runs before. I then ran a probe against the crate at 8dccfe5. Four cases each panic with "A change cannot be longer than isize::MAX":
+- P2's case E: insert "abc" at 5, then delete 0..10, on `isize::MAX - 2`.
+- C2r's case: delete 0..`isize::MAX`, then insert "x" at 0.
+- Parts each within the bound whose composition is not: insert "ab" at 5, insert "ab" at 3, then delete 0..10, on `isize::MAX - 2`. The panic fires in the composition, not in a part.
+- One part whose result itself is past the bound.
+
+So the condition is a part, or the parts composed up to one, past the bound. That is wider than P2 stated. `of`'s `# Panics` says only "when the new length of the result would be above it", so the text is false and the code is not.
+
+*Decision.* The code keeps the panic. `of`'s `# Panics` and its `cm6 deviation` line state the real condition, and so does every public function through which it fires. (g′) writes the texts in item 2 and three cheap tests in item 1. D17 now says this in words: a call panics also when the longer value is one it builds on the way to a result within the bound, and its `# Panics` states that condition. Q184 read D17 so for `apply`. That two questions arose from the same reading shows the text left it to each reader.
+
+*Why keep it.* This is Q184's reasoning, with one premise that differs. Only a `length` within a few inserted bytes of `isize::MAX` reaches the panic. No document has such a length, except a text that shares its own subtrees (Q184). And cm6 itself counts there in doubles, inexact above 2^53, so it has no exact result to match. Ferrum is exact up to the bound and loud past it, which is at or above cm6's floor everywhere. The premise that differs: unlike `apply`, these cases are cheap to test, since `of` takes the length as a number. So the argument against a fix is not that an error would be silent. It is that the fix lands on `of`'s construction, the path every transaction takes. The fix would need either a change set that holds a new length past `isize::MAX` (a wider field on every set, or wrapping intermediates), or a second construction that keeps cm6's insertion order. Either way the risk falls on every caller, for a gain no caller has. The improvement is recorded and declined (`state.imp.023`), with what would reopen it.
+
+*Lost.*
+- *Fixing `of` now.* That is the cost and risk above, for nothing a caller can reach.
+- *Leaving D17 as it was and fixing only `of`'s text.* The next crate's verifier would ask the same question about its own intermediates (the heightmap, a decoration set built in parts).
+
+**Confidence.** High on Q186's cause: the trace, cm6's code and the replayer's code agree, and the arithmetic is on one character. High on the prediction for this case, enumerated by a script over every layer of the mapped set before the replayer changes, as Q181's precedent asks. Medium on the cost of the union across G5, which E104 measures. High on Q187's condition, from the probe run. Medium-high on declining `state.imp.023`, a judgment of value against risk.
+
+**Reopens.**
+- The test-writer's count of `maxPoint`s moved to `char` taking chunk `rangeset` past 3% of its fresh cases (E97, E104).
+- A false mismatch of rule 11 on a chunk of a set that `set.update` or `set.join` built from a mapped set (the chunk-first step there).
+- A caller of `of` with lengths it does not hold as a document.
