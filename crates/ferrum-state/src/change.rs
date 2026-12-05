@@ -372,14 +372,20 @@ impl ChangeSet {
     /// # Panics
     ///
     /// With `Applying change set to a document with the wrong length` ([`Error::ApplyWrongLength`]) when
-    /// `doc.len()` is not the set's length, and with `Position <pos> is not on a character boundary of the document`
-    /// when a change starts or ends inside a character of the document it replaces in (D1); then where
+    /// `doc.len()` is not the set's length. Then, change by change in document order: where
     /// [`iter_changes`](ChangeSet::iter_changes) panics, with `The change set holds no text for one of its
-    /// insertions`, for a set that does not hold the text of one of its insertions.
+    /// insertions`, for a set that does not hold the text of one of its insertions; with `Position <pos> is not on a
+    /// character boundary of the document` when a change starts or ends inside a character of the document it
+    /// replaces in (D1); and with `A text cannot be longer than isize::MAX bytes` when the document after a change,
+    /// before the changes that follow it, would be longer than `isize::MAX` bytes (D17). `apply` replaces the changes
+    /// one by one, as cm6 does, so the document between two of them can be longer than both `doc` and the result: a
+    /// set that inserts a copy of a document longer than `isize::MAX / 2` bytes and then deletes the original does it
+    /// (`design.md` §5, Q184).
     ///
     /// [`Error::ApplyWrongLength`]: crate::error::Error::ApplyWrongLength
     ///
     /// cm6: ChangeSet.apply
+    /// cm6 deviation: a document between two changes longer than `isize::MAX` bytes panics, see D17
     pub fn apply(&self, doc: &Text) -> Text {
         if self.length() != doc.len() {
             panic!("{}", Error::ApplyWrongLength);
@@ -579,11 +585,20 @@ impl ChangeSet {
     /// change outside the document or with `from > to` (`from` and `to` take every `usize`, D17), and with
     /// `Mismatched change set length (got <got>, expected <length>)` ([`Error::MismatchedChangeSetLength`]) for a
     /// change set of another length. With `A change cannot be longer than isize::MAX` when `length` is above
-    /// `isize::MAX`, before `changes` is read, and when the new length of the result would be above it (D17).
+    /// `isize::MAX`, before `changes` is read, and when a part of `changes` built alone on the document of `length`,
+    /// or the parts up to one composed, would have a new length above it, though the result's may not (D17).
     ///
-    /// The parts of `changes` are joined by mapping each over the parts before it and composing it onto them. That
-    /// panics only for a change set of `changes` that [`from_json`](ChangeSet::from_json) read or that was derived
-    /// from what [`invert`](ChangeSet::invert) returns, and only beside other changes:
+    /// `of` cuts `changes` into parts as cm6's `flush` does (`change.ts:316-342`): it reads them in order, a part
+    /// being a run of changes each of which starts at or after the end of the one before it; a change that starts
+    /// before the end of the one before it starts a new part, and a change set is a part of its own, which ends the
+    /// part before it. Each part is built alone on the document of `length`, then mapped over the parts before it and
+    /// composed onto them. So `[insert "abc" at 5, delete 0..10]` on a document of length `isize::MAX - 2` panics,
+    /// its first part's new length being `isize::MAX + 1`, though the set it would return has a new length of
+    /// `isize::MAX - 9`.
+    ///
+    /// Joining the parts panics otherwise only for a change set of `changes` that
+    /// [`from_json`](ChangeSet::from_json) read or that was derived from what [`invert`](ChangeSet::invert) returns,
+    /// and only beside other changes:
     /// - with `Mismatched change set lengths` for a set that holds an unchanged section of length 0, which only
     ///   `from_json` reads, where the walk that joins it to the parts before or after it meets that section once
     ///   the other side's sections are all consumed, as at the end of the document (`state.cm6.156.d2`);
@@ -596,7 +611,7 @@ impl ChangeSet {
     /// [`Error::MismatchedChangeSetLength`]: crate::error::Error::MismatchedChangeSetLength
     ///
     /// cm6: ChangeSet.of
-    /// cm6 deviation: a `length`, or a new length of the result, above `isize::MAX` panics, see D17
+    /// cm6 deviation: a `length` above `isize::MAX` panics, and so does a new length above it of a part `of` builds alone or of the parts up to one composed, though the result's may be within it, see D17
     pub fn of(changes: ChangeSpec, length: usize, line_sep: Option<&str>) -> ChangeSet {
         if isize::try_from(length).is_err() {
             change_too_long();

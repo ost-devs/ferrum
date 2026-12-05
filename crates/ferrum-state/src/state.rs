@@ -16,7 +16,7 @@ use crate::facet::{
     FacetInner, FacetReader, StateField, UNRESOLVED, Val, down, ensure_addr, get_addr,
 };
 use crate::selection::{EditorSelection, SelectionRange, SelectionSpec, selection_in_document};
-use crate::text::{Text, TextSpec};
+use crate::text::{Text, TextSpec, not_a_boundary};
 use crate::transaction::{BuildTarget, StateEffect, Transaction, TransactionSpec, resolve_transaction};
 
 /// The options of [`EditorState::create`]. Each default is cm6's.
@@ -242,8 +242,16 @@ impl EditorState {
     ///
     /// # Panics
     ///
-    /// Where [`ChangeSet::of`] panics, for the changes of a spec, and with `Selection points outside of document` for a
-    /// selection beyond the new document. With `Mismatched change set lengths` for a spec after the first whose changes
+    /// Where [`ChangeSet::of`] panics, for the changes of a spec that are not a [`ChangeSet`], given the length of the
+    /// document the spec starts in (this state's document, or for a `sequential` spec the document the specs before
+    /// it produce) and this state's line separator: among them with `A change cannot be longer than isize::MAX` when a
+    /// part of those changes that `of` builds alone on that document, or the parts up to one composed, would have a
+    /// new length above `isize::MAX`, though the result's may not (D17; `of`'s text says how it cuts them into parts).
+    /// With `Selection points outside of document` for a range of the transaction's selection whose `to` is beyond
+    /// the new document: only a range's `to` is compared, so a range [`EditorSelection::undirectional_range`] made
+    /// with its `from` above its `to` may start beyond it (`state.EditorStateConfig.selection.B10`).
+    ///
+    /// With `Mismatched change set lengths` for a spec after the first whose changes
     /// are a [`ChangeSet`] whose length is not that of the document it starts in: for a `sequential` spec, the document
     /// the specs before it produce, onto whose changes it is composed (no check when either side holds no change, as
     /// cm6's `compose` returns the other side); for another spec, this state's document, over whose changes, those of
@@ -251,7 +259,14 @@ impl EditorState {
     /// are a [`ChangeSet`] of another length, which a later spec that is not `sequential` then fails to match unless
     /// its changes are a [`ChangeSet`] of that same length (`state.cm6.098.d1`; cm6 `transaction.ts:343-349`,
     /// `mergeTransaction` `:310-320`). With matching lengths, the merge panics with that message where
-    /// [`ChangeSet::compose`] and [`ChangeSet::map_desc`] do for an unchanged section of length 0. The merged changes
+    /// [`ChangeSet::compose`] and [`ChangeSet::map_desc`] do for an unchanged section of length 0. The merge also
+    /// panics with `A change cannot be longer than isize::MAX` when the changes of the specs up to one, merged, would
+    /// have a new length above `isize::MAX`, as two specs whose changes are each a [`ChangeSet`] of a length and new
+    /// length near `isize::MAX` can (D17); and with `The change set holds no text for one of its insertions`
+    /// (`design.md` §5, where cm6 fails with an engine `TypeError`) when the changes of the specs before a spec lack
+    /// the text of one of their insertions, as only a set derived from what [`ChangeSet::invert`] returns for a
+    /// document shorter than the inverted set can, and the spec's changes, mapped over theirs unless the spec is
+    /// `sequential`, keep part of that insertion unchanged. The merged changes
     /// are not compared with this state's document: when their length is not its length (a [`ChangeSet`] of another
     /// length given as the first spec's changes, or as a `sequential` spec's after specs without changes, that no later
     /// spec rejects), `update` returns, and the transaction's [`new_doc`](Transaction::new_doc), and so its
@@ -364,7 +379,12 @@ impl EditorState {
     ///
     /// # Panics
     ///
-    /// Where [`ChangeSet::of`] panics.
+    /// A [`ChangeSpec::Set`] given as `spec` is returned as it is, whatever its length, and never panics. Any other
+    /// spec panics where [`ChangeSet::of`] panics, given `spec`, the length of this state's document and its line
+    /// separator: a change set nested in `spec` whose length is not the document's among them, and with `A change
+    /// cannot be longer than isize::MAX` when a part of `spec` that `of` builds alone on this state's document, or the
+    /// parts up to one composed, would have a new length above `isize::MAX`, though the result's may not (D17; `of`'s
+    /// text says how it cuts `spec` into parts).
     ///
     /// cm6: EditorState.changes
     pub fn changes(&self, spec: ChangeSpec) -> ChangeSet {
@@ -455,20 +475,28 @@ impl EditorState {
     ///
     /// [`Error::InvalidEditorStateJson`] when `doc` is not a string, the errors of [`EditorSelection::from_json`],
     /// and [`Error::SelectionOutsideDocument`] for a range of the selection that ends beyond the document read from
-    /// `doc`, split on `config`'s line separator, which can be shorter than the document written (`state.cm6.017.d1`).
+    /// `doc`, split on `config`'s line separator, which can be shorter than the document written (`state.cm6.017.d1`);
+    /// then [`Error::PositionNotOnCharBoundary`], whose message is D1's, `Position <pos> is not on a character boundary
+    /// of the document`, for an anchor or head of the selection within that document that is inside a character of
+    /// it, `<pos>` being the first such position in the order of the ranges, each range's anchor before its head
+    /// (`state.cm6.017.d2`).
     ///
     /// # Panics
     ///
-    /// Where [`EditorState::create`] panics, but for a selection beyond the document, which is `Err`; for a field of
-    /// `fields` whose name the JSON holds and whose spec has no `from_json`, with Ferrum's message `Field "<name>" has
-    /// no from_json function` (`state.cm6.016.d1`).
+    /// Where [`EditorState::create`] panics, but for a selection beyond the document or a selection position inside a
+    /// character, which are `Err`; for a field of `fields` whose name the JSON holds and whose spec has no `from_json`,
+    /// with Ferrum's message `Field "<name>" has no from_json function` (`state.cm6.016.d1`), as the state computes the
+    /// field with the initializer `from_json` adds for it, unless `config`'s extensions hold an `init` of the field at
+    /// a higher precedence, which comes first and is computed in its place.
     ///
     /// [`Error::InvalidEditorStateJson`]: crate::error::Error::InvalidEditorStateJson
     /// [`Error::SelectionOutsideDocument`]: crate::error::Error::SelectionOutsideDocument
+    /// [`Error::PositionNotOnCharBoundary`]: crate::error::Error::PositionNotOnCharBoundary
     ///
     /// cm6: EditorState.fromJSON
     /// cm6 deviation: a field whose spec has no `from_json` panics with Ferrum's message where cm6 throws an engine `TypeError`, see state.cm6.016.d1
     /// cm6 deviation: a selection position or index that is not a non-negative integer up to `isize::MAX` is `Err` where cm6 keeps it, see state.cm6.160.d1
+    /// cm6 deviation: a selection position inside a character of the document is `Err` where cm6 keeps it, see state.cm6.017.d2
     pub fn from_json(
         json: &serde_json::Value,
         config: EditorStateConfig,
@@ -497,13 +525,17 @@ impl EditorState {
         let selection = EditorSelection::from_json(&json["selection"])?;
         extensions.push(config.extensions);
         // cm6's `create` throws for a selection beyond the document it splits from `doc` (`state.ts:249`), which
-        // can be shorter than the one written (`state.cm6.017.d1`): serialized data, so `Err` (D13)
+        // can be shorter than the one written (`state.cm6.017.d1`), and keeps a position inside a character, which
+        // Ferrum cannot hold (D1, `state.cm6.017.d2`): serialized data, so `Err` (D13)
         EditorState::create_checked(EditorStateConfig {
             doc: TextSpec::String(doc.to_string()),
             selection: SelectionSpec::Selection(selection),
             extensions: extensions.into(),
         })
-        .ok_or(Error::SelectionOutsideDocument)
+        .map_err(|failure| match failure {
+            SelectionFailure::OutsideDocument => Error::SelectionOutsideDocument,
+            SelectionFailure::NotABoundary(pos) => Error::PositionNotOnCharBoundary(pos),
+        })
     }
 
     /// A new state. cm6's default for `config`, which the caller writes (D14), is `EditorStateConfig::default()`.
@@ -518,27 +550,30 @@ impl EditorState {
     /// character of it (D1); then, as the fields and facets are computed, with `Field is not present in this state`
     /// when an input made by [`Facet::from`] is computed for a field the configuration does not hold, and with `Cyclic
     /// dependency between fields and/or facets` when a field's or facet's function reads, directly or through others,
-    /// the value it computes.
+    /// the value it computes, or when the construction reaches a field or facet whose function panicked earlier in
+    /// the build, read by another field's or facet's function that caught the panic (`state.Facet.B10`).
     ///
     /// [`Error::SelectionOutsideDocument`]: crate::error::Error::SelectionOutsideDocument
     ///
     /// cm6: EditorState.create
     pub fn create(config: EditorStateConfig) -> EditorState {
         match EditorState::create_checked(config) {
-            Some(state) => state,
-            None => panic!("{}", Error::SelectionOutsideDocument),
+            Ok(state) => state,
+            Err(SelectionFailure::OutsideDocument) => panic!("{}", Error::SelectionOutsideDocument),
+            Err(SelectionFailure::NotABoundary(pos)) => not_a_boundary(pos),
         }
     }
 
-    /// cm6's `create` (`state.ts:243`), its one failure that is not a panic, `checkSelection`'s, returned as `None`:
-    /// a range that ends beyond the document, found after the configuration is resolved and before D1's boundary
-    /// check, `allowMultipleSelections` and any slot. `create` panics with [`Error::SelectionOutsideDocument`] for it,
-    /// and `from_json`, a reader of serialized data, returns that `Err` (D13).
+    /// cm6's `create` (`state.ts:243`), its failures on the selection returned as `Err`: `checkSelection`'s, a range
+    /// that ends beyond the document, found after the configuration is resolved; then D1's, the first anchor or head
+    /// within the document that is inside a character of it; both before `allowMultipleSelections` and any slot.
+    /// `create` panics for them, and `from_json`, a reader of serialized data, returns them as `Err` (D13,
+    /// `state.cm6.017.d2`).
     ///
     /// # Panics
     ///
-    /// Where `create` panics, but for that failure.
-    fn create_checked(config: EditorStateConfig) -> Option<EditorState> {
+    /// Where `create` panics, but for those failures.
+    fn create_checked(config: EditorStateConfig) -> Result<EditorState, SelectionFailure> {
         let configuration = Configuration::resolve(config.extensions, &Default::default(), None);
         let doc = match config.doc {
             TextSpec::Text(doc) => doc,
@@ -551,14 +586,16 @@ impl EditorState {
             SelectionSpec::Single { anchor, head } => EditorSelection::single(anchor, head.unwrap_or(anchor)),
         };
         if !selection_in_document(&selection, doc.len()) {
-            return None;
+            return Err(SelectionFailure::OutsideDocument);
         }
-        check_boundaries(&selection, &doc);
+        if let Some(pos) = first_inside_a_character(&selection, &doc) {
+            return Err(SelectionFailure::NotABoundary(pos));
+        }
         if !*configuration.static_facet(&BUILTINS.allow_multiple_selections) {
             selection = selection.as_single();
         }
         let start_values = vec![None; configuration.dynamic_slots.len()];
-        Some(EditorState::construct(Arc::new(configuration), doc, selection, start_values, ComputeMode::Create))
+        Ok(EditorState::construct(Arc::new(configuration), doc, selection, start_values, ComputeMode::Create))
     }
 
     /// The facet that allows a selection of more than one range. Default false.
@@ -657,10 +694,13 @@ impl EditorState {
     ///
     /// # Panics
     ///
-    /// When a value under `name` is not a `T`, with Ferrum's message `Language data field "<name>" holds a value that is
-    /// not a <T>`, which names the field and the type asked for, `<T>` being `std::any::type_name::<T>()`
-    /// (`state.cm6.029.d1`, `design.md` §5). With `Position <pos> is not on a character boundary of the document`
-    /// when `pos` is within the document and not on a `char` boundary (D1), before a provider is called.
+    /// In this order: with `Position <pos> is not on a character boundary of the document` when `pos` is within the
+    /// document and not on a `char` boundary (D1); where [`facet`](EditorState::facet) panics for
+    /// [`EditorState::LANGUAGE_DATA`], read on this state, which happens only on a state whose construction has not
+    /// finished and whose providers are not computed yet (a state a field's or facet's function was given while it
+    /// was built, `design.md` §6); and, as the providers' results are read, when a value under `name` is not a `T`,
+    /// with Ferrum's message `Language data field "<name>" holds a value that is not a <T>`, which names the field and
+    /// the type asked for, `<T>` being `std::any::type_name::<T>()` (`state.cm6.029.d1`, `design.md` §5).
     ///
     /// cm6: EditorState.languageDataAt
     /// cm6 deviation: a value under `name` that is not a `T` panics with Ferrum's message where cm6 hands it to the caller, see state.cm6.029.d1
@@ -692,9 +732,13 @@ impl EditorState {
     ///
     /// # Panics
     ///
-    /// Where [`language_data_at`](EditorState::language_data_at) panics, called with `"wordChars"`, `at` and -1: with
-    /// `Position <pos> is not on a character boundary of the document` when `at` is within the document and not on a
-    /// `char` boundary (D1).
+    /// Where [`language_data_at`](EditorState::language_data_at) panics, called with `"wordChars"`, `at` and -1, its
+    /// `T` being `String`: with `Position <pos> is not on a character boundary of the document` when `at` is within
+    /// the document and not on a `char` boundary (D1); where [`facet`](EditorState::facet) panics for
+    /// [`EditorState::LANGUAGE_DATA`], on a state whose construction has not finished; and with `Language data field
+    /// "<name>" holds a value that is not a <T>`, `<name>` being `wordChars` and `<T>`
+    /// `std::any::type_name::<String>()`, when a provider gives a `wordChars` that is not a `String`
+    /// (`state.cm6.029.d1`).
     ///
     /// cm6: EditorState.charCategorizer
     /// cm6 deviation: a `wordChars` that is not a `String` panics with Ferrum's message where cm6 reads its `length` and indexes it, see state.cm6.029.d1
@@ -765,6 +809,23 @@ static PHRASES: LazyLock<Facet<HashMap<String, String>>> = LazyLock::new(|| BUIL
 /// # Panics
 ///
 /// With `Position <pos> is not on a character boundary of the document` for one within it that does not.
+/// How [`EditorState::create`]'s check of its selection fails: a range that ends beyond the document, or a position
+/// within it that is inside a character.
+enum SelectionFailure {
+    OutsideDocument,
+    NotABoundary(usize),
+}
+
+/// The first anchor or head of `selection`, in the order of the ranges, that is within `doc` and inside a character
+/// of it (D1).
+fn first_inside_a_character(selection: &EditorSelection, doc: &Text) -> Option<usize> {
+    selection
+        .ranges()
+        .iter()
+        .flat_map(|range| [range.anchor(), range.head()])
+        .find(|&pos| pos <= doc.len() && !doc.is_char_boundary(pos))
+}
+
 fn check_boundaries(selection: &EditorSelection, doc: &Text) {
     for range in selection.ranges() {
         for pos in [range.anchor(), range.head()] {

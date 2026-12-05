@@ -779,9 +779,11 @@ impl<T: RangeValue + Clone> RangeSet<T> {
     ///
     /// # Panics
     ///
-    /// With `Position <pos> is out of range for changeset of length <length>` when the changes are not empty and
-    /// ranges of the set lie beyond their old document: where [`ChangeDesc::map_pos`] panics, for the start of a
-    /// chunk of ranges that no change touches, or for a range of a chunk that a change touches without covering it.
+    /// With `Position <pos> is out of range for changeset of length <length>`, where [`ChangeDesc::map_pos`] panics,
+    /// when the changes are not [empty](ChangeDesc::is_empty) and, in a layer of the set, a chunk of ranges that no
+    /// change touches starts beyond their old document, or a chunk that a change touches without covering it holds a
+    /// range that ends beyond it. A chunk that starts within the old document and that no change touches is kept as
+    /// it is, with any range of it that ends beyond (`rangeset.ts:315-318`); a chunk a change covers is dropped.
     ///
     /// cm6: RangeSet.map
     pub fn map(&self, changes: &ChangeDesc) -> RangeSet<T> {
@@ -867,10 +869,11 @@ impl<T: RangeValue + Clone> RangeSet<T> {
     /// # Panics
     ///
     /// With `Position <pos> is out of range for changeset of length <length>`, where [`ChangeDesc::map_pos`] panics,
-    /// when a chunk of ranges that holds no point range longer than 0 is held both by a set of `old_sets` and by a set
-    /// of `new_sets` that `min_point_size` keeps (the same set in both groups, or a new set that
-    /// [`map`](RangeSet::map) or [`update`](RangeSet::update) built from an old one, which keep the chunks they leave
-    /// unchanged), and starts, in the old set, beyond the old document of `text_diff`. Old sets with no range that starts beyond
+    /// when a chunk of ranges that holds no point range longer than 0 is held both by the top layer of a set of
+    /// `old_sets` and by the top layer of a set of `new_sets` that `min_point_size` keeps (the same set in both groups,
+    /// or a new set that [`map`](RangeSet::map) or [`update`](RangeSet::update) built from an old one, which keep the
+    /// chunks they leave unchanged; the chunks of a lower layer are not looked for, as in cm6's `findSharedChunks`),
+    /// and starts, in the old set, beyond the old document of `text_diff`. Old sets with no range that starts beyond
     /// `text_diff.length()` never meet it.
     ///
     /// cm6: RangeSet^compare

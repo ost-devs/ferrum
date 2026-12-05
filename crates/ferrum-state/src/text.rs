@@ -1186,7 +1186,12 @@ impl TextIterator {
     /// # Panics
     ///
     /// With `Position <pos> is inside a character of the string` when the skip ends inside a character (D1), `<pos>`
-    /// being an offset into the line, or the part of a line, that the skip ends in.
+    /// being an offset into the line, or the part of a line, that the skip ends in. On a cursor that
+    /// [`Text::iter_range`] returned, also when the string read is cut at the range's bound and the cut falls inside a
+    /// character, `<pos>` being then the offset of that cut into the string: the cursor measures the bound from the
+    /// place it holds, which is a character boundary of the document unless a skip moved it as `state.cm6.225.d2` (a
+    /// negative skip before the first `next`) or `state.cm6.225.d3` (a nonzero skip on a reverse cursor after its
+    /// first `next`) say; there the cut can fall inside a character though the skip given does not.
     ///
     /// cm6: TextIterator.next
     pub fn next(&mut self, skip: isize) -> &mut TextIterator {

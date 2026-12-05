@@ -17,8 +17,9 @@ fn assert_tab_size(tab_size: usize) {
 ///
 /// With `Invalid tab size 0` when `tab_size` is 0, whatever `string` holds (`state.cm6.216.d1`); with
 /// `Position <pos> is inside a character of the string` when `to` is inside a character (D1); with
-/// `A column cannot be larger than isize::MAX` at the step where the column would pass `isize::MAX`, which only a
-/// `tab_size` near that bound reaches (`state.cm6.216.d2`).
+/// `A column cannot be larger than isize::MAX` at the step where the column would pass `isize::MAX`: a tab adds up
+/// to `tab_size` columns, so `k` tabs before `to` reach it with a `tab_size` of about `isize::MAX / k`, 2^20 tabs
+/// with a `tab_size` of 2^44 among them (`state.cm6.216.d2`).
 ///
 /// cm6: countColumn
 /// cm6 deviation: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1

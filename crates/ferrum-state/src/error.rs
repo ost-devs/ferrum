@@ -130,6 +130,12 @@ pub enum Error {
     ///
     /// ferrum-only: the throw of ensureAddr, see D13
     CyclicDependency,
+    /// `Position <pos> is not on a character boundary of the document`, the message of D1's panic: a selection
+    /// position of a JSON state that lies inside a character of the document read with it, which cm6 keeps
+    /// (`design.md` §5).
+    ///
+    /// ferrum-only: the Err of EditorState::from_json for a selection position inside a character, see state.cm6.017.d2
+    PositionNotOnCharBoundary(usize),
 }
 
 impl fmt::Display for Error {
@@ -164,6 +170,9 @@ impl fmt::Display for Error {
             Error::ComputeStaticFacet => f.write_str("Can't compute a static facet"),
             Error::DuplicateCompartment => f.write_str("Duplicate use of compartment in extensions"),
             Error::CyclicDependency => f.write_str("Cyclic dependency between fields and/or facets"),
+            Error::PositionNotOnCharBoundary(pos) => {
+                write!(f, "Position {pos} is not on a character boundary of the document")
+            }
         }
     }
 }

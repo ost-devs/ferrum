@@ -10,7 +10,7 @@ use std::marker::PhantomData;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, OnceLock, PoisonError};
 use std::thread::{self, ThreadId};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, SystemTimeError, UNIX_EPOCH};
 
 use crate::change::{ChangeDesc, ChangeSet, ChangeSpec};
 use crate::extension::{ChangeFilterOutput, TransactionFilterOutput};
@@ -382,9 +382,13 @@ impl Transaction {
     /// change starts or ends inside a character of the start document (D1); with `The change set holds no text for
     /// one of its insertions` (`design.md` §5, where cm6 fails with an engine `TypeError`) when the changes lack the
     /// text of one of their insertions, as only changes that bring in a set derived from what
-    /// [`ChangeSet::invert`] returns for a document shorter than the inverted set can.
+    /// [`ChangeSet::invert`] returns for a document shorter than the inverted set can; with `A text cannot be longer
+    /// than isize::MAX bytes` when the document between two of the changes would be longer than `isize::MAX` bytes
+    /// (D17): the changes are applied one by one, where [`ChangeSet::apply`] panics, so that document can be longer
+    /// than both the start document and the new one.
     ///
     /// cm6: Transaction.newDoc
+    /// cm6 deviation: a document between two changes longer than `isize::MAX` bytes panics, see D17
     pub fn new_doc(&self) -> &Text {
         self.inner.doc.get_or_init(|| self.inner.changes.apply(self.inner.start_state.doc()))
     }
@@ -394,9 +398,10 @@ impl Transaction {
     /// # Panics
     ///
     /// With `Position <pos> is out of range for changeset of length <length>` ([`Error::PositionOutOfRange`]) when
-    /// the transaction sets no selection and a position of the start selection is beyond the length of the changes:
-    /// a change set given as a spec's changes is not checked against the start document, and one shorter than it
-    /// fails here (`state.cm6.098.d1`).
+    /// the transaction sets no selection, its changes change something (a selection is not mapped through changes
+    /// that are [empty](crate::ChangeDesc::is_empty), whatever their length) and a position of the start selection is
+    /// beyond the length of the changes: a change set given as a spec's changes is not checked against the start
+    /// document, and one shorter than it fails here (`state.cm6.098.d1`).
     ///
     /// [`Error::PositionOutOfRange`]: crate::error::Error::PositionOutOfRange
     ///
@@ -430,7 +435,9 @@ impl Transaction {
     /// document that is inside a character of it (D1); and, as the fields and facets are computed, with `Field is
     /// not present in this state` when an input made by [`Facet::from`] is computed for a field the new
     /// configuration does not hold, with `Cyclic dependency between fields and/or facets` when a field's or facet's
-    /// function reads, directly or through others, the value it computes, and with Ferrum's message `Field "<name>"
+    /// function reads, directly or through others, the value it computes, or when the construction reaches a field
+    /// or facet whose function panicked earlier in the build, read by another field's or facet's function that caught
+    /// the panic (`state.Facet.B10`), and with Ferrum's message `Field "<name>"
     /// has no from_json function` (`state.cm6.016.d1`) when a reconfiguration creates a field anew with the
     /// initializer [`EditorState::from_json`] added for a field of its `fields` whose spec has no `from_json`: the
     /// state `from_json` built did not run it, since an `init` of the field at a higher precedence came first, and
@@ -570,11 +577,22 @@ impl Transaction {
     }
 }
 
-/// `Date.now()`: whole milliseconds since the Unix epoch, truncated (`state.cm6.105.d1`).
+/// `Date.now()`: whole milliseconds since the Unix epoch, rounded down (`state.cm6.105.d1`).
 fn now() -> i64 {
-    match SystemTime::now().duration_since(UNIX_EPOCH) {
+    epoch_millis(SystemTime::now().duration_since(UNIX_EPOCH))
+}
+
+/// The whole milliseconds of a clock's distance to the Unix epoch, rounded down as V8 floors the platform's time:
+/// a clock before the epoch (`Err`, which holds the positive distance) gives a count rounded toward negative
+/// infinity, so 1.5 ms before it gives −2 (`state.cm6.105.d1`).
+fn epoch_millis(since_epoch: Result<Duration, SystemTimeError>) -> i64 {
+    match since_epoch {
         Ok(d) => d.as_millis() as i64,
-        Err(e) => -(e.duration().as_millis() as i64),
+        Err(e) => {
+            let d = e.duration();
+            let whole = d.as_millis() as i64;
+            if d.subsec_nanos() % 1_000_000 == 0 { -whole } else { -whole - 1 }
+        }
     }
 }
 
@@ -635,8 +653,13 @@ impl StateCells {
     /// The state this thread may see: while a build runs, only its own thread sees one, the last state stored by a
     /// build that did not panic, finished or under construction (cm6's `_state`); otherwise the last one stored, every
     /// stored state being then finished or failed.
+    ///
+    /// The check of the builder and the scan of the cells are one step under the builder's mutex: a build sets its
+    /// builder under that mutex before it stores a state and clears it only after its state is marked done or failed,
+    /// so another thread never scans while a state under construction is stored (D6).
     fn find(&self, me: ThreadId) -> Option<&EditorState> {
-        if self.builder().is_some_and(|builder| builder != me) {
+        let builder = self.builder.lock().unwrap_or_else(PoisonError::into_inner);
+        if builder.is_some_and(|builder| builder != me) {
             return None;
         }
         let mut last = None;
@@ -650,6 +673,7 @@ impl StateCells {
                 None => break,
             }
         }
+        drop(builder);
         last.map(|(_, state)| state)
     }
 
@@ -925,5 +949,27 @@ fn extend_transaction(tr: Transaction) -> Transaction {
             spec.annotations,
             spec.scroll_into_view,
         ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The result of `duration_since` for a clock `micros` microseconds from the epoch, before it when negative.
+    fn clock(micros: i64) -> Result<Duration, SystemTimeError> {
+        let d = Duration::from_micros(micros.unsigned_abs());
+        if micros < 0 { UNIX_EPOCH.duration_since(UNIX_EPOCH + d) } else { (UNIX_EPOCH + d).duration_since(UNIX_EPOCH) }
+    }
+
+    #[test]
+    fn epoch_millis_rounds_down_before_the_epoch() {
+        assert_eq!(epoch_millis(clock(-1_500)), -2);
+        assert_eq!(epoch_millis(clock(-1_000_000)), -1000);
+    }
+
+    #[test]
+    fn epoch_millis_rounds_down_after_the_epoch() {
+        assert_eq!(epoch_millis(clock(1_500)), 1);
     }
 }
