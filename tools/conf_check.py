@@ -19,9 +19,10 @@
                                                                 unwrap(), expect( and panic! (G9); every static, LazyLock,
                                                                 OnceLock, atomic, lock, Cell and thread_local! (G7, shared
                                                                 state); every sentinel and the arithmetic on it (G7)
-    python3 tools/conf_check.py <crate> mutants <cm6 name>,... [--changed <rev>]  the functions whose `cm6:` line names
+    python3 tools/conf_check.py <crate> mutants <cm6 name>,...|- [--changed <rev>] [--open-mutants]  the functions whose `cm6:` line names
                                                                 one of these (with --changed, also every function whose
-                                                                body changed since <rev>), and the
+                                                                body changed since <rev>; with --open-mutants, every
+                                                                function holding an open `mutant` line's current line), and the
                                                                 private functions of src/ they call, transitively; writes
                                                                 .scratch/conformance/<crate>/mutants.toml (`examine_re`,
                                                                 one exact name per mutant of those functions) for
@@ -819,8 +820,8 @@ def graph_reached(crate, fns, seeds, helper):
 
 
 def mutants(c, crate, args):
-    if not args: sys.exit("mutants: give the cm6 names, comma-separated")
-    names = [n.strip() for n in args[0].split(",") if n.strip()]
+    if not args: sys.exit("mutants: give the cm6 names, comma-separated (or - for none)")
+    names = [n.strip() for n in args[0].split(",") if n.strip() and n.strip() != "-"]
     fns = crate_fns(crate)
     def names_it(fn, n):
         """A `cm6:` line naming n (a static member written with `^`), or a private function's "cm6's `n`"."""
@@ -846,6 +847,23 @@ def mutants(c, crate, args):
         changed = [fn for fn in fns if any(fn["line"] <= x <= fn["end"] for x in touched.get(fn["file"], ()))]
         new = [fn for fn in changed if fn not in seeds]
         c.say(f"functions changed since {rev}: {len(changed)}, {len(new)} of them not already a seed by name")
+        seeds = seeds + new
+    if "--open-mutants" in args:
+        # plan step 5 (g′) item 3: every function an open `mutant` line names, found at the line's current place
+        open_v = RECHECK_FINDINGS - {"NONCONFORMANT"}; held, lost = [], []
+        for x in item_tie(crate)["lines"]:
+            if x["kind"] != "mutant" or x["verdict"] not in open_v: continue
+            at = record_line(crate, x)
+            fn = next((fn for fn in fns if at and at[1] is not None and fn["file"] == at[0] and fn["line"] <= at[1] <= fn["end"]), None)
+            if not fn and at:  # its line changed: the one function of that file with the name its id ends on (`in <name>`, last path segment)
+                m = re.search(r" in (?:<impl .*?>::)?(?:\S*::)?(\w+)$", x["id"])
+                cand = [fn for fn in fns if m and fn["file"] == at[0] and fn["name"] == m.group(1)]
+                fn = cand[0] if len(cand) == 1 else None
+            (held if fn else lost).append((x, fn))
+        c.need(not lost, f"every open mutant line is placed in a function at its current line: {len(lost)} are not", [f"{x['file']}:{x['line']} {x['id']}" for x, _ in lost])
+        new = [fn for _, fn in held if fn not in seeds]
+        new = [fn for i, fn in enumerate(new) if fn not in new[:i]]
+        c.say(f"open mutant lines: {len(held)}, in {len({id(fn) for _, fn in held})} functions, {len(new)} of them not already a seed")
         seeds = seeds + new
     by_name = reached(fns, seeds)
     by_graph = graph_reached(crate, fns, seeds, lambda fn: not fn["public"])
