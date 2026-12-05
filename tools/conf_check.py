@@ -118,11 +118,15 @@
                                                                 EQUIVALENT) against its `test` line; fails on a comment that
                                                                 marks only a D14 default (conformance.md §0); lists the
                                                                 D14 comments that name no default
-    python3 tools/conf_check.py <crate> round <base> --coverage <coverage.txt> [--also <id>,...] [--write <run>,...] <dir> ... [--rerun <dir>]
+    python3 tools/conf_check.py <crate> round <base> --coverage <coverage.txt> [--also <id>,...] [--write <run>,...] [--close] <dir> ... [--rerun <dir>]
                                                                 plan step 5 (g)'s rows by run (T, C, P, R), with each
                                                                 run's estimate; writes round/<run>.jsonl only for the
                                                                 runs of --write, and meta.json with them; else writes
                                                                 nothing (a run's rows file is its worker's input)
+                                                                --close rewrites in place every line it sorts `closed`
+                                                                as CLOSED, round f (M48: only once every run has merged);
+                                                                fails on a CLOSED mutant line the run did not catch, or
+                                                                with no repro and an id no run generates
     python3 tools/conf_check.py <crate> round-check <run>        a run of (g) wrote a line for every row it was given
     (--root <dir>: another tree than the repository, for trying the tool on a copy)
 
@@ -2111,6 +2115,7 @@ def round_lines(c, crate, args):
         i = mut_args.index("--also"); also = set(mut_args[i + 1].split(",")); mut_args = mut_args[:i] + mut_args[i + 2:]
     if "--write" in mut_args:
         i = mut_args.index("--write"); write = set(mut_args[i + 1].split(",")); mut_args = mut_args[:i] + mut_args[i + 2:]
+    close = "--close" in mut_args; mut_args = [a for a in mut_args if a != "--close"]
     t_ = item_tie(crate); lines = t_["lines"]
     unit_of_file = lambda f: f[len("conformance-"):-len(".jsonl")]
     mod_of = lambda path: os.path.basename(path.split(":")[0].split(" ")[0])[:-3]
@@ -2144,9 +2149,15 @@ def round_lines(c, crate, args):
         col = int(m.group(1)) if m and m.group(1) else None
         judged.add((x["kind"], at[0], at[1], col, (m.group(2) or "") if m else ""))
     open_v = RECHECK_FINDINGS - {"NONCONFORMANT"}
+    to_close, bad_closed = [], []
     for x in lines:
         if x["kind"] in ("item", "panic"): continue
         ref = f"{x['file']}:{x['line']}"
+        if x["verdict"] == "CLOSED" and x["kind"] == "mutant":
+            at = record_line(crate, x); m = re.match(r"src/\S+?:\d+:(\d+) (.*)$", x["id"])
+            key = (at[0], at[1], int(m.group(1)), m.group(2)) if at and at[1] is not None and m else None
+            if key in alive: bad_closed.append(f"{ref} {x['id']}: the run did not catch it ({alive[key]})")
+            elif key not in run_names and not x.get("repro"): bad_closed.append(f"{ref} {x['id']}: no run generates it and the line has no repro")
         if x["id"].startswith("replayer:"):
             if x["verdict"] in open_v: add("R", "proof", ref=ref, kind=x["kind"], id=x["id"], verdict=x["verdict"])
             continue
@@ -2164,9 +2175,29 @@ def round_lines(c, crate, args):
             if m and (at[0], at[1], int(m.group(1))) not in missed_out: status = "closed"
         elif at and x["kind"] == "line":
             if (at[0], at[1], None) not in missed_out: status = "closed"
-        if status == "closed": closed[run_of_line(x)] += 1; continue
+        if status == "closed":
+            closed[run_of_line(x)] += 1
+            cur = re.sub(r"^(src/\S+?:)\d+", lambda mm: mm.group(1) + str(at[1]), x["id"])
+            ev = (f"(f)'s mutation of the round's code catches it (`conformance/f/mutation.txt`, `f/mutants-missed.md` list it neither as missed nor as a timeout)" if x["kind"] == "mutant"
+                  else f"(f)'s coverage of the round's code reaches it (`conformance/f/coverage.txt` lists no missed outcome of {cur})")
+            to_close.append((x, {**{k: v for k, v in x.items() if k not in ("file", "line")}, "id": cur, "verdict": "CLOSED", "evidence": ev,
+                                 "at": src_commit(crate), "round": "f"}))
+            continue
         add(run_of_line(x), "finding:" + status, ref=ref, kind=x["kind"], id=x["id"], verdict=x["verdict"], at=x.get("at"))
     c.need(not also, f"every id of --also names a line that is no panic line: {len(also)} do not", sorted(also))
+    c.need(not bad_closed, f"every CLOSED mutant line names a mutant the run caught, or holds the repro of one no run generates: {len(bad_closed)} do not", bad_closed)
+    if close and not c.failures:
+        by_file = collections.defaultdict(list)
+        for x, new in to_close: by_file[x["file"]].append((x, new))
+        for f, items in sorted(by_file.items()):
+            path = os.path.join(REPO, "docs", "parity", crate, "raw", f)
+            text = open(path, encoding="utf8").read().split("\n")
+            for x, new in items:
+                old = json.loads(text[x["line"] - 1])
+                assert old.get("id") == x["id"] and old.get("verdict") == x["verdict"], f"{f}:{x['line']} is not the line read"
+                text[x["line"] - 1] = json.dumps({k: v for k, v in new.items() if k in old or k in ("round", "evidence", "at")}, ensure_ascii=False)
+            with open(path, "w", encoding="utf8") as fh: fh.write("\n".join(text))
+            c.say(f"closed: {len(items)} line(s) of raw/{f}, verdict CLOSED, round f")
     for r, k in sorted(alive.items()):
         if ("mutant", r[0], r[1], r[2], r[3]) not in judged:
             add(ROUND_C.get(mod_of(r[0]), "?"), "new:mutant", kind="mutant", id=f"src/{r[0]}:{r[1]}:{r[2]} {r[3]}", outcome=k)
