@@ -397,7 +397,8 @@ def covers(c, crate, sources):
     rules = set(re.findall(r"^\| (D\d+) \|", read(os.path.join(REPO, ".claude", "rules", "decisions.md")), re.M))
     named, bad, by_rule = set(), [], collections.Counter()
     for path, text in sources.items():
-        for m in re.finditer(r"//\s*covers:([^\n]*)", text):
+        # a marker opens its comment line; a comment that only mentions it names nothing (M51)
+        for m in re.finditer(r"(?m)^[ \t]*//\s*covers:([^\n]*)", text):
             for i in re.split(r"[,\s]+", m.group(1).strip()):
                 if not i: continue
                 if i in rules: by_rule[i] += 1; continue

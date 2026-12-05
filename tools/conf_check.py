@@ -1591,7 +1591,7 @@ def item_tie(crate):
         head = text[:m.start()].split("\n")[-12:]; body = text[m.end():].split("\nfn ", 1)[0]
         ids = []
         for l in head + body.split("\n"):
-            if "// covers:" in l: ids += re.findall(r"[a-z]+\.[\w^.]+\.B\d+|[a-z]+\.cm6\.\d+(?:\.d\d+)?", l.split("// covers:", 1)[1])
+            if l.lstrip().startswith("// covers:"): ids += re.findall(r"[a-z]+\.[\w^.]+\.B\d+|[a-z]+\.cm6\.\d+(?:\.d\d+)?", l.split("// covers:", 1)[1])
         cm = re.match(r"test_cm6_(\w+?)_(\d+)_", fn)
         if cm and f"test-{cm.group(1)}#{cm.group(2)}" in tests: ids += tests[f"test-{cm.group(1)}#{cm.group(2)}"].get("behaviors", [])
         return ids
@@ -1783,7 +1783,7 @@ def hazards(c, crate, args):
     covers = collections.defaultdict(list)
     for path, text in srcs.items():
         fns |= set(re.findall(r"\bfn\s+(\w+)", text))
-        for m in re.finditer(r"//\s*covers:([^\n]*)", text):
+        for m in re.finditer(r"(?m)^[ \t]*//\s*covers:([^\n]*)", text):
             f = re.search(r"\bfn\s+(\w+)", text[m.end():])
             for i in re.split(r"[,\s]+", m.group(1).strip()):
                 if i: covers[i].append(f"{path}::{f.group(1) if f else '?'}")

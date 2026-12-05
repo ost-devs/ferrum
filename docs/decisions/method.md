@@ -1749,3 +1749,42 @@ Writing a line by hand is costly: a replace at `ref` in a shared JSONL file, key
 - *E98, refuted in part.* P1 came in at 1.00. But T1 was 1.28, C3 1.19, C4 1.18 and C2 stopped at its line. (g) totalled about 2.42 million, against the 1.8 to 2.4 expected.
 - *E100, in part.* C1 came in at 0.96; C2r at 1.41, under its stop line.
 - *E102, the recount clause refuted.* Its other clauses wait for (i).
+
+## 2026-12-05 · M51: a run stopped at its line with its card's work written
+
+*Decided by the consultant (M51, raised by the orchestrator on 2026-12-05). Binding text: `docs/workflow/README.md` §5 "Stop-loss"; `.claude/skills/ferrum-run/notes.md`, the two entries of 2026-12-05; `docs/parity/ferrum-state/plan.md` "Conformance" step 5 (g′), "Its figure"; `tools/impl_check.py` and `tools/conf_check.py`, where they read a `// covers:` line. Ledger: E106 (result), E108, E109.*
+
+**The question.** Run W9b of step 5 (g′) reached its stop line at 224,340 tokens, against 140,000 priced (1.60). It had written items 1 to 5 of its card, all compiling, and committed nothing. Three things were left: tracing the one left-out entry its replayer change added (`rangeset:F5020`, a second `char` `maxPoint` of 16), the entry for `implementation.md` "Changes to checks after their code", and the commit. The card's commit paths left out `fixtures/no-counterpart.jsonl`, which the change needs. The orchestrator wrote that entry by its notes.
+
+**What I found.**
+- *The output holds.* I read the diff against the card's five items:
+  - item 1: rule 11's scope for a chunk of a map-built set, and three literal tests against `gprime.out`;
+  - item 2: Q185's `Err` test;
+  - items 3 and 4: the assertions and checks the card names, line by line;
+  - item 5: the five `// covers:` lines narrowed to the ids the card keeps.
+  On the tree with I4's commit, the orchestrator's runs pass `written_state` 52/52, `written_rangeset` 21/21 and `replay` 94/94, and `conf_check tests`.
+- *F5020's entry is what rule 11 gives.* I replayed the case with `FERRUM_REPLAY_TRACE=rangeset:F5020`. Both new `char`s are on layer 0 of the mapped set: its layer `maxPoint` (already `char` before the change) and its one chunk. Under Q186 a mapped chunk's first scope is the chunk with the layers below it. With one chunk in the layer, that is the layer's own scope. In it, the point of 16 bytes (`[21, 35]`, 14 units) is not the longest in cm6's unit among the points of at most 16 bytes: `[30, 45]` of layers 1 and 5 has 15 bytes and 15 units. So the one-answer condition fails for the chunk as it already failed for the layer. The entry's class (rangeset, `char`, `set.dump`, `maxPoint`) is in the approved file.
+- *`impl_check tree` failed after W9a's commit, on three comments.* Its `// covers:` check read the ids `` ` ``, `line` and `(M50).` from three of W9b's comments that say "no `// covers:` line (M50)". All three tools that read the marker matched it anywhere in a line. Every real marker in the crate opens its comment line.
+- *Where the tokens went.* By the transcript's timeline, the run's context was at 107,000 at request 20, before its first edit. The 140,000 had no room for that. It came from:
+  - the card's shared section;
+  - the open lines;
+  - the replayer's rule 11 and its callers;
+  - S57's case.
+  The replays before and after on three directories added more, with a worktree of the old replayer built for the "before". W9a ended at 1.41 and I4 at 1.33. The figure M50 took from M43's ratio was low for every producing run of (g′), not for W9b alone.
+
+**Decision.**
+1. *W9b's output is committed as it stands, with no fresh run.* The orchestrator writes its entry for "Changes to checks after their code" from W9b's report and the trace above. It commits that entry with W9b's files, `gprime.ts` and `gprime.out`, and F5020's entry in one commit, by explicit paths. Item 3's gates run the mutants its items name. Item 4's verifier reads its checks and the left-out delta again, as G2 asks.
+2. *A stopped run whose checks pass and whose items are all written is committed by the orchestrator.* This holds when a reading by another context in the same step reads every check the run changed before any code or verdict rests on them. The method question then asks only about the figure. The consultant's reading before the commit stays for any other case: an item not written, a failing check, or output that code is built on next. The rule is in `README.md` §5 "Stop-loss".
+3. *A replayer change that moves the committed `left_out`* comes with the trace of each entry it adds, and the orchestrator writes the entries in the change's commit when their class is held. A card that asks for counts before and after a change of checks comes with the "before" reports, which the orchestrator runs. Both rules are in the orchestrator's notes.
+4. *A `// covers:` marker opens its comment line.* `impl_check` and `conf_check` now read it only there, so that a comment that mentions the marker names nothing. Tried: `tree` passes 84 of 84 on W9b's edits, where it failed on 84 of 87, and an id at the start of a line is still read and checked.
+
+**Why.** The stop line is there so that no run keeps going past its budget. It is not there to throw away sound work or to read it twice. W9b's work is read again by an independent verifier before (i) rests on it. My reading before the commit is worth its cost only where nothing after it would catch a defect before code is built on it. The cost of the redundancy is real: this question cost a consultant run for what was a commit and one trace.
+
+**Lost.**
+- *A fresh test-writer run for the remainder.* It would read the card and the replayer again, about 100,000 tokens of context, for one entry of text and one trace.
+- *Rewording the three comments instead of anchoring the marker.* That removes the case but not the trap. M50's narrowing writes such comments by design.
+- *Letting the test-writer write `no-counterpart.jsonl`.* The approved file of what is left out stays outside the hands of the one who changes the comparison.
+
+**Confidence.** High that the output holds and that F5020's entry follows from rule 11. Medium that skipping my reading before such a commit loses nothing, which E108 measures. **Reopens.** A defect that item 4 finds in W9b's or W9a's checks that the card's checks could not show and that changes a verdict.
+
+**Settled with it.** E106, its first clause refuted: W9a 1.41, W9b at least 1.60 (stopped), I4 1.33, against 0.85 to 1.15. Its clauses on `--close` and the verifiers wait for item 4.
