@@ -3,9 +3,9 @@
 Where the work is, and nothing else (`docs/workflow/README.md` §5 "State"): what runs and what remains, never what finished. What each finished run cost and found: its `step` row in `python3 tools/ledger.py report ferrum-state` and its evidence file; why: `docs/decisions/`. How this crate goes through the stage: `docs/parity/ferrum-state/plan.md`.
 
 - **Stage:** conformance (`docs/workflow/conformance.md`), step 5 (g) of `docs/parity/ferrum-state/plan.md` "Conformance": the lines the round changes, read whole, in the runs of "The runs of (g)".
-- **Now:** the orchestrator writes (g′)'s cards as `docs/parity/ferrum-state/plan.md` step 5 (g′) says after M50: two test-writer runs by unit group, the implementer, then gate 3 with `round --close`, then the verifier runs `round` cuts.
+- **Now:** step (g′), plan step 5 (g′) items 1 and 2: two `test-writer` runs in the main checkout, W9a (`text`, `change`, Q184, Q187; 140,000, stop 210,000) and W9b (`rangeset`, `facet`, `state`, Q186's replayer change, Q185; 140,000, stop 210,000); an `implementer` run I4 in a worktree of its own (the race, Q185, Q187, the open panic texts, the clock; 170,000, stop 255,000), whose commit the orchestrator brings over; cards `cards/test-writer.md` and `cards/implementer.md`, sections "Conformance step 5 (g′)". W9a's entry for `implementation.md` waits in `.scratch/conformance/ferrum-state/gprime/W9a-entry.md`.
 - **Next, in order:**
-  1. Step (g′), which also reads the 12 `open` pairs of `conformance/g/panics-reach.txt` (`language_data_at`, `char_categorizer`, `word_at`; P3's line of `src/facet.rs:1295` does not name them), then (h) and (i), then the consultant's end-of-stage review (`docs/workflow/README.md` §7).
+  1. (g′)'s gates (item 3, the orchestrator: the whole suite, the mutation of the changed functions and of every function an open mutant line names, `panics --reach`, then `round` and `round --close` given the run's name), then its verifier runs (item 4) at `round`'s estimates, through `conf_check line`; then (h) and (i), then the consultant's end-of-stage review (`docs/workflow/README.md` §7).
   2. The improvement delta (`docs/parity/ferrum-state/plan.md` "Improvement delta").
   3. `ferrum-view` S0, in a new session.
 - **Waiting on:** no draft waits for the maintainer.
