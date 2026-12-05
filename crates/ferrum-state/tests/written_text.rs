@@ -413,3 +413,174 @@ fn a_column_beyond_isize_max() {
     assert_eq!(find_column("\t\tx", usize::MAX, 4), 3);
     assert_eq!(try_find_column("\t\tx", usize::MAX, 4), None);
 }
+
+// ---- conformance step 5 (g′) W9a: the checks of unit `text` -------------------------------------------------------------
+//
+// Values from `docs/parity/ferrum-state/written/values.ts`, each named by the label of its line in `values.out`.
+
+// covers: D17
+// `conformance-text.jsonl:338`: both bounds of a range at or above 2^63 lie beyond every position, so the cursor yields
+// nothing, as cm6's (the other bounds beyond the end are `text_iter_range_takes_a_bound_beyond_every_position`)
+#[test]
+fn text_iter_range_with_both_bounds_above_isize_max_yields_nothing() {
+    let doc = Text::of(&["one", "two"]);
+    let none: [&str; 0] = [];
+    // values.out "W9a iterRange 2^63 2^64", "W9a iterRange 2^64 2^63", "W9a iterRange 2^64 2^64"
+    assert_eq!(drained(doc.iter_range(1 << 63, usize::MAX)), none);
+    assert_eq!(drained(doc.iter_range(usize::MAX, 1 << 63)), none);
+    assert_eq!(drained(doc.iter_range(usize::MAX, usize::MAX)), none);
+}
+
+// covers: state.cm6.216.d2
+// `conformance-text.jsonl:339`: `count_column` returns a column of exactly `isize::MAX`, the bound itself (cm6's double
+// rounds 2^63 - 1 to 2^63, values.out "W9a countColumn tab 2^63-1 1"; D17 holds the exact integer), and `find_column`'s
+// sum saturates: a tab size of 2^63 + 1 passes `usize::MAX` at the second tab, where a wrapping sum would count on to 3.
+// values.out "W9a findColumn tabs x 2^64 2^63+1": cm6 gives 2 (its tab size rounds to 2^63, and its sum reaches 2^64,
+// the `col` it is given, at the second tab); the string is ASCII, so the offset is the same in both units
+#[test]
+fn a_column_of_exactly_isize_max_and_a_saturated_find_column() {
+    assert_eq!(count_column("\t", isize::MAX as usize, 1), isize::MAX as usize);
+    assert_eq!(find_column("\t\tx", usize::MAX, (1 << 63) + 1), 2);
+}
+
+/// The text of `conformance-text.jsonl:322` to `:326` (C1's probe): `n` lines `l<i>é`, every seventh from the fourth
+/// empty, so that a byte position steps over two-byte characters and the tree of more than 32 lines shares children.
+fn lined(n: usize) -> Text {
+    let lines: Vec<String> = (0..n).map(|i| if i % 7 == 3 { String::new() } else { format!("l{i}é") }).collect();
+    Text::of(&lines)
+}
+
+// `conformance-text.jsonl:322` to `:326` (mutants `src/text.rs:746:31` and `:748:34`): `==` on a text and an edit of
+// it, whose trees share every child the edit did not reach. Line `k`'s first character, an ASCII "l", replaced by "m"
+// gives another text, and by "l" the same text. 70 lines are above 32, 700 and 40,000 above about 1,000.
+#[test]
+fn text_eq_on_a_text_and_an_edit_of_it_that_share_children() {
+    // values.out "W9a eq lines 70 line 65 first char m", "… l", "W9a eq lines 700 line 404 first char m", "… l",
+    // "W9a eq lines 40000 line 1664 first char m", "… l": [false, false] and [true, true] (both orders)
+    for (n, k) in [(70, 65), (700, 404), (40000, 1664)] {
+        let d = lined(n);
+        let at = d.line(k).from();
+        assert_eq!(d.slice_string(at, at + 1, "\n"), "l", "n {n}");
+        let other = d.replace(at, at + 1, &Text::of(&["m"]));
+        assert!(!(d == other) && !(other == d), "n {n}: m");
+        let same = d.replace(at, at + 1, &Text::of(&["l"]));
+        assert!(d == same && same == d, "n {n}: l");
+    }
+}
+
+/// The generator of C1's probe (`.scratch/conformance/ferrum-state/round/C1/probe/src/main.rs`, `reshaped`).
+fn reshaped(seed: &mut u64) -> usize {
+    *seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+    (*seed >> 33) as usize
+}
+
+// `conformance-text.jsonl:322` (mutant `src/text.rs:746:31`, `+` to `*`): C1's `random_pairs` at 40,000 lines, rounds
+// 0 to 39, each pair of texts of one round compared both ways. The texts are slices of a pool of texts, appended again
+// and replaced, so that two trees share children under other groupings. No script gives these values: cm6's `eq` is
+// whether the two texts hold the same string (`mirrors/cm6/state/src/text.ts:86-98`), so each expected value is the
+// comparison of the two strings. The seed is advanced past the four smaller sizes of the probe, five draws per round.
+#[test]
+fn text_eq_on_texts_whose_trees_share_children_under_other_groupings() {
+    let mut seed = 7u64;
+    for _ in 0..4 * 60 * 5 {
+        reshaped(&mut seed);
+    }
+    let mut pool = vec![lined(40000)];
+    for round in 0..40 {
+        let x = pool[reshaped(&mut seed) % pool.len()].clone();
+        let len = x.len();
+        let cut = |s: &mut u64| {
+            let mut p = reshaped(s) % (len + 1);
+            while !x.is_char_boundary(p) {
+                p -= 1;
+            }
+            p
+        };
+        let (p, q) = (cut(&mut seed), cut(&mut seed));
+        let (p, q) = (p.min(q), p.max(q));
+        let y = x.slice(0, p).append(&x.slice(p, len));
+        let z = x.slice(0, p).append(&x.slice(p, q)).append(&x.slice(q, len));
+        let w = x.replace(p, q, &x.slice(p, q));
+        let mut r = cut(&mut seed);
+        if x.line_at(r).text().is_empty() || r + 1 > len || !x.is_char_boundary(r + 1) {
+            r = 0;
+        }
+        let ch = x.slice_string(r, r + 1, "\n");
+        let replaced = Text::of(&[if ch == "a" { "b" } else { "a" }]);
+        let ys: Vec<Text> = if ch.len() == 1 && ch != "\n" {
+            vec![y.replace(r, r + 1, &replaced), z.replace(r, r + 1, &replaced)]
+        } else {
+            vec![]
+        };
+        let all: Vec<&Text> = [&x, &y, &z, &w].into_iter().chain(ys.iter()).collect();
+        let strings: Vec<String> = all.iter().map(|t| t.to_string()).collect();
+        for (i, a) in all.iter().enumerate() {
+            for (j, b) in all.iter().enumerate() {
+                assert_eq!(*a == *b, strings[i] == strings[j], "round {round}, texts {i} and {j}");
+            }
+        }
+        pool.push(if reshaped(&mut seed).is_multiple_of(2) { z } else { w });
+        if let Some(v) = ys.into_iter().next() {
+            pool.push(v);
+        }
+    }
+}
+
+// `conformance-text.jsonl:327` (mutant `src/text.rs:760:38`): two texts of different length and the same line count,
+// the shorter ending in an empty line
+#[test]
+fn text_eq_on_texts_of_different_length_and_the_same_line_count() {
+    // values.out "W9a eq [\"a\",\"\"] [\"a\",\"z\"]", "W9a eq [\"a\",\"\"] [\"a\",\"b\"]",
+    // "W9a eq [\"a\",\"\",\"\"] [\"a\",\"\",\"b\"]": [false, false]
+    for (a, b) in
+        [(vec!["a", ""], vec!["a", "z"]), (vec!["a", ""], vec!["a", "b"]), (vec!["a", "", ""], vec!["a", "", "b"])]
+    {
+        let (a, b) = (Text::of(&a), Text::of(&b));
+        assert_eq!((a.lines(), a.len() + 1), (b.lines(), b.len()));
+        assert!(!(a == b) && !(b == a), "{a} and {b}");
+    }
+}
+
+// `conformance-text.jsonl:335` (mutant `src/text.rs:1098:17`): a range cursor whose first skip passes `to`, from a
+// start after 0. The 40 lines of `lined`; the range is the "é" of line 1, units 2 to 3 in cm6, bytes 2 to 4 here (D1)
+#[test]
+fn text_iter_range_whose_first_skip_passes_its_end() {
+    let d = lined(40);
+    let line = d.line(1).text().to_string();
+    let (from, to) = (line.find('é').expect("line 1 ends in é"), line.len());
+    let mut it = d.iter_range(from, to);
+    it.next(5);
+    // values.out "W9a iterRange 40 lines over é next(5)": value "", no line break, done
+    assert_eq!((it.value(), it.line_break(), it.done()), ("", false, true));
+}
+
+/// The message of `design.md` section 5 for a text built in memory longer than `isize::MAX` bytes (D17).
+const TEXT_TOO_LONG: &str = "A text cannot be longer than isize::MAX bytes";
+
+// covers: D17
+// Q184 (`docs/decisions/ferrum-state.md` "Q184, Q185 and C4's race" 1 and 4), `conformance-text.jsonl:316` to `:320`:
+// `Text::append` panics when the text it builds passes `isize::MAX` bytes, and builds a text of exactly `isize::MAX`.
+// The text is P1's (`.scratch/conformance/ferrum-state/round/P1/probe/examples/big.rs`): one line of 2^31 bytes
+// between two empty lines, appended to itself 31 times; its subtrees are shared, so it holds 2^62 + 2^32 bytes in a few
+// GB. cm6 holds no such text (values.out "append doubled fails at step"), so every value here is D17's.
+#[test]
+#[ignore = "needs about 7 GB of memory; run in a release build"]
+fn text_append_past_isize_max_panics_needs_7_gb() {
+    let mut t = Text::of(&["", &"x".repeat(1 << 31), ""]);
+    while t.len() <= isize::MAX as usize / 2 + 1 {
+        t = t.append(&t);
+    }
+    let len = t.len();
+    assert!(len <= isize::MAX as usize);
+    // at the bound: `t`, a prefix of `t` that ends at the start of a line (so that no part of the long line is
+    // copied) and seven bytes make exactly `isize::MAX`
+    let seven = Text::of(&["1234567"]);
+    let prefix = isize::MAX as usize - len - seven.len();
+    assert_eq!(t.line_at(prefix).from(), prefix);
+    let at_bound = t.append(&t.slice(0, prefix)).append(&seven);
+    assert_eq!(at_bound.len(), isize::MAX as usize);
+    assert_eq!(at_bound.slice_string(at_bound.len() - seven.len(), at_bound.len(), "\n"), "1234567");
+    // one byte past it, and far past it
+    assert_eq!(panics(|| drop(at_bound.append(&Text::of(&["8"])))), TEXT_TOO_LONG);
+    assert_eq!(panics(|| drop(t.append(&t))), TEXT_TOO_LONG);
+}

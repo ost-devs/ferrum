@@ -15,11 +15,11 @@
 //! message other than the one of `todo!()`, so that no test passes while its function is unwritten.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use ferrum_state::{
     ByAddress, ChangeDesc, ChangeFilterOutput, ChangeSet, ChangeSpec, EditorSelection, EditorState, EditorStateConfig,
-    Error, MapMode, SelectionRange, SelectionSpec, Text, TouchesRange, Transaction, TransactionSpec,
+    Error, MapMode, SelectionRange, SelectionSpec, Text, TextSpec, TouchesRange, Transaction, TransactionSpec,
 };
 use serde_json::json;
 
@@ -133,10 +133,14 @@ fn mapping_over_a_change_past_the_end_panics() {
 /// the shapes cm6 accepts and Ferrum accepts as cm6 does (`change:F0238`, `F0318`, `F0319`, `F0321`, `F6081` to
 /// `F6084`), and the first clause of `state.cm6.156.d2`, operands holding a zero-length unchanged section
 /// (`change:F5452` to `F5455`, `F5458`); the numbers written as floats and the totals are the tests after
-/// `json_readers_read_an_integral_float_as_cm6_reads_it`.
-// covers: state.cm6.160.d1, state.cm6.156.d2, state.ChangeDesc^fromJSON.B3, state.ChangeSet^fromJSON.B3
-// covers: state.ChangeDesc.length.B2, state.ChangeDesc.newLength.B2, state.SelectionRange^fromJSON.B3
-// covers: state.EditorSelection^fromJSON.B3, state.EditorSelection.map.B6
+/// `json_readers_read_an_integral_float_as_cm6_reads_it`. It asserts one case each of the input classes of
+/// `state.ChangeDesc^fromJSON.B3`, `state.ChangeSet^fromJSON.B3`, `state.ChangeDesc.length.B2`,
+/// `state.ChangeDesc.newLength.B2`, `state.SelectionRange^fromJSON.B3`, `state.EditorSelection^fromJSON.B3` and
+/// `state.EditorSelection.map.B6`, so it names only the decision; their compared fixtures assert each whole, and
+/// `state.cm6.156.d2` is asserted by
+/// `compose_with_an_unchanged_section_of_length_0_panics_although_the_lengths_are_equal` and those fixtures
+/// (`conformance-change.jsonl:4`).
+// covers: state.cm6.160.d1
 #[test]
 fn readers_return_err_for_numbers_outside_the_domain() {
     for sections in [json!([-5, -1, 1, 2]), json!([1.5, -1]), json!([2, -3, 1, -1]), json!([2, 0.5])] {
@@ -328,8 +332,11 @@ fn parse(text: &str) -> serde_json::Value {
     serde_json::from_str(text).expect("JSON text")
 }
 
-// covers: state.cm6.160.d1, state.ChangeDesc^fromJSON.B3, state.ChangeSet^fromJSON.B3
-// `conformance-change.jsonl:249`: integral numbers written as floats
+// covers: state.cm6.160.d1
+// `conformance-change.jsonl:249`: integral numbers written as floats. Of `state.ChangeDesc^fromJSON.B3` and
+// `state.ChangeSet^fromJSON.B3` it asserts this clause of the decision; the rest is asserted by
+// `readers_return_err_for_numbers_outside_the_domain` and the compared fixtures `change:F0237` to `F0239`, `F0318` to
+// `F0322`, `F6081` to `F6084` (`conformance-change.jsonl:285`)
 #[test]
 fn json_readers_read_an_integral_float_as_cm6_reads_it() {
     // values.out "desc [5.0,-1]", "desc [2,-1,3e0,0]", "desc [9007199254740991.0,-1]"
@@ -358,7 +365,10 @@ fn json_readers_read_an_integral_float_as_cm6_reads_it() {
     }
 }
 
-// covers: state.cm6.160.d1, state.ChangeDesc^fromJSON.B3, state.ChangeSet^fromJSON.B3
+// covers: state.cm6.160.d1
+// Of `state.ChangeDesc^fromJSON.B3` and `state.ChangeSet^fromJSON.B3` it asserts float literals only; the rest is
+// asserted by `readers_return_err_for_numbers_outside_the_domain` and the compared fixtures `change:F0237` to `F0239`,
+// `F0318` to `F0322`, `F6081` to `F6084` (`conformance-change.jsonl:286`).
 // Q160 (`docs/decisions/ferrum-state.md` "Q157 to Q161"): the JSON text itself, parsed by the crate's `serde_json`
 // with `serde_json::from_str` (`parse`), against `JSON.parse` then `fromJSON`. Without `float_roundtrip` `serde_json` reads
 // `9007199254740991.0` as 9007199254740990 and `961402497.0000000000000` as 961402496.9999999, which the reader refuses
@@ -382,8 +392,10 @@ fn json_text_parsed_by_serde_json_reads_a_float_literal_as_json_parse_does() {
     assert_eq!(set(r#"[[961402497.0000000000000,"a"]]"#), Ok((json!([[961402497, "a"]]), 961402497, 1)));
 }
 
-// covers: state.cm6.160.d1, state.SelectionRange^fromJSON.B3
-// `conformance-change.jsonl:217`, `:218`
+// covers: state.cm6.160.d1
+// `conformance-change.jsonl:217`, `:218`. The input class of `state.SelectionRange^fromJSON.B3` (NaN, negative and
+// fractional anchors and heads) is asserted by `readers_return_err_for_numbers_outside_the_domain` and the fixtures
+// `change:F0475`, `F0476` (`conformance-change.jsonl:287`)
 #[test]
 fn selection_range_from_json_reads_the_nearest_double() {
     let read = |t: &str| SelectionRange::from_json(&parse(t)).map(|r| (r.anchor(), r.head()));
@@ -444,8 +456,10 @@ fn a_change_longer_than_isize_max_panics() {
     assert_eq!((e.length(), e.map_pos(0, -1)), (isize::MAX as usize, 0));
 }
 
-// covers: state.ChangeSet^of.B6, D17
-// `conformance-change.jsonl:134`: a range end beyond the document throws cm6's message, its numbers Ferrum's
+// covers: D17
+// `conformance-change.jsonl:134`: a range end beyond the document throws cm6's message, its numbers Ferrum's. The rest
+// of `state.ChangeSet^of.B6` (from > to, `to` equal to the length accepted) is asserted by the compared fixtures
+// `change:F0280` to `F0284`, `F6074` (`conformance-change.jsonl:290`)
 #[test]
 fn of_with_a_range_beyond_the_document_panics_for_every_bound() {
     // values.out "of 0..2^64 len 5", "of 2^64 len 5", "of 2^64 insert len 5"
@@ -460,8 +474,9 @@ fn of_with_a_range_beyond_the_document_panics_for_every_bound() {
     assert_eq!(panics(|| of(0, Some(h), None)), format!("Invalid change range 0 to {h} (in doc of length 5)"));
 }
 
-// covers: state.ChangeDesc.mapPos.B6, state.ChangeDesc.touchesRange.B2, D17
-// `conformance-change.jsonl:120`, `:124`
+// covers: state.ChangeDesc.mapPos.B6, D17
+// `conformance-change.jsonl:120`, `:124`. Of `state.ChangeDesc.touchesRange.B2` it asserts D17's class of bounds; its
+// edge rules are asserted by the compared fixtures `change:F0207` to `F0215` (`conformance-change.jsonl:291`)
 #[test]
 fn map_pos_and_touches_range_take_every_bound() {
     let d = ChangeDesc::from_json(&json!([2, -1, 2, 3, 2, -1])).expect("sections");
@@ -524,7 +539,10 @@ fn b3_set() -> ChangeSet {
     inverted.map(&z, false)
 }
 
-// covers: state.ChangeDesc.iterChangedRanges.B4, state.ChangeSet.invert.B3
+// covers: state.ChangeDesc.iterChangedRanges.B4
+// Of `state.ChangeSet.invert.B3` it asserts only the mapped set's sections; the inverted set and the mapped set's
+// `toJSON` and `compose` throws are asserted by the compared fixture `change:F8018` and
+// `of_given_a_set_that_holds_no_text_for_an_insertion_panics_where_cm6_reads_the_text` (`conformance-change.jsonl:283`).
 // Q166: cm6's `iterChangedRanges` hands the set itself to `iterChanges`, which reads its missing text
 // (`mirrors/cm6/state/src/change.ts:80`, `:416`) and throws before it calls the callback; Ferrum panics with Q152's
 // message at the same read. The set's description has no text to read and gives the changed range. Fails until (e) I1b
@@ -548,6 +566,8 @@ fn iter_changed_ranges_on_a_set_that_holds_no_text_for_an_insertion_panics() {
 }
 
 // covers: state.cm6.156.d2
+// The `mapSet` half of the decision (`map` and `map_desc` of such operands) is asserted by the compared fixtures
+// `change:F5452` to `F5455` and `F5458` (`conformance-change.jsonl:282`).
 // Q167: `composeSets` (`mirrors/cm6/state/src/change.ts:508-509`) throws although the lengths are equal, where it meets
 // an unchanged section of length 0, which only the readers build; `compose` returns `this` when the other set is
 // empty (`:97`, `:238`). `compose_desc` is the description's, reached from a set through `Deref` as cm6's set inherits
@@ -577,7 +597,11 @@ fn compose_with_an_unchanged_section_of_length_0_panics_although_the_lengths_are
     }
 }
 
-// covers: state.ChangeSet.invert.B3
+// covers: D13
+// The panic is D13's for an engine `TypeError` (`design.md` section 5, Q152), which has no row of `raw/decisions.jsonl`.
+// Of `state.ChangeSet.invert.B3` it asserts only what `of` does with the set; the inverted set itself and the mapped
+// set's own throws are asserted by the compared fixture `change:F8018` and
+// `iter_changed_ranges_on_a_set_that_holds_no_text_for_an_insertion_panics` (`conformance-change.jsonl:284`).
 // Q167: `ChangeSet.of` given the set of `state.ChangeSet.invert.B3` and then another change makes the set its total
 // (`mirrors/cm6/state/src/change.ts:330`) and composes the next change after it (`:320`), whose walk slices the
 // missing text (`:563`); given the set after another change, it returns a set whose `toJSON` reads that text
@@ -603,14 +627,16 @@ fn of_given_a_set_that_holds_no_text_for_an_insertion_panics_where_cm6_reads_the
 // cut falls inside a `char`, D1's precondition. The values are the decision's (`docs/decisions/ferrum-state.md` "Q172
 // and Q173", part "Q173. Decision"), with no cm6 counterpart: the message of `design.md` section 5, its position the
 // cut in the document `other` starts in, which is the document the set produces, and the first in document order when
-// both ends of a kept piece are inside characters.
+// both ends of a kept piece are inside characters. Each test asserts one D1 case of `state.ChangeSet.compose.B3`; the
+// behavior is asserted whole by its compared fixtures (`change:F0357` to `F0359`, `F5042`; `conformance-change.jsonl:278`
+// to `:281`).
 
 /// `ChangeSet.of(spec, length)` of one change.
 fn change_of(from: usize, to: Option<usize>, insert: Option<&str>, length: usize) -> ChangeSet {
     ChangeSet::of(ChangeSpec::Change { from, to, insert: insert.map(Into::into) }, length, None)
 }
 
-// covers: state.ChangeSet.compose.B3, D1
+// covers: D1
 // Q173: "é" inserted at 1 of "a"; `other` deletes its second byte, keeping its first: the kept piece ends at 2, inside
 // "é" in "aé". The probe of the decision.
 #[test]
@@ -624,7 +650,7 @@ fn compose_panics_where_other_deletes_part_of_a_character_the_set_inserts() {
     assert_eq!(panics(|| drop(set.compose(&other))), in_document(inside));
 }
 
-// covers: state.ChangeSet.compose.B3, D1
+// covers: D1
 // Q173: `other` inserts "z" inside the "é" the set inserted: both pieces kept of "é" are cut at the same position.
 #[test]
 fn compose_panics_where_other_inserts_inside_a_character_the_set_inserts() {
@@ -636,7 +662,7 @@ fn compose_panics_where_other_inserts_inside_a_character_the_set_inserts() {
     assert_eq!(panics(|| drop(set.compose(&other))), in_document(inside));
 }
 
-// covers: state.ChangeSet.compose.B3, D1
+// covers: D1
 // Q173: "😀" inserted at 1 of "ab"; `other` deletes 1..2, its first byte: the kept piece of "😀" starts inside it, at
 // 2, and ends on its end, a boundary. The position is the start of the kept piece.
 #[test]
@@ -650,7 +676,7 @@ fn compose_panics_at_the_start_of_a_kept_piece_that_begins_inside_an_inserted_ch
     assert_eq!(panics(|| drop(set.compose(&other))), in_document(inside));
 }
 
-// covers: state.ChangeSet.compose.B3, D1
+// covers: D1
 // Q173, where the condition ends: the cut is inside a character of the start document ("é"), not of a text the set
 // inserts, so `compose` holds no text to cut and returns; the set's positions wait for `apply` to meet the document.
 #[test]
@@ -662,6 +688,175 @@ fn compose_returns_where_other_cuts_a_character_of_the_start_document() {
     let other = change_of(inside, Some(start.len()), None, start.len() + "x".len());
     let composed = set.compose(&other);
     assert_eq!(composed.to_json(), json!([inside, [start.len() - inside], [0, "x"]]));
+}
+
+// ---- conformance step 5 (g′) W9a: the checks of unit `change`, Q184 and Q187 ---------------------------------------
+//
+// Values from `docs/parity/ferrum-state/written/values.ts`, each named by the label of its line in `values.out`. The
+// numbers at 2^63 - 1024 are doubles cm6 holds exactly; 2^63 - 1 is not, and where cm6 rounds it the expected value is
+// D17's exact integer.
+
+// covers: state.cm6.160.d1
+// `conformance-change.jsonl:288`, `:275` (mutant `src/change.rs:901:53`): a deletion section beside a large total. Its
+// deleted length counts in the length, not in the new length, so each total is 2^63 - 1024, in the domain
+#[test]
+fn change_desc_from_json_with_a_deletion_beside_a_large_total() {
+    let big = 9223372036854774784u64; // 2^63 - 1024
+    // values.out "W9a desc exact [2^63-1024,0,0,2^63-1024]"
+    let d = ChangeDesc::from_json(&json!([big, 0, 0, big])).expect("each total in the domain");
+    assert_eq!((d.length(), d.new_length()), (big as usize, big as usize));
+}
+
+// covers: D17
+// `conformance-change.jsonl:289`: `ChangeSet::of` whose new length passes `isize::MAX` although its length does not,
+// and the set's own `map` at the bound and one past it (`a_change_longer_than_isize_max_panics` runs `map_desc`)
+#[test]
+fn of_and_map_whose_new_length_passes_isize_max_panic() {
+    let max = isize::MAX as usize;
+    // values.out "W9a of insert x at 0 len 2^63-1": cm6 gives a set of length and new length 2^63 (both rounded)
+    let x = ChangeSpec::Change { from: 0, to: None, insert: Some("x".into()) };
+    assert_eq!(panics(|| drop(ChangeSet::of(x, max, None))), CHANGE_TOO_LONG);
+    // values.out "W9a set map insert 1023 at 0 over [0,2^63-1024]", "… 1024 …": cm6 gives new length 2^63 for both,
+    // where 2^63 - 1024 + 1023 is `isize::MAX` exactly, and 2^63 - 1024 + 1024 is past it
+    let big = 9223372036854774784usize;
+    let over = ChangeDesc::from_json(&json!([0, big])).expect("in the domain");
+    let inserting = |n: usize| change_of(0, None, Some(&"x".repeat(n)), 0);
+    let at_bound = inserting(max - big).map(&over, false);
+    assert_eq!((at_bound.length(), at_bound.new_length()), (big, max));
+    assert_eq!(panics(|| drop(inserting(max - big + 1).map(&over, false))), CHANGE_TOO_LONG);
+}
+
+// `conformance-change.jsonl:276` (`src/change.rs:534`): the set's own `iter_changed_ranges` on sets that hold their
+// texts, C2r's three sets on a document of 6, gives cm6's calls
+#[test]
+fn iter_changed_ranges_on_a_set_that_holds_its_texts() {
+    let ch = |from: usize, to: Option<usize>, insert: Option<&str>| ChangeSpec::Change {
+        from,
+        to,
+        insert: insert.map(Into::into),
+    };
+    let sets = [
+        ("one", ch(1, Some(3), Some("xyz"))),
+        ("two", ChangeSpec::List(vec![ch(0, None, Some("a")), ch(1, Some(2), Some("")), ch(3, Some(5), Some("bc"))])),
+        ("adjacent", ChangeSpec::List(vec![ch(1, Some(2), Some("p")), ch(2, Some(4), None)])),
+    ];
+    // values.out "W9a set iterChangedRanges <label> <individual>"
+    let expected = [
+        (vec![(1, 3, 1, 4)], vec![(1, 3, 1, 4)]),
+        (vec![(0, 0, 0, 1), (1, 2, 2, 2), (3, 5, 3, 5)], vec![(0, 0, 0, 1), (1, 2, 2, 2), (3, 5, 3, 5)]),
+        (vec![(1, 4, 1, 2)], vec![(1, 2, 1, 2), (2, 4, 2, 2)]),
+    ];
+    for ((label, spec), (joined, individual)) in sets.into_iter().zip(expected) {
+        let set = ChangeSet::of(spec, 6, None);
+        for (flag, want) in [(false, &joined), (true, &individual)] {
+            let mut calls = Vec::new();
+            set.iter_changed_ranges(|fa, ta, fb, tb| calls.push((fa, ta, fb, tb)), flag);
+            assert_eq!(&calls, want, "{label} {flag}");
+        }
+    }
+}
+
+// covers: D17
+// Q187 (`docs/decisions/ferrum-state.md` "Q186 and Q187"), P2's case E: `of` builds the insertion alone on a document of
+// `isize::MAX - 2`, a part whose new length passes the bound, before it composes the deletion; the set it would return
+// is within it. values.out "W9a Q187 E [insert abc at 5, delete 0..10] len 2^63-3": cm6 gives a set (in doubles)
+#[test]
+fn of_panics_where_a_part_it_builds_alone_passes_isize_max() {
+    let spec = ChangeSpec::List(vec![
+        ChangeSpec::Change { from: 5, to: None, insert: Some("abc".into()) },
+        ChangeSpec::Change { from: 0, to: Some(10), insert: None },
+    ]);
+    assert_eq!(panics(|| drop(ChangeSet::of(spec, isize::MAX as usize - 2, None))), CHANGE_TOO_LONG);
+}
+
+// covers: D17
+// Q187, C2r's case (`.scratch/conformance/ferrum-state/round/C2r/probe/base.txt`, `916 of max`): a deletion of the
+// whole document of `isize::MAX`, then an insertion at 0, which starts before the end of the deletion and so begins a
+// part of its own. values.out "W9a Q187 C2r [delete 0..2^63-1, insert x at 0] len 2^63-1": cm6 gives new length 1
+#[test]
+fn of_panics_where_a_part_after_a_deletion_of_the_whole_document_passes_isize_max() {
+    let max = isize::MAX as usize;
+    let spec = ChangeSpec::List(vec![
+        ChangeSpec::Change { from: 0, to: Some(max), insert: None },
+        ChangeSpec::Change { from: 0, to: None, insert: Some("x".into()) },
+    ]);
+    assert_eq!(panics(|| drop(ChangeSet::of(spec, max, None))), CHANGE_TOO_LONG);
+}
+
+// covers: D17
+// Q187, the decision's case: two insertions each within the bound alone, whose composition passes it before the
+// deletion is composed. values.out "W9a Q187 decision [insert ab at 5, insert ab at 3, delete 0..10] len 2^63-3"
+#[test]
+fn of_panics_where_the_parts_composed_up_to_a_later_part_pass_isize_max() {
+    let spec = ChangeSpec::List(vec![
+        ChangeSpec::Change { from: 5, to: None, insert: Some("ab".into()) },
+        ChangeSpec::Change { from: 3, to: None, insert: Some("ab".into()) },
+        ChangeSpec::Change { from: 0, to: Some(10), insert: None },
+    ]);
+    assert_eq!(panics(|| drop(ChangeSet::of(spec, isize::MAX as usize - 2, None))), CHANGE_TOO_LONG);
+}
+
+/// The message of `design.md` section 5 for a text built in memory longer than `isize::MAX` bytes (D17).
+const TEXT_TOO_LONG: &str = "A text cannot be longer than isize::MAX bytes";
+
+/// P1's text (`.scratch/conformance/ferrum-state/round/P1/probe/examples/big.rs`; Q184): one line of 2^31 bytes between
+/// two empty lines, appended to itself until it is longer than `isize::MAX / 2 + 1` (31 times, 2^62 + 2^32 bytes). Its
+/// subtrees are shared, so it holds in a few GB; both ignored tests of this file read the one copy. cm6 holds no such
+/// text (values.out "append doubled fails at step"), so every value of those tests is D17's.
+static BIG: LazyLock<Text> = LazyLock::new(|| {
+    let mut t = Text::of(&["", &"x".repeat(1 << 31), ""]);
+    while t.len() <= isize::MAX as usize / 2 + 1 {
+        t = t.append(&t);
+    }
+    t
+});
+
+// covers: D17
+// Q184 (`docs/decisions/ferrum-state.md` "Q184, Q185 and C4's race" 2 and 4), `conformance-text.jsonl:316` to `:320`:
+// `apply` replaces change by change, so a set whose length and new length are within `isize::MAX` panics when the
+// document between two of its changes passes it, and applies when that document is exactly `isize::MAX` long
+#[test]
+#[ignore = "needs about 7 GB of memory; run in a release build"]
+fn apply_past_isize_max_between_two_changes_panics_needs_7_gb() {
+    let t = &*BIG;
+    let len = t.len();
+    let max = isize::MAX as usize;
+    let insert_then_delete = |inserted: &Text| {
+        let spec = ChangeSpec::List(vec![
+            ChangeSpec::Change { from: 0, to: None, insert: Some(TextSpec::Text(inserted.clone())) },
+            ChangeSpec::Change { from: 1, to: Some(len), insert: None },
+        ]);
+        ChangeSet::of(spec, len, None)
+    };
+    // between the two changes: `t` and an inserted text of `isize::MAX - len`, a prefix of `t` ending at the start of a
+    // line (no part of the long line is copied) and seven bytes
+    let seven = Text::of(&["1234567"]);
+    let prefix = max - len - seven.len();
+    assert_eq!(t.line_at(prefix).from(), prefix);
+    let inserted = t.slice(0, prefix).append(&seven);
+    let set = insert_then_delete(&inserted);
+    assert!(set.length() <= max && set.new_length() <= max);
+    let applied = set.apply(t);
+    // the inserted text, then the first byte of `t`, a line break
+    assert_eq!((applied.len(), applied.lines()), (inserted.len() + 1, inserted.lines() + 1));
+    assert_eq!(applied.slice_string(applied.len() - 8, applied.len(), "\n"), "1234567\n");
+    // past it: `t` inserted before itself
+    let set = insert_then_delete(t);
+    assert!(set.length() <= max && set.new_length() <= max);
+    assert_eq!(panics(|| drop(set.apply(t))), TEXT_TOO_LONG);
+}
+
+// covers: D17
+// `conformance-change.jsonl:277` (`src/change.rs:916`): `of` with two insertions of a text longer than
+// `isize::MAX / 2` at one position joins their lengths into one section, past the bound (C2r's
+// `.scratch/conformance/ferrum-state/round/C2r/probe/examples/big916.rs`)
+#[test]
+#[ignore = "needs about 7 GB of memory; run in a release build"]
+fn of_with_two_insertions_past_isize_max_at_one_position_panics_needs_7_gb() {
+    let t = &*BIG;
+    let insert = || ChangeSpec::Change { from: 0, to: None, insert: Some(TextSpec::Text(t.clone())) };
+    let spec = ChangeSpec::List(vec![insert(), insert()]);
+    assert_eq!(panics(|| drop(ChangeSet::of(spec, 0, None))), CHANGE_TOO_LONG);
 }
 
 // ---- threading (D6)-------------------------------------------------------------------------------------------------

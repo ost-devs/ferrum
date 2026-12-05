@@ -1,4 +1,4 @@
-// Conformance step 5 (d) W1, W1b and W2c (Q158, Q160), (e) W3 (Q166, Q167), W5 (the record of I3a), W6 (the `from_json` escape) and W7 (the escapes of `replaceSelection` and `update`): the cm6 values of the written tests of units text, change, rangeset and state.
+// Conformance step 5 (d) W1, W1b and W2c (Q158, Q160), (e) W3 (Q166, Q167), W5 (the record of I3a), W6 (the `from_json` escape) and W7 (the escapes of `replaceSelection` and `update`), (g′) W9a (Q184, Q187): the cm6 values of the written tests of units text, change, rangeset and state.
 // Run: npx tsx --tsconfig .harness/state/tsconfig.json docs/parity/ferrum-state/written/values.ts \
 //   > docs/parity/ferrum-state/written/values.out
 import {ChangeDesc, ChangeSet, Compartment, EditorSelection, EditorState, Prec, SelectionRange, StateField, Text, RangeSet, RangeSetBuilder, RangeValue, countColumn, findColumn} from "@codemirror/state"
@@ -256,4 +256,68 @@ for (const t of ["[9007199254740991.0]", "[961402497.0000000000000]", '[[9614024
     tr = abc.update({changes: ChangeSet.of({from: 0, insert: "y"}, 4)}); return "returned"
   }))
   if (tr) out("W7 update (3) one set of length 4: tr.state", trySite(() => tr.state.doc.toString()))
+}
+
+// (g′) W9a: the checks of units text and change (plan.md "Conformance" step 5 (g′) item 1; Q184, Q187). Positions in
+// UTF-16 units; the Rust tests convert them through the same text. `exact` prints every digit of a double.
+{
+  const lined = (n: number, tag: string) => Array.from({length: n}, (_, i) => i % 7 == 3 ? "" : `${tag}${i}é`)
+  // conformance-text.jsonl:327: lengths that differ, line counts that do not, the shorter ending in an empty line
+  for (const [a, b] of [[["a", ""], ["a", "z"]], [["a", ""], ["a", "b"]], [["a", "", ""], ["a", "", "b"]]]) {
+    const [x, y] = [Text.of(a), Text.of(b)]
+    out(`W9a eq ${JSON.stringify(a)} ${JSON.stringify(b)}`, [x.eq(y), y.eq(x)])
+  }
+  // conformance-text.jsonl:322 to :326: a text of `l<i>é` lines (every 7th from 3 empty) against itself with the first
+  // character of line `k` replaced by "m", and by the same "l"
+  for (const [n, k] of [[70, 65], [700, 404], [40000, 1664]]) {
+    const d = Text.of(lined(n, "l")), at = d.line(k).from
+    for (const ch of ["m", "l"]) {
+      const e = d.replace(at, at + 1, Text.of([ch]))
+      out(`W9a eq lines ${n} line ${k} first char ${ch}`, [d.eq(e), e.eq(d)])
+    }
+  }
+  // conformance-text.jsonl:335: the 40-line text, a range over the "é" of line 1 (units 2 to 3), first skip 5
+  {
+    const it = Text.of(lined(40, "l")).iterRange(2, 3)
+    it.next(5)
+    out("W9a iterRange 40 lines over é next(5)", {value: it.value, lineBreak: it.lineBreak, done: it.done})
+  }
+  // conformance-text.jsonl:338: both bounds at or above 2^63
+  const t2 = Text.of(["one", "two"])
+  out("W9a iterRange 2^63 2^64", drain(t2.iterRange(2 ** 63, 2 ** 64)))
+  out("W9a iterRange 2^64 2^63", drain(t2.iterRange(2 ** 64, 2 ** 63)))
+  out("W9a iterRange 2^64 2^64", drain(t2.iterRange(2 ** 64, 2 ** 64)))
+  // conformance-text.jsonl:339: a column of 2^63 - 1, which no double holds (it rounds to 2^63), and findColumn with a
+  // tab size of 2^63 + 1, which rounds to 2^63
+  out("W9a countColumn tab 2^63-1 1", exact(countColumn("\t", 2 ** 63 - 1, 1)))
+  out("W9a findColumn tabs x 2^64 2^63+1", findColumn("\t\tx", 2 ** 64, 2 ** 63 + 1))
+
+  // conformance-change.jsonl:288, :275: a deletion beside a large total
+  out("W9a desc exact [2^63-1024,0,0,2^63-1024]", tryIt(() => { const d = ChangeDesc.fromJSON([9223372036854774784, 0, 0, 9223372036854774784]); return {length: exact(d.length), newLength: exact(d.newLength)} }))
+  // conformance-change.jsonl:289: `of` whose new length passes 2^63 - 1 although its length does not, and the set's own
+  // `map` at that bound (2^63 - 1024 + 1023 is 2^63 - 1, which rounds to 2^63)
+  out("W9a of insert x at 0 len 2^63-1", tryIt(() => { const s = ChangeSet.of({from: 0, insert: "x"}, 2 ** 63 - 1); return {length: exact(s.length), newLength: exact(s.newLength)} }))
+  for (const n of [1023, 1024]) {
+    out(`W9a set map insert ${n} at 0 over [0,2^63-1024]`, tryIt(() => {
+      const s = ChangeSet.of({from: 0, insert: "x".repeat(n)}, 0).map(ChangeDesc.fromJSON([0, 9223372036854774784]))
+      return {length: exact(s.length), newLength: exact(s.newLength)}
+    }))
+  }
+  // conformance-change.jsonl:276: the set's own iterChangedRanges on sets that hold their texts (C2r's three sets)
+  for (const [label, spec] of [["one", {from: 1, to: 3, insert: "xyz"}],
+                               ["two", [{from: 0, insert: "a"}, {from: 1, to: 2, insert: ""}, {from: 3, to: 5, insert: "bc"}]],
+                               ["adjacent", [{from: 1, to: 2, insert: "p"}, {from: 2, to: 4}]]] as [string, any][]) {
+    const s = ChangeSet.of(spec, 6)
+    for (const individual of [false, true]) {
+      const calls: number[][] = []
+      s.iterChangedRanges((fA, tA, fB, tB) => { calls.push([fA, tA, fB, tB]) }, individual)
+      out(`W9a set iterChangedRanges ${label} ${individual}`, calls)
+    }
+  }
+  // Q187: cm6 returns a set where Ferrum panics under D17 (a part, or the parts composed up to one, past 2^63 - 1)
+  const q187 = (label: string, spec: any, len: number) =>
+    out(`W9a Q187 ${label}`, tryIt(() => { const s = ChangeSet.of(spec, len); return {length: exact(s.length), newLength: exact(s.newLength)} }))
+  q187("E [insert abc at 5, delete 0..10] len 2^63-3", [{from: 5, insert: "abc"}, {from: 0, to: 10}], 2 ** 63 - 3)
+  q187("C2r [delete 0..2^63-1, insert x at 0] len 2^63-1", [{from: 0, to: 2 ** 63 - 1}, {from: 0, insert: "x"}], 2 ** 63 - 1)
+  q187("decision [insert ab at 5, insert ab at 3, delete 0..10] len 2^63-3", [{from: 5, insert: "ab"}, {from: 3, insert: "ab"}, {from: 0, to: 10}], 2 ** 63 - 3)
 }
