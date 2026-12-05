@@ -366,6 +366,9 @@ pub struct SetV {
     /// The sets the program obtained this one from, the set arguments of the op that returned it (rule 11's lineage,
     /// Q180); empty for a set built from ranges or numbers.
     pub from: Vec<Rc<Origin>>,
+    /// A set `set.map` returned, or a layer `set.nextLayer` read of one: the first scope of a chunk's `maxPoint` is the
+    /// chunk's point ranges with those of every layer below its layer (rule 11, Q186).
+    pub mapped: bool,
 }
 
 /// A set of a set's lineage (`plan.md` "Positions", rule 11, Q180): the set, the document it is measured on, and the
@@ -444,6 +447,8 @@ pub struct ChunkV {
     pub set: RangeSet<Rv>,
     /// The lineage of the set the chunk was read from (`SetV::from`), the scope after `set` (rule 11, Q180).
     pub from: Vec<Rc<Origin>>,
+    /// The set it was read from is map-built (`SetV::mapped`): its first scope holds the layers below `set` (Q186).
+    pub mapped: bool,
 }
 
 /// A value object of the input (`value`, `range.value`, a cursor's `value`): identity by the entry it is.
@@ -752,7 +757,9 @@ pub type Lineage<'a> = &'a dyn Fn() -> Result<LineageRanges, Flow>;
 
 /// A `maxPoint` Ferrum gave (`-1`: no point), as the program's number (`plan.md` "Positions", rule 11; Q99, Q101): -1,
 /// 0 and every value on a document that converts as filler are the same number. Otherwise its scope is the point
-/// ranges of `scope` (absolute byte positions, the chunk or the layer with those below it), and, when none of them
+/// ranges of `scope` (absolute byte positions: the chunk, with the layers below its layer for a chunk of a map-built
+/// set, `chunk_scope`, Q186; or the layer with those below it), the one-answer condition applied to that whole scope
+/// at once, and, when none of them
 /// has the byte length Ferrum gives, every point range of the set it is read from (`set`: `Chunk.map` counts a point
 /// before it spills it to a lower layer, `mirrors/cm6/state/src/rangeset.ts:153`, `:155`), and, when none of those
 /// has it either, every point range of the set's lineage (Q180): `set` on `doc` and what `lineage` gives, the point
@@ -850,12 +857,30 @@ pub fn set_value(set: RangeSet<Rv>, doc: Doc) -> Value {
 
 /// A set an op returned from sets, the program value with its lineage: those sets (rule 11, Q180).
 pub fn set_value_from(set: RangeSet<Rv>, doc: Doc, from: Vec<Rc<Origin>>) -> Value {
-    hv(SetV { set, doc, of: None, from })
+    hv(SetV { set, doc, of: None, from, mapped: false })
+}
+
+/// A set `set.map` returned, or a layer `set.nextLayer` read of a map-built set, with its lineage (rule 11, Q186).
+pub fn set_value_mapped(set: RangeSet<Rv>, doc: Doc, from: Vec<Rc<Origin>>) -> Value {
+    hv(SetV { set, doc, of: None, from, mapped: true })
 }
 
 /// A set `set.of` built, with its numbers.
 pub fn set_value_of(set: RangeSet<Rv>, doc: Doc, of: OfSpec) -> Value {
-    hv(SetV { set, doc, of: Some(Rc::new(of)), from: Vec::new() })
+    hv(SetV { set, doc, of: Some(Rc::new(of)), from: Vec::new(), mapped: false })
+}
+
+/// The first scope of the `maxPoint` of a chunk at `pos` of the layer `layer` (`plan.md` "Positions", rule 11): the
+/// chunk's ranges, and, for a layer of a map-built set, those of every layer below `layer` too (Q186): `Chunk.map`
+/// counts a point before it spills it (`mirrors/cm6/state/src/rangeset.ts:153`, `:174`), and a spilled point lands in
+/// a layer below (`:307-311`, `:331`), so a chunk point of the byte length Ferrum gives may not be the one cm6 counted.
+/// A builder's chunk counts only the points it keeps (`:528`, `:537`): its first scope is the chunk alone.
+pub fn chunk_scope(c: &Chunk<Rv>, pos: usize, layer: &RangeSet<Rv>, mapped: bool) -> Result<Vec<RangeAt>, Flow> {
+    let mut out = chunk_ranges(c, pos)?;
+    if mapped && let Some(below) = read("a set's nextLayer", || __test::range_set_next_layer(layer))? {
+        out.extend(layer_ranges(&below)?);
+    }
+    Ok(out)
 }
 
 /// An absolute position: a chunk's position plus a signed offset (`design.md` section 2, Q100). A negative result is

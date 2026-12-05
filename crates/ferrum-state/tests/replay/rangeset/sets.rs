@@ -13,9 +13,9 @@ use ferrum_state::{RangeSet, RangeSetBuilder, RangeSetUpdate, RangeValue};
 
 use super::values::{
     BuilderV, ChangesV, ChunkV, Doc, Hits, MAP_MODES, OfSpec, RangeV, RangesIn, Rv, RvV, SetV, abs, as_, changes_arg,
-    check_sets, chunk_ranges, ctx, flag, host, hv, idxs, layer_ranges, lineage_ranges, max_point_back, origin,
-    produced, ranges_in, ranges_on, set_arg, set_value, set_value_from, set_value_of, sets_arg, sets_of, unmade, val,
-    val_arg,
+    check_sets, chunk_scope, ctx, flag, host, hv, idxs, layer_ranges, lineage_ranges, max_point_back, origin, produced,
+    ranges_in, ranges_on, set_arg, set_value, set_value_from, set_value_mapped, set_value_of, sets_arg, sets_of,
+    unmade, val, val_arg,
 };
 use crate::replay::change::form::Form;
 use crate::replay::change::shared::{
@@ -269,7 +269,7 @@ pub fn set_map(a: &Value, p: &mut Program) -> R<Value> {
         )));
     }
     let doc = produced(ch)?;
-    Ok(set_value_from(ferrum(&doc.form, || s.set.map(ch.d()))?, doc, vec![origin(s)]))
+    Ok(set_value_mapped(ferrum(&doc.form, || s.set.map(ch.d()))?, doc, vec![origin(s)]))
 }
 
 /// The predicate of a filter spec (`Prog.filter`).
@@ -478,6 +478,7 @@ pub fn set_next_layer(a: &Value, p: &mut Program) -> R<Value> {
     let h = host::<SetV>(p, "set.nextLayer", "set", &v)?;
     let s = as_::<SetV>(&h);
     match ferrum(&s.doc.form, || __test::range_set_next_layer(&s.set))? {
+        Some(n) if s.mapped => Ok(set_value_mapped(n, s.doc.clone(), vec![origin(s)])),
         Some(n) => Ok(set_value_from(n, s.doc.clone(), vec![origin(s)])),
         None if read("a set's isEmpty", || __test::range_set_is_empty(&s.set))? => Ok(v),
         None => Err(Stop::Flow(Flow::Fail("Ferrum gave no next layer for a set that is not empty".into()))),
@@ -536,7 +537,8 @@ pub fn set_chunk(a: &Value, p: &mut Program) -> R<Value> {
     Ok(match uint(&a.field("index")).filter(|i| *i < cs.len()) {
         Some(i) => {
             let chunk = cs.into_iter().nth(i).expect("below the number of chunks");
-            hv(ChunkV { chunk, pos: pos[i], doc: s.doc.clone(), set: s.set.clone(), from: s.from.clone() })
+            let (doc, set, from) = (s.doc.clone(), s.set.clone(), s.from.clone());
+            hv(ChunkV { chunk, pos: pos[i], doc, set, from, mapped: s.mapped })
         }
         None => Value::Undefined,
     })
@@ -572,12 +574,13 @@ pub fn set_chunk_stats(a: &Value, p: &mut Program) -> R<Value> {
     let s = as_::<SetV>(&h);
     let (pos, cs) = chunks(s)?;
     let all = layer_ranges(&s.set)?;
+    let first = |c: &__test::Chunk<Rv>, at: usize| chunk_scope(c, at, &s.set, s.mapped);
     let mut out = Vec::new();
     for (c, at) in cs.iter().zip(pos) {
         let (n, mp) = ferrum(&s.doc.form, || (c.len(), c.max_point()))?;
         out.push(Value::array(vec![
             Value::Num(n as f64),
-            max_point_back(p, "set.chunkStats", mp, &s.doc, &chunk_ranges(c, at)?, &all, &|| lineage_ranges(&s.from))?,
+            max_point_back(p, "set.chunkStats", mp, &s.doc, &first(c, at)?, &all, &|| lineage_ranges(&s.from))?,
         ]));
     }
     Ok(Value::array(out))
@@ -644,7 +647,10 @@ fn dump(p: &mut Program, op: &str, s: &SetV) -> R<Value> {
             };
             chunks_out.push(record(vec![
                 ("pos".into(), doc.back(at)?),
-                ("maxPoint".into(), max_point_back(p, op, cmp, doc, &chunk_ranges(c, at)?, &all, &lineage)?),
+                (
+                    "maxPoint".into(),
+                    max_point_back(p, op, cmp, doc, &chunk_scope(c, at, &l, s.mapped)?, &all, &lineage)?,
+                ),
                 ("from".into(), Value::array(from.iter().map(|x| rel(*x)).collect::<Result<_, _>>()?)),
                 ("to".into(), Value::array(to.iter().map(|x| rel(*x)).collect::<Result<_, _>>()?)),
                 ("v".into(), idxs(&vals)),
@@ -801,7 +807,8 @@ pub fn chunk_max_point(a: &Value, p: &mut Program) -> R<Value> {
     let c = as_::<ChunkV>(&h);
     let n = ferrum(&c.doc.form, || c.chunk.max_point())?;
     let all = layer_ranges(&c.set)?;
-    max_point_back(p, "chunk.maxPoint", n, &c.doc, &chunk_ranges(&c.chunk, c.pos)?, &all, &|| lineage_ranges(&c.from))
+    let first = chunk_scope(&c.chunk, c.pos, &c.set, c.mapped)?;
+    max_point_back(p, "chunk.maxPoint", n, &c.doc, &first, &all, &|| lineage_ranges(&c.from))
 }
 
 /// `chunk.poison {chunk}`: Ferrum's mark, which panics with "NO TOUCH" where cm6's getter throws it.

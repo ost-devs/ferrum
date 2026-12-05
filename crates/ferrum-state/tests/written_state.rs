@@ -656,8 +656,15 @@ fn a_provider_runs_again_when_a_facet_without_combine_recombines_an_equal_list_i
     let st = state_of("", vec![comp.of(a.of(1)), provider]);
     assert_eq!(calls.load(Ordering::SeqCst), 1);
     let next = st.update(&[with_effects(vec![comp.reconfigure(a.of(1))])]).state().clone();
+    // gprime.out "facet:27": callsBefore 1, calls 2, a [1], b [1], bBefore [1], sameB true
     assert_eq!(next.facet(&a), &vec![1]);
     assert_eq!(calls.load(Ordering::SeqCst), 2);
+    // the getter gives 1 again, equal to the old input under the default `compare_input`, so `b` keeps its input
+    // and its output: both states hold the same list (`mirrors/cm6/state/src/facet.ts:180-181`;
+    // `conformance-facet.jsonl:27`)
+    assert_eq!(st.facet(&b), &vec![1]);
+    assert_eq!(next.facet(&b), &vec![1]);
+    assert!(std::ptr::eq(st.facet(&b), next.facet(&b)), "both states hold the same list of b");
 }
 
 // ---- the end of the implementation stage ----------------------------------------------------------------------------
@@ -904,8 +911,10 @@ fn kept_after_a_panicked_build(with_provider: bool) -> (StateField<i64>, Facet<i
     (a, n, p, state)
 }
 
-// covers: state.Transaction.state.B10, state.cm6.100.d2
-// The second case of the row, on the inputs of `state:F8400` (an empty transaction) and `F8401` (a transaction that
+// covers: state.cm6.100.d2
+// `state.Transaction.state.B10` is asserted whole by `state:F8400` and `F8401`, compared against cm6 with the row's
+// patch (`docs/parity/ferrum-state/conformance/f/against.txt`), which hold the kept state's reads of `a` and `b`
+// (`conformance-state.jsonl:448`). The second case of the row, on the inputs of `state:F8400` (an empty transaction) and `F8401` (a transaction that
 // reconfigures to `a` and `P`): a state kept after its build panicked and the panic was caught. cm6 builds a state
 // from the `null` it holds for `b` (F8400 `newB` null); Ferrum panics with the row's message when the transaction's
 // state is built.
@@ -997,8 +1006,9 @@ fn a_mapped_effect_holds_the_zero_its_map_returns() {
 /// lines `from_json` reads (`None` for its error).
 type RoundTrip<'a> = (&'a [&'a str], usize, Option<Extension>, &'a str, Option<(usize, usize, Vec<&'a str>)>);
 
-// covers: state.EditorState^fromJSON.B7, state.cm6.017.d1
-// A state holds its lines as given (D2): `to_json` writes them joined with the line break, and `from_json` splits the
+// covers: state.cm6.017.d1
+// `state.EditorState^fromJSON.B7` is asserted whole by the fixtures that read the selection back, `state:F0142`,
+// `F1309` and `F2015` (`conformance-state.jsonl:451`). A state holds its lines as given (D2): `to_json` writes them joined with the line break, and `from_json` splits the
 // text again. Values: state.out "roundTrip …": `before` the line count and length of the state, `json` what `to_json`
 // gives, `after` the state `from_json` reads or its error. Every text is ASCII, so cm6's positions are the bytes.
 // With "\r\n" inside a line the read document is shorter, and a selection at the old end is outside it: `Err` with
@@ -1164,7 +1174,8 @@ fn caught_build(tr: &Transaction) {
     assert_eq!(outcome(|| drop(tr.state().clone())), Err("update failed".to_string()));
 }
 
-// covers: state.Transaction.state.B11, state.cm6.036.d1
+// covers: state.cm6.036.d1
+// `state.Transaction.state.B11` is asserted whole by the replay of `state:F8421` (`conformance-state.jsonl::453`).
 // Q171, case (1): a field's `update` keeps a clone of `tr.state()`, the state under construction, and a later field's
 // `update` panics. The kept clone then computes a field after the failing one on demand, once, with its start value and
 // the transaction (10 + 5 = 15, `state.Transaction.state.B11`), and the keeping field reads its value (0 + 1). Every
@@ -1207,7 +1218,8 @@ fn a_state_kept_from_a_panicked_build_is_freed_with_its_transaction_when_a_field
     assert_eq!(drops.load(Ordering::SeqCst), 1);
 }
 
-// covers: state.Transaction.state.B11, state.cm6.036.d1
+// covers: state.cm6.036.d1
+// `state.Transaction.state.B11` is asserted whole by the replay of `state:F8421` (`conformance-state.jsonl::454`).
 // Q171, case (2): a field's `update` only reads `tr.state()`, as cm6's history field reads
 // `tr.state.facet(historyConfig)` (`mirrors/cm6/commands/src/history.ts:56`), and a later field's `update` panics.
 // Every handle dropped, the counted value is dropped once.
@@ -1230,7 +1242,8 @@ fn a_state_kept_from_a_panicked_build_is_freed_with_its_transaction_when_a_field
     assert_eq!(drops.load(Ordering::SeqCst), 1);
 }
 
-// covers: state.Transaction.state.B11, state.cm6.036.d1
+// covers: state.cm6.036.d1
+// `state.Transaction.state.B11` is asserted whole by the replay of `state:F8421` (`conformance-state.jsonl::455`).
 // Q171, case (3): a field's `update` keeps a clone of the transaction and never reads its state, and a later field's
 // `update` panics. Every handle dropped, the kept transaction among them, the counted value is dropped once.
 #[test]
@@ -1281,4 +1294,54 @@ fn update_with_a_sequential_spec_that_cuts_a_character_an_earlier_spec_inserts_p
         },
     ];
     assert_eq!(panics(|| drop(st.update(&specs).state().clone())), in_document(inside));
+}
+
+// ---- conformance step 5 (g′) W9b ----------------------------------------------------------------------------------
+
+// covers: state.cm6.017.d2
+// Q185: a selection position of the JSON inside a character of the document read from `doc` is
+// `Err(Error::PositionNotOnCharBoundary(pos))`, whose `Display` is D1's message (`design.md` section 5), where cm6
+// keeps it. In "a😀b" the emoji is the bytes 1 to 5, so 2, 3 and 4 are inside it; 1 and 5 are on its boundaries and
+// build the state. The variant is matched through its `Debug` form, which names it with its position.
+#[test]
+fn from_json_with_a_selection_position_inside_a_character_is_an_error() {
+    let doc = "a😀b";
+    let (start, end) = (doc.find('😀').expect("the emoji"), doc.find('b').expect("b"));
+    let json = |at: usize| json!({"doc": doc, "selection": {"ranges": [{"anchor": at, "head": at}], "main": 0}});
+    for at in start + 1..end {
+        let e = EditorState::from_json(&json(at), EditorStateConfig::default(), &[]).map(|_| ()).expect_err("inside");
+        assert_eq!(format!("{e:?}"), format!("PositionNotOnCharBoundary({at})"), "at {at}");
+        assert_eq!(e.to_string(), format!("Position {at} is not on a character boundary of the document"));
+    }
+    for at in [start, end] {
+        let st = EditorState::from_json(&json(at), EditorStateConfig::default(), &[]).expect("a boundary");
+        assert_eq!((st.selection().main().anchor(), st.selection().main().head()), (at, at));
+    }
+}
+
+// `conformance-state.jsonl:438` (the mutant `src/state.rs:94:42`): a facet read from a state without a provider gives
+// its default, cm6's `combine([])` (`mirrors/cm6/state/src/state.ts:194-197`), whatever its id: 5,000 facets defined,
+// so that the last ids pass 4,096, and each read. One case, with no decision row: no `// covers:` line (M50).
+#[test]
+fn a_facet_without_a_provider_gives_its_default_after_five_thousand_definitions() {
+    let facets: Vec<Facet<i64, usize>> =
+        (0..5000).map(|_| Facet::define(FacetConfig::new(|v: &[i64]| v.len() + 7))).collect();
+    let st = EditorState::create(EditorStateConfig::default());
+    // gprime.out "absent default of 5000 facets": every one gives 7
+    for (i, f) in facets.iter().enumerate() {
+        assert_eq!(*st.facet(f), 7, "facet {i}");
+    }
+}
+
+// `conformance-state.jsonl:426` (the branch `src/transaction.rs:53:12`): `Annotation::value` through a type other than
+// the annotation's is `None`, the form of cm6's test `annotation.type == type` that `Transaction.annotation` makes
+// (`mirrors/cm6/state/src/transaction.ts:226`; `design.md` section 3, a value of any type in a list). One case, with no
+// decision row: no `// covers:` line (M50).
+#[test]
+fn annotation_value_through_another_type_is_none() {
+    let a = Transaction::ADD_TO_HISTORY.of(true);
+    assert_eq!(a.value(&**Transaction::ADD_TO_HISTORY), Some(&true));
+    assert!(a.value(&**Transaction::USER_EVENT).is_none(), "a type of another value type");
+    let alike: AnnotationType<bool> = Annotation::define();
+    assert!(a.value(&alike).is_none(), "a type of the same value type, defined apart");
 }

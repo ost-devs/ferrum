@@ -91,18 +91,26 @@ fn a_builder_stores_a_range_whose_from_is_after_its_to_as_given() {
     assert_eq!(m.as_deref(), Some("Ranges must be added sorted by `from` position and `startSide`"));
 }
 
-/// The calls of `spans`, as `(from, to, names of the active values, is a point)`.
+/// The calls of `spans`, as `(from, to, names of the active values, is a point)`, and the `open_start` each call was
+/// given, in the same order (cm6's `openStart`, the fifth member of a span and the sixth of a point in the scripts'
+/// output).
 #[derive(Default)]
 struct Record {
     calls: Vec<(usize, usize, Vec<&'static str>, bool)>,
+    open_starts: Vec<usize>,
+    /// For each `point` call: the names of its active values and its `index`.
+    points: Vec<(Vec<&'static str>, usize)>,
 }
 
 impl SpanIterator<Mark> for Record {
-    fn span(&mut self, from: usize, to: usize, active: &[Mark], _: usize) {
+    fn span(&mut self, from: usize, to: usize, active: &[Mark], open_start: usize) {
         self.calls.push((from, to, active.iter().map(|m| m.name).collect(), false));
+        self.open_starts.push(open_start);
     }
-    fn point(&mut self, from: usize, to: usize, value: &Mark, _: &[Mark], _: usize, _: usize) {
+    fn point(&mut self, from: usize, to: usize, value: &Mark, active: &[Mark], open_start: usize, index: usize) {
         self.calls.push((from, to, vec![value.name], true));
+        self.open_starts.push(open_start);
+        self.points.push((active.iter().map(|m| m.name).collect(), index));
     }
 }
 
@@ -249,11 +257,13 @@ fn a_minimum_point_size_of_any_size_leaves_out_the_smaller_layers() {
     let mut it = Record::default();
     assert_eq!(RangeSet::spans(&[ab()], 0, 10, &mut it, Some(usize::MAX)), 0);
     assert_eq!(it.calls, [(0, 10, vec![], false)]);
+    assert_eq!(it.open_starts, [0], "values.out \"spans 0 10 minPointSize 2^64\": each span's openStart");
     let mut it = Record::default();
     assert_eq!(RangeSet::spans(&[ab()], 0, 10, &mut it, None), 0);
     let five = [(0, 1, vec![], false), (1, 2, vec!["a"], false), (2, 4, vec![], false), (4, 6, vec!["b"], false)];
     assert_eq!(it.calls[..4], five);
     assert_eq!(it.calls[4..], [(6, 10, vec![], false)]);
+    assert_eq!(it.open_starts, [0, 0, 0, 0, 0], "values.out \"spans 0 10\": each span's openStart");
 }
 
 /// Runs `f` on a thread and gives its result, failing when it does not return within 5 s: where cm6 does not return,
@@ -316,23 +326,25 @@ fn eq_returns_for_every_bound() {
 fn spans_returns_for_every_bound() {
     // patched.out "spans [1,5] 0 <to>" (cm6 under the patch of state.cm6.189.d2): the last span reaches `to`
     for to in [999_999_999, 1_000_000_000, 2_000_000_000, usize::MAX] {
-        let (calls, open) = returns(move || {
+        let (calls, open_starts, open) = returns(move || {
             let a = RangeSet::of(&[mark("one").range(1, 5)], false);
             let mut it = Record::default();
             let open = RangeSet::spans(&[a], 0, to, &mut it, None);
-            (it.calls, open)
+            (it.calls, it.open_starts, open)
         });
         assert_eq!(calls, [(0, 1, vec![], false), (1, 5, vec!["one"], false), (5, to, vec![], false)], "to {to}");
+        assert_eq!(open_starts, [0, 0, 0], "each span's openStart, to {to}");
         assert_eq!(open, 0);
     }
     // patched.out "spans [1,5] 9223372036854776000 18446744073709552000": from 2^63 to usize::MAX, one empty span
-    let (calls, open) = returns(|| {
+    let (calls, open_starts, open) = returns(|| {
         let a = RangeSet::of(&[mark("one").range(1, 5)], false);
         let mut it = Record::default();
         let open = RangeSet::spans(&[a], 1 << 63, usize::MAX, &mut it, None);
-        (it.calls, open)
+        (it.calls, it.open_starts, open)
     });
     assert_eq!(calls, [(1 << 63, usize::MAX, vec![], false)]);
+    assert_eq!(open_starts, [0], "its openStart");
     assert_eq!(open, 0);
 }
 
@@ -484,6 +496,18 @@ fn a_set_of_twenty_thousand_layers_is_handled_on_a_small_stack() {
         })
         .expect("a thread");
     worker.join().expect("built, updated, mapped, sized and dropped on a 2 MiB stack");
+    // "dropped at every depth" (`conformance-rangeset.jsonl:363`, `:344`, `:349`): a set of 20,000 layers and a builder
+    // left unfinished with 20,000 layers, each dropped on a 64 KiB stack, where a drop that recursed once per layer
+    // overflows (D11 (a)); the drop of each is iterative
+    let n = 20_000;
+    let set = RangeSet::of(&(0..n).map(|i| mark("v").range(i, 2 * n - i)).collect::<Vec<_>>(), false);
+    let small = || std::thread::Builder::new().stack_size(64 * 1024);
+    small().spawn(move || drop(set)).expect("a thread").join().expect("a set of 20,000 layers dropped on 64 KiB");
+    let mut b = RangeSetBuilder::new();
+    for i in 0..n {
+        b.add(i, 2 * n - i, mark("v"));
+    }
+    small().spawn(move || drop(b)).expect("a thread").join().expect("an unfinished builder dropped on 64 KiB");
 }
 
 // passes against the skeleton: a property of the types the skeleton declares, checked when the test compiles
@@ -513,10 +537,12 @@ fn panics(f: impl FnOnce()) -> String {
 /// The message of `design.md` section 5 for a range added with a position above `isize::MAX` (D17, Q158).
 const ABOVE: &str = "A range set cannot hold a position above isize::MAX";
 
-/// The positions of Q158 above `isize::MAX`: 2^63 and `usize::MAX`, each as the `from` and `to` of a range, and as the
-/// `to` only.
+/// The positions of Q158 above `isize::MAX`: 2^63 and `usize::MAX`, each as the `from` and `to` of a range, as the `to`
+/// only, and as the `from` only, with a `to` of 0 and of `isize::MAX` (a range stored with `from` after `to`,
+/// `state.cm6.201.d1`; `conformance-rangeset.jsonl:364` to `:366`, the mutants of `:341` to `:343`).
 fn above() -> Vec<(usize, usize)> {
-    [1usize << 63, usize::MAX].into_iter().flat_map(|p| [(p, p), (0, p)]).collect()
+    let max = isize::MAX as usize;
+    [1usize << 63, usize::MAX].into_iter().flat_map(|p| [(p, p), (0, p), (p, 0), (p, max)]).collect()
 }
 
 // covers: D17, state.cm6.187.d1
@@ -562,6 +588,28 @@ fn update_adding_a_position_above_isize_max_panics() {
             });
             assert_eq!(message, ABOVE, "update of the empty set adding [{from}, {to}], sort {sort}");
         }
+    }
+}
+
+// covers: D17, state.cm6.187.d1
+// D17 stores a position of at most `isize::MAX` (`conformance-rangeset.jsonl:364` to `:366`, the mutants of `:341` to
+// `:343`): a range at `isize::MAX`, from it, to it, and both, is stored by a builder, by `RangeSet::of` and by
+// `update`, and listed as given. cm6 stores any double; the value is D17's bound, which no cm6 run gives.
+#[test]
+fn a_range_at_isize_max_is_stored() {
+    let max = isize::MAX as usize;
+    for (from, to) in [(max, max), (0, max), (max, 0)] {
+        let mut b = RangeSetBuilder::new();
+        b.add(from, to, mark("a"));
+        assert_eq!(list(&b.finish()), [(from, to, "a")], "add({from}, {to})");
+        assert_eq!(list(&RangeSet::of(&[mark("a").range(from, to)], false)), [(from, to, "a")], "of [{from}, {to}]");
+    }
+    for (from, to) in [(max, max), (0, max)] {
+        let add = vec![mark("c").range(from, to)];
+        let updated = ab().update(RangeSetUpdate { add, sort: true, ..RangeSetUpdate::default() });
+        let mut want = vec![(1, 2, "a"), (4, 6, "b"), (from, to, "c")];
+        want.sort_by_key(|r| r.0);
+        assert_eq!(list(&updated), want, "update adding [{from}, {to}]");
     }
 }
 
@@ -650,4 +698,41 @@ fn compare_maps_a_shared_chunk_through_the_diff_and_panics_beyond_its_length() {
     let mut cmp = CompareCalls::default();
     RangeSet::compare(&[s], &[t], &diff, &mut cmp, None);
     assert_eq!(cmp.calls, [("range", 4, 6, vec![], vec!["b"])]);
+}
+
+// ---- conformance step 5 (g′) W9b ----------------------------------------------------------------------------------
+
+// `conformance-rangeset.jsonl:348` (the mutant `src/rangeset.rs:934:26`): `RangeSet::eq` returns `true` only once a
+// span ends after `to` (`mirrors/cm6/state/src/rangeset.ts:400-406`), so sets that differ only at a point starting at
+// `to` are unequal up to `to`. One case, with no decision row: no `// covers:` line (M50).
+#[test]
+fn eq_counts_a_difference_at_a_point_that_starts_at_to() {
+    let a = RangeSet::of(&[mark("m").range(0, 5), point("p").range(5, 7)], false);
+    let b = RangeSet::of(&[mark("m").range(0, 5), point("q").range(5, 7)], false);
+    let eq = |to: usize| RangeSet::eq(std::slice::from_ref(&a), std::slice::from_ref(&b), 0, to);
+    // gprime.out "eq differ at 5 to 4", "eq differ at 5 to 5", "eq differ at 5 to 6"
+    assert!(eq(4));
+    assert!(!eq(5));
+    assert!(!eq(6));
+}
+
+// covers: state.cm6.190.d3
+// `conformance-rangeset.jsonl:353` (the branch `src/rangeset.rs:1857:16`): an active range that ends at exactly 1e9 in
+// `RangeSet::spans` gives what cm6 gives for an end above 1e9, where cm6 itself throws a `TypeError`. The expected
+// values are cm6's for the same sets with the end 1e9 + 1 (gprime.ts, unpatched), as the row decides.
+#[test]
+fn spans_over_a_range_ending_at_1e9_gives_cm6_s_result_for_an_end_above_it() {
+    let e9 = 1_000_000_000;
+    // gprime.out "190.d3 spans [0,1e9+1] 0 10": span(0, 10, [v], 0), returns 1
+    let mut it = Record::default();
+    let open = RangeSet::spans(&[RangeSet::of(&[mark("v").range(0, e9)], false)], 0, 10, &mut it, None);
+    assert_eq!((it.calls, it.open_starts, open), (vec![(0, 10, vec!["v"], false)], vec![0], 1));
+    // gprime.out "190.d3 spans [1,2] point [5,1e9+1] 0 999999999": three spans and the point, its active values none,
+    // openStart 0, index 0; returns 1
+    let set = RangeSet::of(&[mark("r").range(1, 2), point("P").range(5, e9)], false);
+    let mut it = Record::default();
+    let open = RangeSet::spans(&[set], 0, 999_999_999, &mut it, None);
+    let calls =
+        vec![(0, 1, vec![], false), (1, 2, vec!["r"], false), (2, 5, vec![], false), (5, 999_999_999, vec!["P"], true)];
+    assert_eq!((it.calls, it.open_starts, it.points, open), (calls, vec![0, 0, 0, 0], vec![(vec![], 0)], 1));
 }

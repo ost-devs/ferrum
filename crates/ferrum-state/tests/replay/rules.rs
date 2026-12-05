@@ -1137,3 +1137,92 @@ fn rule_a_max_point_whose_lineage_points_differ_in_cm6s_unit_has_no_counterpart(
     assert_eq!(max_point_in_lineage(4, &abc, &[(0, 0, false)], c), "2");
     assert_eq!(max_point_in_lineage(4, &abc, &[(0, 3, true)], c), "char");
 }
+
+/// The output `docs/parity/ferrum-state/written/gprime.ts` printed for `label` (its line `<label> => <json>` in
+/// `gprime.out`): what cm6 gave for the program of a literal test of rule 11.
+fn gprime(label: &str) -> &'static str {
+    let prefix = format!("{label} => ");
+    include_str!("../../../../docs/parity/ferrum-state/written/gprime.out")
+        .lines()
+        .find_map(|l| l.strip_prefix(prefix.as_str()))
+        .unwrap_or_else(|| panic!("gprime.out has no line {label:?}"))
+}
+
+/// The left-out entries of a run with the value each holds (a `maxPoint`: the number Ferrum gave, in bytes).
+fn entries_valued(r: &Run) -> Vec<(String, String, String)> {
+    r.left_out.iter().map(|l| (l.reason.clone(), l.op.clone(), format!("{:?}", l.value))).collect()
+}
+
+/// The steps of G5's `rangeset:S57.F5063` (`docs/parity/ferrum-state/conformance/g5/rangeset-S57.F5063.json`, steps 1,
+/// 10 and 11) that make its mapped set, as `gprime.ts` runs them: the set `set.of` built on filler, mapped through 😀
+/// (2 units, 4 bytes) inserted at 3, a deletion of 6 to 13 and "x" inserted at 14.
+const S57_VALUES: &str = r#"[{"name":"v0","startSide":1,"endSide":1,"point":false,"mapMode":3},
+    {"name":"v1","startSide":0,"endSide":2,"point":true,"mapMode":3},
+    {"name":"v2","startSide":-400000001,"endSide":2,"point":false,"mapMode":1},
+    {"name":"v3","startSide":-2,"endSide":300000001,"point":true,"mapMode":2}]"#;
+const S57_STEPS: &str = r#"{"op":"set.of","ranges":[[5,11,0],[12,18,3],[18,18,1],[5,7,3],[5,5,0],[9,9,3],[16,16,1],
+      [9,9,1],[7,12,1],[16,16,3],[5,7,3],[8,15,1],[16,16,2],[5,6,0],[17,17,2],[2,4,1],[9,9,1],[16,16,3],[10,10,0],
+      [6,9,3],[12,13,1],[7,16,0],[7,11,1],[7,12,1],[5,6,0],[4,11,0],[1,4,2],[1,4,2],[4,11,0],[17,17,0],[10,10,0],
+      [10,10,0],[10,10,0],[10,18,3],[4,4,2]],"sort":true,"as":"set"},
+    {"op":"changes.of","spec":[{"from":3,"to":3,"insert":"😀"},{"from":6,"to":13,"insert":""},
+      {"from":14,"to":14,"insert":"x"}],"length":18,"as":"cs"},
+    {"op":"set.map","set":{"$":"set"},"changes":{"$":"cs"},"as":"mapped"}"#;
+
+/// Rule 11's first scope for a chunk of a map-built set (`plan.md` "Positions"; `docs/decisions/ferrum-state.md`, "Q186
+/// and Q187", Q186), on `rangeset:S57.F5063`'s mapped set. Layer 4's chunk holds `v1`'s point [2, 6] (units; bytes 2
+/// to 8: 6 bytes, 4 units), and its `maxPoint` 6 is the point [8, 14] of `v3` that `Chunk.map` counted and then spilled
+/// to layer 5 (6 bytes, 6 units; `mirrors/cm6/state/src/rangeset.ts:153`, `:174`). The chunk and the layers below it
+/// hold points of 6 bytes that differ in cm6's unit, so the chunk `maxPoint`s of layers 3 and 4 have no counterpart,
+/// reason `char`, where chunk first converted layer 4's through `v1` to a false 4; layer 5's chunk has no 6-byte point
+/// below it and compares. Before Q186 the dump had four `char`s, in order layer 2's chunk and the layer `maxPoint`s of
+/// layers 2, 3 and 4 (a layer's scope already holds the layers below it), and layer 4's chunk was a mismatch: the six
+/// `char`s here, in the dump's order, are layer 2's chunk and layer, layer 3's chunk and layer, layer 4's chunk and
+/// layer. Expected: `gprime.out` "rule 11 S57 mapped", the case's recorded `mapped.dump`.
+#[test]
+fn rule_a_max_point_of_a_map_built_chunk_is_measured_with_the_layers_below_it() {
+    let input = format!(
+        r#"{{"values":{S57_VALUES},"steps":[{S57_STEPS},{{"op":"set.dump","set":{{"$":"mapped"}},"as":"mappedDump"}}],
+        "out":{{"dump":{{"$":"mappedDump"}}}}}}"#
+    );
+    let r = run_rangeset(&input, gprime("rule 11 S57 mapped"));
+    assert_eq!(r.result, "part", "{}: {:?}", r.note, entries_valued(&r));
+    let char6 = || ("char".to_string(), "set.dump".to_string(), "6".to_string());
+    assert_eq!(entries_valued(&r), vec![char6(), char6(), char6(), char6(), char6(), char6()]);
+}
+
+/// Rule 11 (Q186): a chunk `set.update` rebuilt from a map-built set keeps the chunk-first scope, since a builder counts
+/// only the points it keeps (`mirrors/cm6/state/src/rangeset.ts:528`, `:537`). `rangeset:S57.F5063`'s updated set
+/// rebuilds layer 4's chunk (its filter reaches 3), and its `maxPoint` 6 converts through `v1`'s point to cm6's 4.
+/// Its two `char`s are the layer `maxPoint`s of layers 3 and 4, as before Q186. Expected: `gprime.out` "rule 11 S57
+/// updated", the case's recorded `updated.dump`.
+#[test]
+fn rule_a_max_point_of_a_chunk_update_rebuilt_from_a_map_built_set_is_measured_on_the_chunk_first() {
+    let input = format!(
+        r#"{{"values":{S57_VALUES},"steps":[{S57_STEPS},
+        {{"op":"set.update","set":{{"$":"mapped"}},"spec":{{"add":[[2,2,3]],"sort":true,
+          "filter":{{"fn":"filter","keep":{{"mod":5,"rem":2}},"log":"filterCalls"}},"filterFrom":{{"js_undefined":true}},
+          "filterTo":3}},"as":"updated"}},
+        {{"op":"set.dump","set":{{"$":"updated"}},"as":"updatedDump"}}],
+        "out":{{"dump":{{"$":"updatedDump"}}}}}}"#
+    );
+    let r = run_rangeset(&input, gprime("rule 11 S57 updated"));
+    assert_eq!(r.result, "part", "{}: {:?}", r.note, entries_valued(&r));
+    let char6 = || ("char".to_string(), "set.dump".to_string(), "6".to_string());
+    assert_eq!(entries_valued(&r), vec![char6(), char6()]);
+}
+
+/// Rule 11 (Q186): a map-built chunk whose own point and the points below its layer of the byte length Ferrum gives
+/// agree in cm6's unit converts. Two points [0, 4] and [1, 5] (two layers) mapped through "é" (1 unit, 2 bytes) inserted
+/// at 2: [0, 6] and [1, 7] in bytes, 5 units each, so both chunks' and both layers' `maxPoint` 6 convert to cm6's 5.
+/// Expected: `gprime.out` "rule 11 agree mapped".
+#[test]
+fn rule_a_max_point_of_a_map_built_chunk_converts_when_its_scope_agrees_in_cm6s_unit() {
+    let input = r#"{"values":[{"name":"v0","point":true}],
+      "steps":[{"op":"set.of","ranges":[[0,4,0],[1,5,0]],"sort":true,"as":"set"},
+        {"op":"changes.of","spec":[{"from":2,"to":2,"insert":"é"}],"length":10,"as":"cs"},
+        {"op":"set.map","set":{"$":"set"},"changes":{"$":"cs"},"as":"mapped"},
+        {"op":"set.dump","set":{"$":"mapped"},"as":"mappedDump"}],
+      "out":{"dump":{"$":"mappedDump"}}}"#;
+    let r = run_rangeset(input, gprime("rule 11 agree mapped"));
+    assert_eq!(r.result, "equal", "{}: {:?}", r.note, entries_valued(&r));
+}
