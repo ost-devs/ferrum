@@ -3,7 +3,7 @@
 Where the work is, and nothing else (`docs/workflow/README.md` §5 "State"): what runs and what remains, never what finished. What each finished run cost and found: its `step` row in `python3 tools/ledger.py report ferrum-state` and its evidence file; why: `docs/decisions/`. How this crate goes through the stage: `docs/parity/ferrum-state/plan.md`.
 
 - **Stage:** conformance (`docs/workflow/conformance.md`), step 5 (g) of `docs/parity/ferrum-state/plan.md` "Conformance": the lines the round changes, read whole, in the runs of "The runs of (g)".
-- **Now:** one `verifier` run of (g), from `cards/verifier.md` "Step 5 (g)": T1 (rows `.scratch/conformance/ferrum-state/round/T1.jsonl`; 171,900, stop 257,850; `-text`, `-change`). The orchestrator writes and tries `conf_check line` (plan step 5 (g) "The runs of (g)", M49), which every later run writes its lines through.
+- **Now:** one `verifier` run of (g), from `cards/verifier.md` "Step 5 (g)": T1 (rows `.scratch/conformance/ferrum-state/round/T1.jsonl`; 171,900, stop 257,850; `-text`, `-change`).
 - **Next, in order:**
   1. `conf_check round --close` once every run of (g) has its lines in.
   2. Step (g′), which also reads the 12 `open` pairs of `conformance/g/panics-reach.txt` (`language_data_at`, `char_categorizer`, `word_at`; P3's line of `src/facet.rs:1295` does not name them), then (h) and (i), then the consultant's end-of-stage review (`docs/workflow/README.md` §7).

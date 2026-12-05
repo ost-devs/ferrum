@@ -128,6 +128,8 @@
                                                                 fails on a CLOSED mutant line the run did not catch, or
                                                                 with no repro and an id no run generates
     python3 tools/conf_check.py <crate> round-check <run>        a run of (g) wrote a line for every row it was given
+    python3 tools/conf_check.py <crate> line <run> < lines       writes a run's lines of (g) as it judges them, checked,
+                                                                under a lock (M49)
     (--root <dir>: another tree than the repository, for trying the tool on a copy)
 
 Output files go to .scratch/conformance/<crate>/ (never committed: regenerated from the recorded commit).
@@ -2052,7 +2054,26 @@ def round_check(c, crate, args):
     has a line `replayer:round:<commit>` for each commit since the base that changed tests/replay/. Every line of the
     run has the five keys, a verdict of its kind (or UNVERIFIED), and `at` the round's commit on a `src/` id."""
     if len(args) != 1: c.need(False, "round-check <run>"); return
-    run = args[0]; d = os.path.join(out_dir(crate), "round")
+    st = round_status(crate, args[0])
+    c.need(not st["bad"], f"every line of {st['run']} has the five keys, a verdict of its kind and, on a src/ id, `at` {st['meta']['at']}: {len(st['bad'])} have not", st["bad"])
+    c.need(not st["missing"], f"every row of {st['run']} has its line: {len(st['missing'])} have not", st["missing"])
+    c.need(not st["unnamed"], f"every site line names its changed texts, linkers and gates in its evidence: {len(st['unnamed'])} do not", st["unnamed"])
+    cnt = collections.Counter(f"{x['kind']} {x['verdict']}" for _, x in st["mine"])
+    c.say(f"{st['run']}: {len(st['rows'])} rows, {len(st['mine'])} lines; " + ", ".join(f"{k} {v}" for k, v in sorted(cnt.items())))
+
+
+def round_line_bad(x, run, meta):
+    """Why a line of run `run` of plan step 5 (g) is malformed, or None (round-check's test of one line)."""
+    if not {"id", "kind", "verdict", "evidence", "repro"} <= set(x): return "lacks one of id, kind, verdict, evidence, repro"
+    if x["verdict"] not in ROUND_VERDICTS.get(x["kind"], set()) | {"UNVERIFIED"}: return f"verdict {x['verdict']!r} is none of kind {x['kind']!r}"
+    if x["id"].startswith("src/") and x.get("at") != meta["at"]: return f"a src/ id without `at` {meta['at']}"
+    if x.get("round") != run: return f"`round` is {x.get('round')!r}, not {run!r}"
+    return None
+
+
+def round_status(crate, run):
+    """The lines a run of plan step 5 (g) wrote and the rows still without theirs (round-check, line)."""
+    d = os.path.join(out_dir(crate), "round")
     meta = json.load(open(os.path.join(d, "meta.json"))); rows = ic.rows(os.path.join(d, f"{run}.jsonl"))
     at_ref, mine = {}, []
     for f in sorted(os.listdir(ic.spec(crate, "raw"))):
@@ -2061,11 +2082,7 @@ def round_check(c, crate, args):
             if not l.strip(): continue
             x = json.loads(l); at_ref[f"{f}:{n}"] = x
             if x.get("round") == run: mine.append((f"{f}:{n}", x))
-    bad = [f"{r}: {x.get('kind')} {x.get('verdict')}" for r, x in mine
-           if not {"id", "kind", "verdict", "evidence", "repro"} <= set(x)
-           or x["verdict"] not in ROUND_VERDICTS.get(x["kind"], set()) | {"UNVERIFIED"}
-           or (x["id"].startswith("src/") and x.get("at") != meta["at"])]
-    c.need(not bad, f"every line of {run} has the five keys, a verdict of its kind and, on a src/ id, `at` {meta['at']}: {len(bad)} have not", bad)
+    bad = [f"{r}: {x.get('kind')} {x.get('verdict')}" for r, x in mine if round_line_bad(x, run, meta)]
     by_id = collections.defaultdict(list)
     for r, x in mine: by_id[(x["kind"], x["id"])].append(r)
     missing, unnamed = [], []
@@ -2085,10 +2102,73 @@ def round_check(c, crate, args):
         commits = subprocess.run(["git", "-C", REPO, "log", "--format=%h", f"{meta['base']}..HEAD", "--", f"crates/{crate}/tests/replay"],
                                  capture_output=True, text=True).stdout.split()
         missing += [f"replayer:round:{h}" for h in commits if not by_id.get(("behavior", f"replayer:round:{h}"))]
-    c.need(not missing, f"every row of {run} has its line: {len(missing)} have not", missing)
-    c.need(not unnamed, f"every site line names its changed texts, linkers and gates in its evidence: {len(unnamed)} do not", unnamed)
-    cnt = collections.Counter(f"{x['kind']} {x['verdict']}" for _, x in mine)
-    c.say(f"{run}: {len(rows)} rows, {len(mine)} lines; " + ", ".join(f"{k} {v}" for k, v in sorted(cnt.items())))
+    return {"run": run, "meta": meta, "rows": rows, "mine": mine, "bad": bad, "missing": missing, "unnamed": unnamed}
+
+
+# the conformance file of a module, for a line `line` appends (plan step 5 (g): each line to its unit's file)
+ROUND_UNIT = {"text": "text", "char": "text", "column": "text", "charcategory": "text", "change": "change", "selection": "change",
+              "rangeset": "rangeset", "facet": "facet", "config": "facet", "state": "state", "transaction": "state", "extension": "state"}
+
+
+def round_line(c, crate, args):
+    """`line <run>` (M49): writes the lines on stdin (JSON, one a line) of a run of plan step 5 (g), each the moment
+    its row is judged. A line with `ref` (`conformance-<unit>.jsonl:<n>`, one of the run's rows' refs) replaces the
+    line there (a `site` row's standing line is at its `line.ref`); any other replaces the run's own line of its kind and id if the file holds one, else is appended to
+    its unit's file (`file` if the line names it, else by the module of a `src/` id or the test file of a test id),
+    and must be a row's line: a `new:` row's, a test row's, a `site` row's `panic` line, or R's `replayer:round:<c>`.
+    `round` is set to <run> where absent. Each line is checked as round-check checks it before anything is written;
+    the files are read and written under one lock (`round/.line.lock`), so runs writing at once lose nothing. Prints
+    how many of the run's rows have their line."""
+    import fcntl
+    if len(args) != 1: c.need(False, "line <run>, the lines on stdin"); return
+    run = args[0]; d = os.path.join(out_dir(crate), "round")
+    meta = json.load(open(os.path.join(d, "meta.json"))); rows = ic.rows(os.path.join(d, f"{run}.jsonl"))
+    refs = {r["ref"] for r in rows if r.get("ref")} | {r["line"]["ref"] for r in rows if isinstance(r.get("line"), dict) and r["line"].get("ref")}
+    keyed = {(("panic" if r["part"] == "site" else r["kind"]), r["id"]) for r in rows if not r.get("ref")
+             and (r["part"] == "site" or r["part"].startswith("new:") or (r["part"].startswith("test:") and not r.get("helper")))}
+    todo, bad = [], []
+    for n, t in enumerate(sys.stdin.read().split("\n"), 1):
+        if not t.strip(): continue
+        try: x = json.loads(t)
+        except ValueError as e: bad.append(f"input line {n}: not JSON ({e})"); continue
+        x.setdefault("round", run)
+        ref, f = x.pop("ref", None), x.pop("file", None)
+        why = round_line_bad(x, run, meta)
+        if not why and ref is not None and ref not in refs: why = f"ref {ref} is no row's of {run}"
+        if not why and ref is None and (x["kind"], x["id"]) not in keyed and not (run == "R" and x["id"].startswith("replayer:round:")):
+            why = f"no row of {run} without a ref is ({x['kind']}, {x['id'][:80]}): give the ref of the row it judges"
+        if not why and ref is None and not f:
+            m = re.match(r"src/(\w+)\.rs:", x["id"]) or re.match(r"crates/[\w-]+/tests/(?:cm6|written)_(\w+)\.rs::", x["id"])
+            f = f"conformance-{ROUND_UNIT.get(m.group(1), m.group(1))}.jsonl" if m else None
+            if not f: why = "no unit file from its id: name it with `file`"
+        if why: bad.append(f"input line {n} ({x.get('kind')} {str(x.get('id'))[:80]}): {why}"); continue
+        todo.append((ref.rsplit(":", 1)[0] if ref else f, int(ref.rsplit(":", 1)[1]) if ref else None, x))
+    c.need(not bad, f"every input line is a well-formed line of one of {run}'s rows: {len(bad)} are not", bad)
+    if bad: return
+    with open(os.path.join(d, ".line.lock"), "w") as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        files = {}
+        for f, n, x in todo:
+            if f not in files:
+                path = ic.spec(crate, "raw", f)
+                if not os.path.exists(path): c.need(False, f"raw/{f} exists"); return
+                files[f] = ic.read(path).split("\n")
+            L = files[f]
+            if L and L[-1] == "": L.pop()
+            if n is None:
+                own = [i for i, t in enumerate(L) if t.strip() and (lambda y: (y.get("kind"), y.get("id"), y.get("round")) == (x["kind"], x["id"], run))(json.loads(t))]
+                if own: L[own[0]] = json.dumps(x, ensure_ascii=False); where = f"{f}:{own[0] + 1} (its own line again)"
+                else: L.append(json.dumps(x, ensure_ascii=False)); where = f"{f}:{len(L)} (appended)"
+            else:
+                if not 1 <= n <= len(L): c.need(False, f"{f}:{n} is a line of the file"); return
+                L[n - 1] = json.dumps(x, ensure_ascii=False); where = f"{f}:{n}"
+            c.say(f"wrote {x['kind']} {x['id'][:80]} {x['verdict']} at {where}")
+        for f, L in files.items():
+            tmp = ic.spec(crate, "raw", f"{f}.{os.getpid()}.tmp")
+            with open(tmp, "w", encoding="utf8") as fh: fh.write("\n".join(L) + "\n")
+            os.replace(tmp, ic.spec(crate, "raw", f))
+        st = round_status(crate, run)
+    c.say(f"{run}: {len(st['rows']) - len(st['missing'])} of {len(st['rows'])} rows have their line" + (f"; still without: {len(st['missing'])}" if st["missing"] else ""))
 
 
 def round_lines(c, crate, args):
@@ -2808,7 +2888,7 @@ def main():
     argv = sys.argv[1:]
     if "--root" in argv:
         i = argv.index("--root"); ic.ROOT = os.path.abspath(argv[i + 1]); del argv[i:i + 2]
-    steps = {"g1": g1, "g6": g6, "g9": g9, "g10": g10, "lists": lists, "mutants": mutants, "coverage": coverage, "costs": costs, "g8": g8, "sample": sample, "coverage-fresh": coverage_fresh, "mutants-missed": mutants_missed, "hazards": hazards, "mutant-probe": mutant_probe, "recheck": recheck, "items": items, "recheck-audit": recheck_audit, "recheck-derive": recheck_derive, "recheck-reveal": recheck_reveal, "recheck-settle": recheck_settle, "tests": tests, "panics": panics, "round": round_lines, "round-check": round_check}
+    steps = {"g1": g1, "g6": g6, "g9": g9, "g10": g10, "lists": lists, "mutants": mutants, "coverage": coverage, "costs": costs, "g8": g8, "sample": sample, "coverage-fresh": coverage_fresh, "mutants-missed": mutants_missed, "hazards": hazards, "mutant-probe": mutant_probe, "recheck": recheck, "items": items, "recheck-audit": recheck_audit, "recheck-derive": recheck_derive, "recheck-reveal": recheck_reveal, "recheck-settle": recheck_settle, "tests": tests, "panics": panics, "round": round_lines, "round-check": round_check, "line": round_line}
     if len(argv) < 2 or argv[1] not in steps:
         print(__doc__); return 2
     c = ic.Check()
