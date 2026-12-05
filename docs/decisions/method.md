@@ -1711,3 +1711,41 @@ Writing a line by hand is costly: a replace at `ref` in a shared JSONL file, key
 - *Writing to a per-run scratch file merged at the end.* That is safe against a cut too, but it adds a merge step, and the lines do not reach the files the checks read until it runs.
 
 **Confidence.** High on the cause: the card's sentence was there, and the runs did otherwise. Medium that the tool alone changes the behaviour, which E105 measures. **Reopens.** A run that writes through the tool but still in one batch at its end, or a lock or a `ref` error in the tool's trial.
+
+## 2026-12-05 · M50: what (g′) costs, and what closes (g)'s open lines
+
+*Decided by the consultant (M50, raised by the orchestrator on 2026-12-05). Binding text: `docs/parity/ferrum-state/plan.md` "Conformance" step 5 (g′), items 1 to 4 and "Its figure", and (i); `docs/workflow/implementation.md` §2 item 5. The crate's part (the clock before the epoch, the facet window): `docs/decisions/ferrum-state.md`, "From M50". Ledger: E106, E107.*
+
+**The question.** The plan gave (g′) about 350,000 in four runs. The orchestrator recounted it from the 72 lines open after (g) at about 555,000 in five runs, above the 1.5 times that sends cards to me first.
+
+**What I found.** I read the evidence of every open line, not a summary of it.
+- *The figure was a guess.* I wrote 350,000 before (g) had produced its findings. My own precedent says such a figure is wrong, not the scope, once the input is listed (Q182 and Q183).
+- *The recount priced the verifier low.* It kept 120,000 for one verifier, though (g)'s runs cost 3,000 to 7,500 tokens a line judged. (g′) changes about 30 tests, 13 panic sites and 3 functions' reach pairs, the race and the replayer.
+- *Of the 29 `WEAKER` lines, 18 need no new assertion.* Their evidence says what the test leaves out, and names the compared fixtures or the other test that asserts it whole. The test is right; its `// covers:` line names a behavior it asserts in one case only.
+- *That came from the cards.* Several cards of (d) prescribed `// covers:` with the whole behavior beside the decision of a single case, for example `state.ChangeSet.compose.B3, D1` for Q173's D1 cases. The test-writer's definition already asks for a check that "asserts its whole observable result". The card overrode it.
+- *The other 11 `WEAKER` lines fall on the same inputs as open mutant lines.* So one assertion closes both: `check_stored`'s three mutants with `:364` to `:366`, the two iterative drops with `:363`, `totals`' mutant with `:288`.
+- *25 lines are decided by data.* The mutant, branch and line findings close once a new check catches the mutant or covers the line. A mutation and coverage run decides that, as M48 already does for (f).
+
+**Decision.**
+1. *The recount stands, corrected upward to about 800,000.* That is two test-writer runs of about 140,000 by unit group, the implementer at about 170,000 whole, and verifier runs priced by `round`, expected about 350,000 in three. Every part is work some open line needs.
+2. *A `WEAKER` test whose left-out part another check asserts whole is closed by narrowing its `// covers:` line,* with no new assertion. The card lists the ids to drop for each test, from its line's evidence.
+3. *The rule that made them is written where the cards are written from.* `implementation.md` §2 item 5 now says that a behavior id goes on a `// covers:` line only where the test asserts that behavior whole. A test of one case names the decision of that case. A card follows the same rule.
+4. *Gate 3 decides what data decide.* It mutates every function an open mutant line names, not only the changed ones, and `checked_text_length`'s with the ignored tests run. Then `round` and `--close` write `CLOSED` on what the run catches or covers.
+5. *The verifier is `round`'s cut by kind of what remains (T, C, P)*, as (g) was, each run at `round`'s estimate, writing through `conf_check line`. A single verifier of 120,000 cannot hold it.
+
+**Why the method, and not a smaller scope.** Every open line is a missing check, a text wider or narrower than its panic, or a defect. (i) derives `NONCONFORMANT` for an item with any of them, and the maintainer wants what is found wrong fixed, not carried. Thinner evidence is never the saving. The savings here are real ones:
+- 18 tests narrowed instead of extended;
+- 11 assertions that each close two lines;
+- 25 lines a tool closes instead of an agent.
+
+**Lost.**
+- *Adding assertions to all 29 `WEAKER` tests.* It would duplicate what fixtures already compare against cm6, and cost a reading of each test file whole.
+- *Keeping one verifier and raising its budget.* It would mix three kinds of reading in one context, the pattern M25 and Q182 split.
+- *Leaving the low findings to the verdict's residual list.* That is the debt the maintainer's intent rules out. It would also make `items` derive about 70 items `NONCONFORMANT`.
+
+**Confidence.** High that the scope is right and the figure was the error. Medium on 800,000: the test-writer's figure is the orchestrator's deduction from M43's ratio, and the verifier's comes from (g)'s rates on a mix of lines (g) did not have. **Reopens.** A test-writer run outside 0.85 to 1.15 of 140,000. Fewer than 20 of the 25 mutant, branch and line findings closed by `--close` (E106). A new `WEAKER` from a `// covers:` line (E107).
+
+**Settled with it.**
+- *E98, refuted in part.* P1 came in at 1.00. But T1 was 1.28, C3 1.19, C4 1.18 and C2 stopped at its line. (g) totalled about 2.42 million, against the 1.8 to 2.4 expected.
+- *E100, in part.* C1 came in at 0.96; C2r at 1.41, under its stop line.
+- *E102, the recount clause refuted.* Its other clauses wait for (i).

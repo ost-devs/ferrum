@@ -2304,3 +2304,24 @@ So the condition is a part, or the parts composed up to one, past the bound. Tha
 - The test-writer's count of `maxPoint`s moved to `char` taking chunk `rangeset` past 3% of its fresh cases (E97, E104).
 - A false mismatch of rule 11 on a chunk of a set that `set.update` or `set.join` built from a mapped set (the chunk-first step there).
 - A caller of `of` with lengths it does not hold as a document.
+
+## 2026-12-05 · From M50: a clock before the epoch, and a branch only a window between two instructions reaches
+
+*Decided by the consultant, from the open lines after step 5 (g) (M50; `docs/decisions/method.md`, "M50"). Binding text: `raw/decisions.jsonl` `state.cm6.105.d1` (amended); `plan.md` "Conformance" step 5 (g′), items 2 and 4, and (i).*
+
+**The clock** (`conformance-state.jsonl:408`, sentinel; `:434`, the mutant `src/transaction.rs:577:19`).
+- *The question.* `now()` truncates the distance to the epoch. For a clock 1.5 ms before 1970 it gives −1. The row said "truncated as `Date.now()` gives them", which is cm6's value only at or after the epoch.
+- *Decision.* `Transaction::TIME` is the millisecond count rounded down, which gives −2 for that clock. The conversion becomes a private function of the `duration_since` result, with unit tests in `src/` (`.claude/rules/rust-crates.md` Tests 6). Those tests close the sentinel and the mutant that no test could reach while the clock was read inline.
+- *Why.* A time value counts whole milliseconds. V8's `JSDate::CurrentTimeValue` takes the floor of the platform's time, which equals truncation after the epoch and rounds down before it. V8 is not mirrored: I cite its source as I know it, and did not read it here.
+- *Cost if wrong.* One millisecond, only on a clock set before 1970. It is undone in one line.
+
+**The window of `ensure_addr`** (`conformance-facet.jsonl:268`, `:269`; `src/facet.rs:1290:9`, `:1292`).
+- *The finding.* The arm runs only when another thread loads a slot's status before the builder computes it and asks `compute_mode` after the construction ends. C4's `late-read` probe widened that window and the arm returned the computed value, as `design.md` §6 says.
+- *Decision.* The probe is committed with the race's in `conformance/g/race/` and run again. The two lines are `CLOSED` by it, their evidence saying that no test of the suite guards them, and (i) lists them with the race.
+- *Why.* A deterministic test needs a hook between two instructions, which C4's race already showed D15 does not allow. The arm cannot be removed: it is how a clone of a state under construction becomes the finished state.
+
+**Lost.**
+- *For the clock: leaving it truncated.* That is a value cm6 does not give, kept only because no one sets such a clock.
+- *For the window: a hook under `__test`.* It would put code into the path of every facet read, for a low finding whose result the probe shows.
+
+**Confidence.** Medium-high on the floor, high on the window. **Reopens.** A JavaScript engine that cm6 supports and that rounds `Date.now()` otherwise. A regression in `ensure_addr` that the committed probe shows.
