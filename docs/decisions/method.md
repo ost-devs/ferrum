@@ -1642,3 +1642,45 @@ So the rule's premise held for 4 of 17 lines. It fired because of where the batc
 **Lost.** Raising the plan's figures by a margin instead (it does not fix a figure guessed before the input existed). A reading of every replayer change whole without the delta (it reads the right code, but it cannot list the exclusions a change makes on data it never sees).
 
 **Confidence.** High. **Reopens.** A step that comes back under rule 1 although its plan figure was computed from listed input (then the figures, not the timing, are wrong).
+
+## 2026-12-05 · M47 and M48: a run of (g) stopped at its line, and a finding a check now closes
+
+*Decided by the consultant (M47 and M48, raised by the orchestrator on 2026-12-04, at the review after the pilot P1 of `ferrum-state`'s step 5 (g)). Binding text: `docs/parity/ferrum-state/plan.md` "Conformance" step 5, "The runs of (g)" ("After the pilot"), (h) and (i); `cards/verifier.md` "Step 5 (g)" (verdicts by kind); `tools/conf_check.py` `ROUND_VERDICTS`. Ledger: E100, E101, E103.*
+
+**M47. What I measured.** I read the transcripts of C2, C3, C4 and P1 (`ledger.py usage --breakdown`, `--timeline`).
+- *C2's 45,452 tokens at request 6 are the fixed part, not a diff of every unit.* They are the base (9,932), the card (4,341), `lib.rs` with the rows (9,951), the standing lines (16,018) and request 6 itself (5,210). Request 6 was `git diff --stat` of `src/` plus the diff of `change.rs` and `selection.rs` only.
+- *What made C2 cost 7,500 a line.* Its 13 sentinel lines are D17's bounds, and C2 rebuilt each one's evidence by a probe crate run at the bound (requests 31 to 39). It also spent about 10,000 reading `tools/conf_check.py` to learn what `moved`, `again` and the verdicts of a kind mean (requests 13 to 15 and 40 to 44).
+- *C3 read the same tool code* (requests 20 to 27, 46 and 59).
+- *The fixed 50,000 holds.* With it, C3's per-line part came in at 1.26 of the figures and C4's at 1.27.
+
+**M47. Decision.**
+1. *C2's six rows go to a fresh run `C2r`* of the same kind and module, starting from the four mutants' outputs C2 left. Its estimate is about 76,000. A stopped run of (g) always ends so (`docs/workflow/README.md` §5 "Stop-loss" already says it; the plan now applies it).
+2. *A C run is estimated at 50,000 plus 1.27 times the per-line figures.* So C1 is about 163,000 and stays whole. P2 to P4 keep their figures. T1 and T4 keep theirs unless T2 ends outside 0.85 to 1.15, and T3 ended at 0.98.
+3. *The addition "read the diff one file at a time" is dropped from later assignments.* It answered a cause the transcript does not show.
+4. *The tool code the runs read is now in the card.* The card lists the verdicts of each kind, with M48's.
+
+**M48. What I found beyond the question.** `round` sorts as `closed`, and does not list, every finding line that (f)'s run closes: 56 lines at the run of 2026-12-05 (C1 21, C2 11, C3 13, C4 11). Nothing rewrites them, so they keep `FINDING`. `items` counts every `FINDING` line as open. At (i), then, every item tied to one of them would derive `NONCONFORMANT`. C3's four lines are the visible part of this.
+
+**M48. Decision.**
+1. *A new verdict, `CLOSED`,* for `mutant`, `branch` and `line`: a finding that a check of the round now closes, with the check named in its evidence. `items` and `round` already treat any verdict outside the finding set as closed. That is tried: `round-check C3` passes with the widened set.
+2. *`conf_check round --close`* (the orchestrator writes it, and tries it before relying on it) rewrites in place each line `round` sorts `closed`:
+   - verdict `CLOSED`;
+   - evidence naming the run's outcome (the caught mutant's log, the coverage file);
+   - `round` `f`;
+   - the current id and `at`.
+
+   It runs once every run of (g) has merged, because it rewrites the files the runs write. Data decide these lines, so (h) does not draw them (M30).
+3. *A run writes `CLOSED` on a line it judges so.* For a mutant that no run generates any more (C3's `src/rangeset.rs:1642`), `repro` holds the old mutant's emulation. `round` (the orchestrator adds the check) fails on a `CLOSED` mutant line that names a mutant the run did not catch, and on a mutant line whose id no run generates and whose `repro` is empty. C3's line 335 becomes `CLOSED` with its emulation. Lines 314, 315 and 339 are closed by data, and `--close` writes them.
+
+**My own escape, and the guard it asks for.** To count the closed lines I ran `conf_check round` while T2, P3 and R were running. It rewrites every run's rows file, so T2's, P3's, T3's, C2's, C3's, C4's and P1's changed under them:
+- *What changed.* T2 got 33 rows instead of 30, and P3's site `src/facet.rs:1228` got a different standing verdict.
+- *What I restored.* Each of those files, from the copy each worker printed in its transcript, compared after the restore. R's 88 rows were unchanged, compared against its transcript.
+- *What I could not restore.* C1, P2, P4, T1 and T4 have no earlier copy. They are now `round`'s output at be935e2, and T4 went from 36 to 30 rows.
+
+So `round` writes a rows file only for the runs named in `--write <run>[,<run>]`, and only prints otherwise (the orchestrator adds this before the next card). A lister whose output is the input of running workers must not overwrite it by default.
+
+**Lost.**
+- *For M47:* adding C2's rows to C1 or P2. It saves one fixed part, but mixes kinds, puts a second writer on `-change`, and takes P2 above 185,000. Scaling every figure by C2's 1.52 would give the D17 probes of one run to all runs.
+- *For M48:* writing `FINDING` with closed evidence. `items` reads the verdict, not the prose. Re-reading the 56 lines in (g) would be a reading of what data already decide. And `items` could consult the mutation run itself, but that is a second source of the same fact, one the files would contradict.
+
+**Confidence.** High on the cause of C2's overrun, from the transcript. Medium on 1.27, fitted on two runs that agree. High on M48. **Reopens.** C1 or C2r outside 0.85 to 1.15 (E100). An item that (i) derives `NONCONFORMANT` through a line that (f)'s run closed (E101). A running worker's rows file changed by a lister (E103).

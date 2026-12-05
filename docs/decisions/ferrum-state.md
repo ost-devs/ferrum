@@ -2207,3 +2207,47 @@ I ran `panics --reach` with the new `by` field. `ChangeSet::of`, `EditorState::c
 - P1 outside 0.85 to 1.15 of its estimate (E98).
 - R finding an entry of the delta that no commit or row explains (E99).
 - A run of (g) overturning a gate or a test at a rate that calls into question the round's other output of the same author.
+
+## 2026-12-05 · Q184, Q185 and C4's race: what the round does with (g)'s findings
+
+*Decided by the consultant (Q184 and Q185 raised by the verifier of run P1 of step 5 (g), the race found by run C4, all queued by the orchestrator on 2026-12-04). Binding text: `plan.md` "Conformance" step 5, "The runs of (g)" ("After the pilot") and the new (g′); `design.md` §5 (the row of a text's length, and the `Err` of `from_json`); `raw/decisions.jsonl` `state.cm6.017.d2`; `raw/improvements.jsonl` `state.imp.022` (declined). Ledger: E102.*
+
+**Q184. A text past `isize::MAX` is reachable, and `ChangeSet::apply` reaches it with both ends within the bound.**
+
+*What I read.* P1's line (`raw/conformance-text.jsonl:316`) and its probe: a text of one 2 GiB line appended to itself 31 times reaches 2^61 bytes at 2.7 GB of RSS and passes `isize::MAX / 2` at 6.5 GB in 11 s. Q159's measurement had used 1,024 short lines, so the tree grew with the number of lines, and I read that as growing with the length. `checked_text_length` (`src/text.rs:110-116`) fires on the exact new length in `replace_inner` and `replace_general`. `ChangeSet::apply` (`src/change.rs:383-395`) replaces change by change, as cm6 does, so a set that inserts a copy of the document and then deletes the original makes a document twice as long between its two changes. I also read the text code for what would happen if that intermediate were allowed: `decompose` casts lengths to `isize` (`src/text.rs:355`, `:674-678`), so a text above the bound would wrap silently.
+
+*Decision.*
+1. *The site is reachable.* Q159's reason ("memory grows with the length") is false, and its threshold of "a few hundred megabytes" was my proxy for "a program can do it". A desktop does it in 11 s, so it is reachable. The texts that state the panic (`Text::append`, `Text::replace`) hold, as P1 found.
+2. *`apply` keeps the panic, and says so.* D17 already covers it: `apply` makes a longer text from values in memory, even if only between two changes. `apply`'s `# Panics` and every public function through which it fires state it: the condition is a document between two of the set's changes longer than `isize::MAX` bytes. `design.md` §5's row now names `apply` and gives P1's measurement in place of Q159's.
+3. *The 11 gates fall as a class,* since they share the refuted reason. Each is removed. A line is written again only for a function whose own reason holds on every input, for instance a text it builds that a length D17 already bounds, with the order of the two checks read, because a change set's bound and a text's bound give different messages. The functions that do reach the panic state it.
+4. *Tests.* Two `#[ignore]`d tests, named for the memory they need, reach the panic through `Text::append` and through `apply` with both ends within the bound. Between them they kill both survivors of `src/text.rs:112:15`. The verifier of (g′) runs them once under each mutant. Q159's argument against a seam still holds, but this is a real program, not a seam.
+5. *The improvement is recorded, and declined* (`state.imp.022`): `apply` could build its result so that no intermediate passes the larger end.
+
+*Why not fix `apply` now.* Three ways were open:
+- Allowing the intermediate past the bound, which needs no new path. It would wrap silently in `decompose`, so it is worse than the panic.
+- Building the result from pieces of the old document and the inserted texts, so that every partial text is a prefix of the result. That changes the tree's shape, which `Text::children` makes public and cm6's fixtures can record.
+- Taking that second path only when the first would pass the bound. That keeps cm6's shape everywhere cm6 can run. But it is code that only a test of several GB runs, so an error in it would be silent, where today the failure is a stated, loud panic. Only a text of about 2^62 logical bytes reaches the case, and only a text that shares its own subtrees is that large. No person edits one and no application stores one.
+
+The value is nil for every real caller, and the cost is an unproven path. That is a decision on cost and risk, not fidelity to cm6. cm6 cannot hold such a text at all, so Ferrum is above cm6's floor either way.
+
+**Q185. `from_json` returns `Err` for a selection position inside a character.** `state.cm6.017.d2`: `Error::PositionNotOnCharBoundary(pos)`, whose `Display` is D1's message, checked after the existing `SelectionOutsideDocument`.
+
+*Why.* D13 sends data from outside the program through a reader that returns `Result`, because no caller can test the data first. The same reader already returns `Err` for a selection beyond the document. The realistic case is not a JSON Ferrum wrote, since its positions are always on a boundary, but a stored cm6 state, whose positions are UTF-16 units, loaded into Ferrum. Through that call a panic would end the application of a person opening a file. The message is D1's, so a caller who reads it learns the same fact whether it came as a panic or as an `Err`.
+
+*Lost.*
+- *Keeping the panic and stating it.* That keeps a crash on outside data, against D13's reason.
+- *Reusing `InvalidEditorStateJson`.* The caller could not tell a malformed JSON from one in the wrong unit.
+- *Converting from UTF-16.* That would be a guess at the writer's unit, which a byte position cannot reveal.
+
+**C4's race (`src/transaction.rs:597`, high).** `StateCells::find` reads the builder under its mutex, releases it, and then scans the cells. The `done` test of dbc4530 is gone, so another thread can be handed a state under construction. With the window widened by a 5 ms sleep, 80 of 80 readers were. It is a defect of the round's own code (escape: implementer, step 5 (e)), reachable by any application that reads one transaction's state from two threads, which D6 promises is safe.
+
+*What the round does with it.* It is fixed in (g′), after every run of (g) has merged. The fix is not made at once, because P3 and P4 still read `transaction.rs` and `state.rs` at the round's commit, and a change under them would move the lines they judge. Nothing runs on the code meanwhile but the readings of (g).
+
+*The evidence for the fix* is C4's own run with the delay. The same sleep is put in the fixed `find` after the builder is read and before a cell is returned. 0 of 80 readers may be given a state under construction, against 80 of 80 before the fix. The probe's sources, its patch and both outputs are committed in `conformance/g/race/`. A test in the suite would need a hook between the check and the scan, which D15 does not allow. A stress test without the delay found nothing in 160,000 races, so it would prove nothing.
+
+**(g′), for every finding (g) leaves open.** (i) derives an item with an open `FINDING` as `NONCONFORMANT`, so every finding, high or low, must be closed before (i). Otherwise the verdict goes back to implementation for the same work, a stage later. So (g′) runs once, after (g), with every open finding. It is cut as (c) to (g) were (checks, then code and texts, then the gates on what changed, then a verifier on the lines that changed), and (h) draws from its lines too. Figure: about 350,000 in at most four runs, recounted from the listed findings. It is the round's second loop of check and fix, so a third would go through the stop-loss.
+
+**Confidence.** High on the reach (a measured program) and on Q185 (D13's reason applies exactly). High on the race's fix and its evidence. Medium-high on declining `state.imp.022`, a judgment of value against an unproven path. **Reopens.**
+- An application that holds texts of 2^62 logical bytes (Q184).
+- A reader that knows its JSON's unit (Q185).
+- The fixed `find` giving any reader a state under construction under the delay, or (g′) above 1.5 times its figure (E102).

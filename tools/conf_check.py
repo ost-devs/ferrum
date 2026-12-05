@@ -2031,8 +2031,9 @@ def src_commit(crate):
 ROUND_VERDICTS = {"test": {"EQUIVALENT", "CHANGED", "WEAKER", "DIFFERENT", "MISSING"},
                   "hazard": {"EXERCISED", "EXCLUDED", "UNOBSERVABLE", "FINDING"},
                   "behavior": {"CONFORMANT", "DECIDED DEVIATION", "FINDING"},
-                  "mutant": {"FINDING", "EQUIVALENT MUTANT"}, "branch": {"FINDING", "UNREACHABLE"},
-                  "line": {"FINDING", "UNREACHABLE"}, "panic": {"FINDING", "UNREACHABLE", "PRECONDITION"},
+                  # CLOSED (M48): a finding a check of the round now closes, the check named in its evidence
+                  "mutant": {"FINDING", "EQUIVALENT MUTANT", "CLOSED"}, "branch": {"FINDING", "UNREACHABLE", "CLOSED"},
+                  "line": {"FINDING", "UNREACHABLE", "CLOSED"}, "panic": {"FINDING", "UNREACHABLE", "PRECONDITION"},
                   "shared": {"FINDING", "SAFE"}, "sentinel": {"FINDING", "SAFE"}}
 
 
