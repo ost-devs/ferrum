@@ -1,0 +1,11 @@
+# python3 tools/conf_check.py ferrum-state round dbc4530 --coverage docs/parity/ferrum-state/conformance/f/coverage.txt --close .scratch/conformance/ferrum-state/f/mutation --rerun .scratch/conformance/ferrum-state/f/mutation-timeout --rerun .scratch/conformance/ferrum-state/f/mutation-timeout-2
+# at c615dd9 (the round's code e39d410), once every run of (g) had its lines in (M48); its lines of what it closed:
+closed: 11 line(s) of raw/conformance-change.jsonl, verdict CLOSED, round f
+closed: 3 line(s) of raw/conformance-facet.jsonl, verdict CLOSED, round f
+closed: 13 line(s) of raw/conformance-rangeset.jsonl, verdict CLOSED, round f
+closed: 8 line(s) of raw/conformance-state.jsonl, verdict CLOSED, round f
+closed: 21 line(s) of raw/conformance-text.jsonl, verdict CLOSED, round f
+ok    every CLOSED mutant line names a mutant the run caught, or holds the repro of one no run generates: 0 do not
+checks passed
+# the 56 lines it rewrote, by their earlier round and verdict (git diff of raw/): 52 written before (g), FINDING; 3 of C3,
+# FINDING written with closed evidence for want of a verdict (M48); 1 of C2, UNVERIFIED, whose mutant (f)'s mutation catches.
