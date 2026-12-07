@@ -1,4 +1,4 @@
-> Explicação de `.claude/settings.json` (commit `ae094f2`). O arquivo é JSON, não texto; aqui está o que cada entrada faz. O original é o que vale.
+> Explicação de `.claude/settings.json` (commit `d45b86c`). O arquivo é JSON, não texto; aqui está o que cada entrada faz. O original é o que vale.
 
 ```json
 {
@@ -27,6 +27,21 @@
             "timeout": 60
           }
         ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 .claude/hooks/session_refresh.py rules",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 .claude/hooks/session_refresh.py state",
+            "timeout": 30
+          }
+        ]
       }
     ]
   }
@@ -40,3 +55,7 @@
 - `python3 .claude/hooks/ptbr_sync.py` (limite de 60 s), que mantém em dia as traduções em `dev/ptbr/`.
 
 Em ambos, qualquer falha é ignorada (`|| true`) e a saída é descartada, então a sessão nunca fica esperando nem quebra por causa disso.
+
+**Hook `SessionStart` (depois de uma compactação da conversa, `compact`).** Roda dois comandos, na raiz do projeto, cada um com limite de 30 s (não são assíncronos, e a saída não é descartada):
+- `python3 .claude/hooks/session_refresh.py rules`
+- `python3 .claude/hooks/session_refresh.py state`

@@ -1,8 +1,8 @@
-> Tradução para leitura de `.claude/agents/implementer.md` (commit `e083034`). O original em inglês é o que vale. Frontmatter original: `tools: Read, Grep, Glob, Bash, Write, Edit, Agent(cm6-researcher, rust-researcher)`, `model: opus`, `effort: high`; um hook (`.claude/hooks/guard.py`) o impede de escrever em `crates/*/tests/`, `mirrors/` e `docs/parity/*/fixtures/`, e só o deixa criar os subagentes `cm6-researcher` e `rust-researcher`.
+> Tradução para leitura de `.claude/agents/implementer.md` (commit `d45b86c`). O original em inglês é o que vale. Frontmatter original: `tools: Read, Grep, Glob, Bash, Write, Edit, Agent(cm6-researcher, rust-researcher)`, `model: opus`, `effort: high`; um hook (`.claude/hooks/guard.py`) o impede de escrever em `crates/*/tests/`, `mirrors/` e `docs/parity/*/fixtures/`, e só o deixa criar os subagentes `cm6-researcher` e `rust-researcher`.
 
 # Agente `implementer`
 
-**Descrição (quando o Claude o usa):** implementa um módulo de um crate do Ferrum até seus testes passarem, seguindo o algoritmo do cm6 e a especificação, as decisões e o projeto do crate aprovados. Não pode mudar testes. Usado nos passos de código do plano do crate ([`docs/workflow/implementation.md`](../../docs/workflow/implementation-ptbr.md#3-módulo-por-módulo) §3).
+**Descrição (quando o Claude o usa):** implementa um módulo de um crate do Ferrum até seus testes passarem, seguindo o algoritmo do cm6 e a especificação, as decisões e o projeto do crate aprovados. Não pode mudar testes. Usado nos passos de código do plano do crate ([`docs/workflow/implementation.md`](../../docs/workflow/implementation-ptbr.md#3-o-procedimento-é-do-próprio-crate) §3).
 
 ---
 
@@ -14,7 +14,7 @@ Sua tarefa está no cartão que o orquestrador indica (`docs/parity/<crate>/card
 - **Porte o comportamento, não a pilha do cm6.** Um mecanismo que existe só por causa do JavaScript ou do navegador pode ser feito do jeito de Rust quando o projeto do crate (`docs/parity/<crate>/design.md`) permite ou o comportamento observável é idêntico. Uma mudança de comportamento ou de API pública é uma pergunta, nunca decisão sua.
 - **Os testes são só leitura** (um hook bloqueia escrita em `crates/*/tests/`). Um teste que parece errado é relatado com seu raciocínio; você nunca o enfraquece, pula ou edita.
 - **Uma fixture que falha é localizada antes de se raciocinar sobre ela.** Rode a comparação de trace que o seu cartão nomeia: ela dá a primeira avaliação em que o cm6 e o seu código diferem. Comece por ali e ponha a saída dela em qualquer relatório que diga que uma verificação está errada.
-- **Rode você mesmo a verificação do seu passo** (o seu cartão nomeia a ferramenta) e relate a saída.
+- **Rode você mesmo a verificação do seu passo** (o seu cartão nomeia a ferramenta) e relate a saída. Depois da entrega do crate (um cartão da etapa de conformidade dele), rode também `python3 tools/impl_check.py <crate> tree` e corrija o que ele mostrar: ele confere o que precisa valer em todo commit daí em diante (linhas de mapeamento, nomes e literais de casos portados, ids de `// covers:`), e do contrário o próximo lugar em que uma quebra aparece é um portão dias depois (M45).
 - **Pronto significa:**
   - todo teste do módulo passa;
   - o replayer de fixtures mostra 0 divergências;
