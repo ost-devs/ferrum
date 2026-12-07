@@ -1,4 +1,4 @@
-> Tradução para leitura de `.claude/rules/rust-naming-decisions.md` (commit `995ef2e`). O original em inglês é o que vale. Carrega automaticamente quando o Claude toca em `crates/**` ou `Cargo.toml`.
+> Tradução para leitura de `.claude/rules/rust-naming-decisions.md` (commit `d45b86c`). O original em inglês é o que vale. Carrega automaticamente quando o Claude toca em `crates/**` ou `Cargo.toml`.
 
 # Como nomes do cm6 viram nomes de Rust: casos decididos
 
