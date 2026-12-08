@@ -296,7 +296,9 @@ def main():
     for a in args:
         p = pathlib.Path(a)
         # dated records keep the references of their date: decision records and learnings are not checked
+        # .claude/worktrees/ holds the copies of the tree an isolated worker runs in, not files of this tree
         files += sorted(x for x in p.rglob('*.md') if '/oracle/' not in str(x) and '/decisions/' not in str(x)
+                        and '.claude/worktrees/' not in str(x)
                         and x.name != 'learnings.md') if p.is_dir() else [p]
     out = []
     for f in files:
