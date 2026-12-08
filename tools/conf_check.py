@@ -2030,9 +2030,13 @@ ROUND_P = {"text": "P1", "char": "P1", "column": "P1", "charcategory": "P1", "ch
 ROUND_C_UNIT = {"text": "C1", "change": "C2", "rangeset": "C3", "facet": "C4", "state": "C4"}
 # the figures of plan step 5 (g) (M30): fixed a run, then per row of each part
 ROUND_FIXED = 50000
-ROUND_FACTOR = {"C": 1.27}  # the per-line part of a C run, by C3 and C4 (plan step 5 (g) "After the pilot", M47)
+ROUND_FACTOR = {"C": 1.27,  # the per-line part of a C run, by C3 and C4 (plan step 5 (g) "After the pilot", M47)
+                "T": 1.09}  # of a T run, (g)'s four pooled: 731,662 against 688,000 estimated, 50,000 fixed each (M54)
+ROUND_R_PER_BYTE = 1.55  # R's reading per byte of the replayer's diff since <base>: (g)'s R, 151,650 above its fixed part for 98 KB (M54)
 ROUND_FIGURE = {"test": 3500, "hazard": 4300, "behavior": 4300, "mutant": 4000, "site": 5800, "branch": 2300,
-                "line": 2300, "sentinel": 2300, "shared": 2300, "link": 2300, "text": 2300, "unreached": 2300}
+                "line": 2300, "sentinel": 2300, "shared": 2300, "link": 2300, "text": 2300, "unreached": 2300,
+                "test-evidence": 2300,  # a finding line on a test changed only in `// covers:` or not at all (M54; a guess until measured, E114)
+                "panic": 2300}  # a panic line of `panic:open` or `panic:moved`, read beside the sites of its run (M54)
 
 
 def tree_at(crate, rev):
@@ -2101,8 +2105,8 @@ def round_check(c, crate, args):
     """`round-check <run>`: a run of plan step 5 (g) wrote a line for every row `round` gave it (cards/verifier.md
     "Step 5 (g)"): each line it wrote or replaced carries `"round": <run>`; a row with `ref` has the line there
     replaced; a `new:` row and a test (not a helper) has a line of its kind and id; a `site` row has a `panic` line
-    of the site's id whose evidence names each fn of `texts`, each linker of `links` and each gate of `unreached`; R
-    has a line `replayer:round:<commit>` for each commit since the base that changed tests/replay/. Every line of the
+    of the site's id whose evidence names each fn of `texts`, each linker of `links` and each gate of `unreached`; a
+    run with R's rows has a line `replayer:round:<commit>` for each commit since the base that changed tests/replay/. Every line of the
     run has the five keys, a verdict of its kind (or UNVERIFIED), and `at` the round's commit on a `src/` id."""
     if len(args) != 1: c.need(False, "round-check <run>"); return
     st = round_status(crate, args[0])
@@ -2122,10 +2126,17 @@ def round_line_bad(x, run, meta):
     return None
 
 
+def round_meta_rows(d, run):
+    """The meta.json and rows of a run of `round`: `round/<run>.jsonl` and `round/meta.json`, or, for a run of a named
+    round (`<name>/<run>`, written by `round --as <name>`, M54), `round/<name>/<run>.jsonl` and `round/<name>/meta.json`."""
+    meta = json.load(open(os.path.join(d, os.path.dirname(run), "meta.json")))
+    return meta, ic.rows(os.path.join(d, f"{run}.jsonl"))
+
+
 def round_status(crate, run):
     """The lines a run of plan step 5 (g) wrote and the rows still without theirs (round-check, line)."""
     d = os.path.join(out_dir(crate), "round")
-    meta = json.load(open(os.path.join(d, "meta.json"))); rows = ic.rows(os.path.join(d, f"{run}.jsonl"))
+    meta, rows = round_meta_rows(d, run)
     at_ref, mine = {}, []
     for f in sorted(os.listdir(ic.spec(crate, "raw"))):
         if not re.match(r"conformance-\w+\.jsonl$", f): continue
@@ -2149,7 +2160,7 @@ def round_status(crate, run):
             ev = " ".join(at_ref[h]["evidence"] for h in hits)
             names = [t.split(" ", 1)[1] for t in row["texts"]] + [k["function"].split(" ", 1)[1] for k in row["links"]] + [u["gate"] for u in row["unreached"]]
             unnamed += [f"{row['id']}: {n}" for n in names if n.split("#")[0] not in ev]
-    if run == "R":
+    if any(r["part"].startswith("replayer:") or r["part"] == "proof" for r in rows):
         commits = subprocess.run(["git", "-C", REPO, "log", "--format=%h", f"{meta['base']}..HEAD", "--", f"crates/{crate}/tests/replay"],
                                  capture_output=True, text=True).stdout.split()
         missing += [f"replayer:round:{h}" for h in commits if not by_id.get(("behavior", f"replayer:round:{h}"))]
@@ -2166,14 +2177,15 @@ def round_line(c, crate, args):
     its row is judged. A line with `ref` (`conformance-<unit>.jsonl:<n>`, one of the run's rows' refs) replaces the
     line there (a `site` row's standing line is at its `line.ref`); any other replaces the run's own line of its kind and id if the file holds one, else is appended to
     its unit's file (`file` if the line names it, else by the module of a `src/` id or the test file of a test id),
-    and must be a row's line: a `new:` row's, a test row's, a `site` row's `panic` line, or R's `replayer:round:<c>`.
+    and must be a row's line: a `new:` row's, a test row's, a `site` row's `panic` line, or, in a run with R's rows, `replayer:round:<c>`.
     `round` is set to <run> where absent. Each line is checked as round-check checks it before anything is written;
     the files are read and written under one lock (`round/.line.lock`), so runs writing at once lose nothing. Prints
     how many of the run's rows have their line."""
     import fcntl
     if len(args) != 1: c.need(False, "line <run>, the lines on stdin"); return
     run = args[0]; d = os.path.join(out_dir(crate), "round")
-    meta = json.load(open(os.path.join(d, "meta.json"))); rows = ic.rows(os.path.join(d, f"{run}.jsonl"))
+    meta, rows = round_meta_rows(d, run)
+    reads_replayer = any(r["part"].startswith("replayer:") or r["part"] == "proof" for r in rows)
     refs = {r["ref"] for r in rows if r.get("ref")} | {r["line"]["ref"] for r in rows if isinstance(r.get("line"), dict) and r["line"].get("ref")}
     keyed = {(("panic" if r["part"] == "site" else r["kind"]), r["id"]) for r in rows if not r.get("ref")
              and (r["part"] == "site" or r["part"].startswith("new:") or (r["part"].startswith("test:") and not r.get("helper")))}
@@ -2186,7 +2198,7 @@ def round_line(c, crate, args):
         ref, f = x.pop("ref", None), x.pop("file", None)
         why = round_line_bad(x, run, meta)
         if not why and ref is not None and ref not in refs: why = f"ref {ref} is no row's of {run}"
-        if not why and ref is None and (x["kind"], x["id"]) not in keyed and not (run == "R" and x["id"].startswith("replayer:round:")):
+        if not why and ref is None and (x["kind"], x["id"]) not in keyed and not (reads_replayer and x["id"].startswith("replayer:round:")):
             why = f"no row of {run} without a ref is ({x['kind']}, {x['id'][:80]}): give the ref of the row it judges"
         if not why and ref is None and not f:
             m = re.match(r"src/(\w+)\.rs:", x["id"]) or re.match(r"crates/[\w-]+/tests/(?:cm6|written)_(\w+)\.rs::", x["id"])
@@ -2246,6 +2258,13 @@ def round_lines(c, crate, args):
         i = mut_args.index("--also"); also = set(mut_args[i + 1].split(",")); mut_args = mut_args[:i] + mut_args[i + 2:]
     if "--write" in mut_args:
         i = mut_args.index("--write"); write = set(mut_args[i + 1].split(",")); mut_args = mut_args[:i] + mut_args[i + 2:]
+    round_name, joins = None, []
+    if "--as" in mut_args:
+        i = mut_args.index("--as"); round_name = mut_args[i + 1] if i + 1 < len(mut_args) else ""; mut_args = mut_args[:i] + mut_args[i + 2:]
+        c.need(re.fullmatch(r"[a-z][\w-]*", round_name) is not None, f"--as names the round in one word: {round_name!r} is none")
+        if c.failures: return
+    if "--join" in mut_args:
+        i = mut_args.index("--join"); joins = [j.split("+") for j in mut_args[i + 1].split(",")]; mut_args = mut_args[:i] + mut_args[i + 2:]
     close = None
     if "--close" in mut_args:
         i = mut_args.index("--close"); close = mut_args[i + 1] if i + 1 < len(mut_args) else ""
@@ -2338,17 +2357,24 @@ def round_lines(c, crate, args):
     c.need(not bad_closed, f"every CLOSED mutant line names a mutant a run given caught, or one cargo mutants no longer lists with its repro: {len(bad_closed)} do not", bad_closed)
     c.need(not bad_closed_cov, f"every CLOSED branch or line at its unchanged line is one the coverage reaches: {len(bad_closed_cov)} are not", bad_closed_cov)
     if close and not c.failures:
+        import fcntl
         by_file = collections.defaultdict(list)
         for x, new in to_close: by_file[x["file"]].append((x, new))
-        for f, items in sorted(by_file.items()):
-            path = os.path.join(ic.ROOT, "docs", "parity", crate, "raw", f)
-            text = open(path, encoding="utf8").read().split("\n")
-            for x, new in items:
-                old = json.loads(text[x["line"] - 1])
-                assert old.get("id") == x["id"] and old.get("verdict") == x["verdict"], f"{f}:{x['line']} is not the line read"
-                text[x["line"] - 1] = json.dumps({k: v for k, v in new.items() if k in old or k in ("round", "evidence", "at")}, ensure_ascii=False)
-            with open(path, "w", encoding="utf8") as fh: fh.write("\n".join(text))
-            c.say(f"closed: {len(items)} line(s) of raw/{f}, verdict CLOSED, round {close}")
+        # under `line`'s lock, so that --close may run while verifiers write their lines (M54)
+        os.makedirs(os.path.join(out_dir(crate), "round"), exist_ok=True)
+        with open(os.path.join(out_dir(crate), "round", ".line.lock"), "w") as lk:
+            fcntl.flock(lk, fcntl.LOCK_EX)
+            for f, items in sorted(by_file.items()):
+                path = os.path.join(ic.ROOT, "docs", "parity", crate, "raw", f)
+                text = open(path, encoding="utf8").read().split("\n")
+                for x, new in items:
+                    old = json.loads(text[x["line"] - 1])
+                    assert old.get("id") == x["id"] and old.get("verdict") == x["verdict"], f"{f}:{x['line']} is not the line read"
+                    text[x["line"] - 1] = json.dumps({k: v for k, v in new.items() if k in old or k in ("round", "evidence", "at")}, ensure_ascii=False)
+                tmp = f"{path}.{os.getpid()}.tmp"
+                with open(tmp, "w", encoding="utf8") as fh: fh.write("\n".join(text))
+                os.replace(tmp, path)
+                c.say(f"closed: {len(items)} line(s) of raw/{f}, verdict CLOSED, round {close}")
     for r, k in sorted(alive.items()):
         if ("mutant", r[0], r[1], r[2], r[3]) not in judged:
             add(ROUND_C.get(mod_of(r[0]), "?"), "new:mutant", kind="mutant", id=f"src/{r[0]}:{r[1]}:{r[2]} {r[3]}", outcome=k)
@@ -2380,6 +2406,31 @@ def round_lines(c, crate, args):
             row = dict(kind=None if run == "R" else "test", id=f"crates/{crate}/tests/{k[0]}::{k[1]}")
             if run != "R" and not is_test_fn(os.path.join(ic.crate_dir(crate, "tests"), k[0]), k[1]): row["helper"] = True
             add(run, ("replayer:" if run == "R" else "test:") + ("added" if k not in tests0 else "changed"), **row)
+    # M54: what changed in a test since <base>, its comments and attributes included: `added`, `body`, `covers` (its
+    # `// covers:` lines alone) or `none`; a finding line on a test that changed in `covers` or `none` is judged from
+    # its evidence and the checks the round added, without reading the test again
+    shown_at = {}
+    def test_region(path, fn_name, rev):
+        if rev not in shown_at: shown_at[rev] = {}
+        if path not in shown_at[rev]:
+            r = subprocess.run(["git", "-C", REPO, "show", f"{rev}:{path}"], capture_output=True, text=True) if rev \
+                else subprocess.CompletedProcess([], 0, ic.read(os.path.join(REPO, path)) if os.path.exists(os.path.join(REPO, path)) else "", "")
+            shown_at[rev][path] = r.stdout.split("\n") if r.returncode == 0 else []
+        ls = shown_at[rev][path]
+        i = next((j for j, l in enumerate(ls) if re.match(rf"\s*(pub )?fn {re.escape(fn_name)}\b", l)), None)
+        if i is None: return None
+        j = i - 1
+        while j >= 0 and (ls[j].strip().startswith("//") or ls[j].strip().startswith("#[")): j -= 1
+        k = i
+        while k < len(ls) and ls[k] != "}": k += 1
+        return ls[j + 1:k + 1]
+    for xs in out.values():
+        for x in xs:
+            if x.get("kind") != "test" or "::" not in x.get("id", ""): continue
+            path, fn_name = x["id"].split("::", 1)
+            a, b = test_region(path, fn_name, base), test_region(path, fn_name, None)
+            plain = lambda L: [t for t in L if "// covers:" not in t]
+            x["change"] = "added" if a is None else "none" if a == b else "covers" if b is not None and plain(a) == plain(b) else "body"
     k0 = keyed_fns(texts0, fns0); k1 = keyed_fns(texts1, fns1)
     changed_text = {k for k, fn in k1.items() if fn["panics"] and (k not in k0 or k0[k]["panics"] != fn["panics"])}
     name_of = lambda k: f"src/{k[0]} {k[1]}" + (f"#{k[2]}" if k[2] else "")
@@ -2404,23 +2455,65 @@ def round_lines(c, crate, args):
     site_of_key = {}
     for (f, q), ls in peers.items():
         for l in sorted(ls): site_of_key[f"{f} {q}" + (f"#{sorted(ls).index(l) + 1}" if len(ls) > 1 else "")] = f"src/{f}:{l}"
-    unreached = collections.defaultdict(list); no_site = []
+    # M54: what a site rests on that changed since <base>: the bodies of fns (doc comments excluded), the lines of
+    # panics-unreached.txt, and the pairs of panics --reach (its copy at the base's src/, reach-<commit>.jsonl)
+    b0, b1 = fn_bodies(texts0, fns0), fn_bodies(texts1, fns1)
+    body_changed = {k for k in b1 if b0.get(k) != b1[k]}
+    name_changed = {k[1] for k in body_changed}
+    unreached_rel = os.path.relpath(ic.spec(crate, "conformance", "panics-unreached.txt"), ic.ROOT)
+    shown = subprocess.run(["git", "-C", REPO, "show", f"{base}:{unreached_rel}"], capture_output=True, text=True)
+    gates0 = set(shown.stdout.split("\n")) if shown.returncode == 0 else set()
+    unreached = collections.defaultdict(list); unreached_kept = collections.Counter(); no_site = []
     for l in ic.read(ic.spec(crate, "conformance", "panics-unreached.txt")).split("\n"):
         m = re.match(r"src/(\S+ \S+) (\S+) - ", l)
         if not m: continue
         site = site_of_key.get(m.group(1))
-        if site: unreached[site].append({"line": l.split(" - ")[0], "gate": m.group(2)})
-        else: no_site.append(l[:120])
+        if not site: no_site.append(l[:120]); continue
+        site_holder = m.group(1).split(" ", 1)[1].split("#")[0]
+        # read again when the line is new or changed, or the gate or the site's holder changed since <base>;
+        # a line that stands as (g) read it is counted, not listed
+        if l in gates0 and m.group(2) not in name_changed and site_holder not in name_changed: unreached_kept[site] += 1
+        else: unreached[site].append({"line": l.split(" - ")[0], "gate": m.group(2)})
     c.need(not no_site, f"every line of panics-unreached.txt keys a site of the last panics --reach: {len(no_site)} do not", no_site)
     bad = [s_ for s_ in sites if mod_of(s_) not in ROUND_P]
     c.need(not bad, f"every site has a module of a run: {len(bad)} have not", bad)
+    base_src = subprocess.run(["git", "-C", REPO, "log", "-1", "--format=%h", base, "--", f"crates/{crate}/src"], capture_output=True, text=True).stdout.strip()
+    reach0_path = os.path.join(out_dir(crate), "panics", f"reach-{base_src}.jsonl")
+    pairs0 = None
+    if os.path.exists(reach0_path):
+        pairs0 = set()
+        for l in ic.read(reach0_path).split("\n"):
+            if not l.strip(): continue
+            r = json.loads(l); f, ln = r["site"][4:].rsplit(":", 1); now = line_now(crate, base_src, f, int(ln))
+            if now is not None: pairs0.add((f"src/{f}:{now}", r["function"].split(" ", 1)[1]))
+    c.say(f"pairs at {base} (src/ at {base_src}): " + (f"{os.path.relpath(reach0_path, REPO)}, {len(pairs0)} carried to the current source" if pairs0 is not None
+          else f"no {os.path.relpath(reach0_path, REPO)}, so every site's pairs count as new (run panics --reach at the base to have it)"))
+    new_pairs = collections.Counter()
+    for r in reach:
+        if pairs0 is None or (r["site"], r["function"].split(" ", 1)[1]) not in pairs0: new_pairs[r["site"]] += 1
+    unchanged_sites = []
     for site in sorted(sites, key=lambda s_: (s_.split(":")[0], int(s_.rsplit(":", 1)[1]))):
         x = standing.get(site); st = sites[site]
-        add(ROUND_P.get(mod_of(site), "?"), "site", id=site,
+        f, ln = site[4:].rsplit(":", 1); h = holder(f, int(ln))
+        # M54: a site is read again only for what changed since <base> or is still open; the rest stands as read
+        why = ([f"line {x['verdict']}"] if x and x["verdict"] in open_v else ["no standing line"] if not x else []) \
+            + (["texts"] if st["texts"] else []) + (["links"] if st["links"] else []) + (["gates"] if unreached.get(site) else []) \
+            + ([f"holder {h[1]} changed"] if h in body_changed else []) + ([f"{new_pairs[site]} pairs new"] if new_pairs[site] else [])
+        if not why: unchanged_sites.append(site); continue
+        add(ROUND_P.get(mod_of(site), "?"), "site", id=site, why=why,
             line=({"ref": f"{x['file']}:{x['line']}", "verdict": x["verdict"]} if x else None),
-            texts=st["texts"], links=st["links"], unreached=unreached.get(site, []))
+            texts=st["texts"], links=st["links"], unreached=unreached.get(site, []), unreached_kept=unreached_kept[site])
+    c.say(f"sites with nothing changed since {base} and no open line, not listed: {len(unchanged_sites)}"
+          + (f"; gate lines standing as read, not listed: {sum(unreached_kept.values())}" if unreached_kept else ""))
     for mod, xs in sorted(moved_panic.items()):
-        for x in xs: add(ROUND_P.get(mod, "?"), "panic:moved", ref=f"{x['file']}:{x['line']}", id=x["id"], verdict=x["verdict"], at=x.get("at"))
+        for x in xs: add(ROUND_P.get(mod, "?"), "panic:moved", ref=f"{x['file']}:{x['line']}", kind="panic", id=x["id"], verdict=x["verdict"], at=x.get("at"))
+    # an open panic line whose id is no site of panics --reach (a call that panics through a callee, M54) has no
+    # site row to carry it: listed on its own
+    for x in lines:
+        if x["kind"] != "panic" or x["verdict"] not in open_v: continue
+        at = record_line(crate, x)
+        if at and at[1] is not None and f"src/{at[0]}:{at[1]}" not in sites:
+            add(ROUND_P.get(mod_of(x["id"]), "?"), "panic:open", ref=f"{x['file']}:{x['line']}", kind="panic", id=x["id"], verdict=x["verdict"], at=x.get("at"))
     unplaced = sorted(name_of(k) for k in changed_text - texts_placed)
     c.say(f"fns whose `# Panics` text changed since {base}: {len(changed_text)}; marked `stated` for no site: {len(unplaced)}" + (": " + ", ".join(unplaced) if unplaced else ""))
     c.need(not out.get("?"), f"every row has a run: {len(out.get('?', []))} have not", [x.get("id") for x in out.get("?", [])])
@@ -2470,16 +2563,26 @@ def round_lines(c, crate, args):
         if xs: out[b] = sorted(xs, key=lambda x: x["group"])
     for b in ("T1", "T2"):
         for x in out.get(b, []): x["group"] = group_of_row(x)
-    d = os.path.join(out_dir(crate), "round"); os.makedirs(d, exist_ok=True)
+    # --join A+B,...: B's rows go to run A, which keeps one fixed part (M54)
+    for j in joins:
+        unknown = [r for r in j if r not in out]
+        c.need(not unknown, f"every run of --join {'+'.join(j)} is a run round lists: {len(unknown)} are not", unknown)
+        for r in j[1:]: out.setdefault(j[0], []).extend(out.pop(r, []))
+    d = os.path.join(out_dir(crate), "round", round_name or ""); os.makedirs(d, exist_ok=True)
     c.need(not (write - set(out)), f"every run of --write is a run round lists: {len(write - set(out))} are not", sorted(write - set(out)))
     if c.failures: return
+    replay_diff = len(subprocess.run(["git", "-C", REPO, "diff", base, "--", f"crates/{crate}/tests/replay"], capture_output=True, text=True).stdout.encode())
     def estimate(run):
-        if run == "R": return None
-        n = 0
+        n, finding_tests = 0, {x["id"] for x in out[run] if x["part"].startswith("finding") and x.get("kind") == "test"}
         for x in out[run]:
             if x["part"] == "site": n += ROUND_FIGURE["site"] + ROUND_FIGURE["link"] * len(x["links"]) + ROUND_FIGURE["unreached"] * len(x["unreached"])
+            elif x.get("helper") or (x["part"].startswith("test:") and x["id"] in finding_tests): pass  # read with the tests, or as its finding line
+            elif x["part"].startswith("finding") and x.get("change") in ("none", "covers"): n += ROUND_FIGURE["test-evidence"]
             elif x.get("kind") in ROUND_FIGURE: n += ROUND_FIGURE[x["kind"]]
-        return ROUND_FIXED + round(n * ROUND_FACTOR.get(run[0], 1))
+        n = round(n * ROUND_FACTOR.get(run[0], 1))
+        if any(x["part"].startswith("replayer:") or x["part"] == "proof" for x in out[run]): n += round(ROUND_R_PER_BYTE * replay_diff)
+        return ROUND_FIXED + n
+    label = lambda run: f"{round_name}/{run}" if round_name else run
     if write:
         with open(os.path.join(d, "meta.json"), "w", encoding="utf8") as fh:
             json.dump({"base": base, "at": src_commit(crate)}, fh)
@@ -2487,10 +2590,9 @@ def round_lines(c, crate, args):
         if run in write:
             with open(os.path.join(d, f"{run}.jsonl"), "w", encoding="utf8") as fh:
                 for x in out[run]: fh.write(json.dumps(x, ensure_ascii=False) + "\n")
-        cnt = collections.Counter(x["part"] + (":" + x["kind"] if x.get("kind") and not x["part"].startswith("test") else "") for x in out[run])
-        e = estimate(run)
-        c.say(f"{run}: {len(out[run])} rows" + (f", about {e:,} by the figures of (g)" if e else "") + (f"; closed, not listed: {closed[run]}" if closed[run] else "") + "; " + ", ".join(f"{k} {v}" for k, v in sorted(cnt.items())))
-    c.say(f"in all, T, C and P: about {sum(estimate(r) for r in out if r != 'R'):,}; "
+        cnt = collections.Counter(x["part"] + (":" + x["kind"] if x.get("kind") and not x["part"].startswith(("test", "panic")) else "") for x in out[run])
+        c.say(f"{label(run)}: {len(out[run])} rows, about {estimate(run):,} by the figures of (g)" + (f"; closed, not listed: {closed[run]}" if closed[run] else "") + "; " + ", ".join(f"{k} {v}" for k, v in sorted(cnt.items())))
+    c.say(f"in all: about {sum(estimate(r) for r in out):,}; "
           + (f"written: {', '.join(f'{os.path.relpath(d, REPO)}/{r}.jsonl' for r in sorted(write))} and meta.json" if write
              else "no file written (give --write <run>[,<run>] to write those runs' rows and meta.json)"))
 
@@ -2641,8 +2743,8 @@ def panic_reach(c, crate, args):
     on a line of the listed file in another form, on two sites or functions with one key, on an `open` pair not listed,
     a listed pair that is not `open`, a public function or a site with no MIR body (a site found only in the build with
     `__test` is printed), and a site inside an impl of a trait the crate does not define. Writes
-    .scratch/conformance/<crate>/panics/reach.jsonl and reach-open.txt (each `open` pair with one shortest call path
-    and the public functions on it)."""
+    .scratch/conformance/<crate>/panics/reach.jsonl, its copy reach-<commit of src/>.jsonl (a later round's base, M54),
+    and reach-open.txt (each `open` pair with one shortest call path and the public functions on it)."""
     import mir_graph as mg
     files = src_files(crate)
     fns = panic_sections(crate)
@@ -2750,8 +2852,10 @@ def panic_reach(c, crate, args):
                 p = g["path"](me, sn); r["path"] = p; r["through"] = [k for k in on_path(p or [])[1:]]
             rows.append(r)
     out = os.path.join(out_dir(crate), "panics", "reach.jsonl")
-    with open(out, "w", encoding="utf8") as fh:
-        for r in rows: fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+    # and a copy named by the commit of src/, the base a later round compares its pairs with (round, M54)
+    for p in (out, os.path.join(out_dir(crate), "panics", f"reach-{src_commit(crate)}.jsonl")):
+        with open(p, "w", encoding="utf8") as fh:
+            for r in rows: fh.write(json.dumps(r, ensure_ascii=False) + "\n")
     opened = [r for r in rows if r["mark"] == "open"]
     with open(os.path.join(out_dir(crate), "panics", "reach-open.txt"), "w", encoding="utf8") as fh:
         for r in opened:
