@@ -1,0 +1,39 @@
+ok    --close names the run whose outputs are in conformance/<run>/: 'gprime' is none
+.scratch/conformance/ferrum-state/gprime/mutation: 973 mutants, caught 807, missed 29, timeout 41, unviable 96; 2026-12-08T13:03:11.138062666Z to 2026-12-08T15:27:38.042487106Z
+ok    .scratch/conformance/ferrum-state/gprime/mutation: the baseline log gives each test's binary time (438 tests)
+.scratch/conformance/ferrum-state/gprime/mutation-closed: 40 mutants, caught 38, missed 1, timeout 1, unviable 0; 2026-12-08T18:37:45.296291874Z to 2026-12-08T18:46:22.306019799Z
+ok    .scratch/conformance/ferrum-state/gprime/mutation-closed: the baseline log gives each test's binary time (439 tests)
+.scratch/conformance/ferrum-state/gprime/mutation-ctl (rerun): 19 mutants, caught 18, missed 1, timeout 0, unviable 0; 2026-12-08T12:49:53.870779186Z to 2026-12-08T13:03:09.761393245Z
+ok    .scratch/conformance/ferrum-state/gprime/mutation-ctl: the baseline log gives each test's binary time (438 tests)
+.scratch/conformance/ferrum-state/gprime/mutation-timeout (rerun): 55 mutants, caught 13, missed 1, timeout 41, unviable 0; 2026-12-08T15:38:19.783185432Z to 2026-12-08T18:22:33.94689769Z
+ok    .scratch/conformance/ferrum-state/gprime/mutation-timeout: the baseline log gives each test's binary time (439 tests)
+.scratch/conformance/ferrum-state/gprime/mutation-closed-timeout (rerun): 15 mutants, caught 13, missed 1, timeout 1, unviable 0; 2026-12-08T18:46:35.399150986Z to 2026-12-08T18:56:29.762848963Z
+ok    .scratch/conformance/ferrum-state/gprime/mutation-closed-timeout: the baseline log gives each test's binary time (439 tests)
+ok    every id of --also names a line that is no panic line: 0 do not
+ok    every CLOSED mutant line names a mutant a run given caught, or one cargo mutants no longer lists with its repro: 0 do not
+ok    every CLOSED branch or line at its unchanged line is one the coverage reaches: 0 are not
+closed: 2 line(s) of raw/conformance-change.jsonl, verdict CLOSED, round gprime
+closed: 7 line(s) of raw/conformance-rangeset.jsonl, verdict CLOSED, round gprime
+closed: 2 line(s) of raw/conformance-state.jsonl, verdict CLOSED, round gprime
+closed: 8 line(s) of raw/conformance-text.jsonl, verdict CLOSED, round gprime
+ok    every line of panics-unreached.txt keys a site of the last panics --reach: 0 do not
+ok    every site has a module of a run: 0 have not
+fns whose `# Panics` text changed since dbc4530: 61; marked `stated` for no site: 6: src/change.rs ChangeDesc::create, src/change.rs compose_sets, src/facet.rs ensure_addr, src/state.rs EditorState::apply_transaction, src/state.rs EditorState::compute_mode, src/state.rs EditorState::create_checked
+ok    every row has a run: 0 have not
+ok    every run of --write is a run round lists: 0 are not
+C1: 2 rows, about 55,842 by the figures of (g); closed, not listed: 8; finding:again:branch 1, finding:again:line 1
+C2: 1 rows, about 52,921 by the figures of (g); closed, not listed: 2; finding:again:line 1
+C3: 2 rows, about 70,574 by the figures of (g); closed, not listed: 7; site 2
+C4: 10 rows, about 83,528 by the figures of (g); closed, not listed: 2; finding:again:branch 1, finding:again:line 1, finding:again:shared 3, finding:moved:mutant 1, finding:moved:sentinel 1, new:branch:branch 1, new:line:line 1, new:mutant:mutant 1
+P1: 13 rows, about 173,700 by the figures of (g); site 13
+P2: 13 rows, about 173,700 by the figures of (g); site 13
+P3: 10 rows, about 119,500 by the figures of (g); site 10
+P4: 8 rows, about 134,300 by the figures of (g); panic:moved 1, site 7
+R: 92 rows; replayer:added 51, replayer:changed 41
+T1: 58 rows, about 253,000 by the figures of (g); finding:again:test 17, test:added 40, test:changed 1
+T2: 37 rows, about 180,300 by the figures of (g); finding:again:behavior 1, finding:again:test 6, test:added 28, test:changed 2
+T3: 29 rows, about 151,500 by the figures of (g); finding:again:test 5, test:added 22, test:changed 2
+T4: 28 rows, about 148,000 by the figures of (g); finding:again:test 1, test:added 25, test:changed 2
+in all, T, C and P: about 1,596,865; no file written (give --write <run>[,<run>] to write those runs' rows and meta.json)
+
+checks passed

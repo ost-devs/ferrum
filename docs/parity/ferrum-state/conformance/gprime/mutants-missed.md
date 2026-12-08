@@ -72,7 +72,7 @@ here is run once more at ten times that limit (the second --rerun), and one that
 - `src/transaction.rs:594:33` replace % with / in epoch_millis  
   `if d.subsec_nanos() % 1_000_000 == 0 { -whole } else { -whole - 1 }`
 
-## hang (41)
+## hang (42)
 
 ### U1 text: `crates/ferrum-state/src/text.rs` (5)
 - `src/text.rs:967:9` replace RawCursor::next_inner with ()  
@@ -91,7 +91,7 @@ here is run once more at ten times that limit (the second --rerun), and one that
   `*offset -= 1;`  
   running over 60 s: test_cm6_text_18_is_iterable_in_reverse (binary under 1 s unmutated)
 
-### U2 change: `crates/ferrum-state/src/change.rs` (15)
+### U2 change: `crates/ferrum-state/src/change.rs` (16)
 - `src/change.rs:745:27` replace < with <= in ChangeSet::filter  
   `while pos < next || pos == next && iter.len == 0 {`  
   running over 60 s: test_cm6_state_21_can_split_changes, test_cm6_state_22_combines_filter_masks (binary under 1 s unmutated)
@@ -116,6 +116,9 @@ here is run once more at ten times that limit (the second --rerun), and one that
 - `src/change.rs:889:20` replace += with *= in split_lines  
   `_ => i += 1,`  
   running over 60 s: test_cm6_change_28_can_create_change_sets, test_cm6_change_29_can_apply_change_sets, test_cm6_change_30_can_apply_composed_sets, test_cm6_change_31_can_clip_inserted_strings_on_compose (binary under 1 s unmutated)
+- `src/change.rs:1046:35` replace || with && in map_set  
+  `if a.done() && b.len != 0 || b.done() && a.len != 0 {`  
+  a timeout again at the longer limit, counted as a hang (M26); running over 60 s: replay_fixtures
 - `src/change.rs:1211:9` replace SectionIter<'a>::next with ()  
   `if self.i < self.sections.len() {`  
   running over 60 s: test_cm6_change_01_can_compose_unrelated_changes, test_cm6_change_02_cancels_insertions_with_deletions, test_cm6_change_03_joins_adjacent_insertions, test_cm6_change_04_joins_adjacent_deletions (binary under 1 s unmutated)

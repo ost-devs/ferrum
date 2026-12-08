@@ -1,0 +1,31 @@
+# M53: the mutants of the CLOSED mutant lines that no run of step 5 (g') item 3 generated, one exact name each:
+# `conf_check mutants - --changed e39d410 --open-mutants --closed-mutants` at 1213865, less every name in the
+# outcomes of gprime/mutation, mutation-ctl and mutation-timeout, by script
+examine_re = [
+  "^crates/ferrum\\-state/src/change\\.rs:1046:35:\\ replace\\ \\|\\|\\ with\\ \\&\\&\\ in\\ map_set$",
+  "^crates/ferrum\\-state/src/change\\.rs:1054:23:\\ replace\\ <\\ with\\ <=\\ in\\ map_set$",
+  "^crates/ferrum\\-state/src/facet\\.rs:702:62:\\ replace\\ ==\\ with\\ !=\\ in\\ StateField<T>::define$",
+  "^crates/ferrum\\-state/src/rangeset\\.rs:891:50:\\ replace\\ >\\ with\\ ==\\ in\\ RangeSet<T>::compare$",
+  "^crates/ferrum\\-state/src/rangeset\\.rs:891:50:\\ replace\\ >\\ with\\ >=\\ in\\ RangeSet<T>::compare$",
+  "^crates/ferrum\\-state/src/state\\.rs:1017:21:\\ delete\\ match\\ arm\\ ExtensionKind::List\\(list\\)\\ in\\ EditorState::apply_transaction$",
+  "^crates/ferrum\\-state/src/text\\.rs:158:24:\\ replace\\ >\\ with\\ <\\ in\\ Chunker::add$",
+  "^crates/ferrum\\-state/src/text\\.rs:158:24:\\ replace\\ >\\ with\\ ==\\ in\\ Chunker::add$",
+  "^crates/ferrum\\-state/src/text\\.rs:158:24:\\ replace\\ >\\ with\\ >=\\ in\\ Chunker::add$",
+  "^crates/ferrum\\-state/src/text\\.rs:164:31:\\ replace\\ >\\ with\\ >=\\ in\\ Chunker::add$",
+  "^crates/ferrum\\-state/src/text\\.rs:164:71:\\ replace\\ >\\ with\\ <\\ in\\ Chunker::add$",
+  "^crates/ferrum\\-state/src/text\\.rs:164:71:\\ replace\\ >\\ with\\ ==\\ in\\ Chunker::add$",
+  "^crates/ferrum\\-state/src/text\\.rs:164:71:\\ replace\\ >\\ with\\ >=\\ in\\ Chunker::add$",
+  "^crates/ferrum\\-state/src/text\\.rs:172:32:\\ replace\\ \\+=\\ with\\ \\*=\\ in\\ Chunker::add$",
+  "^crates/ferrum\\-state/src/text\\.rs:173:30:\\ replace\\ \\+=\\ with\\ \\*=\\ in\\ Chunker::add$",
+  "^crates/ferrum\\-state/src/text\\.rs:173:45:\\ replace\\ \\+\\ with\\ \\*\\ in\\ Chunker::add$",
+  "^crates/ferrum\\-state/src/text\\.rs:173:45:\\ replace\\ \\+\\ with\\ \\-\\ in\\ Chunker::add$",
+  "^crates/ferrum\\-state/src/text\\.rs:176:43:\\ replace\\ \\+\\ with\\ \\*\\ in\\ Chunker::add$",
+  "^crates/ferrum\\-state/src/text\\.rs:176:43:\\ replace\\ \\+\\ with\\ \\-\\ in\\ Chunker::add$",
+  "^crates/ferrum\\-state/src/text\\.rs:176:47:\\ replace\\ \\+\\ with\\ \\*\\ in\\ Chunker::add$",
+  "^crates/ferrum\\-state/src/text\\.rs:179:49:\\ replace\\ >\\ with\\ >=\\ in\\ Chunker::add$",
+  "^crates/ferrum\\-state/src/text\\.rs:216:26:\\ replace\\ <<\\ with\\ >>\\ in\\ node_from$",
+  "^crates/ferrum\\-state/src/text\\.rs:604:89:\\ replace\\ >=\\ with\\ <\\ in\\ Text::decompose$",
+  "^crates/ferrum\\-state/src/text\\.rs:642:33:\\ replace\\ <\\ with\\ <=\\ in\\ Text::replace_inner$",
+  "^crates/ferrum\\-state/src/text\\.rs:652:52:\\ replace\\ >\\ with\\ >=\\ in\\ Text::replace_inner$",
+  "^crates/ferrum\\-state/src/text\\.rs:641:62:\\ replace\\ \\-\\ with\\ \\+\\ in\\ Text::replace_inner$",
+]

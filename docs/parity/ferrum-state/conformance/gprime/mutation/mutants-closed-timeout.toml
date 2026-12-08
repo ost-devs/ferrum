@@ -1,0 +1,4 @@
+# M53: the timeout of gprime/mutation-closed, by exact name, again at --timeout 450 (M26)
+examine_re = [
+  "^crates/ferrum\\-state/src/change\\.rs:1046:35:\\ replace\\ \\|\\|\\ with\\ \\&\\&\\ in\\ map_set$",
+]
