@@ -1,0 +1,11 @@
+5504e21
+suite: exit 0 in 106s
+ignored: exit 101 in 76s
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:15.91
+	Maximum resident set size (kbytes): 6533940
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 35.18s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 40.30s
+coverage: exit 0
+uncovered lines: 42; sorted in implementation.md "Lines no check reaches" (same file and text): 39; not sorted: 3 (each to its unit's verifier)
+checks passed
+done

@@ -2,7 +2,7 @@ warning: --branch option is unstable
 Filename                      Regions    Missed Regions     Cover   Functions  Missed Functions  Executed       Lines      Missed Lines     Cover    Branches   Missed Branches     Cover
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 __test.rs                          77                 3    96.10%          26                 1    96.15%          70                 3    95.71%           0                 0         -
-change.rs                         958                 8    99.16%          66                 0   100.00%         631                 4    99.37%         338                 4    98.82%
+change.rs                         958                 7    99.27%          66                 0   100.00%         631                 3    99.52%         338                 4    98.82%
 char.rs                           206                11    94.66%          18                 1    94.44%         150                11    92.67%          66                 8    87.88%
 charcategory.rs                    32                 0   100.00%           6                 0   100.00%          27                 0   100.00%          16                 0   100.00%
 column.rs                          63                 0   100.00%           5                 0   100.00%          41                 0   100.00%          18                 0   100.00%
@@ -13,16 +13,16 @@ facet.rs                          891                 8    99.10%         130   
 rangeset.rs                      1446                 8    99.45%         156                 0   100.00%        1127                 6    99.47%         374                14    96.26%
 selection.rs                      330                 0   100.00%          45                 0   100.00%         219                 0   100.00%          86                 0   100.00%
 state.rs                          491                 5    98.98%          57                 0   100.00%         385                 4    98.96%          68                 3    95.59%
-text.rs                           992                12    98.79%          78                 0   100.00%         680                 7    98.97%         252                10    96.03%
+text.rs                           992                11    98.89%          78                 0   100.00%         680                 6    99.12%         252                 9    96.43%
 transaction.rs                    502                 2    99.60%          70                 0   100.00%         418                 2    99.52%          76                 2    97.37%
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-TOTAL                            6055                57    99.06%         666                 2    99.70%        4467                45    98.99%        1396                44    96.85%
+TOTAL                            6055                55    99.09%         666                 2    99.70%        4467                43    99.04%        1396                43    96.92%
 Uncovered Lines:
 /ferrum/crates/ferrum-state/src/__test.rs: 135-137
-/ferrum/crates/ferrum-state/src/change.rs: 765, 785, 931, 1247
+/ferrum/crates/ferrum-state/src/change.rs: 765, 785, 1247
 /ferrum/crates/ferrum-state/src/char.rs: 30-36, 38-39, 104, 251
 /ferrum/crates/ferrum-state/src/facet.rs: 53, 549, 604, 1023, 1125, 1292, 1311, 1351
 /ferrum/crates/ferrum-state/src/rangeset.rs: 725, 1277, 1295, 1731, 1758
 /ferrum/crates/ferrum-state/src/state.rs: 465, 834, 955, 963
-/ferrum/crates/ferrum-state/src/text.rs: 92, 113, 560, 579, 928, 931, 1248
+/ferrum/crates/ferrum-state/src/text.rs: 92, 560, 579, 928, 931, 1248
 /ferrum/crates/ferrum-state/src/transaction.rs: 705, 734

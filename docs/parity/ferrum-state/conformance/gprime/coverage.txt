@@ -1,10 +1,8 @@
-uncovered lines: 44; sorted in implementation.md "Lines no check reaches" (same file and text): 39; not sorted: 5 (each to its unit's verifier)
-        U1 text: src/text.rs:113 `panic!("A text cannot be longer than isize::MAX bytes");`
-        U2 change: src/change.rs:931 `None => change_too_long(),`
+uncovered lines: 42; sorted in implementation.md "Lines no check reaches" (same file and text): 39; not sorted: 3 (each to its unit's verifier)
         U4 state: src/facet.rs:1292 `return state.inner.status[idx].load(Ordering::SeqCst);`
         U4 state: src/state.rs:465 `}`
         U4 state: src/state.rs:834 `}`
-branch conditions: 698; with a missed outcome (summed over instantiations): 41 (each to its unit's verifier)
+branch conditions: 698; with a missed outcome (summed over instantiations): 40 (each to its unit's verifier)
         U2 change: src/change.rs:262:28 never false: `if ins >= 0 && pos <= to && end >= from {`
         U2 change: src/change.rs:744:20 never false: `if let Some(next) = next {`
         U2 change: src/change.rs:767:20 never false: `if let Some(&end) = ranges.get(i - 1) {`
@@ -34,7 +32,6 @@ branch conditions: 698; with a missed outcome (summed over instantiations): 41 (
         U4 state: src/state.rs:463:24 never false: `if let Some(value) = self.field_value(field) {`
         U4 state: src/state.rs:832:16 never false: `if pos <= doc.len() {`
         U4 state: src/state.rs:927:13 never false: `let Some(Building { mode: ComputeMode::Update(tr), .. }) = &mut *building else { return };`
-        U1 text: src/text.rs:112:8 never true: `if length > isize::MAX as usize {`
         U1 text: src/text.rs:159:20 never false: `&& let Tree::Node(node) = &*child.node`
         U1 text: src/text.rs:168:20 never false: `&& let Some(last) = self.current_chunk.last_mut()`
         U1 text: src/text.rs:577:25 never false: `let Some(prev) = target.pop() else { unreachable!("an open piece follows another piece") };`
@@ -46,6 +43,6 @@ branch conditions: 698; with a missed outcome (summed over instantiations): 41 (
         U1 text: src/text.rs:930:33 never true: `if from == 0 && to >= 1 {`
         U4 state: src/transaction.rs:703:16 never false: `if let Some(cell) = target.cell.get() {`
         U4 state: src/transaction.rs:732:20 never false: `if let Some(state) = cell.state.get() {`
-totals: lines 4422/4467, branches 1352/1396, functions 664/666
+totals: lines 4424/4467, branches 1353/1396, functions 664/666
 
 checks passed
