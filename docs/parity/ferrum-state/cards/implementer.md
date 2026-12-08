@@ -631,3 +631,33 @@ A check you believe wrong goes in `questions.md` and your report; you go on with
 **Commit** alone, in your worktree, with explicit paths, without pushing: `git commit -m 'fix(ferrum-state): conformance step 5 (g′) I4, the race, Q185, Q187, the open panic texts and the clock' -- <the commit paths you changed>`. Never `git add -A`.
 
 **Report:** your worktree's branch and commit; the checks' output with the counts before and after; per item, what you changed (file and line) and the lines it closes; for each function of item 4, how each pair is closed (stated, linked to which callee, listed with which reason, or closed by which gate); each listed line you add or remove with its reason in one line; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Conformance step 5 (g′) item 5, run I5: Q191's steps at the bound, Q190, and two open lines
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (g′), item 5, its bullet `I5` (read that item whole; it is the work list). Each input is a decision or a line of `docs/parity/ferrum-state/raw/conformance-<unit>.jsonl` given by file and line: read its `evidence` and `repro` first. The `verifier` run `gprime/T2r` reads the replayer while you work; a `test-writer` run, W10, follows you on the tests.
+
+**First,** open `crates/ferrum-state/src/text.rs` with the Read tool, and change every file with Edit or Write, not through the shell: the rules of `crates/**` (`.claude/rules/decisions.md`, `rust-naming-decisions.md`, `rust-crates.md`) load only that way, and they bind this work.
+
+**What binds.** `.claude/rules/decisions.md` D1, D15 and D17 as amended at M55 (no step of arithmetic on a held position or length may leave its type's range for a value at the bound); in `docs/decisions/ferrum-state.md`, "Item 4's end: Q190, Q191 and its open lines"; `docs/parity/ferrum-state/questions.md`'s decided Q190 and Q191 as that record states them; `raw/decisions.jsonl` rows `state.cm6.225.d2` and `state.cm6.105.d1`; `design.md` §5 on `# Panics` texts.
+
+**The work:**
+1. *Q191*: `Tree::decompose`'s `pos = end + 1` (`src/text.rs:611`) computed only where it is read, and every other step past a held position or length in `src/` that a value at `isize::MAX` reaches; each listed in your report with the input that reaches it (or why none does).
+2. *Q190*: `check_boundaries`'s doc comment back on `check_boundaries` (`src/state.rs:829`), `SelectionFailure` keeping its own.
+3. *`conformance-text.jsonl:66`*: the `# Panics` of `TextIterator::next` and of the cursor `Text::iter_lines(Some(..))` returns, stating the raw skip's panic under `state.cm6.225.d2` (a negative first skip raised to `from - pos` and added again, so the cursor walks `2 * from`); the line's repro is the case.
+4. *`conformance-state.jsonl:468`*: unit tests in `src/transaction.rs` of a clock 2 ms and 0.5 ms before the epoch (−2 and −1, `state.cm6.105.d1`), which kill the mutant `src/transaction.rs:594:33`.
+
+**Commit paths**, checked by the orchestrator with `python3 .claude/hooks/guard.py paths implementer`: `crates/ferrum-state/src/`, and `docs/parity/ferrum-state/questions.md` (a question you raise, in the shape of `CLAUDE.md` "Raising a question").
+
+A check you believe wrong goes in `questions.md` and your report; you go on with the rest.
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `cargo clippy -p ferrum-state --all-targets --features __test` with zero warnings; `RUSTDOCFLAGS="-D warnings" cargo doc -p ferrum-state --no-deps` clean;
+- `cargo test -q -p ferrum-state --features __test --no-fail-fast`: every test passes;
+- the ignored tests in a debug build, one at a time: `cargo test -q -p ferrum-state --features __test -- --ignored --test-threads=1` (about 6.5 GiB each): every one passes;
+- `python3 tools/conf_check.py ferrum-state panics` lists no function; `python3 tools/conf_check.py ferrum-state panics --reach` passes, with its counts before and after.
+
+**Budget.** About 120,000 tokens. At 180,000, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, in your worktree, with explicit paths, without pushing: `git commit -m 'fix(ferrum-state): conformance step 5 (g′) I5, Q191 steps at the bound, Q190, the cursor text and the clock tests' -- <the commit paths you changed>`. Never `git add -A`.
+
+**Report:** your worktree's branch and commit; the checks' output with the counts before and after; per item, what you changed (file and line) and the lines it closes; item 1's list of steps with their inputs; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
