@@ -7,7 +7,9 @@
     python3 tools/impl_check.py <crate> code <unit> --since <the unit's checks commit>
     python3 tools/impl_check.py <crate> handoff --since <unit>=<its checks commit>,...
     python3 tools/impl_check.py <crate> tree      (after the hand-off: the checks of `handoff` that read the tree,
-                                                 mapping lines, ported cases, literals, `// covers:`, todo!(), allows;
+                                                 mapping lines, ported cases, literals, `// covers:`, todo!(), allows,
+                                                 and every behavior named by a check that runs, what the replay
+                                                 compares read from fixtures/no-counterpart.jsonl, M52;
                                                  no test run and no replay. Every worker run that changes
                                                  crates/<crate>/ runs it before it reports, and the orchestrator
                                                  before each merge: M45)
@@ -29,7 +31,10 @@ count. Every subcommand requires `cargo fmt --all -- --check` clean (rustfmt.tom
 `handoff` require every behavior to be named by a check that runs (a fixture compared whole or in part, a ported
 case, a `// covers:`), and accept, printing each: a behavior a row of class `form` names, and a behavior whose every
 fixture is `none` for input the signatures exclude (a left-out entry of reason `type` in each, and no reason but
-`type`, `flow` and `error`); `code` also lets pass a behavior with a fixture still `pending`. `code` also runs the
+`type`, `flow` and `error`); `code` also lets pass a behavior with a fixture still `pending`. `tree` makes the same
+check with what the replay compares read from fixtures/no-counterpart.jsonl, listing the accepted ones by count only.
+`handoff` fails on an ignored test without a reason (`#[ignore = "..."]`), and runs every ignored test in a release
+build, one at a time (M52). `code` also runs the
 checks of `checks` that do not ask for the skeleton (the ops registered for the chunks of the units done, the literals
 of their ported cases), so it is the one check of a round on a unit's checks once its code exists; `checks` holds
 only before the unit's code. `checks` requires,
@@ -81,7 +86,7 @@ What the tool expects to find (the plan fixes what each thing is; this fixes whe
   In docs/parity/<crate>/implementation.md, the section "Changes to checks after their code" names every file under
   crates/<crate>/tests/ changed after its unit's checks commit.
 """
-import collections, json, os, re, subprocess, sys
+import collections, json, os, re, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = ROOT
@@ -545,12 +550,12 @@ def report_counts(c, fixtures):
 BY_TYPE = {"type", "flow", "error"}
 ACCEPTED = {}   # behavior -> why it passes with no check, from the last call of unnamed()
 
-def unnamed(c, crate, chunks, fixtures, named, tested):
+def unnamed(c, crate, chunks, fixtures, named, tested, quiet=False):
     """Behaviors of the chunks that no check names: no fixture compared whole or in part, no ported case, no
     `// covers:`. Returns those that need a written test or a decision. Printed with their count and not returned:
     those a row of class `form` names; those whose every fixture needs input the signatures exclude (each fixture is
     `none` and holds a left-out entry of reason `type`, and nothing but `type` and the `flow` and `error` that follow
-    one); those with a fixture still `pending`."""
+    one); those with a fixture still `pending`. quiet: the accepted ones counted, not listed (`tree`)."""
     fx, res = {}, {(f["chunk"], f["fixture"]): f for f in fixtures}
     for ch in chunks:
         for f in rows(spec(crate, "fixtures", ch + ".jsonl")):
@@ -578,9 +583,9 @@ def unnamed(c, crate, chunks, fixtures, named, tested):
     ACCEPTED.update({a.split(": ")[0]: "accepted: a row of class form, " + a.split(": ")[1] for a in form})
     ACCEPTED.update({a.split(": ")[0]: "accepted: every fixture needs input excluded by type (D12)" for a in typed})
     c.say(f"behaviors with no check that a row of class `form` of raw/decisions.jsonl names (the consultant reads this list): {len(form)}")
-    for a in form: c.say("        " + a)
+    for a in form if not quiet else []: c.say("        " + a)
     c.say(f"behaviors with no check whose every fixture needs input excluded by type, D12 (the consultant reads this list): {len(typed)}")
-    for a in typed: c.say("        " + a)
+    for a in typed if not quiet else []: c.say("        " + a)
     if waiting: c.say(f"behaviors with no check yet and a fixture pending at a later unit: {len(waiting)}")
     return bare
 
@@ -873,7 +878,22 @@ def tree_checks(c, crate):
     return mine, found, named
 
 def tree(c, crate, args):
-    tree_checks(c, crate)
+    mine, found, named = tree_checks(c, crate)
+    # every behavior named by a check that runs, with what the replay compares read from the committed
+    # fixtures/no-counterpart.jsonl (a fixture it does not list is compared whole), which `handoff` holds equal to the
+    # replay: a `// covers:` id dropped shows here at the run that drops it, not at the gates (M52)
+    nc = spec(crate, "fixtures", "no-counterpart.jsonl")
+    c.need(os.path.exists(nc), "fixtures/no-counterpart.jsonl exists")
+    left = {(x["chunk"], x["id"]): x for x in rows(nc)} if os.path.exists(nc) else {}
+    chunks = [ch for u in units(crate).values() for ch in u["chunks"]]
+    got = []
+    for ch in chunks:
+        for f in rows(spec(crate, "fixtures", ch + ".jsonl")):
+            x = left.get((ch, f["id"]))
+            got.append({"chunk": ch, "fixture": f["id"], "result": x["compared"] if x else "equal", "left_out": x["reasons"] if x else []})
+    tested = {b for r_ in mine if len(found.get(case_name(r_), [])) == 1 for b in r_["behaviors"]}
+    bare = unnamed(c, crate, chunks, got, named, tested, quiet=True)
+    c.need(not bare, f"every behavior is named by a check that runs, what the replay compares read from fixtures/no-counterpart.jsonl: {len(bare)} are not", bare)
     fmt(c)
 
 
@@ -886,8 +906,19 @@ def handoff(c, crate, args):
     cargo(c, "cargo clippy", ["clippy", "--workspace", "--all-targets"])
     cargo(c, "cargo test (build)", ["test", "--workspace", "--no-run"])
     t = run(["cargo", "test", "--workspace", "--no-fail-fast"])
-    failed = re.findall(r"^test (\S+) \.\.\. (?:FAILED|ignored)", t.stdout, re.M)
-    c.need(t.returncode == 0 and not failed, f"cargo test: exit {t.returncode}, {len(failed)} failed or ignored", failed)
+    failed = re.findall(r"^test (\S+) \.\.\. FAILED", t.stdout, re.M)
+    c.need(t.returncode == 0 and not failed, f"cargo test: exit {t.returncode}, {len(failed)} failed", failed)
+    # an ignored test is a check that runs here too: each gives its reason, and all run in a release build, one at a
+    # time, since a test is ignored for the memory or the time it needs (M52)
+    ignored = re.findall(r"^test (\S+) \.\.\. ignored(?:, (.*))?$", t.stdout, re.M)
+    why = [n for n, w in ignored if not w.strip()]
+    c.need(not why, f"ignored tests: {len(ignored)}, {len(why)} without a reason (`#[ignore = \"<what it needs>\"]`)", [f"{n}: {w or 'no reason'}" for n, w in ignored])
+    if ignored:
+        t0 = time.time()
+        ti = run(["cargo", "test", "--workspace", "--release", "--tests", "--no-fail-fast", "--", "--ignored", "--test-threads=1"])
+        v = dict(re.findall(r"^test (\S+) \.\.\. (ok|FAILED)", ti.stdout, re.M))
+        bad = [f"{n}: {v.get(n, 'not run')}" for n, _ in ignored if v.get(n) != "ok"]
+        c.need(ti.returncode == 0 and not bad, f"the ignored tests in a release build, one at a time: exit {ti.returncode}, {len(ignored) - len(bad)} of {len(ignored)} pass, {time.time() - t0:.0f} s with the build", bad)
     mine, found, named = tree_checks(c, crate)
     verdicts, r, fixtures, ops = replay(crate)
     report_counts(c, fixtures)

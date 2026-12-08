@@ -1788,3 +1788,36 @@ Writing a line by hand is costly: a replace at `ref` in a shared JSONL file, key
 **Confidence.** High that the output holds and that F5020's entry follows from rule 11. Medium that skipping my reading before such a commit loses nothing, which E108 measures. **Reopens.** A defect that item 4 finds in W9b's or W9a's checks that the card's checks could not show and that changes a verdict.
 
 **Settled with it.** E106, its first clause refuted: W9a 1.41, W9b at least 1.60 (stopped), I4 1.33, against 0.85 to 1.15. Its clauses on `--close` and the verifiers wait for item 4.
+
+## 2026-12-08 · M52: a behavior left unnamed is seen only at the gates, and `handoff` fails on tests the plan asks to ignore
+
+*Decided by the consultant (M52, raised by the orchestrator on 2026-12-08; learning W70). Binding text: `tools/impl_check.py` (`tree`, `handoff`) and its row in `tools/README.md`; `.claude/agents/test-writer.md` and `implementer.md`, the check after the hand-off; `docs/workflow/implementation.md` §2 item 5. The crate's part: `docs/decisions/ferrum-state.md`, "Q188". Ledger: E110, E111.*
+
+**The question.** Two failures of `handoff` at step 5 (g′) item 3 of `ferrum-state`:
+- *A dropped id seen late.* Four behaviors were left with no check by `// covers:` ids that W9a and W9b dropped (Q188). The runs checked `cargo test` and `conf_check tests`, and the orchestrator ran `impl_check tree` at each merge (M45). None of them counts the behaviors no check names, so the drop showed only at the gates, after both runs had ended.
+- *Ignored tests.* `handoff` failed on the three `#[ignore]`d tests that the plan asks for. Each needs about 7 GB and is named for it. Its rule counted an ignored test as a failure, from before any plan asked for one.
+
+**What I found.**
+- *The count needs no replay after the hand-off.* `handoff` holds `fixtures/no-counterpart.jsonl` equal to what the replay leaves out. A fixture the file does not list is compared whole, since the hand-off allows no mismatch and nothing pending. So the replay's results can be read from the committed file. I made `tree` count that way and tried it on real trees:
+  - at d2e80a1, before W9a, it finds no behavior unnamed, with the counts of (f)'s `handoff` (968 behaviors, 734 whole, 152 in part, 66 `// covers:`);
+  - at dbbf1b0, W9a's commit, it finds the three behaviors W9a left unnamed;
+  - at bc13751 it finds the gate's four, with the gate's counts.
+  It takes 6 s.
+- *The test-writer and the implementer already run `tree`* after the hand-off, by their definitions. With the count in `tree`, the run that drops an id sees what it leaves unnamed before it commits, and the orchestrator sees it again at the merge.
+- *The ignored tests can run at the gate.* `cargo test --workspace --release --tests -- --ignored --test-threads=1` runs all three, one at a time, at about 6.4 GiB each. Here it took 209 s with the release build, while a `cargo mutants` ran; the machine has 15 GB. libtest prints the reason of an ignore after `ignored, `.
+
+**Decision.**
+1. *`tree` counts the behaviors no check names* as `handoff` does, from the committed left-out file, and lists the accepted ones by count only. The agent definitions say so.
+2. *`handoff` runs the ignored tests.* An ignored test must give its reason (`#[ignore = "…"]`): one without a reason fails. Every ignored test then runs in a release build, one at a time. One that does not pass fails the gate.
+3. *The rule that made the drop is fixed at its source:* `implementation.md` §2 item 5 (Q188).
+
+**Why.**
+- *The fault was the card's, and the tool is what shows it.* The orchestrator wrote the card from evidence that was wrong in one place, about the three readers, and that named a check outside the suite in another, about B10. A worker cannot see that from the card. A count that data decide can, at the step that drops the id.
+- *Why the gate runs the ignored tests.* An ignored test that no gate runs is a check that does not run: a later change to `checked_text_length` would pass every gate. The reason for ignoring them is memory and time in the debug suite, not that they cannot run. The gate is the place to pay that once. The mutation of item 3 already runs them, but only on the functions it mutates.
+
+**Lost.**
+- *Running `handoff` at each test-writer run.* It takes 343 s and builds and replays everything, to compute what the committed file already gives.
+- *Accepting ignored tests by name pattern.* A name is not evidence that the test passes.
+- *Keeping the tests un-ignored.* Three tests of 6.4 GiB in the parallel debug suite would need about 20 GB, at every `cargo test` of every worker.
+
+**Confidence.** High on `tree`'s count: it reproduced the gate's at three commits. High on the ignored run here. Medium on how it carries to a smaller machine: 6.4 GiB at the gate is a real requirement, and a gate run where the memory is not there fails openly rather than silently. **Reopens.** A `tree` count that disagrees with the next `handoff` (E110). A machine that runs the gates and cannot hold 7 GB.

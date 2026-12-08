@@ -2325,3 +2325,36 @@ So the condition is a part, or the parts composed up to one, past the bound. Tha
 - *For the window: a hook under `__test`.* It would put code into the path of every facet read, for a low finding whose result the probe shows.
 
 **Confidence.** Medium-high on the floor, high on the window. **Reopens.** A JavaScript engine that cm6 supports and that rounds `Date.now()` otherwise. A regression in `ensure_addr` that the committed probe shows.
+
+## 2026-12-08 · Q188: four behaviors left with no check after (g′) narrowed their tests
+
+*Decided by the consultant (Q188, raised by the orchestrator on 2026-12-08 from `handoff` at d45b86c, `.scratch/conformance/ferrum-state/gprime/handoff.txt:292-296`). Binding text: `docs/parity/ferrum-state/plan.md` "Conformance" step 5 (g′) item 3, "Q188 and M52"; `docs/workflow/implementation.md` §2 item 5. The method's part: `docs/decisions/method.md`, "M52".*
+
+**The question.** Item 1 of (g′) narrowed the `// covers:` lines of `WEAKER` tests to the ids each asserts whole (M50). W9a dropped `state.SelectionRange^fromJSON.B3`, `state.EditorSelection^fromJSON.B3` and `state.EditorSelection.map.B6` from `readers_return_err_for_numbers_outside_the_domain`. W9b dropped `state.Transaction.state.B10` from `a_transaction_from_a_state_whose_build_panicked_panics_when_its_state_is_built`. Both did as their card listed. The gate then found the four behaviors named by no check that runs. The lines' evidence said another check asserted each whole. The gate says none does. Which holds?
+
+**What I found.**
+- *The gate is right.* Every fixture of the four is left out of the replay by a decision: `state.cm6.160.d1` for the three readers' behaviors (`change:F0475`, `F0476`, `F0613` to `F0615`, `F5500` to `F5509`), `state.cm6.100.d2` for B10 (`state:F8400`, `F8401`). No fixture compares them, and no other test names them.
+- *The evidence the card read was wrong for the three.* `conformance-change.jsonl:287` (T1) says `change:F0475` is "equal". The replay leaves it out (a NaN anchor). The test's doc comment, written from the card, says that "their compared fixtures assert each whole". For these three, there are none. `:4`'s own evidence does not ask for their drop: its left-out parts are `state.cm6.156.d2` and parts of `d1` that other checks hold.
+- *For B10, the evidence named a real check that does not run with the suite.* F8400 and F8401 compare equal against cm6 with the row's patch (G4, `conformance/f/against.txt`). That comparison runs only when a gate runs `oracle_patch.py … against`. It is not in `cargo test`, and (g′)'s gates do not list it.
+- *The method already had the answer, in another step.* `impl_check checks` requires every behavior whose every fixture a decision row lists to be named by a written test of what Ferrum does on those inputs (Q92). M50's narrowing rule assumed that some other check asserts the behavior whole. For a behavior whose cm6 result a decision replaces, that check can only be the decision's own test.
+
+**Decision.**
+1. *The four ids go back on the decisions' tests, and those tests become whole for them.* The tests already assert the decided result. But each asserts one or two cases where the behavior names several, and B10's leaves out the kept state's reads, which the row keeps from cm6. So W9c adds what is missing:
+   - every part of the three readers' input classes that a `serde_json::Value` holds, and why NaN is not one;
+   - for `map.B6`, that no constructor gives its input, a selection with no range;
+   - for B10, every key of F8400's and F8401's output under the patched cm6 that the test observes.
+   The plan's item 3 lists them. `selection_range_from_json_reads_the_nearest_double` keeps its narrowed line: it asserts the nearest-double clause, not B3's class.
+2. *The doc comments that state the false premise are corrected* in the same run.
+3. *The rule is written where cards are written from.* `implementation.md` §2 item 5 now says it. A behavior every fixture of which a decision leaves out is named by the decision's written test. That test asserts the decided result on every part of the behavior's input class that Ferrum's types can hold. G4's comparison against the patched cm6 checks the patch and names no behavior.
+
+**Why.**
+- *What a `// covers:` line is for.* It tells the gate that a check in the suite fails if the behavior breaks. For a deviated behavior, what breaks is Ferrum's decided result on cm6's inputs. Only the decision's test watches that at every merge. Dropping its id leaves the behavior watched by nothing that runs with the suite.
+- *Why G4 does not count.* A check that names a behavior must run wherever the suite runs: at each merge, at the hand-off, and in the crates' later changes. G4 needs the patched cm6 built and a replay of it. It runs at a gate that lists it, and (g′)'s did not.
+- *Why W9c makes the tests whole instead of only restoring ids.* Restoring the ids on tests of one case would break M50's rule, and the next verifier would mark them `WEAKER` again. The added cases are a few lines each. Their values are cm6's messages, and the patched cm6's output, which runs.
+
+**Lost.**
+- *Counting G4's comparison in `handoff`.* It would bind the gate to an output outside the suite. A behavior would also pass at a gate that did not run G4.
+- *Accepting such behaviors in the tool as it accepts input excluded by type.* The tool cannot tell a decision that refuses an input from one that changes a result. For the second kind, a test is the only check.
+- *Leaving the ids off and accepting the gate's failure as known.* (i) reads the gates. A failure carried is the debt the maintainer rules out.
+
+**Confidence.** High. **Reopens.** A behavior whose decided result no test can observe (neither a value nor a panic). That would be a question of its own, as `implementation.md` §2 says.
