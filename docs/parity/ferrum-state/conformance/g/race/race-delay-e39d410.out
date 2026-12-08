@@ -1,0 +1,2 @@
+patching file src/transaction.rs
+iterations 80 ; reader got a state under construction (guard panic) 80 ; other outcomes 0

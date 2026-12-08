@@ -1,0 +1,11 @@
+--- a/src/facet.rs
++++ b/src/facet.rs
+@@ -1287,6 +1287,8 @@
+     if status & COMPUTED != 0 {
+         return status;
+     }
++    // probe only: widen the window between the status load and compute_mode, on the reader thread
++    if std::thread::current().name() == Some("reader") { std::thread::sleep(std::time::Duration::from_millis(100)); }
+     let Some(mode) = state.compute_mode() else {
+         // the construction finished on its own thread after the status was read, and it computed every slot
+         return state.inner.status[idx].load(Ordering::SeqCst);

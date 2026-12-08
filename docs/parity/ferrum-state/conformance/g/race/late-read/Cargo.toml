@@ -1,0 +1,11 @@
+[package]
+name = "late-read"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+# a patched copy of the crate that run.sh writes next to this package
+ferrum-state = { path = "../ferrum-state" }
+
+[workspace]

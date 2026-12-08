@@ -1,0 +1,2 @@
+patching file src/facet.rs
+built: a=1 b=7; reader read b = Ok(7)

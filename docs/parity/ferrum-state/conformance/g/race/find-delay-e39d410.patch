@@ -1,0 +1,11 @@
+--- a/src/transaction.rs
++++ b/src/transaction.rs
+@@ -639,6 +639,8 @@
+         if self.builder().is_some_and(|builder| builder != me) {
+             return None;
+         }
++        // probe only: widen the window between the builder check and the scan, on the reader thread
++        if std::thread::current().name() == Some("reader") { std::thread::sleep(std::time::Duration::from_millis(5)); }
+         let mut last = None;
+         let mut cell = &self.head;
+         while let Some(state) = cell.state.get() {
