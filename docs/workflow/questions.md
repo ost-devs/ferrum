@@ -1,3 +1,10 @@
 # Open questions about the method
 
-Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M52). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
+Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M53). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
+
+## M52. `handoff` fails on the `#[ignore]`d tests the plan asks for, and no check a test-writer runs shows a behavior left unnamed
+- **Found.** `impl_check handoff` at d45b86c (`.scratch/conformance/ferrum-state/gprime/handoff.txt:4-7`): "cargo test: exit 0, 3 failed or ignored", the three tests `…_needs_7_gb` that `docs/parity/ferrum-state/plan.md` step 5 (g′) item 1 asks to be `#[ignore]`d, named for the memory they need, and item 3 runs under `cargo mutants … --include-ignored` (`gprime/mutants-ctl.toml`). The same run fails "every behavior is named by a check that runs" on four behaviors whose ids W9a and W9b dropped (`docs/parity/ferrum-state/questions.md` Q188). W9a's and W9b's checks (`docs/parity/ferrum-state/cards/test-writer.md:872`, `:923`, `:955-956`) were `cargo test` and `conf_check tests`, which passed; `impl_check tree`, which the orchestrator ran, does not compute that check (it needs the replay).
+- **Open because.** M45 names `tree` for every merge after the hand-off and `handoff` at the gates, so a dropped id is seen only at the gates, after the run that dropped it has ended; and `handoff`'s rule on ignored tests predates any `#[ignore]` a plan asked for (none at (f): `conformance/f/handoff.txt:4`).
+- **Bears on it.** `handoff` took 343 s here (it builds and runs the suite and the replay); the behavior count reads the replay's `report.jsonl` and the `// covers:` lines. The ignored-test failure will recur at every gate run while the three tests stay `#[ignore]`d.
+- **Blocks.** A passing `handoff` in step 5 (g′) item 3; the gates of (i).
+- **Raised by.** Orchestrator, 2026-12-08.
