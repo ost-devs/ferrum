@@ -134,28 +134,97 @@ fn mapping_over_a_change_past_the_end_panics() {
 /// cm6 does (`change:F0238`, `F0318`, `F0319`, `F0321`, `F6081` to `F6084`), and the first clause of
 /// `state.cm6.156.d2`, operands holding a zero-length unchanged section (`change:F5452` to `F5455`, `F5458`); the
 /// numbers written as floats and the totals are the tests after `json_readers_read_an_integral_float_as_cm6_reads_it`.
-/// It asserts one case each of the input classes of `state.ChangeDesc^fromJSON.B3` and `state.ChangeSet^fromJSON.B3`,
-/// whose compared fixtures are the shapes above, and of `state.ChangeDesc.length.B2` and
-/// `state.ChangeDesc.newLength.B2`, which `json_readers_return_err_for_a_total_beyond_isize_max` names, so it names
-/// only the decision. `state.SelectionRange^fromJSON.B3`, `state.EditorSelection^fromJSON.B3` and
+/// It asserts cases of the input classes of `state.ChangeDesc^fromJSON.B3` and `state.ChangeSet^fromJSON.B3`, whose
+/// compared fixtures are the shapes above, so it does not name them.
+///
+/// It names `state.ChangeDesc.length.B2` (cm6 sums negative and fractional section lengths: `change:F0016`'s
+/// `[-5, -1, 1.5, 2]` has length -3.5) and `state.ChangeDesc.newLength.B2` (cm6 counts any negative inserted length as
+/// an unchanged section: `change:F0019`'s `[2, -3, 1, -1]` has new length 3), because the row leaves out every fixture
+/// of each (`change:F0015`, `F0016`, `F0019`, `fixtures/no-counterpart.jsonl`; Q188, Q189): it asserts the reader's
+/// `Err` and its message (`design.md` section 5), compared whole, on every part of their input classes that a
+/// `serde_json::Value` holds. The reader branches on how `serde_json` stores a number (`u64`, `i64`, `f64`), so each
+/// part is asserted in each form it can take, and the test asserts the form: a negative number as an integer (`i64`),
+/// as a float and beyond `i64` (both `f64`), a fractional and a negative fractional one, for a section's length and for
+/// its inserted length (every negative but -1, which stays an unchanged section); and, since `ChangeSet`'s `length` is
+/// the same getter, for a set's unchanged and replaced lengths, with `change:F0320`'s `[-2, [1.5, "x"]]` (length -0.5
+/// in cm6). A set holds no negative inserted length (its insertions are texts), so `newLength.B2` reaches only the
+/// description reader. NaN and the infinities (`change:F0015`, `F0237`, `F0239`, `F0322`) are no input:
+/// `serde_json::Number` holds neither, and `json!` turns a caller's `f64` NaN or infinity into `null`, which the shape
+/// check refuses (`change_desc_from_json_of_another_shape_is_err`).
+///
+/// `state.SelectionRange^fromJSON.B3`, `state.EditorSelection^fromJSON.B3` and
 /// `state.EditorSelection.map.B6` have no compared fixture (the row leaves out every one,
 /// `fixtures/no-counterpart.jsonl`): `selection_readers_return_err_for_every_number_outside_the_domain` asserts their
 /// input classes whole and names them (Q188). `state.cm6.156.d2` is asserted by
 /// `compose_with_an_unchanged_section_of_length_0_panics_although_the_lengths_are_equal` and those fixtures
 /// (`conformance-change.jsonl:4`).
-// covers: state.cm6.160.d1
+// covers: state.cm6.160.d1, state.ChangeDesc.length.B2, state.ChangeDesc.newLength.B2
 #[test]
 fn readers_return_err_for_numbers_outside_the_domain() {
-    for sections in [json!([-5, -1, 1, 2]), json!([1.5, -1]), json!([2, -3, 1, -1]), json!([2, 0.5])] {
+    // How `serde_json` stores the number under test, which the reader branches on.
+    fn form(n: &serde_json::Value) -> &'static str {
+        match n.as_number().expect("a number") {
+            n if n.is_u64() => "u64",
+            n if n.is_i64() => "i64",
+            _ => "f64",
+        }
+    }
+    let below_i64 = "-10000000000000000000"; // -1e19 written as an integer literal
+    // (sections, the path of the number under test, its form)
+    let descs = [
+        // a section's length
+        (json!([-5, -1, 1, 2]), "/0", "i64"),
+        (json!([-5, -1, 1.5, 2]), "/0", "i64"), // `change:F0016` whole; its 1.5 is a fractional length too
+        (json!([-5.0, -1]), "/0", "f64"),
+        (json!([-1e19, -1]), "/0", "f64"),
+        (parse(&format!("[{below_i64}, -1]")), "/0", "f64"),
+        (json!([1.5, -1]), "/0", "f64"),
+        (json!([-0.5, -1]), "/0", "f64"),
+        // a section's inserted length, negative other than -1, or fractional
+        (json!([2, -3, 1, -1]), "/1", "i64"), // `change:F0019` whole
+        (json!([2, -2]), "/1", "i64"),
+        (json!([2, -3.0]), "/1", "f64"),
+        (json!([2, -1e19]), "/1", "f64"),
+        (parse(&format!("[2, {below_i64}]")), "/1", "f64"),
+        (json!([2, -0.5]), "/1", "f64"),
+        (json!([2, -1.5]), "/1", "f64"),
+        (json!([2, 0.5]), "/1", "f64"),
+    ];
+    for (sections, at, stored) in descs {
+        assert_eq!(form(sections.pointer(at).expect("the number")), stored, "{sections}");
         let e = ChangeDesc::from_json(&sections).expect_err("a number outside the domain");
         assert_eq!(e, Error::InvalidChangeDescJson, "{sections}");
         assert_eq!(e.to_string(), "Invalid JSON representation of ChangeDesc");
     }
+    // -1 is an unchanged section, not a negative inserted length
     assert_eq!(ChangeDesc::from_json(&json!([2, -1, 0, 1])).expect("in the domain").length(), 2);
-    for parts in [json!([-2, [1, "x"]]), json!([[1.5, "x"]]), json!([2.5])] {
+    let sets = [
+        // an unchanged part
+        (json!([-2]), "/0", "i64"),
+        (json!([-2.0]), "/0", "f64"),
+        (json!([-1e19]), "/0", "f64"),
+        (parse(&format!("[{below_i64}]")), "/0", "f64"),
+        (json!([2.5]), "/0", "f64"),
+        (json!([-0.5]), "/0", "f64"),
+        (json!([-2, [1, "x"]]), "/0", "i64"),
+        // a replaced length
+        (json!([[-1, "x"]]), "/0/0", "i64"),
+        (json!([[-1.0, "x"]]), "/0/0", "f64"),
+        (json!([[-1e19, "x"]]), "/0/0", "f64"),
+        (json!([[1.5, "x"]]), "/0/0", "f64"),
+        (json!([[-0.5, "x"]]), "/0/0", "f64"),
+        (json!([-2, [1.5, "x"]]), "/1/0", "f64"), // `change:F0320` whole; its -2 is a negative unchanged part too
+    ];
+    for (parts, at, stored) in sets {
+        assert_eq!(form(parts.pointer(at).expect("the number")), stored, "{parts}");
         let e = ChangeSet::from_json(&parts).expect_err("a number outside the domain");
         assert_eq!(e, Error::InvalidChangeSetJson, "{parts}");
         assert_eq!(e.to_string(), "Invalid JSON representation of ChangeSet");
+    }
+    // NaN and the infinities (`change:F0015`, `F0237`, `F0239`, `F0322`) are no input: no `serde_json::Number` holds one
+    for x in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        assert!(serde_json::Number::from_f64(x).is_none(), "{x}");
+        assert_eq!(json!([x, -1]), json!([null, -1]), "{x}");
     }
     let e =
         EditorSelection::from_json(&json!({"ranges": [{"anchor": -1, "head": 1}], "main": 0})).expect_err("a range");
@@ -455,7 +524,7 @@ fn selection_range_from_json_reads_the_nearest_double() {
     assert_eq!(two63.map(|r| r.head()), Err(Error::InvalidSelectionRangeJson));
 }
 
-// covers: state.cm6.160.d1, state.ChangeDesc.length.B2, state.ChangeDesc.newLength.B2
+// covers: state.cm6.160.d1
 // `conformance-change.jsonl:116`, `:117`: each number in the domain, the total beyond it; cm6 adds doubles and gives
 // 18446744073709549568 (values.out "desc total exact"), which no Ferrum length holds: the reader's Err
 #[test]
