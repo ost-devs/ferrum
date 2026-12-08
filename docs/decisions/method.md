@@ -1821,3 +1821,40 @@ Writing a line by hand is costly: a replace at `ref` in a shared JSONL file, key
 - *Keeping the tests un-ignored.* Three tests of 6.4 GiB in the parallel debug suite would need about 20 GB, at every `cargo test` of every worker.
 
 **Confidence.** High on `tree`'s count: it reproduced the gate's at three commits. High on the ignored run here. Medium on how it carries to a smaller machine: 6.4 GiB at the gate is a real requirement, and a gate run where the memory is not there fails openly rather than silently. **Reopens.** A `tree` count that disagrees with the next `handoff` (E110). A machine that runs the gates and cannot hold 7 GB.
+
+## 2026-12-08 · M53: a closed mutant finding rests on a run of the round's last checks
+
+*Decided by the consultant (M53, raised by the orchestrator on 2026-12-08, at step 5 (g′) item 3 of `ferrum-state`). Binding text: `tools/conf_check.py` (`mutants --closed-mutants`, `round`'s checks on `CLOSED` lines) and its row in `tools/README.md`; `docs/parity/ferrum-state/plan.md` step 5 (g′) item 3. Ledger: E113.*
+
+**The question.** `round` over (g′)'s gate outputs failed on three `CLOSED` mutant lines: `conformance-rangeset.jsonl:314` and `:315` (`RangeSet::compare`) and `conformance-text.jsonl:26` (`Text::replace_inner`). (f)'s run had caught their mutants at e39d410. (g′)'s run mutates only the functions changed since e39d410 and those an open line names, so it does not generate them. Neither M48 nor the plan said which runs `round` is given after (f).
+
+**What I found.**
+- *The three are not the whole case.* I classified all 45 `CLOSED` mutant lines against (g′)'s three runs and `cargo mutants --list` at 1213865:
+  - 18 are generated and caught by (g′)'s runs;
+  - one, `conformance-rangeset.jsonl:335`, names a mutant that no longer exists, and its `repro` holds the emulation, as M48 meant;
+  - 26 name mutants that `cargo mutants` still generates and no run of (g′) generated.
+  The check passed 23 of those 26 only because each kept the `repro` of its old `FINDING`, the reproduction of the survivor. That is not evidence that anything now catches the mutant. The check's stand-in for "no run can generate it any more" was "no run given generates it". That was exact only while the run given mutated the whole of the round's code, as (f)'s did.
+- *The checks those 26 were caught by have changed since (f).* W9a and W9b narrowed `// covers:` lines and changed the replayer (Q186, which stops comparing some values in cm6's unit). W9c and W9d moved cases between tests. None was meant to weaken a check. But (i) reads a `CLOSED` line as a closed finding, and a test change that let one of these mutants live again would pass every gate silently.
+- *Running them again costs minutes, not tokens.* The 26 are one config of exact names. At the pass's pace, about 9 s a mutant with `-j 2`, that is the baseline and about 4 minutes.
+- *Every `CLOSED` branch line is reached by (g′)'s coverage.* There are 14 such lines, and no `CLOSED` line of kind `line`. Coverage is of the whole crate at every round, so this check costs nothing. Until now nothing checked it.
+
+**Decision.**
+1. *What a `CLOSED` mutant line rests on.* It rests on a run given to `round` that generates and catches its mutant on the round's last checks. A `repro` stands in only when `cargo mutants --list` no longer gives that mutant at the line's current place. `round` now checks exactly that, with the list, which takes 2 s. It also fails on a `CLOSED` branch or line whose unchanged line the coverage lists as missed.
+2. *How a later mutation run of a round covers them.* `conf_check mutants --closed-mutants` adds the mutant of every `CLOSED` mutant line to the pick, by its exact name. It fails on a `CLOSED` line whose mutant no longer exists and that has no `repro`. A mutation run of a round after its first adds the flag, so the next crate meets none of this.
+3. *For this round.* The 26 run as the pass ran, into `gprime/mutation-closed`. The orchestrator gives that directory to `round` as a first pass, then runs `--close gprime`. A mutant of the 26 that the run leaves alive is reopened by data: its line goes back to `FINDING`, its evidence naming the outcome, and item 4's C run reads it (plan step 5 (g′) item 3, "M53").
+
+I wrote the tool changes and tried them at 1213865:
+- `round` on (g′)'s three directories fails on exactly the 26 lines, including the three of M53, and passes `:335` on its emulation.
+- The 14 `CLOSED` branch lines pass on (g′)'s coverage.
+- `mutants - --changed e39d410 --open-mutants --closed-mutants` gives (g′)'s pick plus 30 names: the 26, and four `delete field` mutants that (g′)'s control run already generated.
+- `.scratch/conformance/ferrum-state/gprime/mutants-closed.toml` holds the 26. It is the pick less every name in the outcomes of (g′)'s three runs.
+
+**Why.** M48's check exists so that (i) never counts as closed a finding that no check closes. A closed finding is a claim about the checks at the verdict, not at the run that first closed it. When the checks change between the two, only a run on the later checks shows the claim still holds. Here that run is the cheapest evidence there is: a few minutes of machine and no tokens. Relaxing the check would trade it for a belief that the test changes weakened nothing.
+
+**Lost.**
+- *Giving `round` (f)'s directories as well.* (f)'s names carry e39d410's line numbers, while `round` keys every outcome by today's line. Mixed passes would compare names of two commits, and the outcomes would still be those of the checks before (g′).
+- *Letting a `CLOSED` line in a function no run mutated stand on its round's evidence.* It is the same claim on older checks. It is the silent case this check exists for.
+- *Writing an emulation into the three lines' `repro`.* Their mutants still exist, and an emulation would stand in for a run that costs less.
+- *Re-mutating the whole functions of the `CLOSED` lines, with the private functions they call.* It would give more evidence about mutants no finding names. That is the scope the verdict already states as its own limit ("mutation only on the named functions and those the round changed"), at a cost of hours.
+
+**Confidence.** High that the check and the selection are right; they are tried on the real lines. High that the 26 are caught again (E113). Their functions (`Chunker::add`, `node_from`, `Text::decompose`, `Text::replace_inner`, `map_set`, `StateField::define`, `EditorState::apply_transaction`, `RangeSet::compare`) are far from the values Q186 stopped comparing. **Reopens.** One of the 26 left alive. That would mean a change to checks after their code weakened a check that no gate read, and the gates on such a change would need a mutation of what they touch.

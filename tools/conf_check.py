@@ -19,11 +19,15 @@
                                                                 unwrap(), expect( and panic! (G9); every static, LazyLock,
                                                                 OnceLock, atomic, lock, Cell and thread_local! (G7, shared
                                                                 state); every sentinel and the arithmetic on it (G7)
-    python3 tools/conf_check.py <crate> mutants <cm6 name>,...|- [--changed <rev>] [--open-mutants]  the functions whose `cm6:` line names
+    python3 tools/conf_check.py <crate> mutants <cm6 name>,...|- [--changed <rev>] [--open-mutants] [--closed-mutants]  the functions whose `cm6:` line names
                                                                 one of these (with --changed, also every function whose
                                                                 body changed since <rev>; with --open-mutants, every
                                                                 function holding an open `mutant` line's current line), and the
-                                                                private functions of src/ they call, transitively; writes
+                                                                private functions of src/ they call, transitively; with
+                                                                --closed-mutants, also the mutant of every CLOSED `mutant`
+                                                                line that cargo mutants still lists, by its exact name
+                                                                (M53), and fails on one it no longer lists whose line
+                                                                holds no repro; writes
                                                                 .scratch/conformance/<crate>/mutants.toml (`examine_re`,
                                                                 one exact name per mutant of those functions) for
                                                                 `cargo mutants -p <crate> --features __test --config <it>`
@@ -127,8 +131,10 @@
                                                                 --close <run> rewrites in place every line it sorts
                                                                 `closed` as CLOSED, round <run>, its evidence naming
                                                                 conformance/<run>/ (M48: only once every run has merged);
-                                                                fails on a CLOSED mutant line the run did not catch, or
-                                                                with no repro and an id no run generates
+                                                                fails on a CLOSED mutant line the runs did not catch,
+                                                                one cargo mutants lists that no run given generates, or
+                                                                one it no longer lists with no repro, and on a CLOSED
+                                                                branch or line the coverage lists as missed (M53)
     python3 tools/conf_check.py <crate> round-check <run>        a run of (g) wrote a line for every row it was given
     python3 tools/conf_check.py <crate> line <run> < lines       writes a run's lines of (g) as it judges them, checked,
                                                                 under a lock (M49)
@@ -819,6 +825,21 @@ def graph_reached(crate, fns, seeds, helper):
     return out
 
 
+def listed_mutants(c, crate):
+    """Every mutant cargo mutants generates for the crate's current code, as its `--list --json` gives them."""
+    r = ic.run(["cargo", "mutants", "-p", crate, "--features", "__test", "--list", "--json"])
+    try: return json.loads(r.stdout)
+    except ValueError: c.need(False, "cargo mutants --list --json", r.stderr.strip().split("\n")[-6:]); return None
+
+
+def closed_mutant_name(crate, x):
+    """The cargo-mutants name of a CLOSED `mutant` line's mutant at the line's current place, or None when its id
+    has no column or its code line changed since its `at`."""
+    at = record_line(crate, x); m = re.match(r"src/\S+?:\d+:(\d+) (.*)$", x["id"])
+    if not (at and at[1] is not None and m): return None
+    return f"crates/{crate}/src/{at[0]}:{at[1]}:{m.group(1)}: {m.group(2)}"
+
+
 def mutants(c, crate, args):
     if not args: sys.exit("mutants: give the cm6 names, comma-separated (or - for none)")
     names = [n.strip() for n in args[0].split(",") if n.strip() and n.strip() != "-"]
@@ -871,9 +892,8 @@ def mutants(c, crate, args):
     c.say(f"functions: {len(seeds)} seeds (a named `cm6:` line, or changed with --changed), {len(chosen) - len(seeds)} private functions they call (transitively, the union of the call rule by name, "
           f"in another file only by a free or path call to a name no other private function has, and the MIR call graph, Q151): "
           f"{len(set(by_graph) - set(by_name))} only by the graph, {len(set(by_name) - set(by_graph))} only by name")
-    r = ic.run(["cargo", "mutants", "-p", crate, "--features", "__test", "--list", "--json"])
-    try: ms = json.loads(r.stdout)
-    except ValueError: c.need(False, "cargo mutants --list --json", r.stderr.strip().split("\n")[-6:]); return
+    ms = listed_mutants(c, crate)
+    if ms is None: return
     pick = []
     for m in ms:
         f = os.path.relpath(os.path.join(REPO, m["file"]), ic.crate_dir(crate, "src"))
@@ -881,6 +901,18 @@ def mutants(c, crate, args):
         sp = fl.get("span", {})
         if any(k[0] == f and sp.get("start", {}).get("line", 0) <= fn["line"] <= sp.get("end", {}).get("line", -1) for k, fn in chosen.items()):
             pick.append(m["name"])
+    if "--closed-mutants" in args:
+        # M53: a CLOSED mutant line stands on a run of the round's last checks that generates and catches its mutant;
+        # a repro stands in only for a mutant cargo mutants no longer generates (its code changed)
+        listed = {m["name"] for m in ms}; added, gone = [], []
+        for x in item_tie(crate)["lines"]:
+            if x["kind"] != "mutant" or x["verdict"] != "CLOSED": continue
+            n = closed_mutant_name(crate, x)
+            if n in listed:
+                if n not in pick: pick.append(n); added.append(n)
+            elif not x.get("repro"): gone.append(f"{x['file']}:{x['line']} {x['id']}")
+        c.say(f"CLOSED mutant lines whose mutant is not already picked: {len(added)}, added by name")
+        c.need(not gone, f"every CLOSED mutant line cargo mutants no longer lists holds a repro: {len(gone)} do not", gone)
     path = os.path.join(out_dir(crate), "mutants.toml")
     with open(path, "w", encoding="utf8") as fh:
         fh.write("# written by tools/conf_check.py mutants; one exact name per mutant\nexamine_re = [\n")
@@ -2254,7 +2286,10 @@ def round_lines(c, crate, args):
         col = int(m.group(1)) if m and m.group(1) else None
         judged.add((x["kind"], at[0], at[1], col, (m.group(2) or "") if m else ""))
     open_v = RECHECK_FINDINGS - {"NONCONFORMANT"}
-    to_close, bad_closed = [], []
+    to_close, bad_closed, bad_closed_cov = [], [], []
+    # M53: a CLOSED mutant line stands on a run given that generates and catches its mutant; a repro stands in only
+    # for a mutant cargo mutants no longer lists at the current code. A repro the line kept from its FINDING does not.
+    listed = None
     for x in lines:
         if x["kind"] in ("item", "panic"): continue
         ref = f"{x['file']}:{x['line']}"
@@ -2262,7 +2297,16 @@ def round_lines(c, crate, args):
             at = record_line(crate, x); m = re.match(r"src/\S+?:\d+:(\d+) (.*)$", x["id"])
             key = (at[0], at[1], int(m.group(1)), m.group(2)) if at and at[1] is not None and m else None
             if key in alive: bad_closed.append(f"{ref} {x['id']}: the run did not catch it ({alive[key]})")
-            elif key not in run_names and not x.get("repro"): bad_closed.append(f"{ref} {x['id']}: no run generates it and the line has no repro")
+            elif key not in run_names:
+                if listed is None: listed = {mm["name"] for mm in (listed_mutants(c, crate) or [])}
+                if closed_mutant_name(crate, x) in listed:
+                    bad_closed.append(f"{ref} {x['id']}: cargo mutants lists it and no run given generates it (mutants --closed-mutants)")
+                elif not x.get("repro"): bad_closed.append(f"{ref} {x['id']}: cargo mutants no longer lists it and the line has no repro")
+        if x["verdict"] == "CLOSED" and x["kind"] in ("branch", "line"):
+            at = record_line(crate, x); m = re.match(r"src/\S+?:\d+(?::(\d+))?", x["id"])
+            col = int(m.group(1)) if m and m.group(1) and x["kind"] == "branch" else None
+            if at and at[1] is not None and (at[0], at[1], col) in missed_out:
+                bad_closed_cov.append(f"{ref} {x['id']}: the coverage lists it ({missed_out[(at[0], at[1], col)]})")
         if x["id"].startswith("replayer:"):
             if x["verdict"] in open_v: add("R", "proof", ref=ref, kind=x["kind"], id=x["id"], verdict=x["verdict"])
             continue
@@ -2291,7 +2335,8 @@ def round_lines(c, crate, args):
             continue
         add(run_of_line(x), "finding:" + status, ref=ref, kind=x["kind"], id=x["id"], verdict=x["verdict"], at=x.get("at"))
     c.need(not also, f"every id of --also names a line that is no panic line: {len(also)} do not", sorted(also))
-    c.need(not bad_closed, f"every CLOSED mutant line names a mutant the run caught, or holds the repro of one no run generates: {len(bad_closed)} do not", bad_closed)
+    c.need(not bad_closed, f"every CLOSED mutant line names a mutant a run given caught, or one cargo mutants no longer lists with its repro: {len(bad_closed)} do not", bad_closed)
+    c.need(not bad_closed_cov, f"every CLOSED branch or line at its unchanged line is one the coverage reaches: {len(bad_closed_cov)} are not", bad_closed_cov)
     if close and not c.failures:
         by_file = collections.defaultdict(list)
         for x, new in to_close: by_file[x["file"]].append((x, new))
