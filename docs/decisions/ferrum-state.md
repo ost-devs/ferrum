@@ -2358,3 +2358,38 @@ So the condition is a part, or the parts composed up to one, past the bound. Tha
 - *Leaving the ids off and accepting the gate's failure as known.* (i) reads the gates. A failure carried is the debt the maintainer rules out.
 
 **Confidence.** High. **Reopens.** A behavior whose decided result no test can observe (neither a value nor a panic). That would be a question of its own, as `implementation.md` §2 says.
+
+## 2026-12-08 · Q189: two behaviors named by a test that asserts another part of their decision
+
+*Decided by the consultant (Q189, raised by the orchestrator on 2026-12-08 from W9c's report). Binding text: `docs/parity/ferrum-state/plan.md` "Conformance" step 5 (g′) item 3, "Q189".*
+
+**The question.** `state.ChangeDesc.length.B2` (negative or fractional section lengths, summed) and `state.ChangeDesc.newLength.B2` (any negative inserted length counts as unchanged) have every fixture left out by `state.cm6.160.d1`. Their one `// covers:` line is on `json_readers_return_err_for_a_total_beyond_isize_max`. That test asserts totals of numbers that are each in the domain. Their own inputs are asserted one case each by `readers_return_err_for_numbers_outside_the_domain`, which names only the decision. `tree` and `handoff` pass, because they read the line and not what the test asserts.
+
+**What I found.**
+- *The totals test does not assert the two classes.* Its cases are `[0, 2^63 - 1024]`, two totals above `isize::MAX` and 1,025 sections of 2^53 - 1. None holds a negative or fractional number. So its line names the two behaviors against `implementation.md` §2 item 5.
+- *How it came about: two lines that point at each other.* The G2 line of the totals test (`conformance-change.jsonl:288`, T1, `WEAKER`) says the class is "asserted by `readers_return_err_for_numbers_outside_the_domain` and fixtures F0015, F0016, F0019 (equal)". The replay leaves all three out (`fixtures/no-counterpart.jsonl`; the hazard lines `:57` and `:58` say so too). W9a then narrowed the other test's line by M50's rule. Its doc comment says the totals test names the two. Each test hands the class to the other, and neither asserts it whole. It is Q188's mechanism: a card written from a verifier's evidence that is wrong where data could check it. This time `tree` cannot see it, since an id is still on a line.
+- *No other behavior is in this state.* I joined, by a script, the behaviors that no compared fixture and no ported case names (every fixture left out) and that `// covers:` names. There are 28. I took each naming test's latest G2 line. Of the 28, the naming test is `EQUIVALENT` for 22. The other six:
+  - these two, on `WEAKER` `:288`;
+  - `state.Transaction.state.B10` and the three selection readers' behaviors, whose tests W9c just changed and item 4 reads.
+  `countColumn.B6` and `findColumn.B7` each have a `WEAKER` test beside two `EQUIVALENT` ones.
+- *The code gives the decided result on the whole class.* `json_length` (`src/change.rs:902-908`) accepts only a non-negative integral double below 2^63. `json_inserted_length` (`:948`) takes -1 and passes the rest to it. What is missing is the evidence that runs, not a behavior.
+
+**Decision.**
+1. *W9d makes the decision's test whole for the two classes and moves the ids to it.* That test asserts the reader's `Err` and message on every part a `serde_json::Value` holds. The parts are: negative as an integer, as a float and beyond `i64`, fractional and negative fractional, for a section's length and for its inserted length (all but -1), and for a set's unchanged and replaced lengths. It takes F0016's, F0019's and F0320's inputs whole. It states why NaN and the infinities are no input. The totals test keeps the decision alone. The plan's item 3 lists the cases.
+2. *Then `handoff` again before `round`.* The other gates stand: W9d only adds assertions and moves ids.
+3. *No tool for this now.* The join I ran is data and took seconds. But the invariant it guards already holds before the verdict, by tools:
+   - `conf_check items` counts a `WEAKER` test line as a finding, so (i) cannot pass an item with one open;
+   - `tree` counts a behavior left unnamed (M52).
+   What escaped was timing, not the verdict: the defect would have surfaced at item 4's reading of `:288`, one loop later.
+
+**Why.**
+- *Why move the ids rather than leave them on the totals test.* Q188 settled it: the decision's test is the only check in the suite that watches a behavior a decision leaves out whole. It must assert the class, not a neighbour of it.
+- *Why the representations count as parts of the class.* `serde_json` holds a number as `u64`, `i64` or `f64`, and the reader branches on that (`:902-905`). `-5` and `-5.0` take different paths to the same `Err`, and so does `-1e19`, which fits no integer type. A class asserted on one representation leaves the others to a reading of the code, which is what G2 exists to replace.
+- *Why the ChangeSet reader is in the class.* cm6's `ChangeSet` is a `ChangeDesc`, and its `length` is the getter of `length.B2`. F0320 records a negative and a fractional set length summed to -0.5. A set never has a negative inserted length (its insertions are texts), so `newLength.B2` reaches only the description reader.
+
+**Lost.**
+- *Letting item 4's T run find it.* The verifier records findings and does not fix them. The same W9d would follow, after a second reading of the same test.
+- *A `round` or `items` check that flags a behavior whose only naming tests are `WEAKER`.* Today it would print the six that this item and item 4 already handle. It becomes worth a tool if item 4 or (h) finds such a behavior on an `EQUIVALENT` line, or if `ferrum-view`'s narrowing repeats the pattern.
+- *Splitting a new test out, as W9c did.* Here the existing test already holds the decision's cases for the two readers. Widening it keeps one test per decision and reader family.
+
+**Confidence.** High that the two lines are wrong, from the test's body and the committed left-out file. High that no other behavior of the population rests only on a test not judged `EQUIVALENT`, from the join. Medium that `EQUIVALENT` lines on the 22 hold: a reader can misjudge, which (h)'s sample measures. **Reopens.** Item 4 or (h) finding a behavior of the 28 whose `EQUIVALENT` test does not assert its class. That makes the join a tool printed by `round`.
