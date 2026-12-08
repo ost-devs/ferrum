@@ -127,17 +127,20 @@ fn mapping_over_a_change_past_the_end_panics() {
     assert_eq!(panics(|| drop(set.map_desc(&over, true))), MISMATCHED);
 }
 
-/// `state.cm6.160.d1`: the readers return `Err` for a number that is not a non-negative integer where a length,
-/// position or index is read, and for an inserted length below -1, where cm6 accepts it (D13). An inserted length of -1
-/// is an unchanged section. What it does not assert is asserted by compared fixtures (`conformance-change.jsonl:4`):
-/// the shapes cm6 accepts and Ferrum accepts as cm6 does (`change:F0238`, `F0318`, `F0319`, `F0321`, `F6081` to
-/// `F6084`), and the first clause of `state.cm6.156.d2`, operands holding a zero-length unchanged section
-/// (`change:F5452` to `F5455`, `F5458`); the numbers written as floats and the totals are the tests after
-/// `json_readers_read_an_integral_float_as_cm6_reads_it`. It asserts one case each of the input classes of
-/// `state.ChangeDesc^fromJSON.B3`, `state.ChangeSet^fromJSON.B3`, `state.ChangeDesc.length.B2`,
-/// `state.ChangeDesc.newLength.B2`, `state.SelectionRange^fromJSON.B3`, `state.EditorSelection^fromJSON.B3` and
-/// `state.EditorSelection.map.B6`, so it names only the decision; their compared fixtures assert each whole, and
-/// `state.cm6.156.d2` is asserted by
+/// `state.cm6.160.d1`: the readers of changes return `Err` for a number that is not a non-negative integer where a
+/// length is read, and for an inserted length below -1, where cm6 accepts it (D13); an inserted length of -1 is an
+/// unchanged section. `EditorSelection::from_json` returns the `Err` of a range it reads unchanged. What it does not
+/// assert is asserted by compared fixtures (`conformance-change.jsonl:4`): the shapes cm6 accepts and Ferrum accepts as
+/// cm6 does (`change:F0238`, `F0318`, `F0319`, `F0321`, `F6081` to `F6084`), and the first clause of
+/// `state.cm6.156.d2`, operands holding a zero-length unchanged section (`change:F5452` to `F5455`, `F5458`); the
+/// numbers written as floats and the totals are the tests after `json_readers_read_an_integral_float_as_cm6_reads_it`.
+/// It asserts one case each of the input classes of `state.ChangeDesc^fromJSON.B3` and `state.ChangeSet^fromJSON.B3`,
+/// whose compared fixtures are the shapes above, and of `state.ChangeDesc.length.B2` and
+/// `state.ChangeDesc.newLength.B2`, which `json_readers_return_err_for_a_total_beyond_isize_max` names, so it names
+/// only the decision. `state.SelectionRange^fromJSON.B3`, `state.EditorSelection^fromJSON.B3` and
+/// `state.EditorSelection.map.B6` have no compared fixture (the row leaves out every one,
+/// `fixtures/no-counterpart.jsonl`): `selection_readers_return_err_for_every_number_outside_the_domain` asserts their
+/// input classes whole and names them (Q188). `state.cm6.156.d2` is asserted by
 /// `compose_with_an_unchanged_section_of_length_0_panics_although_the_lengths_are_equal` and those fixtures
 /// (`conformance-change.jsonl:4`).
 // covers: state.cm6.160.d1
@@ -154,19 +157,52 @@ fn readers_return_err_for_numbers_outside_the_domain() {
         assert_eq!(e, Error::InvalidChangeSetJson, "{parts}");
         assert_eq!(e.to_string(), "Invalid JSON representation of ChangeSet");
     }
-    for range in [json!({"anchor": -4, "head": 1}), json!({"anchor": 1, "head": 1.5})] {
+    let e =
+        EditorSelection::from_json(&json!({"ranges": [{"anchor": -1, "head": 1}], "main": 0})).expect_err("a range");
+    assert_eq!(e.to_string(), "Invalid JSON representation for SelectionRange");
+}
+
+/// `state.cm6.160.d1` on every part of the input classes of `state.SelectionRange^fromJSON.B3` and
+/// `state.EditorSelection^fromJSON.B3` that a `serde_json::Value` can hold: cm6 stores a negative or fractional
+/// anchor, head or main index (`mirrors/cm6/state/src/selection.ts:103-105`, `:175-178`), and Ferrum's readers return
+/// `Err` with cm6's message for its other inputs (`design.md` section 5), compared whole. The row leaves every fixture
+/// of the three behaviors this test names out of the replay (`fixtures/no-counterpart.jsonl`), so this test is the
+/// check that names them (Q188). NaN (`change:F0475`, `F5508`, `F5509`) is no input: `serde_json::Number` holds no
+/// NaN, and a caller's `f64::NAN` becomes `null`, which the shape check refuses
+/// (`selection_range_from_json_of_another_shape_is_err`).
+///
+/// `state.EditorSelection.map.B6`'s input, a selection with no range, is one no constructor gives: `from_json` refuses
+/// `change:F0613`'s `{"ranges": [], "main": -1}` (this test), and with no range every `main` cm6 does not refuse
+/// itself is negative or NaN (`selection.ts:176`: `main >= ranges.length`); `EditorSelection::create` with no range
+/// panics (`create_with_a_main_index_beyond_the_ranges_panics`).
+// covers: state.cm6.160.d1, state.SelectionRange^fromJSON.B3, state.EditorSelection^fromJSON.B3, state.EditorSelection.map.B6
+#[test]
+fn selection_readers_return_err_for_every_number_outside_the_domain() {
+    for range in [
+        json!({"anchor": -4, "head": 1}),   // a negative anchor
+        json!({"anchor": 1, "head": -4}),   // a negative head
+        json!({"anchor": 1.5, "head": 1}),  // a fractional anchor
+        json!({"anchor": 1, "head": 1.5}),  // a fractional head
+        json!({"anchor": -4, "head": 1.5}), // both, `change:F0476`
+    ] {
         let e = SelectionRange::from_json(&range).expect_err("a position outside the domain");
         assert_eq!(e, Error::InvalidSelectionRangeJson, "{range}");
         assert_eq!(e.to_string(), "Invalid JSON representation for SelectionRange");
     }
-    for sel in [json!({"ranges": [], "main": -1}), json!({"ranges": [{"anchor": 1, "head": 1}], "main": 0.5})] {
+    let (one, two) = (json!({"anchor": 1, "head": 1}), json!({"anchor": 2, "head": 2}));
+    for sel in [
+        json!({"ranges": [one], "main": -1}),       // one range, `change:F0614`
+        json!({"ranges": [one], "main": 0.5}),      // one range, a fractional main
+        json!({"ranges": [one, two], "main": 0.5}), // two ranges, `change:F0615`
+        json!({"ranges": [], "main": -1}),          // no range, `change:F0613`
+        json!({"ranges": [], "main": -0.5}),        // no range, a negative fractional main
+    ] {
         let e = EditorSelection::from_json(&sel).expect_err("an index outside the domain");
         assert_eq!(e, Error::InvalidEditorSelectionJson, "{sel}");
         assert_eq!(e.to_string(), "Invalid JSON representation for EditorSelection");
     }
-    let e =
-        EditorSelection::from_json(&json!({"ranges": [{"anchor": -1, "head": 1}], "main": 0})).expect_err("a range");
-    assert_eq!(e.to_string(), "Invalid JSON representation for SelectionRange");
+    assert!(serde_json::Number::from_f64(f64::NAN).is_none());
+    assert_eq!(json!(f64::NAN), serde_json::Value::Null);
 }
 
 // ---- the implicit throw that panics with Ferrum's message ----------------------------------------------------------
@@ -394,8 +430,8 @@ fn json_text_parsed_by_serde_json_reads_a_float_literal_as_json_parse_does() {
 
 // covers: state.cm6.160.d1
 // `conformance-change.jsonl:217`, `:218`. The input class of `state.SelectionRange^fromJSON.B3` (NaN, negative and
-// fractional anchors and heads) is asserted by `readers_return_err_for_numbers_outside_the_domain` and the fixtures
-// `change:F0475`, `F0476` (`conformance-change.jsonl:287`)
+// fractional anchors and heads) is asserted by `selection_readers_return_err_for_every_number_outside_the_domain`,
+// which names it: the row leaves `change:F0475` and `F0476` out of the replay (`conformance-change.jsonl:287`, Q188)
 #[test]
 fn selection_range_from_json_reads_the_nearest_double() {
     let read = |t: &str| SelectionRange::from_json(&parse(t)).map(|r| (r.anchor(), r.head()));

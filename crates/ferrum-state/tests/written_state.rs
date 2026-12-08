@@ -882,25 +882,46 @@ fn insertion_spec(from: usize, insert: &str) -> ChangeSpec {
     ChangeSpec::Change { from, to: None, insert: Some(insert.into()) }
 }
 
+/// What the user functions of `kept_after_a_panicked_build` ran, in order, as the fixtures' `scope.log` writes it.
+type CallLog = Arc<Mutex<Vec<String>>>;
+
 /// The inputs of `state:F8400` and `F8401`: a field `a` whose `create` keeps the state under construction, a field
-/// `b` whose `create` panics, and a computed input `P` of the facet `n`; the state kept by `a` and the message of the
-/// panic of the build.
-fn kept_after_a_panicked_build(with_provider: bool) -> (StateField<i64>, Facet<i64, Vec<i64>>, Extension, EditorState) {
+/// `b` whose `create` panics, and a computed input `P` of the facet `n`, each logging its calls as the fixtures' fields
+/// and tagged provider do (`create a`, `update a 1`, `get P`); the state kept by `a` and the log. It asserts the
+/// message of the panic of the build.
+fn kept_after_a_panicked_build(
+    with_provider: bool,
+) -> (StateField<i64>, StateField<i64>, Extension, EditorState, CallLog) {
+    let log: CallLog = Arc::new(Mutex::new(Vec::new()));
     let kept: Arc<Mutex<Option<EditorState>>> = Arc::new(Mutex::new(None));
-    let keep = kept.clone();
+    let (keep, create_a, update_a, create_b, update_b, get_p) =
+        (kept.clone(), log.clone(), log.clone(), log.clone(), log.clone(), log.clone());
     let n: Facet<i64, Vec<i64>> = Facet::define(FacetConfig::default());
     let a = StateField::define(StateFieldSpec::new(
         move |state: &EditorState| {
+            create_a.lock().expect("the log").push("create a".to_string());
             *keep.lock().expect("the kept state") = Some(state.clone());
             1i64
         },
-        |v: &i64, _: &Transaction| *v,
+        move |v: &i64, _: &Transaction| {
+            update_a.lock().expect("the log").push(format!("update a {v}"));
+            *v
+        },
     ));
     let b = StateField::define(StateFieldSpec::new(
-        |_: &EditorState| -> i64 { panic!("create failed") },
-        |v: &i64, _: &Transaction| *v,
+        move |_: &EditorState| -> i64 {
+            create_b.lock().expect("the log").push("create b".to_string());
+            panic!("create failed")
+        },
+        move |v: &i64, _: &Transaction| {
+            update_b.lock().expect("the log").push(format!("update b {v}"));
+            *v
+        },
     ));
-    let p = n.compute(&[], |_: &EditorState| 7);
+    let p = n.compute(&[], move |_: &EditorState| {
+        get_p.lock().expect("the log").push("get P".to_string());
+        7
+    });
     let mut extensions = vec![a.extension(), b.extension()];
     if with_provider {
         extensions.push(p.clone());
@@ -908,26 +929,39 @@ fn kept_after_a_panicked_build(with_provider: bool) -> (StateField<i64>, Facet<i
     // the panic of `b`'s create propagates out of the build (D13), as cm6's `create failed` (F8400 "created")
     assert_eq!(outcome(|| drop(state_of("", extensions))), Err("create failed".to_string()));
     let state = kept.lock().expect("the kept state").clone().expect("a's create ran before b's");
-    (a, n, p, state)
+    (a, b, p, state, log)
 }
 
-// covers: state.cm6.100.d2
-// `state.Transaction.state.B10` is asserted whole by `state:F8400` and `F8401`, compared against cm6 with the row's
-// patch (`docs/parity/ferrum-state/conformance/f/against.txt`), which hold the kept state's reads of `a` and `b`
-// (`conformance-state.jsonl:448`). The second case of the row, on the inputs of `state:F8400` (an empty transaction) and `F8401` (a transaction that
+// covers: state.cm6.100.d2, state.Transaction.state.B10
+// The second case of the row, on the inputs of `state:F8400` (an empty transaction) and `F8401` (a transaction that
 // reconfigures to `a` and `P`): a state kept after its build panicked and the panic was caught. cm6 builds a state
 // from the `null` it holds for `b` (F8400 `newB` null); Ferrum panics with the row's message when the transaction's
-// state is built.
+// state is built. The row leaves both fixtures out of the replay (`fixtures/no-counterpart.jsonl`), so this test names
+// B10 (Q188), and it asserts every key of their output under cm6 with the row's patch
+// (`python3 tools/oracle_patch.py ferrum-state against state.cm6.100.d2` at 0afbb03, both `equal`) that its scenario
+// observes: `created` ("create failed", asserted by `kept_after_a_panicked_build`), `built` (the row's message),
+// F8400's `keptA` 1 and `keptB` "Cyclic dependency between fields and/or facets" (the reads of the kept state go on
+// as cm6's do, `design.md` section 6; `conformance-state.jsonl:448`), and `log` ["create a", "create b"] in both: no
+// user function runs again or after the build. F8400's `newA`, `newB` and F8401's `newA`, `newN`, `next` are
+// "interp: unset variable ns" under the patch: they read the program's variable `ns`, which only a `tr.state` that
+// returns sets, and Ferrum's `tr.state()` panics, so there is no state to read: they have no counterpart.
 #[test]
 fn a_transaction_from_a_state_whose_build_panicked_panics_when_its_state_is_built() {
-    let (_, _, _, kept) = kept_after_a_panicked_build(false);
+    let created = || vec!["create a".to_string(), "create b".to_string()];
+    // F8400
+    let (a, b, _, kept, log) = kept_after_a_panicked_build(false);
     let tr = kept.update(&[TransactionSpec::default()]);
     assert_eq!(outcome(|| drop(tr.state().clone())), Err(UNFINISHED.to_string()));
+    assert_eq!(outcome(|| *kept.field(&a)), Ok(1));
+    assert_eq!(outcome(|| *kept.field(&b)), Err("Cyclic dependency between fields and/or facets".to_string()));
+    assert_eq!(*log.lock().expect("the log"), created());
 
-    let (a, _, p, kept) = kept_after_a_panicked_build(true);
+    // F8401
+    let (a, _, p, kept, log) = kept_after_a_panicked_build(true);
     let reconfigure = StateEffect::RECONFIGURE.of(Extension::from(vec![a.extension(), p]));
     let tr = kept.update(&[with_effects(vec![reconfigure])]);
     assert_eq!(outcome(|| drop(tr.state().clone())), Err(UNFINISHED.to_string()));
+    assert_eq!(*log.lock().expect("the log"), created());
 }
 
 /// What two reads on another thread gave: a value or a panic's message.
