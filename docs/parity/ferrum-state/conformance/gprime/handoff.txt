@@ -6,7 +6,7 @@ ok    ignored tests: 3, 0 without a reason (`#[ignore = "<what it needs>"]`)
         apply_past_isize_max_between_two_changes_panics_needs_7_gb: needs about 7 GB of memory; run in a release build
         of_with_two_insertions_past_isize_max_at_one_position_panics_needs_7_gb: needs about 7 GB of memory; run in a release build
         text_append_past_isize_max_panics_needs_7_gb: needs about 7 GB of memory; run in a release build
-ok    the ignored tests in a release build, one at a time: exit 0, 3 of 3 pass, 33 s with the build
+ok    the ignored tests in a release build, one at a time: exit 0, 3 of 3 pass, 32 s with the build
 public items: 349 ({'enum': 13, 'variant': 52, 'struct': 34, 'method': 170, 'function': 7, 'type_alias': 6, 'field': 38, 'trait': 4, 'trait method (provided)': 6, 'trait method': 4, 'assoc const': 15}); not asked for a mapping line: {'module': 13, 'trait impl method': 15, 're-export': 64}
 ok    every public item carries exactly one mapping line: 0 do not
 inherent methods of a type that derefs to the type of the item's counterpart, each a second counterpart (design.md §3): 1
