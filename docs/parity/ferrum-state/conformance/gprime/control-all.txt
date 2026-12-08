@@ -1,0 +1,4 @@
+ok    exhaustive control run: exit 0, 4344 lines for 4344 fixtures compared whole or in part, 0 malformed
+ok    exhaustive control run on text, change, rangeset, facet, state: 547423 paths altered in 4344 fixtures ({'lang': 48, 'text': 1410, 'change': 1105, 'rangeset': 398, 'facet': 427, 'state': 956}), 0 still pass
+
+checks passed

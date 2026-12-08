@@ -1,0 +1,8 @@
+# checked_text_length only, run in release with the ignored tests (plan step 5 (g′) item 3)
+examine_re = [
+  "^crates/ferrum\\-state/src/text\\.rs:112:5:\\ replace\\ checked_text_length\\ \\->\\ usize\\ with\\ 0$",
+  "^crates/ferrum\\-state/src/text\\.rs:112:5:\\ replace\\ checked_text_length\\ \\->\\ usize\\ with\\ 1$",
+  "^crates/ferrum\\-state/src/text\\.rs:112:15:\\ replace\\ >\\ with\\ ==\\ in\\ checked_text_length$",
+  "^crates/ferrum\\-state/src/text\\.rs:112:15:\\ replace\\ >\\ with\\ <\\ in\\ checked_text_length$",
+  "^crates/ferrum\\-state/src/text\\.rs:112:15:\\ replace\\ >\\ with\\ >=\\ in\\ checked_text_length$",
+]

@@ -1,0 +1,10 @@
+ok    every ported test a `test` line names exists: 0 do not
+ported test lines: 169 labelled EQUIVALENT or CHANGED compared; findings not compared: {}
+ok    each label is the one its `// literal` comments give: 0 differ
+`// literal` comments that mark only a D14 default (no difference, the test EQUIVALENT; kept as G3's cause, Q146): 19
+`// literal` comments citing D14 alone that do not say the caller writes a default (a decided difference, counted CHANGED): 3
+    cm6_facet.rs::test_cm6_facet_18_creates_newly_added_fields_when_reconfiguring: // literal 1: D14: cm6's `val + 1` reads the field's value through the reference `update` is given (`*val + 1`)
+    cm6_state.rs::test_cm6_state_08_stores_and_updates_fields: // literal 1: D14: cm6's `val + 1` reads the field's value through the reference `update` is given (`*val + 1`)
+    cm6_state.rs::test_cm6_state_10_can_be_serialized_to_json: // literal 1: D14: cm6's `{n: n + 1}` reads the field's value through the reference `update` is given
+
+checks passed

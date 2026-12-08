@@ -998,3 +998,38 @@ Read first "Conformance step 5 (g′), the checks: what runs W9a and W9b share" 
 **Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'test(ferrum-state): conformance step 5 (g′) W9c, the tests of 160.d1 and 100.d2 name their behaviors (Q188)' -- crates/ferrum-state/tests/written_change.rs crates/ferrum-state/tests/written_state.rs`. Never `git add -A`.
 
 **Report:** the checks' output; the tests written or changed (name), each id each now names and the cases that assert it; each key of F8400 and F8401 asserted or not, and why; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Conformance step 5 (g′), run W9d: the test of `state.cm6.160.d1` names `ChangeDesc`'s length behaviors (Q189)
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (g′) item 3, the paragraph "*Q189*" (read it whole). `state.ChangeDesc.length.B2` (negative or fractional section entries summed as numbers: `[-5,-1,1.5,2]` gives length -3.5 in cm6) and `state.ChangeDesc.newLength.B2` (any negative `ins`, not only -1, counts as an unchanged span: `[2,-3,1,-1]` gives newLength 3) have every fixture left out by `state.cm6.160.d1` (`change:F0015`, `F0016`, `F0019`; `docs/parity/ferrum-state/fixtures/no-counterpart.jsonl`). Their one `// covers:` line is on `json_readers_return_err_for_a_total_beyond_isize_max`, which asserts totals of numbers each in the domain, not their class; the cases of their class sit, one each, in `readers_return_err_for_numbers_outside_the_domain`, which does not name them. Your run makes that test assert the decided `Err` on every part of both classes and moves the two ids to it. Who reads it: `handoff` and `tree` count a behavior through a `// covers:` line of a test that runs; item 4's verifier reads whether the test asserts what its line names, and a line that names more than its test asserts is a `WEAKER` finding, which the verdict (step (i)) counts against the item.
+
+**What binds.** `docs/decisions/ferrum-state.md` "Q189" (and "Q188", the rule it applies); `docs/workflow/implementation.md` §2 item 5 (a behavior a decision leaves out whole is named by that decision's written test, which asserts the decided result on every part of the input class Ferrum's types can hold); the row `state.cm6.160.d1` of `docs/parity/ferrum-state/raw/decisions.jsonl`; D12 and D13 in `.claude/rules/decisions.md`; the messages of `docs/parity/ferrum-state/design.md` §5, compared whole.
+
+**The work**, in `crates/ferrum-state/tests/written_change.rs` only:
+1. `readers_return_err_for_numbers_outside_the_domain` (`:148`, at d4c3dcd) asserts the reader's `Err` and its whole message on each case below; the cases it has now stay. The class includes how `serde_json` stores the number (`u64`, `i64`, `f64`), since the reader branches on it, hence the integer, float and beyond-`i64` forms.
+   - `ChangeDesc::from_json` (`InvalidChangeDescJson`): a section's length negative as an integer (`F0016`'s `[-5, -1, 1.5, 2]` whole), as a float (`-5.0`) and beyond `i64` (`-1e19`); fractional (`1.5`) and negative fractional (`-0.5`). A section's inserted length negative other than -1: as an integer (`F0019`'s `[2, -3, 1, -1]` whole, and `-2`), as a float (`-3.0`), beyond `i64` (`-1e19`), and fractional (`-0.5`, `-1.5`); -1 stays an unchanged section, as now.
+   - `ChangeSet::from_json` (`InvalidChangeSetJson`), whose `length` is the same getter: an unchanged part negative (`-2`), fractional (`2.5`) and negative fractional (`-0.5`); a replaced length negative (`[-1, "x"]`) and fractional (`[1.5, "x"]`); `F0320`'s `[-2, [1.5, "x"]]` whole.
+   - `serde_json::Number::from_f64` is `None` for NaN, `f64::INFINITY` and `f64::NEG_INFINITY`: the reason `F0015`, `F0237`, `F0239` and `F0322` are no input.
+
+   Its `// covers:` line becomes `// covers: state.cm6.160.d1, state.ChangeDesc.length.B2, state.ChangeDesc.newLength.B2`. Its doc comment stops saying that the totals test names the two behaviors, and says the test names them because the row leaves out every fixture of each (Q188, Q189).
+2. `json_readers_return_err_for_a_total_beyond_isize_max`'s `// covers:` line (`:458`, at d4c3dcd) keeps `state.cm6.160.d1` alone; change none of its assertions.
+
+**Read:** in `written_change.rs` (open it first with the Read tool: the rules of `crates/**` load only that way) the lines `:120-200` and `:440-480`; the row `state.cm6.160.d1`; `design.md` §5's messages of the JSON readers; the behaviors' texts in `raw/behaviors.jsonl` if the card's quotes do not suffice; signatures and doc comments of `ChangeDesc::from_json` and `ChangeSet::from_json` as needed.
+
+**Write:** `crates/ferrum-state/tests/written_change.rs`; your entry for `docs/parity/ferrum-state/implementation.md` "Changes to checks after their code", in the form of the entries there (the last one, W9c's, is a model), to `.scratch/conformance/ferrum-state/gprime/W9d-entry.md` (the orchestrator adds it at the merge). No cm6 script: the expected results are the row's `Err` and messages.
+
+**Do not write:** `crates/ferrum-state/src/`, `crates/ferrum-state/tests/replay/`, the other test files, `docs/parity/ferrum-state/written/`, `raw/`, `fixtures/`, `docs/decisions/`, `implementation.md`.
+
+**The machine.** A `cargo mutants` run is going on a copy of the tree; it does not read your files, and your builds only share the CPU with it. Build and test only your target.
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `cargo clippy -p ferrum-state --features __test --test written_change` with zero warnings;
+- `cargo test -q -p ferrum-state --features __test --test written_change`, every test passing (a failure is a finding for your report, with its row: never weaken an assertion);
+- `python3 tools/impl_check.py ferrum-state tree`, passing whole, with the two behaviors named;
+- `python3 tools/conf_check.py ferrum-state tests`, passing whole.
+
+**Budget.** 65,000 tokens (plan step 5 (g′) item 3, "*Q189*"). At 98,000, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'test(ferrum-state): conformance step 5 (g′) W9d, the test of 160.d1 names ChangeDesc length and newLength B2 (Q189)' -- crates/ferrum-state/tests/written_change.rs`. Never `git add -A`.
+
+**Report:** the checks' output; each case asserted, by class and form; each id each of the two tests now names; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
