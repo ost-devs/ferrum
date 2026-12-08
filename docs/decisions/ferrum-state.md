@@ -2393,3 +2393,33 @@ So the condition is a part, or the parts composed up to one, past the bound. Tha
 - *Splitting a new test out, as W9c did.* Here the existing test already holds the decision's cases for the two readers. Widening it keeps one test per decision and reader family.
 
 **Confidence.** High that the two lines are wrong, from the test's body and the committed left-out file. High that no other behavior of the population rests only on a test not judged `EQUIVALENT`, from the join. Medium that `EQUIVALENT` lines on the 22 hold: a reader can misjudge, which (h)'s sample measures. **Reopens.** Item 4 or (h) finding a behavior of the 28 whose `EQUIVALENT` test does not assert its class. That makes the join a tool printed by `round`.
+
+## 2026-12-08 · Item 4's end: Q190, Q191 and its open lines
+
+*Decided by the consultant (Q190, Q191 and the lines and notes step 5 (g′) item 4 left, brought by the orchestrator on 2026-12-08). Binding text: `plan.md` "Conformance" step 5 (g′) item 5; `raw/decisions.jsonl` `state.cm6.216.d1` and `.d2`; `.claude/rules/decisions.md` D17 (amended; record in `docs/decisions/foundation.md`); `docs/workflow/conformance.md` G2. The method's part (T2's rows, the third loop, the figures): `docs/decisions/method.md`, "M55".*
+
+**Q191. `Tree::decompose` overflows after the last child of a document exactly `isize::MAX` long.** I read `src/text.rs:595-612`. `pos = end + 1` runs after every child, including the last. When the node ends at `isize::MAX`, the step overflows. A release build wraps it, and the value is never read again. A debug build panics. The coverage run, a debug build, shows exactly that (`coverage2/run-ignored.txt`).
+
+*Decision.* This is a defect, and I5 fixes it. Under D17, a document of `isize::MAX` bytes is valid. Rust treats overflow as a program error. Applications test in debug builds, where this is a panic that no `# Panics` states. The fix is a reordering: compute the step only where it is read. It changes no result. D17 now says this for every crate: no step of the arithmetic on held values leaves its type's range for a value at the bound. G2 now counts a test that fails in the coverage build as a failing check. I5 also searches `src/` for every other step past a held value that a value at the bound reaches, and reports each one with its input, because nobody has searched yet.
+
+*Lost.* Running the ignored tests only in release, as `handoff` does. That would keep a debug-only panic invisible. Wrapping or checked arithmetic at the step: that is a mechanism for a value nobody reads.
+
+**Q190. `check_boundaries`'s doc comment sits on `SelectionFailure`.** I5 moves it back. It is private, so no reader of the API sees it, but it is known to be wrong, and the edit is two lines in a run that edits `src/` anyway. Its `# Panics` is no site text that a check reads for a public function, so no line changes.
+
+**The ten open lines (all low).**
+- `conformance-text.jsonl:66`: `TextIterator::next`'s text omits the raw skip's panic under `state.cm6.225.d2`, through `iter_range` and `iter_lines(Some(..))`. The behavior is decided and the text is incomplete. I5 writes the condition into both texts.
+- `:338`: the `// covers:` line keeps `D17`. Compared fixtures assert `state.Text.iterRange.B2` whole.
+- `:339`: the row was wrong as well as the test. `state.countColumn.B6` and `state.findColumn.B7` are arguments outside cm6's domain. Of those, Ferrum's types hold only a tab size of 0, which `state.cm6.216.d1` decides. A huge column inside the domain is not their class. So `216.d1` now names both behaviors, and `216.d2` names none and states its class. `216.d2`'s "only a tab size near that bound" was false: 2^31 tabs at a tab size of 2^32 pass the bound too. The row now says so. W10 moves the ids, and `216.d1`'s tests assert its panic on every function and string shape the row lists (Q188's rule).
+- `conformance-state.jsonl:448`, `:453`, `:465`: W10 asserts the clauses the rows state and no test watched. For `:448`, a read of F8401's kept state, with patched cm6's value. For `:453`, the copy's `state()` and the next `state()`. For `:465`, the order of the checks and their precedence, on a document with a separator.
+- `:468`: I5 adds clock inputs of −2 ms and −0.5 ms. The mutation run then closes the line.
+- `:469`, `:470`: a written test runs a transaction whose selection is B10's reversed mapped range on a shorter document, with cm6's value from a run. The verifier deduced that cm6 keeps the range but did not run it. Coverage then closes both.
+- `conformance-rangeset.jsonl:371`: W10 asserts `compare` and `eq` at an end of exactly 1e9, with cm6's values for 1e9 + 1, as `state.cm6.190.d3` decides for all three functions.
+
+**The runs' notes.**
+- *`ChangeDesc^fromJSON.B3` and `ChangeSet^fromJSON.B3`.* No change. Each has a compared fixture for its non-canonical part. The readers test asserts its out-of-domain part, which `state.cm6.160.d1` decides. NaN and Infinity have no input. A `// covers:` line names a behavior only where one test asserts it whole, and no test does here. Each part has its check.
+- *The two test doc comments that cite checks which do not assert the case.* W10 corrects them. The null anchor is asserted where its comment says, if no test asserts it.
+- *`conformance-rangeset.jsonl:153` written at `src/rangeset.rs:789` with `at` 3b642bf.* This is correct. A line keyed by a source line carries the commit its line means (M44), and `line` wrote it at the row's `ref`.
+- *T1's four lines in one shell loop.* Each went through `line`, which validates it, so nothing was lost (M49).
+- *`--help` and `--join`.* Fixed in the tool (M55).
+
+**Confidence.** High on each disposition. The evidence of every line is a probe that runs. Medium that I5's search finds no other step at the bound. Its report will say.

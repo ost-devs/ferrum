@@ -1901,3 +1901,36 @@ I wrote and tried the tool changes at ddcdd32, out of `.scratch` through a copy 
 **Reopens.**
 - (h) overturning a verdict on a site this round left out.
 - A run of item 4 ending outside 0.85 to 1.15 of its estimate in a way the `change` or R figures explain.
+
+## 2026-12-08 · M55: item 4's end, a stopped run's rows, and the round's third loop
+
+*Decided by the consultant (M55, raised by the orchestrator on 2026-12-08, at step 5 (g′) item 4 of `ferrum-state`). Binding text: `docs/parity/ferrum-state/plan.md` step 5 (g′) item 5 and the sentence on the loops after item 4; `tools/conf_check.py` (`round`'s T factor and `site` figure, `--join`, the probe-closed lines, `--help`) and its row in `tools/README.md`; `docs/workflow/conformance.md` G2, the coverage build. The crate's part: `docs/decisions/ferrum-state.md`, "Item 4's end: Q190, Q191 and its open lines". Ledger: E111, E112, E114, E115 settled; E117 to E119.*
+
+**The question.** `gprime/T2` stopped at its line with two rows unwritten: the G5 line `g5:rangeset:S57.F5063` and the reading of Q186's replayer change, `replayer:round:79b15c2`. Nothing said where they go. Item 4 also ended with ten low finding lines open, and the plan said a third loop of check and fix starts only through the stop-loss.
+
+**What I found.**
+- *T2 had begun the reading.* Its timeline shows requests 46 to 68 (about 46,000 tokens) on the replayer: both `left_out` deltas, 79b15c2's diff, the literal tests, `S57.F5063` replayed alone at the round's tree and `S101.F5017` traced. It stopped before writing. Its first 45 requests went to the 28 test rows, against an estimate of 110,000 for all 30.
+- *The G5 case matches my Q186 prediction.* I replayed `S57.F5063` alone at 92507f8's tree: one `mismatch` and six `char` `maxPoint`s of 6. T2's run at the round's tree gave `part` and eight. So two chunk `maxPoint`s of 6 became `char`, the mismatch went, and nothing else moved, as I predicted by enumerating the whole scope.
+- *The deltas match W9b's report.* On `fresh/` there are 57 entries added and one removed (`S101.F5017`), with no result changed. On the committed fixtures there is one added, `F5020`, which I traced at M51. The fresh replay at the round's tree fails only because the fresh directory's `no-counterpart.jsonl` predates the change.
+- *Every run passed its estimate.* T1 came in at 1.26, T2 at 1.51 (stopped), T3 at 1.52, C4 at 1.45, P1 at 1.16 and P3 at 1.10. With 50,000 fixed, T1's and T3's per-line parts came in at 1.57 of `round`'s. C4's excess is the race probes its card added to its rows.
+- *Two tool faults surfaced.* `round --join` failed once a joined run had no rows left, because coverage had closed them. `conf_check panics --help` ran `panics`. Trying `round` again, I found a third: it rejects `conformance-facet.jsonl:268` and `:269`. Those lines are `CLOSED` by the committed `late-read` probe, as item 4 decided, and coverage cannot reach them.
+- *The ten open lines all come from the second loop's own output.* Four are on tests W9b and W9c added. Three are on I4's code: its clock tests miss an input, and `create` no longer calls `check_boundaries`. One is on I4's `# Panics` text. Two are `// covers:` lines W9a left on unchanged tests. Each is a missing assertion or a stale text; Ferrum gives the decided result in every probe.
+
+**Decision.**
+1. *T2's two rows go to a fresh run of the same kind, `gprime/T2r`, at about 110,000 (stop 165,000).* Its card hands over, as data, what T2 and I ran. It judges the replayer change against the rule's text, the literal tests, and three traces (the removed entry and two seeded draws). It judges the G5 line on that reading. Afterwards the orchestrator rewrites the fresh directories' `no-counterpart.jsonl`.
+2. *A third loop, (g″), closes the ten lines.* It is one `implementer` run I5 for `src/` (Q191, Q190, one text, two clock inputs) and one `test-writer` run W10. Then come item 3's gates, and `round` from d382827 under the name `g2prime`, which closes the three data-decided lines. Then a verifier on what `round` lists. A fourth loop starts only through the stop-loss.
+3. *`round`'s figures are refit on item 4.* The T factor goes from 1.09 to 1.72, and `site` from 5,800 to 6,550. C stays at 1.27. Its one run of item 4 did work beyond its rows.
+4. *Three tool changes.* `--join` skips a known run with no rows, and fails only on an unknown name. A `CLOSED` branch or line whose `repro` runs a git-tracked probe under `conformance/` passes the coverage check, and is printed. `--help` prints usage and runs nothing. I tried each on item 4's real data: the `round` command of item 4 now passes and leaves the rows files unchanged.
+
+**Why.**
+- *A stopped run's rows go to a fresh run of the same kind.* Plan step 5 (g) already says so, and nothing here argues otherwise. The G5 line does rest on data: an independent enumeration and two replays. But its closure also needs the replayer to apply the rule as written, which is judgment, and the verifier makes that judgment anyway. Handing over the established outputs saves reruns without handing over a conclusion.
+- *Leaving the lows open would only move the work.* (i) derives their items `NONCONFORMANT`. Each fix is small, and each is something known to be wrong (the maintainer's intent: fixed when found). The second loop found 10 lines in about 111 rows, all on its own output. A third loop that changes about ten small things should find about one.
+- *The figures are wrong in one direction on six runs.* My precedent keeps the fixed part, since the first requests confirm it, and scales the per-line part. A seventh underpriced run would stop again at its line, and a stopped verifier's work is partly lost.
+
+**Lost.**
+- *Closing the G5 line by data alone, through the orchestrator.* Its closure depends on R's judgment, and R runs anyway.
+- *Folding R into (g″)'s verifier to save one fixed part.* A replayer finding would then come after W10, and cost a fourth loop.
+- *Carrying the ten lows into (i) as known limits.* That makes ten items `NONCONFORMANT` for defects that cost less to fix than to describe.
+- *Scaling C too.* That would rest on one run whose excess the card caused.
+
+**Confidence.** High on the routing and on the third loop. Medium on the refit: two T runs, two P runs (E117). **Reopens.** (g″)'s verifier finding more than three lines on (g″)'s own output. That would mean the loops do not converge, and the verify step needs another shape: a tool or a narrower reading.

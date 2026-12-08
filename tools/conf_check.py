@@ -2031,9 +2031,10 @@ ROUND_C_UNIT = {"text": "C1", "change": "C2", "rangeset": "C3", "facet": "C4", "
 # the figures of plan step 5 (g) (M30): fixed a run, then per row of each part
 ROUND_FIXED = 50000
 ROUND_FACTOR = {"C": 1.27,  # the per-line part of a C run, by C3 and C4 (plan step 5 (g) "After the pilot", M47)
-                "T": 1.09}  # of a T run, (g)'s four pooled: 731,662 against 688,000 estimated, 50,000 fixed each (M54)
+                "T": 1.72}  # of a T run: (g)'s four pooled gave 1.09 (M54); item 4's T1 and T3 came in at 1.57 of that per-line part (235,793 against 149,766 above 50,000 fixed each; T2 stopped above it), so 1.09 x 1.57 (M55)
 ROUND_R_PER_BYTE = 1.55  # R's reading per byte of the replayer's diff since <base>: (g)'s R, 151,650 above its fixed part for 98 KB (M54)
-ROUND_FIGURE = {"test": 3500, "hazard": 4300, "behavior": 4300, "mutant": 4000, "site": 5800, "branch": 2300,
+# site: 5,800 from (g)'s P runs (1.03 pooled), times item 4's P1 and P3 pooled (321,022 against 282,800: 1.13, M55)
+ROUND_FIGURE = {"test": 3500, "hazard": 4300, "behavior": 4300, "mutant": 4000, "site": 6550, "branch": 2300,
                 "line": 2300, "sentinel": 2300, "shared": 2300, "link": 2300, "text": 2300, "unreached": 2300,
                 "test-evidence": 2300,  # a finding line on a test changed only in `// covers:` or not at all (M54; a guess until measured, E114)
                 "panic": 2300}  # a panic line of `panic:open` or `panic:moved`, read beside the sites of its run (M54)
@@ -2324,7 +2325,12 @@ def round_lines(c, crate, args):
         if x["verdict"] == "CLOSED" and x["kind"] in ("branch", "line"):
             at = record_line(crate, x); m = re.match(r"src/\S+?:\d+(?::(\d+))?", x["id"])
             col = int(m.group(1)) if m and m.group(1) and x["kind"] == "branch" else None
-            if at and at[1] is not None and (at[0], at[1], col) in missed_out:
+            # a window no test can open (D15): closed by a probe committed under conformance/, which its repro runs
+            # (plan step 5 (g′) item 4, M55); the path must be tracked by git, so the probe is evidence that runs
+            probe = re.search(r"docs/parity/" + re.escape(crate) + r"/conformance/\S+", x.get("repro") or "")
+            if probe and subprocess.run(["git", "-C", REPO, "ls-files", "--error-unmatch", probe.group(0)], capture_output=True).returncode == 0:
+                c.say(f"{ref} {x['id']}: CLOSED by the committed probe {probe.group(0)}, which no coverage run reaches")
+            elif at and at[1] is not None and (at[0], at[1], col) in missed_out:
                 bad_closed_cov.append(f"{ref} {x['id']}: the coverage lists it ({missed_out[(at[0], at[1], col)]})")
         if x["id"].startswith("replayer:"):
             if x["verdict"] in open_v: add("R", "proof", ref=ref, kind=x["kind"], id=x["id"], verdict=x["verdict"])
@@ -2564,10 +2570,16 @@ def round_lines(c, crate, args):
     for b in ("T1", "T2"):
         for x in out.get(b, []): x["group"] = group_of_row(x)
     # --join A+B,...: B's rows go to run A, which keeps one fixed part (M54)
+    # a run round knows that has no rows left (closed by data since the join was written, M55) is skipped and said;
+    # only a name round does not know fails, as a typo would
+    known = set(ROUND_T.values()) | set(ROUND_C.values()) | set(ROUND_P.values()) | {"R", "T3", "T4"}
     for j in joins:
-        unknown = [r for r in j if r not in out]
-        c.need(not unknown, f"every run of --join {'+'.join(j)} is a run round lists: {len(unknown)} are not", unknown)
-        for r in j[1:]: out.setdefault(j[0], []).extend(out.pop(r, []))
+        unknown = [r for r in j if r not in out and r not in known]
+        c.need(not unknown, f"every run of --join {'+'.join(j)} is a run round knows: {len(unknown)} are not", unknown)
+        empty = [r for r in j if r in known and r not in out]
+        if empty: c.say(f"--join {'+'.join(j)}: no rows left for {', '.join(empty)}, skipped")
+        rows_of = [x for r in j for x in out.pop(r, [])]
+        if rows_of: out[j[0]] = rows_of  # the joined run keeps the first name, whichever of its runs has rows
     d = os.path.join(out_dir(crate), "round", round_name or ""); os.makedirs(d, exist_ok=True)
     c.need(not (write - set(out)), f"every run of --write is a run round lists: {len(write - set(out))} are not", sorted(write - set(out)))
     if c.failures: return
@@ -3061,6 +3073,8 @@ def mutant_probe(c, crate, args):
 
 def main():
     argv = sys.argv[1:]
+    if "--help" in argv or "-h" in argv:  # usage only, never a run of the step (M55: `panics --help` rewrote panics.jsonl)
+        print(__doc__); return 0
     if "--root" in argv:
         i = argv.index("--root"); ic.ROOT = os.path.abspath(argv[i + 1]); del argv[i:i + 2]
     steps = {"g1": g1, "g6": g6, "g9": g9, "g10": g10, "lists": lists, "mutants": mutants, "coverage": coverage, "costs": costs, "g8": g8, "sample": sample, "coverage-fresh": coverage_fresh, "mutants-missed": mutants_missed, "hazards": hazards, "mutant-probe": mutant_probe, "recheck": recheck, "items": items, "recheck-audit": recheck_audit, "recheck-derive": recheck_derive, "recheck-reveal": recheck_reveal, "recheck-settle": recheck_settle, "tests": tests, "panics": panics, "round": round_lines, "round-check": round_check, "line": round_line}

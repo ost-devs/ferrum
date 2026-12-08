@@ -530,3 +530,21 @@ mechanical conversion settles anyway) or misses cases implementers hit.
 **Lost.** Leaving each case to its crate's questions. Two rounds of questions on one reading is the cost of that.
 
 **Confidence.** High. **Reopens.** An intermediate past the bound that a real document reaches, or one where cm6 gives an exact result.
+
+## 2026-12-08 · D17: a step past a held value at the bound
+
+*Decided by the consultant (from Q191 of `ferrum-state`; the crate's part: `docs/decisions/ferrum-state.md`, "Item 4's end: Q190, Q191 and its open lines"). Binding text: `.claude/rules/decisions.md` D17 (amended).*
+
+**Question.** D17 said "arithmetic on held values inside that bound is not checked again". `Tree::decompose` adds 1 after each child, for the line break that would follow it, also after the last child. On a document of exactly `isize::MAX` bytes, a valid one, that step overflows. A release build wraps it and never reads the result. A debug build panics.
+
+**Decision.** No step of the arithmetic on held values may leave its type's range for a value at the bound. A step past a held value is computed only where it is read, or compared rather than computed.
+
+**Why.** The sentence assumed that every intermediate stays inside the bound. A step past the last value does not. Rust treats an overflow as a program error. A debug build is the build applications test in, and there it is a panic no `# Panics` states. This is the reasoning of the sentinel case of 2026-11-27, applied to a step of one.
+
+**Where it reaches.** Every loop over children, lines or chunks that advances a position past each item. In `ferrum-view` that is the heightmap and the viewport, which walk blocks and lines up to the document's end.
+
+**Lost.**
+- *Wider or wrapping arithmetic.* It costs every operation, or hides the case.
+- *Ignoring debug builds.* That leaves a panic in the build every embedding application runs its tests in.
+
+**Confidence.** High. **Reopens.** A step whose value must exist past the bound in order to be read. It would then need a wider type, and its own decision.
