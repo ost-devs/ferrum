@@ -802,13 +802,6 @@ impl EditorState {
 static TAB_SIZE: LazyLock<Facet<usize, usize>> = LazyLock::new(|| BUILTINS.tab_size.clone());
 static PHRASES: LazyLock<Facet<HashMap<String, String>>> = LazyLock::new(|| BUILTINS.phrases.clone());
 
-/// Every position of `selection` within `doc` lies on a `char` boundary of it (D1). A position beyond the document is
-/// not D1's: it is accepted or refused by cm6's `checkSelection` rule alone, which compares only a range's `to`, so a
-/// range whose `from` is above its `to` may start beyond the document (`state.EditorStateConfig.selection.B10`).
-///
-/// # Panics
-///
-/// With `Position <pos> is not on a character boundary of the document` for one within it that does not.
 /// How [`EditorState::create`]'s check of its selection fails: a range that ends beyond the document, or a position
 /// within it that is inside a character.
 enum SelectionFailure {
@@ -826,6 +819,13 @@ fn first_inside_a_character(selection: &EditorSelection, doc: &Text) -> Option<u
         .find(|&pos| pos <= doc.len() && !doc.is_char_boundary(pos))
 }
 
+/// Every position of `selection` within `doc` lies on a `char` boundary of it (D1). A position beyond the document is
+/// not D1's: it is accepted or refused by cm6's `checkSelection` rule alone, which compares only a range's `to`, so a
+/// range whose `from` is above its `to` may start beyond the document (`state.EditorStateConfig.selection.B10`).
+///
+/// # Panics
+///
+/// With `Position <pos> is not on a character boundary of the document` for one within it that does not.
 fn check_boundaries(selection: &EditorSelection, doc: &Text) {
     for range in selection.ranges() {
         for pos in [range.anchor(), range.head()] {

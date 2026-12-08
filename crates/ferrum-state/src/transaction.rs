@@ -968,6 +968,14 @@ mod tests {
         assert_eq!(epoch_millis(clock(-1_000_000)), -1000);
     }
 
+    // `conformance-state.jsonl:468`: a whole number of milliseconds with no sub-millisecond residue, and a residue
+    // under one millisecond, each rounded down as `state.cm6.105.d1` says
+    #[test]
+    fn epoch_millis_rounds_down_whole_and_sub_millisecond_distances_before_the_epoch() {
+        assert_eq!(epoch_millis(clock(-2_000)), -2);
+        assert_eq!(epoch_millis(clock(-500)), -1);
+    }
+
     #[test]
     fn epoch_millis_rounds_down_after_the_epoch() {
         assert_eq!(epoch_millis(clock(1_500)), 1);

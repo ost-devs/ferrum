@@ -593,8 +593,11 @@ impl Text {
                 }
             }
             Tree::Node(node) => {
-                let mut pos: isize = 0;
+                let mut prev_end: Option<isize> = None;
                 for child in &node.children {
+                    // cm6's `pos = end + 1` (`text.ts:277`), computed only when a child follows: after the last child
+                    // of a document `isize::MAX` long it would leave `isize` (D17, Q191)
+                    let pos = prev_end.map_or(0, |end| end + 1);
                     if pos > to {
                         break;
                     }
@@ -608,7 +611,7 @@ impl Text {
                             child.decompose(from - pos, to - pos, target, child_open);
                         }
                     }
-                    pos = end + 1;
+                    prev_end = Some(end);
                 }
             }
         }
@@ -761,11 +764,18 @@ impl PartialEq for Text {
             return false;
         }
         let start = self.scan_identical(other, true);
-        // cm6's `end` can be negative when the two share every child (`text.ts:89`)
-        let end = self.len() as isize - self.scan_identical(other, false) as isize;
+        // `start` is `len + 1` when the two share every child: cm6's cursors then skip past the end, both are done
+        // with the same empty value, and it returns true (`text.ts:88-96`). Compared, not given as a skip, since
+        // `len + 1` is not an `isize` for a document `isize::MAX` long (D17, Q191)
+        if start > self.len() {
+            return true;
+        }
+        // cm6's `end` is negative when the scan from the end shares every child (`text.ts:88`), and `pos >= end` then
+        // holds whatever `pos` is: a saturated 0 gives the same, with no step past the bound (D17, Q191)
+        let end = self.len().saturating_sub(self.scan_identical(other, false));
         let mut a = RawCursor::new(self.clone(), IterDirection::Forward);
         let mut b = RawCursor::new(other.clone(), IterDirection::Forward);
-        let (mut skip, mut pos) = (start as isize, start as isize);
+        let (mut skip, mut pos) = (start as isize, start);
         loop {
             a.next(skip);
             b.next(skip);
@@ -773,7 +783,7 @@ impl PartialEq for Text {
             if a.line_break != b.line_break || a.done != b.done || a.value.as_str() != b.value.as_str() {
                 return false;
             }
-            pos += a.value.as_str().len() as isize;
+            pos += a.value.as_str().len();
             if a.done || pos >= end {
                 return true;
             }
@@ -1185,13 +1195,20 @@ impl TextIterator {
     ///
     /// # Panics
     ///
-    /// With `Position <pos> is inside a character of the string` when the skip ends inside a character (D1), `<pos>`
-    /// being an offset into the line, or the part of a line, that the skip ends in. On a cursor that
-    /// [`Text::iter_range`] returned, also when the string read is cut at the range's bound and the cut falls inside a
-    /// character, `<pos>` being then the offset of that cut into the string: the cursor measures the bound from the
-    /// place it holds, which is a character boundary of the document unless a skip moved it as `state.cm6.225.d2` (a
-    /// negative skip before the first `next`) or `state.cm6.225.d3` (a nonzero skip on a reverse cursor after its
-    /// first `next`) say; there the cut can fall inside a character though the skip given does not.
+    /// With `Position <pos> is inside a character of the string` when the skip walked ends inside a character (D1),
+    /// `<pos>` being an offset into the line, or the part of a line, that it ends in. On a cursor that
+    /// [`Text::iter_range`] or [`Text::iter_lines`] with a range returned, the skip walked is not always the skip
+    /// given: before the first `next`, a negative skip is raised to `from - pos` (`from` the range's start, `pos` the
+    /// place the cursor holds) when it is below it, and the first step adds the distance from that place to the range
+    /// again, so that a forward cursor walks `2 * from` positions from the document's start (`state.cm6.225.d2`); it
+    /// panics when that walk ends inside a character though the skip given does not (on the text of the lines `ab`
+    /// and `ééé`, its `iter_range(3, 9)` or `iter_lines(Some((2, 3)))`, then `next(-1)`: the walk of 6 ends inside
+    /// the second `é`, and `<pos>` is 3). On such a cursor
+    /// it also panics when the string read is cut at the range's bound and the cut falls inside a character, `<pos>`
+    /// being then the offset of that cut into the string: the cursor measures the bound from the place it holds,
+    /// which is a character boundary of the document unless a skip moved it as `state.cm6.225.d2` or
+    /// `state.cm6.225.d3` (a nonzero skip on a reverse cursor after its first `next`) say; there the cut can fall
+    /// inside a character though the skip given does not.
     ///
     /// cm6: TextIterator.next
     pub fn next(&mut self, skip: isize) -> &mut TextIterator {
