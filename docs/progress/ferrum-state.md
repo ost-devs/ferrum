@@ -3,11 +3,11 @@
 Where the work is, and nothing else (`docs/workflow/README.md` §5 "State"): what runs and what remains, never what finished. What each finished run cost and found: its `step` row in `python3 tools/ledger.py report ferrum-state` and its evidence file; why: `docs/decisions/`. How this crate goes through the stage: `docs/parity/ferrum-state/plan.md`.
 
 - **Stage:** conformance (`docs/workflow/conformance.md`), step 5 (g′) of `docs/parity/ferrum-state/plan.md` "Conformance": the lines the round changes, read whole, in the runs of "The runs of (g)".
-- **Now:** step (g′), plan step 5 (g′) item 4: the `verifier` runs on what `round` lists after `round --close gprime` (`docs/parity/ferrum-state/conformance/gprime/close.txt`), each at `round`'s estimate and writing through `conf_check line`; `round` prices them at about 1.6 million from dbc4530, the plan about 350,000 (M54), so no card is written yet.
+- **Now:** step (g′), plan step 5 (g′) item 4 (M54): the `verifier` runs `gprime/T1`, `gprime/T3`, `gprime/P1` and `gprime/P3` on their rows in `.scratch/conformance/ferrum-state/round/gprime/` (card `cards/verifier.md` "Step 5 (g′) item 4"); `gprime/T2` when `.scratch/conformance/ferrum-state/gprime/T2/replay.sh` has given its `left_out` delta and a run ends; then G2's coverage with the ignored tests in the same report, `round … --close gprime` again, `--write C1` and `gprime/C1`.
 - **Next, in order:**
   1. (h) the `rechecker` and (i) the consultant (`plan.md` step 5), then the consultant's end-of-stage review (`docs/workflow/README.md` §7).
   2. The improvement delta (`docs/parity/ferrum-state/plan.md` "Improvement delta").
   3. `ferrum-view` S0, in a new session.
-- **Waiting on:** the consultant, on M54 (`docs/workflow/questions.md`): item 4's cards and runs. No draft waits for the maintainer.
+- **Waiting on:** nothing: no question blocks item 4. No draft waits for the maintainer.
 - **Read before acting:** `docs/workflow/README.md` whole; `docs/workflow/conformance.md`; `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (g) to (i); `tools/README.md`, the rows of `tools/conf_check.py` and `tools/ledger.py`.
 - **Set up a session:** `python3 .claude/skills/mirrors/fetch_mirrors.py` if `mirrors/cm6/` is missing; `python3 tools/cm6/setup_harness.py state` if `.harness/state/` is missing; the Rust of every check is the one `rust-toolchain.toml` pins, and coverage the dated nightly the plan names; then `python3 tools/spec_check.py ferrum-state` must end with "checks passed".
