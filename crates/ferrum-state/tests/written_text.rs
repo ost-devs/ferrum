@@ -92,6 +92,41 @@ fn a_tab_size_of_zero_panics() {
         try_find_column("\tx", 3, 0);
     });
     assert_eq!(message, TAB_SIZE_0);
+    // The strings of the row's fixtures with a tab (`conformance-text.jsonl:339`): `text:F0431` "\t", `F0432` "a\tb",
+    // `F0470` and `F0471` "\ta", `F6121` (a non-ASCII string, the tab after an emoji and before a combining mark), and
+    // the empty string, which holds nothing to read; each function panics on each, whatever the column
+    for s in ["\t", "a\tb", "\ta", "\u{1F600}\te\u{301}x", ""] {
+        assert_eq!(
+            panics(|| {
+                let _ = count_column(s, 0, s.len());
+            }),
+            TAB_SIZE_0,
+            "count_column({s:?}, 0, len)"
+        );
+        assert_eq!(
+            panics(|| {
+                let _ = count_column(s, 0, 0);
+            }),
+            TAB_SIZE_0,
+            "count_column({s:?}, 0, 0)"
+        );
+        for col in [0, 2, 3] {
+            assert_eq!(
+                panics(|| {
+                    let _ = find_column(s, col, 0);
+                }),
+                TAB_SIZE_0,
+                "find_column({s:?}, {col}, 0)"
+            );
+            assert_eq!(
+                panics(|| {
+                    let _ = try_find_column(s, col, 0);
+                }),
+                TAB_SIZE_0,
+                "try_find_column({s:?}, {col}, 0)"
+            );
+        }
+    }
 }
 
 /// `state.cm6.216.d1`: a tab size of 0 panics also on a string with no tab (the input of `text:F0433`, where cm6
@@ -112,6 +147,34 @@ fn a_tab_size_of_zero_panics_on_a_string_without_a_tab() {
         try_find_column(s, 1, 0);
     });
     assert_eq!(message, TAB_SIZE_0);
+    // The same on a non-ASCII string without a tab, at columns before, inside and past it: no tab is reached, and each
+    // call still panics
+    let s = "é\u{1F600}b";
+    for col in [0, 1, 3, 9] {
+        assert_eq!(
+            panics(|| {
+                let _ = find_column(s, col, 0);
+            }),
+            TAB_SIZE_0,
+            "find_column({s:?}, {col}, 0)"
+        );
+        assert_eq!(
+            panics(|| {
+                let _ = try_find_column(s, col, 0);
+            }),
+            TAB_SIZE_0,
+            "try_find_column({s:?}, {col}, 0)"
+        );
+    }
+    for to in [0, "é".len(), s.len()] {
+        assert_eq!(
+            panics(|| {
+                let _ = count_column(s, 0, to);
+            }),
+            TAB_SIZE_0,
+            "count_column({s:?}, 0, {to})"
+        );
+    }
 }
 
 /// `state.cm6.229.d1`: `Text::of` copies its input, so changing the caller's lines afterwards leaves the document as
@@ -373,9 +436,11 @@ fn a_line_is_empty_when_its_length_is_zero() {
 
 // ---- D17's bounds --------------------------------------------------------------------------------------------------
 
-// covers: state.Text.iterRange.B2, D17
+// covers: D17
 // `conformance-text.jsonl:133`: a bound beyond the end is not clipped, and at or above 2^63 it still compares greater
-// than every position (D17)
+// than every position (D17). `state.Text.iterRange.B2` (the range intersected with the document, both bounds beyond
+// the end, one bound inside and the other beyond) is asserted whole by the compared fixtures `text:F1017`, `F1020`,
+// `F1022`, `F1517`, `F1518` (`conformance-text.jsonl:338`); this test asserts only D17's bounds at or above 2^63
 #[test]
 fn text_iter_range_takes_a_bound_beyond_every_position() {
     let doc = Text::of(&["one", "two"]);
@@ -388,7 +453,7 @@ fn text_iter_range_takes_a_bound_beyond_every_position() {
 /// The message of `design.md` section 5 for a column above `isize::MAX` (`state.cm6.216.d2`).
 const COLUMN_TOO_LARGE: &str = "A column cannot be larger than isize::MAX";
 
-// covers: state.cm6.216.d2, state.countColumn.B6, state.findColumn.B7
+// covers: state.cm6.216.d2
 // `conformance-text.jsonl:275`: cm6 returns about 3.69e19 (values.out "countColumn tabs 2^64-1 2"), a column no usize
 // holds within D17's bound, so `count_column` panics; `find_column` only compares its column with `col` and gives cm6's
 // result

@@ -1,0 +1,5 @@
+100.d2 F8401 created => {"err":"create failed"}
+100.d2 F8401 built => {"err":"A transaction cannot start from a state whose construction has not finished"}
+100.d2 F8401 log before keptN => ["create a","create b"]
+100.d2 F8401 keptN => {"ok":[7]}
+100.d2 F8401 log after keptN => ["create a","create b","get P"]

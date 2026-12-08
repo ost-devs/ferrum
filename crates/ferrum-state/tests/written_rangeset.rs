@@ -736,3 +736,32 @@ fn spans_over_a_range_ending_at_1e9_gives_cm6_s_result_for_an_end_above_it() {
         vec![(0, 1, vec![], false), (1, 2, vec!["r"], false), (2, 5, vec![], false), (5, 999_999_999, vec!["P"], true)];
     assert_eq!((it.calls, it.open_starts, it.points, open), (calls, vec![0, 0, 0, 0], vec![(vec![], 0)], 1));
 }
+
+// covers: state.cm6.190.d3
+// `conformance-rangeset.jsonl:371`: the row's other two functions. An active range and a point that end at exactly 1e9
+// in `RangeSet::compare` and `RangeSet::eq` give what cm6 gives for an end above 1e9, where cm6 itself throws a
+// `TypeError` (`mirrors/cm6/state/src/rangeset.ts:917`, `:705`). The expected values are cm6's for the same sets with
+// the end 1e9 + 1 (g2prime.ts, unpatched), as the row decides; the comparisons run over a document of length 10.
+#[test]
+fn compare_and_eq_over_a_range_ending_at_1e9_give_cm6_s_result_for_an_end_above_it() {
+    let e9 = 1_000_000_000;
+    let (v, w) = (RangeSet::of(&[mark("v").range(0, e9)], false), RangeSet::of(&[mark("w").range(0, e9)], false));
+    let p = RangeSet::of(&[mark("r").range(1, 2), point("P").range(5, e9)], false);
+    let q = RangeSet::of(&[mark("r").range(1, 2), point("Q").range(5, e9)], false);
+    // g2prime.out "190.d3 compare [v 0-1e9+1] [w 0-1e9+1] empty(10)" => [["range",0,10,["v"],["w"]]]
+    let mut cmp = CompareCalls::default();
+    RangeSet::compare(std::slice::from_ref(&v), std::slice::from_ref(&w), &ChangeSet::empty(10), &mut cmp, None);
+    assert_eq!(cmp.calls, [("range", 0, 10, vec!["v"], vec!["w"])]);
+    // g2prime.out "190.d3 compare [r 1-2, P 5-1e9+1] [r 1-2, Q 5-1e9+1] empty(10)" => [["point",5,10,"P","Q"]]
+    let mut cmp = CompareCalls::default();
+    RangeSet::compare(std::slice::from_ref(&p), std::slice::from_ref(&q), &ChangeSet::empty(10), &mut cmp, None);
+    assert_eq!(cmp.calls, [("point", 5, 10, vec!["P"], vec!["Q"])]);
+    // g2prime.out "190.d3 eq [r 1-2, P 5-1e9+1] [r 1-2, Q 5-1e9+1] 0 10" => false, "... 0 4" => true
+    let eq = |a: &RangeSet<Mark>, b: &RangeSet<Mark>, to: usize| {
+        RangeSet::eq(std::slice::from_ref(a), std::slice::from_ref(b), 0, to)
+    };
+    assert!(!eq(&p, &q, 10));
+    assert!(eq(&p, &q, 4));
+    // g2prime.out "190.d3 eq [v 0-1e9+1] [w 0-1e9+1] 0 10" => true
+    assert!(eq(&v, &w, 10));
+}

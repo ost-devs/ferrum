@@ -887,11 +887,12 @@ type CallLog = Arc<Mutex<Vec<String>>>;
 
 /// The inputs of `state:F8400` and `F8401`: a field `a` whose `create` keeps the state under construction, a field
 /// `b` whose `create` panics, and a computed input `P` of the facet `n`, each logging its calls as the fixtures' fields
-/// and tagged provider do (`create a`, `update a 1`, `get P`); the state kept by `a` and the log. It asserts the
-/// message of the panic of the build.
+/// and tagged provider do (`create a`, `update a 1`, `get P`); the facet `n`, the state kept by `a` and the log. It
+/// asserts the message of the panic of the build.
+#[allow(clippy::type_complexity)]
 fn kept_after_a_panicked_build(
     with_provider: bool,
-) -> (StateField<i64>, StateField<i64>, Extension, EditorState, CallLog) {
+) -> (StateField<i64>, StateField<i64>, Extension, Facet<i64, Vec<i64>>, EditorState, CallLog) {
     let log: CallLog = Arc::new(Mutex::new(Vec::new()));
     let kept: Arc<Mutex<Option<EditorState>>> = Arc::new(Mutex::new(None));
     let (keep, create_a, update_a, create_b, update_b, get_p) =
@@ -929,7 +930,7 @@ fn kept_after_a_panicked_build(
     // the panic of `b`'s create propagates out of the build (D13), as cm6's `create failed` (F8400 "created")
     assert_eq!(outcome(|| drop(state_of("", extensions))), Err("create failed".to_string()));
     let state = kept.lock().expect("the kept state").clone().expect("a's create ran before b's");
-    (a, b, p, state, log)
+    (a, b, p, n, state, log)
 }
 
 // covers: state.cm6.100.d2, state.Transaction.state.B10
@@ -942,14 +943,17 @@ fn kept_after_a_panicked_build(
 // observes: `created` ("create failed", asserted by `kept_after_a_panicked_build`), `built` (the row's message),
 // F8400's `keptA` 1 and `keptB` "Cyclic dependency between fields and/or facets" (the reads of the kept state go on
 // as cm6's do, `design.md` section 6; `conformance-state.jsonl:448`), and `log` ["create a", "create b"] in both: no
-// user function runs again or after the build. F8400's `newA`, `newB` and F8401's `newA`, `newN`, `next` are
+// user function runs again or after the build. In F8401's case the kept state's facet `n` is then read: P's slot,
+// which the build never reached, is computed on demand, as cm6 under the patch computes it (the row's B10 clause
+// "reads of the kept state itself go on computing on demand"; `docs/parity/ferrum-state/written/g2prime-patched.ts`).
+// F8400's `newA`, `newB` and F8401's `newA`, `newN`, `next` are
 // "interp: unset variable ns" under the patch: they read the program's variable `ns`, which only a `tr.state` that
 // returns sets, and Ferrum's `tr.state()` panics, so there is no state to read: they have no counterpart.
 #[test]
 fn a_transaction_from_a_state_whose_build_panicked_panics_when_its_state_is_built() {
     let created = || vec!["create a".to_string(), "create b".to_string()];
     // F8400
-    let (a, b, _, kept, log) = kept_after_a_panicked_build(false);
+    let (a, b, _, _, kept, log) = kept_after_a_panicked_build(false);
     let tr = kept.update(&[TransactionSpec::default()]);
     assert_eq!(outcome(|| drop(tr.state().clone())), Err(UNFINISHED.to_string()));
     assert_eq!(outcome(|| *kept.field(&a)), Ok(1));
@@ -957,11 +961,18 @@ fn a_transaction_from_a_state_whose_build_panicked_panics_when_its_state_is_buil
     assert_eq!(*log.lock().expect("the log"), created());
 
     // F8401
-    let (a, _, p, kept, log) = kept_after_a_panicked_build(true);
+    let (a, _, p, n, kept, log) = kept_after_a_panicked_build(true);
     let reconfigure = StateEffect::RECONFIGURE.of(Extension::from(vec![a.extension(), p]));
     let tr = kept.update(&[with_effects(vec![reconfigure])]);
     assert_eq!(outcome(|| drop(tr.state().clone())), Err(UNFINISHED.to_string()));
     assert_eq!(*log.lock().expect("the log"), created());
+    // `conformance-state.jsonl:448`: the kept state's facet `n`, whose provider `P` comes after `b` and was never
+    // computed by the build, computes it on demand, running P's getter then (g2prime-patched.out "100.d2 F8401 keptN"
+    // => {"ok":[7]}, "100.d2 F8401 log after keptN" => ["create a","create b","get P"])
+    assert_eq!(outcome(|| kept.facet(&n).clone()), Ok(vec![7]));
+    let mut after = created();
+    after.push("get P".to_string());
+    assert_eq!(*log.lock().expect("the log"), after);
 }
 
 /// What two reads on another thread gave: a value or a panic's message.
@@ -1253,6 +1264,74 @@ fn a_state_kept_from_a_panicked_build_is_freed_with_its_transaction_when_a_field
 }
 
 // covers: state.cm6.036.d1
+// `conformance-state.jsonl:453`, the row's clause "a state that copy's `state()` builds is the copy's, and the
+// transaction's own next `state()` builds again" (deviation-b: cm6 returns the kept half-built state there,
+// `mirrors/cm6/state/src/state.ts:58`, `transaction.ts:220-221`, so there is no cm6 value; the expected results are
+// the row's). The input of T3's probe, case 2: `keeper`'s `update` keeps the first `tr.state()` it is given, `failing`'s
+// `update` panics the first time only (then gives its value + 100), and `later`'s `update` reads
+// `tr.state().field(failing)`. The build panics; the kept clone computes `later` on demand with the copy of the
+// transaction, whose `state()` builds the copy's own state: `failing`'s update runs a second time there (100), and
+// `later`'s update runs inside that build too (its `tr.state()` there is the copy's state under construction, which
+// holds `failing`'s 100), then once more on the kept clone (15). The transaction's own next `state()` does not return
+// the copy's state: it builds again, `failing`'s update running a third time and `later`'s a third time.
+#[test]
+fn a_state_the_copy_of_the_transaction_builds_is_the_copy_s_and_the_transaction_builds_again() {
+    let kept: Arc<Mutex<Option<EditorState>>> = Arc::new(Mutex::new(None));
+    let keep = kept.clone();
+    let keeper = StateField::define(StateFieldSpec::new(
+        |_: &EditorState| 0i64,
+        move |v: &i64, tr: &Transaction| {
+            let mut kept = keep.lock().expect("the kept state");
+            if kept.is_none() {
+                *kept = Some(tr.state().clone());
+            }
+            v + 1
+        },
+    ));
+    let failing_calls = Arc::new(AtomicUsize::new(0));
+    let in_failing = failing_calls.clone();
+    let failing = StateField::define(StateFieldSpec::new(
+        |_: &EditorState| 0i64,
+        move |v: &i64, _: &Transaction| -> i64 {
+            if in_failing.fetch_add(1, Ordering::SeqCst) == 0 {
+                panic!("update failed")
+            }
+            v + 100
+        },
+    ));
+    let seen: Arc<Mutex<Vec<i64>>> = Arc::new(Mutex::new(Vec::new()));
+    let (read, saw) = (failing.clone(), seen.clone());
+    let later = StateField::define(StateFieldSpec::new(
+        |_: &EditorState| 10i64,
+        move |v: &i64, tr: &Transaction| {
+            let failing_there = *tr.state().field(&read);
+            saw.lock().expect("the reads").push(failing_there);
+            v + 5
+        },
+    ));
+    let start = state_of("", vec![keeper.extension(), failing.extension(), later.extension()]);
+    let tr = start.update(&[TransactionSpec::default()]);
+    caught_build(&tr);
+    assert_eq!((failing_calls.load(Ordering::SeqCst), seen.lock().expect("the reads").clone()), (1, vec![]));
+    let kept_state = kept.lock().expect("the kept state").take().expect("the keeper's update ran before the panic");
+
+    // the copy's state() builds a state of its own: failing's second update, later's update inside that build, then
+    // later's update on the kept clone, both reading the copy's state, where failing is 100
+    assert_eq!(outcome(|| *kept_state.field(&later)), Ok(15));
+    assert_eq!((failing_calls.load(Ordering::SeqCst), seen.lock().expect("the reads").clone()), (2, vec![100, 100]));
+
+    // the transaction's own next state() builds again
+    assert_eq!(outcome(|| (*tr.state().field(&failing), *tr.state().field(&later))), Ok((100, 15)));
+    assert_eq!(
+        (failing_calls.load(Ordering::SeqCst), seen.lock().expect("the reads").clone()),
+        (3, vec![100, 100, 100])
+    );
+    // and keeps the state it built: a further read runs no update
+    assert_eq!(*tr.state().field(&failing), 100);
+    assert_eq!((failing_calls.load(Ordering::SeqCst), seen.lock().expect("the reads").len()), (3, 3));
+}
+
+// covers: state.cm6.036.d1
 // `state.Transaction.state.B11` is asserted whole by the replay of `state:F8421` (`conformance-state.jsonl::454`).
 // Q171, case (2): a field's `update` only reads `tr.state()`, as cm6's history field reads
 // `tr.state.facet(historyConfig)` (`mirrors/cm6/commands/src/history.ts:56`), and a later field's `update` panics.
@@ -1353,6 +1432,73 @@ fn from_json_with_a_selection_position_inside_a_character_is_an_error() {
     }
 }
 
+/// `EditorState::from_json` on `doc` with the JSON selection `ranges` (main 0): its `Err`, or the main range's anchor
+/// and head.
+fn from_json_ranges(doc: &str, ranges: serde_json::Value) -> Result<(usize, usize), Error> {
+    let json = json!({"doc": doc, "selection": {"ranges": ranges, "main": 0}});
+    EditorState::from_json(&json, EditorStateConfig::default(), &[])
+        .map(|st| (st.selection().main().anchor(), st.selection().main().head()))
+}
+
+// covers: state.cm6.017.d2
+// `conformance-state.jsonl:465`: the rest of the row's result (deviation-c: cm6 keeps such a position, so there is no
+// cm6 value; the expected results are the row's). `pos` is the first position inside a character in the order
+// `create` checks them, the ranges in order and each range's anchor before its head; a position beyond the document is
+// `Err(Error::SelectionOutsideDocument)`, checked first, also when a position inside a character comes before it; the
+// document is the one read from `doc`, split as `create` splits it, so a "\r\n" is one break of one byte. The inputs of
+// T3's probe, case 3 (`.scratch/conformance/ferrum-state/round/gprime/T3/wprobe`), and the document with a separator.
+#[test]
+fn from_json_checks_the_positions_of_its_selection_in_create_s_order_and_the_document_s_end_first() {
+    let doc = "a😀b";
+    let emoji = doc.find('😀').expect("the emoji");
+    let inside = |k: usize| emoji + k;
+    assert!((1..4).all(|k| !doc.is_char_boundary(inside(k))));
+    let not_on = |e: Result<(usize, usize), Error>| match e {
+        Err(Error::PositionNotOnCharBoundary(pos)) => pos,
+        other => panic!("not PositionNotOnCharBoundary: {other:?}"),
+    };
+    // the anchor before the head, in one range
+    assert_eq!(not_on(from_json_ranges(doc, json!([{"anchor": inside(2), "head": inside(1)}]))), inside(2));
+    assert_eq!(not_on(from_json_ranges(doc, json!([{"anchor": emoji, "head": inside(3)}]))), inside(3));
+    // the ranges in order: the first range on boundaries, the second's anchor first
+    let end = doc.len() - 1;
+    assert_eq!(
+        not_on(from_json_ranges(
+            doc,
+            json!([{"anchor": end, "head": end}, {"anchor": inside(1), "head": inside(2)}, {"anchor": inside(3), "head": inside(3)}])
+        )),
+        inside(1)
+    );
+    // a position beyond the document wins over one inside a character, in the same range or in a later one
+    let beyond = doc.len() + 1;
+    for ranges in [
+        json!([{"anchor": inside(1), "head": beyond}]),
+        json!([{"anchor": beyond, "head": inside(1)}]),
+        json!([{"anchor": inside(1), "head": inside(1)}, {"anchor": beyond, "head": beyond}]),
+    ] {
+        let e = from_json_ranges(doc, ranges.clone());
+        assert!(matches!(e, Err(Error::SelectionOutsideDocument)), "{ranges}: {e:?}");
+        assert_eq!(e.map(|_| ()).expect_err("outside").to_string(), "Selection points outside of document");
+    }
+
+    // a document with a "\r\n": read as create splits it, "a\n😀b", the emoji at bytes 2 to 6 of the document
+    let raw = "a\r\n😀b";
+    let read = "a\n😀b";
+    let at = read.find('😀').expect("the emoji");
+    // a boundary of the raw string inside the emoji of the read document
+    assert!(raw.is_char_boundary(at + 1) && !read.is_char_boundary(at + 1));
+    assert_eq!(not_on(from_json_ranges(raw, json!([{"anchor": at + 1, "head": at + 1}]))), at + 1);
+    // the emoji's end in the read document, inside it in the raw string: a boundary
+    let after = at + '😀'.len_utf8();
+    assert!(read.is_char_boundary(after) && !raw.is_char_boundary(after));
+    assert_eq!(from_json_ranges(raw, json!([{"anchor": after, "head": after}])).expect("a boundary"), (after, after));
+    // the read document's end is a position; one past it is beyond the document, though within the raw string
+    assert_eq!(from_json_ranges(raw, json!([{"anchor": read.len(), "head": 0}])).expect("the end"), (read.len(), 0));
+    assert!(read.len() < raw.len());
+    let e = from_json_ranges(raw, json!([{"anchor": read.len() + 1, "head": at + 1}]));
+    assert!(matches!(e, Err(Error::SelectionOutsideDocument)), "{e:?}");
+}
+
 // `conformance-state.jsonl:438` (the mutant `src/state.rs:94:42`): a facet read from a state without a provider gives
 // its default, cm6's `combine([])` (`mirrors/cm6/state/src/state.ts:194-197`), whatever its id: 5,000 facets defined,
 // so that the last ids pass 4,096, and each read. One case, with no decision row: no `// covers:` line (M50).
@@ -1378,4 +1524,30 @@ fn annotation_value_through_another_type_is_none() {
     assert!(a.value(&**Transaction::USER_EVENT).is_none(), "a type of another value type");
     let alike: AnnotationType<bool> = Annotation::define();
     assert!(a.value(&alike).is_none(), "a type of the same value type, defined apart");
+}
+
+// ---- conformance step 5 (g′) item 5, run W10 ---------------------------------------------------------------------
+
+// `conformance-state.jsonl:469` and `:470` (the false outcome of `if pos <= doc.len()` in the boundary check of a
+// transaction's new selection): a transaction whose selection holds the range `SelectionRange::map` makes from 2-4
+// through replacing 1-5 of a document of length 6 with "xyz" (from 4, to 1; `state.SelectionRange.map.B5`), on a state
+// of "abc", length 3. Only each range's `to` is compared with the new document (`mirrors/cm6/state/src/selection.ts:239`
+// to `:241`), so cm6 keeps the range, with its from 4 beyond the document: g2prime.out "mapped range 2-4 through 1-5 xyz" =>
+// {"from":4,"to":1,"anchor":4,"head":1,"empty":false} and "transaction on abc with the mapped range" => {"ok":{"doc":"abc","length":3,
+// "ranges":[the same range],"main":0}}. The document is ASCII, so the positions are the same in both units. One case of
+// `state.SelectionRange.map.B5`, `state.EditorSelection.map.B4` and `state.EditorState.update.B5`, none asserted on its
+// whole input class: no `// covers:` line (`implementation.md` section 2 item 5).
+#[test]
+fn a_transaction_keeps_a_mapped_range_whose_from_lies_beyond_its_new_document() {
+    let replace = ChangeSpec::Change { from: 1, to: Some(5), insert: Some("xyz".into()) };
+    let sel = EditorSelection::single(2, 4).map(&ChangeSet::of(replace, "abcdef".len(), None), -1);
+    let range = |r: &ferrum_state::SelectionRange| (r.from(), r.to(), r.anchor(), r.head(), r.is_empty());
+    assert_eq!(range(&sel.main()), (4, 1, 4, 1, false));
+    let st = state_of("abc", vec![]);
+    let tr =
+        st.update(&[TransactionSpec { selection: Some(SelectionSpec::Selection(sel)), ..TransactionSpec::default() }]);
+    let next = outcome(|| tr.state().clone()).expect("cm6 builds the state");
+    assert_eq!((next.doc().to_string(), next.doc().len()), ("abc".to_string(), 3));
+    let ranges: Vec<_> = next.selection().ranges().iter().map(range).collect();
+    assert_eq!((ranges, next.selection().main_index()), (vec![(4, 1, 4, 1, false)], 0));
 }

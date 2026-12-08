@@ -1,0 +1,13 @@
+rule 11 S57 nextLayer 4 dump => {"ok":{"dump":[{"maxPoint":6,"chunks":[{"pos":2,"maxPoint":6,"from":[0,5],"to":[4,6],"v":[1,0]}]},{"maxPoint":6,"chunks":[{"pos":8,"maxPoint":6,"from":[0],"to":[6],"v":[3]}]},{"maxPoint":0,"chunks":[{"pos":6,"maxPoint":0,"from":[0,1,1,6,7],"to":[0,1,2,6,7],"v":[2,0,0,3,0]}]},{"maxPoint":0,"chunks":[{"pos":8,"maxPoint":0,"from":[0],"to":[0],"v":[1]}]},{"maxPoint":0,"chunks":[{"pos":6,"maxPoint":0,"from":[0,6],"to":[2,6],"v":[0,3]}]},{"maxPoint":0,"chunks":[{"pos":8,"maxPoint":0,"from":[0],"to":[0],"v":[1]}]},{"maxPoint":0,"chunks":[{"pos":6,"maxPoint":0,"from":[0,6],"to":[2,6],"v":[0,1]}]},{"maxPoint":0,"chunks":[{"pos":7,"maxPoint":0,"from":[0],"to":[1],"v":[0]}]},{"maxPoint":0,"chunks":[{"pos":8,"maxPoint":0,"from":[0],"to":[0],"v":[1]}]},{"maxPoint":0,"chunks":[{"pos":8,"maxPoint":0,"from":[0],"to":[0],"v":[3]}]},{"maxPoint":-1,"chunks":[{"pos":8,"maxPoint":-1,"from":[0],"to":[4],"v":[0]}]}]}}
+rule 11 S57 chunk maxPoint layers 3 4 => {"ok":{"layer3":6,"layer4":6}}
+mapped range 2-4 through 1-5 xyz => {"from":4,"to":1,"anchor":4,"head":1,"empty":false}
+transaction on abc with the mapped range => {"ok":{"doc":"abc","length":3,"ranges":[{"from":4,"to":1,"anchor":4,"head":1,"empty":false}],"main":0}}
+190.d3 compare [v 0-1e9+1] [w 0-1e9+1] empty(10) => [["range",0,10,["v"],["w"]]]
+190.d3 compare [r 1-2, P 5-1e9+1] [r 1-2, Q 5-1e9+1] empty(10) => [["point",5,10,"P","Q"]]
+190.d3 eq [r 1-2, P 5-1e9+1] [r 1-2, Q 5-1e9+1] 0 10 => false
+190.d3 eq [r 1-2, P 5-1e9+1] [r 1-2, Q 5-1e9+1] 0 4 => true
+190.d3 eq [v 0-1e9+1] [w 0-1e9+1] 0 10 => true
+range.fromJSON anchor null => {"err":"RangeError: Invalid JSON representation for SelectionRange"}
+range.fromJSON head null => {"err":"RangeError: Invalid JSON representation for SelectionRange"}
+sel.fromJSON main null one range => {"err":"RangeError: Invalid JSON representation for EditorSelection"}
+sel.fromJSON main null no range => {"err":"RangeError: Invalid JSON representation for EditorSelection"}

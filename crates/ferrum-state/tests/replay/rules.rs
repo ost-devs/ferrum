@@ -1226,3 +1226,60 @@ fn rule_a_max_point_of_a_map_built_chunk_converts_when_its_scope_agrees_in_cm6s_
     let r = run_rangeset(input, gprime("rule 11 agree mapped"));
     assert_eq!(r.result, "equal", "{}: {:?}", r.note, entries_valued(&r));
 }
+
+/// The output `docs/parity/ferrum-state/written/g2prime.ts` printed for `label` (its line `<label> => <json>` in
+/// `g2prime.out`): what cm6 gave for the program of a literal test of rule 11's mapped arms.
+fn g2prime(label: &str) -> &'static str {
+    let prefix = format!("{label} => ");
+    include_str!("../../../../docs/parity/ferrum-state/written/g2prime.out")
+        .lines()
+        .find_map(|l| l.strip_prefix(prefix.as_str()))
+        .unwrap_or_else(|| panic!("g2prime.out has no line {label:?}"))
+}
+
+/// `rangeset:S57.F5063`'s mapped set read four layers down through `set.nextLayer` (`as` `l1` to `l4`).
+const S57_NEXT_LAYERS: &str = r#"{"op":"set.nextLayer","set":{"$":"mapped"},"as":"l1"},
+    {"op":"set.nextLayer","set":{"$":"l1"},"as":"l2"},{"op":"set.nextLayer","set":{"$":"l2"},"as":"l3"},
+    {"op":"set.nextLayer","set":{"$":"l3"},"as":"l4"}"#;
+
+/// Rule 11 (Q186): a layer that `set.nextLayer` reads from a map-built set is still map-built, so its chunks keep the
+/// union scope (`conformance-state.jsonl:471`, the arm `mapped` of `set_next_layer`). `rangeset:S57.F5063`'s mapped
+/// set, four layers down, is its layer 4 and the layers below it; its dump is the mapped set's from layer 4 on
+/// (`rule_a_max_point_of_a_map_built_chunk_is_measured_with_the_layers_below_it`): layer 4's chunk and layer
+/// `maxPoint`s, 6 bytes, have no counterpart, reason `char`, as in the mapped set's dump, and layer 5's, with no 6-byte
+/// point below it, compare: two `char`s, in the dump's order. Under chunk first (the flag dropped by `set.nextLayer`),
+/// layer 4's chunk converts through `v1`'s point to a false 4: a mismatch. Expected: `g2prime.out` "rule 11 S57
+/// nextLayer 4 dump", which is the mapped set's recorded dump from layer 4 on.
+#[test]
+fn rule_a_layer_read_through_next_layer_of_a_map_built_set_keeps_the_union_scope() {
+    let input = format!(
+        r#"{{"values":{S57_VALUES},"steps":[{S57_STEPS},{S57_NEXT_LAYERS},
+        {{"op":"set.dump","set":{{"$":"l4"}},"as":"l4Dump"}}],"out":{{"dump":{{"$":"l4Dump"}}}}}}"#
+    );
+    let r = run_rangeset(&input, g2prime("rule 11 S57 nextLayer 4 dump"));
+    assert_eq!(r.result, "part", "{}: {:?}", r.note, entries_valued(&r));
+    let char6 = || ("char".to_string(), "set.dump".to_string(), "6".to_string());
+    assert_eq!(entries_valued(&r), vec![char6(), char6()]);
+}
+
+/// Rule 11 (Q186): a chunk that `set.chunk` reads from a layer of a map-built set is measured with the union scope
+/// (`conformance-state.jsonl:471`, the `mapped` flag `set_chunk` copies into the chunk). The first chunks of layers 3
+/// and 4 of `rangeset:S57.F5063`'s mapped set, reached through `set.nextLayer`: cm6's `maxPoint` 6 for each, and Ferrum's
+/// 6 bytes have no counterpart, reason `char`, the scope holding 6-byte points that differ in cm6's unit; with both
+/// outputs left out the case compares nothing (`none`). Under chunk first (the flag not copied), layer 4's chunk
+/// converts through `v1`'s point to a false 4: a mismatch. Expected: `g2prime.out` "rule 11 S57 chunk maxPoint layers
+/// 3 4".
+#[test]
+fn rule_a_chunk_read_through_set_chunk_of_a_map_built_set_keeps_the_union_scope() {
+    let input = format!(
+        r#"{{"values":{S57_VALUES},"steps":[{S57_STEPS},{S57_NEXT_LAYERS},
+        {{"op":"set.chunk","set":{{"$":"l3"}},"index":0,"as":"c3"}},
+        {{"op":"set.chunk","set":{{"$":"l4"}},"index":0,"as":"c4"}},
+        {{"op":"chunk.maxPoint","chunk":{{"$":"c3"}},"as":"m3"}},{{"op":"chunk.maxPoint","chunk":{{"$":"c4"}},"as":"m4"}}],
+        "out":{{"layer3":{{"$":"m3"}},"layer4":{{"$":"m4"}}}}}}"#
+    );
+    let r = run_rangeset(&input, g2prime("rule 11 S57 chunk maxPoint layers 3 4"));
+    assert_eq!(r.result, "none", "{}: {:?}", r.note, entries_valued(&r));
+    let char6 = || ("char".to_string(), "chunk.maxPoint".to_string(), "6".to_string());
+    assert_eq!(entries_valued(&r), vec![char6(), char6()]);
+}

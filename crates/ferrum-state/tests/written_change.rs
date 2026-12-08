@@ -237,8 +237,10 @@ fn readers_return_err_for_numbers_outside_the_domain() {
 /// `Err` with cm6's message for its other inputs (`design.md` section 5), compared whole. The row leaves every fixture
 /// of the three behaviors this test names out of the replay (`fixtures/no-counterpart.jsonl`), so this test is the
 /// check that names them (Q188). NaN (`change:F0475`, `F5508`, `F5509`) is no input: `serde_json::Number` holds no
-/// NaN, and a caller's `f64::NAN` becomes `null`, which the shape check refuses
-/// (`selection_range_from_json_of_another_shape_is_err`).
+/// NaN, and a caller's `f64::NAN` becomes `null`, which the shape check refuses: asserted at the end of this test, an
+/// anchor, a head and a main index given as `f64::NAN`, with cm6's result for `null` there (g2prime.out
+/// "range.fromJSON anchor null", "range.fromJSON head null", "sel.fromJSON main null one range", "sel.fromJSON main
+/// null no range"); `null` as a head is also the compared fixture `change:F8014`.
 ///
 /// `state.EditorSelection.map.B6`'s input, a selection with no range, is one no constructor gives: `from_json` refuses
 /// `change:F0613`'s `{"ranges": [], "main": -1}` (this test), and with no range every `main` cm6 does not refuse
@@ -272,6 +274,19 @@ fn selection_readers_return_err_for_every_number_outside_the_domain() {
     }
     assert!(serde_json::Number::from_f64(f64::NAN).is_none());
     assert_eq!(json!(f64::NAN), serde_json::Value::Null);
+    // a caller's NaN, which reaches the reader as `null`: cm6's `RangeError`s for `null` (g2prime.out
+    // "range.fromJSON anchor null" and "range.fromJSON head null")
+    for range in [json!({"anchor": f64::NAN, "head": 2}), json!({"anchor": 1, "head": f64::NAN})] {
+        let e = SelectionRange::from_json(&range).expect_err("a NaN position");
+        assert_eq!(e, Error::InvalidSelectionRangeJson, "{range}");
+        assert_eq!(e.to_string(), "Invalid JSON representation for SelectionRange");
+    }
+    // g2prime.out "sel.fromJSON main null one range", "sel.fromJSON main null no range"
+    for sel in [json!({"ranges": [one], "main": f64::NAN}), json!({"ranges": [], "main": f64::NAN})] {
+        let e = EditorSelection::from_json(&sel).expect_err("a NaN main index");
+        assert_eq!(e, Error::InvalidEditorSelectionJson, "{sel}");
+        assert_eq!(e.to_string(), "Invalid JSON representation for EditorSelection");
+    }
 }
 
 // ---- the implicit throw that panics with Ferrum's message ----------------------------------------------------------
@@ -563,8 +578,11 @@ fn a_change_longer_than_isize_max_panics() {
 
 // covers: D17
 // `conformance-change.jsonl:134`: a range end beyond the document throws cm6's message, its numbers Ferrum's. The rest
-// of `state.ChangeSet^of.B6` (from > to, `to` equal to the length accepted) is asserted by the compared fixtures
-// `change:F0280` to `F0284`, `F6074` (`conformance-change.jsonl:290`)
+// of `state.ChangeSet^of.B6` is asserted by compared fixtures (`target/replay/ferrum-state/report.jsonl`, `equal`):
+// from > to by `change:F0280`, a `to` beyond the length by `F0282` and `F0283` (`{from: 6}`, which changes nothing),
+// and a `to` equal to the length accepted by `F0299`, `F5007` and `F5021` (`conformance-change.jsonl:290`). The
+// replay leaves out `F0281` (a negative `from`) and `F0284` (a fractional one), by type (D12), and `F6074`, whose
+// `from` falls inside a character (D1, `char`): none of them is an input of Ferrum's
 #[test]
 fn of_with_a_range_beyond_the_document_panics_for_every_bound() {
     // values.out "of 0..2^64 len 5", "of 2^64 len 5", "of 2^64 insert len 5"
