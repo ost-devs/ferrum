@@ -1,4 +1,5 @@
-ok    a replay report to read (.scratch/conformance/ferrum-state/i/gates/report.jsonl: 5168 fixtures)
+ok    the full replay (handoff at d2bf466) is of the current inputs, all committed: 0 differ
+ok    a replay report to read (target/replay/ferrum-state/full.jsonl: 5168 fixtures)
 ok    the report holds one run: 0 fixtures repeat
 ok    the report holds every chunk's fixtures (a full replay): 0 chunks have none
 finding or UNVERIFIED lines the MIR call graph ties to an item the call rule does not (Q151's union): 0

@@ -14,12 +14,12 @@ ok    every `// literal` comment gives a cause that starts with a decision id (D
 `// literal` comments by the decision their cause names: {'N17': 6, 'D14': 24, 'D13': 5, 'D15': 2, 'D12': 5, 'N9': 3, 'state.cm6.236.d1': 2, 'N11': 1}
 ok    literals of ported cases against cm6's: 172 compared, 138 hold the same, 34 differ with a cause written for each of 45 literal(s), 0 with a difference that has no cause (write `// literal <value>: <cause>` in the test)
 `// covers:` names of a decision in force with no row (.claude/rules/decisions.md), by id: {'D1': 5, 'D13': 1, 'D17': 22}
-ok    `// covers:` ids that exist: 87 of 87
+ok    `// covers:` ids that exist: 85 of 85
 ok    no todo!() in src/: 0 left
 ok    no crate-level allow in src/lib.rs
 ok    no target-level allow in a test target of tests/
 ok    fixtures/no-counterpart.jsonl exists
-behaviors: 968; with a fixture compared whole 734, only in part 152; named by a ported case 323; by `// covers:` 59
+behaviors: 968; with a fixture compared whole 734, only in part 152; named by a ported case 323; by `// covers:` 57
 behaviors with no check that a row of class `form` of raw/decisions.jsonl names (the consultant reads this list): 11
 behaviors with no check whose every fixture needs input excluded by type, D12 (the consultant reads this list): 41
 ok    every behavior is named by a check that runs, what the replay compares read from fixtures/no-counterpart.jsonl: 0 are not

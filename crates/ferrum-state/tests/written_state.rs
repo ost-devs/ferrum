@@ -296,7 +296,7 @@ fn from_json_s_initializer_of_a_field_without_from_json_panics_when_another_fiel
     assert_eq!(message, r#"Field "f" has no from_json function"#);
 }
 
-// covers: state.EditorState.changeByRange.B7, state.ChangeSet^of.B6, state.EditorSelection^undirectionalRange.B1, state.cm6.076.d1, state.cm6.087.d1
+// covers: state.EditorState.changeByRange.B7, state.ChangeSet^of.B6, state.cm6.076.d1, state.cm6.087.d1
 // Conformance step 5 (e) W7, escape (a) (`docs/decisions/ferrum-state.md` "I3d's merge, Q175 and two escapes", item 4):
 // `undirectional_range(3, 1)` keeps its ends as given and the state keeps it (`checkSelection` reads only `to`,
 // `mirrors/cm6/state/src/selection.ts:239`); `replace_selection` asks `ChangeSet.of` for the change from its `from` to
@@ -307,6 +307,9 @@ fn from_json_s_initializer_of_a_field_without_from_json_panics_when_another_fiel
 // to 1 (in doc of length 4)" at `change.ts:334`; the same with "😀abcd" and `undirectionalRange(5, 3)` => [[0,0],[5,3]]
 // and "Invalid change range 5 to 3 (in doc of length 6)". D1: cm6's positions there are the UTF-16 units of "😀" (2)
 // plus 3 and 1, and its length 2 + 4; Ferrum's are the same offsets in bytes of the text, computed from it.
+// `state.EditorSelection^undirectionalRange.B1` is compared by the fixtures `change:F0508` to `F0512`, which leave
+// out only the interpreter's `src`, the range's identity (`design.md` §10); this test asserts the one case of it
+// that `replace_selection` reaches.
 #[test]
 fn replace_selection_on_an_undirectional_range_whose_from_is_above_its_to_panics_with_invalid_change_range() {
     for prefix in ["", "😀"] {
@@ -1032,10 +1035,12 @@ fn a_state_under_construction_read_on_another_thread_panics_and_on_its_own_compu
     assert_eq!(*log.lock().expect("the log"), vec!["a", "b"]);
 }
 
-// covers: state.StateEffect.map.B2, state.cm6.126.d1
+// covers: state.cm6.126.d1
 // The inputs of `state:F8434` and `F8435`: an effect type whose `map` negates its `f64`, an effect of `0.0` and one of
 // `-0.0`, mapped through an insertion at 0 in a document of 3. The row: Ferrum holds the value `map` returns although
 // it is `==` to the old one, so the sign of the zero is the returned one (cm6 keeps the old effect, value 0 and -0).
+// `state.StateEffect.map.B2` is compared by the fixtures `state:F0820` and `F8430`, which leave out only the effect's
+// identity (`design.md` §10).
 #[test]
 fn a_mapped_effect_holds_the_zero_its_map_returns() {
     let negate = StateEffect::define::<f64>(StateEffectSpec { map: Some(Box::new(|v: &f64, _| Some(-v))) });
