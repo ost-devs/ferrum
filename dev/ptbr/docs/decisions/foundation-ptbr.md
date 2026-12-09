@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/decisions/foundation.md` (commit `e083034`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/decisions/foundation.md` (commit `31d667c`). O original em inglês é o que vale.
 
 # Decisões: foundation
 
@@ -528,3 +528,35 @@ os implementadores esbarram.
 - *Aritmética mais larga em toda parte.* Custa a toda operação, por valores que nenhum documento alcança.
 
 **Confiança.** Alta. **Reabre.** Um crate cujas posições guardadas se combinem com um sentinela numa aritmética que não seja uma comparação (uma soma que é saída).
+
+## 2026-12-05 · D17: um valor mais longo que uma chamada constrói no caminho até o seu resultado
+
+*Decidido pelo consultor (a partir de Q187 do `ferrum-state`, depois de Q184; a parte do crate, com o raciocínio: [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), "Q186 e Q187"). Texto que obriga: [`.claude/rules/decisions.md`](../../claude/rules/decisions-ptbr.md) D17 (emendada).*
+
+**Pergunta.** D17 faz panic em "uma chamada que faria um texto ou uma descrição de mudança mais longo". Duas vezes um verifier achou uma chamada cujos argumentos e resultado estão dentro de `isize::MAX` mas que constrói um valor mais longo no caminho: `ChangeSet::apply`, com um documento entre duas mudanças (Q184), e `ChangeSet::of`, com uma parte da sua spec ou as partes compostas até uma delas (Q187). Nas duas vezes o `# Panics` da função nomeava só o resultado, e se D17 cobria o caso ficava para o leitor.
+
+**Decisão.** D17 cobre isso em palavras. A chamada faz panic também quando o valor mais longo é um que ela constrói no caminho até um resultado dentro do limite, e o seu `# Panics` declara essa condição. O motivo dela agora nomeia por quê: o cm6 não consegue guardar um texto perto do limite e conta de modo inexato além de 2^53, então um intermediário além dele não tem resultado do cm6 a igualar.
+
+**Até onde alcança.** Todo crate que constrói um valor em passos a partir de valores do chamador. No `ferrum-view`, um heightmap ou um conjunto de decorações construído em partes. Uma função que preferisse não fazer panic ali é uma melhoria com linha própria (`state.imp.022`, `.023`, ambas recusadas).
+
+**Perdido.** Deixar cada caso para as perguntas do seu crate. Duas rodadas de perguntas sobre uma só leitura é o custo disso.
+
+**Confiança.** Alta. **Reabre.** Um intermediário além do limite que um documento real alcance, ou um em que o cm6 dá um resultado exato.
+
+## 2026-12-08 · D17: um passo além de um valor guardado no limite
+
+*Decidido pelo consultor (a partir de Q191 do `ferrum-state`; a parte do crate: [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), "Fim do item 4: Q190, Q191 e suas linhas em aberto"). Texto que obriga: [`.claude/rules/decisions.md`](../../claude/rules/decisions-ptbr.md) D17 (emendada).*
+
+**Pergunta.** D17 dizia "a aritmética sobre valores guardados dentro desse limite não é conferida de novo". `Tree::decompose` soma 1 depois de cada filho, para a quebra de linha que viria depois dele, também depois do último filho. Num documento de exatamente `isize::MAX` bytes, um documento válido, esse passo estoura. Um build de release dá a volta (wrap) e nunca lê o resultado. Um build de debug faz panic.
+
+**Decisão.** Nenhum passo da aritmética sobre valores guardados pode deixar a faixa do seu tipo para um valor no limite. Um passo além de um valor guardado é computado só onde é lido, ou comparado em vez de computado.
+
+**Por quê.** A frase presumia que todo intermediário fica dentro do limite. Um passo além do último valor não fica. O Rust trata um estouro como erro de programa. Um build de debug é o build em que as aplicações testam, e ali é um panic que nenhum `# Panics` declara. É o raciocínio do caso do sentinela de 2026-11-27, aplicado a um passo de um.
+
+**Até onde alcança.** Todo laço sobre filhos, linhas ou chunks que avança uma posição além de cada item. No `ferrum-view` isso é o heightmap e o viewport, que percorrem blocos e linhas até o fim do documento.
+
+**Perdido.**
+- *Aritmética mais larga ou com wrap.* Custa a toda operação, ou esconde o caso.
+- *Ignorar builds de debug.* Isso deixa um panic no build em que toda aplicação embarcadora roda seus testes.
+
+**Confiança.** Alta. **Reabre.** Um passo cujo valor precise existir além do limite para ser lido. Ele então precisaria de um tipo mais largo, e de decisão própria.
