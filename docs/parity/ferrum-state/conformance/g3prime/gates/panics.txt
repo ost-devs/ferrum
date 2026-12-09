@@ -1,0 +1,19 @@
+ok    the replay driver's quiet hook found once (it is made to call the recording hook too)
+ok    the copy's tests built and ran (exit 0)
+             Running tests/cm6_state.rs (/ferrum/.scratch/conformance/ferrum-state/panics/target/debug/deps/cm6_state-e49bf35cb28fcf70)
+             Running tests/cm6_text.rs (/ferrum/.scratch/conformance/ferrum-state/panics/target/debug/deps/cm6_text-722e3fc0679aba40)
+             Running tests/replay.rs (/ferrum/.scratch/conformance/ferrum-state/panics/target/debug/deps/replay-3d94af69bd6ac769)
+             Running tests/written_change.rs (/ferrum/.scratch/conformance/ferrum-state/panics/target/debug/deps/written_change-70c8bd5fd67fe6bf)
+             Running tests/written_facet.rs (/ferrum/.scratch/conformance/ferrum-state/panics/target/debug/deps/written_facet-ae29a5483914b2aa)
+             Running tests/written_rangeset.rs (/ferrum/.scratch/conformance/ferrum-state/panics/target/debug/deps/written_rangeset-592ad46bfc166ff1)
+             Running tests/written_state.rs (/ferrum/.scratch/conformance/ferrum-state/panics/target/debug/deps/written_state-2ff3086e390b0cc2)
+             Running tests/written_text.rs (/ferrum/.scratch/conformance/ferrum-state/panics/target/debug/deps/written_text-51b0309409434163)
+tests that fail on the copy (the repository's own state, not this tool's): 0
+ok    panics recorded (.scratch/conformance/ferrum-state/panics/panics.jsonl: 695)
+by site: 33 sites of src/, each with its messages and the public functions it was raised through: .scratch/conformance/ferrum-state/panics/sites.jsonl
+panics recorded: 695; of the crate, by function and message: 186 pairs from 554 panics; left out (raised outside src/, or with no public function of the crate above them): 140
+left out as raised in code compiled only with `__test` (Q169), no `# Panics` asked: 1 panics at src/rangeset.rs:313 (1)
+ok    each public function's `# Panics` quotes the template of every message raised through it: 0 functions do not
+ok    every message a `# Panics` quotes is one the crate raises (design.md §5, Error's Display; 39 known): 0 are not
+
+checks passed

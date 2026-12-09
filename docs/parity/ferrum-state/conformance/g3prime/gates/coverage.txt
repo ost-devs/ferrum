@@ -1,0 +1,46 @@
+uncovered lines: 41; sorted in implementation.md "Lines no check reaches" (same file and text): 39; not sorted: 2 (each to its unit's verifier)
+        U4 state: src/facet.rs:1292 `return state.inner.status[idx].load(Ordering::SeqCst);`
+        U4 state: src/state.rs:465 `}`
+branch conditions: 699; with a missed outcome (summed over instantiations): 39 (each to its unit's verifier)
+        U2 change: src/change.rs:262:28 never false: `if ins >= 0 && pos <= to && end >= from {`
+        U2 change: src/change.rs:744:20 never false: `if let Some(next) = next {`
+        U2 change: src/change.rs:767:20 never false: `if let Some(&end) = ranges.get(i - 1) {`
+        U2 change: src/change.rs:1246:53 never true: `if index >= self.inserted.len() as isize && len == 0 {`
+        U1 text: src/char.rs:237:17 never false: `assert!(is_extending_char(0x301) && is_extending_char(0x200C) && is_extending_char(0x1F3FB));`
+        U1 text: src/char.rs:237:45 never false: `assert!(is_extending_char(0x301) && is_extending_char(0x200C) && is_extending_char(0x1F3FB));`
+        U1 text: src/char.rs:237:74 never false: `assert!(is_extending_char(0x301) && is_extending_char(0x200C) && is_extending_char(0x1F3FB));`
+        U1 text: src/char.rs:238:17 never false: `assert!(!is_extending_char(0x2FF) && !is_extending_char(0x200D) && !is_extending_char(0xE0100));`
+        U1 text: src/char.rs:238:46 never false: `assert!(!is_extending_char(0x2FF) && !is_extending_char(0x200D) && !is_extending_char(0xE0100));`
+        U1 text: src/char.rs:238:76 never false: `assert!(!is_extending_char(0x2FF) && !is_extending_char(0x200D) && !is_extending_char(0xE0100));`
+        U1 text: src/char.rs:250:16 never true: `if pos == u.len() {`
+        U1 text: src/char.rs:253:65 never false: `if pos > 0 && (0xDC00..0xE000).contains(&u[pos]) && (0xD800..0xDC00).contains(&u[pos - 1]) {`
+        U4 state: src/facet.rs:1211:28 never false: `&& let Some(found) = self.result[known].iter().position(|f| f.key() == result_key)`
+        U4 state: src/facet.rs:1290:9 never false: `let Some(mode) = state.compute_mode() else {`
+        U3 rangeset: src/rangeset.rs:701:20 never false: `if let Some(range) = add.next()`
+        U3 rangeset: src/rangeset.rs:707:16 never false: `&& cur.chunk_index < this.chunk.len()`
+        U3 rangeset: src/rangeset.rs:716:20 never false: `if let Some(value) = cur.value_ref() {`
+        U3 rangeset: src/rangeset.rs:932:20 never true: `|| !same_values(&side_a.active, &side_b.active)`
+        U3 rangeset: src/rangeset.rs:990:68 never false: `return (open_ranges + if cursor.point.is_some() && cursor.to > to { 1 } else { 0 }) as usize;`
+        U3 rangeset: src/rangeset.rs:1271:16 never false: `if let Some(l) = &set.inner {`
+        U3 rangeset: src/rangeset.rs:1281:16 never false: `if let Some(l) = &set.inner {`
+        U3 rangeset: src/rangeset.rs:1532:20 never false: `&& let Some(cur) = heap.pop()`
+        U3 rangeset: src/rangeset.rs:1660:13 never false: `let Some(value) = self.cursor.value().cloned() else { return };`
+        U3 rangeset: src/rangeset.rs:1711:27 never false: `} else if let Some(next_val) = self.cursor.value() {`
+        U3 rangeset: src/rangeset.rs:1756:42 never false: `if self.active_to[i] > to || self.active_to[i] == to && self.active[i].end_side() >= point_end_side {`
+        U3 rangeset: src/rangeset.rs:1756:69 never false: `if self.active_to[i] > to || self.active_to[i] == to && self.active[i].end_side() >= point_end_side {`
+        U4 state: src/state.rs:463:24 never false: `if let Some(value) = self.field_value(field) {`
+        U4 state: src/state.rs:927:13 never false: `let Some(Building { mode: ComputeMode::Update(tr), .. }) = &mut *building else { return };`
+        U1 text: src/text.rs:159:20 never false: `&& let Tree::Node(node) = &*child.node`
+        U1 text: src/text.rs:168:20 never false: `&& let Some(last) = self.current_chunk.last_mut()`
+        U1 text: src/text.rs:577:25 never false: `let Some(prev) = target.pop() else { unreachable!("an open piece follows another piece") };`
+        U1 text: src/text.rs:578:25 never false: `let (Tree::Leaf(prev), Tree::Leaf(piece)) = (&*prev.node, &*text.node) else {`
+        U1 text: src/text.rs:605:39 never false: `if from <= end && to >= pos {`
+        U1 text: src/text.rs:697:38 never false: `if pos > from && i > 0 {`
+        U1 text: src/text.rs:713:38 never false: `if pos > from && i > 0 {`
+        U1 text: src/text.rs:783:48 never true: `if a.line_break != b.line_break || a.done != b.done || a.value.as_str() != b.value.as_str() {`
+        U1 text: src/text.rs:940:33 never true: `if from == 0 && to >= 1 {`
+        U4 state: src/transaction.rs:703:16 never false: `if let Some(cell) = target.cell.get() {`
+        U4 state: src/transaction.rs:732:20 never false: `if let Some(state) = cell.state.get() {`
+totals: lines 4434/4476, branches 1356/1398, functions 666/668
+
+checks passed
