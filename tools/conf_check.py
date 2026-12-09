@@ -139,7 +139,8 @@
                                                                 D14 comments that name no default
     python3 tools/conf_check.py <crate> round <base> --coverage <coverage.txt> [--also <id>,...] [--write <run>,...] [--close <run>] <dir> ... [--rerun <dir>]
                                                                 plan step 5 (g)'s rows by run (T, C, P, R), with each
-                                                                run's estimate; writes round/<run>.jsonl only for the
+                                                                run's estimate (times ROUND_LATER_LOOP with --as, a loop
+                                                                after the first: its runs read rows a fix moved); writes round/<run>.jsonl only for the
                                                                 runs of --write, and meta.json with them; else writes
                                                                 nothing (a run's rows file is its worker's input)
                                                                 --close <run> rewrites in place every line it sorts
@@ -2173,6 +2174,9 @@ ROUND_C_UNIT = {"text": "C1", "change": "C2", "rangeset": "C3", "facet": "C4", "
 ROUND_FIXED = 50000
 ROUND_FACTOR = {"C": 1.27,  # the per-line part of a C run, by C3 and C4 (plan step 5 (g) "After the pilot", M47)
                 "T": 1.72}  # of a T run: (g)'s four pooled gave 1.09 (M54); item 4's T1 and T3 came in at 1.57 of that per-line part (235,793 against 149,766 above 50,000 fixed each; T2 stopped above it), so 1.09 x 1.57 (M55)
+# a loop after the first (round --as <name>): its runs came in at a median of 1.34 of the figures above (11 runs of
+# ferrum-state's (g') item 4 to (g''') against 1.08 for (g)'s 12 first-loop runs; end-of-stage refit, M62, E122)
+ROUND_LATER_LOOP = 1.34
 ROUND_R_PER_BYTE = 1.55  # R's reading per byte of the replayer's diff since <base>: (g)'s R, 151,650 above its fixed part for 98 KB (M54)
 # site: 5,800 from (g)'s P runs (1.03 pooled), times item 4's P1 and P3 pooled (321,022 against 282,800: 1.13, M55)
 ROUND_FIGURE = {"test": 3500, "hazard": 4300, "behavior": 4300, "mutant": 4000, "site": 6550, "branch": 2300,
@@ -2734,7 +2738,7 @@ def round_lines(c, crate, args):
             elif x.get("kind") in ROUND_FIGURE: n += ROUND_FIGURE[x["kind"]]
         n = round(n * ROUND_FACTOR.get(run[0], 1))
         if any(x["part"].startswith("replayer:") or x["part"] == "proof" for x in out[run]): n += round(ROUND_R_PER_BYTE * replay_diff)
-        return ROUND_FIXED + n
+        return round((ROUND_FIXED + n) * (ROUND_LATER_LOOP if round_name else 1))
     label = lambda run: f"{round_name}/{run}" if round_name else run
     if write:
         with open(os.path.join(d, "meta.json"), "w", encoding="utf8") as fh:

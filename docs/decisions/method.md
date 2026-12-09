@@ -2149,3 +2149,39 @@ I wrote and tried the tool changes at ddcdd32, out of `.scratch` through a copy 
 **Confidence.** High on both tools (tried). Medium on whether the `recurs` field will be read rather than filled with `none` by habit. E136 measures it at the end-of-stage review of `ferrum-view`'s first stage.
 
 **Reopens.** A recurrence recorded with `recurs=none`. A verdict tool that reads `report.jsonl` again.
+
+## 2026-12-09 · The end-of-stage review of `ferrum-state`'s conformance
+
+*Decided by the consultant (`docs/workflow/README.md` §7 item 2, called by the orchestrator after the verdict was accepted). Binding text: `docs/workflow/README.md` §5 "Budgets" (the stage-end factors) and §7 item 2 (every call settles what its point reached); `tools/conf_check.py` `ROUND_LATER_LOOP`; `tools/ledger.py` (`expect` needs `measure`; `report --brief`); `.claude/skills/consultant-context/SKILL.md` and `part.py`; `docs/parity/ferrum-state/plan.md` "Improvement delta" step 0 item 4 (the planned `card_check.py`); `tools/README.md`; `docs/workflow/evolution.md` §2. The delta's procedure: `docs/decisions/ferrum-state.md`, "The improvement delta's procedure". Ledger: 61 results (E5 to E131), E70; E137 to E142.*
+
+**The question.** What the stage cost and missed, which expectations its points reached, what the living files hold that a later decision superseded, and what changes.
+
+**What I found.**
+- *Where the tokens went.* The conformance stage ran 183 runs and summed 25,791,849 in the ledger's unit, more than the specification (15.1 M) and the implementation (8.8 M) together. Step 5, the round of findings and its loops, holds most of it. Across the crate the consultant is the largest role: 15.2 M in 82 calls, against 10.6 M for verifiers. There were 48 consultant calls in this stage, about 190,000 each.
+- *My skill did not give me what it says.* `consultant-context` prints the workflow (48.8 KB), the rules (43.7 KB) and the ledger report (88 KB) with `!` commands. Claude Code reads back at most 30,000 characters of a command (`mirrors/claude-code-docs/en/tools-reference.md`, `BASH_MAX_OUTPUT_LENGTH`). So all three reached each call as a 2 KB preview of a persisted file. I saw it in this call. A call that did not then read them decided without the rules in force in its context. A call that did paid for a second read.
+- *Expectations.* 84 were open, and 61 had reached their point, many weeks ago. 55 of the 61 bundled several clauses, so one refuted estimate refuted the change it carried and said nothing of the rest. Two had lapsed with nothing measured (E41, E105). Six I could settle only on the absence of an escape. Outcomes: 25 confirmed, 25 refuted, 6 revised, 5 partial. Eight of the 25 were refuted on an estimate clause alone. The others refuted on substance teach the most. E5: a fixture asserts what its op records, not what its row states. E47: fresh seeds of the committed generators reached none of G2's 53 missed outcomes. E60 and E73: the items tool and the call graph were each wrong in a way only a later reader found. E102: the round took four loops where one was planned.
+- *The estimates.* Read as M62 says, by the median of each kind: a step 3 verifier 1.06 (27 runs), a rechecker 0.99 (13), a test-writer 1.38 (17), an implementer about 1.3 (11), a spec-auditor writing fixtures 1.38 (5). The loops of check and fix: (g)'s 12 first-loop runs 1.08, the 11 runs of the later loops 1.34. E122 asked for this refit with the loop as a variable. With 1.34 on later loops, 18 of 23 fall within 0.85 to 1.15.
+- *Escapes.* 147 in this stage, 21 high. The largest classes are check gaps (45), verdicts (18) and cards (15). All 15 card escapes were the orchestrator's: an id a check does not accept, a path outside the role's rules, a command or option a tool lacks, an outcome the card predicted that could not occur. Most of that is data a tool can read before the spawn.
+- *Living files.* In my memory, two lines were superseded by M62 (a per-run refit, a later loop priced per row). The plan's "Improvement delta" was written before the verdict and is now replaced. I left the progress file and the orchestrator's notes as they are: the first holds current state only, and I found no superseded line in the second.
+
+**Decision.**
+1. *Refit.* A role's estimate by the rule of §5 is multiplied by its median here: test-writer 1.4, implementer 1.3, spec-auditor writing fixtures 1.4. A verifier and a rechecker stay at 1. `conf_check round` multiplies a later loop's estimates by `ROUND_LATER_LOOP` = 1.34. The first loop stays as fitted.
+2. *An expectation is one measurement, with its measure.* `ledger.py add expect` requires `measure`: the command whose output decides it, or `reading: <what, where>`. It is written when the change is. Every one of the five review calls settles the expectations its point reached (§7 item 2), not only the stage's end.
+3. *The skill gives its text whole.* The workflow and the rules are printed in parts of at most 28,000 characters (`part.py`). The ledger comes as `report --brief` (5.7 KB): tokens per stage and role, escapes by class, open expectations by id and checking point. A review reads the full `report` itself.
+4. *Cards are checked before the spawn.* A new tool, `card_check.py` under `tools/`, checks a card's ids, paths, commands and options. The orchestrator writes it at the improvement delta's step 0, tries it on the 15 escaped cards, and runs it on every card from then on. What a card predicts about an outcome stays a reading: it is my rule (a run now plus the change), not a tool's.
+
+**Why.**
+- *A figure is a centre, and its correction is the median.* M62 already said so. These are the first medians with enough runs. The loop variable matters because a later loop reads rows a fix moved, and their sources are already half-read. The tool can tell a later loop by `--as`.
+- *A bundle settles nothing.* The ledger exists to say which premise held. One clause per expectation, and the command that measures it, make the outcome mean something. They also let whoever reaches the point run it without me.
+- *A preview is worse than nothing,* because it looks like the context was given. The fix keeps the skill's purpose and costs about 30,000 tokens a call more in the first request, which the reads it replaces already cost.
+- *Cards:* the classes are mechanical, the source is one role, and the cost of a check is one tool. What is judgment stays judgment.
+
+**Lost.**
+- *Settling only what bears on the next crate.* The other expectations would stay open with no one to close them. A record nobody can read as settled is the debt the intent forbids.
+- *Refitting each role's term (base, reading, own work) apart.* The notes hold only the whole estimate. A per-term refit needs every run's breakdown, for no better centre.
+- *Trimming the skill to the intent and the progress file.* The rules in force are what a decision must not contradict. Reading them in every call is the job.
+- *A hook that validates cards at write time.* The orchestrator writes cards with Write and Bash alike. A tool it runs before the spawn sees the card as the worker will.
+
+**Confidence.** High on the skill's defect (seen in this call, and in the documentation) and on the ledger change (tried: it refuses an expectation without `measure`, and the ledger was left unchanged). Medium on the factors: E137 and E138 measure them. Medium on `card_check`: E139 measures it on real cards first. `part.py` was tried on the current files (README in two parts of 27,862 and 22,733 bytes, the rules in two). The skill itself is tried at the next call (E142).
+
+**Reopens.** A refitted kind whose median leaves 0.9 to 1.1 again at the next stage's end. A skill section that arrives as a preview. A card escape of a kind `card_check` checks.

@@ -2562,3 +2562,35 @@ So `conformance-text.jsonl:66` is right on both counts, and its cause is upstrea
 **Confidence.** High on Q194: the left-out records were read in the report, and the edit was tried in memory against the three checks. High on the verdict, conditional on the three checks after the edit, as predicted.
 
 **Reopens.** A `part` fixture whose left-out record turns out to be a value a caller observes, or the improvement delta finding a difference outside its rows.
+
+## 2026-12-09 · The improvement delta's procedure
+
+*Decided by the consultant (`plan.md` "Improvement delta": its procedure is written when the verdict is accepted; called for the end-of-stage review). Binding text: `plan.md` "Improvement delta". The method's part (the tool that checks cards): `docs/decisions/method.md`, "The end-of-stage review of `ferrum-state`'s conformance". Ledger: E10 measures the pilot; E139.*
+
+**The question.** How the rows of `raw/improvements.jsonl` that name this delta are settled and made, with `state.imp.001` first.
+
+**What I found.**
+- *The mechanism exists for deviations, not for improvements.* `tools/oracle_patch.py` writes a decision row into the harness's cm6 and finds the fixtures it changes (`check`, `attribute`, `against`, `run`). What `docs/workflow/README.md` §1 asks for an improvement is not built. Three things are missing: the changed outputs written as `fixtures/improved/<row>.jsonl`, the cm6 tests run under the patch, and a replay that compares a fixture with the improved output and counts it apart. `tools/cm6/tests.cjs` lists cm6's tests but does not run them.
+- *Seventeen rows name this delta.* Several notes name facts not yet known. For `.001`: the Unicode version of a Rust implementation, what `include_extending == false` means under UAX #29, and whether any cluster cm6 groups would split. For `.002`, `.003`, `.016` and `.017`: their mirrored consumers. Deciding a row before those facts exist would be deciding on a guess.
+- *`state.imp.001` touches what the crates above step by.* The cursor and deletion of `ferrum-commands` and `ferrum-view` move by cluster, and the first consumer edits Markdown with emoji, CJK and Hangul. This is where cm6's rule is worst for the person editing, so it is the pilot of the mechanism and the row of most value.
+
+**Decision.** The procedure in `plan.md`, in five steps:
+- *Step 0, tools:* the improved fixtures and the cm6 tests under a patch, the replay and G5 against the improved reference, and `card_check`. Each is tried before it is relied on.
+- *Step 1, facts:* a `rust-researcher` and a `cm6-researcher` run on the rows' notes.
+- *Step 2, decisions:* I settle every row in one call and write the step's figure.
+- *Step 3, the rows one at a time,* `.001` first as the pilot: a `spec-auditor` writes the patch and the improved fixtures, a `test-writer` the tests, an `implementer` the code. The gates follow on what changed, then one verifier run on the diff against the row. I am called after the pilot.
+- *Step 4, the restated verdict,* whose record runs from committed inputs.
+
+**Why.**
+- *The reference is cm6 with the row written in, by the role that owns what runs cm6.* So no value comes from Ferrum, and the patch can be read against the row's `better` sentence alone.
+- *One row at a time on the shown floor.* Then a change outside a row's behaviors shows as a failure of step 0's tool, not as a mismatch someone must explain.
+- *Facts before decisions, and decisions before a figure.* A figure written before its input could be listed missed by four times at step 5 (g) (Q182).
+
+**Lost.**
+- *Making `.001` before the other rows are decided.* The pilot is what tells me what a row costs. But deciding the others needs only facts, and one call for all of them is cheaper than one per row.
+- *Ferrum's grapheme crate as the reference for `.001`.* It would be Ferrum's value checking Ferrum's value. The harness's `Intl.Segmenter` (ICU, Unicode 17.0) and the Unicode test data are independent of it.
+- *Leaving the conformance record as it is for the restated verdict.* E71 found six commands that read inputs no command writes. The restated verdict is where reopening would start.
+
+**Confidence.** High on the shape, which is §1's applied. Medium on step 0's cost: the tool is new, and the pilot measures it (E10).
+
+**Reopens.** Step 0's tool unable to run cm6's tests in the harness. A row whose reference cannot be written as a patch: it then needs a standard's data alone, and I decide that.

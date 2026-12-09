@@ -2,6 +2,8 @@
 """The measurement ledger of Ferrum's work (docs/workflow/README.md §6).
 
     python3 tools/ledger.py add <kind> key=value ...     append one row to docs/progress/ledger.jsonl
+    python3 tools/ledger.py report [<crate>] [--brief]    --brief: tokens per stage and per role, escapes by class, each open
+                                                         expectation as its id and checking point (the consultant's skill)
     python3 tools/ledger.py report [<crate>] [--all]     cost per stage and step, escapes, the open expectations in full
                                                          and the settled ones as a count (--all prints them too: they are
                                                          history, read at a review, not at every session start)
@@ -57,7 +59,15 @@ Kinds and their keys (date defaults to today; numbers are parsed):
                                                                      prints when it refuses; `guard`, `open` or
                                                                      `untraced` need question=<Q or M id>: the cause is
                                                                      still to remove (M63)
-  expect   id change expects check_at                                a method change and the measurement that confirms it
+  expect   id change expects check_at measure                        a method change and the measurement that confirms it:
+                                                                     one measurement, so that its outcome says which premise
+                                                                     held; measure: the command whose output decides it, or
+                                                                     `reading: <what is read, where>`, written when the change
+                                                                     is, so that whoever reaches check_at can run it (of the
+                                                                     61 settled at ferrum-state's conformance review, 2 had
+                                                                     lapsed unmeasured and 6 more were settled on the absence
+                                                                     of an escape, not on a run; 55 held several clauses, so one
+                                                                     estimate clause refuted the rest; review 2026-12-09)
   result   id outcome [note]                                         the outcome of an expectation (confirmed | refuted | revised),
                                                                      or `partial`: what one of several checking points measured,
                                                                      the expectation staying open for the others
@@ -67,7 +77,7 @@ import collections, datetime, json, os, re, sys
 PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "progress", "ledger.jsonl")
 KEYS = {"step": ["crate", "stage", "step", "role", "model", "effort", "tokens"],
         "escape": ["crate", "defect", "class", "severity", "made_in", "found_in", "cause", "fix", "recurs"],
-        "expect": ["id", "change", "expects", "check_at"],
+        "expect": ["id", "change", "expects", "check_at", "measure"],
         "result": ["id", "outcome"]}
 
 
@@ -102,6 +112,34 @@ def add(kind, pairs):
         sys.exit(f"model must be a model id (claude-...), not an alias: {row['model']}")
     with open(PATH, "a", encoding="utf-8") as f:
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def brief(crate=None):
+    """What a consultant call needs at its start (the consultant-context skill): totals per stage, runs by role, escapes
+    by class, and each open expectation as one line with its checking point; `report` gives the rest when a review
+    needs it. The full report passed 30,000 characters and reached the consultant as a 2 KB preview (2026-12-09)."""
+    data = [r for r in load() if not crate or r.get("crate") in (crate, None)]
+    steps = [r for r in data if r["kind"] == "step"]
+    tot = collections.OrderedDict()
+    for r in steps:
+        t = tot.setdefault((r["crate"], r["stage"]), [0, 0]); t[0] += r["tokens"] or 0; t[1] += 1
+    print("## Tokens per stage (report: per step)")
+    for (c, st), (tok, n) in tot.items(): print(f"{c:14} {st:15} {tok:>12,} in {n} runs")
+    by = collections.Counter(); nb = collections.Counter()
+    for r in steps: by[(r["crate"], r["role"])] += r["tokens"] or 0; nb[(r["crate"], r["role"])] += 1
+    print("\n## Tokens by crate and role")
+    for (c, role), tok in by.most_common(): print(f"{c:14} {role:16} {tok:>12,} in {nb[(c, role)]} runs")
+    esc = [r for r in data if r["kind"] == "escape"]
+    if esc:
+        print("\n## Escapes by crate, class and severity (report: each with where it was made and found)")
+        for (c, k, s), n in collections.Counter((r["crate"], r["class"], r["severity"]) for r in esc).most_common(): print(f"{c:14} {n:4} {s:5} {k}")
+    done = {r["id"]: r for r in data if r["kind"] == "result"}
+    print("\n## Open expectations: id, checking point (report: the change and what it expects)")
+    for r in load():
+        if r["kind"] != "expect": continue
+        res = done.get(r["id"])
+        if res and res["outcome"] != "partial": continue
+        print(f"- {r['id']}: {r['check_at']}" + (" (partial)" if res else ""))
 
 
 def report(crate=None, settled=False):
@@ -147,7 +185,7 @@ def report(crate=None, settled=False):
                 if not settled: continue
                 state = f"{res['outcome']} ({res['date']})"
             else: state = f"OPEN, check at {r['check_at']}" + (f" (partial result {res['date']})" if res else "")
-            print(f"- {r['id']}: {r['change']} | expects: {r['expects']} | {state}")
+            print(f"- {r['id']}: {r['change']} | expects: {r['expects']}" + (f" | measure: {r['measure']}" if r.get("measure") else "") + f" | {state}")
         if closed and not settled:
             print(f"settled, not printed (report --all): {sum(closed.values())} ("
                   + ", ".join(f"{k} {n}" for k, n in closed.most_common()) + f"); the highest id is E{max(int(r['id'][1:]) for r in exp)}")
@@ -305,8 +343,9 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["add"] and len(a) >= 2: add(a[1], a[2:])
     elif a[:1] == ["report"]:
-        rest = [x for x in a[1:] if x != "--all"]
-        report(rest[0] if rest else None, "--all" in a)
+        rest = [x for x in a[1:] if x not in ("--all", "--brief")]
+        if "--brief" in a: brief(rest[0] if rest else None)
+        else: report(rest[0] if rest else None, "--all" in a)
     elif a[:1] == ["usage"] and len(a) in (2, 3): usage(a[1])
     elif a[:1] == ["watch"] and len(a) >= 4: watch(a[1], a[2:])
     else: print(__doc__)

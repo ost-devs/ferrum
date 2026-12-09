@@ -1,7 +1,7 @@
 ---
 name: consultant-context
 description: Current Ferrum context for the consultant agent - the maintainer's intent, the foundation document, the workflow, the rules and decisions in force, progress, the ledger report, open method questions, pending drafts and the latest decision records. Preloaded by the consultant; other sessions do not need it.
-allowed-tools: Bash(cat *), Bash(head *), Bash(tail *), Bash(ls *), Bash(python3 tools/ledger.py *)
+allowed-tools: Bash(cat *), Bash(head *), Bash(tail *), Bash(ls *), Bash(python3 tools/ledger.py *), Bash(python3 .claude/skills/consultant-context/part.py *)
 ---
 
 # Context for the consultant, read fresh at start
@@ -25,11 +25,19 @@ Then wait. If your task came from the working session, go straight to it.
 
 ## How the work runs
 
-!`cat docs/workflow/README.md`
+!`python3 .claude/skills/consultant-context/part.py 1 docs/workflow/README.md`
+
+!`python3 .claude/skills/consultant-context/part.py 2 docs/workflow/README.md`
+
+!`python3 .claude/skills/consultant-context/part.py 3 docs/workflow/README.md`
 
 ## Rules and decisions in force
 
-!`head -n 400 .claude/rules/*.md`
+!`python3 .claude/skills/consultant-context/part.py 1 .claude/rules/decisions.md .claude/rules/mirrors.md .claude/rules/rust-crates.md .claude/rules/rust-naming-decisions.md .claude/rules/writing.md`
+
+!`python3 .claude/skills/consultant-context/part.py 2 .claude/rules/decisions.md .claude/rules/mirrors.md .claude/rules/rust-crates.md .claude/rules/rust-naming-decisions.md .claude/rules/writing.md`
+
+!`python3 .claude/skills/consultant-context/part.py 3 .claude/rules/decisions.md .claude/rules/mirrors.md .claude/rules/rust-crates.md .claude/rules/rust-naming-decisions.md .claude/rules/writing.md`
 
 ## Where the work is
 
@@ -37,7 +45,9 @@ Then wait. If your task came from the working session, go straight to it.
 
 ## What the work cost and missed
 
-!`python3 tools/ledger.py report`
+!`python3 tools/ledger.py report --brief`
+
+A review of the method reads `python3 tools/ledger.py report` too (each step, each escape, each open expectation in full).
 
 ## Open questions about the method
 
