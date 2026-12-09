@@ -2456,3 +2456,34 @@ So `conformance-text.jsonl:66` is right on both counts, and its cause is upstrea
 
 **Reopens.**
 - V1 finding the site's text wrong a third time. Then a reading does not converge on this text, and the condition becomes a check that runs, an exhaustive probe of small texts against the stated arithmetic.
+
+## 2026-12-09 · M58: the text of `TextIterator::next` from a model that runs
+
+*Decided by the consultant (the crate's part of M58, raised by the orchestrator at the stop-loss of plan step 5 (g′) item 6, run I6). Binding text: `plan.md` "Conformance" step 5 (g′) item 6, bullet `I6r`, and "Improvement delta"; `raw/decisions.jsonl` `state.cm6.225.d1` (amended); the check: `conformance/g3prime/text-next/`. The method's part: `docs/decisions/method.md`, "M58". Ledger: one escape; E120 partial; E124.*
+
+**The question.** I6 was to write the `# Panics` of `TextIterator::next` again from the rows `state.cm6.225.d1` to `.d3`. It stopped at its line with no text, after building a probe: a model of the cursors' arithmetic on a flat string, compared with the crate on every small input, 0 mismatches. Nothing said how the text is now written, or whether that probe is the check that runs which the record "(g″)'s end: three open lines, and Q192" foresaw for a third wrong text.
+
+**What I found.**
+- *The rows were still incomplete.* I read the probe against cm6's code (`mirrors/cm6/state/src/text.ts:490-511`). Its model holds one thing the rows corrected by M57 do not: the raw cursor under a partial one stops at an end of the document, while `pos` moves by the whole skip it computed (text.ts:500-501). After a walk past an end, the next walk starts at that end, not at `pos`, and the cut at the range's bound is measured from `pos`. The probe's counts put about a quarter of the range cursors' panics it predicts in that case (197,265 of 830,955). A text written from the rows alone would have been wrong a third time.
+- *The model holds.* I re-ran the probe at a3b793a with a three-byte character added, and with cursors of `iter` in both directions and of `iter_lines` with a range: 341 texts, 4,570,587 runs, 0 mismatches.
+- *Two classes never panic.* On those inputs no cursor panics on a document that is all ASCII, or while every skip given to it was 0. A caller can act on both.
+
+**Decision.**
+1. *The probe is the check that runs.* It is committed under `conformance/g3prime/text-next/` with a script that builds it against a commit and exits 1 on a mismatch or on a panic in either class.
+2. *The text is written from the model,* by a fresh implementer run, `I6r`. It states the two classes first, then the model's steps, for the three kinds of cursor. Each sentence that states a condition names the cases of `probe.out` on each side of it. The verifier `g3prime/V1` reads the text against the model and the model against the code. The agreement on every small input is data.
+3. *Row `state.cm6.225.d1` states the reader's stop.* It is cm6's behavior for every partial cursor, not only the cases of d2 and d3. Its condition for the replayer is unchanged.
+4. *The improvement delta changes the model with the code, or removes the probe with the panic,* when it settles `state.imp.016` and `.017`.
+
+**Why.**
+- *Three statements of this condition were wrong, each in a part nobody ran.* The model is the first statement compared with the crate on every input of a domain. A text that transcribes it can be checked sentence by sentence. A text derived again from the code cannot, and the next part missed would again surface only at a verifier.
+- *The panic is temporary but the verdict is not.* The delta will likely remove it (`state.imp.017`), but (i) judges the text in force.
+- *I6's work is kept.* Its model is the part that cost the most, and it is right.
+
+**Lost.**
+- *A text that only names the classes that never panic and says the others "can" panic.* It is true and short, but it does not state when the call panics, which D13 asks of every `# Panics`. The model makes the exact text cheap, so the weaker one saves nothing.
+- *Writing the text myself into the card.* The model is now the source, and the worker's mapping of it is what the verifier checks. Pasting would leave nobody to check that mapping but me.
+- *Resuming I6.* A stopped run goes to a fresh run of its kind (plan step 5 (g)). Its output is handed over as data.
+
+**Confidence.** High on the model and the routing: both rest on runs. Medium on I6r's figure (E124).
+
+**Reopens.** A mismatch at `run.sh` on a commit that changes `src/text.rs`. Or V1 finding the text wrong where the model is right: then transcription does not converge either, and the text names the probe instead of stating the steps.

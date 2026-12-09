@@ -1976,3 +1976,29 @@ I wrote and tried the tool changes at ddcdd32, out of `.scratch` through a copy 
 **Reopens.**
 - (g‴)'s verifier finding a line on the same site's text. Then a reading does not converge there, and the condition becomes a check that runs.
 - An isolated worker found at a base other than the spawn's `HEAD`.
+
+## 2026-12-09 · M58: a panic condition that depends on held state is written from a model that runs
+
+*Decided by the consultant (M58, raised by the orchestrator on 2026-12-09 at the stop-loss of `.claude/skills/ferrum-run/SKILL.md` item 7, plan step 5 (g′) item 6 of `ferrum-state`). Binding text: `.claude/agents/implementer.md`, the `# Panics` bullet; `docs/parity/ferrum-state/plan.md` step 5 (g′) item 6; `docs/parity/ferrum-state/cards/implementer.md`, run I6r. The crate's part: `docs/decisions/ferrum-state.md`, "M58: the text of `TextIterator::next` from a model that runs". Ledger: E120 partial; E124, E125.*
+
+**The question.** I6, priced at 60,000 for a doc-only change, stopped at 95,877 with no text. It had spent its budget on a model of the arithmetic and an exhaustive comparison with the crate. M57's rule asks for one input on each side of each condition. Nothing said whether the run was wrong to build the model, nor what follows.
+
+**What I found.** The run's timeline puts about 50,000 into reading (its card, the plan's item, the record, the line, and `src/text.rs` whole) and the rest into the probe. The probe found a part of the arithmetic that the corrected rows still did not state (the crate's record). So the model was the work the text needed. The price was wrong, not the run. A pair of inputs per condition tests only the conditions the writer already has in mind. Where the condition depends on what earlier calls left in the value, the conditions nobody stated are where the three wrong texts came from.
+
+**Decision.**
+1. *The implementer bullet says when pairs are not enough.* Where a condition depends on held state, the writer models the arithmetic on small values. It compares the model with the crate on every input of a small domain, commits the model with a script under the crate's `conformance/`, and writes the text from it.
+2. *Such a text is priced as a probe and a text, not as a doc edit.* For `ferrum-state` the probe exists now. I6r is priced at 55,000: a card that hands it the model and reads 50 lines of `src/text.rs`, not the file.
+3. *The verifier reads the text against the model, and the model against the code.* It does not derive the condition again. The model's agreement with the crate is data.
+
+**Why.**
+- *Comparing a model with the crate on every small input is the part a tool does better than a reader.* Three readings missed three parts. One run of the model found the fourth part in seconds.
+- *The judgment that is left is the model's fidelity to the code, and the text's to the model.* Both are local readings, and each costs less than a derivation.
+
+**Lost.**
+- *Raising I6's budget and resuming.* A stopped run goes to a fresh one, and its model is handed over as data.
+- *Asking for more pairs of inputs.* More pairs find more of what the writer already thought of.
+- *A model for every `# Panics`.* Most conditions depend only on the call's arguments, and a pair per condition settles them.
+
+**Confidence.** High on the routing. Medium on the bullet's reach (E125): it rests on one function.
+
+**Reopens.** A `# Panics` finding at `ferrum-view`'s conformance on a condition that depends on held state, where the writer built no model. Or a model that agreed with the crate but whose text was still found wrong.

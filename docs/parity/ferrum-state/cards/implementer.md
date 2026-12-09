@@ -662,25 +662,36 @@ A check you believe wrong goes in `questions.md` and your report; you go on with
 
 **Report:** your worktree's branch and commit; the checks' output with the counts before and after; per item, what you changed (file and line) and the lines it closes; item 1's list of steps with their inputs; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
 
-## Conformance step 5 (g′) item 6, run I6: the `# Panics` of `TextIterator::next`, from the rows
+## Conformance step 5 (g′) item 6, run I6r: the `# Panics` of `TextIterator::next`, from the model that runs
 
-**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (g′), item 6, its bullet `I6` (read it whole; it is the work list). The input is `docs/parity/ferrum-state/raw/conformance-text.jsonl:66` (site `src/char.rs:116`, run `g2prime/P1`): read its `evidence` and `repro` first. A `test-writer` run, W11, adds tests under `tests/` at the same time, in the main checkout; you work in your own worktree.
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (g′), item 6, its bullet `I6r`. The input is `docs/parity/ferrum-state/raw/conformance-text.jsonl:66` (site `src/char.rs:116`, run `g2prime/P1`). An earlier run, I6, stopped at its line after building the model this text needs; the model is now committed with its check, and this run only writes the text from it.
 
-**First,** open `crates/ferrum-state/src/text.rs` with the Read tool, and change it with Edit, not through the shell: the rules of `crates/**` load only that way, and they bind this work.
+**First,** open `crates/ferrum-state/src/text.rs` with the Read tool, lines 1180 to 1230 only, and change it with Edit, not through the shell: the rules of `crates/**` load only that way, and they bind this work. Do not read the rest of the file: the model below holds the arithmetic and its check ties it to the code.
 
-**What binds.** `.claude/agents/implementer.md` on `# Panics` texts (M57: written from the code and the decision rows, never from an example in a card; one input on each side of every condition stated, run, with its result in the report); the rows `state.cm6.225.d1`, `.d2` and `.d3` of `docs/parity/ferrum-state/raw/decisions.jsonl` as M57 corrected them; `docs/decisions/ferrum-state.md` "(g″)'s end: three open lines, and Q192"; `design.md` §5 on `# Panics` texts; D1, D13 and D17 of `.claude/rules/decisions.md`.
+**The source.** `docs/parity/ferrum-state/conformance/g3prime/text-next/`:
+- `probe.rs`, `Model::next` (the cursors of `iter_range` and `iter`, the latter with `raw` set: no clip, no raise, no cut) and `LineModel::next` (a cursor of `iter_lines` with a range: a forward range cursor from the start of line `from`, which reads the line after a break with a skip of 0);
+- `probe.out`: the cases, each named by what it shows, and the exhaustive comparison (0 mismatches; no panic on an ASCII text; none while every skip given was 0);
+- `run.sh`, which builds and runs it against a commit.
 
-**The work:** the `# Panics` of `TextIterator::next` (`src/text.rs:1196-1211`) written again from those rows and from `PartialCursor::next` and `next_inner` (`src/text.rs:1098-1138`): for a cursor that `Text::iter_range` or `Text::iter_lines` with a range returned, the distance the cursor walks as the rows compute it, and that the call panics when that walk, or the cut of the string read at the range's bound, ends inside a character. No code changes. For each condition the text states, one input where it says the call panics and one at the condition's edge where it says it does not, each run; among them the line's two repros and `Text::of(&["ab", "éé"]).iter_range(5, 3).next(-1)`.
+**The work:** the `# Panics` of `TextIterator::next` (`src/text.rs:1196-1211`), written again so that it states what `Model::next` does, step by step, and nothing it does not:
+- the message, and what `<pos>` is: the landing's offset into its line for a walk, the cut's offset into the string read for a cut;
+- the two classes in which no cursor panics (a document that is all ASCII; a cursor every skip given to which, this one included, was 0);
+- for a cursor of `iter`: the walk of the skip from where the reader stands, a negative one against the direction, stopping at an end of the document;
+- for a cursor with a range: the clip by the forward bounds whatever the direction (`state.cm6.225.d1`), the end when `pos` is at or past the far end, the raise by the distance from `pos` to the range, the clip at the distance to the far end, the walk from where the reader stands, which is not `pos` after a walk past an end of the document, and the cut of the string read at the range's bound, measured from `pos`; with the rows' ids (`state.cm6.225.d1` to `.d3`);
+- for `iter_lines` with a range: that its walks and cuts are those of a forward range cursor over the lines' span.
 
-**Commit paths**, checked by the orchestrator with `python3 .claude/hooks/guard.py paths implementer`: `crates/ferrum-state/src/text.rs`, and `docs/parity/ferrum-state/questions.md` (a question you raise, in the shape of `CLAUDE.md` "Raising a question"). Your probes go under the main checkout's `.scratch/conformance/ferrum-state/g3prime/I6/` (your assignment gives its path; not committed, but the verifier run `g3prime/V1` reads them after your worktree is gone).
+Write it for a reader who calls the function: the classes that never panic first, then the arithmetic. No code changes. For each sentence that states a condition, name the case of `probe.out` on each side of it in your report. A condition with no case there gets one: add it to the cases in `main` of `probe.rs` and run `run.sh` again.
+
+**Commit paths**, checked by the orchestrator with `python3 .claude/hooks/guard.py paths implementer`: `crates/ferrum-state/src/text.rs`; `docs/parity/ferrum-state/conformance/g3prime/text-next/probe.rs` and `probe.out`, only if you added a case; and `docs/parity/ferrum-state/questions.md` (a question you raise, in the shape of `CLAUDE.md` "Raising a question"). A mismatch `run.sh` reports is a question, not something to fix in the model.
 
 **Check, run by you before you commit:**
 - `cargo fmt --all`; `RUSTDOCFLAGS="-D warnings" cargo doc -p ferrum-state --no-deps` clean;
 - `cargo test -q -p ferrum-state --features __test --no-fail-fast`: every test passes;
-- `python3 tools/conf_check.py ferrum-state panics` lists no function; `python3 tools/impl_check.py ferrum-state tree` passes.
+- `python3 tools/conf_check.py ferrum-state panics` lists no function; `python3 tools/impl_check.py ferrum-state tree` passes;
+- after your commit, `bash docs/parity/ferrum-state/conformance/g3prime/text-next/run.sh HEAD <a scratch directory>` exits 0.
 
-**Budget.** About 60,000 tokens. At 90,000, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+**Budget.** About 55,000 tokens. At 83,000, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
 
-**Commit** alone, in your worktree, with explicit paths, without pushing: `git commit -m 'docs(ferrum-state): conformance step 5 (g′) I6, the # Panics of TextIterator::next from the rows' -- crates/ferrum-state/src/text.rs`. Never `git add -A`.
+**Commit** alone, in your worktree, with explicit paths, without pushing: `git commit -m 'docs(ferrum-state): conformance step 5 (g′) I6r, the # Panics of TextIterator::next from the model' -- <the paths you changed>`. Never `git add -A`.
 
-**Report:** your worktree's branch and commit; the checks' output; the text written (file and lines); each condition it states with its two inputs and what each gave when run; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
+**Report:** your worktree's branch and commit; the checks' output; the text written (file and lines); each sentence that states a condition with its two cases of `probe.out`; the questions; the two lines of `CLAUDE.md` "Reporting from a card".

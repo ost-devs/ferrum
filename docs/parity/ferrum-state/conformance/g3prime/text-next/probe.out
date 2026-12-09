@@ -1,0 +1,66 @@
+# commit a3b793a
+-- the walk of a cursor from iter, or of a range cursor after its first next (the skip given, clipped)
+raw fwd, walk 1 inside é: next[1] -> [Err("Position 1 is inside a character of the string")]
+raw fwd, walk 2 at the edge: next[2] -> [Ok(("", true))]
+raw bwd, past its first string, walk -1 (forward 1) inside é: next[0, -1] -> [Ok(("éé", false)), Err("Position 1 is inside a character of the string")]
+raw bwd, past its first string, walk -2 at the edge: next[0, -2] -> [Ok(("éé", false)), Ok(("é", false))]
+raw bwd, walk -1 past the end: stops there: next[-1] -> [Ok(("é", false))]
+range fwd after first, next(2) from 2 inside é: next[0, 2] -> [Ok(("a", false)), Err("Position 1 is inside a character of the string")]
+range fwd after first, next(3) at the edge: next[0, 3] -> [Ok(("a", false)), Ok(("", true))]
+range fwd after first, next(5) clipped to to - pos = 3, a boundary: next[0, 5] -> [Ok(("a", false)), Ok(("", true))]
+range fwd after first, next(-2) clipped to from - pos = -1: next[0, -2] -> [Ok(("\n", false)), Ok(("\n", false))]
+same, from 0: next(-2) walks back 2 from 3 to 1 inside é: next[0, 0, -2] -> [Ok(("é", false)), Ok(("\n", false)), Err("Position 1 is inside a character of the string")]
+-- d2, forward before the first next: walk min(max(skip, from) + from, to) from 0
+repro 2 of :66 (walk min(6, 5) = 5): next[-1] -> [Ok(("", true))]
+walk min(6, 9) = 6 inside é: next[-1] -> [Err("Position 3 is inside a character of the string")]
+iter_lines (2, 3) walk 6 inside é: next[-1] -> [Err("Position 3 is inside a character of the string")]
+iter_lines (2, 3) next(0) walk 3: next[0] -> [Ok(("ééé", false))]
+positive skip 2 + from 3 = 5, boundary: next[2] -> [Ok(("éé", false))]
+positive skip 1 + from 3 = 4 inside é: next[1] -> [Err("Position 1 is inside a character of the string")]
+-- d2, reverse before the first next: walk max(skip, from - len) + (len - to), at most len - from, from len
+I6 case: walk 1 from 7 inside é: next[-1] -> [Err("Position 3 is inside a character of the string")]
+same, skip 0: walk 2, boundary: next[0] -> [Ok(("é", false))]
+skip 1 clipped to to - len = -2, walk 0: next[1] -> [Ok(("éé", false))]
+skip 3 (to - len = 16), clipped at len - from = 2: lands at 2: next[3] -> [Ok(("", true))]
+skip 1, unclipped: lands at 3 inside é: next[1] -> [Err("Position 3 is inside a character of the string")]
+-- d3, reverse after the first next: skip clipped to to - pos or from - pos, raised by pos - to, at most pos - from
+repro 1 of :66 (walk min(3, 5 - 3) = 2 from 3, inside é): next[0, 3] -> [Ok(("ab", false)), Err("Position 1 is inside a character of the string")]
+same, next(1): walk 1, boundary: next[0, 1] -> [Ok(("ab", false)), Ok(("é", false))]
+same, next(2): walk 2 ends at 1: next[0, 2] -> [Ok(("ab", false)), Err("Position 1 is inside a character of the string")]
+same, next(-1): walk -1 (forward 1): next[0, -1] -> [Ok(("ab", false)), Ok(("a", false))]
+left above to by a first positive skip: next(0) raised by pos - to: next[3, 0] -> [Ok(("c", false)), Ok(("\n", false))]
+-- the cut, where a walk ran past an end of the document and the place went on
+reverse before first, walk -1 past len, cut at from - 1 = 2 inside é: next[-2] -> [Err("Position 2 is inside a character of the string")]
+same with from 1: walk -2, limit 5, no cut: next[-2] -> [Ok(("aéb", false))]
+abé from 2, walk -1 past len: cut at from - 1 = 1, a boundary: next[-1] -> [Ok(("bé", false))]
+no walk past an end: the cut is at the bound: next[0] -> [Ok(("b", false))]
+-- the walk starts where the reader stands
+fwd past the end by 2, then next(-2): the reader 3 -> 1 inside é (pos says 3): next[0, 2, -2] -> [Ok(("éa", false)), Ok(("", true)), Err("Position 1 is inside a character of the string")]
+same, next(-1): the reader 3 -> 2, boundary: next[0, 2, -1] -> [Ok(("éa", false)), Ok(("", true)), Ok(("a", false))]
+-- pos at or past the far end: no walk
+aé to 1: pos 3 >= to, next(-1) walks nothing: next[0, -1] -> [Ok(("a", false)), Ok(("", true))]
+aé to 4: pos 3 < to, next(-1) walks back to 2 inside é: next[0, -1] -> [Ok(("aé", false)), Err("Position 2 is inside a character of the string")]
+panics on an ASCII text: 0; panics while every skip given was 0: 0
+exhaustive: 341 texts, 4570587 runs, 0 mismatches
+  panics predicted, Cut reverse step1 diverged=true: 64017
+  panics predicted, Cut reverse step2 diverged=true: 14316
+  panics predicted, Cut reverse step3 diverged=true: 11389
+  panics predicted, Walk forward step1 diverged=false: 292194
+  panics predicted, Walk forward step2 diverged=false: 73731
+  panics predicted, Walk forward step2 diverged=true: 6375
+  panics predicted, Walk forward step3 diverged=false: 20261
+  panics predicted, Walk forward step3 diverged=true: 2930
+  panics predicted, Walk reverse step1 diverged=false: 181251
+  panics predicted, Walk reverse step2 diverged=false: 55464
+  panics predicted, Walk reverse step2 diverged=true: 65550
+  panics predicted, Walk reverse step3 diverged=false: 10789
+  panics predicted, Walk reverse step3 diverged=true: 32688
+  panics predicted, lines Walk step1: 42660
+  panics predicted, lines Walk step2: 10281
+  panics predicted, lines Walk step3: 2854
+  panics predicted, raw Walk forward step1: 16254
+  panics predicted, raw Walk forward step2: 14397
+  panics predicted, raw Walk forward step3: 6916
+  panics predicted, raw Walk reverse step1: 16254
+  panics predicted, raw Walk reverse step2: 14397
+  panics predicted, raw Walk reverse step3: 6916

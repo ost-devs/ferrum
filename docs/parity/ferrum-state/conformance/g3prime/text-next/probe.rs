@@ -1,0 +1,374 @@
+// I6's probe, extended by the consultant (M58) with a three-byte character, cursors of `iter` and `iter_lines`,
+// and the counts of panics on an ASCII text and while every skip given was 0. I6's probe: the conditions of `TextIterator::next`'s `# Panics` (src/text.rs), each with an input on both sides,
+// and an exhaustive check of the stated arithmetic against the crate on small texts.
+// Run: `bash docs/parity/ferrum-state/conformance/g3prime/text-next/run.sh [<commit>] <scratch dir>` (plan step 5 (g′)
+// item 6, M58). It exits 1 on a mismatch between the model and the crate, on a panic on an ASCII text, or on a panic
+// while every skip given was 0.
+use ferrum_state::text::{IterDirection, Text, TextIterator};
+use std::panic::{catch_unwind, AssertUnwindSafe};
+
+fn msg(e: Box<dyn std::any::Any + Send>) -> String {
+    if let Some(s) = e.downcast_ref::<String>() {
+        s.clone()
+    } else if let Some(s) = e.downcast_ref::<&str>() {
+        s.to_string()
+    } else {
+        "?".into()
+    }
+}
+
+/// Runs the steps; the result of each, or the panic that ended the run.
+fn run(mut it: TextIterator, skips: &[isize]) -> Vec<Result<(String, bool), String>> {
+    let mut out = Vec::new();
+    for &s in skips {
+        match catch_unwind(AssertUnwindSafe(|| {
+            it.next(s);
+            (it.value().to_string(), it.done())
+        })) {
+            Ok(v) => out.push(Ok(v)),
+            Err(e) => {
+                out.push(Err(msg(e)));
+                break;
+            }
+        }
+    }
+    out
+}
+
+fn case(name: &str, it: TextIterator, skips: &[isize]) {
+    println!("{name}: next{skips:?} -> {:?}", run(it, skips));
+}
+
+/// The text's arithmetic on a flat string: the place the cursor holds (`pos`), the place the string reader stands
+/// (`reader`), the walk of the rows d1-d3, the reader stopped at the document's ends, and the cut at `limit`.
+struct Model {
+    doc: Vec<u8>,
+    pos: i128,
+    reader: i128,
+    from: i128,
+    to: i128,
+    back: bool,
+    /// a cursor of `iter`: no bounds, so no clip, no raise and no cut
+    raw: bool,
+    /// the string the reader last read was a line break
+    lb: bool,
+}
+
+#[derive(Debug, PartialEq)]
+enum Kind {
+    Walk,
+    Cut,
+}
+
+impl Model {
+    fn len(&self) -> i128 {
+        self.doc.len() as i128
+    }
+    fn boundary(s: &[u8], i: usize) -> bool {
+        i == s.len() || i == 0 || (s[i] & 0xC0) != 0x80
+    }
+    fn line_start(&self, p: usize) -> usize {
+        self.doc[..p].iter().rposition(|&b| b == b'\n').map_or(0, |i| i + 1)
+    }
+    fn line_end(&self, p: usize) -> usize {
+        self.doc[p..].iter().position(|&b| b == b'\n').map_or(self.doc.len(), |i| p + i)
+    }
+    fn next(&mut self, skip: isize) -> Result<(String, bool), (String, Kind)> {
+        let mut skip = skip as i128;
+        if self.raw {
+            self.from = -(1i128 << 80);
+            self.to = 1i128 << 80;
+        }
+        // d1: the forward bounds whatever the direction
+        if skip < 0 {
+            skip = skip.max(self.from - self.pos);
+        } else if skip > 0 {
+            skip = skip.min(self.to - self.pos);
+        }
+        if if self.back { self.pos <= self.from } else { self.pos >= self.to } {
+            return Ok((String::new(), true));
+        }
+        // d2/d3: the distance to the range added, then the clip at the far end
+        skip += 0.max(if self.back { self.pos - self.to } else { self.from - self.pos });
+        let mut limit = if self.back { self.pos - self.from } else { self.to - self.pos };
+        skip = skip.min(limit);
+        limit -= skip;
+        let sign = if self.back { -1 } else { 1 };
+        // the reader walks `skip` in the direction and stops at an end of the document
+        let land = (self.reader + sign * skip).clamp(0, self.len()) as usize;
+        if !Self::boundary(&self.doc, land) {
+            let ls = self.line_start(land);
+            return Err((format!("Position {} is inside a character of the string", land - ls), Kind::Walk));
+        }
+        // the string read from there in the cursor's direction
+        let (a, b) = if !self.back {
+            if land == self.doc.len() {
+                (land, land)
+            } else if self.doc[land] == b'\n' {
+                (land, land + 1)
+            } else {
+                (land, self.line_end(land))
+            }
+        } else if land == 0 {
+            (0, 0)
+        } else if self.doc[land - 1] == b'\n' {
+            (land - 1, land)
+        } else {
+            (self.line_start(land), land)
+        };
+        let v = &self.doc[a..b];
+        self.lb = v == b"\n";
+        let len = v.len() as i128;
+        self.reader = land as i128 + sign * len;
+        self.pos += sign * (len + skip);
+        let kept: &[u8] = if len <= limit {
+            v
+        } else if v == b"\n" {
+            if self.back { &v[1..] } else { &v[..0] }
+        } else {
+            let cut = if self.back { len - limit } else { limit } as usize;
+            if !Self::boundary(v, cut) {
+                return Err((format!("Position {cut} is inside a character of the string"), Kind::Cut));
+            }
+            if self.back { &v[cut..] } else { &v[..cut] }
+        };
+        let s = String::from_utf8(kept.to_vec()).unwrap();
+        let done = s.is_empty();
+        Ok((s, done))
+    }
+}
+
+/// cm6's `LineCursor` (`text.ts:519`) over the model of a forward range cursor.
+struct LineModel {
+    inner: Model,
+    after_break: bool,
+}
+
+impl LineModel {
+    fn next(&mut self, skip: isize) -> Result<(String, bool), (String, Kind)> {
+        let (v, done) = self.inner.next(skip)?;
+        let line_break = self.inner.lb && !v.is_empty();
+        if done && self.after_break {
+            self.after_break = false;
+            Ok((String::new(), false))
+        } else if done {
+            Ok((String::new(), true))
+        } else if line_break {
+            if self.after_break {
+                Ok((String::new(), false))
+            } else {
+                self.after_break = true;
+                self.next(0)
+            }
+        } else {
+            self.after_break = false;
+            Ok((v, false))
+        }
+    }
+}
+
+fn exhaustive() {
+    let alphabet = ["a", "é", "\n", "€"];
+    let mut docs = vec![String::new()];
+    let mut frontier = vec![String::new()];
+    for _ in 0..4 {
+        let mut nf = Vec::new();
+        for d in &frontier {
+            for a in alphabet {
+                nf.push(format!("{d}{a}"));
+            }
+        }
+        docs.extend(nf.iter().cloned());
+        frontier = nf;
+    }
+    let skips: Vec<isize> = (-4..=4).collect();
+    let (mut runs, mut mismatches) = (0u64, 0u64);
+    let (mut ascii_panics, mut zero_panics) = (0u64, 0u64);
+    let mut by_kind = std::collections::BTreeMap::new();
+    for d in &docs {
+        let lines: Vec<&str> = d.split('\n').collect();
+        let text = Text::of(&lines);
+        let len = d.len();
+        let bounds: Vec<usize> = (0..=len + 2).filter(|&i| i > len || d.is_char_boundary(i)).collect();
+        for &start in &bounds {
+            for &end in &bounds {
+                for &s1 in &skips {
+                    for &s2 in &skips {
+                        for &s3 in &[-3isize, 0, 2] {
+                            let seq = [s1, s2, s3];
+                            runs += 1;
+                            let actual = run(text.iter_range(start, end), &seq);
+                            let mut m = Model {
+                                doc: d.as_bytes().to_vec(),
+                                pos: if start > end { len as i128 } else { 0 },
+                                reader: if start > end { len as i128 } else { 0 },
+                                from: start.min(end) as i128,
+                                to: start.max(end) as i128,
+                                back: start > end,
+                                raw: false,
+                                lb: false,
+                            };
+                            let mut predicted = Vec::new();
+                            for (i, &s) in seq.iter().enumerate() {
+                                match m.next(s) {
+                                    Ok(v) => predicted.push(Ok(v)),
+                                    Err((e, k)) => {
+                                        let key = format!(
+                                            "{k:?} {} step{} diverged={}",
+                                            if m.back { "reverse" } else { "forward" },
+                                            i + 1,
+                                            m.pos != m.reader
+                                        );
+                                        *by_kind.entry(key).or_insert(0u64) += 1;
+                                        if d.is_ascii() { ascii_panics += 1; }
+                                        if seq[..=i].iter().all(|&x| x == 0) { zero_panics += 1; }
+                                        predicted.push(Err(e));
+                                        break;
+                                    }
+                                }
+                            }
+                            if predicted != actual {
+                                mismatches += 1;
+                                if mismatches <= 10 {
+                                    println!("MISMATCH {d:?} iter_range({start}, {end}) next{seq:?}: crate {actual:?}, model {predicted:?}");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // raw cursors, and line cursors with a range
+    for d in &docs {
+        let lines: Vec<&str> = d.split('\n').collect();
+        let text = Text::of(&lines);
+        let len = d.len() as i128;
+        let mk = |back: bool, raw: bool, from: i128, to: i128| Model {
+            doc: d.as_bytes().to_vec(),
+            pos: if back { len } else { 0 },
+            reader: if back { len } else { 0 },
+            from,
+            to,
+            back,
+            raw,
+            lb: false,
+        };
+        for &s1 in &skips {
+            for &s2 in &skips {
+                for &s3 in &[-3isize, 0, 2] {
+                    let seq = [s1, s2, s3];
+                    for back in [false, true] {
+                        runs += 1;
+                        let dir = if back { IterDirection::Backward } else { IterDirection::Forward };
+                        let actual = run(text.iter(dir), &seq);
+                        let mut m = mk(back, true, 0, 0);
+                        let mut predicted = Vec::new();
+                        for (i, &s) in seq.iter().enumerate() {
+                            match m.next(s) {
+                                Ok(v) => predicted.push(Ok(v)),
+                                Err((e, k)) => {
+                                    *by_kind.entry(format!("raw {k:?} {} step{}", if back { "reverse" } else { "forward" }, i + 1)).or_insert(0u64) += 1;
+                                    if d.is_ascii() { ascii_panics += 1; }
+                                    if seq[..=i].iter().all(|&x| x == 0) { zero_panics += 1; }
+                                    predicted.push(Err(e));
+                                    break;
+                                }
+                            }
+                        }
+                        if predicted != actual {
+                            mismatches += 1;
+                            if mismatches <= 10 {
+                                println!("MISMATCH {d:?} iter({back}) next{seq:?}: crate {actual:?}, model {predicted:?}");
+                            }
+                        }
+                    }
+                    let nlines = lines.len();
+                    for lf in 1..=nlines {
+                        for lt in 0..=nlines + 1 {
+                            runs += 1;
+                            let actual = run(text.iter_lines(Some((lf, lt))), &seq);
+                            let start = text.line(lf).from() as i128;
+                            let end = if lt == nlines + 1 { len } else if lt <= 1 { 0 } else { text.line(lt - 1).to() as i128 };
+                            let mut lm = LineModel { inner: mk(false, false, start, start.max(end)), after_break: true };
+                            let mut predicted = Vec::new();
+                            for (i, &s) in seq.iter().enumerate() {
+                                match lm.next(s) {
+                                    Ok(v) => predicted.push(Ok(v)),
+                                    Err((e, k)) => {
+                                        *by_kind.entry(format!("lines {k:?} step{}", i + 1)).or_insert(0u64) += 1;
+                                        if d.is_ascii() { ascii_panics += 1; }
+                                        if seq[..=i].iter().all(|&x| x == 0) { zero_panics += 1; }
+                                        predicted.push(Err(e));
+                                        break;
+                                    }
+                                }
+                            }
+                            if predicted != actual {
+                                mismatches += 1;
+                                if mismatches <= 20 {
+                                    println!("MISMATCH {d:?} iter_lines({lf}, {lt}) next{seq:?}: crate {actual:?}, model {predicted:?}");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    println!("panics on an ASCII text: {ascii_panics}; panics while every skip given was 0: {zero_panics}");
+    println!("exhaustive: {} texts, {runs} runs, {mismatches} mismatches", docs.len());
+    for (k, n) in by_kind {
+        println!("  panics predicted, {k}: {n}");
+    }
+    if mismatches > 0 || ascii_panics > 0 || zero_panics > 0 {
+        std::process::exit(1);
+    }
+}
+
+fn main() {
+    std::panic::set_hook(Box::new(|_| {}));
+    let t = |l: &[&str]| Text::of(l);
+    println!("-- the walk of a cursor from iter, or of a range cursor after its first next (the skip given, clipped)");
+    case("raw fwd, walk 1 inside é", t(&["é"]).iter(IterDirection::Forward), &[1]);
+    case("raw fwd, walk 2 at the edge", t(&["é"]).iter(IterDirection::Forward), &[2]);
+    case("raw bwd, past its first string, walk -1 (forward 1) inside é", t(&["éé"]).iter(IterDirection::Backward), &[0, -1]);
+    case("raw bwd, past its first string, walk -2 at the edge", t(&["éé"]).iter(IterDirection::Backward), &[0, -2]);
+    case("raw bwd, walk -1 past the end: stops there", t(&["é"]).iter(IterDirection::Backward), &[-1]);
+    case("range fwd after first, next(2) from 2 inside é", t(&["a", "é"]).iter_range(0, 6), &[0, 2]);
+    case("range fwd after first, next(3) at the edge", t(&["a", "é"]).iter_range(0, 6), &[0, 3]);
+    case("range fwd after first, next(5) clipped to to - pos = 3, a boundary", t(&["a", "é"]).iter_range(0, 4), &[0, 5]);
+    case("range fwd after first, next(-2) clipped to from - pos = -1", t(&["é", "ab"]).iter_range(2, 6), &[0, -2]);
+    case("same, from 0: next(-2) walks back 2 from 3 to 1 inside é", t(&["é", "ab"]).iter_range(0, 6), &[0, 0, -2]);
+    println!("-- d2, forward before the first next: walk min(max(skip, from) + from, to) from 0");
+    case("repro 2 of :66 (walk min(6, 5) = 5)", t(&["ab", "ééé"]).iter_range(3, 5), &[-1]);
+    case("walk min(6, 9) = 6 inside é", t(&["ab", "ééé"]).iter_range(3, 9), &[-1]);
+    case("iter_lines (2, 3) walk 6 inside é", t(&["ab", "ééé"]).iter_lines(Some((2, 3))), &[-1]);
+    case("iter_lines (2, 3) next(0) walk 3", t(&["ab", "ééé"]).iter_lines(Some((2, 3))), &[0]);
+    case("positive skip 2 + from 3 = 5, boundary", t(&["ab", "ééé"]).iter_range(3, 9), &[2]);
+    case("positive skip 1 + from 3 = 4 inside é", t(&["ab", "ééé"]).iter_range(3, 9), &[1]);
+    println!("-- d2, reverse before the first next: walk max(skip, from - len) + (len - to), at most len - from, from len");
+    case("I6 case: walk 1 from 7 inside é", t(&["ab", "éé"]).iter_range(5, 3), &[-1]);
+    case("same, skip 0: walk 2, boundary", t(&["ab", "éé"]).iter_range(5, 3), &[0]);
+    case("skip 1 clipped to to - len = -2, walk 0", t(&["ab", "éé"]).iter_range(5, 3), &[1]);
+    case("skip 3 (to - len = 16), clipped at len - from = 2: lands at 2", t(&["éé"]).iter_range(20, 2), &[3]);
+    case("skip 1, unclipped: lands at 3 inside é", t(&["éé"]).iter_range(20, 2), &[1]);
+    println!("-- d3, reverse after the first next: skip clipped to to - pos or from - pos, raised by pos - to, at most pos - from");
+    case("repro 1 of :66 (walk min(3, 5 - 3) = 2 from 3, inside é)", t(&["é", "abcd"]).iter_range(5, 0), &[0, 3]);
+    case("same, next(1): walk 1, boundary", t(&["é", "abcd"]).iter_range(5, 0), &[0, 1]);
+    case("same, next(2): walk 2 ends at 1", t(&["é", "abcd"]).iter_range(5, 0), &[0, 2]);
+    case("same, next(-1): walk -1 (forward 1)", t(&["é", "abcd"]).iter_range(5, 0), &[0, -1]);
+    case("left above to by a first positive skip: next(0) raised by pos - to", t(&["aéb", "c"]).iter_range(6, 0), &[3, 0]);
+    println!("-- the cut, where a walk ran past an end of the document and the place went on");
+    case("reverse before first, walk -1 past len, cut at from - 1 = 2 inside é", t(&["aéb"]).iter_range(4, 3), &[-2]);
+    case("same with from 1: walk -2, limit 5, no cut", t(&["aéb"]).iter_range(4, 1), &[-2]);
+    case("abé from 2, walk -1 past len: cut at from - 1 = 1, a boundary", t(&["abé"]).iter_range(4, 2), &[-1]);
+    case("no walk past an end: the cut is at the bound", t(&["aéb"]).iter_range(4, 3), &[0]);
+    println!("-- the walk starts where the reader stands");
+    case("fwd past the end by 2, then next(-2): the reader 3 -> 1 inside é (pos says 3)", t(&["éa"]).iter_range(0, 6), &[0, 2, -2]);
+    case("same, next(-1): the reader 3 -> 2, boundary", t(&["éa"]).iter_range(0, 6), &[0, 2, -1]);
+    println!("-- pos at or past the far end: no walk");
+    case("aé to 1: pos 3 >= to, next(-1) walks nothing", t(&["aé"]).iter_range(0, 1), &[0, -1]);
+    case("aé to 4: pos 3 < to, next(-1) walks back to 2 inside é", t(&["aé"]).iter_range(0, 4), &[0, -1]);
+    exhaustive();
+}

@@ -1,13 +1,3 @@
 # Open questions about the method
 
 Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M59). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
-
-## M58. (g‴)'s implementer run I6 reached its stop line before writing the text
-- **Found.** I6 (plan step 5 (g′) item 6, card `docs/parity/ferrum-state/cards/implementer.md` "…item 6, run I6") was stopped at 95,877 tokens of its 90,000 stop line (estimate 60,000), after 18 requests, with no change to `src/text.rs` and no commit. Its timeline (`python3 tools/ledger.py usage <transcript> --timeline`): about 30,000 tokens reading its card, the plan's item, the decision record and the line; `src/text.rs` read whole (about 20,000); then a probe, `.scratch/conformance/ferrum-state/g3prime/I6/i6.rs` (247 lines), run four times as it was refined. The probe models the arithmetic of `state.cm6.225.d1` to `.d3` on a flat string and compares it with the crate: its output, `.scratch/conformance/ferrum-state/g3prime/I6/i6.out`, lists the edge inputs of each condition and "exhaustive: 121 texts, 1269189 runs, 0 mismatches", by kind of panic (a walk or a cut, forward or reverse, at the first to third step).
-- **Open because.** `.claude/skills/ferrum-run/SKILL.md` item 7 stops a step at half as much again as its budget. Plan step 5 (g′) item 6 priced I6 at 60,000 for a doc-only change with one probe input on each side of every condition (the rule M57 added to `.claude/agents/implementer.md`); `docs/decisions/ferrum-state.md` "(g″)'s end: three open lines, and Q192" says that if this site's text is found wrong a third time the condition should become a check that runs. Nothing decides how the text is now written, nor whether the exhaustive probe I6 built is that check.
-- **Bears on it.**
-  - The probe is the check that runs which the record describes for a third failure, built before the text: 0 mismatches means the model of the rows' arithmetic it holds agrees with the crate on every small input it tried; the text still has to state that model.
-  - I6 spent its budget on the probe, not on reading: the card's one-input-per-side rule led it to build a model to find the edges.
-  - W11 runs at the same time and is not affected; the gates and `round … --as g3prime` wait for the text.
-- **Blocks.** Plan step 5 (g′) item 6 from I6: the gates, `round 9641806 … --as g3prime`, `g3prime/V1`, and (h).
-- **Raised by.** The orchestrator, 2026-12-09, from I6's stop.
