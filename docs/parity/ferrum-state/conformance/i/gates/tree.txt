@@ -1,0 +1,29 @@
+public items: 349 ({'enum': 13, 'variant': 52, 'struct': 34, 'method': 170, 'function': 7, 'type_alias': 6, 'field': 38, 'trait': 4, 'trait method (provided)': 6, 'trait method': 4, 'assoc const': 15}); not asked for a mapping line: {'module': 13, 'trait impl method': 15, 're-export': 64}
+ok    every public item carries exactly one mapping line: 0 do not
+inherent methods of a type that derefs to the type of the item's counterpart, each a second counterpart (design.md §3): 1
+        ChangeDesc.iterChangedRanges: ChangeSet::iter_changed_ranges (its type derefs to ChangeDesc)
+`cm6 impl:` lines on impl blocks and traits, each a counterpart: 4 (RangeValue.eq, Text.[Symbol.iterator], Text.eq, Text.toString)
+ok    every `cm6 impl:` line names its decision (`, see <decision>`): 0 do not
+inventory: 261 CORE items; 3 names are both a static and an instance member (two rows, two counterparts)
+ok    every CORE item has exactly one counterpart: 0 do not
+ok    every `cm6:` line names a CORE item: 0 do not
+ok    cm6 cases with exactly one test under their name: 172 of 172
+ok    tests named test_cm6_ that are no cm6 case: 0
+ok    each ported case is in the file of its cm6 test file: 0 are not
+ok    every `// literal` comment gives a cause that starts with a decision id (D<n>, N<n> or a row id): 0 do not
+`// literal` comments by the decision their cause names: {'N17': 6, 'D14': 24, 'D13': 5, 'D15': 2, 'D12': 5, 'N9': 3, 'state.cm6.236.d1': 2, 'N11': 1}
+ok    literals of ported cases against cm6's: 172 compared, 138 hold the same, 34 differ with a cause written for each of 45 literal(s), 0 with a difference that has no cause (write `// literal <value>: <cause>` in the test)
+`// covers:` names of a decision in force with no row (.claude/rules/decisions.md), by id: {'D1': 5, 'D13': 1, 'D17': 22}
+ok    `// covers:` ids that exist: 87 of 87
+ok    no todo!() in src/: 0 left
+ok    no crate-level allow in src/lib.rs
+ok    no target-level allow in a test target of tests/
+ok    fixtures/no-counterpart.jsonl exists
+behaviors: 968; with a fixture compared whole 734, only in part 152; named by a ported case 323; by `// covers:` 59
+behaviors with no check that a row of class `form` of raw/decisions.jsonl names (the consultant reads this list): 11
+behaviors with no check whose every fixture needs input excluded by type, D12 (the consultant reads this list): 41
+ok    every behavior is named by a check that runs, what the replay compares read from fixtures/no-counterpart.jsonl: 0 are not
+ok    cargo fmt --check: exit 0, 0 file(s) differ
+        
+
+checks passed

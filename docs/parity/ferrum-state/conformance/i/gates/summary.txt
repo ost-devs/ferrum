@@ -1,0 +1,27 @@
+f488731
+== handoff: python3 tools/impl_check.py ferrum-state handoff --since text=c0ba180,change=ea896a1,rangeset=126dad7,state=efdebd2
+exit 0 in 378s
+ok    replay: 5120 of 5120 fixtures reported, exit 0, 0 mismatch or pending
+checks passed
+== g1: python3 tools/conf_check.py ferrum-state g1
+exit 0 in 1s
+checks passed
+== g6: python3 tools/conf_check.py ferrum-state g6
+exit 0 in 0s
+checks passed
+== panics: python3 tools/conf_check.py ferrum-state panics
+exit 0 in 85s
+checks passed
+== panics-reach: python3 tools/conf_check.py ferrum-state panics --reach
+exit 0 in 10s
+checks passed
+== tests: python3 tools/conf_check.py ferrum-state tests
+exit 0 in 0s
+checks passed
+== tree: python3 tools/impl_check.py ferrum-state tree
+exit 0 in 3s
+checks passed
+== items: python3 tools/conf_check.py ferrum-state items --report .scratch/conformance/ferrum-state/i/gates/report.jsonl
+exit 0 in 4s
+checks passed
+done

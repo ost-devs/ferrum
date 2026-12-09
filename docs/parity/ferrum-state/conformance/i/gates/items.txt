@@ -1,0 +1,64 @@
+ok    a replay report to read (.scratch/conformance/ferrum-state/i/gates/report.jsonl: 5168 fixtures)
+ok    the report holds one run: 0 fixtures repeat
+ok    the report holds every chunk's fixtures (a full replay): 0 chunks have none
+finding or UNVERIFIED lines the MIR call graph ties to an item the call rule does not (Q151's union): 0
+items: 220 sampled; derived {'CONFORMANT': 166, 'DECIDED DEVIATION': 54}; written .scratch/conformance/ferrum-state/items.jsonl
+ok    every sampled item has a recorded item line: 0 have none
+disagreements with the recorded item lines, for the consultant: 52
+    state.cm6.003 EditorStateConfig.selection: recorded NONCONFORMANT, derived CONFORMANT: 
+    state.cm6.005 EditorState: recorded NONCONFORMANT, derived CONFORMANT: 
+    state.cm6.007 EditorState.selection: recorded NONCONFORMANT, derived CONFORMANT: 
+    state.cm6.008 EditorState.field: recorded CONFORMANT, derived DECIDED DEVIATION: cited by a cm6 deviation line
+    state.cm6.015 EditorState.facet: recorded CONFORMANT, derived DECIDED DEVIATION: cited by a cm6 deviation line
+    state.cm6.016 EditorState.toJSON: recorded NONCONFORMANT, derived DECIDED DEVIATION: state.cm6.016.d1
+    state.cm6.017 EditorState^fromJSON: recorded NONCONFORMANT, derived DECIDED DEVIATION: state.cm6.017.d2
+    state.cm6.018 EditorState^create: recorded NONCONFORMANT, derived CONFORMANT: 
+    state.cm6.030 EditorState.charCategorizer: recorded NONCONFORMANT, derived DECIDED DEVIATION: cited by a cm6 deviation line
+    state.cm6.032 EditorState^changeFilter: recorded NONCONFORMANT, derived DECIDED DEVIATION: state.cm6.032.d3
+    state.cm6.040 Facet.compute: recorded UNVERIFIED, derived DECIDED DEVIATION: state.cm6.040.d1
+    state.cm6.041 Facet.computeN: recorded CONFORMANT, derived DECIDED DEVIATION: cited by a cm6 deviation line
+    state.cm6.042 Facet.from: recorded CONFORMANT, derived DECIDED DEVIATION: cited by a cm6 deviation line
+    state.cm6.046 StateField: recorded UNVERIFIED, derived CONFORMANT: 
+    state.cm6.063 EditorSelection.mainIndex: recorded DECIDED DEVIATION, derived CONFORMANT: 
+    state.cm6.064 EditorSelection.map: recorded NONCONFORMANT, derived CONFORMANT: 
+    state.cm6.066 EditorSelection.main: recorded DECIDED DEVIATION, derived CONFORMANT: 
+    state.cm6.067 EditorSelection.asSingle: recorded DECIDED DEVIATION, derived CONFORMANT: 
+    state.cm6.069 EditorSelection.replaceRange: recorded CONFORMANT, derived DECIDED DEVIATION: cited by a cm6 deviation line
+    state.cm6.071 EditorSelection^fromJSON: recorded NONCONFORMANT, derived DECIDED DEVIATION: cited by a cm6 deviation line
+    state.cm6.087 SelectionRange.map: recorded NONCONFORMANT, derived CONFORMANT: 
+    state.cm6.091 SelectionRange^fromJSON: recorded NONCONFORMANT, derived DECIDED DEVIATION: cited by a cm6 deviation line
+    state.cm6.098 Transaction.newDoc: recorded CONFORMANT, derived DECIDED DEVIATION: cited by a cm6 deviation line
+    state.cm6.099 Transaction.newSelection: recorded NONCONFORMANT, derived CONFORMANT: 
+    state.cm6.100 Transaction.state: recorded NONCONFORMANT, derived DECIDED DEVIATION: state.cm6.100.d2
+    state.cm6.110 TransactionSpec.changes: recorded NONCONFORMANT, derived CONFORMANT: 
+    state.cm6.111 TransactionSpec.selection: recorded NONCONFORMANT, derived CONFORMANT: 
+    state.cm6.125 StateEffect.value: recorded NONCONFORMANT, derived CONFORMANT: 
+    state.cm6.126 StateEffect.map: recorded NONCONFORMANT, derived DECIDED DEVIATION: state.cm6.126.d1; state.cm6.126.d2
+    state.cm6.129 StateEffect^mapEffects: recorded CONFORMANT, derived DECIDED DEVIATION: cited by a cm6 deviation line
+    state.cm6.137 ChangeSet.apply: recorded CONFORMANT, derived DECIDED DEVIATION: cited by a cm6 deviation line
+    state.cm6.145 ChangeSet^of: recorded NONCONFORMANT, derived DECIDED DEVIATION: cited by a cm6 deviation line
+    state.cm6.146 ChangeSet^empty: recorded NONCONFORMANT, derived DECIDED DEVIATION: cited by a cm6 deviation line
+    state.cm6.149 ChangeDesc.length: recorded UNVERIFIED, derived CONFORMANT: 
+    state.cm6.150 ChangeDesc.newLength: recorded UNVERIFIED, derived CONFORMANT: 
+    state.cm6.157 ChangeDesc.mapPos: recorded NONCONFORMANT, derived CONFORMANT: 
+    state.cm6.158 ChangeDesc.touchesRange: recorded NONCONFORMANT, derived CONFORMANT: 
+    state.cm6.172 RangeValue.startSide: recorded NONCONFORMANT, derived CONFORMANT: 
+    state.cm6.181 RangeSet: recorded NONCONFORMANT, derived DECIDED DEVIATION: state.cm6.181.d1
+    state.cm6.183 RangeSet.update: recorded CONFORMANT, derived DECIDED DEVIATION: state.cm6.183.d2
+    state.cm6.184 RangeSet.map: recorded NONCONFORMANT, derived CONFORMANT: 
+    state.cm6.188 RangeSet^compare: recorded CONFORMANT, derived DECIDED DEVIATION: state.cm6.188.d3
+    state.cm6.189 RangeSet^eq: recorded CONFORMANT, derived DECIDED DEVIATION: state.cm6.189.d2
+    state.cm6.190 RangeSet^spans: recorded CONFORMANT, derived DECIDED DEVIATION: state.cm6.190.d2; state.cm6.190.d3
+    state.cm6.191 RangeSet^of: recorded CONFORMANT, derived DECIDED DEVIATION: cited by a cm6 deviation line
+    state.cm6.203 RangeSetBuilder.add: recorded CONFORMANT, derived DECIDED DEVIATION: cited by a cm6 deviation line
+    state.cm6.223 Line.length: recorded DECIDED DEVIATION, derived CONFORMANT: 
+    state.cm6.230 Text.length: recorded UNVERIFIED, derived CONFORMANT: 
+    state.cm6.234 Text.replace: recorded UNVERIFIED, derived DECIDED DEVIATION: cited by a cm6 deviation line
+    state.cm6.236 Text.slice: recorded UNVERIFIED, derived CONFORMANT: 
+    state.cm6.240 Text.iterRange: recorded NONCONFORMANT, derived CONFORMANT: 
+    state.cm6.244 Text.children: recorded UNVERIFIED, derived DECIDED DEVIATION: cited by a cm6 deviation line
+ok    no finding about the proof (an id `replayer:...`) is open: 0 are; each blocks the verdict, whatever the items derive (Q147)
+ok    every finding or UNVERIFIED line about a code line has that line unchanged since its `at`: 0 do not; each is judged again on the current code and its line replaced by one with the current line and `at` (M44)
+ok    every finding or UNVERIFIED line is tied to an item (by its behavior, its test's covers, the `cm6:` line of the function that holds it or of every annotated function whose calls reach that helper, or its `items` key): 0 are not
+
+checks passed

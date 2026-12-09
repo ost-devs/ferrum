@@ -922,6 +922,8 @@ def handoff(c, crate, args):
     mine, found, named = tree_checks(c, crate)
     verdicts, r, fixtures, ops = replay(crate)
     report_counts(c, fixtures)
+    rp = target(crate, "report.jsonl")
+    full = open(rp, encoding="utf8").read() if os.path.exists(rp) else None
     chunks = [ch for u in us.values() for ch in u["chunks"]]
     total = sum(len(rows(spec(crate, "fixtures", ch + ".jsonl"))) for ch in chunks)
     got = [f for f in fixtures if f["chunk"] in chunks]
@@ -931,6 +933,10 @@ def handoff(c, crate, args):
     lang_cases(c, crate, fixtures)
     control(c, crate, chunks)
     error_entries(c, crate, got)
+    # control() and error_entries() replay again into the same file; the full replay is what handoff leaves there,
+    # since `conf_check items` and `recheck --class I` read it after (W77)
+    if full is not None:
+        with open(rp, "w", encoding="utf8") as fh: fh.write(full)
     # what is left out is the committed file
     nc = spec(crate, "fixtures", "no-counterpart.jsonl")
     tracked = run(["git", "ls-files", "--error-unmatch", os.path.relpath(nc, REPO)]).returncode == 0 if ROOT == REPO else os.path.exists(nc)

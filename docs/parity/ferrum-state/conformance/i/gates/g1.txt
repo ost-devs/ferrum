@@ -1,0 +1,32 @@
+ok    qualifier lines (`ferrum-only`, `placement`, `name`, `cm6 impl`, `cm6 deviation`) cite ids that exist: 219 lines, Counter({'ferrum-only': 114, 'cm6 deviation': 77, 'name': 24, 'cm6 impl': 4}); 0 cite a missing id, 0 cite none
+cm6 members marked @internal: 58; public in the crate under that name: 1 (outside the feature __test)
+        Compartment.reconfigure (mirrors/cm6/state/src/facet.ts:437) -> facet::Compartment::reconfigure
+ok    every @internal member public in the crate is named in design.md: 0 are not
+ok    no public stand-in named after a DROP item (3 items): 0
+types design.md §6 names as carrying a callback into one call (D6), accepted as neither Send nor Sync, each for its member: FacetConfig (enables), FacetEnables (Function), StateFieldSpec (provide), RangeSetUpdate (filter), StateCommandTarget (dispatch)
+ok    public types Send and Sync without condition, or generic, or named in design.md §6 (D6): 47 types, 0 fail
+generic public types, each Send and Sync under the bounds of its parameters (the verifier of its unit reads these): 22
+        facet::FacetReader<O>: Send where 1 predicate(s): O: Sized
+        facet::FacetReader<O>: Sync where 1 predicate(s): O: Sized
+        rangeset::Range<T>: Send where 1 predicate(s): T: Send
+        rangeset::Range<T>: Sync where 1 predicate(s): T: Sync
+        transaction::StateEffectSpec<T>: Send where 0 predicate(s): 
+        transaction::StateEffectSpec<T>: Sync where 0 predicate(s): 
+        rangeset::RangeCursor<T>: Send where 1 predicate(s): T: Sync + Send
+        rangeset::RangeCursor<T>: Sync where 1 predicate(s): T: Sync + Send
+        facet::ByAddress<T>: Send where 1 predicate(s): T: Sync + Send + Sized
+        facet::ByAddress<T>: Sync where 1 predicate(s): T: Sync + Send + Sized
+        transaction::StateEffectType<T>: Send where 0 predicate(s): 
+        transaction::StateEffectType<T>: Sync where 0 predicate(s): 
+        facet::Facet<I, O>: Send where 0 predicate(s): 
+        facet::Facet<I, O>: Sync where 0 predicate(s): 
+        rangeset::RangeSetBuilder<T>: Send where 1 predicate(s): T: Send + Sync
+        rangeset::RangeSetBuilder<T>: Sync where 1 predicate(s): T: Sync + Send
+        rangeset::RangeSet<T>: Send where 1 predicate(s): T: Sync + Send
+        rangeset::RangeSet<T>: Sync where 1 predicate(s): T: Sync + Send
+        facet::StateField<T>: Send where 1 predicate(s): T: Sized
+        facet::StateField<T>: Sync where 1 predicate(s): T: Sized
+        transaction::AnnotationType<T>: Send where 0 predicate(s): 
+        transaction::AnnotationType<T>: Sync where 0 predicate(s): 
+
+checks passed
