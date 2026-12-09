@@ -1070,3 +1070,30 @@ Read first "Conformance step 5 (g′), the checks: what runs W9a and W9b share" 
 **Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'test(ferrum-state): conformance step 5 (g′) W10, the open test lines of (g′) and the replayer mapped arms' -- <the files you changed>`. Never `git add -A`.
 
 **Report:** the checks' output; for each of the nine items, the tests written or changed (name), the ids each now names, the cases asserted and the script label of each value; item 9's tests and the deletion each fails under; the questions, in the shape of `CLAUDE.md` "Raising a question"; the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Conformance step 5 (g′) item 6, run W11: the second site of `state.cm6.190.d3`
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (g′) item 6, the entry "`W11`" (read it whole). The inputs are `docs/parity/ferrum-state/raw/conformance-rangeset.jsonl:371` and `:372` (run `g2prime/T1`): the two tests that name `state.cm6.190.d3` reach `findMinIndex`'s tie and not the row's second site, where `HeapCursor.forward` meets its ended cursor at 1e9 (`mirrors/cm6/state/src/rangeset.ts:702-706`). Read the lines' `evidence` and `repro` first. An `implementer` run, I6, changes a doc comment of `src/text.rs` at the same time, in its own worktree; you work in the main checkout, where `.harness/` runs your script. Who reads it: `round 9641806 … --as g3prime` lists the tests you change for the verifier run `g3prime/V1`; the orchestrator's probe `conformance/g3prime/heap-tie/` requires each of the two tests to fail when `src/rangeset.rs:1473` (`HeapCursor::forward`) panics where cm6 throws, and again when `find_min_index`'s tie (`:1860`) does.
+
+**What binds.** `docs/workflow/implementation.md` §2 item 5 (a behavior id on a `// covers:` line only where the test asserts it on its whole input class); the row `state.cm6.190.d3` of `docs/parity/ferrum-state/raw/decisions.jsonl`; D17 in `.claude/rules/decisions.md`.
+
+**Values** come from cm6 6.7.6 through `docs/parity/ferrum-state/written/values.ts` (its header gives its run line; one output line `<label> => <json>` per value, into `values.out`), with the end at 1e9 + 1, where cm6 does not throw. The values in `conformance-rangeset.jsonl:372`'s evidence are the verifier's: a check on your script's output, never its source.
+
+**The work:** `spans_over_a_range_ending_at_1e9_gives_cm6_s_result_for_an_end_above_it` and `compare_and_eq_over_a_range_ending_at_1e9_give_cm6_s_result_for_an_end_above_it` (`tests/written_rangeset.rs`) each get the cases of the row's second site: `spans` of `[[r 1-2, P 5-1e9], [x 3-4]]` to 10 and to 999,999,999, and of the one set `[a 0-10, P 5-1e9, b 1-3]` (two layers); `compare` of each with `Q` for `P` over `ChangeSet::empty(10)`; `eq` to 4 and to 10. Ferrum's input has its end at exactly 1e9; the expected values are cm6's at 1e9 + 1.
+
+**Read:** the two lines' `evidence` and `repro`; `tests/written_rangeset.rs` at the two tests (open it first with the Read tool: the rules of `crates/**` load only that way); the row `state.cm6.190.d3`; `written/values.ts`'s header and form. `crates/ferrum-state/src/` is not yours to read beyond signatures.
+
+**Write:** `crates/ferrum-state/tests/written_rangeset.rs` (the two tests, or a test beside them naming the row); `docs/parity/ferrum-state/written/values.ts` and `values.out`; your entry for `docs/parity/ferrum-state/implementation.md` "Changes to checks after their code", in the form of the entries there, to `.scratch/conformance/ferrum-state/g3prime/W11-entry.md` (the orchestrator adds it at the merge).
+
+**Do not write:** `crates/ferrum-state/src/`, other test files, `tests/replay/`, `raw/`, `fixtures/`, `docs/decisions/`, `implementation.md`.
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `cargo clippy -p ferrum-state --features __test --test written_rangeset` with zero warnings;
+- `cargo test -q -p ferrum-state --features __test --test written_rangeset --test cm6_rangeset`, every test passing (a failure is a finding for your report, with its row: never weaken an assertion);
+- `python3 tools/impl_check.py ferrum-state tree` and `python3 tools/conf_check.py ferrum-state tests`, each passing whole.
+
+**Budget.** About 80,000 tokens. At 120,000, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'test(ferrum-state): conformance step 5 (g′) W11, the second site of state.cm6.190.d3' -- <the files you changed>`. Never `git add -A`.
+
+**Report:** your commit; the checks' output; the cases added, each with its script label and value; the questions, in the shape of `CLAUDE.md` "Raising a question"; the two lines of `CLAUDE.md` "Reporting from a card".

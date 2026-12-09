@@ -661,3 +661,26 @@ A check you believe wrong goes in `questions.md` and your report; you go on with
 **Commit** alone, in your worktree, with explicit paths, without pushing: `git commit -m 'fix(ferrum-state): conformance step 5 (g′) I5, Q191 steps at the bound, Q190, the cursor text and the clock tests' -- <the commit paths you changed>`. Never `git add -A`.
 
 **Report:** your worktree's branch and commit; the checks' output with the counts before and after; per item, what you changed (file and line) and the lines it closes; item 1's list of steps with their inputs; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Conformance step 5 (g′) item 6, run I6: the `# Panics` of `TextIterator::next`, from the rows
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (g′), item 6, its bullet `I6` (read it whole; it is the work list). The input is `docs/parity/ferrum-state/raw/conformance-text.jsonl:66` (site `src/char.rs:116`, run `g2prime/P1`): read its `evidence` and `repro` first. A `test-writer` run, W11, adds tests under `tests/` at the same time, in the main checkout; you work in your own worktree.
+
+**First,** open `crates/ferrum-state/src/text.rs` with the Read tool, and change it with Edit, not through the shell: the rules of `crates/**` load only that way, and they bind this work.
+
+**What binds.** `.claude/agents/implementer.md` on `# Panics` texts (M57: written from the code and the decision rows, never from an example in a card; one input on each side of every condition stated, run, with its result in the report); the rows `state.cm6.225.d1`, `.d2` and `.d3` of `docs/parity/ferrum-state/raw/decisions.jsonl` as M57 corrected them; `docs/decisions/ferrum-state.md` "(g″)'s end: three open lines, and Q192"; `design.md` §5 on `# Panics` texts; D1, D13 and D17 of `.claude/rules/decisions.md`.
+
+**The work:** the `# Panics` of `TextIterator::next` (`src/text.rs:1196-1211`) written again from those rows and from `PartialCursor::next` and `next_inner` (`src/text.rs:1098-1138`): for a cursor that `Text::iter_range` or `Text::iter_lines` with a range returned, the distance the cursor walks as the rows compute it, and that the call panics when that walk, or the cut of the string read at the range's bound, ends inside a character. No code changes. For each condition the text states, one input where it says the call panics and one at the condition's edge where it says it does not, each run; among them the line's two repros and `Text::of(&["ab", "éé"]).iter_range(5, 3).next(-1)`.
+
+**Commit paths**, checked by the orchestrator with `python3 .claude/hooks/guard.py paths implementer`: `crates/ferrum-state/src/text.rs`, and `docs/parity/ferrum-state/questions.md` (a question you raise, in the shape of `CLAUDE.md` "Raising a question"). Your probes go under the main checkout's `.scratch/conformance/ferrum-state/g3prime/I6/` (your assignment gives its path; not committed, but the verifier run `g3prime/V1` reads them after your worktree is gone).
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `RUSTDOCFLAGS="-D warnings" cargo doc -p ferrum-state --no-deps` clean;
+- `cargo test -q -p ferrum-state --features __test --no-fail-fast`: every test passes;
+- `python3 tools/conf_check.py ferrum-state panics` lists no function; `python3 tools/impl_check.py ferrum-state tree` passes.
+
+**Budget.** About 60,000 tokens. At 90,000, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, in your worktree, with explicit paths, without pushing: `git commit -m 'docs(ferrum-state): conformance step 5 (g′) I6, the # Panics of TextIterator::next from the rows' -- crates/ferrum-state/src/text.rs`. Never `git add -A`.
+
+**Report:** your worktree's branch and commit; the checks' output; the text written (file and lines); each condition it states with its two inputs and what each gave when run; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
