@@ -1,0 +1,16 @@
+diff --git a/crates/ferrum-state/src/rangeset.rs b/crates/ferrum-state/src/rangeset.rs
+index 250201f..b8e3e4f 100644
+--- a/crates/ferrum-state/src/rangeset.rs
++++ b/crates/ferrum-state/src/rangeset.rs
+@@ -1857,7 +1857,10 @@ fn find_min_index<T: RangeValue>(value: &[T], array: &[i128]) -> i64 {
+         // with nothing found yet the side term reads `value[-1]`, cm6's `TypeError`, for an active range ending at
+         // exactly 1e9, a position Q158 admits in a set; the term reads 0 here (`state.cm6.190.d3`)
+         let diff = array[i].cmp(&found_pos).then_with(|| {
+-            if found < 0 { Ordering::Equal } else { value[i].end_side().cmp(&value[found as usize].end_side()) }
++            if found < 0 {
++                assert!(array[i] != found_pos, "heap-tie probe: cm6 throws here (findMinIndex reads value[-1].endSide)");
++                Ordering::Equal
++            } else { value[i].end_side().cmp(&value[found as usize].end_side()) }
+         });
+         if diff.is_lt() {
+             found = i as i64;

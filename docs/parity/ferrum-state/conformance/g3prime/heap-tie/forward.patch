@@ -1,0 +1,17 @@
+diff --git a/crates/ferrum-state/src/rangeset.rs b/crates/ferrum-state/src/rangeset.rs
+index 250201f..f7ffc83 100644
+--- a/crates/ferrum-state/src/rangeset.rs
++++ b/crates/ferrum-state/src/rangeset.rs
+@@ -1470,7 +1470,11 @@ impl<T: RangeValue> HeapCursor<T> {
+         // cm6 reads `this.value!.endSide` only when `to` equals `pos`. With the value null, `to` is `C.Far`, so that
+         // is a `pos` of exactly 1e9, the end of a point a set holds there (Q158 admits it): cm6 throws a `TypeError`,
+         // and the code reads the side as 0 (`state.cm6.190.d3`)
+-        let end_side = self.value_ref().map_or(0, |v| v.end_side() as i64);
++        let end_side = match self.value_ref() {
++            Some(v) => v.end_side() as i64,
++            None if self.to == pos => panic!("heap-tie probe: cm6 throws here (HeapCursor.forward reads endSide of a null value)"),
++            None => 0,
++        };
+         if self.to.cmp(&pos).then_with(|| end_side.cmp(&side)).is_lt() {
+             self.next();
+         }

@@ -1,0 +1,5 @@
+# commit e699997, patch find-min-index
+test result: ok. 51 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test compare_and_eq_over_a_range_ending_at_1e9_give_cm6_s_result_for_an_end_above_it ... FAILED
+test spans_over_a_range_ending_at_1e9_gives_cm6_s_result_for_an_end_above_it ... FAILED
+test result: FAILED. 20 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.28s
