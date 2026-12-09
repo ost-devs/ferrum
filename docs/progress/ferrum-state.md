@@ -3,7 +3,7 @@
 Where the work is, and nothing else (`docs/workflow/README.md` §5 "State"): what runs and what remains, never what finished. What each finished run cost and found: its `step` row in `python3 tools/ledger.py report ferrum-state` and its evidence file; why: `docs/decisions/`. How this crate goes through the stage: `docs/parity/ferrum-state/plan.md`.
 
 - **Stage:** conformance (`docs/workflow/conformance.md`), step 5 (g′) of `docs/parity/ferrum-state/plan.md` "Conformance": the lines the round changes, read whole, in the runs of "The runs of (g)".
-- **Now:** step (g′), plan step 5 (g′) item 6 (M57, M58): (g‴), the round's fourth loop of check and fix: the implementer run I6r writes the `# Panics` of `TextIterator::next` from the model `conformance/g3prime/text-next/`; then the gates, `round 9641806 … --as g3prime`, the verifier run `g3prime/V1` and `round --close g3prime`.
+- **Now:** step (g′), plan step 5 (g′) item 6 (M57, M58): (g‴), the round's fourth loop of check and fix: the gates on what I6r (`09a3f64`) and W11 (`e699997`) change, run by `.scratch/conformance/ferrum-state/g3prime/run1.sh`; then `round 9641806 … --as g3prime`, the verifier run `g3prime/V1` and `round --close g3prime`. M59 (`docs/workflow/questions.md`) waits for the consultant's next call.
 - **Next, in order:**
   1. (h) the `rechecker` and (i) the consultant (`plan.md` step 5), then the consultant's end-of-stage review (`docs/workflow/README.md` §7).
   2. The improvement delta (`docs/parity/ferrum-state/plan.md` "Improvement delta").
