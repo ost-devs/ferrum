@@ -1,0 +1,31 @@
+ok    --as names the round in one word: 'g2prime' is none
+ok    --close names the run whose outputs are in conformance/<run>/: 'g2prime' is none
+.scratch/conformance/ferrum-state/g2prime/mutation: 287 mutants, caught 254, missed 16, timeout 6, unviable 11; 2026-12-08T23:38:56.386036362Z to 2026-12-09T00:21:56.151720942Z
+ok    .scratch/conformance/ferrum-state/g2prime/mutation: the baseline log gives each test's binary time (446 tests)
+.scratch/conformance/ferrum-state/g2prime/mutation-ctl: 16 mutants, caught 15, missed 1, timeout 0, unviable 0; 2026-12-08T23:25:34.497652597Z to 2026-12-08T23:38:55.850731413Z
+ok    .scratch/conformance/ferrum-state/g2prime/mutation-ctl: the baseline log gives each test's binary time (446 tests)
+.scratch/conformance/ferrum-state/g2prime/mutation-ign: 19 mutants, caught 13, missed 6, timeout 0, unviable 0; 2026-12-09T09:31:23.036771026Z to 2026-12-09T09:41:09.740115868Z
+ok    .scratch/conformance/ferrum-state/g2prime/mutation-ign: the baseline log gives each test's binary time (446 tests)
+.scratch/conformance/ferrum-state/g2prime/mutation-timeout (rerun): 20 mutants, caught 13, missed 1, timeout 6, unviable 0; 2026-12-09T09:01:35.038417837Z to 2026-12-09T09:31:18.144112136Z
+ok    .scratch/conformance/ferrum-state/g2prime/mutation-timeout: the baseline log gives each test's binary time (446 tests)
+.scratch/conformance/ferrum-state/g2prime/mutation-timeout-2 (rerun): 15 mutants, caught 13, missed 1, timeout 1, unviable 0; 2026-12-09T09:35:35.343125081Z to 2026-12-09T10:31:47.320382656Z
+ok    .scratch/conformance/ferrum-state/g2prime/mutation-timeout-2: the baseline log gives each test's binary time (446 tests)
+conformance-facet.jsonl:268 src/facet.rs:1290:9: CLOSED by the committed probe docs/parity/ferrum-state/conformance/g/race/run.sh, which no coverage run reaches
+conformance-facet.jsonl:269 src/facet.rs:1292: CLOSED by the committed probe docs/parity/ferrum-state/conformance/g/race/run.sh, which no coverage run reaches
+ok    every id of --also names a line that is no panic line: 0 do not
+ok    every CLOSED mutant line names a mutant a run given caught, or one cargo mutants no longer lists with its repro: 0 do not
+ok    every CLOSED branch or line at its unchanged line is one the coverage reaches: 0 are not
+closed: 3 line(s) of raw/conformance-state.jsonl, verdict CLOSED, round g2prime
+ok    every line of panics-unreached.txt keys a site of the last panics --reach: 0 do not
+ok    every site has a module of a run: 0 have not
+pairs at d382827 (src/ at 3b642bf): .scratch/conformance/ferrum-state/panics/reach-3b642bf.jsonl, 507 carried to the current source
+sites with nothing changed since d382827 and no open line, not listed: 42; gate lines standing as read, not listed: 67
+fns whose `# Panics` text changed since d382827: 2; marked `stated` for no site: 1: src/state.rs check_boundaries
+ok    every row has a run: 0 have not
+ok    every run of --join T1+T2+R+T3+T4 is a run round knows: 0 are not
+ok    every run of --write is a run round lists: 0 are not
+g2prime/P1: 3 rows, about 71,950 by the figures of (g); site 3
+g2prime/T1: 15 rows, about 109,001 by the figures of (g); finding:again:test 2, replayer:added 3, test:added 5, test:changed 5
+in all: about 180,951; no file written (give --write <run>[,<run>] to write those runs' rows and meta.json)
+
+checks passed
