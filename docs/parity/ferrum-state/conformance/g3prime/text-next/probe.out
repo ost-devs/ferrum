@@ -1,4 +1,4 @@
-# commit fb79a31
+# commit 96c961e
 -- the walk of a cursor from iter, or of a range cursor after its first next (the skip given, clipped)
 raw fwd, walk 1 inside é: next[1] -> [Err("Position 1 is inside a character of the string")]
 raw fwd, walk 2 at the edge: next[2] -> [Ok(("", true))]
