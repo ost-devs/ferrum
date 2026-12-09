@@ -1220,13 +1220,16 @@ impl TextIterator {
     ///    end of the document, where the reader stopped while `pos` went on by the whole sum (`state.cm6.225.d1`);
     /// 6. reads, in its direction from the landing, the rest of the line or a line break, and moves `pos` by the sum
     ///    and the string's length;
-    /// 7. cuts the string, unless it is a line break, when it is longer than what step 4 kept: that many positions
-    ///    from its start going forward, from its end going backward, which is the range's bound measured from `pos`.
+    /// 7. cuts the string when it is longer than what step 4 kept: that many positions from its start going forward,
+    ///    from its end going backward, which is the range's bound measured from `pos`; a line break, one position
+    ///    long, is longer only when step 4 kept nothing, and is then returned empty, with no cut that can panic.
     ///
     /// A cursor of [`Text::iter_lines`] with a range walks and cuts as a forward cursor of [`Text::iter_range`]
     /// over the lines' span, from the start of line `from`, and reads the line after a line break with a skip of 0.
     ///
     /// cm6: TextIterator.next
+    /// cm6 deviation: on a document holding a character outside ASCII, the place a negative skip given to a cursor of `iter_range` before its first `next` reaches in bytes can be another than cm6's in code units, where Ferrum panics inside a character or reads other text, see state.cm6.225.d2
+    /// cm6 deviation: on a document holding a character outside ASCII, the place a nonzero skip given to a reverse cursor of `iter_range` after its first `next` reaches in bytes can be another than cm6's in code units, where Ferrum panics inside a character or reads other text where cm6 returns a value, see state.cm6.225.d3
     pub fn next(&mut self, skip: isize) -> &mut TextIterator {
         match &mut self.cursor {
             Cursor::Raw(c) => c.next(skip),

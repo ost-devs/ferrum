@@ -270,6 +270,7 @@ impl ChangeDesc {
     /// The sections as a JSON array of numbers.
     ///
     /// cm6: ChangeDesc.toJSON
+    /// cm6 deviation: the array is a copy, where cm6 hands out the description's own sections array, so that changing it changes the description, see state.cm6.229.d1
     pub fn to_json(&self) -> serde_json::Value {
         serde_json::Value::from(self.sections.to_vec())
     }
@@ -288,6 +289,7 @@ impl ChangeDesc {
     ///
     /// cm6: ChangeDesc.fromJSON
     /// cm6 deviation: a number outside the non-negative integers up to `isize::MAX`, or a total above `isize::MAX`, is `Err` where cm6 keeps it, see state.cm6.160.d1
+    /// cm6 deviation: the numbers are copied, where cm6 keeps the caller's array as the description's sections, so that changing it later changes the description, see state.cm6.229.d1
     pub fn from_json(json: &serde_json::Value) -> Result<ChangeDesc, crate::error::Error> {
         let invalid = || Error::InvalidChangeDescJson;
         let parts = json.as_array().ok_or_else(invalid)?;
@@ -545,6 +547,7 @@ impl ChangeSet {
     /// The description of these changes, without the inserted text.
     ///
     /// cm6: ChangeSet.desc
+    /// cm6 deviation: the description shares nothing a caller can change, where cm6's shares the set's sections array, so that changing one changes the other, see state.cm6.229.d1
     pub fn desc(&self) -> ChangeDesc {
         self.desc.clone()
     }

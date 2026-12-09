@@ -200,6 +200,7 @@ impl EditorSelection {
     /// The ranges, sorted and merged where the paths that build the selection sort and merge them.
     ///
     /// cm6: EditorSelection.ranges
+    /// cm6 deviation: the ranges are borrowed and cannot be changed, where cm6 hands out the selection's own array, see state.cm6.229.d1
     pub fn ranges(&self) -> &[SelectionRange] {
         &self.ranges
     }
@@ -348,6 +349,7 @@ impl EditorSelection {
     /// cm6: EditorSelection.create
     /// cm6 deviation: a `main_index` not below the number of ranges panics where cm6 keeps an undefined main range, see state.cm6.073.d1
     /// cm6 deviation: the main range is followed through the sort and the merge by its index, not by object identity, see state.cm6.073.d2
+    /// cm6 deviation: the ranges are copied, where cm6 keeps the caller's array as the selection's own when they need no sorting or merging and the first is not an empty range at 0, see state.cm6.229.d1
     pub fn create(ranges: &[SelectionRange], main_index: usize) -> EditorSelection {
         if ranges.is_empty() {
             panic!("{}", Error::EmptySelection);

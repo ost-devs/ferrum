@@ -58,6 +58,7 @@ fn assoc(side: i32) -> i8 {
 ///
 /// cm6: RangeValue
 /// cm6 impl: RangeValue.eq, see N10
+/// cm6 deviation: a set reads the methods as pure and a value it holds cannot be changed, where cm6 reads `startSide`, `endSide`, `point` and `mapMode` from an object its caller can still change, see state.cm6.229.d1
 pub trait RangeValue: PartialEq {
     /// The bias at the start of the range, which orders it among ranges starting at the same position. Default 0.
     ///
@@ -152,6 +153,7 @@ pub trait RangeComparator<T> {
     /// ones (B).
     ///
     /// cm6: RangeComparator.compareRange
+    /// cm6 deviation: `active_a` and `active_b` are borrowed for the call, where cm6 hands out the cursors' own arrays of active values, which a comparator can keep, seeing them change as the walk goes on, or change, changing the walk, see state.cm6.229.d1
     fn compare_range(&mut self, from: usize, to: usize, active_a: &[T], active_b: &[T]);
 
     /// A point range that changed, was inserted or was deleted.
@@ -176,6 +178,7 @@ pub trait SpanIterator<T> {
     /// them continue from before the stretch.
     ///
     /// cm6: SpanIterator.span
+    /// cm6 deviation: `active` is borrowed for the call, where cm6 hands out the cursor's own array of active values, which an iterator can keep, seeing it change as the walk goes on, or change, changing the walk, see state.cm6.229.d1
     fn span(&mut self, from: usize, to: usize, active: &[T], open_start: usize);
 
     /// A point range, with the active values of higher precedence that cover it. `open_start` counts those that
@@ -183,6 +186,7 @@ pub trait SpanIterator<T> {
     /// is the rank of the set the point comes from.
     ///
     /// cm6: SpanIterator.point
+    /// cm6 deviation: `active` is borrowed for the call, where cm6 hands out a new array, or the cursor's own array of active values when it is empty, which an iterator can keep or change, changing the walk, see state.cm6.229.d1
     fn point(&mut self, from: usize, to: usize, value: &T, active: &[T], open_start: usize, index: usize);
 }
 
@@ -879,6 +883,8 @@ impl<T: RangeValue + Clone> RangeSet<T> {
     /// cm6: RangeSet^compare
     /// cm6 deviation: returns over a change description one of whose documents is 1e9 long or longer, where cm6 does not, see state.cm6.188.d3
     /// cm6 deviation: an active range ending at exactly 1e9 gives the result of one ending above it, where cm6 throws an engine `TypeError`, see state.cm6.190.d3
+    /// cm6 deviation: the slices of active values given to the comparator are borrowed for the call, where cm6 hands out the cursors' own arrays, which a comparator can keep or change, changing the walk, see state.cm6.229.d1
+    /// cm6 deviation: when text inserted or deleted before a gap of `text_diff` is not ASCII, the gap's offset in bytes differs from cm6's in code units, so whether `bound_change` is called in that gap can differ from cm6's calls, see state.cm6.188.d2
     pub fn compare(
         old_sets: &[RangeSet<T>],
         new_sets: &[RangeSet<T>],
@@ -950,6 +956,7 @@ impl<T: RangeValue + Clone> RangeSet<T> {
     /// cm6: RangeSet^spans
     /// cm6 deviation: returns for a `to` at or above 1e9, where cm6 does not, see state.cm6.190.d2
     /// cm6 deviation: an active range ending at exactly 1e9 gives the result of one ending above it, where cm6 throws an engine `TypeError`, see state.cm6.190.d3
+    /// cm6 deviation: the slices of active values given to the iterator are borrowed for the call, where cm6 hands out the cursor's own array, which an iterator can keep or change, changing the walk, see state.cm6.229.d1
     pub fn spans(
         sets: &[RangeSet<T>],
         from: usize,

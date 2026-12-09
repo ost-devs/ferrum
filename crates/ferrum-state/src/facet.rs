@@ -958,6 +958,7 @@ impl Compartment {
     /// The compartment's content in `state`; `None` when the compartment is not in the state.
     ///
     /// cm6: Compartment.get
+    /// cm6 deviation: on a start state after a transaction whose compartment effect follows a `reconfigure` or `appendConfig` effect, the content is the one the start state had, where cm6 returns the content that transaction wrote into the start state's map, see state.cm6.059.d1
     pub fn get(&self, state: &EditorState) -> Option<Extension> {
         state.inner.config.compartments.get(self).cloned()
     }
