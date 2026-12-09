@@ -1,10 +1,12 @@
-# commit a3b793a
+# commit fb79a31
 -- the walk of a cursor from iter, or of a range cursor after its first next (the skip given, clipped)
 raw fwd, walk 1 inside é: next[1] -> [Err("Position 1 is inside a character of the string")]
 raw fwd, walk 2 at the edge: next[2] -> [Ok(("", true))]
 raw bwd, past its first string, walk -1 (forward 1) inside é: next[0, -1] -> [Ok(("éé", false)), Err("Position 1 is inside a character of the string")]
 raw bwd, past its first string, walk -2 at the edge: next[0, -2] -> [Ok(("éé", false)), Ok(("é", false))]
 raw bwd, walk -1 past the end: stops there: next[-1] -> [Ok(("é", false))]
+iter_lines without a range walks as iter forward: walk 1 inside é: next[1] -> [Err("Position 1 is inside a character of the string")]
+iter_lines without a range, walk 2 at the edge: next[2] -> [Ok(("", false))]
 range fwd after first, next(2) from 2 inside é: next[0, 2] -> [Ok(("a", false)), Err("Position 1 is inside a character of the string")]
 range fwd after first, next(3) at the edge: next[0, 3] -> [Ok(("a", false)), Ok(("", true))]
 range fwd after first, next(5) clipped to to - pos = 3, a boundary: next[0, 5] -> [Ok(("a", false)), Ok(("", true))]

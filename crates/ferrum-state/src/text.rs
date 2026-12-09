@@ -1195,20 +1195,36 @@ impl TextIterator {
     ///
     /// # Panics
     ///
-    /// With `Position <pos> is inside a character of the string` when the skip walked ends inside a character (D1),
-    /// `<pos>` being an offset into the line, or the part of a line, that it ends in. On a cursor that
-    /// [`Text::iter_range`] or [`Text::iter_lines`] with a range returned, the skip walked is not always the skip
-    /// given: before the first `next`, a negative skip is raised to `from - pos` (`from` the range's start, `pos` the
-    /// place the cursor holds) when it is below it, and the first step adds the distance from that place to the range
-    /// again, so that a forward cursor walks `2 * from` positions from the document's start (`state.cm6.225.d2`); it
-    /// panics when that walk ends inside a character though the skip given does not (on the text of the lines `ab`
-    /// and `ééé`, its `iter_range(3, 9)` or `iter_lines(Some((2, 3)))`, then `next(-1)`: the walk of 6 ends inside
-    /// the second `é`, and `<pos>` is 3). On such a cursor
-    /// it also panics when the string read is cut at the range's bound and the cut falls inside a character, `<pos>`
-    /// being then the offset of that cut into the string: the cursor measures the bound from the place it holds,
-    /// which is a character boundary of the document unless a skip moved it as `state.cm6.225.d2` or
-    /// `state.cm6.225.d3` (a nonzero skip on a reverse cursor after its first `next`) say; there the cut can fall
-    /// inside a character though the skip given does not.
+    /// Never on a document that is all ASCII, nor on a cursor every skip given to which, this call's included, was 0.
+    /// Otherwise it panics with `Position <pos> is inside a character of the string` (D1) when the walk below lands
+    /// inside a character, `<pos>` being the offset of the landing into its line, or when the cut below falls inside
+    /// one, `<pos>` being the offset of the cut from the start of the string read.
+    ///
+    /// A cursor of [`Text::iter`], or of [`Text::iter_lines`] without a range, walks `skip` positions from where it
+    /// stands, in its direction (against it when `skip` is negative), stopping at an end of the document, and cuts
+    /// nothing.
+    ///
+    /// A cursor of [`Text::iter_range`] has the bounds `from`, the smaller of the two it was given, and `to`, the
+    /// larger, whatever its direction, and holds a place `pos`, at first 0 going forward and the document's length
+    /// going backward. A call:
+    /// 1. clips `skip` by the forward bounds whatever the direction: a negative one is raised to `from - pos` when
+    ///    below it, a positive one lowered to `to - pos` when above it (`state.cm6.225.d1`);
+    /// 2. ends, with no walk and no panic, when `pos` is at or past the far end (`to` going forward, `from` going
+    ///    backward);
+    /// 3. raises the skip by the distance from `pos` to the range when `pos` is outside it on the near side
+    ///    (`from - pos` going forward, `pos - to` going backward; `state.cm6.225.d2`, `state.cm6.225.d3`);
+    /// 4. lowers the sum to the distance from `pos` to the far end (`to - pos` going forward, `pos - from` going
+    ///    backward), and keeps what is left of that distance after the sum;
+    /// 5. walks the sum, in the cursor's direction (against it when the sum is negative), from where its reader
+    ///    stands, stopping at an end of the document: the reader stands at `pos` unless an earlier walk ran past an
+    ///    end of the document, where the reader stopped while `pos` went on by the whole sum (`state.cm6.225.d1`);
+    /// 6. reads, in its direction from the landing, the rest of the line or a line break, and moves `pos` by the sum
+    ///    and the string's length;
+    /// 7. cuts the string, unless it is a line break, when it is longer than what step 4 kept: that many positions
+    ///    from its start going forward, from its end going backward, which is the range's bound measured from `pos`.
+    ///
+    /// A cursor of [`Text::iter_lines`] with a range walks and cuts as a forward cursor of [`Text::iter_range`]
+    /// over the lines' span, from the start of line `from`, and reads the line after a line break with a skip of 0.
     ///
     /// cm6: TextIterator.next
     pub fn next(&mut self, skip: isize) -> &mut TextIterator {

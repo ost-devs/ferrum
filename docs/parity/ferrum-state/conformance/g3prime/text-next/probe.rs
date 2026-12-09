@@ -335,6 +335,8 @@ fn main() {
     case("raw bwd, past its first string, walk -1 (forward 1) inside é", t(&["éé"]).iter(IterDirection::Backward), &[0, -1]);
     case("raw bwd, past its first string, walk -2 at the edge", t(&["éé"]).iter(IterDirection::Backward), &[0, -2]);
     case("raw bwd, walk -1 past the end: stops there", t(&["é"]).iter(IterDirection::Backward), &[-1]);
+    case("iter_lines without a range walks as iter forward: walk 1 inside é", t(&["é"]).iter_lines(None), &[1]);
+    case("iter_lines without a range, walk 2 at the edge", t(&["é"]).iter_lines(None), &[2]);
     case("range fwd after first, next(2) from 2 inside é", t(&["a", "é"]).iter_range(0, 6), &[0, 2]);
     case("range fwd after first, next(3) at the edge", t(&["a", "é"]).iter_range(0, 6), &[0, 3]);
     case("range fwd after first, next(5) clipped to to - pos = 3, a boundary", t(&["a", "é"]).iter_range(0, 4), &[0, 5]);
