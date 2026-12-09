@@ -2185,3 +2185,11 @@ I wrote and tried the tool changes at ddcdd32, out of `.scratch` through a copy 
 **Confidence.** High on the skill's defect (seen in this call, and in the documentation) and on the ledger change (tried: it refuses an expectation without `measure`, and the ledger was left unchanged). Medium on the factors: E137 and E138 measure them. Medium on `card_check`: E139 measures it on real cards first. `part.py` was tried on the current files (README in two parts of 27,862 and 22,733 bytes, the rules in two). The skill itself is tried at the next call (E142).
 
 **Reopens.** A refitted kind whose median leaves 0.9 to 1.1 again at the next stage's end. A skill section that arrives as a preview. A card escape of a kind `card_check` checks.
+
+## 2026-12-09 · The maintainer confirms the sentence on a defect that comes back, the hook `stop_line.py` and `.worktreeinclude`
+
+*Confirmed by the maintainer (their words: `dev/maintainer/instructions/2026-12-09-erro-que-se-repete.md`), given in the orchestrator's session; the orchestrator wrote the binding text the draft named, at the maintainer's instruction to add it. Binding text: `docs/foundation/maintainer-intent.md` "The result", its last item.*
+
+- **The sentence.** The draft `dev/maintainer/drafts/erro-que-se-repete.md` (the consultant's, from M63) is confirmed without change, and removed. Its text is in the intent, as the draft gave it: "A defect is fixed where it is produced, not only where it shows, and a defect that comes back reopens the fix that let it through: the work learns from each error once." The rule M63 put in the method now rests on the maintainer's intent as well.
+- **The hook.** `.claude/hooks/stop_line.py` and its `PostToolUse` entry in `.claude/settings.json` (M62, commit b84c591) stay as the consultant wrote them. Watchers use the report line (`ledger.py watch … --report`) from the improvement delta on.
+- **`.worktreeinclude`** (M59, commit 1f7bbae) stays as the consultant wrote it.

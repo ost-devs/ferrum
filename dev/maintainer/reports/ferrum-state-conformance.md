@@ -126,7 +126,6 @@ A rodada de correções do passo 5 sozinha custou cerca de 4,35 milhões em work
 
 ## O que espera por você
 
-- **O rascunho `dev/maintainer/drafts/erro-que-se-repete.md`:** propõe uma frase para as suas intenções (um defeito é corrigido onde é produzido, e um defeito que volta reabre a correção anterior). Não bloqueia nada.
-- **O hook `.claude/hooks/stop_line.py`:** o consultor o registrou em `.claude/settings.json`, e é ele que entrega ao worker o aviso da linha de relato da M62. Ele precisa da sua confirmação antes que qualquer vigia dependa dele, a partir do delta de melhorias.
+Nada. Em 2026-12-09 você confirmou a frase do rascunho `erro-que-se-repete.md`, agora em `docs/foundation/maintainer-intent.md` "The result". Confirmou também o hook `.claude/hooks/stop_line.py` e o `.worktreeinclude` do consultor (registro: `docs/decisions/method.md`, "The maintainer confirms the sentence on a defect that comes back").
 
-A seguir vêm a revisão de fim de etapa pelo consultor, depois o delta de melhorias e, numa nova sessão, o S0 do `ferrum-view`.
+A revisão de fim de etapa pelo consultor foi feita em 2026-12-09 (`docs/decisions/method.md`, "The end-of-stage review of `ferrum-state`'s conformance"). A seguir vem o delta de melhorias e, numa nova sessão, o S0 do `ferrum-view`.
