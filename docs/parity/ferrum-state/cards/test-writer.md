@@ -1097,3 +1097,29 @@ Read first "Conformance step 5 (g′), the checks: what runs W9a and W9b share" 
 **Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'test(ferrum-state): conformance step 5 (g′) W11, the second site of state.cm6.190.d3' -- <the files you changed>`. Never `git add -A`.
 
 **Report:** your commit; the checks' output; the cases added, each with its script label and value; the questions, in the shape of `CLAUDE.md` "Raising a question"; the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Conformance step 5 (i), run `i/T`: B8 leaves the covers of two tests that assert one case of it
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (i), "First call", item 3 (read it whole). Two tests of `crates/ferrum-state/tests/written_facet.rs` name `state.Facet.compute.B8` in their `// covers:` line and assert one case of it each: `a_changed_dependency_runs_the_getter_and_compare_input_decides_whether_the_input_is_kept` (its line `:256`, at e699997; the record `raw/conformance-facet.jsonl:276`) and `getters_run_in_the_order_of_the_slots_and_a_dependency_check_stops_at_the_first_changed_one` (`:293`; `:277`). `docs/workflow/implementation.md` §2 item 5: a test of one case names no behavior that it does not assert whole. B8 stays named by its 73 fixtures that replay, which `impl_check tree` shows. The run `i/R` overturned no line, so this run has nothing else.
+
+**The work**, in `crates/ferrum-state/tests/written_facet.rs` only:
+1. Remove `state.Facet.compute.B8` from the `// covers:` lines of those two tests; a line left naming nothing is removed. The other tests that name B8 (`:156`, `:173`, `:205`) keep it. Change no assertion.
+2. Where a test's doc comment says it covers or names B8, it says instead what case of cm6 it asserts (the comment as it stands names the cm6 program it compares: keep that).
+
+**Read:** `written_facet.rs` (open it first with the Read tool: the rules of `crates/**` load only that way) lines `:240-330`; `implementation.md` §2 item 5.
+
+**Write:** `crates/ferrum-state/tests/written_facet.rs`; your entry for `docs/parity/ferrum-state/implementation.md` "Changes to checks after their code", in the form of the entries there (the last one is a model), to `.scratch/conformance/ferrum-state/i/T-entry.md` (the orchestrator adds it at the merge).
+
+**Do not write:** `crates/ferrum-state/src/`, `crates/ferrum-state/tests/replay/`, the other test files, `docs/parity/ferrum-state/written/`, `raw/`, `fixtures/`, `docs/decisions/`, `implementation.md`.
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `cargo clippy -p ferrum-state --features __test --test written_facet` with zero warnings;
+- `cargo test -q -p ferrum-state --features __test --test written_facet`, every test passing;
+- `python3 tools/impl_check.py ferrum-state tree`, passing whole, with B8 named by its fixtures;
+- `python3 tools/conf_check.py ferrum-state tests`, passing whole.
+
+**Budget.** About 40,000 tokens. At 60,000, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, with explicit paths, on the current branch, without pushing: `git commit -m 'test(ferrum-state): conformance step 5 (i) i/T, B8 leaves the covers of two one-case tests' -- crates/ferrum-state/tests/written_facet.rs`. Never `git add -A`.
+
+**Report:** your commit; the checks' output; the two tests' `// covers:` lines and doc comments as they now stand; the questions, in the shape of `CLAUDE.md` "Raising a question"; the two lines of `CLAUDE.md` "Reporting from a card".
