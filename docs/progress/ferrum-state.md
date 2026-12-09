@@ -3,7 +3,7 @@
 Where the work is, and nothing else (`docs/workflow/README.md` §5 "State"): what runs and what remains, never what finished. What each finished run cost and found: its `step` row in `python3 tools/ledger.py report ferrum-state` and its evidence file; why: `docs/decisions/`. How this crate goes through the stage: `docs/parity/ferrum-state/plan.md`.
 
 - **Stage:** conformance (`docs/workflow/conformance.md`), step 5 (i) of `docs/parity/ferrum-state/plan.md` "Conformance": the consultant's verdict.
-- **Now:** step (i), the consultant (`plan.md` "Conformance" step 5 (i)), called with the re-check's two overturns (`raw/recheck-round.jsonl`), Q193 (`docs/parity/ferrum-state/questions.md`), M59 and M60 (`docs/workflow/questions.md`).
+- **Now:** step (i), its first call's runs (`plan.md` "Conformance" step 5 (i), "First call, 2026-12-09"), one at a time: the implementer run `i/I7` (`cards/implementer.md` "Conformance step 5 (i), run `i/I7`"), then the rechecker `i/R`, the test-writer `i/T`, the gates and `items`, then the consultant's second call.
 - **Next, in order:**
   1. The consultant's end-of-stage review (`docs/workflow/README.md` §7) and the stage report.
   2. The improvement delta (`docs/parity/ferrum-state/plan.md` "Improvement delta").

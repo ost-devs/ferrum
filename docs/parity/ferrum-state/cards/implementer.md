@@ -695,3 +695,30 @@ Write it for a reader who calls the function: the classes that never panic first
 **Commit** alone, in your worktree, with explicit paths, without pushing: `git commit -m 'docs(ferrum-state): conformance step 5 (g′) I6r, the # Panics of TextIterator::next from the model' -- <the paths you changed>`. Never `git add -A`.
 
 **Report:** your worktree's branch and commit; the checks' output; the text written (file and lines); each sentence that states a condition with its two cases of `probe.out`; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Conformance step 5 (i), run `i/I7`: the missing `cm6 deviation:` lines, and step 7 of `TextIterator::next`'s `# Panics`
+
+**The step** is `docs/parity/ferrum-state/plan.md` "Conformance", step 5 (i), "First call, 2026-12-09", item 1; why: `docs/decisions/ferrum-state.md` "Step 5 (i), first call: the items' settlement, (h)'s overturns, Q193 and `state.imp.010`". Doc comments only: no code changes.
+
+**First,** open each file of `crates/ferrum-state/src/` you change with the Read tool, only around the item, and change it with Edit, not through the shell: the rules of `crates/**` load only that way (`.claude/rules/rust-crates.md` "Annotations" says where a `cm6 deviation:` line goes and how it reads), and they bind this work.
+
+**The work.**
+1. A `cm6 deviation:` line, in the doc comment that holds the item's `cm6:` line, saying what of the row that call shows (read the row in `docs/parity/ferrum-state/raw/decisions.jsonl` by its id), on:
+   - `Compartment::get` (`src/facet.rs:961`) and `Transaction::state` (`src/transaction.rs:452`): `state.cm6.059.d1`;
+   - `EditorSelection::ranges` (`src/selection.rs:203`), `EditorSelection::create` (`:351`), `ChangeSet::desc` (`src/change.rs:548`), `ChangeDesc::to_json` (`:273`), `ChangeDesc::from_json` (`:291`), the trait `RangeValue` (`src/rangeset.rs:61`), `RangeComparator::compare_range` (in the trait at `:150`), `SpanIterator::span` and `SpanIterator::point` (in the trait at `:174`), `RangeSet::compare` (`:882`) and `RangeSet::spans` (`:953`): `state.cm6.229.d1`; `RangeSet::compare` also `state.cm6.188.d2`;
+   - `TextIterator::next` (`src/text.rs:1230`): `state.cm6.225.d2` and `state.cm6.225.d3`: on a document holding a character outside ASCII, the place a skip reaches in bytes can be another than cm6's in code units, where Ferrum panics inside a character or reads other text.
+2. Step 7 of `TextIterator::next`'s `# Panics` (`src/text.rs:1223-1224`, Q193): a line break longer than what step 4 kept is returned empty, as `Value::slice` (`src/text.rs:936-944`) and the model `docs/parity/ferrum-state/conformance/g3prime/text-next/probe.rs` (`Model::next`) give. Change only that sentence; the rest of the text stands (verified by `g3prime/P1`).
+
+**Commit paths**, checked by the orchestrator with `python3 .claude/hooks/guard.py paths implementer`: the files of `crates/ferrum-state/src/` you change; `docs/parity/ferrum-state/conformance/g3prime/text-next/probe.out` (written again by `run.sh`); and `docs/parity/ferrum-state/questions.md` (a question you raise, in the shape of `CLAUDE.md` "Raising a question": a row whose text does not say what the call shows is a question, not something to word around).
+
+**Check, run by you before you commit:**
+- `cargo fmt --all`; `RUSTDOCFLAGS="-D warnings" cargo doc -p ferrum-state --no-deps` clean;
+- `cargo test -q -p ferrum-state --features __test --no-fail-fast`: every test passes;
+- `python3 tools/conf_check.py ferrum-state g6` passes (every `cm6 deviation:` names a row); `python3 tools/conf_check.py ferrum-state panics` lists no function; `python3 tools/impl_check.py ferrum-state tree` passes;
+- `bash docs/parity/ferrum-state/conformance/g3prime/text-next/run.sh HEAD <a scratch directory under /ferrum/.scratch/conformance/ferrum-state/i/I7/>` exits 0; run it before your commit so that `probe.out` is committed with it (its header then names your parent commit).
+
+**Budget.** About 50,000 tokens. At 75,000, stop and report where you are; if your output is already committed and checked when you reach it, write your report.
+
+**Commit** alone, in your worktree, with explicit paths, without pushing: `git commit -m 'docs(ferrum-state): conformance step 5 (i) I7, the missing cm6 deviation lines and step 7 of TextIterator::next' -- <the paths you changed>`. Never `git add -A`.
+
+**Report:** your worktree's branch and commit; the checks' output; each line added (file:line, item, row); step 7's new sentence; the questions; the two lines of `CLAUDE.md` "Reporting from a card".
