@@ -104,6 +104,12 @@
                                                                 wrote not drawn), with the run's rows of `round` beside
                                                                 each; sample recheck-class-H.jsonl, rows
                                                                 raw/recheck-round.jsonl
+                                                                --class I is step 5 (i)'s re-read: every EQUIVALENT test
+                                                                line of (g) and (g'), the last per test, one of whose
+                                                                `// covers:` behaviors no fixture compares whole and no
+                                                                ported case names (target/replay/<crate>/named.json, from
+                                                                a full `impl_check handoff`), less (h)'s; sample
+                                                                recheck-class-I.jsonl, rows raw/recheck-i.jsonl
     python3 tools/conf_check.py <crate> recheck-derive  < rows  M32: append derivations ({"file", "line", "derived",
                                                                 "evidence", "repro"?}) before their lines are seen
     python3 tools/conf_check.py <crate> recheck-reveal <file>:<line> ...
@@ -1144,7 +1150,43 @@ RECHECK_ROUND_MIN = 20
 
 
 def recheck_rows_file(name):
-    return "recheck-round.jsonl" if name == "H" else "recheck-class.jsonl" if name else "recheck.jsonl"
+    return {"H": "recheck-round.jsonl", "I": "recheck-i.jsonl"}.get(name, "recheck-class.jsonl" if name else "recheck.jsonl")
+
+
+def recheck_i_lines(c, crate):
+    """Step 5 (i)'s narrowed class (plan.md step 5 (i), "First call", item 2): every `EQUIVALENT` test line (g) and
+    (g') wrote, its last line per test, one of whose `// covers:` behaviors has no fixture `equal` and no ported case in
+    the last full replay (target/replay/<crate>/named.json, written by `impl_check handoff`), except the lines (h) drew."""
+    _, now, _ = recheck_lines(c, crate)
+    taken = {(x["file"], x["line"]) for x in ic.rows(recheck_sample_path(crate, "H"))}
+    last = {}
+    for x in now:
+        r = x["row"]
+        if x["kind"] == "test" and r.get("round") and r["round"] not in RECHECK_ROUND_CLOSE: last[x["id"]] = x
+    named = json.load(open(os.path.join(REPO, "target", "replay", crate, "named.json"), encoding="utf8"))
+    report = os.path.join(REPO, "target", "replay", crate, "report.jsonl")
+    chunks = {r.get("chunk") for r in ic.rows(report)}
+    want = {f[:-len(".jsonl")] for f in os.listdir(ic.spec(crate, "fixtures")) if f.endswith(".jsonl") and f != "no-counterpart.jsonl"}
+    c.need(want <= chunks, f"the replay report holds every chunk: {sorted(want - chunks)} missing")
+    texts = {}
+    out = []
+    for tid, x in sorted(last.items()):
+        if x["row"]["verdict"] != "EQUIVALENT" or (x["file"], x["line"]) in taken: continue
+        path, _, fn = tid.partition("::")
+        if path not in texts: texts[path] = ic.read(os.path.join(REPO, path)).split("\n")
+        lines = texts[path]
+        at = next((i for i, l in enumerate(lines) if re.match(rf"\s*(pub )?fn {re.escape(fn)}\b", l)), None)
+        c.need(at is not None, f"{tid}: its fn found")
+        if at is None: continue
+        cov, i = [], at - 1
+        while i >= 0 and (lines[i].strip().startswith(("//", "#[")) or not lines[i].strip()):
+            m = re.match(r"\s*//\s*covers:(.*)", lines[i])
+            if m: cov += [b.strip() for b in m.group(1).split(",") if re.fullmatch(r"[\w.^]+\.B\d+", b.strip())]
+            if not lines[i].strip(): break
+            i -= 1
+        bare = [b for b in cov if not any(w == "ported" or (w.startswith("fixture ") and w.endswith(" equal")) for w in named.get(b, []))]
+        if bare: x["bare"] = bare; out.append(x)
+    return out
 
 
 def recheck_round_draw(c, crate, seed):
@@ -1411,6 +1453,24 @@ def recheck(c, crate, args):
     seed = int(args[args.index("--seed") + 1]) if "--seed" in args else sys.exit("recheck --seed <n> [--class <C>] [--results <file> [--unit <u>]]")
     lines, pool, by, drawn, title = recheck_draw(c, crate, seed)
     unit_of = lambda f: RECHECK_UNITS.get(f[len("conformance-"):-len(".jsonl")], "?")
+    if "--class" in args and args[args.index("--class") + 1] == "I":
+        xs = recheck_i_lines(c, crate)
+        unit_of_ = lambda f: RECHECK_UNITS.get(f[len("conformance-"):-len(".jsonl")], "?")
+        if "--results" not in args:
+            for x in xs: x["run"] = x["row"]["round"]
+            recheck_round_sources(c, crate, xs)
+            out = recheck_sample_path(crate, "I")
+            with open(out, "w", encoding="utf8") as fh:
+                for x in xs:
+                    fh.write(json.dumps({"file": x["file"], "line": x["line"], "unit": unit_of_(x["file"]), "kind": x["kind"], "id": x["id"],
+                                         "run": x["run"], "run_title": x["run"], "uncompared": x["bare"], "sources": x["sources"]}, ensure_ascii=False) + "\n")
+            c.say(f"(i) R: {len(xs)} lines; " + "; ".join(f"{x['file']}:{x['line']} {x['bare']}" for x in xs) + f"; written {os.path.relpath(out, REPO)}")
+            return
+        path = args[args.index("--results") + 1]
+        rows = ic.rows(path) if os.path.exists(path) else []
+        _, now, _ = recheck_lines(c, crate)
+        recheck_results(c, rows, {(x["file"], x["line"]): x for x in ic.rows(recheck_sample_path(crate, "I"))}, now, {}, {}, strata=False)
+        return
     if "--class" in args and args[args.index("--class") + 1] == "H":
         pool, xs, by, title = recheck_round_draw(c, crate, seed)
         recheck_citations(c, crate, xs)
@@ -2874,7 +2934,7 @@ def panic_reach(c, crate, args):
         elif at: lost.append(f"{r['id']} at {r['at']} ({verdict})")
     for x in item_tie(crate)["lines"]:
         if x["kind"] == "panic": stand(x, x["verdict"])
-    for f in ("recheck.jsonl", "recheck-class.jsonl", "recheck-round.jsonl"):
+    for f in ("recheck.jsonl", "recheck-class.jsonl", "recheck-round.jsonl", "recheck-i.jsonl"):
         path = ic.spec(crate, "raw", f)
         for r in (ic.rows(path) if os.path.exists(path) else []):
             if r.get("kind") == "panic" and r.get("outcome") == "overturn": stand(r, r["derived"])
