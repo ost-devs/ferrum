@@ -1518,6 +1518,7 @@ def recheck_derive(c, crate, args):
     for f in os.listdir(ic.spec(crate, "raw")):
         if re.fullmatch(r"conformance-[\w-]+\.jsonl", f):
             for r in ic.rows(ic.spec(crate, "raw", f)): vocab[r["kind"]].add(r["verdict"])
+    for k_, v_ in ROUND_VERDICTS.items(): vocab[k_] |= v_  # the verdicts a kind has, not only those its lines hold yet
     added = []
     for d in recheck_stdin(c):
         k = (d.get("file"), d.get("line"))
