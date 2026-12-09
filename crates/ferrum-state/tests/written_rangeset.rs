@@ -718,8 +718,10 @@ fn eq_counts_a_difference_at_a_point_that_starts_at_to() {
 
 // covers: state.cm6.190.d3
 // `conformance-rangeset.jsonl:353` (the branch `src/rangeset.rs:1857:16`): an active range that ends at exactly 1e9 in
-// `RangeSet::spans` gives what cm6 gives for an end above 1e9, where cm6 itself throws a `TypeError`. The expected
-// values are cm6's for the same sets with the end 1e9 + 1 (gprime.ts, unpatched), as the row decides.
+// `RangeSet::spans` gives what cm6 gives for an end above 1e9, where cm6 itself throws a `TypeError`: at both of the
+// row's sites, `findMinIndex`'s tie (`mirrors/cm6/state/src/rangeset.ts:917`) and `HeapCursor.forward` meeting its
+// ended cursor (`:705`, `conformance-rangeset.jsonl:372`). The expected values are cm6's for the same sets with the end
+// 1e9 + 1 (gprime.ts and values.ts, unpatched), as the row decides.
 #[test]
 fn spans_over_a_range_ending_at_1e9_gives_cm6_s_result_for_an_end_above_it() {
     let e9 = 1_000_000_000;
@@ -735,13 +737,60 @@ fn spans_over_a_range_ending_at_1e9_gives_cm6_s_result_for_an_end_above_it() {
     let calls =
         vec![(0, 1, vec![], false), (1, 2, vec!["r"], false), (2, 5, vec![], false), (5, 999_999_999, vec!["P"], true)];
     assert_eq!((it.calls, it.open_starts, it.points, open), (calls, vec![0, 0, 0, 0], vec![(vec![], 0)], 1));
+    // The row's second site (`conformance-rangeset.jsonl:372`): a heap cursor, where `HeapCursor.forward` meets its
+    // ended cursor at 1e9 (`mirrors/cm6/state/src/rangeset.ts:705`; values.out "W11 spans … at 1e9": cm6 throws its
+    // TypeError there, site rangeset.ts:705). Two sets, the point beside a second set:
+    for to in [10, 999_999_999] {
+        let sets = [
+            RangeSet::of(&[mark("r").range(1, 2), point("P").range(5, e9)], false),
+            RangeSet::of(&[mark("x").range(3, 4)], false),
+        ];
+        let mut it = Record::default();
+        let open = RangeSet::spans(&sets, 0, to, &mut it, None);
+        // values.out "W11 spans [[r 1-2, P 5-1e9+1], [x 3-4]] 0 10" and "… 0 999999999": five spans and the point,
+        // every openStart 0, the point's active values none and its index 0; returns 1
+        let calls = vec![
+            (0, 1, vec![], false),
+            (1, 2, vec!["r"], false),
+            (2, 3, vec![], false),
+            (3, 4, vec!["x"], false),
+            (4, 5, vec![], false),
+            (5, to, vec!["P"], true),
+        ];
+        assert_eq!(
+            (it.calls, it.open_starts, it.points, open),
+            (calls, vec![0; 6], vec![(vec![], 0)], 1),
+            "values.out \"W11 spans [[r 1-2, P 5-1e9+1], [x 3-4]] 0 {to}\""
+        );
+    }
+    // One set of two layers, sorted by `of`: [a 0-10] above [b 1-3, P 5-1e9] (values.out "W11 one set layers [a 0-10,
+    // P 5-1e9+1, b 1-3]")
+    for to in [10, 999_999_999] {
+        let set = RangeSet::of(&[mark("a").range(0, 10), point("P").range(5, e9), mark("b").range(1, 3)], true);
+        let mut it = Record::default();
+        let open = RangeSet::spans(&[set], 0, to, &mut it, None);
+        // values.out "W11 spans [[a 0-10, P 5-1e9+1, b 1-3]] 0 10" and "… 0 999999999": the active values in cm6's
+        // order (b before a) and openStart 1 once b opens inside a; returns 1
+        let calls = vec![
+            (0, 1, vec!["a"], false),
+            (1, 3, vec!["b", "a"], false),
+            (3, 5, vec!["a"], false),
+            (5, to, vec!["P"], true),
+        ];
+        assert_eq!(
+            (it.calls, it.open_starts, it.points, open),
+            (calls, vec![0, 1, 1, 0], vec![(vec![], 0)], 1),
+            "values.out \"W11 spans [[a 0-10, P 5-1e9+1, b 1-3]] 0 {to}\""
+        );
+    }
 }
 
 // covers: state.cm6.190.d3
 // `conformance-rangeset.jsonl:371`: the row's other two functions. An active range and a point that end at exactly 1e9
 // in `RangeSet::compare` and `RangeSet::eq` give what cm6 gives for an end above 1e9, where cm6 itself throws a
-// `TypeError` (`mirrors/cm6/state/src/rangeset.ts:917`, `:705`). The expected values are cm6's for the same sets with
-// the end 1e9 + 1 (g2prime.ts, unpatched), as the row decides; the comparisons run over a document of length 10.
+// `TypeError` (`mirrors/cm6/state/src/rangeset.ts:917`, `:705`; the second site, `conformance-rangeset.jsonl:372`, by
+// the heap cursor's cases). The expected values are cm6's for the same sets with the end 1e9 + 1 (g2prime.ts and
+// values.ts, unpatched), as the row decides; the comparisons run over a document of length 10.
 #[test]
 fn compare_and_eq_over_a_range_ending_at_1e9_give_cm6_s_result_for_an_end_above_it() {
     let e9 = 1_000_000_000;
@@ -764,4 +813,26 @@ fn compare_and_eq_over_a_range_ending_at_1e9_give_cm6_s_result_for_an_end_above_
     assert!(eq(&p, &q, 4));
     // g2prime.out "190.d3 eq [v 0-1e9+1] [w 0-1e9+1] 0 10" => true
     assert!(eq(&v, &w, 10));
+    // The row's second site (`conformance-rangeset.jsonl:372`): a heap cursor, where `HeapCursor.forward` meets its
+    // ended cursor at 1e9 (`mirrors/cm6/state/src/rangeset.ts:705`; values.out "W11 compare … at 1e9": cm6 throws its
+    // TypeError there, site rangeset.ts:705; "W11 eq … at 1e9": cm6's `eq` returns the values below). The point
+    // beside a second set, and in one set of two layers ([a 0-10] above [b 1-3, P 5-1e9], sorted by `of`).
+    let two = |p: Mark| {
+        [RangeSet::of(&[mark("r").range(1, 2), p.range(5, e9)], false), RangeSet::of(&[mark("x").range(3, 4)], false)]
+            .to_vec()
+    };
+    let one = |p: Mark| vec![RangeSet::of(&[mark("a").range(0, 10), p.range(5, e9), mark("b").range(1, 3)], true)];
+    for (label, make) in [
+        ("[[r 1-2, P 5-1e9+1], [x 3-4]]", &two as &dyn Fn(Mark) -> Vec<RangeSet<Mark>>),
+        ("[[a 0-10, P 5-1e9+1, b 1-3]]", &one),
+    ] {
+        let (old, new) = (make(point("P")), make(point("Q")));
+        // values.out "W11 compare <label> Q for P empty(10)" => [["point",5,10,"P","Q"]]
+        let mut cmp = CompareCalls::default();
+        RangeSet::compare(&old, &new, &ChangeSet::empty(10), &mut cmp, None);
+        assert_eq!(cmp.calls, [("point", 5, 10, vec!["P"], vec!["Q"])], "values.out \"W11 compare {label} Q for P\"");
+        // values.out "W11 eq <label> Q for P 0 4" => true, "… 0 10" => false
+        assert!(RangeSet::eq(&old, &new, 0, 4), "values.out \"W11 eq {label} Q for P 0 4\"");
+        assert!(!RangeSet::eq(&old, &new, 0, 10), "values.out \"W11 eq {label} Q for P 0 10\"");
+    }
 }

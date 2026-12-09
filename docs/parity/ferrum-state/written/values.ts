@@ -1,4 +1,4 @@
-// Conformance step 5 (d) W1, W1b and W2c (Q158, Q160), (e) W3 (Q166, Q167), W5 (the record of I3a), W6 (the `from_json` escape) and W7 (the escapes of `replaceSelection` and `update`), (g′) W9a (Q184, Q187): the cm6 values of the written tests of units text, change, rangeset and state.
+// Conformance step 5 (d) W1, W1b and W2c (Q158, Q160), (e) W3 (Q166, Q167), W5 (the record of I3a), W6 (the `from_json` escape) and W7 (the escapes of `replaceSelection` and `update`), (g′) W9a (Q184, Q187), W11 (the second site of state.cm6.190.d3): the cm6 values of the written tests of units text, change, rangeset and state.
 // Run: npx tsx --tsconfig .harness/state/tsconfig.json docs/parity/ferrum-state/written/values.ts \
 //   > docs/parity/ferrum-state/written/values.out
 import {ChangeDesc, ChangeSet, Compartment, EditorSelection, EditorState, Prec, SelectionRange, StateField, Text, RangeSet, RangeSetBuilder, RangeValue, countColumn, findColumn} from "@codemirror/state"
@@ -320,4 +320,62 @@ for (const t of ["[9007199254740991.0]", "[961402497.0000000000000]", '[[9614024
   q187("E [insert abc at 5, delete 0..10] len 2^63-3", [{from: 5, insert: "abc"}, {from: 0, to: 10}], 2 ** 63 - 3)
   q187("C2r [delete 0..2^63-1, insert x at 0] len 2^63-1", [{from: 0, to: 2 ** 63 - 1}, {from: 0, insert: "x"}], 2 ** 63 - 1)
   q187("decision [insert ab at 5, insert ab at 3, delete 0..10] len 2^63-3", [{from: 5, insert: "ab"}, {from: 3, insert: "ab"}, {from: 0, to: 10}], 2 ** 63 - 3)
+}
+
+// (g′) W11, state.cm6.190.d3's second site (conformance-rangeset.jsonl:371, :372): where `HeapCursor.forward` meets its
+// ended cursor (value null, `to` C.Far = 1e9) at position 1e9 and reads `null.endSide` (rangeset.ts:705). It needs a
+// heap cursor: a point ending at 1e9 beside a second set, or in a set of two layers. The values are cm6's with the end
+// 1e9 + 1, which the row decides Ferrum gives for an end of exactly 1e9; the lines "... at 1e9" show that cm6 throws
+// there, with the file and line of the throw's first stack frame (`site`), and that the site is the row's second one.
+{
+  const e = 1e9 + 1
+  const trySite = (f: () => any) => {
+    try { return {ok: f()} } catch (err: any) {
+      const frame = /([\w.-]+\.ts):(\d+):\d+/.exec(String(err.stack))
+      return {error: err.constructor.name, message: err.message, site: frame ? `${frame[1]}:${frame[2]}` : null}
+    }
+  }
+  const r = new M("r"), x = new M("x"), ma = new M("a"), mb = new M("b"), P = new M("P", true), Q = new M("Q", true)
+  // two sets: [r 1-2, P 5-end] and [x 3-4]; one set of two layers: [a 0-10] above [b 1-3, P 5-end] (RangeSet.of sorts)
+  const two = (end: number, pt: M) => [RangeSet.of([r.range(1, 2), pt.range(5, end)]), RangeSet.of([x.range(3, 4)])]
+  const one = (end: number, pt: M) => [RangeSet.of([ma.range(0, 10), pt.range(5, end), mb.range(1, 3)], true)]
+  const names = (vs: readonly M[]) => vs.map(v => v.name)
+  // each call: ["span", from, to, active, openStart] or ["point", from, to, value, active, openStart, index]
+  const spans = (sets: RangeSet<M>[], to: number) => {
+    const calls: any[] = []
+    const open = RangeSet.spans(sets, 0, to, {
+      span(f: number, t: number, active: readonly M[], openStart: number) { calls.push(["span", f, t, names(active), openStart]) },
+      point(f: number, t: number, v: M, active: readonly M[], openStart: number, index: number) { calls.push(["point", f, t, v.name, names(active), openStart, index]) }})
+    return {calls, open}
+  }
+  const compare = (a: RangeSet<M>[], b: RangeSet<M>[]) => {
+    const log: any[] = []
+    RangeSet.compare(a, b, ChangeSet.empty(10), {
+      compareRange(f: number, t: number, p: M[], q: M[]) { log.push(["range", f, t, names(p), names(q)]) },
+      comparePoint(f: number, t: number, p: M | null, q: M | null) { log.push(["point", f, t, p && p.name, q && q.name]) }})
+    return log
+  }
+  // the ranges of each layer, from its chunks (`chunkPos`, `chunk`: internal members of RangeSet and Chunk)
+  const layers = (set: RangeSet<M>) => {
+    const out: any[] = []
+    for (let l: any = set; l && l.size; l = l.nextLayer) {
+      const rs: any[] = []
+      l.chunk.forEach((c: any, i: number) => c.value.forEach((v: M, j: number) => rs.push([l.chunkPos[i] + c.from[j], l.chunkPos[i] + c.to[j], v.name])))
+      out.push(rs)
+    }
+    return out
+  }
+  out("W11 one set layers [a 0-10, P 5-1e9+1, b 1-3]", layers(one(e, P)[0]))
+  for (const [label, make] of [["[[r 1-2, P 5-1e9+1], [x 3-4]]", two], ["[[a 0-10, P 5-1e9+1, b 1-3]]", one]] as [string, typeof two][]) {
+    for (const to of [10, 999999999]) {
+      out(`W11 spans ${label} 0 ${to}`, spans(make(e, P), to))
+      out(`W11 spans ${label} 0 ${to} at 1e9`, trySite(() => spans(make(1e9, P), to)))
+    }
+    out(`W11 compare ${label} Q for P empty(10)`, compare(make(e, P), make(e, Q)))
+    out(`W11 compare ${label} Q for P empty(10) at 1e9`, trySite(() => compare(make(1e9, P), make(1e9, Q))))
+    for (const to of [4, 10]) {
+      out(`W11 eq ${label} Q for P 0 ${to}`, RangeSet.eq(make(e, P), make(e, Q), 0, to))
+      out(`W11 eq ${label} Q for P 0 ${to} at 1e9`, trySite(() => RangeSet.eq(make(1e9, P), make(1e9, Q), 0, to)))
+    }
+  }
 }
