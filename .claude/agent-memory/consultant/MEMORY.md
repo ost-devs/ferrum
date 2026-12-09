@@ -16,6 +16,7 @@
 - cm6 that looks like a bug is reproduced, except hangs, identity, NaN arithmetic (design, D11)
 - cm6 worse than it could be: keep as floor, open an improvement row; never "no goal asks for it" (design)
 - A rule's reach is its reason's, not its predicate's (design, D1)
+- A defect's cause is traced or marked untraced, never supposed; fix the cause, a guard alone needs a question (method, M63)
 
 ## Calibration
 - 2026-11-13: I read parity as imitation; the maintainer: cm6 is the floor, every improvement visible, timing mine, no drastic change in a hurry; stability of the whole first.
@@ -24,3 +25,4 @@
 - 2026-11-14: tools and judgment balanced case by case, never "replace 100%"; the method's history kept as training for AI readers.
 - 2026-12-04: "a rewrite does not solve it": they want fixes that hold across sessions, for me too, not one-time cleanups.
 - [Maintainer's suggestions](feedback-maintainer-suggestions.md) — weigh, don't obey or reject for show; decider independence, nothing silent
+- 2026-12-09: a repeated defect is inadmissible to them; I had recorded a supposed cause as fact (M63). Over-strict budget refits read as waste to them (M62).

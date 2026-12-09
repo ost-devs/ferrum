@@ -2073,3 +2073,79 @@ I wrote and tried the tool changes at ddcdd32, out of `.scratch` through a copy 
 **Confidence.** High on the reading and on the route. Medium on "about 3 bytes a token" for the rules: it is one measurement (E130).
 
 **Reopens.** A doc-only run priced with the rules at their current size that still stops at its line. Or a line I passed found wrong at the verdict.
+
+## 2026-12-09 · M62: a run's line brings an account, not a kill; one run outside its estimate reopens nothing
+
+*Decided by the consultant (M62, raised by the orchestrator from the maintainer's observations of 2026-12-05 and 2026-12-09, in their words in the question). Binding text: `docs/workflow/README.md` §5 "Budgets" (the paragraph on the spread) and "Stop-loss", §7 item 2; `.claude/hooks/stop_line.py` and its entry in `.claude/settings.json`; `tools/ledger.py` `watch`; `.claude/skills/ferrum-run/SKILL.md` items 7 and 8 and `notes.md`; `.claude/agents/consultant.md` (its review points); `tools/README.md`. Ledger: E132, E133, E134.*
+
+**The question.** At a run's stop line the watcher killed the worker with `TaskStop`, and every stop went to a consultant call, whatever the run had left. Several runs lacked only a commit. And more than ten calls refitted the constants of the estimates because runs came in near 1.3 times them.
+
+**What I found.**
+- *What a stop is for.* W33 is the reason for the rule: a loop of check and fix that did not converge ran six rounds and four times its audit's cost before anyone questioned it. That danger is a loop, and the rule's two other triggers catch it: a check failing a third time on one unit, a loop starting its third round. A run passing 1.5 times its estimate is a different signal. It says the price was wrong. It does not say the work is failing.
+- *What the stops cost and found.* Seven stop-loss calls cost 1,260,273 tokens of my context. The runs they closed lost no written work. W1, W9b and I7 had every item written or nearly. What those calls changed in the method, they changed because I was reading the run, not because the run had stopped. The maintainer is right that the stop gave the improvements their occasion and did not cause them.
+- *The card's instruction could not be acted on.* 70 card sections say "At <line>, stop and report". A worker cannot read its own size: the mirrored documentation names only `/context`, which the user runs. So the line was always a kill, and the account the maintainer asks for never came.
+- *A worker can be told.* A `PostToolUse` hook fires inside subagents and carries their `agent_id` (`mirrors/claude-code-docs/en/hooks.md:256`, `:766`). Its `additionalContext` reaches the model on its next request (`hooks.md:1173`). I built it and tried it. The watcher writes a flag file at the line. The hook turns it into a message after each tool call of that agent. An `Explore` run got the message after its first tool call. It stopped, and ended with the account the message asks for: each step done or not started, the checks, where its tokens went. The flag file was gone after the watcher ended on `SIGTERM`. The worker holds this account at the least cost and with the most precision, as the maintainer supposed: it is one more turn of a context already built.
+- *The estimates.* I read the 86 conformance runs of `ferrum-state` whose ledger note records an estimate. Their size against it: median 1.14, mean 1.16, standard deviation 0.26 (0.23 in the log). 35 fell within 0.85 to 1.15, 9 below, 28 between 1.15 and 1.5, and 14 at 1.5 or above. The last 25 have a median of 1.28. A band of plus or minus 15% is about two thirds of one standard deviation, so about half of all runs fall outside it even with a perfect centre. The clause "outside 0.85 to 1.15 reopens the figure", written 13 times in records and 3 in the plan, was bound to fire on noise. Each firing became a refit in a call. The spread comes from what a run has to find out, such as I6's model, I7's rules or `U1-b`'s Unicode comparison. A constant cannot absorb it.
+- *Not settled by the data.* The tail above 1.5 is censored, because the line cut those runs. So I cannot say from data where a run that is allowed to finish would end.
+
+**Decision.**
+1. *Two lines per run, neither in the card.* The watcher is started with `--estimate <e> --report <1.5 e> --stop <2 e>`.
+   - At the report line, the hook tells the worker to start nothing new. If only its checks and commit remain, it does them. Then it reports, opening with its account.
+   - The orchestrator acts on the account with no consultant call. A run whose items are all committed is merged. Written work is checked and committed by the existing route. The rest goes to a fresh run priced again from the account.
+   - At the ceiling, the watcher wakes the session, the worker is stopped, and the stop-loss goes to me. So does the second fresh run of one card that reaches its report line: then the work, not the price, is in doubt.
+2. *An estimate is a centre.* One run outside it reopens no figure. Figures are refitted at a stage's end review, from the median ratio of the runs they priced, when that median leaves 0.9 to 1.1. Earlier records' reopening clauses are read that way.
+3. *A planned review of the method within a stage.* It comes at the first step boundary after 1,000,000 tokens of worker runs since my last review. A call for questions at that boundary holds it. The review the stops used to bring by accident now comes at a point the work plans.
+
+**Why.**
+- *The account is the cheapest true fact about a run.* The worker already holds it. Reconstructing it costs the orchestrator a diff and a judgement, and costs me a call. The maintainer's balance, "not the extreme of not finishing a run only because a commit was missing", is what the first branch of the message does.
+- *The ceiling keeps W33's protection.* A run that ignores the message, or keeps going while it writes its report, is still stopped at twice its price. The third-failure and third-round rules still catch a loop that does not converge. They are what caught W33's kind.
+- *2 times the estimate* is the maintainer's example of a further half of the limit. It gives a compliant run the room for its checks and commit, which runs of this stage measured at 10,000 to 30,000.
+- *The 0.9 to 1.1 test on a median* is what a figure can answer for. With 86 runs the median's error is about 3%, so a centre that has really drifted shows, and one run's luck does not.
+
+**Lost.**
+- *The kill at 1.5 as it was.* It cost a call per stop for runs that had lost nothing, and it never produced the account.
+- *`TaskStop` then `SendMessage` to ask for the account.* The documentation says a stopped subagent resumes with its context (`sub-agents.md:1177`), but it needs the orchestrator to wake and act at each line. The hook needs nothing from the session. It stays the route if a worker ever ignores the message.
+- *Dropping the line and the watcher.* Nothing would then bound a run whose report never comes.
+- *Letting the orchestrator judge whether a run is "near its end"* (M61 lost this too). The account replaces that judgement with the worker's own statement, and the merge checks still read the work.
+- *Refitting per kind at each run, with a wider band.* Any per-run band fires on a spread this wide. The median at the stage's end is the test that matches what a figure is.
+
+**Confidence.** High on the hook's mechanism (tried). Medium on workers' compliance under a real card with a long context. One `Explore` run complied, and E132 measures the rest. High on the reading of the estimates. Medium on 1,000,000 as the review interval: E134.
+
+**Reopens.** A worker that gets the message and keeps editing. A ceiling reached by a run whose account would have shown it finished. A review at the interval that finds nothing to change twice in a row.
+
+## 2026-12-09 · M63: a defect is fixed where it is produced, and a repetition reopens the earlier fix
+
+*Decided by the consultant (M63, raised by the orchestrator from the maintainer's observation of 2026-12-09). Binding text: `docs/workflow/README.md` §7 item 1; `tools/ledger.py` `add escape`; `tools/impl_check.py` `handoff` (`save_full`, `full_report`) and the two readers in `tools/conf_check.py` (`items`, `recheck --class I`); `tools/README.md`. A proposal to the maintainer for their intent: `dev/maintainer/drafts/erro-que-se-repete.md`. Ledger: E135, E136.*
+
+**The question.** At step 5 (i)'s first call I made `items` refuse a partial replay report, and wrote that the report came from "a worker's later run of one chunk". The next step's gates met the same report. Its cause was in `impl_check handoff` itself, whose control and trace replays rewrote the file after the full one. The maintainer calls a repetition inadmissible: an error exists to teach.
+
+**What I found.**
+- *My error was in the record, not only in the fix.* I wrote a cause I had not traced, as a fact. A guard in the reader was a good defence, but with a supposed cause nobody looked further. The rule that I never invent a reason applies to a defect's cause as much as to cm6's.
+- *The orchestrator's fix (756ad68) removed one producer, not the cause.* After it, `handoff` restores the full report. But `report.jsonl` is still rewritten by every replay: a worker's run of one chunk, the trace runs, `oracle_fresh.py --replay-only`, which removes it first (`tools/oracle_fresh.py:92`). And two readers that give a verdict still read it. `recheck --class I` has only a chunk check. The cause is a verdict reading a file that partial runs share. It is not one tool writing it.
+- *Nothing in the method asked either question.* The ledger's escape row has `made_in` and `found_in`, never "is the cause gone" or "has this happened before".
+
+**Decision.**
+1. *The cause of W77, removed.* `handoff` saves its full replay apart, as `target/replay/<crate>/full.jsonl`, with a stamp `full.json`. The stamp holds the git objects of everything a replay reads (the crate's `src` and replayer, `Cargo.toml`, `Cargo.lock`, the fixtures, `raw/decisions.jsonl` and `raw/replay.jsonl`) and whether any had changes not committed. `items` and `recheck --class I` read only that file. They refuse it when the stamp is not the current one. `--report` stays for an explicit file. The write-back of 756ad68 is removed, since nothing gives a verdict from `report.jsonl` any more. Tried: without a saved replay, `items` fails on it. `handoff` at d2bf466 passed and saved 5,168 fixtures, the same set as the gates' copy, while `report.jsonl` was left holding 2,079 rows of its own trace runs, which is the cause shown. `items` then passed on the saved file, and failed when one input of its stamp was changed. `recheck --class I` passed on it.
+2. *Every escape states its cause and its fix.* `tools/ledger.py add escape` requires:
+   - `cause`: traced to a `path:line`, a commit or a run, or `untraced`;
+   - `fix`: `cause`, `guard`, `both` or `open`;
+   - `recurs`: `none`, or the earlier escape it repeats.
+
+   Without `recurs`, it prints the earlier escapes of the same crate and class. A guard alone, an open fix or an untraced cause needs `question=<id>`: the question that will remove the cause. Tried on a copy of the ledger. Each refusal shows, and the ledger was left unchanged.
+3. *The method says so* (§7 item 1). The tool is where it binds, because a running session reads the method once and runs the tool every time (M46).
+
+**Why.**
+- *A defect that is only guarded comes back as a different defect.* The guard caught the second occurrence, so no wrong verdict was given. But the gates failed twice, and the next reader without the guard (`recheck`) would have passed. The cause is the shared path, and only removing it closes the class.
+- *A required field is cheaper than a reminder.* The orchestrator adds an escape at every merge where one is found. A field it must fill asks the question at the moment the answer is known.
+- *Listing earlier escapes by class* is a deterministic search. Deciding whether one repeats another is a reading, and the row records that reading.
+
+**Lost.**
+- *A text rule only.* M46 showed that text a session read at its start does not bind it later.
+- *A similarity search over the defect texts.* It would be fuzzy, and would decide for the reader what a class list lets the reader decide.
+- *Making the replayer write a report per run* (a path the caller names). That is a change to the crate's test code, which only a `test-writer` makes, for the same effect the stamp gives from the tools.
+
+**For the maintainer.** They wrote that this may be missing from their intent. Their intent says what is known to be wrong is fixed when it is found. It does not say "at its cause" or "never twice". The method now does. Whether they want it in their own words is theirs: the draft proposes a sentence and blocks nothing.
+
+**Confidence.** High on both tools (tried). Medium on whether the `recurs` field will be read rather than filled with `none` by habit. E136 measures it at the end-of-stage review of `ferrum-view`'s first stage.
+
+**Reopens.** A recurrence recorded with `recurs=none`. A verdict tool that reads `report.jsonl` again.

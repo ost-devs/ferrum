@@ -56,3 +56,6 @@ One line per class of question: the answer, the reason that generalizes, the ent
 - Pricing a later loop of check and fix: from the previous loop's measured per-row cost (residual rows cost 1.7 to 2 times a first loop's), never a single refit factor; refuted twice (E117). Same entry
 - A Claude Code setting that changes how workers start (`worktree.baseRef`): set it, then spawn a cheap `Explore` probe to see it took effect before relying on it. Same entry
 - A run size for budgets and stop lines must never fall: last request plus every compaction drop (M60); a worktree gets gitignored inputs by `.worktreeinclude`, tried, not by links (M59). `docs/decisions/method.md` 2026-12-09 "M59 and M60"
+- A run past its estimate: the line brings the worker's own account through a hook (stop_line.py), the orchestrator acts on it; only a ceiling, a repeat or a loop calls me. One run outside an estimate reopens no figure: estimates spread with log-sd ~0.23, refit by the median at a stage's end (M62).
+- A defect's record: cause traced or `untraced`, never supposed (I supposed one at 5 (i) and it came back); a guard alone needs a question that removes the cause; check earlier escapes of the class first (M63, enforced by ledger add escape).
+- A verdict tool reads a stamped artefact of a full run, never a shared file partial runs rewrite (M63, full.jsonl).

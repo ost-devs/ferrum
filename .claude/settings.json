@@ -40,6 +40,17 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 .claude/hooks/stop_line.py",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   },
   "worktree": {

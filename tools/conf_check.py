@@ -74,7 +74,8 @@
                                                                 run (the probe is the verifier's: it depends on the crate
                                                                 by path, which the tool points at its copy)
     python3 tools/conf_check.py <crate> sample --seed <n>        the items step 3's verifiers read, drawn with the seed
-    python3 tools/conf_check.py <crate> items [--report <report.jsonl>]
+    python3 tools/conf_check.py <crate> items [--report <report.jsonl>]   (default: the full replay `impl_check handoff`
+                                                                saves, refused when its inputs are not HEAD's: M63)
                                                                 each sampled item's verdict derived from the verdict lines
                                                                 (Q143, M30): NONCONFORMANT for a finding tied to it (a
                                                                 hazard by behavior, a test by its covers or cm6 case, a code
@@ -1164,8 +1165,8 @@ def recheck_i_lines(c, crate):
         r = x["row"]
         if x["kind"] == "test" and r.get("round") and r["round"] not in RECHECK_ROUND_CLOSE: last[x["id"]] = x
     named = json.load(open(os.path.join(REPO, "target", "replay", crate, "named.json"), encoding="utf8"))
-    report = os.path.join(REPO, "target", "replay", crate, "report.jsonl")
-    chunks = {r.get("chunk") for r in ic.rows(report)}
+    report = ic.full_report(c, crate)
+    chunks = {r.get("chunk") for r in ic.rows(report)} if os.path.exists(report) else set()
     want = {f[:-len(".jsonl")] for f in os.listdir(ic.spec(crate, "fixtures")) if f.endswith(".jsonl") and f != "no-counterpart.jsonl"}
     c.need(want <= chunks, f"the replay report holds every chunk: {sorted(want - chunks)} missing")
     texts = {}
@@ -1837,8 +1838,7 @@ def items(c, crate, args):
         if kind == "cm6 deviation" and by_name.get(doc_cm6(texts[f], l)):
             cited_items.add(by_name[doc_cm6(texts[f], l)])
     mism = collections.defaultdict(list)
-    report = ic.target(crate, "report.jsonl")
-    if "--report" in args: report = args[args.index("--report") + 1]
+    report = args[args.index("--report") + 1] if "--report" in args else ic.full_report(c, crate)
     rep = [x for x in ic.rows(report) if "fixture" in x] if os.path.exists(report) else []
     c.need(bool(rep), f"a replay report to read ({os.path.relpath(report, REPO)}: {len(rep)} fixtures)")
     seen = collections.Counter((x["chunk"], x["fixture"]) for x in rep)

@@ -62,7 +62,8 @@ What the tool expects to find (the plan fixes what each thing is; this fixes whe
     FERRUM_REPLAY_CONTROL=all          the exhaustive control run: every compared path of each fixture, in turn
     FERRUM_REPLAY_TRACE=<chunk> or <chunk>:<id>   the trace of every fixture of the chunk, or of one
     FERRUM_REPLAY_WRITE_NO_COUNTERPART=1          write fixtures/no-counterpart.jsonl instead of comparing with it
-  and writes, under target/replay/<crate>/ (rewritten in place by every run, so one replay of a crate at a time):
+  and writes, under target/replay/<crate>/ (rewritten in place by every run, so one replay of a crate at a time;
+  `handoff` also keeps its full replay as full.jsonl with the stamp full.json, the only report a verdict reads, M63):
     report.jsonl    at every run, one line per fixture:
                       {"fixture": id, "chunk": chunk, "result": "equal" | "part" | "none" | "pending" | "mismatch",
                        "decisions": [row ids of raw/decisions.jsonl whose condition a call met],
@@ -86,7 +87,7 @@ What the tool expects to find (the plan fixes what each thing is; this fixes whe
   In docs/parity/<crate>/implementation.md, the section "Changes to checks after their code" names every file under
   crates/<crate>/tests/ changed after its unit's checks commit.
 """
-import collections, json, os, re, subprocess, sys, time
+import collections, json, os, re, shutil, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = ROOT
@@ -242,6 +243,45 @@ def fmt(c):
     r = run(["cargo", "fmt", "--all", "--", "--check"])
     files = sorted({os.path.relpath(m, ROOT) for m in re.findall(r"^Diff in (\S+?):\d+:?$", r.stdout, re.M)})
     c.need(r.returncode == 0, f"cargo fmt --check: exit {r.returncode}, {len(files)} file(s) differ", files or r.stderr.strip().split("\n")[-4:])
+
+# What a full replay reads: the crate's code and replayer, the lock file, the fixtures and the two rows files.
+def replay_inputs(crate):
+    return [f"crates/{crate}/src", f"crates/{crate}/tests/replay", f"crates/{crate}/tests/replay.rs", f"crates/{crate}/Cargo.toml",
+            "Cargo.lock", f"docs/parity/{crate}/fixtures", f"docs/parity/{crate}/raw/decisions.jsonl", f"docs/parity/{crate}/raw/replay.jsonl"]
+
+
+def replay_stamp(crate):
+    """The git objects of a full replay's inputs at HEAD, and whether any of them had changes not committed."""
+    paths = [p for p in replay_inputs(crate) if os.path.exists(os.path.join(ROOT, p))]
+    objs = {p: run(["git", "rev-parse", f"HEAD:{p}"]).stdout.strip() for p in paths}
+    dirty = run(["git", "status", "--porcelain", "--"] + paths).stdout.strip()
+    return {"head": run(["git", "rev-parse", "--short", "HEAD"]).stdout.strip(), "inputs": objs, "dirty": dirty}
+
+
+def save_full(crate):
+    """`handoff`'s full replay, kept apart from report.jsonl, which every replay rewrites (a worker's run of one chunk,
+    the control and trace runs, `oracle_fresh.py --replay-only`): full.jsonl and its stamp full.json. A verdict reads
+    only this file, and only while its stamp is the current one (`full_report`), so no later partial run can stand in
+    for it (W77, M63)."""
+    rp = target(crate, "report.jsonl")
+    if not os.path.exists(rp): return
+    shutil.copyfile(rp, target(crate, "full.jsonl"))
+    with open(target(crate, "full.json"), "w", encoding="utf8") as fh: json.dump(replay_stamp(crate), fh, indent=1)
+
+
+def full_report(c, crate):
+    """The path of the full replay a verdict may read: full.jsonl, when its stamp's inputs are those of HEAD and none
+    had uncommitted changes then or has now. Otherwise a failed check, and the path anyway."""
+    fp, sp = target(crate, "full.jsonl"), target(crate, "full.json")
+    if not (os.path.exists(fp) and os.path.exists(sp)):
+        c.need(False, f"a full replay saved by `impl_check.py {crate} handoff` ({os.path.relpath(fp, REPO)}): none"); return fp
+    was, now = json.load(open(sp, encoding="utf8")), replay_stamp(crate)
+    moved = sorted(p for p in set(was["inputs"]) | set(now["inputs"]) if was["inputs"].get(p) != now["inputs"].get(p))
+    c.need(not moved and not was["dirty"] and not now["dirty"],
+           f"the full replay (handoff at {was['head']}) is of the current inputs, all committed: {len(moved)} differ"
+           + (", uncommitted changes then" if was["dirty"] else "") + (", uncommitted changes now" if now["dirty"] else ""), moved)
+    return fp
+
 
 def run_tests(crate, target_name, env=None):
     """libtest's verdict per test of one target: {name: "ok" | "FAILED" | "ignored"}, and the exit status."""
@@ -922,8 +962,7 @@ def handoff(c, crate, args):
     mine, found, named = tree_checks(c, crate)
     verdicts, r, fixtures, ops = replay(crate)
     report_counts(c, fixtures)
-    rp = target(crate, "report.jsonl")
-    full = open(rp, encoding="utf8").read() if os.path.exists(rp) else None
+    save_full(crate)
     chunks = [ch for u in us.values() for ch in u["chunks"]]
     total = sum(len(rows(spec(crate, "fixtures", ch + ".jsonl"))) for ch in chunks)
     got = [f for f in fixtures if f["chunk"] in chunks]
@@ -933,10 +972,6 @@ def handoff(c, crate, args):
     lang_cases(c, crate, fixtures)
     control(c, crate, chunks)
     error_entries(c, crate, got)
-    # control() and error_entries() replay again into the same file; the full replay is what handoff leaves there,
-    # since `conf_check items` and `recheck --class I` read it after (W77)
-    if full is not None:
-        with open(rp, "w", encoding="utf8") as fh: fh.write(full)
     # what is left out is the committed file
     nc = spec(crate, "fixtures", "no-counterpart.jsonl")
     tracked = run(["git", "ls-files", "--error-unmatch", os.path.relpath(nc, REPO)]).returncode == 0 if ROOT == REPO else os.path.exists(nc)

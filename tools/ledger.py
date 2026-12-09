@@ -45,8 +45,18 @@ Kinds and their keys (date defaults to today; numbers are parsed):
                                                                      consumed: the sum over the run's requests of the four
                                                                      usage counts in its transcript (docs/workflow/README.md §8),
                                                                      what the run cost; recorded for workers from 2026-11-24 (M23)
-  escape   crate defect class severity made_in found_in [note]       a defect one step made and a later step found
-                                                                     (severity: high | low, specification.md §8 item 3)
+  escape   crate defect class severity made_in found_in cause fix recurs [question] [note]
+                                                                     a defect one step made and a later step found
+                                                                     (severity: high | low, specification.md §8 item 3);
+                                                                     cause: where it was produced, traced (a path:line,
+                                                                     a commit, a run), or `untraced`, never a supposed
+                                                                     one; fix: `cause` (removed where it is produced),
+                                                                     `guard` (stopped where it shows), `both` or `open`;
+                                                                     recurs: `none`, or the earlier escape it repeats,
+                                                                     from the escapes of its crate and class the command
+                                                                     prints when it refuses; `guard`, `open` or
+                                                                     `untraced` need question=<Q or M id>: the cause is
+                                                                     still to remove (M63)
   expect   id change expects check_at                                a method change and the measurement that confirms it
   result   id outcome [note]                                         the outcome of an expectation (confirmed | refuted | revised),
                                                                      or `partial`: what one of several checking points measured,
@@ -56,7 +66,7 @@ import collections, datetime, json, os, re, sys
 
 PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "progress", "ledger.jsonl")
 KEYS = {"step": ["crate", "stage", "step", "role", "model", "effort", "tokens"],
-        "escape": ["crate", "defect", "class", "severity", "made_in", "found_in"],
+        "escape": ["crate", "defect", "class", "severity", "made_in", "found_in", "cause", "fix", "recurs"],
         "expect": ["id", "change", "expects", "check_at"],
         "result": ["id", "outcome"]}
 
@@ -74,7 +84,16 @@ def add(kind, pairs):
         k, _, v = p.partition("=")
         row[k] = int(v) if v.isdigit() else None if (k, v) == ("tokens", "none") else v
     missing = [k for k in KEYS[kind] if k not in row]
+    if kind == "escape" and "recurs" in missing:
+        # M63: a defect is checked against the earlier ones of its kind before it is fixed again
+        same = [r for r in load() if r["kind"] == "escape" and r.get("crate") == row.get("crate") and r.get("class") == row.get("class")]
+        print(f"earlier escapes of {row.get('crate')}, class {row.get('class')!r} ({len(same)}; give recurs=none or the one this repeats):")
+        for r in same[-15:]: print(f"  {r['date']}  {r['defect']}  [made in: {r.get('made_in', '')}]")
     if missing: sys.exit(f"{kind} needs {', '.join(missing)}")
+    if kind == "escape":
+        if row["fix"] not in ("cause", "guard", "both", "open"): sys.exit(f"fix must be cause, guard, both or open, not {row['fix']}")
+        if (row["fix"] in ("guard", "open") or row["cause"] == "untraced") and not re.fullmatch(r"[QM]\d+", str(row.get("question", ""))):
+            sys.exit("an escape whose cause is untraced or not removed needs question=<Q or M id>: the question that removes it (M63)")
     if kind == "result" and row["outcome"] not in ("confirmed", "refuted", "revised", "partial"):
         sys.exit(f"outcome must be confirmed, refuted, revised or partial, not {row['outcome']}")
     if kind == "expect" and any(r["kind"] == "expect" and r["id"] == row["id"] for r in load()):
@@ -237,21 +256,49 @@ def usage(path):
     print(json.dumps(out, indent=1 if "--breakdown" in sys.argv else None))
 
 
+# What a worker is told at its report line (M62): .claude/hooks/stop_line.py adds it to the worker's context after
+# each of its tool calls once the watcher has written it.
+REPORT_LINE = """Your run has reached its report line ({last:,} tokens; your card's estimate was {estimate}). This is not an error, and the work you have done is kept.
+- If every item of your card is written and only its checks and its commit remain, run those checks, commit as your card says, and nothing else.
+- Otherwise start no new item and no new edit. Leave what you wrote as it is, uncommitted; the orchestrator runs your card's checks on it.
+Then end your run with your report, and begin it with your account:
+1. each item of your card, by its number or name: committed (the commit), written and not committed, started (what is written and what is missing), or not started;
+2. the checks you ran last and their result;
+3. where your tokens went beyond what your card expected, in one or two lines: what you read or looked up that the card did not name, what you had to work out, or a check that kept failing.
+Above {stop:,} tokens your run is stopped without a report."""
+
+
 def watch(target, args):
-    import glob, time
+    """Wait for a worker's context to reach its lines. --report <tokens> (M62): write the worker's flag file, which
+    .claude/hooks/stop_line.py turns into a message in its context, and keep watching, printing nothing (the session
+    is not woken: the worker's own report brings the account). --stop <tokens>: print one line and exit, which wakes
+    the session to stop the worker with TaskStop. The flag file is removed when the watcher exits."""
+    import glob, signal, time
+    for s in (signal.SIGTERM, signal.SIGHUP): signal.signal(s, lambda *_: sys.exit(0))  # TaskStop: still remove the flag
     if "--stop" not in args: sys.exit("watch needs --stop <tokens>")
     stop = int(args[args.index("--stop") + 1])
+    report = int(args[args.index("--report") + 1]) if "--report" in args else None
+    estimate = args[args.index("--estimate") + 1] if "--estimate" in args else "not given"
     poll = float(args[args.index("--poll") + 1]) if "--poll" in args else 20
     pattern = target if target.endswith(".jsonl") else os.path.expanduser(f"~/.claude/projects/*/*/subagents/agent-{target}.jsonl")
-    while True:
-        found = glob.glob(pattern)
-        if len(found) > 1: sys.exit(f"{len(found)} transcripts match {pattern}: give the path")
-        if found:
-            n, last, total = sizes(found[0])
-            if (last or 0) >= stop:
-                print(f"STOP LINE reached: {last:,} tokens of {stop:,} after {n} requests ({total:,} consumed): stop the worker (TaskStop)")
-                return
-        time.sleep(poll)
+    agent = re.sub(r"^agent-|\.jsonl$", "", os.path.basename(target))
+    flag = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".scratch", "stop-line", agent)
+    try:
+        while True:
+            found = glob.glob(pattern)
+            if len(found) > 1: sys.exit(f"{len(found)} transcripts match {pattern}: give the path")
+            if found:
+                n, last, total = sizes(found[0])
+                if report is not None and (last or 0) >= report and not os.path.exists(flag):
+                    os.makedirs(os.path.dirname(flag), exist_ok=True)
+                    with open(flag, "w", encoding="utf-8") as f:
+                        f.write(REPORT_LINE.format(last=last, estimate=f"{int(estimate):,}" if estimate.isdigit() else estimate, stop=stop))
+                if (last or 0) >= stop:
+                    print(f"STOP LINE reached: {last:,} tokens of {stop:,} after {n} requests ({total:,} consumed): stop the worker (TaskStop)")
+                    return
+            time.sleep(poll)
+    finally:
+        if os.path.exists(flag): os.remove(flag)
 
 
 if __name__ == "__main__":

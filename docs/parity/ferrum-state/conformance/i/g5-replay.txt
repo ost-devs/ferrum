@@ -1,0 +1,13 @@
+salts used: 63..124 (62); new cases: {'text': 5328, 'change': 5194, 'facet': 5110, 'state': 5176, 'rangeset': 5022}
+replay of new cases, lang: {'equal': 48}
+replay of new cases, text: {'part': 2521, 'none': 786, 'equal': 2021}
+replay of new cases, change: {'equal': 2735, 'part': 1789, 'none': 670}
+replay of new cases, rangeset: {'equal': 4074, 'none': 696, 'part': 252}
+replay of new cases, facet: {'equal': 4930, 'none': 180}
+replay of new cases, state: {'equal': 3289, 'part': 635, 'none': 1252}
+kinds of left-out entry accepted by a decision (docs/parity/ferrum-state/conformance/g5/accepted-kinds.jsonl): 3
+        ('state', 'char', 'state.changeByRange', 'changes.from') (Q133): 31 case(s)
+        ('rangeset', 'char', 'set.update', 'filterFrom') (Q135): 14 case(s)
+        ('rangeset', 'char', 'set.update', 'filterTo') (Q135): 18 case(s)
+entries left out of new cases whose reason, op and argument neither the approved file nor an accepted kind holds: 0 kinds
+checks passed
