@@ -1,6 +1,6 @@
 # Open questions about the method
 
-Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M60). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
+Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M61). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
 
 ## M59. An isolated worker's worktree lacks `.harness/` and `mirrors/`, which its checks read
 - **Found.** I6r (plan step 5 (g′) item 6) ran `python3 tools/impl_check.py ferrum-state tree`, a check its card names, in its worktree: it failed with MODULE_NOT_FOUND (`.harness/state/node_modules/typescript`, read at `tools/impl_check.py:442`) and ENOENT `mirrors/cm6/state/test/test-change.ts`. I6r linked `/ferrum/.harness` and `/ferrum/mirrors/cm6` into the worktree for that run and removed the links (its report; `docs/workflow/learnings.md` W75).
@@ -8,3 +8,10 @@ Questions for the consultant about how the work runs (`docs/workflow/README.md` 
 - **Bears on it.** A worker that does not find the files may skip the check or report it failed; one that links them reaches outside its worktree. Sizes in the main checkout at 2026-12-09 (`du -sh`): `.harness/` 25 MB, `mirrors/cm6/` 5.7 MB. A copy per worktree costs disk and time at each spawn; a link is not what `.worktreeinclude` does (deduction from the docs' wording "copy"; not tried).
 - **Blocks.** Nothing now; the next run spawned with `isolation: "worktree"` whose checks read `.harness/` or `mirrors/`.
 - **Raised by.** The orchestrator, 2026-12-09, from I6r's report.
+
+## M60. A worker's token figure falls when its context is compacted, so the stop line and the ledger read less than it spent
+- **Found.** The step 5 (h) `rechecker` (ledger row `5 (h) recheck H`, 2026-12-09): `ledger.py usage --timeline` on its transcript shows the context at 265,952 on request 172 and 61,662 on request 173, after a resume past the usage limit; `usage` gives `tokens` 177,861 at the end, `consumed` 36,523,171 (`docs/workflow/learnings.md` W76).
+- **Open because.** `tools/ledger.py` `sizes` takes `tokens` as the last request's context (input, cache creation and cache read), and `watch --stop` compares that figure with the line (skill item 7, notes "A worker's stop line …"); budgets and estimates (`docs/workflow/README.md` §5 "Budgets") are written in the same measure. Nothing in the method says how a compacted run is counted. This run's peak stayed under its stop line (345,000), so nothing was missed this time.
+- **Bears on it.** A run that compacts more than once can spend several times its stop line with the watcher silent (deduction from `sizes`; not observed). The ledger's estimate ratios (`ROUND_FIGURE`'s refit at the end-of-stage review, E122) read `tokens`: a compacted run's row is low unless the peak is written, as this row's is by hand. Compaction in a subagent is the harness's (not checked in `mirrors/claude-code-docs/en/` for subagents).
+- **Blocks.** Nothing now; the end-of-stage review's refit of the figures reads the rows.
+- **Raised by.** The orchestrator, 2026-12-09, from the step 5 (h) rechecker's transcript.
