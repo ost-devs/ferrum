@@ -3,7 +3,7 @@
 Where the work is, and nothing else (`docs/workflow/README.md` §5 "State"): what runs and what remains, never what finished. What each finished run cost and found: its `step` row in `python3 tools/ledger.py report ferrum-state` and its evidence file; why: `docs/decisions/`. How this crate goes through the stage: `docs/parity/ferrum-state/plan.md`.
 
 - **Stage:** conformance (`docs/workflow/conformance.md`), step 5 (h) of `docs/parity/ferrum-state/plan.md` "Conformance": the `rechecker` on a drawn sample of the closing verdicts.
-- **Now:** step (h), the `rechecker` (`plan.md` "Conformance" step 5 (h); `cards/verifier.md` "Step 5 (h)") on 43 of the 281 closing lines of (g) and (g′), drawn by `conf_check recheck --seed 20261209 --class H`, rows in `raw/recheck-round.jsonl`. Q193 (`docs/parity/ferrum-state/questions.md`) and M59 (`docs/workflow/questions.md`) wait for the consultant's next call, with (i).
+- **Now:** step (h), the `rechecker` (`plan.md` "Conformance" step 5 (h); `cards/verifier.md` "Step 5 (h)") on 43 of the 281 closing lines the verifier runs wrote, drawn by `conf_check recheck --seed 20261209 --class H`, rows in `raw/recheck-round.jsonl`. Q193 (`docs/parity/ferrum-state/questions.md`) and M59 (`docs/workflow/questions.md`) wait for the consultant's next call, with (i).
 - **Next, in order:**
   1. (i) the consultant (`plan.md` step 5), then the consultant's end-of-stage review (`docs/workflow/README.md` §7).
   2. The improvement delta (`docs/parity/ferrum-state/plan.md` "Improvement delta").
