@@ -79,9 +79,10 @@
                                                                 (Q143, M30): NONCONFORMANT for a finding tied to it (a
                                                                 hazard by behavior, a test by its covers or cm6 case, a code
                                                                 line by its item's cm6: line), a fixture mismatch of a
-                                                                replay report holding one run, or a deviation row with no
-                                                                cm6 deviation line; then UNVERIFIED, DECIDED DEVIATION,
-                                                                CONFORMANT; prints the disagreements with the recorded item
+                                                                replay report holding one run of every chunk, or a deviation row with no
+                                                                cm6 deviation line; then UNVERIFIED, DECIDED DEVIATION (a
+                                                                deviation row of the item, or a cm6 deviation line citing a
+                                                                row of it or sitting in its doc comment), CONFORMANT; prints the disagreements with the recorded item
                                                                 lines; a finding tied to no item fails (a helper's line is
                                                                 tied through every annotated function that reaches it by
                                                                 the call rule of `mutants`, or by the line's `items` key)
@@ -1766,12 +1767,14 @@ def items(c, crate, args):
     q = qualifiers(crate)
     lined = {i for (_, _, kind, _, cited) in q if kind == "cm6 deviation" for i in cited}
     cited_items = {r["item_id"] for r in rows if r["id"] in lined}
-    # Q168: a line citing a decision of DEVIATION_DECISIONS is tied to the item of its doc comment's `cm6:` line
+    # Q168, and step 5 (i) of ferrum-state: every `cm6 deviation:` line is tied also to the item of its doc comment's
+    # `cm6:` line, the public item whose call shows the difference (`.claude/rules/rust-crates.md` "Annotations"); a line
+    # citing a decision of DEVIATION_DECISIONS has no row, so that is its only tie
     by_name = {v["item"]: k for k, v in inv.items()}
     by_name.update({n.replace("^", "."): i for n, i in list(by_name.items()) if "^" in n})
     texts = src_files(crate)
     for f, l, kind, _, ids in q:
-        if kind == "cm6 deviation" and set(ids) & DEVIATION_DECISIONS and by_name.get(doc_cm6(texts[f], l)):
+        if kind == "cm6 deviation" and by_name.get(doc_cm6(texts[f], l)):
             cited_items.add(by_name[doc_cm6(texts[f], l)])
     mism = collections.defaultdict(list)
     report = ic.target(crate, "report.jsonl")
@@ -1780,6 +1783,9 @@ def items(c, crate, args):
     c.need(bool(rep), f"a replay report to read ({os.path.relpath(report, REPO)}: {len(rep)} fixtures)")
     seen = collections.Counter((x["chunk"], x["fixture"]) for x in rep)
     c.need(all(v == 1 for v in seen.values()), f"the report holds one run: {sum(1 for v in seen.values() if v > 1)} fixtures repeat")
+    # step 5 (i) of ferrum-state: a report of some chunks (a worker's run of one) shows no mismatch of the others
+    absent = sorted({ch for ch, _ in fixture_item} - {ch for ch, _ in seen})
+    c.need(not absent, f"the report holds every chunk's fixtures (a full replay): {len(absent)} chunks have none", absent)
     for x in rep:
         if x["result"] in ("mismatch", "pending"): mism[fixture_item.get((x["chunk"], x["fixture"]))].append(f"{x['chunk']}:{x['fixture']} {x['result']}")
     finding = RECHECK_FINDINGS - {"UNVERIFIED"}

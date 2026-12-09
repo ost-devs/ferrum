@@ -6,7 +6,8 @@
                                                          and the settled ones as a count (--all prints them too: they are
                                                          history, read at a review, not at every session start)
     python3 tools/ledger.py usage <transcript.jsonl> [--breakdown | --timeline]   a run's size from its transcript: requests,
-                                                         `tokens` (the last request's four usage counts) and `consumed`
+                                                         `tokens` (the last request's four usage counts, plus every fall
+                                                         of the context between two requests, a compaction: M60) and `consumed`
                                                          (their sum over the requests), each request counted once by its
                                                          id; --breakdown adds what filled the context (M27): the first
                                                          request, the rules loaded by the paths it read, the results by
@@ -39,7 +40,8 @@ Kinds and their keys (date defaults to today; numbers are parsed):
                                                                      cache: mirrors/claude-code-docs/en/hooks.md, `totalTokens`),
                                                                      not the sum of its requests: the context the run ended
                                                                      with; a resumed run is the sum of its parts, and a run
-                                                                     that compacted says so in its note (it under-counts)
+                                                                     that compacted is `usage`'s `tokens`, which adds what
+                                                                     each compaction dropped (M60), said in its note
                                                                      consumed: the sum over the run's requests of the four
                                                                      usage counts in its transcript (docs/workflow/README.md §8),
                                                                      what the run cost; recorded for workers from 2026-11-24 (M23)
@@ -183,8 +185,10 @@ def breakdown(path):
 
 def sizes(path):
     """(requests, tokens, consumed) of a transcript, each request counted once by its id. `tokens` is the last request
-    with usage counts: a request refused by a usage limit is recorded with all four at 0 and is not the run's size."""
-    seen, total, last = set(), 0, None
+    with usage counts (a request refused by a usage limit is recorded with all four at 0 and is not the run's size),
+    plus every fall of the context sent from one request to the next: a compaction drops what the run had read, and the
+    figure stays what the run read in, never falling (M60). No other fall was seen in 213 transcripts (2026-12-09)."""
+    seen, total, last, prev, fallen = set(), 0, None, None, 0
     for line in open(path, encoding="utf-8"):
         try: m = json.loads(line).get("message")
         except ValueError: continue
@@ -192,9 +196,12 @@ def sizes(path):
         if not u or m.get("id") in seen: continue
         seen.add(m.get("id"))
         n = sum(u.get(k) or 0 for k in ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
+        ctx = n - (u.get("output_tokens") or 0)
         total += n
-        if n: last = n
-    return len(seen), last, total
+        if n:
+            if prev is not None and ctx < prev: fallen += prev - ctx
+            last, prev = n, ctx
+    return len(seen), (last + fallen if last is not None else None), total
 
 
 def timeline(path):

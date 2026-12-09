@@ -1,0 +1,6 @@
+# Gitignored inputs a worker's checks and readings need, copied by Claude Code into every worktree it creates (M59,
+# docs/decisions/method.md). Read-only there: pinned by mirrors/mirrors.json and tools/cm6/setup_harness.py.
+.harness/**
+mirrors/cm6/**
+mirrors/lezer/**
+mirrors/marijn/**

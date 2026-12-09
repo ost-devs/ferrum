@@ -2002,3 +2002,38 @@ I wrote and tried the tool changes at ddcdd32, out of `.scratch` through a copy 
 **Confidence.** High on the routing. Medium on the bullet's reach (E125): it rests on one function.
 
 **Reopens.** A `# Panics` finding at `ferrum-view`'s conformance on a condition that depends on held state, where the writer built no model. Or a model that agreed with the crate but whose text was still found wrong.
+
+## 2026-12-09 · M59 and M60: a worktree's gitignored inputs, and the size of a run that compacted
+
+*Decided by the consultant (M59 and M60, raised by the orchestrator on 2026-12-09 from I6r's report and from the step 5 (h) rechecker's transcript, `docs/workflow/learnings.md` W75 and W76). Binding text: `.worktreeinclude`; `docs/workflow/README.md`, the bullet on `isolation: worktree`; `tools/ledger.py` `sizes` and its usage text; `tools/README.md`, the row of `tools/ledger.py`. Ledger: E127, E129.*
+
+**M59. The question.** A worker isolated in a worktree finds no `.harness/` and no `mirrors/`, both gitignored. Its card's checks fail, and I6r linked the main checkout's copies by hand.
+
+**M59. What I found.** `.worktreeinclude` names gitignored files that Claude Code copies into every worktree it creates (`mirrors/claude-code-docs/en/worktrees.md`, "Copy gitignored files into worktrees"). I wrote one for the harness and the cm6, lezer and marijn mirrors, and tried it with an isolated `Explore` run. Its worktree held `mirrors/cm6/state/test/test-change.ts`, the harness's 265 files and 847 mirror files, and `typescript` loaded from `.harness/state/node_modules`. The two links of `node_modules/.bin` (`tsc`, `tsserver`) were not copied, and no tool uses them. Copying the harness took 0.06 s here.
+
+**M59. Decision.** `.worktreeinclude` lists `.harness/**`, `mirrors/cm6/**`, `mirrors/lezer/**` and `mirrors/marijn/**`. The Claude Code documentation is not copied, since no worker of a crate reads it.
+
+**M59. Why.** The copy is what Claude Code does by design. It costs 11 MB and well under a second for each spawn. Both inputs are pinned (`mirrors/mirrors.json`, `tools/cm6/setup_harness.py`), so a copy cannot differ from the main checkout's in a way that matters.
+
+**M59. Lost.**
+- *A fallback in each tool to the main checkout's path.* It covers the tools but not a worker who reads `mirrors/...` with `Read`.
+- *A `WorktreeCreate` hook that links them.* It replaces Claude Code's own creation of the worktree, for a saving of a few megabytes.
+- *Running such workers in the main checkout,* as W11 was. That gives up the isolation M56 relies on.
+
+**M60. The question.** The ledger's `tokens` is the context of a run's last request. After a compaction it falls, so the stop line and the ledger read less than the run took in. The (h) rechecker's last request held 177,861. The orchestrator wrote its peak, 265,952, by hand.
+
+**M60. What I found.** Of 213 worker and consultant transcripts, two show a fall between two requests. Both are compactions, of 204,290 and 197,410. No transcript shows a smaller fall, so no threshold is needed to tell a compaction from noise. What the ledger's unit measures is the context a run built, read in once. For a run that never compacts, that is its last request. For one that compacts, it is its last request plus everything each compaction dropped.
+
+**M60. Decision.** `sizes` (and so `usage` and `watch --stop`) adds to the last request every fall of the context sent from one request to the next. A run with no compaction reads as before. The (h) rechecker reads 382,151, which is 1.66 times its estimate and past its stop line. Its ledger row is corrected to that figure before the end-of-stage refit reads it.
+
+**M60. Why.**
+- *A figure that cannot fall is what a stop line needs.* With the peak alone, a run that compacts twice could spend several times its line while the watcher stays silent.
+- *The sum keeps the unit the estimates were fitted in.* For every past row without a compaction it is unchanged. The peak would undercount a run that compacted, by what it read after the compaction.
+
+**M60. Lost.**
+- *The peak context.* It does not grow after a compaction, so a run could compact past its stop line indefinitely.
+- *`consumed`.* It counts the cache re-read at every request. It is a different unit from the one the estimates and stop lines are written in, and changing units would refit every figure.
+
+**Confidence.** High on both: each was tried on real data.
+
+**Reopens.** M59: a tool that needs a link of `node_modules/.bin`, or a worktree whose copy differs from the main checkout's. M60: a fall in a transcript that is not a compaction.
