@@ -2273,7 +2273,7 @@ The value is nil for every real caller, and the cost is an unproven path. That i
 
 The case becomes `part` with no mismatch, and two `maxPoint`s are listed as `char`.
 
-*Why not the exact scope.* The exact scope would be the chunk's points plus the points spilled from that chunk. It would compare both values. But the replayer would have to follow each range from its source chunk through the map, by position, since the values are shared among many ranges. That means re-implementing part of `Chunk.map` in the proof, and a slip there could convert falsely. The union lists what it cannot decide, and it never converts through a point cm6 did not count. It costs `char`s only where two points of one byte length differ in cm6's unit, which is the residual every scope of rule 11 already carries, and E97 already measures it. If the change pushes the rate past E97's 3%, the exact scope is the change to make. The test-writer's count says so first (E104).
+*Why not the exact scope.* The exact scope would be the chunk's points plus the points spilled from that chunk. It would compare both values. But the replayer would have to follow each range from its source chunk through the map, by position, since the values are shared among many ranges. That means re-implementing part of `Chunk.map` in the proof, and a slip there could convert falsely. The union lists what it cannot decide, and it never converts through a point cm6 did not count. It costs `char`s only where two points of one byte length differ in cm6's unit, which is the residual every scope of rule 11 already carries, and E97 already measures it. *Corrected 2026-12-09 (Q192, "(g″)'s end: three open lines, and Q192"):* it costs `char`s where the scope does not give one answer, which rule 11 states in both of its clauses: two points of one byte length that differ in cm6's unit, or a longest point in one unit that is not the longest in the other. The union adds the second clause too, through the lower layers' points: both cases `gprime/T2r` traced are of it. If the change pushes the rate past E97's 3%, the exact scope is the change to make. The test-writer's count says so first (E104).
 
 *Lost.*
 - *Converting to whichever point gives cm6's number.* That chooses the conversion by the expected value, "any text that fits" (Q60).
@@ -2423,3 +2423,36 @@ So the condition is a part, or the parts composed up to one, past the bound. Tha
 - *`--help` and `--join`.* Fixed in the tool (M55).
 
 **Confidence.** High on each disposition. The evidence of every line is a probe that runs. Medium that I5's search finds no other step at the bound. Its report will say.
+
+## 2026-12-09 · (g″)'s end: three open lines, and Q192
+
+*Decided by the consultant (the crate's part of M57, raised by the orchestrator at the stop-loss of plan step 5 (g′) item 5; Q192, raised by the orchestrator on 2026-12-08 from `gprime/T2r`'s report). Binding text: `plan.md` "Conformance" step 5 (g′) item 6; `raw/decisions.jsonl` `state.cm6.225.d2` and `.d3` (corrected); the correction in place in "Q186 and Q187". The method's part: `docs/decisions/method.md`, "M56 and M57". Ledger: two escapes; E120.*
+
+**The three lines.** I read each line's evidence and re-ran P1's two repros, with one more case, in a copy of the crate at f3e8d73:
+- `Text::of(&["é", "abcd"]).iter_range(5, 0)`, then `next(0)` and `next(3)`, panics `Position 1 is inside a character of the string`. The skip 3 is clipped to `to - pos` = 2, and walking 2 back from 3 ends inside `é`.
+- `Text::of(&["ab", "ééé"]).iter_range(3, 5).next(-1)` returns `""`, done. The walk is `min(2 * 3, 5)` = 5, a boundary.
+- `Text::of(&["ab", "éé"]).iter_range(5, 3).next(-1)` panics `Position 3 is inside a character of the string`. This is a reverse cursor before its first `next`, which the row `state.cm6.225.d2` covers but did not state: the skip -1 plus `len - to` = 2 walks 1 from 7, inside the second `é`.
+
+So `conformance-text.jsonl:66` is right on both counts, and its cause is upstream of I5. The row d2, which I wrote at Q117, gave the forward walk as `2 * (from - pos)` without `nextInner`'s clip at the far end (`mirrors/cm6/state/src/text.ts:497-498`), and gave no reverse walk. The row d3 left out the same clip. Item 5's plan text copied d2's wording into I5's card, and I5 wrote it into the doc comment. The code does cm6's arithmetic, so the behavior is as decided. Only the description was wrong.
+
+`conformance-rangeset.jsonl:371` and `:372` are right too. The row `state.cm6.190.d3` names two places where cm6 throws at an end of exactly 1e9. W9b's spans test and W10's compare and eq test name the row but reach only the first place. W10's card scoped its item to the gap item 4's line named, and item 4's reading had not seen the second place.
+
+**Decision.**
+1. *The rows say the whole arithmetic.* I corrected `state.cm6.225.d2` and `.d3` now: the raise, the addition and the clip at the far end, in both directions. Their conditions for the replayer are unchanged.
+2. *A fourth loop, (g‴), closes the three lines* (`plan.md` step 5 (g′) item 6). It has an implementer run I6, doc only, which writes the text from the corrected rows and the code, with a probe on each side of every condition it states. It has a test-writer run W11, which adds the second place's cases to the two tests, with cm6's values for an end of 1e9 + 1 from the committed script. The gates are those that a doc comment and new assertions can move. A committed probe shows that a throw at either place fails both tests. Then one verifier run on what `round` lists from 9641806, and `round --close g3prime`.
+3. *Q192: the record is corrected in place.* Rule 11's binding text already states both ways a scope gives no single answer. It says "point ranges of that byte length differ in cm6's length, or the longest point range in one unit is not the longest in the other". Only the record's account of the union's cost named the first. The rates T2r measured (1.37% and 1.63%, against E97's 3%) cover both clauses, so the decision stands.
+
+**Why.**
+- *Each line is something known to be wrong.* One is a public panic contract that misstates when the call panics, the other a regression the suite would not see. Left open, (i) derives `state.cm6.225` and `state.cm6.190` `NONCONFORMANT`. Fixing them costs about 230,000 tokens and no code change.
+- *The text is fixed now, though the delta will rewrite it.* `state.imp.016` and `.017` change this arithmetic, and `.017`'s note says that even a decline needs its own answer for the panic, so the text will change at the delta either way. The delta comes after the verdict, though, and the verdict states what the code does now. The extra cost is one doc-only run and one site in a verifier run that runs anyway for W11.
+- *The root was my row, not the worker's text.* So the fix goes to the row, and the card hands the worker the rows and the code, not an example of the condition.
+
+**Lost.**
+- *Carrying the text to the delta.* That would put a known wrong panic contract into the verdict, and an item `NONCONFORMANT` for it.
+- *Closing `:371` and `:372` by the probe alone.* The probe shows that the tests reach the place. It does not show that the asserted values are cm6's, which needs reading the script against the test.
+- *Writing the doc text myself into the card.* The worker would paste it, and my own row had already proved wrong once. Deriving it from the code with probes is what catches an error of that kind.
+
+**Confidence.** High on the readings, since each rests on a probe I ran or the verifier ran. Medium on the figures (E120).
+
+**Reopens.**
+- V1 finding the site's text wrong a third time. Then a reading does not converge on this text, and the condition becomes a check that runs, an exhaustive probe of small texts against the stated arithmetic.

@@ -1934,3 +1934,45 @@ I wrote and tried the tool changes at ddcdd32, out of `.scratch` through a copy 
 - *Scaling C too.* That would rest on one run whose excess the card caused.
 
 **Confidence.** High on the routing and on the third loop. Medium on the refit: two T runs, two P runs (E117). **Reopens.** (g″)'s verifier finding more than three lines on (g″)'s own output. That would mean the loops do not converge, and the verify step needs another shape: a tool or a narrower reading.
+
+## 2026-12-09 · M56 and M57: an isolated worker's base, and what follows a loop that leaves lines open
+
+*Decided by the consultant (M56 and M57, raised by the orchestrator on 2026-12-08 and 2026-12-09, at plan step 5 (g′) item 5 of `ferrum-state`; M57 is the stop-loss of `.claude/skills/ferrum-run/SKILL.md` item 7). Binding text: `.claude/settings.json` (`worktree.baseRef`); `docs/workflow/README.md` §8, the line on `isolation: worktree`; `.claude/agents/implementer.md`, the `# Panics` bullet; `docs/parity/ferrum-state/plan.md` step 5 (g′) item 6. The crate's part: `docs/decisions/ferrum-state.md`, "(g″)'s end: three open lines, and Q192". Ledger: E117 refuted, E118 partial; E120 to E123.*
+
+**M56. The question.** I5, spawned with `isolation: "worktree"`, found its worktree at the remote's `main`, 31 commits behind local `main`. Its own card section was among the missing commits. Nothing said where an isolated worker starts.
+
+**M56. Decision.** `.claude/settings.json` sets `worktree.baseRef` to `"head"`. An isolated worker then starts from the session's local `HEAD` at its spawn. Its card is there once committed, which the orchestrator already does before a spawn. I tried it at Claude Code 2.1.339. I set the key in the running session and spawned an `Explore` run with `isolation: "worktree"`. Its worktree was at f3e8d73, the main checkout's `HEAD`, while `origin/main` was at 31d667c. The worktree was removed when the run ended unchanged. `settings.md` "When edits take effect" lists no start-only key that covers it, and the trial agrees.
+
+**M56. Why.** In the sandbox nothing is pushed, so `"fresh"` gives every isolated worker the remote's state, which is stale for a whole session. A worker that did not notice would work from old cards and old code, and its diff would not apply. That would be a silent error until the merge. `"head"` removes the cause rather than asking each worker to check its base.
+
+**M56. Lost.** *A card line telling the worker to merge `main` first.* That is a rule a worker can miss, and it leaves a merge commit on its branch. *Not using isolation.* Then two workers that run at once share one tree, and isolation exists to prevent that.
+
+**M57. The question.** The round's third loop (g″) ended with three low finding lines open: `conformance-text.jsonl:66`, and `conformance-rangeset.jsonl:371` and `:372`. A fourth loop starts only through the stop-loss, and nothing said what follows.
+
+**M57. What I found.**
+- *Each line is a known wrong text or a missing assertion.* I classed them myself from their evidence, and re-ran the text line's repros with one more case. Ferrum gives the decided result in every case.
+- *The loops converge, more slowly than I predicted.* Item 4 left 10 lines, (g″) left 3. At M55 I expected about one. One of the three predates (g″): the second throw site of `state.cm6.190.d3`, which W9b's test never reached and item 4's reading did not see.
+- *The text line's cause was mine.* The row `state.cm6.225.d2` stated the walk without a clip. My plan text for I5 copied it, and I5 wrote it into its text. Nobody ran the stated condition before the verifier did. The omitted d3 clip was in no card.
+- *The figures are wrong again, in the same direction.* T2r came in at 1.23, T1 at 1.40, C1 at 1.52 and P1 at 1.28 of their estimates. The timelines give the fixed part: about 31,600 once the card is read, and about 44,000 once the run has read its rows. So the excess is in the per-row parts, 1.66 times for T1's tests and about 2.1 times for P1's sites. A later loop's rows are the residue of earlier findings. Each is read again with probes, emulated mutants and cm6 scripts, so it costs more than (g)'s average row. One refit factor cannot follow that, and the refit of M55 already failed once.
+
+**M57. Decision.**
+1. *What follows a loop that leaves lines open is decided at the stop-loss, line by line, as now.* A line that is a known wrong goes to one more loop. Its cards fix the cause the previous loop showed, and its gates are only those its change can move. For `ferrum-state` that is (g‴), plan step 5 (g′) item 6.
+2. *A `# Panics` text is probed by its writer.* The implementer states every condition from the code and the decision rows, never from a card's example. It runs one input on each side of each condition and lists them in its report. This catches an overstated condition before a verifier is paid to find it. An omitted condition is caught by deriving from the code, which the same bullet asks.
+3. *A later loop is priced by hand,* from the previous loop's measured cost per row, about 45,000 before the first row, 15,000 a site and 9,500 a test row at (g″). It is not priced by `round`'s figures. `ROUND_FIGURE` is refit at `ferrum-state`'s end-of-stage review on all four loops' runs, with the loop as a variable. `ferrum-view`'s first loop is the next to use it, and it should not inherit a factor fitted on a third loop's residue.
+
+**M57. Why.**
+- *Leaving lows open only moves them.* (i) derives their items `NONCONFORMANT`, as M55 said. The fourth loop costs about 230,000, with no mutation or control run since no function's code changes.
+- *A writer's probe of its own text is cheap, and the text is data a run can check.* A verifier reading costs a fixed part of about 44,000 before it starts.
+- *Refitting a single factor a second time on runs of another kind repeats what the measurement refuted.*
+
+**M57. Lost.**
+- *Carrying the three lines into (i) as known limits.* That makes two items `NONCONFORMANT` for defects that cost less to fix than to describe.
+- *Closing the test lines by a probe alone.* A probe shows that a test reaches the site. It does not show that the test's values are cm6's.
+- *Folding the fourth loop's reading into (h).* The rechecker re-derives a sample blind. It does not read new work.
+- *A fourth refit of `ROUND_FIGURE` now.* It would rest on three runs, each of a different kind.
+
+**Confidence.** High on M56 (tried) and on the routing. Medium on the figures of (g‴) and on the probe bullet (E120, E121).
+
+**Reopens.**
+- (g‴)'s verifier finding a line on the same site's text. Then a reading does not converge there, and the condition becomes a check that runs.
+- An isolated worker found at a base other than the spawn's `HEAD`.

@@ -28,6 +28,7 @@ Your task is in the card the orchestrator names (`docs/parity/<crate>/cards/impl
   - `cargo build`, `cargo test` and `cargo clippy` show zero warnings for the workspace.
 
   Report failures with their output.
+- **A `# Panics` text you write or change** states every condition under which its site fires, derived from the code's arithmetic and the decision rows that decide it, never from an example a card or a finding gives. For each condition, run one input where the text says the call panics and one at the condition's edge where it says it does not, and list both with their results in your report. A text written from a card's example once stated a walk the code clips, and omitted another clip (M57).
 - An item you cannot implement under the decisions in force is reported with why. It is never approximated under a cm6 name.
 - Commit per item or tightly coupled group, citing behavior ids, with explicit paths. Write your unit's part of `docs/parity/<crate>/implementation.md`, as your card says.
 - End with: items done, items blocked and why, behaviors you found that the specification missed (with `file:line`), tests reported as wrong, questions.
