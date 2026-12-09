@@ -1,0 +1,4 @@
+# the one timeout of mutants-timeout.toml whose slow test's binary takes over 1 s unmutated (replay_fixtures), again at --timeout 3000 (conformance.md §2, M26)
+examine_re = [
+  "^crates/ferrum\\-state/src/change\\.rs:1046:35:\\ replace\\ \\|\\|\\ with\\ \\&\\&\\ in\\ map_set$",
+]

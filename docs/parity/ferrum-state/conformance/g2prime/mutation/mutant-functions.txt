@@ -1,0 +1,28 @@
+src/char.rs:114 assert_char_boundary
+src/text.rs:46 text_length
+src/text.rs:52 cut
+src/text.rs:62 join
+src/text.rs:74 append_text
+src/text.rs:105 slice_text
+src/text.rs:509 leaf
+src/text.rs:514 node
+src/text.rs:520 size
+src/text.rs:566 decompose (seed)
+src/text.rs:739 scan_identical
+src/text.rs:759 eq (seed)
+src/text.rs:926 as_str
+src/text.rs:936 slice
+src/text.rs:970 new
+src/text.rs:976 next_inner
+src/text.rs:1044 next
+src/text.rs:1054 reverse
+src/text.rs:1062 step
+src/text.rs:1084 new
+src/text.rs:1099 next_inner
+src/text.rs:1131 next
+src/text.rs:1152 next
+src/text.rs:1261 current
+src/text.rs:1290 next
+src/transaction.rs:588 epoch_millis (seed)
+src/transaction.rs:960 clock
+src/transaction.rs:974 epoch_millis_rounds_down_whole_and_sub_millisecond_distances_before_the_epoch (seed)

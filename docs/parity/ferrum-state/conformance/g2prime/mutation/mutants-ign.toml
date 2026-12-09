@@ -1,0 +1,8 @@
+# the 5 missed mutants of the code I5 changed (Text::decompose, Text::eq; Q191), run again with the ignored tests in the test profile, whose overflow checks are on
+examine_re = [
+  "^crates/ferrum\\-state/src/text\\.rs:607:79:\\ replace\\ \\|\\ with\\ \\^\\ in\\ Text::decompose$",
+  "^crates/ferrum\\-state/src/text\\.rs:770:18:\\ replace\\ >\\ with\\ ==\\ in\\ <impl\\ PartialEq\\ for\\ Text>::eq$",
+  "^crates/ferrum\\-state/src/text\\.rs:770:18:\\ replace\\ >\\ with\\ >=\\ in\\ <impl\\ PartialEq\\ for\\ Text>::eq$",
+  "^crates/ferrum\\-state/src/text\\.rs:783:45:\\ replace\\ \\|\\|\\ with\\ \\&\\&\\ in\\ <impl\\ PartialEq\\ for\\ Text>::eq$",
+  "^crates/ferrum\\-state/src/text\\.rs:787:23:\\ replace\\ \\|\\|\\ with\\ \\&\\&\\ in\\ <impl\\ PartialEq\\ for\\ Text>::eq$",
+]

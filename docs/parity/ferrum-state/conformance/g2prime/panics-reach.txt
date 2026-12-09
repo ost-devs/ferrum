@@ -1,0 +1,32 @@
+ok    every public function maps to a MIR body (177 public, 468 of 741 bodies mapped to a source fn)
+sites with no body in the build without `__test`, present in the build with it: src/rangeset.rs:313
+ok    every site maps to a MIR body in one of the two builds: 0 do not
+ok    no site inside an impl of a trait defined outside the crate (the standard library may call it where the MIR shows no call): 0
+ok    every site and public function has a key of its own for panics-unreached.txt: 0 keys are shared
+ok    every line of panics-unreached.txt is a comment or `<site key> <function> - <reason>`, its function one fn's name: 0 are not
+panic sites of G9's list: 46; with a public function reaching them: 45; pairs (site, public function): 507
+by the site's standing line and mark: FINDING discharged 48, FINDING open 15, FINDING stated 37, PRECONDITION discharged 44, PRECONDITION open 46, PRECONDITION stated 133, UNREACHABLE site-unreachable 184
+open pairs at PRECONDITION sites: 10 reached through no other public function, 36 through one; each with a path: .scratch/conformance/ferrum-state/panics/reach-open.txt
+pairs a run passed through (`panics`' sites.jsonl) that the graph does not reach: 1
+        src/state.rs:215 through src/facet.rs:439 compute
+panic lines whose site line changed since their `at`, so that the site has no standing line (its pairs are read as at a PRECONDITION site): 4
+        src/change.rs:234 at dbc4530 (FINDING)
+        src/change.rs:702 at dbc4530 (FINDING)
+        src/change.rs:716 at dbc4530 (FINDING)
+        src/facet.rs:1282 at dbc4530 (FINDING)
+ok    every pair panics-unreached.txt lists is an `open` pair: 0 are not
+inner gates, each with the discharged pairs that have a path through it:
+        src/char.rs assert_char_boundary Text::eq: 29
+        src/state.rs EditorState::field EditorState::field_value: 5
+        src/state.rs EditorState::compute_mode EditorState::create_checked: 2
+        src/state.rs EditorState::compute_mode EditorState::apply_transaction: 2
+        src/text.rs checked_text_length add_insert: 9
+        src/text.rs Text::of Of::process: 5
+        src/text.rs Text::of EditorState::create_checked: 2
+ok    no inner gate holds its site (a site no input reaches is a panic line's `UNREACHABLE`): 0 do
+ok    every inner gate closes a pair: 0 close none
+ok    every listed public pair needs its own line (no other gate discharges it): 0 are discharged by other lines
+ok    every reached panic site's message holds literal text (a template of only `<x>` can be quoted by no `# Panics`): 0 do not
+ok    every `open` pair is listed in docs/parity/ferrum-state/conformance/panics-unreached.txt with its reason (61 listed): 0 are not
+
+checks passed

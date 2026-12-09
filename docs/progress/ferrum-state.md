@@ -3,7 +3,7 @@
 Where the work is, and nothing else (`docs/workflow/README.md` §5 "State"): what runs and what remains, never what finished. What each finished run cost and found: its `step` row in `python3 tools/ledger.py report ferrum-state` and its evidence file; why: `docs/decisions/`. How this crate goes through the stage: `docs/parity/ferrum-state/plan.md`.
 
 - **Stage:** conformance (`docs/workflow/conformance.md`), step 5 (g′) of `docs/parity/ferrum-state/plan.md` "Conformance": the lines the round changes, read whole, in the runs of "The runs of (g)".
-- **Now:** step (g′), plan step 5 (g′) item 5 (M55): item 3's gates on what I5 (`d961783`) and W10 (`0135e3c`) change, run by `.scratch/conformance/ferrum-state/g2prime/run1.sh` (coverage with the ignored tests run into the same report, 2 mutants of `checked_text_length` in release with them, 277 others); then `round d382827 … --as g2prime` with `--close g2prime`, and the verifier on what it lists. M56 (`docs/workflow/questions.md`) waits for the consultant's next call.
+- **Now:** step (g′), plan step 5 (g′) item 5 (M55): the `verifier` runs on what `round d382827 … --as g2prime` lists (`conformance/g2prime/round.txt`), cut by kind: `g2prime/T1`, `g2prime/C1`, `g2prime/P1` (`cards/verifier.md` "Step 5 (g′) item 5"); then `round … --close g2prime` once all three have their lines (M48), which closes `conformance-state.jsonl:468`, `:469` and `:470` when the data allow. M56 (`docs/workflow/questions.md`) waits for the consultant's next call.
 - **Next, in order:**
   1. (h) the `rechecker` and (i) the consultant (`plan.md` step 5), then the consultant's end-of-stage review (`docs/workflow/README.md` §7).
   2. The improvement delta (`docs/parity/ferrum-state/plan.md` "Improvement delta").

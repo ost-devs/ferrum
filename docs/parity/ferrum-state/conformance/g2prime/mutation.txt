@@ -1,0 +1,16 @@
+.scratch/conformance/ferrum-state/g2prime/mutation: 287 mutants, caught 254, missed 16, timeout 6, unviable 11; 2026-12-08T23:38:56.386036362Z to 2026-12-09T00:21:56.151720942Z
+ok    .scratch/conformance/ferrum-state/g2prime/mutation: the baseline log gives each test's binary time (446 tests)
+.scratch/conformance/ferrum-state/g2prime/mutation-ctl: 16 mutants, caught 15, missed 1, timeout 0, unviable 0; 2026-12-08T23:25:34.497652597Z to 2026-12-08T23:38:55.850731413Z
+ok    .scratch/conformance/ferrum-state/g2prime/mutation-ctl: the baseline log gives each test's binary time (446 tests)
+.scratch/conformance/ferrum-state/g2prime/mutation-ign: 19 mutants, caught 13, missed 6, timeout 0, unviable 0; 2026-12-09T09:31:23.036771026Z to 2026-12-09T09:41:09.740115868Z
+ok    .scratch/conformance/ferrum-state/g2prime/mutation-ign: the baseline log gives each test's binary time (446 tests)
+.scratch/conformance/ferrum-state/g2prime/mutation-timeout (rerun): 20 mutants, caught 13, missed 1, timeout 6, unviable 0; 2026-12-09T09:01:35.038417837Z to 2026-12-09T09:31:18.144112136Z
+ok    .scratch/conformance/ferrum-state/g2prime/mutation-timeout: the baseline log gives each test's binary time (446 tests)
+.scratch/conformance/ferrum-state/g2prime/mutation-timeout-2 (rerun): 15 mutants, caught 13, missed 1, timeout 1, unviable 0; 2026-12-09T09:35:35.343125081Z to 2026-12-09T10:31:47.320382656Z
+ok    .scratch/conformance/ferrum-state/g2prime/mutation-timeout-2: the baseline log gives each test's binary time (446 tests)
+missed: 16 by unit: U1 text 15, U4 state 1
+hang: 6 by unit: U1 text 5, U2 change 1
+timeout: 0 by unit: 
+written: .scratch/conformance/ferrum-state/mutants-missed.md
+
+checks passed

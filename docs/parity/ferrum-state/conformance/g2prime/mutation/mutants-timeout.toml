@@ -1,0 +1,9 @@
+# the 6 timeouts of the pass of mutants.toml, one exact name per line, run at --timeout 450 (30 times the 15 s unmutated test run; conformance.md §2, M26)
+examine_re = [
+  "^crates/ferrum\\-state/src/change\\.rs:1046:35:\\ replace\\ \\|\\|\\ with\\ \\&\\&\\ in\\ map_set$",
+  "^crates/ferrum\\-state/src/text\\.rs:977:9:\\ replace\\ RawCursor::next_inner\\ with\\ \\(\\)$",
+  "^crates/ferrum\\-state/src/text\\.rs:1031:52:\\ replace\\ \\-=\\ with\\ \\+=\\ in\\ RawCursor::next_inner$",
+  "^crates/ferrum\\-state/src/text\\.rs:1031:52:\\ replace\\ \\-=\\ with\\ /=\\ in\\ RawCursor::next_inner$",
+  "^crates/ferrum\\-state/src/text\\.rs:1045:9:\\ replace\\ RawCursor::next\\ with\\ \\(\\)$",
+  "^crates/ferrum\\-state/src/text\\.rs:1066:17:\\ replace\\ \\-=\\ with\\ /=\\ in\\ step$",
+]

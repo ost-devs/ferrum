@@ -1,0 +1,5 @@
+# checked_text_length only, run in release with the ignored tests (plan step 5 (g′) item 3, as gprime)
+examine_re = [
+  "^crates/ferrum\\-state/src/text\\.rs:112:15:\\ replace\\ >\\ with\\ ==\\ in\\ checked_text_length$",
+  "^crates/ferrum\\-state/src/text\\.rs:112:15:\\ replace\\ >\\ with\\ >=\\ in\\ checked_text_length$",
+]
