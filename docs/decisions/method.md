@@ -2037,3 +2037,39 @@ I wrote and tried the tool changes at ddcdd32, out of `.scratch` through a copy 
 **Confidence.** High on both: each was tried on real data.
 
 **Reopens.** M59: a tool that needs a link of `node_modules/.bin`, or a worktree whose copy differs from the main checkout's. M60: a fall in a transcript that is not a compaction.
+
+## 2026-12-09 · M61: a stopped run whose work is written but not committed, with no report
+
+*Decided by the consultant (M61, raised by the orchestrator on 2026-12-09 at the stop-loss of `.claude/skills/ferrum-run/SKILL.md` item 7, plan step 5 (i) "First call" item 1 of `ferrum-state`). Binding text: `docs/parity/ferrum-state/plan.md` step 5 (i), "First call", item 1; `docs/workflow/README.md` §5, the base of a role's estimate. Ledger: E130.*
+
+**The question.** `i/I7`, a doc-only `implementer` run priced at 50,000, was stopped at 77,734. Its worktree held the 16 `cm6 deviation:` lines its card asked for and step 7 of `TextIterator::next`'s `# Panics` rewritten, uncommitted, with no report. The orchestrator's run of the card's checks on that tree passed. The question asked what becomes of such work.
+
+**What I found.**
+- *The method already answers it.* `docs/workflow/README.md` §5 "Stop-loss" lets the orchestrator commit a stopped run's work on its own only when the run reported every item written and a later reading in the same step reads it again. Otherwise the consultant reads it against the card's items when deciding the stop-loss. Here there is no report. Nothing later reads the lines' wording: `items` and (i)'s second call read only whether the lines are there. So the reading is mine, and the question was right to come.
+- *What I read.* Each line against its row in `raw/decisions.jsonl` and against cm6's code:
+  - `state.cm6.059.d1` against `mirrors/cm6/state/src/state.ts:96-112` (`applyTransaction`) and `transaction.ts:220` (the state built on first read);
+  - `state.cm6.229.d1` against `change.ts:167` (`toJSON`), `:171-174` (`fromJSON`), `:266` (`desc`), `selection.ts:188-194` (`create`), and `rangeset.ts:427-434` (`spans`), `:850-858` (`activeForPoint`) and `:888` (`compareRange`);
+  - `state.cm6.188.d2` against `rangeset.ts:889`;
+  - `state.cm6.225.d2` and `.d3` against the rows' own conditions.
+
+  I read the new step 7 against `PartialCursor::next_inner` (`crates/ferrum-state/src/text.rs`, the cut), `Value::slice` and the model's cut (`conformance/g3prime/text-next/probe.rs`, `Model::next`). A line break is one position. It is cut only when step 4 kept nothing, and the cut gives an empty value in both directions, in the code and in the model alike.
+- *One line is wrong.* The line on `EditorSelection::create` said cm6 keeps the caller's array "when it is already sorted and does not overlap". cm6's test at `selection.ts:190-192` copies in two further cases. One is an empty range at the end of the one before it, which "overlap" does not name and `normalized` merges. The other is a first range that is empty at 0, since `pos` starts at 0. In both cases the line claims a sharing that cm6 does not do. The other 15 lines and step 7 hold.
+- *The price was wrong, not the run.* From the run's timeline (`tools/ledger.py usage --timeline`), before it edited a line it had used 10,422 for its first request, about 18,300 for its card and the rows, and about 14,000 for the rules of `crates/**`, which loaded on its first `Read` of `src/`. Those rules are now 42,211 bytes. §5 still said "about 12,000". I wrote 50,000 without a split, so nothing showed that the base alone was over half of it. The run stopped while starting its checks. Of the stage's three doc-only implementer runs, two stopped at their line on a price too low (I6 for its model, M58; I7 here), and I6r ended at 1.33 times its estimate.
+
+**Decision.**
+1. *No fresh run.* The orchestrator commits I7's work in its worktree, with the line on `create` replaced by my exact text: `/// cm6 deviation: the ranges are copied, where cm6 keeps the caller's array as the selection's own when they need no sorting or merging and the first is not an empty range at 0, see state.cm6.229.d1`. It runs the card's checks again first. It then runs `run.sh` at that commit and commits `probe.out`. I ran it at c2105d4: it exits 0, and `probe.out` differs from the committed one only in its first line, the commit. Every changed line is a `///` line, so the same holds at I7's commit. Then the orchestrator merges.
+2. *The rules' term of an estimate is their current size.* `docs/workflow/README.md` §5 now says to count the rules of `crates/**` from their current bytes, at about 3 a token, never from a remembered figure. Every decision makes them grow.
+
+**Why.**
+- *Applying a line whose text is decided is mechanical.* I derived the text from cm6's code and checked it against `normalized` (`selection.ts:223-236`): a sorted array needs no merge exactly when `create`'s test passes, apart from the first range. A fresh implementer would pay about 40,000 of base to paste one line. This is the reasoning of the W2b move (`docs/decisions/method.md`, "M42", decision 3).
+- *The checks do not move.* A `///` line changes no compiled code, and `cargo doc` and `g6` read the line's form. So the orchestrator's run on I7's tree holds for the replaced line, and it runs them again anyway.
+- *The stop line did its job.* It caught an estimate that was too low. The work it cut short was complete, and §5's existing route recovered it for the cost of one reading. A softer line for a run "near its end" would need the orchestrator to judge the run's state, and would weaken the line for runs that are not near their end.
+
+**Lost.**
+- *A fresh run that reads the diff and commits.* It costs a base of about 40,000 to do what my reading and one replaced line do.
+- *The orchestrator committing I7's tree as it was.* The line on `create` is wrong in a way no check sees. A reader embedding Ferrum would believe cm6 shares the array where it copies.
+- *Raising the doc-only factor.* The own work was 10,670, 0.19 of its input, under the factor. What was missing was the base.
+
+**Confidence.** High on the reading and on the route. Medium on "about 3 bytes a token" for the rules: it is one measurement (E130).
+
+**Reopens.** A doc-only run priced with the rules at their current size that still stops at its line. Or a line I passed found wrong at the verdict.
