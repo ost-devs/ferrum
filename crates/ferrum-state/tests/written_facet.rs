@@ -253,7 +253,6 @@ impl PartialEq for V {
     }
 }
 
-// covers: state.Facet.compute.B8
 // `conformance-facet.jsonl:27`: a facet dependency whose output changed runs the getter, and `compare_input`, called
 // as `(new, old)`, keeps the old input (and so the facet's output) when it says equal. facet.out "B8 compareInput true
 // keeps the old input" ({"calls": 2, "args": [[3, 1]], "same": true, "sameInput": true, "value": [1]}), "B8
@@ -290,12 +289,11 @@ fn a_changed_dependency_runs_the_getter_and_compare_input_decides_whether_the_in
     assert_eq!(st3.facet(&p).iter().map(|o| o.v).collect::<Vec<_>>(), vec![4]);
 }
 
-// covers: state.Facet.compute.B8
-// `conformance-facet.jsonl:27`, B8's scenario: facets defined in the order A, P, B; A static in a compartment; P
-// computed from [A, B] with a getter that reads only A; B computed from [A]. The dependencies are checked in order and
-// the check stops at the first changed one, so reconfiguring A calls P's getter before B's. facet.out "B8 order at
-// create" ({"log": ["P", "B"], "p": [1], "b": [10]}), "B8 order at a reconfiguration" ({"log": ["P", "B"], "p": [2],
-// "b": [20]})
+// `conformance-facet.jsonl:27`, cm6's case of the order of the getter calls: facets defined in the order A, P, B; A
+// static in a compartment; P computed from [A, B] with a getter that reads only A; B computed from [A]. The
+// dependencies are checked in order and the check stops at the first changed one, so reconfiguring A calls P's getter
+// before B's. facet.out "B8 order at create" ({"log": ["P", "B"], "p": [1], "b": [10]}), "B8 order at a
+// reconfiguration" ({"log": ["P", "B"], "p": [2], "b": [20]})
 #[test]
 fn getters_run_in_the_order_of_the_slots_and_a_dependency_check_stops_at_the_first_changed_one() {
     let log = Arc::new(Mutex::new(Vec::new()));
