@@ -1,4 +1,4 @@
-> Explicação de `.claude/settings.json` (commit `d45b86c`). O arquivo é JSON, não texto; aqui está o que cada entrada faz. O original é o que vale.
+> Explicação de `.claude/settings.json` (commit `cdce3f8`). O arquivo é JSON, não texto; aqui está o que cada entrada faz. O original é o que vale.
 
 ```json
 {
@@ -43,7 +43,21 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 .claude/hooks/stop_line.py",
+            "timeout": 10
+          }
+        ]
+      }
     ]
+  },
+  "worktree": {
+    "baseRef": "head"
   }
 }
 ```
@@ -59,3 +73,7 @@ Em ambos, qualquer falha é ignorada (`|| true`) e a saída é descartada, entã
 **Hook `SessionStart` (depois de uma compactação da conversa, `compact`).** Roda dois comandos, na raiz do projeto, cada um com limite de 30 s (não são assíncronos, e a saída não é descartada):
 - `python3 .claude/hooks/session_refresh.py rules`
 - `python3 .claude/hooks/session_refresh.py state`
+
+**Hook `PostToolUse` (depois de cada uso de ferramenta, sem `matcher`, então para toda ferramenta).** Roda, na raiz do projeto, `python3 .claude/hooks/stop_line.py`, com limite de 10 s (não é assíncrono, e a saída não é descartada). Quando a execução de um worker chega à sua linha de relatório, o vigia do orquestrador (`tools/ledger.py watch`) grava um arquivo em `.scratch/stop-line/<agent id>`; a partir daí, depois de cada chamada de ferramenta daquele agente, o hook acrescenta o texto desse arquivo ao contexto dele, e o worker escreve no seu relatório o relato do que fez (M62). Para a sessão principal, ou para um agente sem esse arquivo, nada acontece.
+
+**`worktree.baseRef: "head"`.** Os worktrees que o Claude Code cria (por exemplo, para workers com `isolation: worktree`) partem do `HEAD` atual do repositório.

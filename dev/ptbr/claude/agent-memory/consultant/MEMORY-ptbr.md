@@ -1,4 +1,4 @@
-> Tradução para leitura de `.claude/agent-memory/consultant/MEMORY.md` (commit `d45b86c`). O original em inglês é o que vale.
+> Tradução para leitura de `.claude/agent-memory/consultant/MEMORY.md` (commit `cdce3f8`). O original em inglês é o que vale.
 
 # Memória do consultor
 
@@ -18,6 +18,7 @@
 - O cm6 que parece um bug é reproduzido, exceto travas, identidade, aritmética com NaN (design, D11)
 - O cm6 pior do que poderia ser: manter como piso, abrir uma linha de melhoria; nunca "nenhum objetivo pede isso" (design)
 - O alcance de uma regra é o do seu motivo, não o do seu predicado (design, D1)
+- A causa de um defeito é rastreada ou marcada como não rastreada, nunca suposta; corrigir a causa, uma proteção sozinha precisa de uma pergunta (method, M63)
 
 ## Calibração
 - 2026-11-13: Li paridade como imitação; o mantenedor: o cm6 é o piso, toda melhoria visível, o momento é meu, nenhuma mudança drástica às pressas; estabilidade do todo primeiro.
@@ -26,3 +27,4 @@
 - 2026-11-14: ferramentas e julgamento equilibrados caso a caso, nunca "substituir 100%"; a história do método guardada como treinamento para leitores IA.
 - 2026-12-04: "reescrever não resolve": eles querem correções que se sustentem entre sessões, para mim também, não limpezas pontuais.
 - [Sugestões do mantenedor](feedback-maintainer-suggestions-ptbr.md) — pesar, não obedecer nem rejeitar para fazer cena; independência de quem decide, nada silencioso
+- 2026-12-09: um defeito repetido é inadmissível para eles; eu tinha registrado uma causa suposta como fato (M63). Reajustes de orçamento rígidos demais soam como desperdício para eles (M62).

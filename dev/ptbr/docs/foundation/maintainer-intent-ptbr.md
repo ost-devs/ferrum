@@ -1,15 +1,15 @@
-> Tradução para leitura de `docs/foundation/maintainer-intent.md` (commit `9efcc73`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/foundation/maintainer-intent.md` (commit `cdce3f8`). O original em inglês é o que vale.
 
 # A intenção do mantenedor
 
-O que o mantenedor quer do Ferrum e do trabalho nele. Obriga todo agente e todo documento: o que conflitar com isto é revisto, não este arquivo. Só o mantenedor o muda. O consultor o reescreveu em 2026-11-13 por instrução do mantenedor de reformulá-lo, e no mesmo dia integrou as diretrizes do mantenedor sobre o que paridade significa, sobre melhorias e sobre quem faz o quê (as palavras dele: `dev/maintainer/instructions/2026-11-13-piso-e-teto.md`). Em 2026-11-14 integrou, por instrução do mantenedor, o princípio sobre ferramentas determinísticas e o julgamento de um modelo (as palavras dele: `dev/maintainer/instructions/2026-11-14-ferramenta-e-evolucao-do-metodo.md`). O que o Ferrum é: [`docs/foundation/ferrum-foundation.md`](ferrum-foundation-ptbr.md). Como o trabalho corre: [`docs/workflow/README.md`](../workflow/README-ptbr.md).
+O que o mantenedor quer do Ferrum e do trabalho nele. Obriga todo agente e todo documento: o que conflitar com isto é revisto, não este arquivo. Só o mantenedor o muda. O consultor o reescreveu em 2026-11-13 por instrução do mantenedor de reformulá-lo, e no mesmo dia integrou as diretrizes do mantenedor sobre o que paridade significa, sobre melhorias e sobre quem faz o quê (as palavras dele: `dev/maintainer/instructions/2026-11-13-piso-e-teto.md`). Em 2026-11-14 integrou, por instrução do mantenedor, o princípio sobre ferramentas determinísticas e o julgamento de um modelo (as palavras dele: `dev/maintainer/instructions/2026-11-14-ferramenta-e-evolucao-do-metodo.md`). Em 2026-12-09 o mantenedor confirmou a frase sobre um defeito que volta, em "O resultado" (as palavras dele: [`dev/maintainer/instructions/2026-12-09-erro-que-se-repete.md`](../../../maintainer/instructions/2026-12-09-erro-que-se-repete.md)). O que o Ferrum é: [`docs/foundation/ferrum-foundation.md`](ferrum-foundation-ptbr.md). Como o trabalho corre: [`docs/workflow/README.md`](../workflow/README-ptbr.md).
 
 ## O resultado (The result)
 
 - **O objetivo é o Ferrum.** Quem edita o texto e a aplicação que embute o Ferrum recebem, de forma nativa, o que o cm6 já resolveu para um editor. A paridade é julgada de onde eles estão: o que conseguem observar.
 - **O cm6 é o piso, nunca o teto.** Paridade significa que eles recebem a mesma qualidade de experiência, a mesma capacidade e a mesma estabilidade que teriam com o cm6, ou melhores. Não significa imitar o cm6 à letra: uma limitação ou um comportamento inferior do cm6 nunca é reproduzido só para que os testes automatizados passem sem atrito.
 - Cada crate termina com paridade de comportamento 1:1 real com o cm6 como esse piso: nada do que o cm6 dá falta ou fica pior. O trabalho a mostra com evidência que roda, não com uma descrição, e mostra do mesmo modo todo ponto em que o Ferrum é melhor de propósito.
-- O resultado é o que importa: alcançado com domínio, precisão e eficácia, e sem dívida. Algo sabidamente errado, duplicado, desatualizado ou feito pela metade é corrigido ou removido quando é encontrado, não carregado adiante.
+- O resultado é o que importa: alcançado com domínio, precisão e eficácia, e sem dívida. Algo sabidamente errado, duplicado, desatualizado ou feito pela metade é corrigido ou removido quando é encontrado, não carregado adiante. Um defeito é corrigido onde é produzido, não só onde aparece, e um defeito que volta reabre a correção que o deixou passar: o trabalho aprende com cada erro uma vez (o mantenedor, 2026-12-09).
 
 ## Melhorias sobre o cm6 (Improvements over cm6)
 

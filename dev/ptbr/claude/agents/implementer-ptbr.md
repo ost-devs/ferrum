@@ -1,4 +1,4 @@
-> Tradução para leitura de `.claude/agents/implementer.md` (commit `31d667c`). O original em inglês é o que vale. Frontmatter original: `tools: Read, Grep, Glob, Bash, Write, Edit, Agent(cm6-researcher, rust-researcher)`, `model: opus`, `effort: high`; um hook (`.claude/hooks/guard.py`) o impede de escrever em `crates/*/tests/`, `mirrors/` e `docs/parity/*/fixtures/`, e só o deixa criar os subagentes `cm6-researcher` e `rust-researcher`.
+> Tradução para leitura de `.claude/agents/implementer.md` (commit `cdce3f8`). O original em inglês é o que vale. Frontmatter original: `tools: Read, Grep, Glob, Bash, Write, Edit, Agent(cm6-researcher, rust-researcher)`, `model: opus`, `effort: high`; um hook (`.claude/hooks/guard.py`) o impede de escrever em `crates/*/tests/`, `mirrors/` e `docs/parity/*/fixtures/`, e só o deixa criar os subagentes `cm6-researcher` e `rust-researcher`.
 
 # Agente `implementer`
 
@@ -22,6 +22,7 @@ Sua tarefa está no cartão que o orquestrador indica (`docs/parity/<crate>/card
   - `cargo build`, `cargo test` e `cargo clippy` mostram zero warnings no workspace.
 
   Relate falhas com a saída.
+- **Um texto `# Panics` que você escreve ou muda** declara toda condição sob a qual o seu ponto dispara, derivada da aritmética do código e das linhas de decisão que a decidem, nunca de um exemplo que um cartão ou um achado dá. Para cada condição, rode uma entrada em que o texto diz que a chamada dá panic e uma no limite da condição em que ele diz que não dá, e liste as duas com os seus resultados no seu relatório. Um texto escrito a partir do exemplo de um cartão uma vez declarou um percurso que o código corta, e omitiu outro corte (M57). Onde a condição depende do que chamadas anteriores deixaram no valor (a posição de um cursor, o último ponto de um builder), pares de entradas só testam as condições em que você já pensou: modele a aritmética sobre valores pequenos, compare o modelo com o crate em toda entrada de um domínio pequeno e declare o que o modelo faz. Tal modelo é commitado sob o `conformance/` do crate com um script que o roda, e o texto é escrito a partir dele. As linhas de um cursor uma vez omitiram uma parte da sua aritmética que só um modelo assim achou (M58).
 - Um item que você não consegue implementar sob as decisões em vigor é relatado com o porquê. Nunca é aproximado sob um nome do cm6.
 - Faça commit por item ou por grupo fortemente acoplado, citando os ids de comportamento, com caminhos explícitos. Escreva a parte da sua unidade em `docs/parity/<crate>/implementation.md`, como o seu cartão diz.
 - Termine com: itens feitos, itens bloqueados e por quê, comportamentos que você encontrou e a especificação não tinha (com `file:line`), testes relatados como errados, perguntas.

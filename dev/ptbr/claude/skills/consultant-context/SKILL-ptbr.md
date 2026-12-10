@@ -1,4 +1,4 @@
-> Tradução para leitura de `.claude/skills/consultant-context/SKILL.md` (commit `ae094f2`). O original em inglês é o que vale. Frontmatter original: `allowed-tools: Bash(cat *), Bash(head *), Bash(tail *), Bash(ls *), Bash(python3 tools/ledger.py *)`. As linhas `` !`comando` `` rodam quando a skill carrega, e a saída delas entra no lugar da linha.
+> Tradução para leitura de `.claude/skills/consultant-context/SKILL.md` (commit `cdce3f8`). O original em inglês é o que vale. Frontmatter original: `allowed-tools: Bash(cat *), Bash(head *), Bash(tail *), Bash(ls *), Bash(python3 tools/ledger.py *), Bash(python3 .claude/skills/consultant-context/part.py *)`. As linhas `` !`comando` `` rodam quando a skill carrega, e a saída delas entra no lugar da linha.
 
 # Skill `consultant-context`
 
@@ -27,11 +27,19 @@ Depois espere. Se sua tarefa veio da sessão de trabalho, vá direto a ela.
 
 ## Como o trabalho corre
 
-!`cat docs/workflow/README.md`
+!`python3 .claude/skills/consultant-context/part.py 1 docs/workflow/README.md`
+
+!`python3 .claude/skills/consultant-context/part.py 2 docs/workflow/README.md`
+
+!`python3 .claude/skills/consultant-context/part.py 3 docs/workflow/README.md`
 
 ## Regras e decisões em vigor
 
-!`head -n 400 .claude/rules/*.md`
+!`python3 .claude/skills/consultant-context/part.py 1 .claude/rules/decisions.md .claude/rules/mirrors.md .claude/rules/rust-crates.md .claude/rules/rust-naming-decisions.md .claude/rules/writing.md`
+
+!`python3 .claude/skills/consultant-context/part.py 2 .claude/rules/decisions.md .claude/rules/mirrors.md .claude/rules/rust-crates.md .claude/rules/rust-naming-decisions.md .claude/rules/writing.md`
+
+!`python3 .claude/skills/consultant-context/part.py 3 .claude/rules/decisions.md .claude/rules/mirrors.md .claude/rules/rust-crates.md .claude/rules/rust-naming-decisions.md .claude/rules/writing.md`
 
 ## Onde está o trabalho
 
@@ -39,7 +47,9 @@ Depois espere. Se sua tarefa veio da sessão de trabalho, vá direto a ela.
 
 ## O que o trabalho custou e deixou escapar
 
-!`python3 tools/ledger.py report`
+!`python3 tools/ledger.py report --brief`
+
+Uma revisão do método lê também `python3 tools/ledger.py report` (cada passo, cada escape, cada expectativa em aberto, por inteiro).
 
 ## Perguntas em aberto sobre o método
 

@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/decisions/method.md` (commit `b7b261c`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/decisions/method.md` (commit `cdce3f8`). O original em inglês é o que vale.
 
 # Decisões: method
 
@@ -753,3 +753,1163 @@ Assim uma diferença de propósito nunca é uma falha (a referência a espera), 
 **Para o plano da implementação do `ferrum-view`, não mudado agora.** Cinco perguntas deste estágio foram uma assinatura que não podia receber o que uma fixture passa (Q87, Q97, Q100, Q110, Q115; E21 esperava no máximo três). `raw/fixture-ops.jsonl` guarda os tipos que cada op passa, então um join desses tipos contra as assinaturas do esqueleto pode rodar antes de o esqueleto ser aprovado. É ponderado quando esse plano for escrito.
 
 **Confiança.** Alta na leitura de `tokens` (a documentação e o tamanho dos números concordam); a confirmação do orquestrador a fecha. Alta nas duas mensagens. Média no agrupamento como guarda: mostrou os dois deslizes aqui, e E40 o mede.
+
+## 2026-11-24 · M22: as verificações de um estágio terminado significam o mesmo em toda sessão
+
+*Decidido pelo consultor (M22, levantada pelo orquestrador). Texto que obriga: `rust-toolchain.toml`; [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Versions"; `docs/parity/ferrum-state/plan.md` "Conformance" passo 1 (o nightly datado); `dev/maintainer/ambiente.md`. Ledger: E44.*
+
+**Pergunta.** Num contêiner novo (node 22.23.5, rustc 1.100.0) `spec_check ferrum-state` falhou em 215 fixtures cuja única diferença era o carimbo `engine.node` (22.23.4 gravado), e `handoff` falhou em 8 avisos de um lint do clippy novo desde 1.97.0 (`chunks_exact` com tamanho constante, `crates/ferrum-state/src/change.rs`). Nada fixava nenhuma das duas versões.
+
+**Para que serve uma verificação decide em qual versão ela deve rodar.** As duas falhas são de tipos diferentes.
+- *O Rust* roda as próprias verificações do Ferrum: build, lints, rustfmt, o formato JSON do rustdoc (que `tools/ferrum_pub.py` lê, formato 57 em 1.97), e os dados Unicode do Ferrum (Q7: categorias de palavra vêm do `char` do Rust). Uma toolchain mais nova muda o que essas verificações dizem sobre código que não mudou, então o mesmo commit passa numa sessão e falha na seguinte, e nenhuma falha pode ser distinguida de deriva sem um diff à mão. Essa é uma verificação cujo significado se move; ela é fixada. *Testado:* `rustup toolchain install 1.97.0` levou 18 segundos aqui; o `rustup` instala sozinho a versão de um arquivo de toolchain na primeira chamada de `cargo` (testado com 1.96.0 num diretório de rascunho); com 1.97.0, `python3 tools/impl_check.py ferrum-state handoff --since text=c0ba180,change=ea896a1,rangeset=126dad7,state=efdebd2` termina "checks passed" neste contêiner no node 22.23.5. `Cargo.toml` já declara `rust-version = "1.97"`. O nightly de que a cobertura precisa é fixado por data no comando do plano (`nightly-2026-11-23`, instalado aqui em cerca de 20 segundos com `llvm-tools-preview`).
+- *O Node* roda o cm6, e a sua saída é a referência. Se um Node mudasse um resultado, isso seria um fato sobre a referência, e a verificação de regeneração falhar é o alarme certo. A versão de patch não mudou nenhum resultado aqui: as 215 linhas diferiam só no carimbo. Os outros dois membros do carimbo, `unicode` e `icu`, são os dados da engine de que os resultados dependem (Q7); `node` é uma descrição que nenhum leitor de uma fixture usa (o interpretador e o replayer deixam `engine` de fora). Então o carimbo mantém `unicode` e `icu` e tira `node`, e a versão do Node de cada veredicto é gravada onde `conformance.md` §1 já pede. Fixar o Node em vez disso tornaria o alarme silencioso: uma sessão teria de instalar o Node antigo, e um resultado que muda nas engines de hoje nunca seria visto.
+
+**Decisão.**
+1. `rust-toolchain.toml` fixa 1.97.0 (perfil mínimo, clippy e rustfmt); o nightly da cobertura é `nightly-2026-11-23`. Uma mudança de toolchain é um commit próprio, entre estágios, que roda de novo as verificações de todo crate terminado, corrige o que lints novos acham, e compara `char::UNICODE_VERSION` com o `engine.unicode` das fixtures. Os 8 avisos de 1.100.0 são corrigidos então, não agora: o código foi aprovado em 1.97.0, e a conformidade está prestes a lê-lo.
+2. Os escritores de `engine` no chunk `text` (`docs/parity/ferrum-state/oracle/cm6/text/gen-category.ts:26`, `probe-category.ts:9`, `s4-tags.ts:237`, e os comentários em `gen-category.ts:8` e `interp.ts:8`) param de escrever `node`; as 215 fixtures de `fixtures/text.jsonl` são regeneradas, diferindo só nesse membro. O orquestrador faz a mudança, já que os geradores são da especificação, e confere que o diff é exatamente os 215 membros `node` e que `spec_check` então passa no Node do contêiner.
+
+**Perdido.** *Fixar o Node* (um `.nvmrc` ou um Node baixado pelo harness): mantém a verificação passando escondendo a única mudança que ela existe para mostrar. *Comparar fixtures ignorando `engine.node` em `spec_check`*: uma exceção na ferramenta para um campo que ninguém lê, onde os dados podem simplesmente não guardá-lo. *Corrigir os lints agora*: muda código aprovado no início da conformidade pela opinião de uma ferramenta, e a próxima toolchain traria os próximos lints de qualquer modo. *Seguir o stable mais novo*: toda sessão poderia achar falhas novas em trabalho terminado.
+
+**Confiança.** Alta no Rust: testado. Alta na parte do Node: o diff mostrou só o carimbo; o que não verifiquei é que nenhum Node de outra versão minor muda um resultado, que é o que a verificação agora relata se acontecer. **Reabre.** Um Node que mude o resultado de uma fixture; uma razão para subir `rust-version` (uma biblioteca, uma feature), que é então o passo de toolchain do item 1.
+
+## 2026-11-24 · M23 e M24: orçamentos como contexto, um stop-loss que consegue parar, e onde o G8 é escrito
+
+*Decidido pelo consultor (M23 e M24, levantadas pelo orquestrador em 2026-11-24 no passo 1 da conformidade do `ferrum-state`). Texto que obriga: [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Budgets" e "Stop-loss", §8 (a transcrição); [`.claude/agents/test-writer.md`](../../claude/agents/test-writer-ptbr.md) (guarda de escrita); `docs/parity/ferrum-state/plan.md` "Conformance" passo 2. Ledger: E43 (parcial), E48, E49.*
+
+**M23. O passo 0 usou 55.034 tokens de um orçamento de 30.000.** *O que o número é.* O ledger conta o tamanho da última requisição de uma execução (2026-11-19, "O que `tokens` do ledger conta"): o contexto com que o worker terminou, não o que consumiu. Então um orçamento é um tamanho de contexto, e o meu para o passo 0 estava abaixo do que o cartão exigia que ele contivesse: as menores execuções de um `test-writer` ou de um `implementer` neste crate terminam em cerca de 15.000 tokens (14.427, 15.771, 16.198 no ledger), que é a definição, as regras que um arquivo do crate carrega e um cartão; o cartão do passo 0 pedia `driver.rs` (cerca de 740 linhas), `rules.rs`, a docstring e `control()` de `tools/impl_check.py`, e uma execução de ferramenta de 1.123 segundos cuja saída ele guardou. São 50.000 a 60.000 pela mesma aritmética, que é o que ele usou. O estouro é da estimativa, não do worker: terminou numa tentativa e toda verificação passou. *Decisão.* Um orçamento é estimado quando o cartão é escrito, como a menor execução do papel mais os arquivos que o cartão pede para ler inteiros mais a saída de ferramentas que ele guarda mais um terço (`README.md` §5 "Budgets"); o valor do plano é um teto contra o qual a estimativa é conferida, e um cartão cuja estimativa o excede o diz. Os orçamentos dos passos 2 a 4 são estimados desse jeito quando os seus cartões são escritos. *A linha de parada que não conseguia parar.* O orquestrador escreveu que um worker só retorna no seu fim (`learnings.md` W51). Isso vale para o aviso, não para a execução: a transcrição de um subagent em execução guarda o `usage` de toda requisição, e eu li a minha própria enquanto ela rodava (`README.md` §8). O orquestrador a vigia desde a criação e para o worker na linha com `TaskStop`, depois de testar as duas coisas no seu próximo worker. A mesma transcrição dá o que uma execução consumiu (a soma sobre as suas requisições), que falta ao ledger desde 2026-11-19: `tools/ledger.py` ganha uma chave opcional `consumed` ao lado de `tokens`, preenchida a partir da transcrição pelo orquestrador, para que uma decisão posterior sobre custo possa se apoiar no consumo. *Perdido:* subir os valores do plano por um fator (repete o erro em outra escala); tirar a linha de parada para workers que retornam no fim (a linha agora é aplicável). *Confiança:* alta na leitura do número; média na estimativa, que E48 mede nos passos 2 a 4.
+
+**M24. O G8 é de um `test-writer`, e a sua guarda recusou os caminhos.** *Quem o escreve.* Benchmarks são escritos a partir das linhas `cost`, e as suas entradas são escolhidas para mostrar a classe de custo; um autor que leu o código poderia escolher entradas que o favoreçam, então fica o papel que não viu a implementação. *Onde.* `crates/ferrum-state/benches/g8.rs`, um alvo com `harness = false`, cuja entrada `[[bench]]` no manifesto do crate o orquestrador acrescenta (três linhas, antes do cartão); o script do cm6 e os resultados dos dois lados em `docs/parity/ferrum-state/bench/`. A guarda do `test-writer` agora permite `crates/*/benches/**` e `docs/parity/*/bench/**`; `oracle/` continua fechado para ele, já que os seus geradores são da especificação. *Com quê.* `std::time::Instant` e `std::hint::black_box`, a mediana de execuções repetidas, dos dois lados pelo mesmo método: uma classe de crescimento ao longo de um fator de 100 é visível sem as estatísticas que um crate de harness acrescenta, e `design.md` §1 diz "No other" dependência por uma razão que vale também para dev-dependencies (toda dependência é revisada e licenciada). *Quando.* O worker roda cada entrada no tamanho n para vê-la funcionar; a execução cronometrada é do orquestrador, quando mutação e replays não estão dividindo a máquina. *Escopo.* Uma entrada por item que tem um comportamento local ou logarítmico (236 itens), não por comportamento; os 173 comportamentos que nenhum padrão de `conf_check costs` resolve são classificados primeiro pelo worker, e eu leio essa classificação na aceitação. *Perdido:* testes sob `tests/` com `#[ignore]` (construídos em debug por `cargo test`, e um arquivo que `impl_check` contaria como arquivo de teste de uma unidade); um binário em `examples/` (sem entrada no manifesto, mas exemplos são o que uma aplicação lê como uso); criterion (uma árvore de dependências para estatísticas de que a classe não precisa). *Confiança:* alta.
+
+## 2026-11-24 · M25 e M26: como o trabalho de um verifier de conformidade é dividido, e como conta um mutante que dá timeout
+
+*Decidido pelo consultor (M25 e M26, levantadas pelo orquestrador no passo 3 da conformidade do `ferrum-state`). Texto que obriga: [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Budgets"; [`docs/workflow/conformance.md`](../workflow/conformance-ptbr.md) §2, G2 "Mutation"; `docs/parity/ferrum-state/plan.md` "Conformance" passos 1 e 3. Ledger: E50, E51.*
+
+**M25. O verifier de U1 não coube no orçamento do seu cartão.** *O que os números dizem.* Terminou em 189.546 tokens contra uma estimativa de 140.000 (1,35 vez, abaixo da linha de parada de 1,5) depois de 67 requisições que consumiram 6.966.849, com 140 veredictos escritos e três partes deixadas: as linhas de cobertura e os resultados de ramo de U1, a leitura do núcleo do replayer, e os hazards rastreados um a um. O seu maior custo foi o que tornou valiosos os seus veredictos de mutante: construiu cada um dos 26 mutantes sobreviventes numa cópia do crate e rodou uma sonda contra ele, o que transformou 20 em achados confirmados com entradas e 6 em equivalentes mostrados (W52), onde uma leitura dá palpites. A estimativa do cartão contava arquivos a ler e veredictos a escrever, não execuções. As outras unidades são maiores: 50, 36, 33 e 66 itens amostrados contra os 35 de U1, e 13, 29 e 16 sobreviventes, com os timeouts ainda a classificar (M26). Um cartão por unidade então estouraria em todo lugar, e uma execução perto de 200.000 tokens é onde partes são largadas por orçamento, como aqui.
+
+*Decisão.*
+1. Um orçamento conta toda execução que o cartão pede, ao lado dos arquivos e da saída de ferramentas (`README.md` §5); um cartão cuja estimativa está acima de cerca de 140.000 é dividido pelo tipo de trabalho, para que nenhuma execução retenha o que outra parte precisa.
+2. Para este estágio, a verificação de cada unidade são duas execuções: *leituras* (testes escritos, casos amostrados, hazards, a lista do G9, as listas do G7, as leituras do replayer) e *lacunas* (mutantes sobreviventes rodando-os, resultados de ramo perdidos e linhas não classificadas, as divergências de G5 da unidade). Uma unidade cujas duas estimativas somam menos de 140.000 roda como uma. O resto de U1 é uma execução, que também escreve de novo os três veredictos que Q136 resolve.
+3. Duas partes do trabalho são determinadas por dados, e vão para ferramentas do orquestrador antes da próxima execução: quais verificações nomeiam o comportamento em que um hazard fica (`conf_check hazards <unit>`, a partir do que `handoff` escreve), e aplicar um mutante, construir uma sonda contra ele e comparar a saída da sonda com a do não mutado (`conf_check mutant-probe`, o script de 23 linhas do verifier de U1 generalizado). O verifier mantém o que precisa de julgamento: se uma verificação exercita o hazard, quais entradas uma sonda deve conter para alcançar um mutante, e qual comportamento uma diferença quebra. A ferramenta de sonda é testada nos 26 mutantes de U1 e deve dar os 20 e 6 do verifier antes de uma execução de lacunas se apoiar nela.
+
+*Perdido.* Um orçamento maior para uma execução por unidade (o contexto passaria de 200.000 em U2 e U4b, e as partes mais provavelmente largadas são as que nenhum passo posterior lê); julgar mutantes só lendo (mais barato, e o que W52 mostra que teria perdido a confirmação de todos os 20); uma divisão por itens (cada execução então lê as mesmas fontes e listas, e as duas metades precisam da sonda). *Confiança:* média-alta; E50 a mede nas próximas execuções. *Reabre:* uma execução dividida que termine muito abaixo da sua estimativa (a divisão não era necessária), ou uma execução de lacunas cuja ferramenta de sonda não reproduza os veredictos de U1.
+
+**M26. Um mutante que dá timeout.** *O que a reexecução mostra até agora.* Às 17:13 UTC, 10 dos 86 mutantes rodados de novo com `--timeout 300` (33 vezes a linha de base de 9 segundos) tinham todos dado timeout de novo, e todo log nomeia testes que rodaram por mais de um minuto: casos portados do cm6 como `test_cm6_state_21_can_split_changes` e `test_cm6_change_12_can_map_a_deletion_over_an_overlapping_replace`, cujos binários de teste terminam em 0,05 segundo sem mutação (`mutants.out/log/baseline.log`). São laços que não terminam, não código lento. *Decisão.* Um timeout não é sobrevivente por padrão, nem pego por padrão; os logs decidem. Um que dá timeout de novo a cerca de trinta vezes a linha de base enquanto o seu log mostra um teste de um binário de menos de um segundo ainda rodando depois de um minuto é pego por travamento, e o veredicto o conta à parte dos pegos. Qualquer outro (esperado só onde o teste de longa duração é o teste de replay, que roda por segundos) é rodado mais uma vez a dez vezes esse limite e conta pelo seu resultado ali, ou como travamento. Um que termina no limite mais longo conta pelo seu resultado, e um sobrevivente vai para o verifier da sua unidade como qualquer outro. `conf_check mutants-missed` imprime a classificação a partir dos logs, para que ninguém leia 86 logs. *Por que um travamento conta como pego.* Uma verificação que nunca termina nunca passa, e um laço que quem edita veria como um editor congelado é o que os testes proíbem: eles esperam um resultado. *Perdido:* contar todo timeout como pego (um mutante que só torna o código mais lento então passaria sem leitura; o segundo limite o separa); contar todo timeout como sobrevivente (72 veredictos de verifier sobre mutantes que os logs já resolvem). *Confiança:* alta na regra; a parcela de timeouts que precisam do segundo limite é a medição de E51. *Reabre:* um timeout classificado como travamento que termine num limite mais longo.
+
+## 2026-11-24 · M27: o que enche o contexto de um verifier, e como o resto do passo 3 roda
+
+*Decidido pelo consultor (M27, levantada pelo orquestrador quando o stop-loss disparou na segunda execução da verificação de U1). Texto que obriga: [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Budgets" e "Stop-loss"; `docs/parity/ferrum-state/plan.md` "Conformance" passo 3 e "Expected cost"; `docs/parity/ferrum-state/cards/verifier.md` (tipos de execução, as linhas `hazard`, o parágrafo de orçamento); [`docs/workflow/learnings.md`](../workflow/learnings-ptbr.md) W53 (corrigido). Ledger: E48 e E50 refutadas, E54, E55.*
+
+**Pergunta.** O resto de U1 foi estimado em 115.000 pela regra que M25 emendou e foi parado em 178.008 com duas das suas quatro partes feitas. A pergunta leu o estouro como os valores da regra para execuções (10.000) e para o trabalho próprio do worker (um terço) sendo baixos demais.
+
+**O que as transcrições mostram.** Medi as duas execuções de U1 a partir das suas transcrições com um script (por requisição: as quatro contagens de uso, os resultados de ferramenta por ferramenta e pelo que o comando leu, os anexos, a própria saída do worker), e atribuí o crescimento de contexto de cada requisição ao que chegou antes dela.
+- *As execuções não eram o custo.* Dos 59 resultados de shell da segunda execução, os que rodaram uma ferramenta, um build ou uma sonda deram cerca de 700 tokens; o resto leu arquivos (`sed` sobre `driver.rs`, `lang/`, `src/`) ou dados (`python3` sobre `raw/*.jsonl`). Na primeira execução, a que julgou 26 mutantes rodando-os, a saída de ferramentas e sondas foi cerca de 8.500 tokens. Então a premissa de M25, de que rodar os mutantes encheu a primeira execução, também estava errada: nas duas execuções a leitura encheu o contexto, e a divisão que M25 fez ainda vale por outra razão (abaixo).
+- *Um byte custa cerca de 0,43 token, não 0,25.* Nos sete maiores resultados únicos sem nada mais chegando no mesmo passo, o contexto cresceu um token a cada 2,1 a 2,7 caracteres (um resultado de 14.301 caracteres acrescentou 6.855 tokens; um de 18.366 acrescentou 6.852). O que estes agentes leem é código com números de linha, linhas JSON e Markdown cheio de ids, que tokeniza bem abaixo dos quatro caracteres por token que a regra supunha. A lista do cartão do que ler estava mais ou menos certa em bytes e 1,7 vez curta em tokens.
+- *A base estava curta.* A primeira requisição foi 10.494 tokens. A primeira leitura sob `crates/` anexa as regras com escopo ali (`decisions.md`, `rust-naming-decisions.md`, `rust-crates.md`: 34.700 bytes), cerca de 12.000 tokens, que a base de 15.000 da regra (medida em papéis que as tinham) não dava ao verifier; com o seu cartão, cerca de 27.000.
+- *Consultas fora do cartão são uma constante do papel.* As duas execuções gastaram cerca de 30.000 tokens lendo o que nenhum cartão listava e toda verificação precisa (`design.md` §10, linhas de decisão, linhas de comportamento extraídas com `python3`, o próprio arquivo de veredictos da unidade).
+- *O trabalho próprio é cerca de 0,45 do que ela lê.* Os tokens de saída (raciocínio, que fica no contexto, e as chamadas de ferramenta) foram 48.123 contra 119.383 tokens de entrada acrescentados na segunda execução (0,40), 54.417 contra 121.449 na primeira (0,45). "Um terço" estava perto; o erro estava no que ele multiplicava.
+- *O que eram os outros números da pergunta.* O extrato de hazards foi lido uma vez, em três partes de um arquivo (três chamadas `Read`), não seis vezes. A execução parou depois de conter a lista de hazards (cerca de 18.000 tokens) e antes de rastrear qualquer hazard, então nenhuma execução mediu ainda quanto custa rastrear um hazard.
+
+Com os termos corrigidos, o cartão da segunda execução chega a cerca de 180.000 tokens para as suas quatro partes: a linha de parada foi cruzada porque a estimativa estava errada, não porque o worker se desviou.
+
+**Decisão.**
+1. *A regra de orçamento* (`README.md` §5): a estimativa é a base do papel (primeira requisição, as regras que os seus caminhos carregam, o seu cartão), mais 1,45 vez o que ele lê ou guarda, a cerca de 2,3 bytes por token, com as consultas do papel fora do seu cartão contadas (cerca de 30.000 para um verifier de conformidade). Um cartão acima de cerca de 140.000 é dividido por tipo de trabalho, depois por grupo de itens; duas partes que cabem juntas rodam juntas.
+2. *Uma execução parada na sua linha não é retomada.* Ela contém o que a sua linha permite; retomá-la acrescenta o trabalho restante por cima. Os seus veredictos acrescentados valem e a próxima execução parte do arquivo da unidade. A execução parada de U1 não é retomada.
+3. *A verificação de cada unidade é dividida em três tipos* (`plan.md` passo 3): *tests* (G2, G3), *hazards* (hazards do G7 um a um, o G9 e as listas do G7, a leitura do replayer de U4b, as linhas `item`), *gaps* (mutantes por sonda, resultados de ramo e linhas, divergências de G5, sobreviventes da reexecução de timeouts). A divisão de M25 em leituras e lacunas punha os hazards e os testes numa execução; com a leitura custeada certo, as leituras de nenhuma de U2 a U4b cabem em 140.000. O corte é por tipo porque cada tipo lê fontes diferentes: a execução de testes lê arquivos de teste e os testes do cm6, a execução de hazards lê o código da unidade e os hazards, a execução de lacunas lê linhas mutadas e escreve sondas. Onde um tipo ainda está acima de 140.000, é cortado por grupo de itens (classe ou função do cm6), o que mantém um módulo por execução onde a unidade tem dois.
+4. *Veredictos de hazard ganham as suas próprias linhas.* O cartão não tinha tipo para um hazard, então uma execução podia rastrear todo hazard e não deixar linha mostrando que o fez, e a completude que E50 pedia não podia ser contada. Cada hazard ganha uma linha de tipo `hazard`, id `<behavior id>:h<n>`, veredicto `EXERCISED` com a verificação ou `FINDING`; a verificação da execução as conta contra a lista da ferramenta.
+5. *Duas ferramentas primeiro, porque a saída delas são dados que os verifiers agora juntam à mão.* `conf_check hazards` imprime, por comportamento, o seu texto, as linhas de decisão do seu item, as suas fixtures comparadas por classe de texto e as ops que elas rodam, e os ids de hazard, restritos a grupos de itens; as consultas `python3` dos verifiers sobre `raw/behaviors.jsonl` e `raw/decisions.jsonl` eram quase metade das suas consultas (cerca de 13.400 e 14.100 tokens), e se uma fixture comparada contém texto fora do ASCII resolve a primeira metade de todo hazard de D1. `ledger.py usage` ganha a decomposição que fiz aqui, para que cada piloto recalibre a regra a partir da sua própria transcrição por uma ferramenta, não pela minha leitura.
+6. *O resto de U1 é o piloto do rastreamento de hazards*, em duas execuções: `Text` e `Line` (84 hazards, cerca de 140.000), depois os outros grupos (67 hazards) com as três linhas que Q136 resolve (cerca de 120.000). Os veredictos que as duas execuções anteriores escreveram ficam. Depois delas o orquestrador toma os tokens por hazard da decomposição e estima as execuções de hazards de U2 a U4b a partir desse número. Depois U2, U3, U4a, U4b, cada uma testes, hazards, lacunas, com as estimativas que o plano lista. As lacunas de U1 rodam de novo só se a reexecução de timeouts deixar sobreviventes em `char.rs` ou `column.rs`.
+
+**O que custa.** O passo 3 chega a cerca de 2,3 milhões na unidade do ledger (367.554 já gastos em U1), contra os 1,05 milhão planejados. Esse valor soma o contexto final de cada execução. O que as execuções consomem (a soma sobre as suas requisições) não cresce com a divisão: a parte fixa de uma execução (base e consultas) está em toda requisição, qualquer que seja a execução que a faz, e a parte que cresce com o trabalho é quadrática no comprimento de uma execução, então execuções mais curtas consomem menos pela mesma leitura. O valor do ledger sobe porque a base de cada execução é contada de novo; o consumo, que é o que o plano paga, desce. *Não medi isso nestas execuções*; os resultados de E54, com `consumed` gravado por execução, o mostrarão.
+
+**Perdido.**
+- *Subir o valor das execuções e o terço*, como a pergunta o lia: teria feito caber a segunda execução corrigindo os termos errados, e falhado na próxima execução que lê mais e roda menos.
+- *Retomar a execução parada*: rastrearia 151 hazards por cima de 178.000 tokens.
+- *Um orçamento maior por unidade, sem divisão*: uma unidade perto de 300.000 tokens, onde a primeira execução mostrou partes largadas.
+- *Rastrear uma amostra de hazards*: o G7 pede que todo hazard tenha uma verificação, todo item com hazard está na amostra por design (todos os 707 hazards estão em itens amostrados), e um hazard sem verificação é exatamente a divergência silenciosa que nada depois acha. Evidência mais fina não é a economia.
+- *Deixar as regras de `crates/**` fora do contexto de um verifier*: o verifier confere código contra `decisions.md`; o arquivo de nomes é o único que ele mal usa, cerca de 4.000 tokens por execução, que não valem uma mudança no que carrega onde.
+
+**Confiança.** Alta no diagnóstico: duas transcrições concordam em todo termo, e a regra corrigida reproduz a segunda execução. Média nas estimativas do plano: o valor por byte foi medido no material destes papéis e pode diferir no TypeScript do cm6; o custo de rastrear um hazard não está medido, e é por isso que as duas execuções de U1 são o seu piloto. **Reabre.** Uma execução do resto do passo 3 que termine fora de 0,75 a 1,25 vez a sua estimativa (E54); execuções de hazards cujas consultas fiquem perto de 30.000 depois da mudança na ferramenta (E55).
+
+## 2026-11-26 · M28: estimar uma execução pelo seu tipo, e as regras que uma leitura de shell não carrega
+
+*Decidido pelo consultor (M28, levantada pelo orquestrador no passo 3 da conformidade do `ferrum-state`; observação W54). Texto que obriga: [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Budgets"; `docs/parity/ferrum-state/plan.md` "Conformance" passo 3 ("Estimates after M28") e passo 4; `docs/parity/ferrum-state/cards/verifier.md` ("Sources", "Budget"). Ledger: E54 resolvida, E56.*
+
+**Pergunta.** Pela regra de M27, as duas execuções de *gaps* de U2 terminaram em 0,73 e 0,59 das suas estimativas e a execução de *tests* de U3 em 0,73, enquanto toda execução de *hazards* terminou dentro de 0,75 a 1,25. A pergunta leu isso como a regra superestimando execuções de lacunas e de testes.
+
+**O que as transcrições mostram.** Rodei `tools/ledger.py usage --breakdown` nas três execuções e nas quatro execuções de hazards de U2 e U3. O tamanho final de uma execução é exatamente a sua primeira requisição mais a entrada que chegou mais a sua própria saída (as três somam a última requisição em cada uma), então cada termo pode ser conferido.
+- *A base estava 12.000 a 15.000 alta demais na maioria delas, por acaso.* As regras de `crates/**` só se anexam quando a ferramenta Read, Write ou Edit toca um caminho sob `crates/`; os verifiers leem código com `sed` e `grep`, então se uma execução recebia as regras dependia de ela por acaso usar Read uma vez. Nas treze execuções de verifier deste passo, seis não tinham nenhuma regra de `crates/**` no contexto: os hazards dos outros grupos de U1, os hazards de `EditorSelection` de U2, as duas execuções de lacunas de U2, os testes de U3, os hazards de `RangeSet` de U3. Essas execuções julgaram D11 a D15 a partir de linhas que buscaram com grep (uma linha da tabela é uma linha, então o grep dava o seu texto inteiro, mas só das regras que elas pensaram em consultar). Isso é um defeito do cartão, não da estimativa: um verifier deve julgar contra todas as regras, então o cartão agora nomeia um arquivo para Read primeiro, e a base é então sempre a que a regra supõe.
+- *Execuções de lacunas leem pouco e pensam muito.* A execução de lacunas de `change.rs` acrescentou 41.450 tokens de entrada e escreveu 50.020 próprios (1,21 vez); a de `selection.rs` 29.484 e 16.574 (0,56). Elas leem código pelas linhas que um mutante ou um resultado nomeia, nunca os arquivos de teste que a estimativa tinha contado inteiros. Então o seu custo segue o número de mutantes e resultados, não os bytes dos arquivos em que eles ficam: ajustado nas duas execuções, cerca de 27.000 de leitura fixa além da base, cerca de 4.000 por mutante e 3.000 por resultado de ramo, o que reproduz as duas execuções dentro de 2.000. Duas execuções ajustam três números frouxamente; o ajuste é um ponto de partida para a primeira parte de U3, que é o seu piloto.
+- *Execuções de testes estavam certas exceto pela base e pelo seu próprio fator.* O seu trabalho próprio foi 0,38 e 0,36 do que leram, não 0,45; com as regras contadas e esse fator, a regra dá 1,07 e 1,15 para as duas execuções de testes.
+- *Execuções de hazards já eram estimadas por hazard* (o valor do orquestrador a partir dos dois pilotos de U1) e terminaram entre 0,98 e 1,22; o seu próprio fator variou de 0,30 a 0,65.
+
+**Decisão.**
+1. *A base é tornada verdadeira, não baixada:* o primeiro Read de toda atribuição de verifier é `crates/ferrum-state/src/lib.rs`, então as regras carregam uma vez em toda execução (`cards/verifier.md` "Sources"); `README.md` §5 diz que regras de caminho só carregam por essas ferramentas.
+2. *A regra é calibrada por tipo* (`README.md` §5): o fator de trabalho próprio é o do tipo, e uma execução cujo trabalho é uma contagem de unidades semelhantes lidas em partes é uma parte fixa mais um valor por unidade, ambos de execuções terminadas desse tipo, sendo a primeira execução assim o piloto. Para este estágio: testes 1,37 vez o que leem; hazards como antes; lacunas 25.000 de base, 27.000 fixos, 4.000 por mutante, 3.000 por resultado ou linha, 15.000 por divergência de G5 (ainda não medido).
+3. *As lacunas de U3*, cerca de 240.000 por essa regra, rodam como três partes por região de `rangeset.rs` (cerca de 107.000, 110.000 e 126.000), para que um mutante e os resultados nas mesmas linhas sejam lidos na mesma execução; a parte A é o piloto das outras duas. As lacunas de U4a e U4b rodam como uma, cerca de 136.000. O valor do plano para as lacunas de U3, 130.000, vinha da regra de bytes de M27; reduzi-lo pelo fator que a pergunta viu teria posto as lacunas de U3 perto de 90.000 contra prováveis 240.000: o erro era o termo, não uma escala.
+4. *As execuções sem as regras:* os seus veredictos ficam como escritos; o sexto verifier sorteia a sua amostra por execução, as linhas de cada execução pelo menos na sua parcela, para que essas seis execuções sejam reconferidas por um contexto que tem as regras (`plan.md` passo 4).
+
+**Perdido.** Reduzir por 0,7 a estimativa das execuções de lacunas e de testes (cabe nas três execuções e falha em U3, cujos mutantes são duas vezes e meia os de U2); baixar a base ao que as execuções receberam (faria de um acaso a regra); largar a divisão em 140.000 para lacunas porque as duas execuções de hazards de U3 acima dela terminaram inteiras (terminaram, a 1,0 e 1,2 de boas estimativas; a razão da divisão eram execuções que largam partes quando a sua estimativa está errada, e a estimativa de lacunas é a menos medida agora).
+
+**Confiança.** Alta no diagnóstico: todo termo é lido das transcrições e soma exatamente. Média nos valores por unidade: duas execuções, e os cursores de `rangeset.rs` podem custar mais por mutante que `change.rs`. **Reabre.** A parte A de U3 fora de 0,75 a 1,25 de 107.000 (a sua decomposição então dá os valores para B e C), ou uma execução de verifier cuja decomposição mostre nenhuma regra de `crates/**` carregada.
+
+## 2026-11-26 · M29: o que o trabalho próprio de uma execução de hazards segue, e como as execuções de hazards de U4b são cortadas
+
+*Decidido pelo consultor (M29, levantada pelo orquestrador no passo 3 da conformidade do `ferrum-state`; observação W55, corrigida). Texto que obriga: [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Budgets"; `docs/parity/ferrum-state/plan.md` "Conformance" passo 3 ("Hazards runs after M29"); `docs/parity/ferrum-state/cards/verifier.md` ("Budget"); `tools/ledger.py` (`breakdown`). Ledger: E56 (a sua parte de hazards refutada), E57, E58.*
+
+**Pergunta.** As duas execuções de hazards de U4a terminaram a 1,32 vez as suas estimativas (227.016 contra 172.000; 242.302 contra 183.000), onde as seis anteriores terminaram em 0,98 a 1,22. A pergunta perguntava qual é a base da regra agora que toda execução carrega as regras de `crates/**`, e se o custo por hazard de uma execução cresce com o número de hazards que ela contém.
+
+**O que as oito transcrições mostram.** Rodei `tools/ledger.py usage --breakdown` nas oito execuções de hazards (U1 `a5caab05dbf52b41a`, `a79ba54ecec17f6e0`; U2 `a3d0d74ef05219df2`, `a95b2cb1f6324dc80`; U3 `a56dabdc32dbaa825`, `a17c6facdceec27d7`; U4a `afa5fbf2b46c1d66e`, `acae4faaa02241732`), li o orçamento de cada atribuição, e classifiquei todo resultado de ferramenta pelo que leu.
+- *A regra usada não era a que o plano nomeia.* O plano dizia que execuções de hazards são "uma parte fixa mais os tokens por hazard"; toda atribuição calculou em vez disso a regra de bytes de M27 (base 27.000 mais 1,45 vez os arquivos nomeados a 2,3 bytes por token e 30.000 de consultas), e citou o valor por hazard ao lado. Então nenhuma regra ligava a estimativa ao número de linhas que uma execução escreve.
+- *O trabalho próprio segue as linhas escritas, não a leitura.* A saída própria foi de 39.547 a 88.716 tokens; contra as linhas de veredicto que cada execução escreveu (59 a 185: hazard, panic, shared, sentinel, item), uma reta a ajusta em cerca de 28.000 mais 324 por linha, dentro de 10% em seis execuções e de 16.000 nas outras duas. Contra a leitura não ajusta (as duas execuções de U4a leram mais ou menos o mesmo e escreveram 81 e 150 linhas; a sua saída própria foi 59.354 e 79.252). É por isso que o erro apareceu agora: um fator de leitura só está certo para execuções cujas linhas são proporcionais à sua leitura, o que as execuções anteriores mais ou menos eram.
+- *A leitura além dos arquivos nomeados foi cerca de 50.000, não 30.000:* o que resta da entrada de cada execução depois da sua primeira requisição, das suas regras e dos arquivos nomeados vai de 30.000 a 74.000 (as consultas da execução de `Facet` em registros de decisão, fixtures e no próprio código da ferramenta foram as maiores).
+- *Nenhum crescimento por hazard.* A execução com mais linhas (os outros grupos de U3, 185) fica na mesma reta que as demais; nada nas oito mostra um custo por linha que sobe com o número delas.
+- *A questão das regras.* A base é a primeira requisição (cerca de 11.000) mais as regras (40.973 bytes, cerca de 17.600 tokens a 0,43 medidos): cerca de 28.600, onde o texto de M28 dizia 25.000. W55 dizia que quatro das seis execuções anteriores não tinham as regras; as decomposições mostram três (os outros grupos de U1, o `EditorSelection` de U2, o `RangeSet` de U3), corrigido em `learnings.md`.
+- *Um defeito da ferramenta de decomposição:* uma transcrição pode registrar um resultado de ferramenta duas vezes (3 ou 4 resultados de uma execução; os 61.000 caracteres da execução `Text` de U1 contados em dobro), o que inflava `results_chars_by_tool`; os valores de tamanho, lidos do uso, estavam certos. Corrigido: um resultado é contado uma vez por `tool_use_id`, testado em duas transcrições (258.421 e 299.723 caracteres, os totais distintos).
+
+**Decisão.**
+1. *A estimativa de uma execução de hazards* é 57.000 (primeira requisição, regras, a parte fixa do trabalho próprio) mais os seus arquivos nomeados a 2,3 bytes por token, mais 50.000 para cartão e consultas, mais 330 por linha de veredicto que ela vai escrever. Nas oito execuções, com as regras contadas em toda uma, ela dá 0,90 a 1,12 do que terminaram. O README declara o princípio (o trabalho próprio de uma execução que escreve veredictos é uma parte fixa mais um valor por linha); o plano guarda os valores.
+2. *Cortar uma execução de hazards.* A linha de 140.000 de M27 não pode ser atendida por uma execução de hazards, cuja parte fixa (base, módulo, hazards, consultas) é cerca de 180.000 antes da sua primeira linha; um corte a mais só repete essa parte. Tal execução é cortada para que a sua estimativa fique dentro da maior execução do seu tipo que terminou inteira (242.302), por grupo de itens, depois por membro (o segundo segmento de um id de comportamento inteiro). Oito execuções acima de 140.000 terminaram inteiras, com toda linha contada pela verificação, então a própria razão da linha (execuções que largam partes) é atendida pela contagem; o que não está medido é se veredictos tardios num contexto longo são mais ralos, o que E58 mede a partir da amostra do sexto verifier.
+3. *Os hazards de U4b*, 237 hazards em 66 itens amostrados com 81 entradas de lista e a leitura do replayer, cerca de 1,6 vez U4a, rodam como três: (H1) o membro `EditorState` e o grupo `EditorStateConfig`, 129 linhas, cerca de 227.000; (H2) os membros `EditorState^…`, `Transaction` e `TransactionSpec`, 138 linhas, cerca de 228.000; (H3) os grupos pequenos, toda entrada de lista dos três módulos de U4b e a leitura do replayer, cerca de 120 linhas, cerca de 206.000. As listas vão para H3 em vez de para a execução que lê cada módulo, porque com elas H1 chegaria a cerca de 238.000, no limite do que foi medido. `conf_check hazards` ganha `--members` para o corte.
+
+**Perdido.** *Escalar a regra antiga por 1,32* (cabe em U4a e sobreorça em um quarto ou mais as execuções que escrevem poucas linhas: a execução `Text` de U1 em 1,25, a execução `RangeSet` de U3 em 1,35). *Manter duas execuções de U4b* (cada uma perto de 330.000, além de tudo o que foi medido, e uma execução parada não é retomada). *Quatro ou mais execuções de U4b para ficar perto de 140.000* (impossível: só a parte fixa está acima disso; cada execução acrescenta cerca de 180.000 de leitura sem ganho de evidência). *Um valor por hazard sem linhas* (entradas de lista e linhas de item custam o mesmo que linhas de hazard, e a execução de U4a com 55 entradas de lista é a que o valor por hazard mais errou).
+
+**Confiança.** Alta no diagnóstico (cada termo das transcrições, o ajuste testado nas oito). Média nos valores para U4b: `state.rs` e `transaction.rs` são material novo, e o corte por membro é novo. **Reabre.** Uma execução de hazards de U4b fora de 0,8 a 1,2 da sua estimativa (E57), ou o sexto verifier revertendo mais veredictos nas execuções que terminaram acima de 200.000 do que nas outras (E58).
+
+## 2026-11-26 · M30: o que a reconferência dos veredictos de conformidade amostra, e quanto custa
+
+*Decidido pelo consultor (M30, levantada pelo orquestrador antes do passo 4 da conformidade do `ferrum-state`; observação W56). Texto que obriga: [`docs/workflow/conformance.md`](../workflow/conformance-ptbr.md) §3; [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Budgets"; `docs/parity/ferrum-state/plan.md` "Conformance" passo 4; `docs/parity/ferrum-state/cards/verifier.md` "Step 4". A parte do crate (a ferramenta de itens, Q143): [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), "Q143, e os veredictos de item". Ledger: E56 resolvida, E59, E60.*
+
+**Pergunta.** O sexto verifier do passo 4 tinha 150.000 tokens, definidos em 2026-11-19, para reconferir um décimo dos veredictos do passo 3 sorteados por execução; o passo 3 escreveu 1.627 linhas em 24 execuções, e toda regra de custo medida desde então (M27 a M29) põe 171 reconferências em quatro a cinco vezes isso.
+
+**Para que serve a amostra.** Comecei pelo que um veredicto errado do passo 3 faz. Um *achado* errado aparece: leio todo achado antes do veredicto (passo 5 do plano), e a rodada que o corrige roda os portões de novo. Uma *aprovação* errada (um hazard dito exercitado por uma verificação que não alcança o seu caso, um mutante dito equivalente, um teste dito equivalente que afirma menos, um resultado dito inalcançável) não aparece em lugar nenhum: todo portão posterior compara contra ela. Então a reconferência é uma medição de quão frequentemente as aprovações estão erradas, por tipo e por execução, e a sua consequência é a de `conformance.md` §3: uma aprovação revertida começa a correção da sua classe em toda linha desse tipo. O décimo do brief é um substituto; o que a amostra precisa é de linhas suficientes por tipo para que uma classe de erro apareça. Três coisas decorrem disso, e cada uma muda o sorteio.
+- *Achados saem do conjunto* (187 linhas). Reconferi-los repete a minha leitura no passo 5.
+- *Linhas de item saem do conjunto* (186 que passam). O veredicto de um item é definido pelas linhas dos seus comportamentos, pelas suas linhas de decisão e pelos portões (`conformance.md` §0); isso são dados, então uma ferramenta deriva o veredicto de todo item e imprime onde uma linha `item` gravada discorda, em vez de um agente reler 25 delas. Q143 mostrou por que isso importa: dois verifiers sintetizaram a mesma regra de dois jeitos.
+- *`replayer:core` sai do conjunto*: a execução de controle exaustiva do passo 1 (207.929 caminhos alterados, nenhum ainda passando) mostra mecanicamente o que essa leitura afirmou.
+
+Isso deixa 1.253 linhas. Por execução, 10% (a razão de M28 para sortear por execução fica); 20% das seis execuções que julgaram sem as regras de `crates/**`; 30% das linhas de hazard, panic, shared e sentinel das outras execuções que terminaram abaixo de 200.000, porque a 10% E58 compararia 74 linhas de execuções longas com 13 de curtas; depois todo tipo completado até 10 linhas. Um teste da regra nos arquivos em 658d643 dá cerca de 200 linhas: hazard 107, test 29, sentinel 22, shared 12, mutant, branch e panic 10 cada. Uma classe de erro que seja 5% do seu tipo é então achada com probabilidade acima de 0,99 entre hazards, cerca de 0,77 entre testes e 0,40 a 0,68 nos tipos pequenos; o veredicto declara esses números em vez de uma taxa única.
+
+**Como uma reconferência lê.** O rechecador deriva cada veredicto a partir das fontes que o verifier do passo 3 tinha (a ferramenta as põe ao lado de cada linha sorteada) antes de ler a linha gravada, e só então compara e roda de novo o que resolve uma diferença. Um worker que confere recebe o propósito e as fontes, nunca o raciocínio que confere (`README.md` §5 "Context"); uma reconferência que lê "exercised by F0345" primeiro tende a confirmar F0345. Custa mais por linha que uma confirmação e dá uma medição que significa algo. O que a reconferência de cada tipo roda de novo está no plano: um teste, uma sonda por `mutant-probe`, uma sonda no cm6, uma entrada para um resultado. A maioria das linhas não tem `repro` para rodar de novo (o campo é para achados), e é por isso que o "re-runs their reproductions" do brief não podia ser seguido à letra.
+
+**O que uma ferramenta faz primeiro.** Testei, nas 1.627 linhas, se as citações resolvem: 2.050 citações de fixture, nenhuma para uma fixture que não existe; todo nome de teste existe menos um citado por um prefixo truncado. A metade mecânica não acha quase nada aqui; o que resta é julgamento, e é por isso que a amostra não fica menor por causa de uma ferramenta. A verificação de citações é mantida na ferramenta de qualquer modo, já que não custa nada e protege crates posteriores; e a contagem dos resultados (por tipo, por execução, para as execuções de M28, acima e abaixo de 200.000) é da ferramenta, a partir de linhas que o rechecador escreve, não prosa em `verification.md`.
+
+**O que custa.** Nenhum princípio novo faltava: `README.md` §5 já diz que uma execução cujo trabalho é uma contagem de unidades semelhantes lidas em partes é uma parte fixa mais um valor por unidade, sendo a primeira execução de um tipo o seu piloto. Os valores são os das execuções de lacunas (cerca de 50.000 fixos; 3.000 por hazard ou resultado, 3.500 por teste, 4.000 por mutante com a sua sonda, 2.500 por entrada de lista) até que a execução de U2, o piloto, meça este tipo. Uma execução por unidade, para que linhas sobre um módulo compartilhem a sua leitura; U1, cujo sorteio é o maior (61 linhas, a maioria das suas execuções curtas de hazards), em duas por tipo. Cada execução fica dentro de cerca de 185.000: a parte fixa de uma reconferência é pequena, então a linha de 140.000 só acrescentaria partes fixas, enquanto ficar abaixo de 200.000 mantém a reconferência fora do regime que E58 está medindo. Ao todo cerca de 0,9 milhão, seis execuções.
+
+**E56.** Resolvida como *revised*. Toda execução de verifier depois de M28 tinha as regras de `crates/**` na sua decomposição; a regra de testes se sustentou (U4a 0,80, U4b 0,88); a regra de lacunas se sustentou por mutante e por resultado (partes B 1,03 e C 0,97, a execução de lacunas de U4 0,86). A sua parte de hazards foi refutada antes e substituída por M29 (E57, confirmada). O 1,29 da parte A é a sua única divergência de G5: a regra lhe deu 15.000, não medido, e a execução terminou 30.818 acima de uma estimativa cujos outros termos as partes B e C confirmam, então uma divergência de G5 custou cerca de 46.000, medida uma vez; o plano o diz.
+
+**Dois fatos da pergunta, corrigidos.** 60726ac e 1d41c6e são duas execuções, não uma retomada: o ledger grava a primeira como parada no limite de uso e não retomada, a segunda como uma execução nova a partir do arquivo da unidade; as 24 execuções da ferramenta estão certas. E as seis execuções de M28 eram citadas por nome no plano mas não por commit; o plano agora nomeia os seus commits.
+
+**Perdido.**
+- *Manter 150.000 e reconferir o que couber* (cerca de 30 linhas): duas a quatro linhas por tipo, o que só acha uma classe de erro se ela for comum, e uma aprovação que ninguém relê é o caso silencioso.
+- *Uma execução de 171 linhas*: cerca de 0,6 milhão num contexto, além de tudo o que foi medido.
+- *Amostrar também os achados*: repete a leitura do passo 5, em que todo achado é lido e um errado aparece.
+- *Amostrar linhas de item*: 25 leituras de agente do que uma ferramenta deriva para todos os 220.
+- *Deixar o rechecador ler a linha gravada primeiro*: mais barato, e uma medição de concordância com a linha em vez da correção da linha.
+- *Não dar mais peso a E58*: E58 decide quão longas podem ser as execuções de hazards do ferrum-view, cujos módulos são várias vezes maiores; 13 linhas no grupo de comparação não respondem nada.
+
+**Confiança.** Alta no que o conjunto contém e por quê. Média nos valores por linha, que são os das execuções de lacunas até o piloto. Baixa no que E58 pode resolver: cerca de 77 linhas contra 41, então só uma diferença de cerca de três vezes ou mais aparece, e o registro do resultado o dirá. **Reabre.** O piloto fora de 0,8 a 1,2 da sua estimativa (E59); uma aprovação revertida num tipo que a amostra sorteou 10 vezes (a sua classe é então lida inteira, e o tamanho dos tipos pequenos é reconsiderado para o `ferrum-view`).
+
+## 2026-11-27 · M32 e M31: a ordem cega da reconferência mantida por ferramentas, e o que `CHANGED` significa
+
+*Decidido pelo consultor (M32 e M31, levantadas pelo orquestrador durante o passo 4 da conformidade do `ferrum-state`; aprendizado W57). Texto que obriga: [`.claude/agents/rechecker.md`](../../claude/agents/rechecker-ptbr.md) (novo); [`.claude/hooks/guard.py`](../../../../.claude/hooks/guard.py) (`blind=recheck`); `tools/conf_check.py` (`recheck-derive`, `recheck-reveal`, `recheck-settle`, `recheck-audit` reescrito, `recheck --results`); [`tools/README.md`](../../tools/README-ptbr.md); `docs/parity/ferrum-state/cards/verifier.md` "Step 4"; `docs/parity/ferrum-state/plan.md` "Conformance" passo 4; [`docs/workflow/conformance.md`](../workflow/conformance-ptbr.md) §0 (`CHANGED`); [`.claude/agents/verifier.md`](../../claude/agents/verifier-ptbr.md) (descrição). Linhas: `docs/parity/ferrum-state/raw/recheck.jsonl`, `raw/recheck-not-blind.jsonl`. Ledger: E62; E59 parcial.*
+
+**Pergunta (M32).** M30 tornou cega a derivação do passo 4, para que um `agree` meça se uma aprovação do passo 3 está certa e não se um rechecador concorda com ela, e deixou a ordem aos cuidados de cada execução. O novo `recheck-audit` do orquestrador relatou que em todas menos uma de 75 linhas a linha gravada chegou à execução antes de uma chamada de ferramenta conter a própria evidência da linha. A pergunta era como as cinco execuções restantes mantêm a ordem, e quanto pesam as linhas já escritas.
+
+**O que as transcrições mostram, re-derivado.** Li as quatro transcrições chamada por chamada (`aaf134b9aabf0d703` U2, `a685e10c76cc9a80d` U3 parte a, `a5c524e7e8eb0db40` U3 parte b, `ae51f4bbbcfbb2e81` U1 parte a) em vez de tomar a contagem da auditoria.
+- *O critério da auditoria perdia derivações escritas de outra forma.* Ela procurava o texto final de `evidence` da linha numa chamada de ferramenta. A U3 parte b escreveu um veredicto curto e uma razão por linha num arquivo de rascunho, depois leu as linhas gravadas do lote, depois escreveu linhas mais completas: a ordem foi mantida e está visível, em 21 das suas 22 linhas (os testes nas linhas 87 e 120 da transcrição, as sentinelas em 169 e 203, os mutantes em 285, cada um antes da leitura que mostrou a linha). A U1 parte a fez o mesmo num arquivo de notas para as suas duas linhas. A sua única falha é `:210`, vista num grep de linhas vizinhas antes de a sua linha ser escrita, como a própria execução disse.
+- *U2 e U3 parte a não escreveram uma derivação antes de ler.* U2 leu as linhas gravadas de cada lote depois de ler as fontes e antes de escrever qualquer coisa, e para os seus mutantes antes do resultado da sonda; U3 parte a leu cada linha sozinha, muitas vezes no mesmo comando que o seu último olhar sobre o código. Os blocos de raciocínio das transcrições estão vazios, então nada mostra o que foi concluído antes da leitura.
+- Então 23 das 77 linhas (não 79: U2 32, U3 a 21, U3 b 22, U1 a 2) têm a sua ordem mostrada; 4 discordam da sua linha gravada (as três reversões de U2 e a sua decisão posterior); 50 são concordâncias cuja ordem não é mostrada (U2 28, U3 a 21, U3 b 1). U2 tem 28 concordâncias, não 27.
+- Uma linha mostrada é o mecanismo funcionando: a U1 parte a derivou `EXCLUDED` para `state.Text.B1:h1`, viu `EXERCISED`, rodou de novo F0885 e achou o veredicto gravado certo. Um rechecador que lê primeiro não poderia ter produzido essa linha.
+
+**Decisão 1: a ordem é mantida por ferramentas, não por cuidado.**
+- A reconferência roda como um novo agente, `rechecker`, cujo hook bloqueia toda leitura que lhe mostraria o que ele confere: os arquivos de veredicto, as linhas de reconferência, os documentos que resumem resultados (`verification.md`, `docs/progress/`, `docs/workflow/learnings.md`, este arquivo), buscas recursivas em `docs/`, e histórico (`git show`, `git log -p`). É um agente separado porque o `verifier` do passo 3 escreve esses arquivos; um hook indexado pelo papel, que o Claude Code passa aos hooks como `agent_type` (`mirrors/claude-code-docs/en/hooks.md`), é a forma por agente de um deny de permissão, que se aplicaria à sessão inteira.
+- Uma linha gravada só chega ao rechecador por `recheck-reveal`, que recusa uma linha cuja derivação (`recheck-derive`) não está escrita, preenche `recorded` a partir da linha, e congela `derived` e `evidence` por um digest; `recheck-settle` completa a linha, com um texto `settled` que diz o que foi rodado de novo depois da revelação. A verificação falha numa derivação mudada e num `agree` cuja ordem não é mostrada.
+- Depois de cada execução `recheck-audit` lê a transcrição com um critério exato: o primeiro resultado de ferramenta que contém a linha gravada deve ser a revelação que a nomeia. Uma linha que falha é retirada e a sua linha refeita pela próxima execução.
+- O que isso dá: a cegueira de cada `agree` é um fato dos dados e da transcrição, e o rechecador não escreve mais o seu próprio auxiliar de linhas (cada uma das quatro execuções escreveu um).
+
+**Decisão 2: quanto pesam as linhas anteriores.** As 23 linhas mostradas ficam, com o seu `revealed` nomeando as linhas da transcrição que li. As 4 discordâncias ficam e contam: ler a linha gravada primeiro pode esconder uma discordância, nunca criar uma, e cada uma se apoia na sua reexecução. As outras 50 vão para `raw/recheck-not-blind.jsonl`, mantidas e não contadas, e as suas linhas são conferidas de novo pelas ferramentas novas como as partes `U2-r` e `U3-r`, cerca de 298.000 tokens. Por que refazer em vez de dar-lhes menos peso: M30 já julgou que uma reconferência que lê primeiro mede concordância, e nada desde então mostra o contrário; não há como dizer quanto menos elas pesam; e 22 delas são linhas das seis execuções de M28 (de 34 sorteadas até agora), então sem elas a comparação de M28 se apoiaria em 12 linhas, 10 delas testes. Por que as mesmas linhas em vez de um sorteio novo: os estratos do sorteio (por execução, M28, os grupos de E58) são mantidos exatamente, e a refeitura é cega às linhas anteriores porque elas estão escondidas.
+
+**M31.** Dois textos definiam `CHANGED` de modo diferente: `conformance.md` §0 como "um valor esperado difere por uma causa decidida", o cartão como qualquer diferença à qual um comentário `// literal` dá uma causa decidida. O cartão está certo, e também o G3 no mesmo brief, que compara "literal inputs and expected values". O que o veredicto diz ao seu leitor é se um teste portado é o teste do cm6 como escrito; um teste cujo cenário mudou sob uma causa decidida chamado `EQUIVALENT` afirmaria mais igualdade do que há, e um veredicto relata menos do que é conferido, nunca mais. A §0 agora o diz. Nenhuma linha muda: o passo 3 aplicou o cartão.
+
+**Perdido.**
+- *Manter a ordem por cuidado, com a auditoria depois de cada execução:* falhou em duas de três execuções antes de a auditoria existir, e uma auditoria só acha a perda depois que a execução foi paga.
+- *Manter as 50 linhas com peso menor:* o peso não pode ser declarado, e a comparação de M28 se perderia.
+- *Refazer também as 4 discordâncias:* uma refeitura cega só pode confirmar uma discordância já mostrada por uma reexecução.
+- *Um deny de permissão nas configurações:* prenderia o orquestrador e todo verifier do passo 3.
+- *Um worktree com os arquivos de veredicto removidos:* as linhas teriam de ser mescladas de volta a partir de uma cópia, pelo que o hook faz no lugar.
+- *Dar ao rechecador só as fontes e deixar uma ferramenta comparar veredictos, sem revelação:* `agree, evidence wrong` e toda reexecução que resolve uma diferença precisam da razão gravada no mesmo contexto que derivou.
+
+**Confiança.** Alta no diagnóstico: toda contagem vem das transcrições, chamada por chamada, e as ferramentas dão as mesmas contagens. Alta em que as ferramentas mantêm a ordem. Média no alcance do hook: foi testado em 41 chamadas, incluindo as leituras, buscas e comandos que as quatro execuções fizeram, mas uma leitura por um caminho que ele não nomeia (um `open` de Python de um caminho computado) passa, e é por isso que a auditoria roda depois de toda execução. Não testado ao vivo: se o Claude Code carrega o hook do novo agente. Então a primeira criação é um teste que só confere se o hook bloqueia (passo 4 do plano).
+
+**Reabre.** Uma execução sob as ferramentas com uma linha que a auditoria ache vista cedo (E62); o custo por linha de uma execução fora de 0,85 a 1,15 da regra do piloto (1,29 vez os valores por linha); um bloqueio do hook que pare uma fonte de que uma derivação precisa.
+
+## 2026-11-27 · M33: o que as medições do passo 4 mudaram, e como uma classe é corrigida por menos que uma leitura
+
+*Decidido pelo consultor no fim do passo 4 da conformidade do `ferrum-state` (um ponto de [`docs/workflow/README.md`](../workflow/README-ptbr.md) §7). Texto que obriga: `docs/parity/ferrum-state/plan.md` "Conformance" passo 5; [`docs/workflow/conformance.md`](../workflow/conformance-ptbr.md) §0 e G8; `docs/parity/ferrum-state/cards/verifier.md`. Registro do lado do crate: [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), "Passo 4 classificado, Q144, Q145, E60 e a rodada do passo 5". Ledger: E58, E60, E62 (resultados), E63 a E66.*
+
+**O que o passo 4 mediu.** 203 linhas reconferidas às cegas. Depois da minha classificação, 9 reversões (1 alta, já um achado do passo 3, então nenhum item que falha passou), 11 decisões posteriores, 183 concordâncias. Os tipos diferem. Hazards: 2 de 110 revertidas. Testes: 1 de 28. Linhas de panic, shared e sentinel: 2 de 43. Linhas de ramo e linhas de mutante: 2 de 10 cada.
+
+**Decisão 1: a correção de classe, pelo tipo de evidência que uma classe pode ter.** `conformance.md` §3 corrige um veredicto errado como classe, por uma ferramenta onde dados o decidem. Cada classe aqui foi ponderada por essa regra:
+- *Resultados de ramo `UNREACHABLE` e mutantes `EQUIVALENT MUTANT`.* Uma ferramenta não consegue decidi-los: se alguma entrada alcança uma linha, ou se um mutante muda algo observável, é o julgamento que o veredicto grava. São lidos inteiros: 57 linhas em três execuções cegas de `rechecker`, cerca de 430.000 tokens, com as ferramentas do passo 4 num modo de classe, contados à parte das taxas. E63 declara a faixa de reversões que confirmaria a taxa da amostra.
+- *Panics.* Se um `# Panics` declara a condição que dispara é um fato que uma execução mostra. Um hook de panic grava, para todo panic levantado no replay e nos testes, a sua mensagem e a função pública mais externa no backtrace, e uma ferramenta os compara com o texto de `# Panics` dessa função. Substitui uma leitura de 36 linhas, e é testada nas quatro falhas conhecidas antes de se confiar nela.
+- *Etiquetas de teste.* `EQUIVALENT` contra `CHANGED` decorre dos comentários `// literal` no corpo do teste, então uma ferramenta a deriva para toda linha de teste.
+- *Estado compartilhado.* A única aprovação errada compartilha a sua raiz com 14 linhas não sorteadas, e a evidência delas o diz numa frase. Elas são reetiquetadas juntas e julgadas de novo depois do código que remove a raiz, sem leitura agora.
+- *O que uma ferramenta não consegue ligar.* A ferramenta de itens perdia achados em auxiliares privados (E60). Agora os liga pela regra de chamada do seletor de mutação, o verifier escreve os itens onde essa regra não consegue, e um achado não ligado reprova o commit. Uma regra que deixa um item que falha passar é a lacuna que uma amostra não consegue fechar, porque ninguém lê todo item.
+
+*Por que não ler toda classe.* Uma leitura de 197 testes e 36 panics custaria cerca de 970.000 tokens pelos valores da Decisão 3 para responder o que uma execução ou uma contagem de comentários já responde para toda linha, sem evidência mais fina. *Por que não confiar na amostra para os tipos pequenos.* A 2 de 10, o intervalo de 95% da taxa (Wilson) vai de 6% a 51%. Abaixo de 20 linhas uma amostra não consegue distinguir uma classe sólida de uma fraca, e o tipo silencioso de erro, uma verificação que falta, é exatamente o que esses dois tipos escondem.
+
+**Decisão 2: E58.** 3 de 78 revertidas acima de 200.000 contra 0 de 42 abaixo: não resolúvel (p 0,55), como o plano disse de antemão. A margem de M29 fica. O estrato de 30% de execuções curtas comprou uma comparação que só podia resolver uma diferença de três vezes, enquanto a correção de classe da Decisão 1 pega um efeito de comprimento de qualquer modo. O passo 4 do `ferrum-view` não sorteia tal estrato; sorteia pelo menos 20 linhas de qualquer tipo cuja classe possa ler inteira (E63 testa essa regra).
+
+**Decisão 3: os valores de E62.** A regra de 50.000 mais 1,29 vez os valores do piloto estava certa na soma (694.403 contra 675.960) e errada por execução (3 de 8 execuções dentro de 0,85 a 1,15), porque os tipos custam diferente. Execuções pesadas em linhas de panic, shared e sentinel terminaram em 0,71 e 0,80, e um hazard que comparou todo code point Unicode terminou em 1,57. Execuções de reconferência e leituras de classe agora são estimadas em 50.000 mais cerca de 4.300 por hazard, ramo ou linha, 5.200 por mutante, 4.500 por teste, e 2.300 por linha de panic, shared ou sentinel. Esses valores são ajustados nas oito execuções, então as execuções da rodada os testam (E66).
+
+**Decisão 4: o G8 lê aquilo por que o chamador espera.** O tempo plano do cm6 em duas entradas vinha de trabalho que o cm6 entrega ao próximo passo do chamador: o seu array interno, e (por dedução) a cópia diferida de string do V8. Julgado só na chamada, o G8 chamaria a classe do Ferrum de pior quando ela pode não ser pior para nenhum chamador. Julgado no par, a chamada mais esse passo dos dois lados, ele mede aquilo por que um chamador espera. A chamada sozinha ainda é relatada ao lado do par, para que a cópia que uma decisão exige continue visível (`conformance.md` G8; E65).
+
+**Decisão 5: as fixtures de uma rodada vêm de um `spec-auditor`.** O orquestrador escreveu o único gerador de Q135. Cerca de quarenta entradas em cinco interpretadores é leitura de fontes que o orquestrador não deveria guardar ([`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Context"). O papel que é dono dos geradores os escreve, com uma execução piloto medida primeiro (E66).
+
+**Perdido.** *Uma segunda amostra* (uma amostra mede e não é repetida até ficar limpa, e a única reversão alta não aprovou nenhum item que falha). *Ler toda classe inteira* (Decisão 1). *Manter o estrato de execuções curtas para o ferrum-view* (Decisão 2). *Manter 1,29 vez os valores do piloto* (certo só na soma).
+
+**Confiança.** Alta nas Decisões 1, 2 e 4, cada uma a partir de contagens nos dados. Média nos valores da Decisão 3 (oito execuções, tipos misturados em cada uma) e na Decisão 5 (nenhuma execução do tipo ainda). **Reabre.** E63 fora da sua faixa; um panic que a ferramenta perca e uma leitura ache; uma execução da rodada fora de 0,85 a 1,15 da sua estimativa.
+
+## 2026-11-27 · O que uma ferramenta que substitui uma leitura deve mostrar, e o que um patch escreve
+
+*Decidido pelo consultor (a partir de Q148 e Q149 do `ferrum-state`; a parte do crate: [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), "Q146 a Q149"). Texto que obriga: `docs/parity/ferrum-state/plan.md` "Conformance" passo 5 (b); `docs/parity/ferrum-state/cards/verifier.md` item 6; `tools/oracle_patch.py` (docstring). Ledger: E67.*
+
+**M33 corrigida.** A Decisão 1 de M33 substituiu a leitura das linhas de panic por `conf_check panics` porque "se um `# Panics` declara a condição que dispara é um fato que uma execução mostra". Uma execução mostra a mensagem levantada e a função por que ela passa, não qual condição do texto ela atendeu. Então a ferramenta substitui metade do veredicto, e a metade que ela não cobre era a metade que o passo 4 tinha achado errada. A classe de panics é lida inteira quanto às suas condições (passo 5 (b) do plano). *O que generaliza.* Antes de uma ferramenta substituir uma leitura, escreva por extenso a afirmação do veredicto e confira se a saída da execução decide cada parte dela. Testar a ferramenta em falhas conhecidas é como isto foi visto (o quarto caso do plano). É por isso que toda ferramenta assim é testada nas falhas da amostra antes de alguém confiar nela.
+
+**Um patch escreve só o que o Ferrum guarda.** O patch de uma linha é a referência que diz ao G5 quais casos um desvio cobre. Se ele escreve o mecanismo do Ferrum, e não o resultado observável do Ferrum, muda registros que o replayer deixa de fora (a identidade de um objeto), e o G5 então atribui ao desvio casos que ele não toca. O patch mantém o comportamento do cm6 no que o Ferrum não guarda, e `check` falhar em tais registros significa que o patch escreve demais (`tools/oracle_patch.py`).
+
+**Confiança.** Alta. **Reabre.** Um registro que o replayer deixa de fora ao qual uma decisão posterior dê uma contraparte no Ferrum.
+
+## 2026-11-27 · M34 a M38: os arquivos vivos que toda sessão carrega, onde cada fato vive, e do que um crate reaberto precisa
+
+*Decidido pelo consultor (M34 a M38, levantadas pelo mantenedor em 2026-11-27, 787dc56). Texto que obriga: [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Where", "State" e "Record as it happens", §7 item 2; [`.claude/skills/ferrum-run/SKILL.md`](../../claude/skills/ferrum-run/SKILL-ptbr.md) item 6; [`docs/workflow/conformance.md`](../workflow/conformance-ptbr.md) §1 "Record"; `tools/check_refs.py` (`COUNTER`, `PROGRESS`); `tools/ledger.py` (`report`, `add expect`); `docs/progress/ferrum-state.md`, reescrito. Fatos movidos: [`tools/README.md`](../../tools/README-ptbr.md) (as linhas de `tools/cm6/setup_harness.py`, `tools/impl_check.py`, `tools/conf_check.py`), `tools/impl_check.py` (docstring), [`.claude/skills/ferrum-run/notes.md`](../../claude/skills/ferrum-run/notes-ptbr.md) (última linha). Ledger: E69 a E71.*
+
+**O que conferi, além do que as perguntas leram.** [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 a §7, [`docs/workflow/evolution.md`](../workflow/evolution-ptbr.md), [`.claude/skills/ferrum-run/SKILL.md`](../../claude/skills/ferrum-run/SKILL-ptbr.md) e `notes.md`, [`tools/README.md`](../../tools/README-ptbr.md), `tools/ledger.py`, `tools/check_refs.py`, `docs/parity/ferrum-state/plan.md` "Conformance" passo 5 e "Improvement delta", `docs/parity/ferrum-state/conformance/README.md`, os títulos de `verification.md`, as linhas do ledger, `.gitignore`, o `package.json` de `@marijn/find-cluster-break` do harness, e os meus próprios arquivos de memória.
+
+**Por que a regra perdeu (M34).** A regra já estava escrita: a §5 dizia que o arquivo de progresso é "curto o bastante para carregar em toda sessão, e guarda só o estado atual: um item terminado é removido, não marcado", e a skill repetia "só o estado atual". O arquivo ainda assim cresceu do tamanho que a decisão de 2026-11-13 deixou para 40.388 bytes em 28 linhas, uma delas de 25.997 bytes. Três causas, cada uma um fato do método, não do cuidado:
+1. *A instrução depois de toda execução era "atualize o arquivo de progresso".* A atualização mais barata é uma frase acrescentada ao item aberto, e nada dizia para onde vai o resultado de uma execução em vez disso. Ele já tinha um lugar, a `note` da linha da execução no ledger, que guarda o custo, a razão para a estimativa, as contagens e os cortes de toda execução que amostrei (passo 0, U1-a, a execução de G5, a execução de controle exaustiva, as duas reexecuções de timeouts, C1, C2). Então o arquivo repetia o ledger, execução por execução.
+2. *Nada mostrava a deriva.* As duas skills carregam o arquivo com `head -n 200`, uma contagem de linhas que um arquivo de linhas muito longas nunca alcança, e nenhuma ferramenta relata o seu tamanho. E4 mediu que o estado é escrito na hora, e é; ninguém mediu o que essa escrita fez com o arquivo.
+3. *Campos que duplicam um valor guardado em outro lugar ficam desatualizados por construção.* Os contadores de ids de dois arquivos de perguntas eram copiados em "Decisions in force" e estavam oito e nove ids atrás (nomeavam Q143 e M30).
+
+**Decisão 1 (M34): campos fixos, um lugar para cada fato, e uma verificação a cada escrita.** O arquivo de progresso tem seis campos, cada um com um trabalho: **Stage**, **Now** (o que está rodando, cortado ou sem commit, e a sua próxima ação exata), **Next, in order** (os ids de passo do plano e as condições entre eles, nunca a sua descrição: o plano a guarda), **Waiting on** (qual pergunta, rascunho ou verificação sabidamente falhando bloqueia qual passo; "Blocked: nothing" não podia dizer que o passo 5 (c) espera uma classificação), **Read before acting**, **Set up a session**. Cada fato é escrito uma vez, onde o seu leitor olha, e o arquivo de progresso aponta para ele. O resultado de uma execução vai na `note` da sua linha do ledger e no seu arquivo de evidência. `tools/check_refs.py`, que o orquestrador já roda depois de toda escrita, agora reprova um campo fora da lista (`PROGRESS`), um arquivo acima de 8.000 bytes, e um arquivo de perguntas cujo próximo id já é usado nele ou no seu registro de decisões (`COUNTER`). Visto falhar no arquivo como estava em 939d78d e no cabeçalho de `docs/workflow/questions.md` voltado para M33. O arquivo reescrito tem 3.249 bytes e mantém o que era atual e não estava em nenhum outro lugar: o estado não cortado de C3, a atribuição de `state.cm6.225.d2` e `.d3` ainda não escrita em `tools/oracle_patch.py`, e as falhas de `items` que Q147 e Q150 explicam.
+- *A continuidade a partir de um início frio é verificada por uma execução, não suposta.* Um agente novo só de leitura recebeu só o arquivo reescrito e foi perguntado qual a próxima ação, o que não tocar, o que condiciona (c), quais verificações falham e por quê, e o que fazer se a sessão que o lançou tiver sumido. As respostas dele estão no primeiro `result` de E69.
+- *Por que um limite de tamanho, dada a minha própria regra contra substitutos de limites de instrução.* O custo que o tamanho mede é real: toda sessão o paga. O limite não pode empurrar para fora um fato necessário, porque os fatos necessários ocupam menos da metade dele. Quando dispara, diz que algo que não é estado atual entrou, e o achado nomeia para onde tal conteúdo vai. Um substituto está errado quando representa um julgamento. Aqui ele representa a única coisa que a deriva muda.
+
+**Decisão 2 (M35): nenhum log de execução separado.** Toda categoria que a pergunta nomeia já tem um lugar, e amostrei cada uma:
+- custo, tentativas, interrupções e contagens: a linha `step` e a sua `note`;
+- veredictos e a sua evidência: `raw/conformance-*.jsonl`, `raw/recheck*.jsonl`, `verification.md` para as reconferências, e `conformance/` com o seu README nomeando o comando que escreve cada saída;
+- decisões e a evolução dos achados ao longo das rodadas: `docs/decisions/` (a classificação de cada rodada é uma entrada);
+- commits intermediários: `git log`, e onde um passo posterior precisa de um (os commits `--since` de `handoff`), o plano e `conformance/README.md`.
+
+Quatro fatos existiam só no arquivo de progresso, e cada um foi para o arquivo daquilo de que trata. O harness carrega `@marijn/find-cluster-break` de `dist/index.cjs` (verificado no seu `package.json`: `require` resolve ali), e o patch de `state.imp.001` deve editar esse arquivo: foi para [`tools/README.md`](../../tools/README-ptbr.md). Um replay de um crate por vez foi para `tools/impl_check.py` e [`tools/README.md`](../../tools/README-ptbr.md). `cargo mutants` roda mutantes de campo de struct que nenhuma config lista: [`tools/README.md`](../../tools/README-ptbr.md). Uma definição de agente nova pode não ser criável na sessão que a escreveu: `notes.md`, citando W58. Tudo o que foi removido do arquivo ainda está no git. Nada que alguém precise achar depois vivia só no arquivo de progresso. Um log separado seria uma quarta cópia das notas do ledger.
+
+**Decisão 3 (M36): a fronteira é quem lê o fato a seguir, e quando.**
+- *Uma sessão do passo atual o lê:* o arquivo de progresso.
+- *Um passo posterior deste crate o lê:* o plano (sequência, condições), o `questions.md` do crate (perguntas abertas), `raw/improvements.jsonl` (o `when` de cada candidata). O arquivo de progresso nomeia só a posição neles. Q144, `state.imp.001` e `state.imp.012` já estão no passo 5 (d) e (i) do plano e em "Improvement delta".
+- *Qualquer crate o lê:* o arquivo daquilo de que trata. O comportamento de uma ferramenta vai em [`tools/README.md`](../../tools/README-ptbr.md) ou na docstring da ferramenta. Uma prática de execução vai nas notas do orquestrador. O que o Claude Code faz vai em [`docs/workflow/README.md`](../workflow/README-ptbr.md) §8 quando o design depende disso, e em `learnings.md` quando põe o método em questão.
+- *Ninguém o lê de novo:* removido, porque o que sobreviveu a ele já está numa decisão, no código ou num cartão. Isso cobre as instruções de cartão de U3 e U4, os logs de limite de uso de 2026-11-13 a 2026-11-15, e o item pendente do mantenedor de 2026-11-19, que a decisão sobre Q120 fechou e cuja parte que obriga é uma linha de `notes.md`.
+
+**Decisão 4 (M37): a mesma disciplina para todo arquivo vivo, por uma verificação onde dados mostram a deriva e por uma leitura no fim de cada estágio para o resto.** O que dados mostram agora é conferido: os contadores, os campos e o tamanho do progresso, e um id de expectativa duplicado, que `tools/ledger.py add expect` agora recusa. O relatório do ledger, também carregado por toda sessão, imprimia as 25 expectativas resolvidas por inteiro. Agora imprime as abertas e uma contagem das resolvidas (`report --all` imprime tudo): 52.690 bytes viram 41.789. O que só uma leitura mostra, um precedente substituído ou uma instrução fechada deixada num cartão, é lido na revisão do fim do estágio que eu já faço (a §7 item 2 agora a nomeia). Esse é o ponto em que as próprias mudanças do estágio são conhecidas.
+- *A minha memória tinha a deriva que a pergunta nomeia.* Doze ponteiros eram hashes de commit. Duas linhas tinham sido substituídas pela regra de esforço de 2026-11-13, e uma linha de orçamento por M27. Todas estão corrigidas neste commit. Os dois precedentes de `deps` saíram: um generaliza, e é mantido na sua forma geral; o outro só obriga as linhas do `ferrum-state`, e o seu registro é a entrada de M7.
+- *O que não li inteiro agora, e por quê.* `.claude/rules/`, `.claude/agents/`, os briefs das etapas, as seções terminadas do plano e os cartões de estágios terminados. Cada um é ou texto que obriga que toda decisão edita no lugar, ou lido só quando o seu passo roda de novo. A revisão do fim do estágio de conformidade os lê, com as mudanças do estágio conhecidas.
+
+**Decisão 5 (M38): o conhecimento dormente de reentrada vive no diretório do crate e nos registros só de acréscimo, nunca num arquivo que toda sessão carrega.** Reabrir um crate se apoia em três coisas. Primeiro, o seu `docs/parity/<crate>/`: `design.md`, o plano, cuja seção de cada estágio terminado fica como o registro de como esse estágio rodou, as linhas, e `conformance/README.md`. Segundo, `docs/decisions/`, cujos parágrafos "Perdido" dizem por que uma abordagem rejeitada foi rejeitada. Terceiro, os valores do ledger para estimar execuções de novo. Escrevo uma nova seção de plano para o estágio reaberto a partir desses, como para qualquer estágio, então nada precisa ser pré-carregado.
+- Quando o último estágio de um crate termina, o seu arquivo de progresso mantém dois campos, **Stage** (feito, com o commit do veredicto) e **Reopen** (por onde começar), porque `docs/progress/*.md` carrega em toda sessão de todo crate.
+- A memória mantém só o que se aplica ao próximo crate. Um precedente que só obriga os artefatos de um crate terminado é retirado da memória, já que o seu registro é um arquivo achado a partir dos próprios registros do crate.
+- *Uma lacuna que isso achou:* os comandos do registro de conformidade devem rodar a partir de um clone novo. `conformance/README.md` dá o comando da mutação com uma config sob `.scratch/`, que não é commitada, e o passo 5 (c) do plano toma tamanhos de `.scratch/verify-text/mprobe`. A §5 "Where" agora diz que uma entrada que um passo posterior lê é commitada ou reconstruída por um comando listado. `conformance.md` §1 "Record" exige que todo comando de portão rode a partir de entradas commitadas, para que uma mudança de toolchain (M22) ou um crate reaberto os rode como escritos.
+
+**Perdido.**
+- *Um log separado de execução ou de checkpoint* (Decisão 2). Seria uma quarta cópia, e não falta nada que ele guardaria.
+- *Podar à mão de novo, sem verificação.* Essa foi a decisão de 2026-11-13, e se sustentou por dois estágios.
+- *Uma contagem fixa de linhas no lugar do limite de bytes.* `head -n 200` é exatamente o limite que escondeu isto.
+- *Uma execução periódica de agente de início frio a cada estágio.* Um teste agora testa a reescrita. Depois disso cada sessão nova é um início frio, e um campo desatualizado que engane uma é uma linha de escape.
+- *Manter o contexto de crates terminados na memória ou no arquivo de progresso para reentrada* (Decisão 5).
+- *Auditar todo arquivo vivo agora.* Os arquivos que enganariam uma sessão no início estão corrigidos e conferidos. O resto é lido na revisão em que as mudanças do seu estágio são conhecidas.
+
+**Confiança.** Alta no diagnóstico: toda causa é um fato dos arquivos e ferramentas nomeados. Alta em que as verificações pegam a deriva que os dados mostram: cada uma foi vista falhar no defeito real. Média em que campos fixos e um limite de tamanho mantenham o arquivo atual entre revisões: eles param o crescimento e os campos errados, não uma frase desatualizada dentro de um campo certo. E69 mede isso.
+
+**Reabre.** Uma sessão que aja sobre um campo de progresso desatualizado (E69). O limite disparando num commit cujo conteúdo é todo estado atual. Um crate reaberto ou uma mudança de toolchain que precise de um fato que nenhum dos lugares da Decisão 5 guardava (E71).
+
+## 2026-11-27 · Uma premissa refutada é levada por busca; os panics de uma função listados por uma ferramenta
+
+*Decidido pelo consultor (a partir da classificação do passo 5 (b) do `ferrum-state`; a parte do crate: [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), "Passo 5 (b) classificado, Q150, E63 e E67"). Texto que obriga: [`docs/workflow/conformance.md`](../workflow/conformance-ptbr.md) §3; `docs/parity/ferrum-state/design.md` §5 "Which functions document a panic"; `docs/parity/ferrum-state/plan.md` "Conformance" passo 5 (a). Ledger: E63, E67 (resultados), E72.*
+
+**Uma premissa refutada.** O passo 4 refutou a premissa de que `text_bit` nunca é chamado além do fim de `inserted`. Três linhas se apoiavam nela: as duas que o passo 4 sorteou e reverteu, e uma terceira, o mutante `conformance-change.jsonl:262`. O rechecador até tinha sondado essa terceira linha e anotado DIFFERS. A minha classificação não a levou adiante, e a leitura de classe cega então re-derivou a mesma premissa do mesmo código. A cegueira existe para que um leitor não adote o veredicto gravado. Não protege contra uma leitura errada do código que o leitor compartilha com o primeiro verifier. Então `conformance.md` §3 agora diz que uma reversão que refuta uma premissa é levada a toda linha cuja evidência cita o id ou o lugar da linha revertida, achada por uma busca, e essas linhas são julgadas com o contraexemplo em mãos. Rodada nas 8 reversões do passo 5 (b), a busca acha cinco linhas. Uma é `:262`; as outras se apoiam em segundas razões ou são substituídas por ferramentas. *Perdido:* confiar na leitura de classe para pegá-las (não pegou); uma ferramenta para a busca (um `grep` sobre um campo basta; uma ferramenta se as linhas de um crate a tornarem longa).
+
+**Os panics de uma função.** Todas as 7 reversões de panic do passo 5 (b) eram uma função pública, alcançada pelo código, cujo `# Panics` omite um site. Qual função alcança qual site é um fato do grafo de chamadas. As leituras de classe o enumeraram à mão a cerca de 5.800 tokens por linha, contra 2.300 para uma linha de ramo ou de mutante. A ferramenta dinâmica `panics` só via as funções por que uma execução passa (`Transaction::new_doc` faltava nela). Então a enumeração vira uma lista estática, `conf_check panics --reach`, construída sobre a regra de chamada do seletor de mutação. O julgamento fica com um agente: se as próprias entradas de uma função podem atender a condição, e como a condição é redigida. *O que generaliza.* Onde os erros de uma leitura caem todos numa parte da sua afirmação, pergunte se essa parte são dados. Aqui eram, e a leitura mantém a parte que não é (Q148 é o caso inverso).
+
+**Confiança.** Alta na busca (achou a falha conhecida e nada espúrio). Média em `--reach` até o seu teste (E72). **Reabre.** `--reach` ligando a mais além da leitura (mais de 60 pares abertos que nenhum leitor nomeou); um par omitido achado depois que (f) passar.
+
+## 2026-11-27 · Um grafo de chamadas de código Rust é o do compilador
+
+*Decidido pelo consultor (a partir de Q151 do `ferrum-state`; a parte do crate: [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), "Q151"). Texto que obriga: `docs/parity/ferrum-state/plan.md` "Conformance" passo 5 (a). Ledger: E72 (refutada), E73.*
+
+**O que generaliza.** Três ferramentas da conformidade do `ferrum-state` percorrem chamadas: o seletor de mutação, a ligação de itens e `panics --reach`. Cada uma andava por nome, e cada uma encontrou o mesmo limite: uma chamada de método para outro arquivo era descartada, ou era ligada a toda função desse nome. Os remendos eram por ferramenta: um limite declarado no veredicto, as chaves derivadas à mão de Q150, e um teste que falhou. A causa é uma. O Rust resolve um método pelo tipo do seu receptor, e um percurso sem tipos não consegue. O compilador já resolveu toda chamada. O MIR que a toolchain fixada emite para a biblioteca nomeia cada chamado, em 5 segundos e sem nightly. Sobre ele, `--reach` alcançou todos os 13 pares do seu teste e 72 dos 73 pares pelos quais execuções gravadas levantaram um panic (o que sobra é código do usuário). Onde discordou da regra por nome, as ligações que li não eram chamadas.
+
+**A regra.** Uma ferramenta que precisa saber qual função chama qual, num crate do Ferrum, lê o MIR do compilador, nunca nomes. Chamadas `dyn` e `Fn` genéricas são casadas com as closures e funções do crate usadas como valores pelos tipos de argumento. Código fora do crate não é percorrido, e a ferramenta falha num site que a biblioteca padrão possa chamar sem ser vista. Cada ferramenta assim confere a si mesma contra o que execuções gravadas observaram. O plano de conformidade do `ferrum-view` constrói os seus seletores sobre ela desde o início, onde callbacks `dyn` (plugins, widgets) tornam um percurso por nome ainda pior. No `ferrum-state` as duas ferramentas mais antigas tomam a união com a sua regra antiga a partir do passo 5 (f), para que nada já selecionado seja descartado no meio do estágio.
+
+**Perdido.** Uma correção por ferramenta (três respostas a uma pergunta); o índice do rust-analyzer (não fixado com a toolchain; não testado); a lista baseada em execuções sozinha (só vê aquilo por que uma execução passa).
+
+**Confiança.** Alta. **Reabre.** Uma toolchain cujo MIR as autoverificações não consigam ler; um par que execuções gravadas observem e o grafo perca.
+
+## 2026-11-27 · M39: um piloto que passou da sua linha no seu relatório, e de onde vem a divisão de um piloto
+
+*Decidido pelo consultor (M39, o stop-loss do passo 5 (c) da conformidade do `ferrum-state`; aprendizado W59; a parte do crate, o corte de F2: [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), "Passo 5 (c) depois de F1"). Texto que obriga: [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Budgets" e "Stop-loss"; `tools/ledger.py` `usage --timeline`; [`tools/README.md`](../../tools/README-ptbr.md). Ledger: E66 (resultado parcial), E74.*
+
+**Pergunta.** F1, a primeira execução de fixtures da rodada de conformidade, foi estimada em 100.000 contra uma linha de parada de 150.000. Terminou em 157.998, numa tentativa, com o seu trabalho inteiro. O seu tamanho era 147.121 quando commitou e 157.998 quando devolveu, então só o relatório cruzou a linha. A pergunta perguntava o que o stop-loss significa aqui, e como F2 deve ser estimada a partir de F1.
+
+**Decisão 1: F1 fica, e o stop-loss não tinha nada a parar.** Uma linha de parada existe para que uma execução não contenha mais do que a sua linha permite antes de o seu trabalho estar feito. O trabalho de F1 estava feito e commitado abaixo da linha. `spec_check` passou na execução dela e de novo na execução do orquestrador, e o replay não deu divergência. Nada na sua saída fica mais fino pelo estouro. O que falhou foi a estimativa (1,58 dela), que E66 grava.
+
+**Decisão 2: um worker que commitou a saída conferida do seu cartão é deixado escrever o seu relatório** (§5 "Stop-loss"). O relatório são alguns milhares de tokens. É também o único lugar onde o worker diz para onde foi cada linha de entrada: F1 mandou cinco delas para outro lugar, com as suas razões. Um `TaskStop` nesse ponto economizaria quase nada e perderia esse encaminhamento. A condição é uma que o orquestrador pode ver, ou seja, o commit do cartão no `git log`. Um worker que commita e depois continua trabalhando além da sua linha é parado como antes, e isso reabriria esta decisão.
+
+**Decisão 3: o custo de um piloto é dividido a partir da sua transcrição, nunca da contagem do próprio worker** (§5 "Budgets"; `tools/ledger.py usage --timeline`).
+- *O que o worker contou.* A sua própria divisão foi 50.000, 10.000 e 35.000, cerca de 95.000 ao todo. Isso era 0,60 da execução, e não dava parte fixa.
+- *O que a transcrição mostra.*
+  - Uma parte fixa de cerca de 38.000: a primeira requisição 9.671; o cartão, o plano e as listagens cerca de 13.700; a verificação final, o commit e o relatório cerca de 14.800.
+  - O chunk `text` cerca de 78.000, dos quais o gerador foi cerca de 70.000.
+  - O chunk `change` cerca de 42.000, para 17 linhas e uma op nova.
+- *Por que a diferença importa.* Escalar a divisão do worker punha cerca de 3.600 em cada linha e previa 215.000 para F2. A transcrição dá cerca de 700 para ler uma linha, cerca de 1.500 por grupo de casos e cerca de 10.000 por op nova. Também dá uma parte fixa por execução, que é o que faz cada corte extra custar algo.
+- *Autocontagens são baixas toda vez.* W52 também era baixa.
+- *A ferramenta.* O que divide a transcrição são dados. `--timeline` imprime, para cada requisição, o contexto que enviou, a sua própria saída e o que as suas chamadas tocaram. Testei em F1: 56 requisições, e a sua última linha reproduz os 157.998. O orquestrador marca onde as partes do cartão começam, o que é uma leitura de uma lista curta, não uma estimativa.
+- *Cartões.* Não pedem mais ao worker quanto cada parte custou. O cartão de F1 era o único que pedia.
+
+**Decisão 4: F2 vira três execuções, um chunk cada,** estimadas a partir destes números. As razões e o encaminhamento estão na entrada do crate.
+
+**Perdido.**
+- *Rodar F1 de novo:* a sua saída está inteira e conferida.
+- *Subir o teto para que F2 rode como uma:* a cerca de 230.000 ela conteria a leitura de três interpretadores de que nenhuma outra parte precisa.
+- *Escalar a divisão do worker:* perde a parte fixa, então poria o corte no lugar errado.
+- *Parar na linha o que quer que tenha sido commitado:* isso perde o relatório e não economiza nada.
+
+**Confiança.** Alta nas Decisões 1 a 3. Média nos números, que vêm de uma execução do tipo, até que F2 os meça de novo (E74).
+
+**Reabre.**
+- F2 terminando fora de 0,85 a 1,15 da sua estimativa.
+- Um worker que commita e depois continua trabalhando além da sua linha.
+- Um piloto cujas partes a timeline não consegue separar, porque se intercalam.
+
+## 2026-11-27 · M40: quanto custa uma execução de fixtures, e um desvio decidido comparado com o seu patch
+
+*Decidido pelo consultor (M40, a partir de F2 e F3 do passo 5 (c) da conformidade do `ferrum-state`; com Q154, cuja parte do crate está em [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), mesma data). Texto que obriga: `docs/parity/ferrum-state/plan.md` "Conformance" passo 5 (c) *Runs.* e (f); [`docs/workflow/conformance.md`](../workflow/conformance-ptbr.md) G4. Ledger: E74 (resultado), E75, E76.*
+
+**Pergunta.** Os números de M39, tirados de F1, davam a F2 115.000 e a F3 110.000. As execuções terminaram em 131.295 (1,14) e 152.020 (1,38). F4 então continha o trabalho de dois chunks. Qual número está errado, e como F4 roda.
+
+**Qual número estava errado.** Dividi as duas transcrições eu mesmo com `usage --timeline`.
+- *A parte fixa.* Cerca de 30.000: a primeira requisição cerca de 9.600, o cartão e o plano cerca de 12.000 a 14.000, o fechamento e o relatório cerca de 6.000 a 8.000. Os 38.000 de F1 incluíam a leitura de um parágrafo de plano de 10.000 tokens que os cartões pediam inteiro.
+- *Um chunk.* Cerca de 30.000, contra 16.000 nos números: cerca de 20.000 para ler a frio o seu interpretador, auxiliares e linguagem de programa, e cerca de 10.000 para escrever e rodar o seu gerador. F2 gastou 28.700 lendo os de `rangeset`. F3 gastou cerca de 15.000 nos de `facet` e 21.000 nos de `state`.
+- *As linhas.* Cerca de 10.000 por execução, contra 4.000. Uma linha corrigida ou escrita a partir do código do cm6 e de uma execução custa cerca de 6.000, contra 2.000. As seis de F2 chegaram a cerca de 37.000.
+- *Uma linha de entrada.* Cerca de 800, contra 700, então o número por linha se sustentou.
+
+Com esses números F2 chega a 129.000 e F3 a 148.000, ambos dentro de 3% das execuções medidas. Duas causas fizeram F3 1,38:
+- F3 escreveu num segundo chunk que o seu cartão não contava. Dois casos que o chunk `facet` não conseguia exprimir custaram-lhe cerca de 30.000 ali; F4a os teria tomado por cerca de 3.000.
+- F3 consultou cerca de 19.000 fora do seu cartão: uma entrada de decisão, e a regra que `tools/spec_check.py` usa para ligar uma fixture ao seu chunk.
+
+**Decisão 1.** Os números do plano são substituídos pelos ajustados. Uma linha cujo caso o chunk da execução não consegue exprimir vai no relatório, com o chunk que consegue exprimi-lo. É escrita na execução desse chunk, nunca num segundo chunk que a estimativa não conta. Um cartão contém a lista de entradas da sua execução, e os fatos que execuções anteriores consultaram fora das suas, para que o worker não leia o parágrafo do plano. *O que generaliza.* Uma execução que escreve programas custa por chunk em que escreve, e o chunk é a unidade pela qual cortar. As execuções de fixtures do `ferrum-view` partem destes números e são reajustadas no seu piloto.
+
+**Decisão 2: F4 são duas execuções.** F4a, chunk `state`, cerca de 134.000. F4b, chunk `text`, cerca de 85.000. As duas estão dentro da linha, e F4b segue F4a. Se F4a terminar fora da faixa, os números são ajustados de novo antes do cartão de F4b.
+
+**Decisão 3: uma linha de desvio com patch é comparada com o seu patch** (G4). Uma fixture que uma linha sem condição lista é `none` o que quer que o crate dê. Nem o replay nem portão nenhum afirmava que o crate dá o valor da linha. Só um teste escrito, onde existia um, o fazia. Um patch do cm6 já escreve o resultado observável do crate (Q149), então fazer o replay do crate contra a saída com patch torna o valor decidido uma afirmação, sem custo de leitura.
+
+Fiz um protótipo nas 13 fixtures listadas das três linhas assim. Ele dá 11 `equal`, e em 2 achou que o Ferrum chama o `update` de um usuário antes de falhar, onde a regra da linha falha primeiro. Nenhuma verificação tinha nomeado essa diferença. O mesmo protótipo achou que o replayer não lê a cópia de `raw/decisions.jsonl` que a atribuição do G5 escreve, embora a ferramenta de atribuição e o plano digam que lê. (d) corrige isso.
+
+**Perdido.**
+- *Manter os números de M39 com uma margem.* Uma margem não teria movido o corte para onde o custo está, que é por chunk.
+- *Pedir ao worker que fique num chunk sem rota para os outros casos.* Os casos teriam se perdido, ou sido escritos às cegas num chunk que ninguém estimou.
+- *Um portão em toda linha de desvio.* Linhas sem patch não têm referência que rode. Ficam `none`, listadas em todo veredicto.
+
+**Confiança.** Alta nas Decisões 1 e 3, que vêm de transcrições e de uma execução. Média nos números fora da amostra, que E75 mede em F4a e F4b.
+
+**Reabre.**
+- F4a ou F4b terminando fora de 0,85 a 1,15 da sua estimativa.
+- `against` dando uma diferença que o patch da linha, e não o crate, causa (E76).
+
+## 2026-11-27 · Um gerador que o G5 não consegue ressemear
+
+*Decidido pelo consultor (a partir de Q156 do `ferrum-state`; a parte do crate: [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), "Q155 e Q156"). Texto que obriga: [`docs/workflow/specification.md`](../workflow/specification-ptbr.md) §5 item 5; `docs/parity/ferrum-state/plan.md` "Conformance" passo 1 G5 e passo 5 (f). Ledger: E77.*
+
+**Pergunta.** `oracle/cm6/text/round-c.ts` sorteava as suas cadeias a partir de um PRNG próprio, portado de uma sonda, com semente 7, e ignorava `ORACLE_SEED_SALT` desde F1 (5290354) até que F4b o salgou (6d42d39; linha de escape do ledger de 2026-11-27). O G5 roda todo gerador com salts novos e conta casos novos por chunk. Um gerador que ignora o salt portanto passa despercebido sempre que os outros geradores do seu chunk levam a contagem a 5.000. O chunk passa no G5 enquanto os casos de um gerador nunca são sorteados de novo.
+
+**Decisão.**
+- *A regra.* Geradores sorteiam pelo `rng` de `tools/cm6/oracle-lib.ts`, que o salt ressemeia. Um gerador que precise portar exatamente outro fluxo de sorteios lê `ORACLE_SEED_SALT` ele mesmo. Sem ele definido, a sua semente é a que ele declara. Com ele definido, a semente é uma função injetiva do salt que nunca é o padrão, e a semente usada é escrita nas notas das suas fixtures.
+- *A verificação.* Antes do G5, o orquestrador acrescenta uma verificação a `tools/spec_check.py`: um gerador sob `oracle/cm6/` que sorteie de outro modo a reprova. Isso cobre `Math.random`, e um PRNG próprio num arquivo que não lê `ORACLE_SEED_SALT`. A verificação é testada antes de se confiar nela: deve falhar em `round-c.ts` em da29a40 e passar em todo gerador em 6d42d39.
+
+**Por que uma verificação e não uma frase.** O erro é silencioso por construção, já que a contagem do G5 o esconde. Só um gerador do crate tinha PRNG próprio, e a árvore mostra isso em segundos com uma busca. Uma ferramenta o aplica a todo gerador de todo crate posterior, sem custo de leitura.
+
+**Perdido.**
+- *Uma verificação em `oracle_fresh.py` de que a saída de cada gerador muda sob um salt.* Os geradores de um chunk escrevem um arquivo, então a ferramenta não consegue atribuir uma fixture ao seu gerador sem um mapeamento que não existe.
+- *Só a frase no brief.* O worker de F1 tinha a regra "seeded" e ainda assim escreveu um gerador que o G5 não conseguia ressemear.
+
+**Confiança.** Alta em que a classe está fechada para os casos que a busca nomeia. Média para um PRNG escrito numa forma que a busca não conhece, que as contagens por chunk do G5 ainda não mostrariam.
+
+**Reabre.** Um gerador que o G5 não ressemeie, achado depois que a verificação passar.
+
+## 2026-11-27 · M41: o que acontece com o trabalho de uma execução parada, e como o resto de (d) roda
+
+*Decidido pelo consultor (M41, a partir do passo 5 (d) W1 da conformidade do `ferrum-state`, W60). Texto que obriga: `docs/parity/ferrum-state/plan.md` "Conformance" passo 5 (d) *Runs*, (e) I1 e (f); [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Budgets" e "Stop-loss". Ledger: E78, E79.*
+
+**Pergunta.** W1 de (d) tinha nove itens com no máximo 160.000 e foi parada em 240.877 sem nada commitado. As suas mudanças no replayer e nos benches estão na árvore de trabalho. Três coisas estavam abertas: o que acontece com esse trabalho, como o resto de (d) é cortado, e se `change:F8018`, que diverge nessa árvore, pertence ao conjunto esperado de falhas do teste de replay.
+
+**O que conferi eu mesmo.** Li o diff inteiro (12 arquivos, 382 linhas acrescentadas) contra os itens 6 a 9 do cartão. Rodei as verificações numa cópia da árvore num worktree separado:
+- clippy com zero avisos;
+- `conf_check tests` passando;
+- o replay do chunk `change` com um trace de `F8018`.
+
+Também cronometrei o chunk `text` com o percurso da op nova substituído por um stub, e com as suas 48 fixtures `F7700` a `F7747` separadas do resto.
+
+**Decisão 1: o trabalho de W1 é mantido e commitado sozinho (W1a).** Os itens 6 a 9 fazem o que o cartão pede.
+- *Item 6.* `text.sharedNodes` percorre como o cabeçalho de `oracle/cm6/text/interp.ts` declara e compara cada nó por `__test::same_text`. As 45 fixtures pendentes agora comparam sem divergência. `set.invertMapCompose` captura o panic que `design.md` §5 decide, o compara como um `TypeError` da engine, e compara todo outro panic, então nada é absorvido.
+- *Item 7.* `encode` percorre um valor da codificação do Ferrum. O teste de literais de `conformance-text.jsonl:162` afirma o que `design.md` §10 diz: um programa que parou antes da condição não é julgado. Os dois predicados de Q136 seguem as frases de `state.cm6.225.d2` e `.d3`, e alcançam o cursor parcial dentro de um cursor de linhas.
+- *Item 8.* O driver lê o `decisions.jsonl` ao lado das fixtures quando há um.
+- *Item 9.* Os dois pares de Q144 são escritos dos dois lados com nomes iguais.
+
+Dois defeitos, ambos mecânicos, são corrigidos antes do commit:
+- `cargo fmt` reformata `rules.rs`.
+- Em `tests/replay/change/set_ops.rs` as duas linhas de doc de `map_mode_values` agora ficam acima do novo `NO_TEXT`, então um item carrega a documentação do outro.
+
+A entrada de `implementation.md` que W1 não escreveu grava estes arquivos e mudanças:
+- `driver.rs`: `decisions_file`, Q154.
+- `lang/json.rs`: o percurso da codificação de um host, `conformance-text.jsonl:163`.
+- `text.rs`, `text/cursor.rs`, `text/checks.rs`, `text/host.rs`: `cursor_row` com o predicado de `state.cm6.225.d3`, os `steps` das verificações de modelo aplicando as duas linhas, Q136.
+- `text/doc.rs`: a op `text.sharedNodes`, F4b.
+- `change/set_ops.rs`, `change/values.rs`: a op `set.invertMapCompose`, F1 e Q152.
+- `rules.rs`: os testes de literais.
+- `benches/g8.rs`, `bench/g8.ts`: as duas entradas de Q144.
+
+*Por que commitá-lo e não rodá-lo de novo.* Descartá-lo pagaria de novo os cerca de 190.000 que W1 gastou para fazê-lo. Uma execução nova que só o verificasse teria de ler o replayer a frio, que é exatamente o custo que parou W1. As verificações que mostram os seus erros são determinísticas e passam (clippy, as classes do replay, `conf_check tests`). A única coisa que nenhuma ferramenta mostra, se cada mudança faz o que o seu item diz, eu li. O fluxo já dizia que o trabalho de uma execução parada vai para execuções novas. Não dizia quem confere esse trabalho antes de outros construírem sobre ele, nem quando ele é commitado. A regra do stop-loss agora diz as duas coisas.
+
+**Decisão 2: `change:F8018` está no conjunto esperado de falhas até (e) I1.** O trace mostra por que falha:
+- O Ferrum entra em pânico com `index out of bounds: the len is 0 but the index is 1` em `to_json` e em `compose`.
+- `design.md` §5 decide que ele entra em pânico com `The change set holds no text for one of its insertions` ali (Q152).
+- O replayer compara um panic que não conhece, então a fixture diverge.
+
+Isto é um defeito do crate que (e) I1 corrige, não um defeito do replayer. Pela regra de Q155 e Q156, a fixture de um defeito conhecido continua falhando e todo cartão no meio nomeia o conjunto exato. A frase do plano que nomeava só as três de Q155 era minha. Contradizia o próprio texto do plano sobre a op, que dizia que a op só compara quando (e) escrever a mensagem. O conjunto agora é `change:F8018` e as três de Q155 até I1, as três até I2, e nenhuma depois.
+
+**Decisão 3: o resto de (d) é cortado por tipo de trabalho, uma execução depois da outra.**
+- *W1b.* Um `test-writer`, os itens 1 a 5 do cartão de W1, cerca de 110.000.
+- *W2a.* O achado do replayer `conformance-state.jsonl:409`, cerca de 85.000. O seu cartão nomeia os lugares que a linha cita como a leitura, não os módulos.
+- *W2b.* Os testes escritos das unidades `facet` e `state`, cerca de 120.000.
+
+Uma execução que muda o replayer nunca recebe testes escritos no mesmo cartão, nem o inverso. *Por quê.*
+- A timeline de W60 põe cerca de 120.000 na leitura de cinco módulos do replayer antes e durante a feitura dos itens 6 a 8. O replayer tem 773 KB, e testes escritos da API nunca precisam dele. Os itens 1 a 5 receberam quase nada da linha de W1.
+- Os 160.000 eram um teto que o plano dava sem derivação, e o cartão o tomou como seu orçamento. A regra de [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 já pedia uma estimativa e uma divisão por tipo acima de 140.000. O texto do meu plano tornou fácil pulá-la.
+
+A estimativa de W1b:
+- a base e as regras de `crates/**`, cerca de 27.000;
+- 1,45 vez cerca de 52.000 de leitura: as 48 linhas do item 2, das quais 37 contêm um achado (32 KB); os scripts de valores e as suas saídas; as partes dos três arquivos de testes escritos e de `design.md` §5; as linhas de decisão; as assinaturas.
+
+*As partes que são dados, dadas a W1b como dados.*
+- A lista do item 2 perde as suas 11 linhas `SAFE`.
+- Os scripts de valores de W1 já contêm os valores do cm6 para os itens 1 a 4, de execuções. W1b os lê, roda de novo e estende, e não os re-deriva.
+
+**Decisão 4: os valores de testes escritos vêm de scripts commitados.** O cartão de W1 fazia o worker citar um script sob `.scratch/`, que o git ignora. Um verifier posterior não conseguiria então rodar de novo o valor que um teste afirma. Os scripts e as suas saídas vão para `docs/parity/ferrum-state/written/`, e o comentário de cada teste nomeia o script e o rótulo da linha de saída.
+
+W1 escreveu a referência de `state.cm6.189.d2` e `.190.d2` como uma cópia de rascunho do cm6. Ela vira o patch das linhas em `oracle/patches/`, com duas condições:
+- `oracle_patch.py check` não dá nenhuma fixture mudada em nenhuma das linhas, já que as suas linhas não listam nenhuma;
+- um subcomando `run` roda um script sob o patch de uma linha, e deve reproduzir a saída de W1.
+
+O patch então serve ao G4 e ao G5 como todo outro patch.
+
+**Decisão 5: o escape do bench é fechado pela ferramenta.** O cartão de W1 fazia o worker cronometrar as suas entradas novas. Isso reescreveu `bench/rust.jsonl` e `bench/cm6.jsonl` inteiros (linha de escape, 2026-11-27). Os dois lados do bench vão escrever uma execução dada com `--entry`, ou com menos que os três tamanhos, em `target/g8/<side>-partial.jsonl`, nunca nos registros commitados. A verificação de W1b é o teste: ela roda as duas entradas, depois `git diff --exit-code` nos dois arquivos. Uma frase de cartão sozinha deixaria o próximo cartão livre para repetir o erro.
+
+**Achado, não perguntado: o tempo do teste de replay.** O teste de replay agora leva 39 s onde levava 9 s.
+- *A causa não é a op nova.* Com o seu percurso substituído por um stub, o chunk `text` ainda leva 36 s.
+- *A causa são as fixtures de F4b.* As 48 fixtures `F7700` a `F7747` eram `pending`, e agora rodam. Levam 29 s no perfil `test`, e o replay inteiro leva cerca de 6 s em release.
+
+Isto custa tempo de relógio em toda verificação e, em (f), em todo mutante. (f) agora cronometra a linha de base primeiro. Acima de 20 s testa um perfil com `opt-level = 1` em 50 mutantes da passada anterior, e só mantém esse perfil se cada um deles terminar como terminou antes (E79).
+
+**Perdido.**
+- *Descartar a árvore de W1 e rodar W1 inteira de novo.* Isso paga de novo trabalho que se sustenta, com o mesmo cartão misturado.
+- *Um test-writer novo para terminar W1 como está.* Leria o replayer de novo para verificar os itens 6 a 9, e ainda misturaria dois tipos de trabalho.
+- *O orquestrador commitando a árvore sem ler.* Nenhuma ferramenta mostra se uma mudança faz o que o seu item diz.
+- *Manter W2 como uma execução de 140.000.* Ela contém um achado do replayer e testes escritos, que é a forma de W1.
+- *Deixar `F8018` fora do conjunto nomeado.* Ou a fixture seria chamada de regressão, ou alguém editaria o replayer para fazê-la passar.
+
+**Confiança.**
+- Alta nas Decisões 1, 2 e 5, que se apoiam nas execuções acima.
+- Média nas estimativas, que E78 mede.
+- Média em quão completamente li os itens 6 a 9. Conferi cada um contra a frase do seu item, não toda linha de toda função. (g) julga de novo as linhas de achado do replayer nas verificações da rodada (`conformance-text.jsonl:162`, `:163`), mas ninguém lê de novo `text.sharedNodes`, `set.invertMapCompose` ou os benches. Esses só são mostrados pelas suas fixtures comparando e pela execução do G8.
+
+**Reabre.**
+- W1b, W2a ou W2b terminando fora de 0,85 a 1,15 da sua estimativa.
+- Um defeito nos itens 6 a 9 achado depois, o que significaria que a minha leitura num stop-loss não basta para commitar.
+- `change:F8018` divergindo depois de (e) I1.
+
+## 2026-11-27 · M42: os caminhos de escrita de um worker, a guarda que vê duas ferramentas de três, e o script de W2b
+
+*Decidido pelo consultor (M42, levantada pelo orquestrador a partir de W61, 2026-11-27; o mantenedor pediu que fosse decidida antes de qualquer coisa ser movida). Texto que obriga: [`.claude/agents/test-writer.md`](../../claude/agents/test-writer-ptbr.md) (as regras do seu hook e uma linha do seu corpo); [`.claude/hooks/guard.py`](../../../../.claude/hooks/guard.py) (`paths`); [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Commits" e §8; `docs/parity/ferrum-state/plan.md` passo 5 (d) W2b e W2c. Ledger: E81.*
+
+**Pergunta.** M41 pôs os scripts do cm6 dos testes escritos sob `docs/parity/<crate>/written/`, e os cartões de (d) W1b e W2b nomeavam esse diretório e `implementation.md`. A definição do `test-writer` não permite nenhum dos dois. W1b escreveu os dois por Bash, que a guarda não vê, e os commitou. W2b usou Write, foi bloqueado, e deixou o seu script, a sua saída e a sua entrada fora do repositório. Três coisas estavam abertas: quem põe os arquivos de W2b no lugar, se a definição, a guarda ou os cartões mudam, e o que o cartão de W2c nomeia.
+
+**O que conferi eu mesmo.**
+- *A guarda.* `guard.py` é um hook `PreToolUse` em `Write|Edit|NotebookEdit`. Um comando Bash não é conferido.
+- *O que o Claude Code oferece para Bash.* As regras de escrita do sandbox são da sessão, e um subagent as compartilha (`mirrors/claude-code-docs/en/sandboxing.md`, "Subagents"), então elas não podem dar a um agente os seus próprios caminhos. Um hook de frontmatter pode tomar qualquer evento (`sub-agents.md`, "Hooks in subagent frontmatter"). Um hook de Bash só poderia adivinhar o que um comando escreve, porém: `cp`, um redirecionamento, `python3 -c`, um build.
+- *A saída de W2b.* Rodei `.scratch/conformance/ferrum-state/w2b/state.ts` sob o harness com o comando que o seu cabeçalho nomeia, com `/usr/lib/node_modules/tsx/dist/loader.mjs` onde ele diz `<tsx>`. A saída é igual por `cmp` a `state.out`. Todo rótulo que `written_state.rs` cita é uma linha de `state.out`.
+- *A verificação nova, testada antes de se confiar nela.* Com as regras antigas, `guard.py paths test-writer --commit aaa3960` relata os 7 caminhos de W1b sob `written/` e `implementation.md`, que é o escape de W61, e os caminhos do cartão de W2b dão os mesmos 2. Com as regras novas, aaa3960, c74a0bd e d3bb89b passam. `src/`, `fixtures/`, `raw/behaviors.jsonl` e `design.md` continuam fora. O `deny-write` do implementer em `tests/` é relatado. Todo caminho de commit dos quatro cartões do `ferrum-state` passa depois de uma correção: um caminho de diretório (`crates/ferrum-state/tests`) não casava com o seu glob `crates/*/tests/**`, já que `match` comparava a base literalmente. Os bloqueios do hook não mudam em Write e Edit.
+
+**Decisão 1: a definição segue a decisão que fez os caminhos.** O `test-writer` pode escrever `docs/parity/*/written/**` e `docs/parity/*/implementation.md`. O seu corpo diz que os seus scripts vão em `written/` com as suas saídas, e que em `implementation.md` ele escreve só a sua entrada sob "Changes to checks after their code". *Por quê.*
+- O test-writer é o único produtor desses scripts. M41 os tornou entradas commitadas para que um verifier posterior possa rodar de novo o valor que um teste afirma. A definição era anterior a M41, e não a mudei quando decidi M41. Essa omissão é o defeito que W61 mostra.
+- A entrada é o relato do próprio test-writer do que mudou numa verificação depois de o código existir. `impl_check.py` lê essa seção para ver que todo arquivo mudado sob `tests/` está listado. W1b e W2a escreveram as duas as suas entradas ali. Passar a entrada para o orquestrador acrescentaria uma passagem de mão e não ganharia nada: o orquestrador copiaria texto que não escreveu.
+- Um glob não consegue prender um escritor a uma seção de `implementation.md`. A verificação de merge abaixo mostra o diff, e eu leio a seção inteira no fim do estágio.
+
+**Decisão 2: a fronteira de registro é o que uma execução deixa, conferido por uma ferramenta.** `python3 .claude/hooks/guard.py paths <agent> …` confere caminhos contra as regras de escrita da própria definição do agente, então as regras têm uma fonte. O orquestrador a roda duas vezes para todo worker:
+- nos caminhos de commit do cartão, antes da execução. Um caminho fora vem para mim como pergunta de método;
+- no commit da execução com `--commit <rev> --tree`, antes do merge. `--tree` acrescenta o que `git status` lista, que pode incluir o trabalho de outra sessão, para o orquestrador distinguir.
+
+[`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Commits" já pedia uma verificação de `git status` contra os caminhos do cartão. Essa verificação não pegou nada em W1b, porque o cartão era o que estava errado. *Por que não um hook de Bash.* Ele adivinharia os alvos de um comando e poderia perder qualquer um deles. Uma verificação do commit e da árvore vê toda escrita, qualquer que seja a ferramenta que a fez, e roda no ponto que importa: antes de qualquer coisa ser integrada.
+
+**Decisão 3: o orquestrador termina W2b, agora.** Faz isso num commit:
+- copia `.scratch/conformance/ferrum-state/w2b/state.ts` e `state.out` inalterados para `docs/parity/ferrum-state/written/`;
+- roda o script de novo a partir dali e confere a saída com `cmp`;
+- acrescenta a entrada abaixo, literalmente, no fim de `docs/parity/ferrum-state/implementation.md` "Changes to checks after their code";
+- roda `guard.py paths test-writer` nos três caminhos.
+
+Esta é a mudança que o worker pediu. É mecânica: o cartão decidiu o conteúdo e o lugar, o worker fez o conteúdo, e eu o conferi acima. Ninguém precisa julgar nada que já não tenha sido julgado. A entrada, como W2b a escreveu:
+
+> Conformance step 5 (d) W2b (`docs/parity/ferrum-state/plan.md` "Conformance", step 5 (d); `cards/test-writer.md` "Conformance step 5 (d), run W2b"). Written tests of unit `state`: `state.cm6.100.d2` in both of its cases (a field's `create` and a facet's computed input calling `update` on the state under construction; a state kept after its build panicked, the inputs of `state:F8400`, `F8401`); the thread guard of `design.md` sections 5 and 6; `state.cm6.126.d1` (the inputs of `state:F8434`, `F8435`); `state.cm6.017.d1` (`state.EditorState^fromJSON.B7`); D1's message on `"aé"` at 2 through `slice_doc`, `language_data_at`, `char_categorizer`, `word_at` and `Transaction::new_doc`; 3000 `appendConfig` transactions on a 96 KiB thread, in a child process (`conformance-state.jsonl:436`). The three `WEAKER` tests (`conformance-state.jsonl:5`, `:6`, `:7`) now have the missing cases: the B9 cases of F1410, F1411, F1412, and goal column, bidi level and assoc on the given ranges. Expected values from the cm6 script `docs/parity/ferrum-state/written/state.ts`, with its output. Files:
+> - `crates/ferrum-state/tests/written_state.rs`
+
+*W1b.* Os seus caminhos estão dentro das regras novas, então nada é desfeito.
+
+**Decisão 4: o cartão de W2c.** Ele nomeia o seguinte:
+- os seus caminhos: `written_facet.rs`, `written_rangeset.rs`, `written_change.rs`, os arquivos portados que ele reescreve, `docs/parity/ferrum-state/written` e `implementation.md`, só a sua entrada;
+- os valores do cm6 de Q158 e Q160, acrescentados a `written/values.ts` sob rótulos próprios, com as linhas anteriores de `values.out` inalteradas quando ele roda de novo;
+- os valores da unidade `facet` que uma execução dá, num novo `written/facet.ts`;
+- as duas verificações `guard.py paths`;
+- a frase de Q162 sobre o que o replay não compara.
+
+O texto que obriga está em `plan.md` W2c.
+
+**Perdido.**
+- *O orquestrador escreve todo script e entrada.* Copiaria texto de que não é autor. Também precisaria de uma passagem de mão em toda execução.
+- *Scripts sob `docs/parity/*/bench/**`, que já é permitido.* Esse diretório guarda os registros do G8, e misturar os scripts embaçaria o que cada leitor abre.
+- *Um hook Bash `PreToolUse` que faça o parse de comandos.* Ele adivinha. As suas falhas seriam silenciosas, e os seus falsos bloqueios travariam execuções como o de W2b travou.
+- *O sandbox.* É de toda a sessão, então não consegue prender um agente aos seus próprios caminhos.
+- *Deixar os arquivos de W2b para uma execução nova de test-writer.* Isso paga um início frio para copiar dois arquivos.
+
+**Confiança.** Alta nas Decisões 1, 3 e 4, que se apoiam na execução e nas verificações acima. Média-alta na Decisão 2. A ferramenta vê todo caminho que uma execução deixa. Se o orquestrador a roda nos dois pontos só E81 mostra.
+
+**Reabre.**
+- Um worker bloqueado num caminho que o seu cartão nomeia depois disto.
+- Um caminho fora de uma definição que chegue a um merge.
+- Um escritor de `implementation.md` mudando uma seção que não a sua entrada.
+
+## 2026-12-03 · M43: o trabalho próprio de uma execução que escreve código, as regras que um shell nunca carrega, e os orçamentos de (e) I1
+
+*Decidido pelo consultor (M43, levantada pelo orquestrador a partir de W62, 2026-11-27). Texto que obriga: [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Budgets" (o fator, e a execução mantida inteira) e "Commits" (a verificação das regras); [`.claude/agents/implementer.md`](../../claude/agents/implementer-ptbr.md) e [`test-writer.md`](../../claude/agents/test-writer-ptbr.md) (uma frase cada); `docs/parity/ferrum-state/plan.md` passo 5 (d) W2e e (e) I1. Ledger: E80 (resultado), E82.*
+
+**Pergunta.** As estimativas do passo 5 (d) tomavam a própria saída de uma execução como 0,48 da sua entrada. A de W2d foi 0,82, e duas execuções cruzaram a sua linha de parada depois do seu commit. Três coisas estavam abertas: que fator as estimativas de (e) devem usar, se a linha de parada deve mudar, e qual é o orçamento de I1.
+
+**O que medi.** Passei a transcrição de cada execução por `tools/ledger.py usage --breakdown`. As colunas são o tamanho da execução, depois a estimativa que ela recebeu entre colchetes, depois a primeira requisição, a entrada acrescentada, a sua própria saída, e a saída própria dividida pela entrada:
+
+| Execução | Tamanho (estimativa) | Primeira requisição | Entrada acrescentada | Saída própria | Própria / entrada |
+|---|---|---|---|---|---|
+| W1b | 170.292 (110.000) | 8.366 | 106.909 | 51.048 | 0,48 |
+| W2a | 105.022 (85.000) | 8.334 | 65.089 | 28.624 | 0,44 |
+| W2b | 124.018 (110.000) | 8.310 | 69.573 | 42.140 | 0,61 |
+| W2c | 140.582 (110.000) | 8.495 | 77.853 | 50.898 | 0,65 |
+| W2d | 162.547 (105.000) | 8.467 | 82.857 | 68.004 | 0,82 |
+
+- *O termo de entrada se sustentou.* A estimativa de W2b implicava cerca de 69.000 de entrada, e a execução acrescentou 69.573. W2c acrescentou 13% a mais que a sua estimativa.
+- *O fator de saída própria é o que falhou.* Com 0,65 no lugar de 0,48, e a entrada real de cada execução, as cinco execuções caem dentro de 0,91 a 1,10 do seu tamanho.
+- *A saída própria não segue as linhas que uma execução escreve.* W2a escreveu 47 linhas por 28.624 tokens próprios, W2d 310 linhas por 68.004, e W2c 724 linhas por 50.898.
+- *O que ela segue é o julgamento que o cartão deixa para a execução.* A timeline de W2d mostra as suas maiores saídas (4.800 a 7.200 por requisição) onde ela descobriu como o replayer de fato converte G. Q164 mostra que o meu registro de Q161 descrevia essa conversão errado, então parte do estouro de W2d foi erro meu.
+- *W2d nunca conteve as regras de `crates/**`.* Ela leu e escreveu só por heredocs de Bash e Python, então a decomposição mostra `writing.md` e `mirrors.md` carregados, e nenhuma regra dos crates. O seu cartão não nomeava arquivo para Read primeiro, embora M28 peça um. W2a a W2c tocaram um arquivo de crate com Read ou Write, e as suas decomposições mostram as regras. Uma edição por shell também passa fora da guarda de escrita. M42 pega isso no merge, mas nada tinha pegado as regras que faltavam.
+
+**Decisão.**
+1. *Uma execução que escreve código, de um test-writer ou de um implementer, é estimada com 0,65 da sua entrada para o seu trabalho próprio.* O valor vai em `README.md` §5 "Budgets", com a dispersão ao lado, e é reajustado nas execuções de (e). *Por que 0,65 e não um modelo por linha ou por item.* Os dados não mostram preditor melhor que a entrada, e 0,65 ajusta as cinco execuções com erro de até 10%. A linha de parada, a 1,5 vez a estimativa, cobre a dispersão: W2d, a 0,82, teria ficado em 1,10 de uma estimativa feita com 0,65.
+2. *A linha de parada e o stop-loss não mudam.* Os dois cruzamentos vieram depois do commit do cartão, e o precedente de M39 vale: uma linha cruzada só pelo relatório depois do commit é uma estimativa que falhou, não uma execução que falhou.
+3. *As regras de `crates/**` chegam a todo worker que escreve código.* As definições do `implementer` e do `test-writer` dizem por quê: as regras carregam, e a guarda de escrita vê, só por Read, Write e Edit num arquivo do crate. Então o worker abre o seu primeiro arquivo do crate com Read e muda arquivos com Edit ou Write. Antes do merge, o orquestrador confere na decomposição `.claude/rules/decisions.md`, e uma execução sem ela vem para mim. *Por que a definição e não cada cartão.* M28 o pôs nos cartões, e o cartão de W2d o perdeu. Uma frase na definição chega a todo cartão, e a verificação da decomposição mostra a falha como dado.
+4. *I1 vira três execuções por módulo.* I1a é `change` e `selection`, estimada em 160.000. I1b é `text`, `column` e `char`, em 125.000. I1c é `rangeset`, em 185.000. Cada linha de parada é 1,5 vez a sua estimativa. Cada cartão nomeia o conjunto exato de testes e fixtures que ainda falham depois da sua execução. As estimativas seguem a regra: os arquivos que cada cartão nomeia, cerca de 49.000 tokens para I1a, 36.000 para I1b e 61.000 para I1c, vezes 1,5, mais as regras, vezes 1,65, mais a primeira requisição.
+5. *I1a e I1c ficam inteiras acima da linha de 140.000.* A linha existe para que nenhuma execução contenha o que outra parte precisa. Aqui todo grupo de itens de uma execução edita o mesmo módulo e precisa do seu código, então um corte por grupo só repetiria o módulo e as regras: cerca de 55.000 para `change.rs` e 60.000 para `rangeset.rs`. As execuções de hazards encontraram o mesmo caso (M29), e a regra dali agora está escrita para qualquer execução assim: mantê-la inteira dentro da maior execução do seu tipo que terminou inteira, 316.828 para um implementer aqui (código de U3). Os erros de um implementer aparecem em verificações que ele não pode editar, e essa é a mesma razão pela qual o estágio de implementação deixou as suas execuções de código chegarem a 230.000 a 320.000.
+
+**Perdido.**
+- *Manter 0,48.* É refutado por quatro execuções de cinco.
+- *Um fator por papel (0,48 para testes escritos, 0,82 para mudanças no replayer).* W2a, uma execução do replayer, mediu 0,44, então o papel não prediz o fator.
+- *Uma I1 em 200.000.* Os seus módulos e itens chegam a cerca de 400.000 pela regra como uma execução, então a execução seria parada pela sua linha.
+- *Cortar I1a e I1c mais por grupo de itens.* Cada corte repete 55.000 a 60.000 de leitura, e as partes compartilham as funções que editam.
+- *Um hook que injete as regras em todo worker.* O Claude Code não tem campo de frontmatter que pré-carregue regras de caminho (`mirrors/claude-code-docs/en/sub-agents.md`, a tabela de campos). A definição mais a verificação da decomposição o cobre sem mecanismo novo.
+
+**Confiança.** Média em 0,65: cinco execuções, dentro da amostra. Alta na verificação das regras, que é um dado. Média nos números de I1, cujos tamanhos de leitura vêm de tamanhos de arquivo e dos itens, não de um piloto.
+
+**Reabre.** E82 fora da sua faixa em W2e ou I1a. Depois de I1a, reajusto o fator na sua transcrição antes de o cartão de I1b ser escrito. Outra execução cuja decomposição não tenha as regras.
+
+## 2026-12-03 · M43 reajustada em W2e e I1a, e os links pelos quais um `# Panics` entrega o seu chamador
+
+*Decidido pelo consultor (o reajuste que M43 pediu antes do cartão de I1b; a ferramenta de Q167 do `ferrum-state`, cujo registro é [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md) "Q165 a Q167, e três leituras depois de I1a"). Texto que obriga: [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Budgets"; `docs/parity/ferrum-state/plan.md` passo 5 (e); `tools/conf_check.py` `panic_links` e a sua linha em [`tools/README.md`](../../tools/README-ptbr.md). Ledger: E82 (resultado), E83, E84.*
+
+**O reajuste.** Estas são as duas execuções medidas sob M43, tiradas das suas transcrições (`tools/ledger.py usage --breakdown`, `--timeline`):
+
+| Execução | Tamanho (estimativa) | Primeira requisição | Entrada acrescentada | Saída própria | Própria / entrada |
+|---|---|---|---|---|---|
+| W2e | 112.028 (80.000) | 8.509 | 77.717 | 23.044 | 0,30 |
+| I1a | 197.679 (160.000) | 9.586 | 125.421 | 58.329 | 0,47 |
+
+- *Saída própria.* Nas sete execuções que escreveram código nos passos 5 (d) e (e), a saída própria soma 322.087 contra 605.419 de entrada, o que dá 0,53. Com 0,55 e a entrada real de cada execução, as sete caem dentro de 0,84 a 1,15 do seu tamanho. Com 0,65, W2e fica em 1,22. Então o fator é 0,55, e a dispersão fica onde M43 a pôs: a saída própria segue o julgamento que um cartão deixa para a execução.
+- *A entrada foi o termo que falhou desta vez.* Chegou a 1,38 do seu termo em I1a e 1,79 em W2e.
+  - *I1a.* Estimei-a a partir dos seus dois módulos e dos seus testes, cerca de 49.000. O seu cartão também nomeava como obrigatórios as §1, §2 e §5 do design, os registros de Q152 e de Q157 a Q161, duas linhas de decisão e as 19 linhas de `raw/throws.jsonl` de onde vêm as suas condições. Contando toda fonte que o cartão nomeia pelo seu tamanho (0,43 token por byte), a sua entrada prevista é cerca de 123.700 contra os 125.421 medidos, 0,99. Então a regra da §5 se sustentou. A minha estimativa tinha deixado de fora o que o cartão chamava de obrigatório.
+  - *W2e.* A sua maior leitura única foi `git show e1f8ef0`, o diff inteiro de W2d, com 26.047 tokens. O seu cartão apontava para "a regra que W2d aplicou em `change/shared.rs` `units` e `facet/values.rs` `thrown`" pela execução, não pela linha.
+
+**Decisão.**
+1. *Uma execução que escreve código é estimada com 0,55 da sua entrada para o seu trabalho próprio* (`README.md` §5).
+2. *O termo de entrada conta toda fonte que o cartão nomeia, pelo seu tamanho, as obrigatórias tanto quanto o código.* Um modelo a seguir é dado pelo seu arquivo e linhas, nunca pela execução que o escreveu. Os dois vão no mesmo parágrafo da §5.
+3. *As estimativas de (e).*
+   - *W3*, a nova execução de test-writer de Q166 e Q167, é 100.000. As suas fontes são cerca de 65.000 bytes: o cartão, `written_change.rs`, `written/values.ts`, três linhas de throws e os casos decididos.
+   - *I1b* é 165.000. As suas fontes são cerca de 127.000 bytes: `text.rs`, `char.rs`, `column.rs`, `written_text.rs`, as §1, §2 e §5 do design, oito linhas de throws, as linhas de `state.cm6.216`, e as linhas de `change.rs` de que Q166 precisa. É mantida inteira pela regra 5 de M43, porque os seus grupos compartilham `text.rs`. Um corte repetiria cerca de 30.000 de base e regras para uma parte de cerca de 40.000.
+   - *I1c* chega a cerca de 187.000 pela regra, então os seus 185.000 ficam.
+   - *I2* chega a cerca de 310.000. Isso não deixa margem abaixo da maior execução de implementer que terminou inteira (316.828), e os seus cinco módulos não compartilham uma leitura. Então antes do seu cartão eu a corto a partir de uma lista dos seus itens por módulo.
+4. *A ferramenta que confere textos de `# Panics` segue os links que um texto usa para entregar o seu chamador adiante.* Um link conta quando fica dentro de uma cláusula de `where` a `panic` ou `panics`, na forma inline ou na forma de atalho do rustdoc, e a verificação o segue pelos próprios links assim do chamado. Um link `Type::name` escolhe a função desse tipo. `design.md` §5 do `ferrum-state` diz o mesmo para quem escreve.
+
+**Como a ferramenta foi testada.** No log de panics de e083034:
+- `panics` lista 24 funções no lugar de 27. `EditorState::update`, `changes` e `from_json` saem, e cada uma entrega o seu chamador adiante por um link de atalho (`[`ChangeSet::of`]`, `[`EditorState::create`]`) que o padrão antigo perdia.
+- `panics --reach` move 22 pares de `open` para `stated`. Conferi cada um: todo caminho passa por uma cláusula `where … panics`.
+- `--reach` também move 2 pares de `stated` para `open`: `ChangeSet::compose` e `ChangeSet::iter_changes`, na mensagem de D1. A leitura antiga de um nível os tinha contado como declarados por um link para `invert` que fica numa frase sobre quais sets disparam o panic de Q152, não numa cláusula `where … panics`.
+- Uma primeira versão que seguia todo link foi testada e descartada. Encadeada por `compose` → `invert`, contava `ChangeSet::of` como declarando a mensagem de D1.
+
+**Por quê.**
+- *O fator.* Sete execuções, juntas, são evidência melhor que cinco, e as duas execuções novas ficaram abaixo de 0,65.
+- *A regra de entrada não é nova, mas as minhas estimativas não a tinham aplicado.* O valor de I1a, recalculado com ela, cai em 0,99. Uma regra que se sustenta quando é aplicada é consertada aplicando-a, e dizendo isso onde a próxima estimativa é feita.
+- *Os links.* A verificação existe para o propósito de D13: um chamador pode aprender pela entrada de uma função o que testar antes. Um link de atalho do rustdoc é um link que o leitor segue, e uma cadeia deles também. Um link numa frase que não é sobre os panics da função não entrega nada ao leitor, e contá-lo escondia dois pares abertos.
+
+**Perdido.**
+- *Manter 0,65.* As duas execuções novas o refutam.
+- *Subir o multiplicador de 1,5 para 2,0, o que ajustaria as duas execuções sem mudar o que é contado.* Inflaria todo cartão que nomeia as suas fontes por completo, e deixaria a causa no lugar.
+- *Seguir todo link.* Conta uma função como declarada por um link que o texto não entrega adiante, que é o erro escondido que esta verificação existe para mostrar.
+- *Pedir a quem escreve que cite toda mensagem em vez de criar link.* Duplicaria condições em muitos textos. Um link para o chamado é o que a §5 já pede.
+
+**Confiança.** Média em 0,55 (sete execuções, dentro da amostra) e em 165.000, que nenhum piloto mediu. Alta na regra de links, que foi testada no log real com todo par mudado conferido.
+
+**Reabre.**
+- I1b ou W3 fora de 0,85 a 1,15 da sua estimativa (E83).
+- Um par que os verifiers de (g) achem `stated` por uma cadeia cujos textos não declaram a sua condição para essa função (E84).
+
+## 2026-12-03 · M44: registros indexados por uma linha de código, e a forma de I3
+
+*Decidido pelo consultor (M44 de [`docs/workflow/questions.md`](../workflow/questions-ptbr.md), levantada pelo orquestrador com W65; I3 a partir do passo 5 (e) do plano). Texto que obriga: `tools/conf_check.py` `line_now`, `record_line`, `panic_reach`, `item_tie`, e a sua linha em [`tools/README.md`](../../tools/README-ptbr.md); o cabeçalho de `docs/parity/ferrum-state/conformance/panics-unreached.txt`; `docs/parity/ferrum-state/cards/verifier.md` "What you write"; `docs/parity/ferrum-state/plan.md` passo 5 (e) (I3) e (g). Ledger: E85 e E86 (resultados), E87, E88.*
+
+**Pergunta.** M44 perguntava o que indexa uma linha de `panics-unreached.txt`, já que 10 das suas 20 linhas pararam de casar com os seus pares depois que I2b moveu linhas acrescentando comentários de doc. I3 vai escrever muitas linhas assim e editar comentários de doc entre elas, então cada lote tornaria as linhas anteriores desatualizadas.
+
+**O que a pergunta não perguntou.** A mesma causa alcança mais dois leitores, e os dois importam mais que o arquivo listado.
+- *As linhas de panic vigentes.* `panics --reach` procura a linha de panic de cada site por `src/<file>:<line>`. Toda linha de panic foi escrita no código de dbc4530, que ficou inalterado até 117b3c9. Depois das edições de (e), 30 dos 45 sites não acharam linha e foram lidos como `PRECONDITION`. Entre eles estavam os sete sites julgados `UNREACHABLE` cujas linhas só tinham se movido: `line_inner`, os dois de `decompose`, o de `map_pos`, o `flush(true)` de `ChangeSet::of`, e o `build` e o `resolve` de `facet.rs`. Juntos guardam 101 pares. Esses são os sites de "invariante interno marcado PRECONDITION" que o orquestrador notou. Lê-los teria custado a I3 cerca de 150.000 tokens para listar pares que nenhuma entrada alcança. O caso oposto é um erro escondido: um número de linha antigo que caia em outro site daria a esse site um veredicto que não é o seu.
+- *`items`, a ferramenta de veredicto de (i).* Ela liga cada achado de linha de código a um item pela função que contém a linha agora. Em a8488b1, 33 das 84 linhas de achado cuja linha de código está inalterada eram ligadas a itens diferentes pela leitura antiga. Um achado ligado ao item errado deixa o item certo passar, e nada o teria mostrado. Outras 43 linhas de achado ficam numa linha de código que (e) mudou.
+
+**Decisão.**
+1. *Um registro sobre uma linha de código carrega `at`, o commit cujo código o seu número de linha referencia.* A ferramenta leva a linha à árvore de trabalho por `git diff -U0 <at>` (`line_now`). Uma linha inalterada desde `at` mantém o seu registro. Uma linha que foi mudada ou apagada não tem nenhum, e assim volta a ser julgada. Todos os 647 registros de linha de código existentes, em `raw/conformance-*.jsonl` e `raw/recheck*.jsonl`, receberam `"at": "dbc4530"`; o seu código está inalterado de 7efee43 a 36cd774. Um registro de linha de código sem `at` faz a ferramenta sair. Os verifiers escrevem `at` de agora em diante (o cartão).
+   - Em `panics --reach`, um site cuja linha de panic mudou desde `at` não tem linha vigente, e a ferramenta imprime essas linhas (11 em a8488b1).
+   - Em `items`, uma linha de achado ou `UNVERIFIED` cuja linha de código mudou reprova uma verificação que a lista. (g) julga cada uma delas de novo e substitui a linha pela linha atual e `at`.
+2. *`panics-unreached.txt` é indexado por nomes, não linhas.* O site é `src/<file> <holder>`, o nome qualificado da fn mais interna que o contém, com `#<k>` quando essa fn contém vários sites da lista do G9. A função é o seu nome qualificado (`ChangeDesc::map_desc`). `panics --reach` imprime as duas chaves para cada par aberto, e reprova uma linha em outra forma ou dois sites ou funções que compartilhem uma chave (nenhum em a8488b1). As 20 linhas foram convertidas.
+3. *A unidade de I3 é a função pública.* Um texto de `# Panics` cobre cada um dos seus pares abertos. Os lotes sobem pelos módulos em ordem de chamada, com `panics --reach` rodado entre eles: I3a (`text`, `char`, `column`, `selection`, `rangeset`, `config`: 12 funções, 19 pares) é o piloto medido, I3b é `change` (15 funções, 30 pares), e depois `state`, `facet` e `transaction` (24 funções, 164 pares) são cortados a partir da medição de I3a. Esses últimos cartões nomeiam cada site repetido, junto com a closure do crate pela qual o caminho entra nele, como um item julgado uma vez. As verificações acrescentam `cargo doc` com avisos negados, porque os textos são links (passa em a8488b1). As estimativas usam 0,40 para o trabalho próprio. O passo 5 (e) do plano tem o detalhe.
+
+**Como foi testado.** Em a8488b1, com o código da árvore:
+- *`panics --reach`, antes:* 328 open, 117 stated, 6 discharged, 34 site-unreachable, e 10 linhas listadas que não estavam abertas.
+- *Depois:* 233 open (20 listadas, todas `open`, então a verificação de desatualização passa), 117 stated, 135 site-unreachable, e 0 discharged. Os 6 pares antes quitados agora são listados diretamente, porque a listagem que os condicionava é lida de novo.
+- *As contagens que o orquestrador perguntou (68 e 66).* As duas estão certas. `direct` significa que algum caminho evita as outras funções públicas. Para dois pares, `EditorState::to_json` e `Transaction::state` em `src/char.rs:116`, o único caminho mais curto que é impresso passa por uma.
+- *Reescrever os registros.* Cada uma das 647 linhas reescritas difere da original só pela chave `at` (conferido por script).
+
+**Por quê.**
+- *Linhas ancoradas para os registros, nomes para a lista.* Um registro é histórico e é citado por id em outros arquivos: `lists.md`, `coverage.txt`, as reconferências. O seu id não pode mudar, então ele precisa do commit a que o seu id se refere. "A linha inalterada desde" é também a condição certa para um veredicto ser levado adiante: um veredicto sobre uma linha que foi editada é um veredicto sobre outro código.
+- *Por que não ancorar também o arquivo listado.* É uma lista viva que cada lote de I3 edita antes de commitar, então as suas linhas seriam escritas contra uma árvore de trabalho que nenhum commit nomeia. Nomes sobrevivem às edições, e as duas chaves são únicas em a8488b1.
+- *`at` nos dados, não achado no histórico do git.* O precedente vale: um registro que deve ser achado depois não pode depender de quão fundo vai o histórico de um clone.
+- *A função como unidade de I3.* O texto de uma função é uma edição, qualquer que seja o número de pares que cobre. As classes repetidas (os leitores de slot) são muitos pares com um julgamento cada.
+
+**Perdido.**
+- *Chaves por nome de função com números de linha atualizados por uma ferramenta.* Isso conserta o sintoma, e perde tanto a consulta vigente quanto `items`.
+- *Reindexar os registros por nome.* Os seus ids são citados entre arquivos.
+- *Achar o commit de cada registro pelo `git log`.* É implícito, e está errado num clone raso.
+- *Uma mensagem na chave do site.* É mais longa, contém backticks, e a ordem dentro do dono basta para manter as chaves únicas.
+- *Mapear uma linha mudada para a sua vizinha inalterada mais próxima.* Ligaria achados editados a uma função adivinhada, que é o erro que esta decisão remove.
+- *Deixar `src/facet.rs:1311` e `:1351` (40 pares) para (g).* Isso deixaria pares abertos conhecidos até (f), e um site alcançável então precisaria de outra execução de texto depois de (g). I3 os julga uma vez por site e (g) confere o resultado.
+
+**Confiança.** Alta no mapeamento: são dados, foi testado na árvore real, e toda linha reescrita foi conferida. Média nos números de I3, porque nenhuma execução deste tipo foi medida.
+
+**Reabre.**
+- Uma linha listada ou linha de panic que a ferramenta não consiga levar embora o seu código esteja inalterado (E87).
+- I3a fora de 0,85 a 1,15 de 145.000 (E88).
+
+## 2026-12-03 · I3a e a regra dos 3 em 4: um fato sobre uma função interna é julgado uma vez
+
+*Decidido pelo consultor (passo 5 (e) do plano: a regra dos 3 em 4 de I3a disparou, E73, E88; e o escape que a execução I3a achou em `raw/throws.jsonl`). Texto que obriga: `tools/conf_check.py` `panic_reach` e a sua linha em [`tools/README.md`](../../tools/README-ptbr.md); o cabeçalho de `docs/parity/ferrum-state/conformance/panics-unreached.txt`; `docs/parity/ferrum-state/plan.md` passo 5 (e) (I3) e (g). Ledger: E88 revista, E73 parcial, E89.*
+
+**Pergunta.** I3a (d4a952c) fechou 18 pares de panic abertos: declarou 1 e listou 17 como inalcançáveis. O plano manda um lote de volta para mim quando mais de 3 em 4 dos seus pares são listados em vez de declarados, porque isso significaria que "o grafo liga mais do que uma leitura deveria carregar". O que vem antes de I3b?
+
+**O que li e conferi.**
+- *Toda linha listada, e o código em que cada uma se apoia.* `Text::replace`, `slice`, `slice_string`, `append` e `iter_lines`; o `eq` de `Text` junto com `scan_identical` e `RawCursor::next_inner`; todo builder de `EditorSelection` (`new`, `normalized`, `from_json`, `single`, `as_single`); e a chamada de `find_shared_chunks` por `RangeSet::eq` (`src/rangeset.rs:922`, `None`).
+- *Uma sonda.* 20.000 documentos aleatórios de linhas multibyte, de 1 a 2.000 linhas para que nós de árvore ocorram, em posições de fronteira aleatórias: `replace`, `slice`, `slice_string`, `append`, `iter_lines` e 60.000 chamadas de `eq` em textos que compartilham estrutura. Nenhuma entrou em pânico.
+- *O cm6 no par declarado.* `RangeSet.compare([s], [s, t], ChangeSet.of({from: 2, insert: "x"}, 10), …)`, com `s` guardando 15..20, lança `Position 15 is out of range for changeset of length 10`. Com `s` só no grupo antigo não lança. O texto do Ferrum está certo.
+
+**O que são as 17 linhas** (a minha classificação; a contagem de 7 do worker na sua classe A é 6 pelas linhas):
+- *13 se apoiam num invariante que a função estabelece num caminho real.* Seis funções de `Text` conferem D1 antes de cortar. Seis métodos de `EditorSelection` dependem do seu invariante. Um caso é `RangeSet::eq`, que dá `None` a `find_shared_chunks`. O grafo está certo em que cada um desses caminhos existe. O que ele não consegue ver é o valor no caminho, e esse é o trabalho de uma leitura.
+- *4 se apoiam num fato, que o `eq` de `Text` nunca fatia uma linha dentro de um caractere.* Três delas (`RangeSet::map`, `compare`, `eq`) alcançam essa função por uma chamada genérica a `T == T` que nenhum bound de `RangeValue` admite. `RangeSet::map` também a alcança por uma closure que é casada pelo seu tipo. Essas arestas são as ligações a mais do grafo. Mas a metade de regra de órfão das razões delas não é uma razão universal: o próprio tipo `RangeValue` de um chamador cujo `eq` compare um `Text` alcança, sim, o `eq` de `Text`. As linhas se sustentam pela sua outra metade.
+
+Então a premissa da regra valia para 4 de 17 linhas. Ela disparou por causa de onde o lote fica. A base da ordem de chamadas contém as asserções internas do crate, e os seus chamadores estabelecem a condição. Listar esses pares ali é o que quita os pares acima deles: 0 estavam quitados antes de I3a e 23 depois.
+
+**O que o disparo mostrou, sim.** O padrão custoso é um fato sobre uma função interna que é escrito de novo para cada chamador público. O `eq` de `Text` foi escrito em 4 linhas. O plano esperava que ele voltasse em I3c como cerca de mais 23 linhas, por `EditorState::facet`, a maquinaria de slots e `from_json`. A ferramenta já conseguia quitar um par só por uma função pública listada, então um fato sobre uma função privada ou uma impl de trait não tinha um lugar único onde viver.
+
+**Decisão.**
+1. *Portões internos.* Uma linha de `panics-unreached.txt` pode nomear qualquer fn do crate pelo seu nome qualificado. A sua razão deve valer para toda entrada que os tipos dessa fn permitem, closures incluídas. Ela é então um portão para o seu site, como uma função pública listada: todo par cujos caminhos alcançam todos o site por portões é `discharged`. A ferramenta falha em quatro casos: um portão interno que não fecha nenhum par, um portão interno que contém o seu próprio site (essa afirmação pertence ao `UNREACHABLE` de uma linha de panic), um nome que não é exatamente o de uma fn, e um par público listado que os outros portões já quitam (uma razão por julgamento). Ela imprime cada portão interno junto com os pares que ele fecha.
+2. *A listagem convertida* (apliquei isso com a ferramenta, como com M44). As 4 linhas sobre o `eq` de `Text` viraram uma linha, `src/char.rs assert_char_boundary Text::eq`, que fecha 27 pares. A verificação nova achou 8 linhas mais antigas que outras linhas já quitavam: `Text::append` por `Text::replace`, o par `add_inner` de `RangeSet::compare` por `ChangeDesc::iter_gaps`, e 6 das 17 de Q159 por funções de `ChangeSet`. Foram removidas. Em d4a952c: listados 37 → 25, abertos e não listados 172 → 149 (state 107, change 16, transaction 14, facet 12), quitados 23 → 58. Toda verificação passa exceto a que I3 existe para fechar.
+3. *A regra dos 3 em 4 é substituída por uma verificação do que ela deveria pegar.* A cada merge, o orquestrador classifica cada nova linha listada pela sua razão:
+   - (i) um invariante que a função ou um chamado estabelece;
+   - (ii) um valor que nenhum tipo de entrada guarda;
+   - (iii) uma aresta do grafo que o código não pode tomar.
+   
+   Um lote volta para mim quando mais de 1 em 4 das suas linhas novas são (iii), ou quando um fato interno é escrito em mais de uma linha em vez de como portão. (g) julga todo portão interno primeiro, com peso pela contagem de pares que ele fecha. Um portão que (g) reverta reabre cada um desses pares.
+4. *Estimativas.* De I3b em diante, o trabalho próprio da execução é contado a 0,30 (I3a mediu 0,26). I3b (`change`, agora 16 pares) segue como planejado.
+5. *A linha de throws.* A linha de `change.ts:140` de `raw/throws.jsonl` ganha `RangeSet.compare (findSharedChunks with a textDiff, rangeset.ts:577)` em `public_entry`. O orquestrador a acrescenta com o cartão de I3b, já que linhas não cabe a mim escrever. Os dois casos da execução do cm6 acima vão para `written_rangeset.rs`, com os seus valores de `written/values.ts`, na próxima execução de `test-writer` do estágio, ou numa própria antes de (i). Hoje nenhuma fixture ou teste grava o throw de compare.
+   - *Nenhuma varredura das outras linhas.* As funções que um site alcança no Ferrum agora são a saída de `panics --reach`, que é completa sobre o grafo do crate, e o cartão de (g) as toma dali. Uma falha deixada em `public_entry` portanto não muda nenhum veredicto.
+   - *Para crates posteriores.* Um `public_entry` escrito por leitura perde alcance transitivo. O plano de especificação do `ferrum-view` decide se o deriva de um grafo de chamadas do cm6 ou de execuções.
+
+**Por quê.**
+- *Quais pares um fato julgado fecha é um dado.* O grafo o sabe exatamente. A alternativa do plano era um cartão que nomeia um site repetido "como um item julgado uma vez" cuja razão um worker então copia para cada chamador. Isso custa uma linha por chamador, e cada linha é mais um lugar onde a cópia pode divergir.
+- *A correção casa com o portão público.* A razão deve ser universal sobre as entradas do portão, então um par fechado por ele está fechado para qualquer chamador. Um portão interno falso é um erro escondido que pesa mais, e é por isso que (g) o lê primeiro e com peso pela sua contagem.
+- *Remover as linhas redundantes* segue a mesma regra: uma linha que um portão carrega é um segundo julgamento da mesma coisa, e se a razão do portão cair, as linhas que dependem dele devem reabrir com ele.
+
+**Perdido.**
+- *Manter o limite de 3 em 4 e julgar cada lote à mão.* Ele mede o lugar do lote na ordem de chamadas, não ligações a mais, então dispararia de novo em todo lote cujos sites são asserções internas.
+- *Tornar o grafo preciso:* despacho em chamadas genéricas restrito por bounds de trait, e fluxo de dados para closures. Isso cobre 4 de 17 linhas, e o portão as cobre de qualquer modo. Bounds também não removeriam o caminho real pelos próprios tipos de um chamador.
+- *Deixar linhas públicas de pé quando outra linha as carrega.* Inofensivo para a correção, mas (g) julgaria 8 linhas à toa.
+- *Uma varredura de `public_entry` em todas as linhas.* Nada que decida um veredicto o lê para o alcance do Ferrum.
+
+**Confiança.** Alta na classificação e na ferramenta: toda linha foi lida contra o seu código, os fatos de alcance foram sondados e o cm6 foi rodado, e a ferramenta foi testada na árvore real e em linhas erradas semeadas (um nome desconhecido, um portão ocioso). Média no valor de 0,30, que se apoia numa execução.
+
+**Reabre.**
+- Um lote cujas linhas são (iii) em mais de 1 em 4 casos (E89).
+- Um portão interno que (g) reverta.
+- Um par que (h) ou trabalho posterior ache aberto atrás de um portão.
+
+## 2026-12-03 · O merge de I3b: um fato sobre um valor retornado, e uma declaração carregada por um link
+
+*Decidido pelo consultor (passo 5 (e) do plano: a regra de merge de I3b disparou, E89; a parte do crate, Q172 e Q173, em [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), mesma data). Texto que obriga: `docs/parity/ferrum-state/plan.md` passo 5 (e) (a regra de merge, a estimativa e os cartões de I3c) e (g); `tools/conf_check.py` `panic_reach` (`by`) e a sua linha em [`tools/README.md`](../../tools/README-ptbr.md). Ledger: E89 parcial, E90.*
+
+**Pergunta.** I3b (373aa4e) acrescentou 14 linhas listadas. O orquestrador classificou 3 delas como (iii) e 11 como (i). O lote voltou para mim porque um fato, o limite que `compose_sets` põe nos totais do seu resultado, está escrito em duas linhas (`ChangeDesc::compose_desc` e `ChangeSet::compose` em `change_too_long`), e porque o fato "`mk_set` false" de `compose_desc` fica em duas linhas em dois sites.
+
+**O que conferi.**
+- *Cada uma das 14 linhas, contra o código.* A minha classificação concorda com a do orquestrador: 11 são (i), e 3 são (iii). As três linhas (iii) têm uma causa. O grafo casa a closure de `ChangeSet::apply` com a chamada `dyn FnMut` do `iter_changes` interno pelos seus tipos de argumento, enquanto só `apply` passa essa closure.
+- *A regra da ferramenta para portões.* Um portão deve ficar em todo caminho da função pública ao site. `compose_sets` retorna seções, e depois `compose_desc` ou `compose` as passa a `create`, que entra em pânico. `compose_sets` não está nesse caminho, então nenhum portão nele pode quitar o par. O worker o disse, e o grafo concorda.
+- *As duas linhas em dois sites.* São uma função em dois sites. A ferramenta indexa uma linha pelo seu par, então uma linha por par é a forma, não uma repetição. O fato também não podia ser um portão em `compose_sets`, porque com `mk_set` true, a partir de `compose`, ele alcança, sim, os dois sites.
+
+**Decisão.**
+1. *A regra só dispara onde um portão poderia carregar o fato.* Ela agora diz: "quando um fato sobre uma fn que fica em todo caminho dos pares é escrito em mais de uma linha em vez de como o portão dessa fn". Um fato sobre um valor que uma fn retorna à função da linha não pode ser um portão. Exemplos são o limite de `compose_sets`, e `map_set` mantendo inteiras as inserções do outro set, de que I3c vai precisar para `of` e `change_by_range`. Tal fato é escrito uma vez, na primeira linha que precisa dele, e toda outra linha nomeia essa linha, como I3b fez. Se (g) reverter a primeira linha, as linhas que a nomeiam caem com ela.
+2. *Uma declaração carregada por um link é achada quando o texto ligado muda.* `panics --reach` marca um par `stated` quando a mensagem aparece no texto da função ou em qualquer texto para o qual ela cria link. Então a condição nova que I3b escreveu em `compose` tornou `of`, `changes`, `change_by_range` e `update` declarados no site de D1, sem ninguém os ler. Para `update` isso escondia um caminho, a composição `sequential`, que nenhum texto descreve (Q172). `reach.jsonl` agora grava `by` para cada par `stated`: os textos que citam a mensagem. (g) julga de novo todo par declarado só por um link para um texto que a rodada mudou. Em 373aa4e há 33 pares assim.
+3. *A estimativa e os cartões de I3c.* I3b mediu 145.090 de 120.000, com própria/entrada 0,34. Pela sua timeline, a entrada além do cartão foi:
+   - o item (e) do plano, lido inteiro pela sua frase de I3 (14.886);
+   - a decisão de I3a (7.886);
+   - para Q172, o código-fonte de `conf_check` (12.921) e uma sonda.
+
+   I3c é estimada com 0,34. Os seus cartões citam o que a execução precisa de (e) em vez de mandar a execução ao item.
+
+**Por quê.**
+- *Para que a regra servia.* Ela impede que um fato seja julgado uma vez por chamador onde a ferramenta poderia carregá-lo uma vez. Onde a ferramenta não consegue carregá-lo, a próxima forma mais barata é uma linha que contém a razão e linhas curtas que apontam para ela. Foi isso que a execução fez. Uma regra que manda esse lote de volta custa uma execução do consultor e não acha nada.
+- *Por que gravar `by` em vez de restringir links na ferramenta.* O erro silencioso é uma condição nova de um chamado que muda o que os que criam link para ele declaram. A ferramenta consegue ver qual texto cita a mensagem, e não consegue julgar a condição. Então grava o primeiro e deixa o segundo para a leitura que seleciona.
+
+**Perdido.**
+- *Um portão de valor na ferramenta* (uma fn cujo valor retornado não pode atender a condição do site). Precisa de fluxo de dados de um retorno a uma chamada posterior, para dois fatos até agora.
+- *Mover a chamada a `create` para dentro de `compose_sets`.* Isso muda o código para servir a uma ferramenta.
+- *Fazer o grafo casar closures por onde foram criadas.* É incorreto aqui: a maquinaria de facets e slots guarda closures que depois rodam a partir de outros caminhos.
+- *Deixar a seleção de (g) como estava* ("funções cujo texto a rodada mudou"). Perde cada função cuja declaração mudou por um link.
+
+**Confiança.**
+- Alta na classificação e no escopo da regra. Cada linha foi lida contra o seu código, e a condição de portão é a da própria ferramenta.
+- Alta em `by`. Rodou na árvore real, e as contagens ficaram inalteradas.
+- Média em 0,34 como o valor de I3c. Ele se apoia em duas execuções, e o estouro de I3b teve uma causa particular a ela.
+
+**Reabre.**
+- Um lote em que as linhas que apontam cresçam além de algumas por fato. Um portão de valor então se pagaria.
+- (g) revertendo uma linha para a qual outras apontam.
+- I3c fora de 0,85 a 1,15 da sua estimativa (E89).
+
+## 2026-12-03 · O merge de I3c: uma aresta do grafo que o código não pode tomar é contada uma vez
+
+*Decidido pelo consultor (passo 5 (e) do plano: a regra de merge de I3c disparou, E89; a parte do crate em [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), mesma data, "O merge de I3c, Q174 e o escape de `from_json`"). Texto que obriga: `docs/parity/ferrum-state/plan.md` passo 5 (e) (a regra de merge). Ledger: E89 parcial, E91.*
+
+**Pergunta.** 8 das 15 linhas novas de `panics-unreached.txt` de I3c eram de classe (iii), contra um limite de 1 em 4. As oito se apoiam numa aresta de `tools/mir_graph.py`, um corpo que nomeia uma closure. Dois construtores, `Facet::from` e `StateField::define`, constroem closures e as retornam sem chamá-las, e uma linha é escrita para cada um dos quatro sites que o grafo alcança por eles.
+
+**Decisão.** Linhas (iii) são contadas pela aresta em que se apoiam, não por par. Um lote volta para mim quando uma tal aresta também fica no caminho de um par `open` que um lote posterior vai julgar. O orquestrador acha isso buscando nos caminhos de `reach-open.txt` as duas pontas da aresta. O segundo gatilho, um fato sobre uma fn em todo caminho escrito em mais de uma linha, não muda.
+
+**Por quê.**
+- *Para que o limite servia.* Ele devia mostrar quando a imprecisão do grafo custa mais linhas do que uma mudança na ferramenta custaria. Uma mudança só se paga pelos pares que ainda fecharia. Linhas já escritas e julgadas certas custam a (g) uma leitura quer a ferramenta mude ou não.
+- *A contagem de linhas media de novo a composição, que é o erro da regra dos 3 em 4.* Um tipo de aresta deu uma linha por site, porque as linhas são indexadas por par. Buscar nos caminhos mede a premissa diretamente. Aqui nenhum par aberto se apoia na aresta.
+
+**Perdido.**
+- *Mudar o grafo para que uma closure convertida em `dyn` e guardada não seja alcançada a partir de onde é nomeada.* Precisa de fluxo de dados por `Box` e `Arc`, que o leitor de MIR não faz. Não fecha nada ainda por vir. É incorreto para uma closure entregue a código fora do crate, que só a aresta de nomeação alcança.
+- *Manter o limite de linhas e julgar cada disparo à mão.* Dispararia em todo lote cujas funções públicas são construtores.
+
+**Confiança.** Alta em que a regra mede a sua premissa. Para este crate só importa para I3d, o último lote. Ela é levada aos crates de cima, cujos construtores (`ViewPlugin`, decorações) constroem closures do mesmo jeito.
+
+**Reabre.**
+- Um par que (g) ache aberto atrás de uma aresta contada uma vez.
+- Um crate em que um tipo de aresta se repita entre lotes sem ficar num caminho aberto, se o custo de (g) para essas linhas então exceder uma mudança na ferramenta.
+
+## 2026-12-04 · O merge de I3d: a mensagem de um panic é nomeada no seu site, e o valor para uma execução que muda código
+
+*Decidido pelo consultor (passo 5 (e) do plano: I3d integrada em 9e3a97b, 197.364 tokens de 140.000; a parte do crate, Q175 e os escapes, em [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), mesma data). Texto que obriga: `docs/parity/ferrum-state/plan.md` passo 5 (e) ((O), os valores de W7 e I3e); `tools/conf_check.py` `panic_reach` e a sua linha em [`tools/README.md`](../../tools/README-ptbr.md), escrita pelo orquestrador. Ledger: E89, E91 parcial; E92.*
+
+**Pergunta.** Há três perguntas. Primeiro, Q175 mostrou que um panic cuja mensagem é formatada a partir de um valor que o site não nomeia não pode ser declarado, então `panics --reach` o deixa aberto. Segundo, I3d rodou a 1,41 vez a sua estimativa. Terceiro, um fato sobre um valor, `LINE_SEPARATOR` ser estática, é nomeado por 11 linhas. O "Reabre" de I3b dizia que quando as linhas que apontam crescem além de algumas por fato, um portão de valor se paga.
+
+**Decisão.**
+1. *`panics --reach` falha num site da lista do G9 cujo template de mensagem não contém texto literal.* A falha nomeia o site. É testado em 9e3a97b, onde deve nomear exatamente os dois sites de Q175. Isso faz da forma de `design.md` §5, `panic!("{}", Error::…)` com a variante no site, uma verificação na escrita, neste crate e nos crates de cima.
+2. *O valor de trabalho próprio é definido pelo tipo de execução, não pelo lote.* Uma execução que só escreve linhas de doc é estimada a 0,30 (I3a 0,26, I3b 0,34). Uma execução que muda código é estimada a 0,55, o reajuste de M43 (I3c 0,53, I3d 0,56). I3d tinha um item de código em duas funções e foi estimada a 0,40. Isso explica a maior parte do seu estouro. O resto é entrada que ela acrescentou além do cartão: 117.511 tokens contra cerca de 66.000 do seu trabalho próprio.
+3. *Nenhum portão de argumento em `tools/mir_graph.py` por enquanto.* A condição de reabertura de I3b, linhas que apontam além de algumas por fato, é atendida: são 11. Mas a premissa dessa condição era que uma mudança na ferramenta fecha pares ainda por vir, e neste crate não resta nenhum. Para um crate de cima, o orquestrador conta, antes do seu primeiro lote de panic, os pares abertos cujo caminho entra na maquinaria de slots por uma leitura de uma facet estática. Se forem mais que um punhado de um lote, um portão numa chamada de `facet` cujo argumento é o reader de uma facet estática é escrito e testado primeiro.
+
+**Por quê.**
+- *Por que a verificação fica na escrita.* Um texto só pode citar uma mensagem se o site a nomeia. Os crates de cima vão envolver variantes falíveis em funções que entram em pânico (D13), e o conveniente `panic!("{e}")` voltaria toda vez. Nada o mostraria até um lote achar os seus pares impossíveis de declarar, que é o que aconteceu aqui, no fim do último lote do crate.
+- *Por que o tipo de execução.* As quatro execuções de I3 caem em dois grupos, e os grupos se dividem por a execução ter mudado código ou não, não por módulo nem por tamanho de lote.
+
+**Perdido.**
+- *Ensinar a ferramenta a ler `{e}`*, por fluxo de dados, execuções observadas ou um template por site. A parte do crate dá as razões: cada um confia em algo que diverge sem ser visto.
+- *Um valor médio sobre as quatro execuções, cerca de 0,42.* Estaria errado em um terço para os dois tipos.
+
+**Confiança.** Alta em 1: a forma já é a do design e de todo outro site. Média nos dois valores, que se apoiam em duas execuções cada.
+
+**Reabre.**
+- W7 ou I3e fora de 0,85 a 1,15 da sua estimativa.
+- Um crate de cima cujos sites precisem escolher a sua mensagem em tempo de execução.
+
+## 2026-12-04 · M45: uma verificação que vale a partir do hand-off roda a cada merge dali em diante
+
+*Decidido pelo consultor (M45, a partir de W66; a parte do crate, Q177 e Q178: [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), mesma data). Texto que obriga: `tools/impl_check.py` (`tree`, e a varredura de anotações em `code`) com a sua linha em [`tools/README.md`](../../tools/README-ptbr.md); [`.claude/agents/implementer.md`](../../claude/agents/implementer-ptbr.md) e [`.claude/agents/test-writer.md`](../../claude/agents/test-writer-ptbr.md) ("Run the check of your step yourself"); [`docs/workflow/README.md`](../workflow/README-ptbr.md) §2 ("Tools before agents"). Ledger: E94.*
+
+**Pergunta.** Duas verificações de `impl_check handoff` falharam no passo 5 (f) da conformidade. As causas foram escritas um dia e sete dias antes, no passo (d) W1b e no passo (e) I1b e W5. Nenhum cartão de (d) ou (e) nomeava essas verificações. Cada cartão nomeava as verificações do seu próprio resultado. O plano só rodava `handoff` em (f). Nada no método diz quais verificações do hand-off um passo posterior roda de novo.
+
+**Decisão.**
+1. *`impl_check <crate> tree`.* É a parte de `handoff` que lê a árvore: a varredura de anotações, os casos portados e os seus literais, os ids de `// covers:`, nenhum `todo!()`, nenhum allow, e `cargo fmt --check`. Não constrói nem roda os testes ou o replay. Em 8d02908 rodou em 2 s com o JSON do rustdoc construído.
+2. *Quem a roda.* Depois do hand-off de um crate, toda execução de implementer e de test-writer a roda antes de relatar. Isso está nas definições deles, não em cada cartão, porque os cartões de (d) e (e) são onde ela foi perdida. O orquestrador a roda antes de cada merge que muda `crates/<crate>/`. `handoff` continua um portão de (f), como o todo do que valia no hand-off.
+3. *`code` também roda a varredura de anotações.* As linhas de mapeamento valem desde o esqueleto, e antes disto só `skeleton` e `handoff` as conferiam. Então durante a implementação uma linha de mapeamento quebrada de uma unidade também esperava pelo hand-off.
+4. *A regra geral* ([`docs/workflow/README.md`](../workflow/README-ptbr.md) §2): uma verificação que vale em todo commit a partir de algum passo roda em toda execução de worker e merge a partir desse passo, não só nos portões.
+
+**Por quê.**
+- *Onde o defeito era mais barato de corrigir.* O worker de W5 tinha o texto de cartão que causou a sua linha, e o de I1b tinha Q166 aberta. Cada um poderia tê-lo corrigido ou levantado no seu próprio contexto. O portão o achou uma semana depois, e custou duas perguntas e uma execução do consultor.
+- *Por que um subcomando e não "rode `handoff`".* `handoff` leva 308 s e falha no meio de uma rodada por razões que não são do worker: um teste escrito antes do seu código reprova `cargo test`. As verificações da árvore não dependem da ordem da rodada. Valem ou não valem.
+- *Por que nas definições.* Um cartão nomeia as verificações do seu próprio resultado. Foi exatamente a seleção do cartão que perdeu estas. Uma definição vale para todo cartão.
+
+**Perdido.**
+- *Nomear as verificações em cada cartão.* Essa é a seleção que falhou.
+- *Rodar o `handoff` inteiro a cada merge.* Custa cinco minutos, e falha em estados conhecidos e intencionais durante uma rodada, então as suas falhas teriam de ser lidas toda vez.
+- *Deixar para os portões e corrigir ali.* Isso faz cada defeito custar uma ida e volta por perguntas.
+
+**Confiança.** Alta. A regra é barata e determinística. A sua premissa, que estas verificações valem em todo commit depois do hand-off, é o que o próprio hand-off afirma.
+
+**Reabre.**
+- Uma verificação da árvore que uma rodada precise quebrar de propósito no meio. Então o cartão nomeia o conjunto que falha, como Q155 e Q156 decidiram para fixtures.
+- Um portão achando uma falha que `tree` teria mostrado num merge anterior.
+
+## 2026-12-04 · M46: uma regra chega a uma sessão em execução pelo que roda então, e o arquivo de progresso guarda o que resta
+
+*Decidido pelo consultor (M46, levantada pelo orquestrador por instrução do mantenedor de 2026-12-04: "a rewrite does not solve it for good"). Texto que obriga: `tools/check_refs.py` (verificações de conteúdo de `PROGRESS`, `RECORD`, `MEMORY`) e a sua linha em [`tools/README.md`](../../tools/README-ptbr.md); [`.claude/hooks/session_refresh.py`](../../../../.claude/hooks/session_refresh.py) e [`.claude/settings.json`](../../claude/settings-ptbr.md) (`SessionStart`, matcher `compact`); [`.claude/skills/ferrum-run/SKILL.md`](../../claude/skills/ferrum-run/SKILL-ptbr.md) itens 1, 4 e 6; [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Context", "State", "Record as it happens", §8; [`.claude/agents/consultant.md`](../../claude/agents/consultant-ptbr.md) (o relatório); `docs/progress/ferrum-state.md`, reescrito. A minha memória, dividida em arquivos por tema. Ledger: E69 refutada; três escapes `living-file-drift`; E95.*
+
+**Pergunta.** O arquivo de progresso do `ferrum-state` derivou de novo depois que M34 a M38 tinham fixado os seus campos, definido um limite de tamanho e escrito a regra "o item terminado sai dele" na skill do orquestrador. O mantenedor pediu uma correção que valha em sessões posteriores, para o orquestrador, para mim e para qualquer outra parte com a mesma deriva.
+
+**O que conferi.** Toda versão de `docs/progress/ferrum-state.md` desde 2026-11-27, com um protótipo das verificações abaixo rodado em cada uma. A transcrição da sessão do orquestrador que as escreveu (2026-11-26 a 2026-12-04): as suas fronteiras de compactação e o que o Claude Code reanexou depois de cada uma. `mirrors/claude-code-docs/en/skills.md` "Skill content lifecycle" e `hooks.md` (`SessionStart`, `PreCompact`, `PostCompact`, `FileChanged`, os limites de saída). Um hook testado por um `/compact` real numa sessão `-p`. Depois os outros arquivos vivos: `docs/parity/ferrum-state/plan.md` passo 5, os quatro cartões e como os workers os leem (as suas transcrições), [`.claude/skills/ferrum-run/notes.md`](../../claude/skills/ferrum-run/notes-ptbr.md), os dois arquivos de perguntas, `docs/parity/ferrum-state/conformance/README.md` contra o seu diretório e o seu histórico git, o relatório do ledger, e as três memórias de agente.
+
+**Por que a regra perdeu, de novo.**
+1. *A regra nunca chegou à sessão que escreveu o arquivo.* O texto de uma skill entra numa sessão uma vez, renderizado quando a sessão a invoca, e o Claude Code nunca lê o arquivo de novo. A cada compactação ele reanexa essa mesma renderização. A sessão do orquestrador invocou `/ferrum-run` antes de M34 ser commitada (2026-11-27 11:39). Todas as suas doze reanexações, a última em 2026-12-04, contêm o item 6 como "update `docs/progress/<crate>.md` (… current state only)", e também contêm o arquivo de progresso como estava então. A regra mais curta do resumo da compactação, que M46 notou, copia esse texto desatualizado. Ela mesma não perdeu nada.
+2. *A sessão obedeceu exatamente o que rodou.* `check_refs` é rodado de novo a cada escrita, então a sessão recebeu, sim, os campos e o limite de tamanho de M34. Ela manteve os campos, e quando o arquivo chegou a 7.859 bytes o cortou para 3.286 (ae67c50). Depois ele cresceu de novo. Texto em vigor mas fora do contexto não obrigava nada. Uma ferramenta obrigava de imediato.
+3. *As verificações mediam forma, não conteúdo.* A própria M34 esperava isso: campos e tamanho "param o crescimento e os campos errados, não uma frase desatualizada dentro de um campo certo". O protótipo mostra como o conteúdo derivou. Toda versão contém palavras que relatam trabalho terminado. Os commits nomeados em **Now** vão de 4 a 25, um por commit: o arquivo era um log de merges. A minha própria reescrita de 2026-11-27 já listava execuções terminadas em **Stage** e **Now**, então a forma que deixei convidava ao log.
+
+**Decisão.**
+1. *O arquivo de progresso guarda o que roda e o que resta, nunca o que terminou.* Uma lista de tarefas que fica desatualizada falha visivelmente: alguém tenta um passo e o acha feito. Um log do que terminou cresce em silêncio. `check_refs` agora reprova, num arquivo de progresso aberto:
+   - uma palavra que relata trabalho terminado (`done`, `merged`, `decided`, `confirmed`, `settled`, …) em **Stage**, **Now** ou **Next**;
+   - uma contagem de tokens em qualquer campo;
+   - mais de três commits nomeados em **Stage**, **Now** e **Next**;
+   - um **Stage** que não nomeia nenhum `step <id>`;
+   - quando **Stage** nomeia `step <n> (<x>)`, um subpasso antes de `(<x>)` nomeado em **Now**, **Next** ou **Read before acting**;
+   - um arquivo acima de 6.000 bytes (era 8.000).
+
+   Cada achado diz para onde o fato vai em vez disso. Isso faz a verificação carregar a regra no momento da escrita, qualquer que seja o texto que a sessão contém. O orquestrador escreve **Stage**, **Now** e **Next** de novo inteiros a cada escrita em vez de inserir uma frase (item 6 da skill).
+2. *Depois de uma compactação, um hook imprime as regras e o estado atuais.* [`.claude/hooks/session_refresh.py`](../../../../.claude/hooks/session_refresh.py), registrado em `SessionStart` com matcher `compact`, imprime duas partes numa sessão do orquestrador, cada uma abaixo do limite de 10.000 caracteres. A primeira é o "How you work" da skill como o arquivo o contém agora, com os commits desde a invocação da sessão que mudaram o método sobre o qual ela age. A segunda são os arquivos de progresso e as notas do orquestrador. Ele diz que onde a cópia reanexada diferir, este texto vale. Qualquer outra sessão não recebe nada.
+3. *Entre compactações, o relatório do consultor nomeia o que mudou.* O meu relatório lista cada mudança em texto que o orquestrador contém inalterado (a sua skill e as suas notas, o fluxo, os briefs das etapas), e o item 4 da skill diz ao orquestrador para Read a parte mudada antes do seu próximo passo.
+4. *A mesma deriva em outros lugares, conferida onde dados a mostram:*
+   - `conformance/README.md` (`RECORD`): todo arquivo do diretório é nomeado por uma linha; uma linha nomeia `at <commit>`, o commit em que o seu comando rodou; uma saída escrita de novo depois da sua linha reprova. Em 297d704 isso dá 47 achados. Vinte e uma saídas não têm linha, incluindo todo o `g5/` menos um arquivo, `g5-trial/`, os arquivos de cobertura, `control-all.txt`, `costs.jsonl` e `sample.jsonl`. `handoff.txt` e os cinco `hazards-*.md` foram escritos depois das suas linhas, e o cabeçalho afirma um commit gravado para todos. Este é o registro que o passo 5 (i) cita (`conformance.md` §1 "Record", E71), então ele vai agora, enquanto os comandos são conhecidos.
+   - o índice da minha memória (`MEMORY`, acima de 10.000 bytes). Tinha crescido de 10.051 para 17.404 bytes numa semana, com 42 de 69 linhas acima de 200 caracteres e uma classe repetida quatro vezes numa linha. Os seus precedentes foram movidos literalmente para `precedents-method.md` e `precedents-design.md`, e o índice aponta para o arquivo de cada classe.
+
+**O que achei que se sustenta, e por que fica como está.**
+- *Os cartões* acrescentam uma seção por execução. Toda transcrição de worker que li abre só a sua própria seção por intervalo de linhas (`sed -n`, `Read` com `offset`), então as seções antigas são o registro do que cada execução recebeu, e a análise de escapes as cita.
+- *Os parágrafos de passo do plano* são o procedimento que obriga. Os seus parênteses do que aconteceu são as razões dele, e os subpassos terminados são um registro (M38).
+- *Os arquivos de perguntas* só guardam perguntas abertas, e `COUNTER` os confere.
+- *`notes.md`* tem uma linha por prática, nenhuma substituída.
+- *O relatório do ledger* é gerado, então não pode ficar desatualizado. O seu crescimento é uma linha por passo.
+- *As memórias de `cm6-researcher` e `rust-researcher`* guardam fatos datados num espelho fixado e ficam abaixo do limite.
+
+**Perdido.**
+- *Reescrever o arquivo e repetir a regra.* Essa foi a decisão de 2026-11-13 e M34. Duas vezes o texto estava certo e não chegou a quem escreve.
+- *Um hook `PreCompact` que instrua o resumo.* Ele molda uma paráfrase. O hook `SessionStart` entrega o próprio texto.
+- *Remover `disable-model-invocation` para que o orquestrador reinvoque `/ferrum-run` depois de uma compactação.* Depende de o modelo agir certo logo depois de uma compactação, o exato passo que falhou, e renderiza de novo cerca de 40.000 caracteres a cada vez.
+- *Um hook `FileChanged` na skill para mudanças entre compactações.* A sua saída não chega ao modelo (`hooks.md`, stdout simples chega a ele em quatro eventos, não neste).
+- *Uma verificação de idade de linha por `git blame`.* Precisa de um fato por linha e não pega nada que a contagem de commits e a verificação de subpasso não pegam.
+- *Uma verificação nas linhas de memória de todo agente.* Os índices dos pesquisadores são fatos datados por design, e o limite de tamanho pega o crescimento ali também.
+
+**Confiança.** Alta na causa: a transcrição a mostra a cada compactação. Alta em que as verificações disparam na deriva vista: toda versão do arquivo reprova, e a reescrita passa. Média nos falsos positivos da verificação de palavras em **Next**: uma condição escrita como "after X is decided" reprova, e deve ser escrita "after X". E95 conta qualquer achado que o orquestrador julgue falso.
+
+**Reabre.**
+- Um achado das verificações de progresso que o orquestrador levante como falso.
+- Uma compactação do orquestrador cuja transcrição não tenha as duas partes do hook.
+- O arquivo acima de 4.000 bytes num commit, ou um escape `living-file-drift` em qualquer dos três arquivos (E95).
+
+## 2026-12-04 · A partir de Q182 e Q183: um passo acima do seu valor, e uma mudança no replayer depois da sua leitura
+
+*Decidido pelo consultor (a partir de Q182 e Q183 do `ferrum-state`; a parte do crate, com o raciocínio: [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), "Q182 e Q183"). Texto que obriga: [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Budgets"; [`docs/workflow/conformance.md`](../workflow/conformance-ptbr.md) G2. Ledger: E98, E99.*
+
+**Decisão.**
+1. *Um passo cujos cartões somam mais de 1,5 vez o seu valor vem a mim antes do seu primeiro cartão.* A regra já cobria um cartão acima do valor do plano: o cartão toma a sua estimativa. Não dizia nada de um passo inteiro acima do seu valor. Tal passo de outro modo rodaria cortado e dispararia o stop-loss execução após execução. 1,5 é a razão do stop-loss, então a pergunta surge no ponto em que uma parada a teria levantado de qualquer modo, só que antes, antes de qualquer token ser gasto.
+2. *Uma mudança listada no replayer feita depois da sua leitura é lida antes do veredicto.* A leitura é delimitada por dados: o delta de `left_out` entre um replay antes da mudança e um depois dela lista toda comparação que a mudança deixa de fazer. A execução de controle exaustiva só altera o que ainda é comparado, então não consegue mostrar o que uma mudança deixou de comparar.
+
+**Perdido.** Subir os valores do plano por uma margem em vez disso (não corrige um valor adivinhado antes de a entrada existir). Uma leitura de toda mudança no replayer inteira sem o delta (lê o código certo, mas não consegue listar as exclusões que uma mudança faz em dados que nunca vê).
+
+**Confiança.** Alta. **Reabre.** Um passo que volte pela regra 1 embora o valor do seu plano tenha sido calculado a partir de entrada listada (então os valores, não o momento, estão errados).
+
+## 2026-12-05 · M47 e M48: uma execução de (g) parada na sua linha, e um achado que uma verificação agora fecha
+
+*Decidido pelo consultor (M47 e M48, levantadas pelo orquestrador em 2026-12-04, na revisão depois do piloto P1 do passo 5 (g) do `ferrum-state`). Texto que obriga: `docs/parity/ferrum-state/plan.md` "Conformance" passo 5, "The runs of (g)" ("After the pilot"), (h) e (i); `cards/verifier.md` "Step 5 (g)" (veredictos por tipo); `tools/conf_check.py` `ROUND_VERDICTS`. Ledger: E100, E101, E103.*
+
+**M47. O que medi.** Li as transcrições de C2, C3, C4 e P1 (`ledger.py usage --breakdown`, `--timeline`).
+- *Os 45.452 tokens de C2 na requisição 6 são a parte fixa, não um diff de toda unidade.* São a base (9.932), o cartão (4.341), `lib.rs` com as linhas (9.951), as linhas vigentes (16.018) e a própria requisição 6 (5.210). A requisição 6 foi `git diff --stat` de `src/` mais o diff só de `change.rs` e `selection.rs`.
+- *O que fez C2 custar 7.500 por linha.* As suas 13 linhas de sentinela são os limites de D17, e C2 reconstruiu a evidência de cada uma por uma execução de crate de sonda no limite (requisições 31 a 39). Também gastou cerca de 10.000 lendo `tools/conf_check.py` para aprender o que `moved`, `again` e os veredictos de um tipo significam (requisições 13 a 15 e 40 a 44).
+- *C3 leu o mesmo código de ferramenta* (requisições 20 a 27, 46 e 59).
+- *Os 50.000 fixos se sustentam.* Com eles, a parte por linha de C3 chegou a 1,26 dos números e a de C4 a 1,27.
+
+**M47. Decisão.**
+1. *As seis linhas de C2 vão para uma execução nova `C2r`* do mesmo tipo e módulo, partindo das saídas dos quatro mutantes que C2 deixou. A sua estimativa é cerca de 76.000. Uma execução parada de (g) sempre termina assim ([`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Stop-loss" já o diz; o plano agora o aplica).
+2. *Uma execução C é estimada em 50.000 mais 1,27 vez os valores por linha.* Então C1 é cerca de 163.000 e fica inteira. P2 a P4 mantêm os seus valores. T1 e T4 mantêm os seus a menos que T2 termine fora de 0,85 a 1,15, e T3 terminou em 0,98.
+3. *O acréscimo "leia o diff um arquivo por vez" é tirado das atribuições posteriores.* Respondia a uma causa que a transcrição não mostra.
+4. *O código de ferramenta que as execuções liam agora está no cartão.* O cartão lista os veredictos de cada tipo, com os de M48.
+
+**M48. O que achei além da pergunta.** `round` classifica como `closed`, e não lista, toda linha de achado que a execução de (f) fecha: 56 linhas na execução de 2026-12-05 (C1 21, C2 11, C3 13, C4 11). Nada as reescreve, então elas mantêm `FINDING`. `items` conta toda linha `FINDING` como aberta. Em (i), então, todo item ligado a uma delas derivaria `NONCONFORMANT`. As quatro linhas de C3 são a parte visível disso.
+
+**M48. Decisão.**
+1. *Um veredicto novo, `CLOSED`,* para `mutant`, `branch` e `line`: um achado que uma verificação da rodada agora fecha, com a verificação nomeada na sua evidência. `items` e `round` já tratam qualquer veredicto fora do conjunto de achados como fechado. Isso é testado: `round-check C3` passa com o conjunto alargado.
+2. *`conf_check round --close`* (o orquestrador o escreve, e o testa antes de confiar nele) reescreve no lugar cada linha que `round` classifica `closed`:
+   - veredicto `CLOSED`;
+   - evidência nomeando o resultado da execução (o log do mutante pego, o arquivo de cobertura);
+   - `round` `f`;
+   - o id atual e `at`.
+
+   Ele roda quando toda execução de (g) tiver sido integrada, porque reescreve os arquivos que as execuções escrevem. Dados decidem estas linhas, então (h) não as sorteia (M30).
+3. *Uma execução escreve `CLOSED` numa linha que julga assim.* Para um mutante que nenhuma execução gera mais (o `src/rangeset.rs:1642` de C3), `repro` guarda a emulação do mutante antigo. `round` (o orquestrador acrescenta a verificação) reprova uma linha de mutante `CLOSED` que nomeia um mutante que a execução não pegou, e uma linha de mutante cujo id nenhuma execução gera e cujo `repro` está vazio. A linha 335 de C3 vira `CLOSED` com a sua emulação. As linhas 314, 315 e 339 são fechadas por dados, e `--close` as escreve.
+
+**O meu próprio escape, e a guarda que ele pede.** Para contar as linhas fechadas rodei `conf_check round` enquanto T2, P3 e R estavam rodando. Ele reescreve o arquivo de linhas de toda execução, então os de T2, P3, T3, C2, C3, C4 e P1 mudaram debaixo deles:
+- *O que mudou.* T2 recebeu 33 linhas em vez de 30, e o site `src/facet.rs:1228` de P3 recebeu um veredicto vigente diferente.
+- *O que restaurei.* Cada um desses arquivos, a partir da cópia que cada worker imprimiu na sua transcrição, comparada depois da restauração. As 88 linhas de R estavam inalteradas, comparadas com a sua transcrição.
+- *O que não consegui restaurar.* C1, P2, P4, T1 e T4 não têm cópia anterior. Agora são a saída de `round` em be935e2, e T4 foi de 36 para 30 linhas.
+
+Então `round` só escreve um arquivo de linhas para as execuções nomeadas em `--write <run>[,<run>]`, e de outro modo só imprime (o orquestrador acrescenta isso antes do próximo cartão). Um listador cuja saída é a entrada de workers em execução não deve sobrescrevê-la por padrão.
+
+**Perdido.**
+- *Para M47:* acrescentar as linhas de C2 a C1 ou P2. Economiza uma parte fixa, mas mistura tipos, põe um segundo escritor em `-change`, e leva P2 acima de 185.000. Escalar todo valor pelo 1,52 de C2 daria as sondas de D17 de uma execução a todas as execuções.
+- *Para M48:* escrever `FINDING` com evidência fechada. `items` lê o veredicto, não a prosa. Reler as 56 linhas em (g) seria uma leitura do que dados já decidem. E `items` poderia consultar a própria execução de mutação, mas isso é uma segunda fonte do mesmo fato, que os arquivos contradiriam.
+
+**Confiança.** Alta na causa do estouro de C2, pela transcrição. Média em 1,27, ajustado em duas execuções que concordam. Alta em M48. **Reabre.** C1 ou C2r fora de 0,85 a 1,15 (E100). Um item que (i) derive `NONCONFORMANT` por uma linha que a execução de (f) fechou (E101). O arquivo de linhas de um worker em execução mudado por um listador (E103).
+
+## 2026-12-05 · M49: uma execução de (g) escreve cada linha à medida que a julga, por uma ferramenta
+
+*Decidido pelo consultor (M49, levantada pelo orquestrador em 2026-12-05, com a execução de C2r acrescentada). Texto que obriga: `docs/parity/ferrum-state/plan.md` "Conformance" passo 5 (g), "The runs of (g)". O orquestrador escreve `conf_check line`, a sua linha em [`tools/README.md`](../../tools/README-ptbr.md), e a frase do cartão quando a ferramenta estiver testada. Ledger: E105.*
+
+**O que achei.** O cartão já o pede: "Judge one row or one function's rows at a time, append or replace its line" (`cards/verifier.md` "Step 5 (g)", "Budget"). Das quatro execuções cuja escrita conheço, nenhuma escreveu cada linha à medida que a julgava:
+- C3 escreveu as suas 43 linhas na requisição 65 de 68.
+- P3, cortada pelo limite de uso, não tinha escrito nenhuma, e julgou as suas linhas de novo depois do reset.
+- C2 tinha escrito 14 de 20 na sua linha de parada.
+- C2r não escreveu nenhuma antes do limite de uso e retomou a partir das saídas das suas sondas.
+
+Escrever uma linha à mão é caro: uma substituição no `ref` num arquivo JSONL compartilhado, chaves e veredictos que só `round-check` valida, no fim. Então um worker o guarda para um script no fim. A frase do cartão é texto que uma sessão em execução pesa contra esse custo, e perde. O que custa: toda linha de decisão julgada e não escrita é julgada de novo pela execução nova, sempre que uma execução é parada ou cortada, o que aconteceu com três execuções de (g) até agora (C2, P3, C2r).
+
+**Decisão.**
+1. *Uma ferramenta faz da escrita uma chamada conferida.* `conf_check <crate> line <run>` lê linhas pelo stdin e confere cada uma como `round-check` confere uma linha: as suas chaves, um veredicto do seu tipo, `round` a execução, `at`, uma linha de decisão da execução. Ela escreve a linha no `ref` da sua linha de decisão, ou a acrescenta ao arquivo da sua unidade, sob um lock no arquivo. Imprime quantas das linhas de decisão da execução têm a sua linha. Uma linha que falha é recusada na escrita, onde o seu autor ainda tem a razão, não no fim.
+2. *Ela é testada antes de um cartão nomeá-la.* Dois processos escrevendo linhas intercaladas em cópias dos arquivos devem dar os arquivos escritos um depois do outro. As linhas de C3, escritas pela ferramenta em cópias dos arquivos como estavam antes do merge de C3 (7765fd0), devem dar os arquivos depois dele.
+3. *Toda execução iniciada depois disso escreve só por ela.* Isso significa qualquer execução nova das linhas de uma execução parada, e o verifier de (g′). T1, que começou antes desta decisão, mantém o seu cartão.
+4. *Um escritor por arquivo deixa de valer entre execuções que o escrevem todas só pela ferramenta.* Uma substituição é uma por uma e um acréscimo vai no fim, então sob o lock nenhum dos dois move o `ref` de outra execução. Execuções posteriores podem então começar ao lado de uma execução que escreve um dos seus arquivos, em vez de esperar por ela.
+
+**Por que uma ferramenta e não uma frase mais afiada.** Uma regra que deve obrigar uma sessão em execução é uma verificação na escrita, não mais texto (M46). A ferramenta também torna barato o jeito certo, e o orquestrador consegue ver o progresso de uma execução nos arquivos enquanto ela roda.
+
+**Perdido.**
+- *Um hook que recuse escritas diretas em `raw/conformance-*.jsonl`.* Teria de reconhecer toda forma de shell de uma escrita. A ferramenta sozinha tira a razão de juntar em lote. Se uma execução ainda juntar em lote por ela, o hook é o próximo passo (E105).
+- *Uma escrita parcial em frações fixas do orçamento.* Ainda perde até uma fração das linhas de decisão, e deixa a validação para o fim.
+- *Escrever num arquivo de rascunho por execução mesclado no fim.* Isso também é seguro contra um corte, mas acrescenta um passo de mesclagem, e as linhas não chegam aos arquivos que as verificações leem até ele rodar.
+
+**Confiança.** Alta na causa: a frase do cartão estava lá, e as execuções fizeram outra coisa. Média em que a ferramenta sozinha mude o comportamento, o que E105 mede. **Reabre.** Uma execução que escreva pela ferramenta mas ainda num lote no seu fim, ou um erro de lock ou de `ref` no teste da ferramenta.
+
+## 2026-12-05 · M50: quanto (g′) custa, e o que fecha as linhas abertas de (g)
+
+*Decidido pelo consultor (M50, levantada pelo orquestrador em 2026-12-05). Texto que obriga: `docs/parity/ferrum-state/plan.md` "Conformance" passo 5 (g′), itens 1 a 4 e "Its figure", e (i); [`docs/workflow/implementation.md`](../workflow/implementation-ptbr.md) §2 item 5. A parte do crate (o relógio antes da época, a janela da facet): [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), "A partir de M50". Ledger: E106, E107.*
+
+**A pergunta.** O plano dava a (g′) cerca de 350.000 em quatro execuções. O orquestrador o recontou a partir das 72 linhas abertas depois de (g) em cerca de 555.000 em cinco execuções, acima das 1,5 vez que mandam os cartões primeiro para mim.
+
+**O que achei.** Li a evidência de toda linha aberta, não um resumo dela.
+- *O valor era um palpite.* Escrevi 350.000 antes de (g) ter produzido os seus achados. O meu próprio precedente diz que tal valor está errado, não o escopo, uma vez que a entrada esteja listada (Q182 e Q183).
+- *A recontagem precificou o verifier baixo.* Manteve 120.000 para um verifier, embora as execuções de (g) custassem 3.000 a 7.500 tokens por linha julgada. (g′) muda cerca de 30 testes, 13 sites de panic e os pares de alcance de 3 funções, a corrida e o replayer.
+- *Das 29 linhas `WEAKER`, 18 não precisam de afirmação nova.* A evidência delas diz o que o teste deixa de fora, e nomeia as fixtures comparadas ou o outro teste que o afirma inteiro. O teste está certo; a sua linha `// covers:` nomeia um comportamento que ele afirma num caso só.
+- *Isso veio dos cartões.* Vários cartões de (d) prescreviam `// covers:` com o comportamento inteiro ao lado da decisão de um caso único, por exemplo `state.ChangeSet.compose.B3, D1` para os casos de D1 de Q173. A definição do test-writer já pede uma verificação que "asserts its whole observable result". O cartão a sobrepôs.
+- *As outras 11 linhas `WEAKER` caem nas mesmas entradas que linhas de mutante abertas.* Então uma afirmação fecha as duas: os três mutantes de `check_stored` com `:364` a `:366`, os dois drops iterativos com `:363`, o mutante de `totals` com `:288`.
+- *25 linhas são decididas por dados.* Os achados de mutante, ramo e linha se fecham quando uma verificação nova pega o mutante ou cobre a linha. Uma execução de mutação e de cobertura decide isso, como M48 já faz para (f).
+
+**Decisão.**
+1. *A recontagem fica, corrigida para cima para cerca de 800.000.* São duas execuções de test-writer de cerca de 140.000 por grupo de unidades, o implementer em cerca de 170.000 inteiro, e execuções de verifier precificadas por `round`, esperadas em cerca de 350.000 em três. Toda parte é trabalho de que alguma linha aberta precisa.
+2. *Um teste `WEAKER` cuja parte deixada de fora outra verificação afirma inteira é fechado estreitando a sua linha `// covers:`,* sem afirmação nova. O cartão lista os ids a tirar de cada teste, a partir da evidência da sua linha.
+3. *A regra que os fez é escrita de onde os cartões são escritos.* `implementation.md` §2 item 5 agora diz que um id de comportamento vai numa linha `// covers:` só onde o teste afirma esse comportamento inteiro. Um teste de um caso nomeia a decisão desse caso. Um cartão segue a mesma regra.
+4. *O portão 3 decide o que dados decidem.* Ele muta toda função que uma linha de mutante aberta nomeia, não só as mudadas, e a de `checked_text_length` com os testes ignorados rodados. Depois `round` e `--close` escrevem `CLOSED` no que a execução pega ou cobre.
+5. *O verifier é o corte de `round` por tipo do que resta (T, C, P)*, como (g) foi, cada execução na estimativa de `round`, escrevendo por `conf_check line`. Um verifier único de 120.000 não consegue contê-lo.
+
+**Por que o método, e não um escopo menor.** Toda linha aberta é uma verificação que falta, um texto mais largo ou mais estreito que o seu panic, ou um defeito. (i) deriva `NONCONFORMANT` para um item com qualquer um deles, e o mantenedor quer que o que se acha errado seja corrigido, não carregado. Evidência mais fina nunca é a economia. As economias aqui são reais:
+- 18 testes estreitados em vez de estendidos;
+- 11 afirmações que fecham cada uma duas linhas;
+- 25 linhas que uma ferramenta fecha em vez de um agente.
+
+**Perdido.**
+- *Acrescentar afirmações a todos os 29 testes `WEAKER`.* Duplicaria o que fixtures já comparam contra o cm6, e custaria uma leitura de cada arquivo de teste inteiro.
+- *Manter um verifier e subir o seu orçamento.* Misturaria três tipos de leitura num contexto, o padrão que M25 e Q182 dividiram.
+- *Deixar os achados baixos para a lista residual do veredicto.* Essa é a dívida que a intenção do mantenedor exclui. Também faria `items` derivar cerca de 70 itens `NONCONFORMANT`.
+
+**Confiança.** Alta em que o escopo está certo e o valor era o erro. Média em 800.000: o valor do test-writer é a dedução do orquestrador a partir da razão de M43, e o do verifier vem das taxas de (g) numa mistura de linhas que (g) não tinha. **Reabre.** Uma execução de test-writer fora de 0,85 a 1,15 de 140.000. Menos de 20 dos 25 achados de mutante, ramo e linha fechados por `--close` (E106). Um novo `WEAKER` vindo de uma linha `// covers:` (E107).
+
+**Resolvido junto.**
+- *E98, refutada em parte.* P1 chegou a 1,00. Mas T1 foi 1,28, C3 1,19, C4 1,18 e C2 parou na sua linha. (g) somou cerca de 2,42 milhões, contra os 1,8 a 2,4 esperados.
+- *E100, em parte.* C1 chegou a 0,96; C2r a 1,41, abaixo da sua linha de parada.
+- *E102, a cláusula da recontagem refutada.* As suas outras cláusulas esperam por (i).
+
+## 2026-12-05 · M51: uma execução parada na sua linha com o trabalho do seu cartão escrito
+
+*Decidido pelo consultor (M51, levantada pelo orquestrador em 2026-12-05). Texto que obriga: [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Stop-loss"; [`.claude/skills/ferrum-run/notes.md`](../../claude/skills/ferrum-run/notes-ptbr.md), as duas entradas de 2026-12-05; `docs/parity/ferrum-state/plan.md` "Conformance" passo 5 (g′), "Its figure"; `tools/impl_check.py` e `tools/conf_check.py`, onde leem uma linha `// covers:`. Ledger: E106 (resultado), E108, E109.*
+
+**A pergunta.** A execução W9b do passo 5 (g′) chegou à sua linha de parada com 224.340 tokens, contra 140.000 precificados (1,60). Tinha escrito os itens 1 a 5 do seu cartão, todos compilando, e não commitado nada. Três coisas ficaram: rastrear a única entrada deixada de fora que a sua mudança no replayer acrescentou (`rangeset:F5020`, um segundo `maxPoint` `char` de 16), a entrada para `implementation.md` "Changes to checks after their code", e o commit. Os caminhos de commit do cartão deixavam de fora `fixtures/no-counterpart.jsonl`, de que a mudança precisa. O orquestrador escreveu essa entrada pelas suas notas.
+
+**O que achei.**
+- *A saída se sustenta.* Li o diff contra os cinco itens do cartão:
+  - item 1: o escopo da regra 11 para um chunk de um set construído por map, e três testes de literais contra `gprime.out`;
+  - item 2: o teste do `Err` de Q185;
+  - itens 3 e 4: as afirmações e verificações que o cartão nomeia, linha por linha;
+  - item 5: as cinco linhas `// covers:` estreitadas aos ids que o cartão mantém.
+  Na árvore com o commit de I4, as execuções do orquestrador passam `written_state` 52/52, `written_rangeset` 21/21 e `replay` 94/94, e `conf_check tests`.
+- *A entrada de F5020 é o que a regra 11 dá.* Fiz o replay do caso com `FERRUM_REPLAY_TRACE=rangeset:F5020`. Os dois `char` novos estão na camada 0 do set mapeado: o `maxPoint` da sua camada (já `char` antes da mudança) e o seu único chunk. Sob Q186 o primeiro escopo de um chunk mapeado é o chunk com as camadas abaixo dele. Com um chunk na camada, esse é o próprio escopo da camada. Nele, o ponto de 16 bytes (`[21, 35]`, 14 unidades) não é o mais longo na unidade do cm6 entre os pontos de no máximo 16 bytes: `[30, 45]` das camadas 1 e 5 tem 15 bytes e 15 unidades. Então a condição de resposta única falha para o chunk como já falhava para a camada. A classe da entrada (rangeset, `char`, `set.dump`, `maxPoint`) está no arquivo aprovado.
+- *`impl_check tree` falhou depois do commit de W9a, em três comentários.* A sua verificação de `// covers:` lia os ids `` ` ``, `line` e `(M50).` de três comentários de W9b que dizem "no `// covers:` line (M50)". As três ferramentas que leem o marcador o casavam em qualquer lugar de uma linha. Todo marcador real no crate abre a sua linha de comentário.
+- *Para onde foram os tokens.* Pela timeline da transcrição, o contexto da execução estava em 107.000 na requisição 20, antes da sua primeira edição. Os 140.000 não tinham espaço para isso. Veio de:
+  - a seção compartilhada do cartão;
+  - as linhas abertas;
+  - a regra 11 do replayer e os seus chamadores;
+  - o caso de S57.
+  Os replays antes e depois em três diretórios acrescentaram mais, com um worktree do replayer antigo construído para o "antes". W9a terminou em 1,41 e I4 em 1,33. O valor que M50 tirou da razão de M43 era baixo para toda execução produtora de (g′), não só para W9b.
+
+**Decisão.**
+1. *A saída de W9b é commitada como está, sem execução nova.* O orquestrador escreve a sua entrada para "Changes to checks after their code" a partir do relatório de W9b e do rastreamento acima. Commita essa entrada com os arquivos de W9b, `gprime.ts` e `gprime.out`, e a entrada de F5020 num commit, por caminhos explícitos. Os portões do item 3 rodam os mutantes que os seus itens nomeiam. O verifier do item 4 lê de novo as suas verificações e o delta do que é deixado de fora, como o G2 pede.
+2. *Uma execução parada cujas verificações passam e cujos itens estão todos escritos é commitada pelo orquestrador.* Isso vale quando uma leitura por outro contexto no mesmo passo lê toda verificação que a execução mudou antes que qualquer código ou veredicto se apoie nelas. A pergunta de método então trata só do valor. A leitura do consultor antes do commit fica para qualquer outro caso: um item não escrito, uma verificação que falha, ou saída sobre a qual se constrói código a seguir. A regra está em `README.md` §5 "Stop-loss".
+3. *Uma mudança no replayer que mova o `left_out` commitado* vem com o rastreamento de cada entrada que acrescenta, e o orquestrador escreve as entradas no commit da mudança quando a classe delas está guardada. Um cartão que pede contagens antes e depois de uma mudança de verificações vem com os relatórios do "antes", que o orquestrador roda. As duas regras estão nas notas do orquestrador.
+4. *Um marcador `// covers:` abre a sua linha de comentário.* `impl_check` e `conf_check` agora só o leem ali, para que um comentário que menciona o marcador não nomeie nada. Testado: `tree` passa 84 de 84 nas edições de W9b, onde falhava em 84 de 87, e um id no início de uma linha ainda é lido e conferido.
+
+**Por quê.** A linha de parada está ali para que nenhuma execução continue além do seu orçamento. Não está ali para jogar fora trabalho sólido nem para lê-lo duas vezes. O trabalho de W9b é lido de novo por um verifier independente antes de (i) se apoiar nele. A minha leitura antes do commit só vale o seu custo onde nada depois dela pegaria um defeito antes de se construir código sobre ele. O custo da redundância é real: esta pergunta custou uma execução do consultor pelo que era um commit e um rastreamento.
+
+**Perdido.**
+- *Uma execução nova de test-writer para o restante.* Leria o cartão e o replayer de novo, cerca de 100.000 tokens de contexto, por uma entrada de texto e um rastreamento.
+- *Reescrever os três comentários em vez de ancorar o marcador.* Isso remove o caso mas não a armadilha. O estreitamento de M50 escreve tais comentários por design.
+- *Deixar o test-writer escrever `no-counterpart.jsonl`.* O arquivo aprovado do que é deixado de fora fica fora das mãos de quem muda a comparação.
+
+**Confiança.** Alta em que a saída se sustenta e que a entrada de F5020 decorre da regra 11. Média em que pular a minha leitura antes de tal commit não perca nada, o que E108 mede. **Reabre.** Um defeito que o item 4 ache nas verificações de W9b ou de W9a que as verificações do cartão não podiam mostrar e que mude um veredicto.
+
+**Resolvido junto.** E106, a sua primeira cláusula refutada: W9a 1,41, W9b pelo menos 1,60 (parada), I4 1,33, contra 0,85 a 1,15. As suas cláusulas sobre `--close` e os verifiers esperam pelo item 4.
+
+## 2026-12-08 · M52: um comportamento deixado sem nome só é visto nos portões, e `handoff` falha em testes que o plano pede para ignorar
+
+*Decidido pelo consultor (M52, levantada pelo orquestrador em 2026-12-08; aprendizado W70). Texto que obriga: `tools/impl_check.py` (`tree`, `handoff`) e a sua linha em [`tools/README.md`](../../tools/README-ptbr.md); [`.claude/agents/test-writer.md`](../../claude/agents/test-writer-ptbr.md) e [`implementer.md`](../../claude/agents/implementer-ptbr.md), a verificação depois do hand-off; [`docs/workflow/implementation.md`](../workflow/implementation-ptbr.md) §2 item 5. A parte do crate: [`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), "Q188". Ledger: E110, E111.*
+
+**A pergunta.** Duas falhas de `handoff` no passo 5 (g′) item 3 do `ferrum-state`:
+- *Um id tirado visto tarde.* Quatro comportamentos ficaram sem verificação por ids de `// covers:` que W9a e W9b tiraram (Q188). As execuções conferiram `cargo test` e `conf_check tests`, e o orquestrador rodou `impl_check tree` a cada merge (M45). Nenhum deles conta os comportamentos que nenhuma verificação nomeia, então a retirada só apareceu nos portões, depois que as duas execuções tinham terminado.
+- *Testes ignorados.* `handoff` falhou nos três testes `#[ignore]` que o plano pede. Cada um precisa de cerca de 7 GB e é nomeado por isso. A sua regra contava um teste ignorado como falha, de antes de qualquer plano pedir um.
+
+**O que achei.**
+- *A contagem não precisa de replay depois do hand-off.* `handoff` mantém `fixtures/no-counterpart.jsonl` igual ao que o replay deixa de fora. Uma fixture que o arquivo não lista é comparada inteira, já que o hand-off não permite nenhuma divergência e nada pendente. Então os resultados do replay podem ser lidos do arquivo commitado. Fiz `tree` contar desse jeito e testei em árvores reais:
+  - em d2e80a1, antes de W9a, ele não acha nenhum comportamento sem nome, com as contagens do `handoff` de (f) (968 comportamentos, 734 inteiros, 152 em parte, 66 `// covers:`);
+  - em dbbf1b0, o commit de W9a, acha os três comportamentos que W9a deixou sem nome;
+  - em bc13751 acha os quatro do portão, com as contagens do portão.
+  Leva 6 s.
+- *O test-writer e o implementer já rodam `tree`* depois do hand-off, pelas suas definições. Com a contagem em `tree`, a execução que tira um id vê o que deixa sem nome antes de commitar, e o orquestrador o vê de novo no merge.
+- *Os testes ignorados podem rodar no portão.* `cargo test --workspace --release --tests -- --ignored --test-threads=1` roda os três, um de cada vez, a cerca de 6,4 GiB cada. Aqui levou 209 s com o build de release, enquanto um `cargo mutants` rodava; a máquina tem 15 GB. O libtest imprime a razão de um ignore depois de `ignored, `.
+
+**Decisão.**
+1. *`tree` conta os comportamentos que nenhuma verificação nomeia* como `handoff` faz, a partir do arquivo commitado do que é deixado de fora, e lista os aceitos só por contagem. As definições dos agentes o dizem.
+2. *`handoff` roda os testes ignorados.* Um teste ignorado deve dar a sua razão (`#[ignore = "…"]`): um sem razão reprova. Todo teste ignorado então roda num build de release, um de cada vez. Um que não passe reprova o portão.
+3. *A regra que fez a retirada é corrigida na sua origem:* `implementation.md` §2 item 5 (Q188).
+
+**Por quê.**
+- *A falha era do cartão, e a ferramenta é o que a mostra.* O orquestrador escreveu o cartão a partir de evidência que estava errada num lugar, sobre os três leitores, e que nomeava uma verificação fora da suíte em outro, sobre B10. Um worker não consegue ver isso pelo cartão. Uma contagem que dados decidem consegue, no passo que tira o id.
+- *Por que o portão roda os testes ignorados.* Um teste ignorado que nenhum portão roda é uma verificação que não roda: uma mudança posterior em `checked_text_length` passaria por todo portão. A razão de ignorá-los é memória e tempo na suíte de debug, não que não possam rodar. O portão é o lugar para pagar isso uma vez. A mutação do item 3 já os roda, mas só nas funções que muta.
+
+**Perdido.**
+- *Rodar `handoff` a cada execução de test-writer.* Leva 343 s e constrói e faz replay de tudo, para computar o que o arquivo commitado já dá.
+- *Aceitar testes ignorados por padrão de nome.* Um nome não é evidência de que o teste passa.
+- *Manter os testes não ignorados.* Três testes de 6,4 GiB na suíte de debug paralela precisariam de cerca de 20 GB, em todo `cargo test` de todo worker.
+
+**Confiança.** Alta na contagem de `tree`: reproduziu a do portão em três commits. Alta na execução ignorada aqui. Média em como ela se leva a uma máquina menor: 6,4 GiB no portão é um requisito real, e uma execução de portão onde a memória não está lá falha abertamente em vez de em silêncio. **Reabre.** Uma contagem de `tree` que discorde do próximo `handoff` (E110). Uma máquina que rode os portões e não consiga conter 7 GB.
+
+## 2026-12-08 · M53: um achado de mutante fechado se apoia numa execução das últimas verificações da rodada
+
+*Decidido pelo consultor (M53, levantada pelo orquestrador em 2026-12-08, no passo 5 (g′) item 3 do `ferrum-state`). Texto que obriga: `tools/conf_check.py` (`mutants --closed-mutants`, as verificações de `round` em linhas `CLOSED`) e a sua linha em [`tools/README.md`](../../tools/README-ptbr.md); `docs/parity/ferrum-state/plan.md` passo 5 (g′) item 3. Ledger: E113.*
+
+**A pergunta.** `round` sobre as saídas dos portões de (g′) falhou em três linhas de mutante `CLOSED`: `conformance-rangeset.jsonl:314` e `:315` (`RangeSet::compare`) e `conformance-text.jsonl:26` (`Text::replace_inner`). A execução de (f) tinha pegado os seus mutantes em e39d410. A execução de (g′) só muta as funções mudadas desde e39d410 e as que uma linha aberta nomeia, então não os gera. Nem M48 nem o plano diziam quais execuções `round` recebe depois de (f).
+
+**O que achei.**
+- *Os três não são o caso inteiro.* Classifiquei todas as 45 linhas de mutante `CLOSED` contra as três execuções de (g′) e `cargo mutants --list` em 1213865:
+  - 18 são geradas e pegas pelas execuções de (g′);
+  - uma, `conformance-rangeset.jsonl:335`, nomeia um mutante que não existe mais, e o seu `repro` guarda a emulação, como M48 queria;
+  - 26 nomeiam mutantes que `cargo mutants` ainda gera e nenhuma execução de (g′) gerou.
+  A verificação passava 23 dessas 26 só porque cada uma mantinha o `repro` do seu `FINDING` antigo, a reprodução do sobrevivente. Isso não é evidência de que algo agora pega o mutante. O substituto da verificação para "nenhuma execução consegue mais gerá-lo" era "nenhuma execução dada o gera". Isso só era exato enquanto a execução dada mutava todo o código da rodada, como a de (f) mutava.
+- *As verificações que pegaram essas 26 mudaram desde (f).* W9a e W9b estreitaram linhas `// covers:` e mudaram o replayer (Q186, que deixa de comparar alguns valores na unidade do cm6). W9c e W9d moveram casos entre testes. Nenhuma pretendia enfraquecer uma verificação. Mas (i) lê uma linha `CLOSED` como um achado fechado, e uma mudança de teste que deixasse um destes mutantes viver de novo passaria por todo portão em silêncio.
+- *Rodá-los de novo custa minutos, não tokens.* Os 26 são uma config de nomes exatos. No ritmo da passada, cerca de 9 s por mutante com `-j 2`, são a linha de base e cerca de 4 minutos.
+- *Toda linha de ramo `CLOSED` é alcançada pela cobertura de (g′).* Há 14 linhas assim, e nenhuma linha `CLOSED` do tipo `line`. A cobertura é do crate inteiro a cada rodada, então esta verificação não custa nada. Até agora nada a conferia.
+
+**Decisão.**
+1. *Em que uma linha de mutante `CLOSED` se apoia.* Ela se apoia numa execução dada a `round` que gera e pega o seu mutante nas últimas verificações da rodada. Um `repro` só a substitui quando `cargo mutants --list` não dá mais esse mutante no lugar atual da linha. `round` agora confere exatamente isso, com a lista, o que leva 2 s. Também falha numa linha `CLOSED` de ramo ou de linha cuja linha inalterada a cobertura lista como perdida.
+2. *Como uma execução de mutação posterior de uma rodada as cobre.* `conf_check mutants --closed-mutants` acrescenta à seleção o mutante de toda linha de mutante `CLOSED`, pelo seu nome exato. Falha numa linha `CLOSED` cujo mutante não existe mais e que não tem `repro`. Uma execução de mutação de uma rodada depois da sua primeira acrescenta a flag, então o próximo crate não encontra nada disto.
+3. *Para esta rodada.* Os 26 rodam como a passada rodou, em `gprime/mutation-closed`. O orquestrador dá esse diretório a `round` como uma primeira passada, depois roda `--close gprime`. Um mutante dos 26 que a execução deixe vivo é reaberto por dados: a sua linha volta a `FINDING`, com a evidência nomeando o resultado, e a execução C do item 4 a lê (passo 5 (g′) item 3 do plano, "M53").
+
+Escrevi as mudanças na ferramenta e as testei em 1213865:
+- `round` nos três diretórios de (g′) falha exatamente nas 26 linhas, incluindo as três de M53, e passa `:335` pela sua emulação.
+- As 14 linhas de ramo `CLOSED` passam na cobertura de (g′).
+- `mutants - --changed e39d410 --open-mutants --closed-mutants` dá a seleção de (g′) mais 30 nomes: os 26, e quatro mutantes `delete field` que a execução de controle de (g′) já gerava.
+- `.scratch/conformance/ferrum-state/gprime/mutants-closed.toml` guarda os 26. É a seleção menos todo nome nos resultados das três execuções de (g′).
+
+**Por quê.** A verificação de M48 existe para que (i) nunca conte como fechado um achado que nenhuma verificação fecha. Um achado fechado é uma afirmação sobre as verificações no veredicto, não na execução que primeiro o fechou. Quando as verificações mudam entre as duas, só uma execução sobre as verificações posteriores mostra que a afirmação ainda vale. Aqui essa execução é a evidência mais barata que existe: alguns minutos de máquina e nenhum token. Relaxar a verificação a trocaria por uma crença de que as mudanças nos testes não enfraqueceram nada.
+
+**Perdido.**
+- *Dar a `round` também os diretórios de (f).* Os nomes de (f) carregam os números de linha de e39d410, enquanto `round` indexa todo resultado pela linha de hoje. Passadas misturadas comparariam nomes de dois commits, e os resultados ainda seriam os das verificações antes de (g′).
+- *Deixar uma linha `CLOSED` numa função que nenhuma execução mutou se apoiar na evidência da sua rodada.* É a mesma afirmação sobre verificações mais antigas. É o caso silencioso para o qual esta verificação existe.
+- *Escrever uma emulação no `repro` das três linhas.* Os seus mutantes ainda existem, e uma emulação substituiria uma execução que custa menos.
+- *Mutar de novo as funções inteiras das linhas `CLOSED`, com as funções privadas que elas chamam.* Daria mais evidência sobre mutantes que nenhum achado nomeia. Esse é o escopo que o veredicto já declara como seu próprio limite ("mutation only on the named functions and those the round changed"), a um custo de horas.
+
+**Confiança.** Alta em que a verificação e a seleção estão certas; estão testadas nas linhas reais. Alta em que os 26 são pegos de novo (E113). As suas funções (`Chunker::add`, `node_from`, `Text::decompose`, `Text::replace_inner`, `map_set`, `StateField::define`, `EditorState::apply_transaction`, `RangeSet::compare`) estão longe dos valores que Q186 deixou de comparar. **Reabre.** Um dos 26 deixado vivo. Isso significaria que uma mudança em verificações depois do seu código enfraqueceu uma verificação que nenhum portão leu, e os portões sobre tal mudança precisariam de uma mutação do que ela toca.
+
+## 2026-12-08 · M54: o que a rodada lista depois da sua correção, a partir de qual base, e quanto custa
+
+*Decidido pelo consultor (M54, levantada pelo orquestrador em 2026-12-08, no passo 5 (g′) item 4 do `ferrum-state`). Texto que obriga: `docs/parity/ferrum-state/plan.md` passo 5 (g′) item 4 e o seu valor; `tools/conf_check.py` (`round`: `why`, `change`, `--as`, `--join`, `panic:open`, os valores; a cópia de `panics --reach` `reach-<commit>.jsonl`; `--close` sob o lock de `line`) e a sua linha em [`tools/README.md`](../../tools/README-ptbr.md); [`docs/workflow/conformance.md`](../workflow/conformance-ptbr.md) G2, cobertura. Ledger: E114, E115.*
+
+**A pergunta.** O item 4 pede execuções de verifier "on what `round` then lists". A partir de dbc4530, a base de (g), `round` listava cerca de 1,6 milhão de leitura. A partir de 92507f8, o commit dos cartões de (g′), listava cerca de 1,3 milhão. O plano tinha dito cerca de 350.000. Nada dizia a partir de qual commit a rodada de (g′) conta, nem se um site de panic que (g′) não tocou é lido de novo.
+
+**O que achei.**
+- *92507f8 é exatamente a árvore que (g) leu.* Nenhum commit toca `crates/ferrum-state/` entre 1eef705 (W8) e 92507f8. `src/` em 92507f8 é o de e39d410, o `at` do `meta.json` de (g). As linhas de (g) foram escritas depois de 1eef705. Então o que quer que `round` liste a partir de 92507f8, um teste, um texto de `# Panics`, um portão ou uma função do replayer, é algo que (g′) mudou. Toda linha ainda aberta é listada qualquer que seja a base.
+- *A partir de qualquer das bases, `round` listava todos os 44 sites.* Listava todo site de `panics --reach`, precificado a 5.800 cada, tivesse algo debaixo dele mudado ou não. Isso estava certo para (g): todo texto e portão era novo desde dbc4530, e o plano escolheu lê-los todos em vez de descobrir quais caminhos de chamada tinham mudado. Depois de uma correção, ele relê o que (g) já julgou. A partir de 92507f8, 23 dos 45 sites não têm nada mudado e nenhuma linha aberta. 56 linhas de portão estão como (g) as leu.
+- *Em que o veredicto de um site se apoia pode ser dito por dados.* Ele se apoia na sua linha vigente, nos textos e links marcados `stated` para ele, nas suas linhas de portão, no corpo do seu dono, e nos pares que `panics --reach` lhe dá. Rodei `panics --reach` num worktree em 92507f8 para obter os pares da base. Contra 3b642bf, os pares só diferem em sites cuja linha está aberta: 14 `open` viraram `stated`, 6 viraram `discharged`, 3 `discharged` viraram `stated`, e `EditorState::from_json` saiu de `src/text.rs:504`. As mudanças de corpo de I4 (`EditorState::create`, `create_checked`, `from_json`, `first_inside_a_character`, `StateCells::find`, o relógio) alcançam `src/state.rs:519`, `:562` e as linhas de portão de `src/text.rs:467` e `src/state.rs:952`.
+- *`round` tinha um buraco.* Ele só lista linhas de panic como a linha vigente de um site. `conformance-rangeset.jsonl:153` é o achado aberto sobre o texto de `RangeSet::map`, e M50 o nomeia entre os 13. O seu id é um site de chamada, não um site de panic, então nenhuma linha de (g) o carregava, e nenhuma do item 4 o teria carregado. Não era silencioso: `items` o lista, e (i) teria derivado o seu item `NONCONFORMANT`.
+- *As linhas de teste contam algumas leituras duas vezes e precificam algumas que não precisam de nenhuma.* Cinco testes mudados também são linhas de achado da sua própria execução. Seis auxiliares são precificados como testes. Sete linhas WEAKER estão em testes que só mudaram em `// covers:` (o estreitamento de W9a) ou não mudaram. O seu novo veredicto decorre da evidência da linha antiga, que diz o que o teste deixa de fora, e das verificações que a rodada acrescentou. O próprio teste não precisa ser lido de novo.
+- *Dois tipos de linhas são decididos por dados que o portão de cobertura não coletou.* `src/text.rs:112:8`, `:113` e `src/change.rs:916` só são alcançados pelos testes `#[ignore]`. `handoff` roda esses testes (M52), mas a cobertura do G2 não. Então eles voltam para um verifier a cada rodada. O `cargo-llvm-cov` 0.9.4 aqui tem `--no-report` e `report`, que mesclam duas execuções.
+- *De onde vieram os meus 350.000.* Escrevi-os em M50 a partir das linhas abertas, antes de o item 1 e o item 2 existirem. Não contavam nem os 35 testes que W9a a W9d acrescentariam nem os 22 sites cujos textos I4 mudaria. O meu próprio precedente diz que um valor escrito antes de a sua entrada existir é um palpite. Escrevi um mesmo assim.
+
+**Decisão.**
+1. *Base 92507f8.* A rodada do item 4 conta a partir do commit dos cartões de (g′). A regra geral: um ciclo posterior de uma rodada conta a partir do commit em que os leitores do ciclo anterior leram.
+2. *`round` lista só o que tem algo a ler desde a sua base.* Cada linha de site nomeia por que está listada (`why`). Uma linha de portão que continua como foi lida é contada, não listada. A evidência da nova linha carrega o relato que a linha antiga fazia dela. `panics --reach` agora escreve `reach-<commit of src/>.jsonl` ao lado de `reach.jsonl`, para que a próxima rodada tenha os seus pares de base. Sem esse arquivo, todo par conta como novo, como antes. Linhas de panic abertas que não são site são listadas (`panic:open`).
+3. *Linhas de teste dizem o que mudou* (`change`). Um achado num teste que só mudou em `// covers:`, ou não mudou, é julgado pela sua evidência e pelas verificações novas da rodada, a 2.300. Um auxiliar, e um teste mudado que também é uma linha de achado, são contados uma vez. A parte por linha de uma execução T é 1,09, das quatro execuções T de (g) juntas. A leitura de R é precificada a 1,55 token por byte do diff do replayer desde a base, a partir do R de (g).
+4. *Rodadas nomeadas, execuções juntadas.* `--as gprime` escreve as linhas em `round/gprime/`, deixando os arquivos de (g). As execuções são nomeadas `gprime/<run>`, que `line` e `round-check` aceitam. `--join` dá as linhas de uma execução a outra, com uma parte fixa. `--close` escreve sob o lock de `line`, então pode rodar enquanto verifiers escrevem.
+5. *Seis execuções, cerca de 735.000:* T1 (text e change, 165.000), T2 com R (rangeset e a mudança no replayer de Q186, 110.000), T3 (facet e state, 84.000), C1 (as linhas de código de toda unidade, 92.000), P1 (text a selection, com `panic:open`, 154.000), P3 (facet a transaction, 129.000). Cada uma tem uma parada a 1,5 vez. As execuções T e P podem começar de imediato.
+6. *A cobertura roda os testes ignorados.* O G2 agora o diz. O orquestrador o testa antes de as linhas de C1 serem escritas, com um limite de 45 minutos. Se o relatório mesclado alcançar as três linhas, `round --close gprime` as fecha.
+
+Escrevi e testei as mudanças na ferramenta em ddcdd32, fora de `.scratch` por uma cópia de `out_dir`; os valores acima são os dessa execução.
+
+**Por quê.**
+- *Um ciclo depois de uma correção lê o que a correção mudou e o que ainda está aberto.* Reler o que o ciclo anterior julgou, sobre código e verificações que não mudaram, é a mesma evidência comprada duas vezes. Estreitar P é o que o plano de (g) já dizia, com as suas próprias palavras: "the UNREACHABLE panic lines whose holder the round's diff changes, or which a public function reaches at the round's commit and did not reach at dbc4530". `round` tinha tornado isso desnecessário listando tudo.
+- *Cada condição são dados, então uma ferramenta deve conferi-la.* As linhas de portão, os corpos, os textos e os pares são todos arquivos em dois commits. Um leitor a quem se pedisse "leia só o que mudou" estaria fazendo à mão o que um diff faz exatamente. Aqui os 23 sites deixados de fora são cerca de 133.000 pelos valores de (g).
+- *A mudança na cobertura segue o raciocínio de M52.* Um teste ignorado é uma verificação que o portão roda. Um relatório de cobertura que o deixa de fora relata código como não alcançado quando é alcançado. Esse erro é visível, não silencioso, mas é pago a cada rodada.
+
+**Perdido.**
+- *Base dbc4530 com tudo listado (1,6 milhão).* Relê 88 linhas de teste e 22 sites que (g) julgou sobre o mesmo código e verificações.
+- *Base 92507f8 com `round` inalterado (1,3 milhão).* Ainda lista os 23 sites sem nada mudado, e perde `conformance-rangeset.jsonl:153`.
+- *Manter 350.000 e cortar linhas para caber.* Isso trocaria evidência por um valor que escrevi antes de a sua entrada existir.
+- *Um verifier decidindo por site se o lê.* Isso é julgamento gasto em dados, e um pulo errado seria silencioso.
+- *Um valor para um site de panic que escale com o número de textos.* As execuções P de (g) chegaram a 1,03 juntas nos 5.800 planos, então não tenho dados que digam que o valor plano está errado.
+
+**Confiança.** Alta na base e nas condições de listagem. A comparação de pares em 92507f8 mostra que nenhuma das condições perde um site nesta rodada. Média nos 2.300 para achados de teste só de evidência e no valor de R, cada um ajustado numa execução ou adivinhado: E114 os mede. Média na cobertura mesclada: os testes ignorados precisam de cerca de 6,4 GiB cada, e o seu tempo num build de debug instrumentado não é conhecido (E115).
+
+**Reabre.**
+- (h) revertendo um veredicto num site que esta rodada deixou de fora.
+- Uma execução do item 4 terminando fora de 0,85 a 1,15 da sua estimativa de um modo que os valores de `change` ou de R expliquem.
