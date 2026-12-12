@@ -32,6 +32,12 @@ fixtures"). A row with no changed case gets an empty file. Fails when a changed 
 and when the replay compares, for some row, another number of cases with its improved output than its file holds
 (the report's `improved` field). Printed per row: the cases changed and the cases compared. --improve <row>=<patch>
 (a trial, repeatable): the row is taken as adopted, with that patch, in fresh/improvements.jsonl alone.
+
+The rows in force (Q205, the crate's plan.md "Improvement delta" step 3 item 4). Before the replay, fresh/decisions.jsonl,
+which the replayer reads in place of the committed file, is written again from the committed raw/decisions.jsonl: each
+row with its committed `fixtures` and the new cases fresh/attributed.json (tools/oracle_patch.py `attribute`) gives
+it, except a row that lists no committed fixture and states no "Condition for the replayer", which gets none (such a
+row no longer leaves anything out: an improvement replaced it). Printed per row whose list the rebuild changes.
 """
 import collections, json, os, shutil, subprocess, sys
 
@@ -101,6 +107,7 @@ def main():
         if info["new"][c] < want: failures.append(f"chunk {c}: {info['new'][c]} new cases, fewer than {want}")
     trials = dict(x.split("=", 1) for i, x in enumerate(a) if i and a[i - 1] == "--improve")
     improved = improve_fresh(crate, base, out, [c for c in chunks if info["new"][c]], trials, failures)
+    rows_in_force(base, out, failures)
     # the replay of the new cases
     tree = os.path.abspath(opt("--root", ROOT))
     rep = os.path.join(tree, "target", "replay", crate, "report.jsonl")
@@ -129,6 +136,33 @@ def main():
     if failures:
         print("\n%d check(s) failed:" % len(failures)); [print("  " + f[:2000]) for f in failures]; return 1
     print("\nchecks passed"); return 0
+
+
+def rows_in_force(base, out, failures):
+    """fresh/decisions.jsonl from the committed rows and fresh/attributed.json (the module's docstring, Q205)."""
+    att_path = os.path.join(out, "attributed.json")
+    if not os.path.exists(att_path):
+        failures.append(f"no {os.path.relpath(att_path, ROOT)}: run tools/oracle_patch.py <crate> attribute --fresh first"); return
+    att = json.load(open(att_path))
+    dec = rows(os.path.join(base, "raw", "decisions.jsonl"))
+    unknown = sorted(set(att) - {r["id"] for r in dec})
+    if unknown: failures.append(f"attributed.json names rows raw/decisions.jsonl does not hold: {unknown}")
+    old_path = os.path.join(out, "decisions.jsonl")
+    old = {r["id"]: r for r in rows(old_path)} if os.path.exists(old_path) else {}
+    with open(old_path, "w", encoding="utf-8") as f:
+        for r in dec:
+            listed = list(r.get("fixtures") or [])
+            live = bool(listed) or "Condition for the replayer" in r.get("decision", "")
+            extra = att.get(r["id"], []) if live else []
+            r = dict(r, fixtures=listed + [k for k in extra if k not in listed])
+            was = old.get(r["id"])
+            if was is None: print(f"rows in force: {r['id']} was not in the copy, now {len(r['fixtures'])} fixtures")
+            elif was.get("fixtures") != r["fixtures"] or was.get("decision") != r.get("decision"):
+                print(f"rows in force: {r['id']}: fixtures {len(was.get('fixtures') or [])} -> {len(r['fixtures'])}"
+                      + ("" if was.get("decision") == r.get("decision") else ", text rewritten")
+                      + ("" if live or not att.get(r["id"]) else f" ({len(att[r['id']])} attributed cases dropped: it lists no fixture and states no condition)"))
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    for k in sorted(set(old) - {r["id"] for r in dec}): print(f"rows in force: {k} was in the copy and is no committed row")
 
 
 def improve_fresh(crate, base, out, chunks, trials, failures):
