@@ -2772,6 +2772,9 @@ def standalone_copy(crate, work):
     man = ic.read(os.path.join(copy, "Cargo.toml"))
     man = re.sub(r"^(\S+)\.workspace\s*=\s*true$", lambda m: f"{m.group(1)} = {vals[m.group(1)]}" if m.group(1) in vals else "", man, flags=re.M)
     open(os.path.join(copy, "Cargo.toml"), "w").write(man + "\n[workspace]\n")
+    # the workspace's committed lock, so that the copy builds the versions every check of the checkout builds: a copy
+    # resolved on its own took unicode-segmentation 1.14.0, Unicode 18.0, where the lock holds 1.13.3 (Q200)
+    shutil.copyfile(os.path.join(ic.ROOT, "Cargo.lock"), os.path.join(copy, "Cargo.lock"))
     return copy
 
 
@@ -3192,6 +3195,8 @@ def mutant_probe(c, crate, args):
     c.need(n == 1, f"the probe's Cargo.toml depends on {crate} by path once ({n})")
     if n != 1: return
     open(os.path.join(pr, "Cargo.toml"), "w").write(pm2 if "[workspace]" in pm2 else pm2 + "\n[workspace]\n")
+    if not os.path.exists(os.path.join(pr, "Cargo.lock")):  # the crate's versions, not a fresh resolution (Q200)
+        shutil.copyfile(os.path.join(ic.ROOT, "Cargo.lock"), os.path.join(pr, "Cargo.lock"))
     env = dict(os.environ, CARGO_TARGET_DIR=os.path.join(work, "target"))
     binary = re.search(r'^\[package\][^\[]*?^name\s*=\s*"([^"]+)"', pm2, re.M | re.S).group(1)
     def run():

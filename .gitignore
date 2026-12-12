@@ -1,6 +1,5 @@
 /target
 **/*.rs.bk
-Cargo.lock
 decisions-draft.md
 
 # mirrors skill: copies ignored, manifest versioned
