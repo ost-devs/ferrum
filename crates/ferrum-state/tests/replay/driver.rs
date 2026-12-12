@@ -162,6 +162,115 @@ fn decisions(file: &Path) -> Decisions {
     Decisions::from_rows(&read_lines(file))
 }
 
+/// The lines of a file with their numbers in it (from 1), blank lines skipped.
+fn read_numbered(path: &Path) -> Vec<(usize, Value)> {
+    let text = fs::read_to_string(path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
+    text.lines()
+        .enumerate()
+        .filter(|(_, l)| !l.trim().is_empty())
+        .map(|(i, l)| (i + 1, parse(l).unwrap_or_else(|e| panic!("{}:{}: {e}", path.display(), i + 1))))
+        .collect()
+}
+
+/// The expected output of one improved fixture: the adopted row of `raw/improvements.jsonl` whose reference gave it,
+/// and the place of its line (`<file>:<line>`).
+pub struct Improvement {
+    pub row: String,
+    pub output: Value,
+    pub at: String,
+}
+
+/// The improved fixtures (`chunk:id`) of the adopted rows of `raw/improvements.jsonl`, each with the output that
+/// replaces its recorded one (`tools/impl_check.py`, "Improved fixtures").
+#[derive(Default)]
+pub struct Improved {
+    pub fixtures: HashMap<String, Improvement>,
+}
+
+impl Improved {
+    /// From the rows of `raw/improvements.jsonl` and the names of the files of the directory `improved/` (`dir`, as
+    /// messages show it): `read` gives the numbered lines of a file, and is called only for the file of an adopted
+    /// row. Fails on a file that names no row (its name is `<row id>.jsonl`), and on a fixture that two lines name.
+    pub fn load(
+        rows: &[Value],
+        dir: &str,
+        names: &[String],
+        mut read: impl FnMut(&str) -> Vec<(usize, Value)>,
+    ) -> Improved {
+        let ids: Vec<String> = rows.iter().map(|r| s(&r.field("id"))).collect();
+        let adopted: HashSet<String> =
+            rows.iter().filter(|r| s(&r.field("status")) == "adopted").map(|r| s(&r.field("id"))).collect();
+        let mut improved = Improved::default();
+        for name in names {
+            let row = name.strip_suffix(".jsonl").unwrap_or("");
+            assert!(
+                ids.iter().any(|i| i == row) && !row.is_empty(),
+                "{dir}/{name}: names no row of raw/improvements.jsonl (a file of improved/ is <row id>.jsonl)"
+            );
+            if !adopted.contains(row) {
+                continue;
+            }
+            for (line, v) in read(name) {
+                let at = format!("{dir}/{name}:{line}");
+                let key = format!("{}:{}", s(&v.field("chunk")), s(&v.field("id")));
+                if let Some(earlier) = improved.fixtures.get(&key) {
+                    panic!(
+                        "{at}: names the fixture {key}, which {} names too (adopted row {})",
+                        earlier.at, earlier.row
+                    );
+                }
+                improved.fixtures.insert(key, Improvement { row: row.to_string(), output: v.field("output"), at });
+            }
+        }
+        improved
+    }
+
+    /// The chunks the improved fixtures belong to.
+    pub fn chunks(&self) -> HashSet<String> {
+        self.fixtures.keys().filter_map(|k| k.split_once(':')).map(|(c, _)| c.to_string()).collect()
+    }
+
+    /// Fails on an improved fixture of `chunk` that its fixture file (`file`, as messages show it, holding `ids`)
+    /// lacks.
+    pub fn check_chunk(&self, chunk: &str, file: &str, ids: &HashSet<String>) {
+        let mut missing: Vec<(&String, &Improvement)> = self
+            .fixtures
+            .iter()
+            .filter(|(k, _)| k.split_once(':').is_some_and(|(c, i)| c == chunk && !ids.contains(i)))
+            .collect();
+        missing.sort_by(|a, b| a.1.at.cmp(&b.1.at));
+        if let Some((key, first)) = missing.first() {
+            panic!("{}: names the fixture {key}, which {file} lacks ({} such line(s))", first.at, missing.len());
+        }
+    }
+}
+
+/// The rows of `raw/improvements.jsonl` the run reads: those of the directory `FERRUM_REPLAY_FIXTURES` names when it
+/// holds an `improvements.jsonl`, in place of the committed file, as `decisions_file` does.
+pub fn improvements_file(raw: &Path, fixtures: &Path) -> PathBuf {
+    let copy = fixtures.join("improvements.jsonl");
+    if copy.is_file() { copy } else { raw.join("improvements.jsonl") }
+}
+
+/// The improved fixtures of a run: the rows of `improvements` and the files of `dir` (absent: none is improved).
+fn improved(improvements: &Path, dir: &Path) -> Improved {
+    let mut names: Vec<String> = match fs::read_dir(dir) {
+        Ok(entries) => entries
+            .map(|e| e.unwrap_or_else(|e| panic!("cannot list {}: {e}", dir.display())))
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .collect(),
+        Err(_) => Vec::new(),
+    };
+    names.sort();
+    Improved::load(&read_lines(improvements), &shown(dir), &names, |name| read_numbered(&dir.join(name)))
+}
+
+/// A path as a message shows it: from the repository's root.
+fn shown(path: &Path) -> String {
+    let root = root();
+    path.strip_prefix(&root).unwrap_or(path).display().to_string()
+}
+
 // ---- comparison ---------------------------------------------------------------------------------------------------
 
 #[derive(Default)]
@@ -318,6 +427,8 @@ pub struct Run {
     pub note: String,
     /// The control run's alteration of this fixture, when it was altered.
     pub control: Option<Control>,
+    /// The adopted row of `raw/improvements.jsonl` whose output replaced the recorded one, when one did.
+    pub improved: Option<String>,
 }
 
 /// What the control run did to one compared fixture.
@@ -332,6 +443,8 @@ pub enum Control {
 /// What a run of one fixture needs besides the fixture.
 pub struct Ctx<'a> {
     pub decisions: &'a Decisions,
+    /// The improved fixtures, whose expected output replaces the recorded one.
+    pub improved: &'a Improved,
     /// The ops of each chunk's interpreter (`raw/fixture-ops.jsonl`).
     pub chunk_ops: &'a HashMap<String, HashSet<String>>,
     /// The seed of a control run.
@@ -403,9 +516,17 @@ pub fn run_one(lang: &Language, fixture: &Value, ctx: &Ctx) -> Run {
         at: None,
         note: String::new(),
         control: None,
+        improved: None,
     };
     let input = fixture.field("input");
-    let recorded = fixture.field("output");
+    // the expected output: an adopted improvement's, in place of the recorded one, for every rule that follows
+    let recorded = match ctx.improved.fixtures.get(&key) {
+        Some(imp) => {
+            run.improved = Some(imp.row.clone());
+            imp.output.clone()
+        }
+        None => fixture.field("output"),
+    };
 
     let listed = ctx.decisions.listed.get(&key);
     // a recorded timeout is never run (the replayer has no time limit); a row without a condition must list it
@@ -611,6 +732,7 @@ pub fn run() {
         None => (t, None),
     });
     let decisions = decisions(&decisions_file(&raw, &fixtures));
+    let improved = improved(&improvements_file(&raw, &fixtures), &fixtures.join("improved"));
     let mut chunk_ops: HashMap<String, HashSet<String>> = HashMap::new();
     for row in read_lines(&raw.join("fixture-ops.jsonl")) {
         chunk_ops.entry(s(&row.field("chunk"))).or_default().insert(s(&row.field("op")));
@@ -618,11 +740,25 @@ pub fn run() {
     let replay_rows = read_lines(&raw.join("replay.jsonl"));
     let ctx = Ctx {
         decisions: &decisions,
+        improved: &improved,
         chunk_ops: &chunk_ops,
         control: std::env::var("FERRUM_REPLAY_CONTROL").ok(),
         trace,
         trace_dir: out.join("trace"),
     };
+
+    // before any fixture runs: an improved fixture of no chunk (`lang` is none), and one of a chunk this run does not
+    // replay, checked against its chunk's file all the same (a chunk replayed is checked as its file is read)
+    for chunk in improved.chunks() {
+        let known = CHUNKS.iter().any(|(n, _)| *n == chunk);
+        if !known {
+            improved.check_chunk(&chunk, &format!("chunk {chunk:?}, which has no fixture file,"), &HashSet::new());
+        } else if wanted.as_ref().is_some_and(|w| !w.contains(&chunk)) {
+            let path = fixtures.join(format!("{chunk}.jsonl"));
+            let ids = read_lines(&path).iter().map(|f| s(&f.field("id"))).collect();
+            improved.check_chunk(&chunk, &shown(&path), &ids);
+        }
+    }
 
     let mut runs: Vec<Run> = Vec::new();
     let mut op_lines: Vec<(String, String)> = LANGUAGE_OPS.iter().map(|o| (o.to_string(), "lang".into())).collect();
@@ -654,7 +790,10 @@ pub fn run() {
             continue;
         }
         ran_chunks.push(name);
-        for fx in read_lines(&fixtures.join(format!("{name}.jsonl"))) {
+        let path = fixtures.join(format!("{name}.jsonl"));
+        let file = read_lines(&path);
+        improved.check_chunk(name, &shown(&path), &file.iter().map(|f| s(&f.field("id"))).collect());
+        for fx in file {
             runs.push(run_one(&l, &fx, &ctx));
         }
     }
@@ -670,6 +809,9 @@ pub fn run() {
         o.set("left_out".into(), Value::array(r.left_out.iter().map(|l| left_out_value(l)).collect()));
         if let Some(at) = &r.at {
             o.set("at".into(), Value::str(at));
+        }
+        if let Some(row) = &r.improved {
+            o.set("improved".into(), Value::str(row));
         }
         report.push_str(&to_json(&Value::object(o)));
         report.push('\n');

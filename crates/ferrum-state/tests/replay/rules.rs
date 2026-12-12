@@ -8,7 +8,7 @@ use std::any::Any;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use super::driver::{Control, Ctx, Decisions, Run, call, run_one};
+use super::driver::{Control, Ctx, Decisions, Improved, Run, call, catch, run_one};
 use super::lang::eval::{Flow, arg};
 use super::lang::json::from_serde_json;
 use super::lang::value::Host;
@@ -145,7 +145,14 @@ fn run_rows(rows: &[&str], input: &str, output: &str) -> Run {
     let decisions = Decisions::from_rows(&rows);
     let ops: HashMap<String, HashSet<String>> =
         HashMap::from([("t".into(), HashSet::from(["t.unregistered".to_string(), "t.call".to_string()]))]);
-    let ctx = Ctx { decisions: &decisions, chunk_ops: &ops, control: None, trace: None, trace_dir: "unused".into() };
+    let ctx = Ctx {
+        decisions: &decisions,
+        improved: &Improved::default(),
+        chunk_ops: &ops,
+        control: None,
+        trace: None,
+        trace_dir: "unused".into(),
+    };
     let fixture = parse(&format!(r#"{{"id":"F1","input":{input},"output":{output}}}"#)).expect("the fixture is JSON");
     let r = run_one(&lang, &fixture, &ctx);
     assert_eq!((r.chunk.as_str(), r.id.as_str()), ("t", "F1"));
@@ -367,7 +374,14 @@ fn run_state(input: &str, output: &str) -> Run {
     crate::replay::state::register(&mut lang);
     let decisions = Decisions::default();
     let ops = HashMap::new();
-    let ctx = Ctx { decisions: &decisions, chunk_ops: &ops, control: None, trace: None, trace_dir: "unused".into() };
+    let ctx = Ctx {
+        decisions: &decisions,
+        improved: &Improved::default(),
+        chunk_ops: &ops,
+        control: None,
+        trace: None,
+        trace_dir: "unused".into(),
+    };
     let fixture = parse(&format!(r#"{{"id":"F1","input":{input},"output":{output}}}"#)).expect("the fixture is JSON");
     run_one(&lang, &fixture, &ctx)
 }
@@ -470,6 +484,7 @@ fn rule_the_control_run_alters_a_compared_leaf() {
     let ops = HashMap::new();
     let ctx = Ctx {
         decisions: &decisions,
+        improved: &Improved::default(),
         chunk_ops: &ops,
         control: Some("1".into()),
         trace: None,
@@ -489,6 +504,7 @@ fn rule_the_exhaustive_control_run_alters_every_compared_path() {
     let ops = HashMap::new();
     let ctx = Ctx {
         decisions: &decisions,
+        improved: &Improved::default(),
         chunk_ops: &ops,
         control: Some("all".into()),
         trace: None,
@@ -538,6 +554,7 @@ fn rule_no_position_compared_is_not_altered_by_the_control_run() {
     let ops = HashMap::new();
     let ctx = Ctx {
         decisions: &decisions,
+        improved: &Improved::default(),
         chunk_ops: &ops,
         control: Some("1".into()),
         trace: None,
@@ -752,7 +769,14 @@ fn run_text(rows: &[&str], input: &str, output: &str) -> Run {
     let rows: Vec<Value> = rows.iter().map(|r| parse(r).expect("a row is JSON")).collect();
     let decisions = Decisions::from_rows(&rows);
     let ops = HashMap::new();
-    let ctx = Ctx { decisions: &decisions, chunk_ops: &ops, control: None, trace: None, trace_dir: "unused".into() };
+    let ctx = Ctx {
+        decisions: &decisions,
+        improved: &Improved::default(),
+        chunk_ops: &ops,
+        control: None,
+        trace: None,
+        trace_dir: "unused".into(),
+    };
     let fixture = parse(&format!(r#"{{"id":"F1","input":{input},"output":{output}}}"#)).expect("the fixture is JSON");
     run_one(&lang, &fixture, &ctx)
 }
@@ -983,7 +1007,14 @@ fn run_rangeset(input: &str, output: &str) -> Run {
     crate::replay::rangeset::register(&mut lang);
     let decisions = Decisions::default();
     let ops = HashMap::new();
-    let ctx = Ctx { decisions: &decisions, chunk_ops: &ops, control: None, trace: None, trace_dir: "unused".into() };
+    let ctx = Ctx {
+        decisions: &decisions,
+        improved: &Improved::default(),
+        chunk_ops: &ops,
+        control: None,
+        trace: None,
+        trace_dir: "unused".into(),
+    };
     let fixture = parse(&format!(r#"{{"id":"F1","input":{input},"output":{output}}}"#)).expect("the fixture is JSON");
     run_one(&lang, &fixture, &ctx)
 }
@@ -1282,4 +1313,195 @@ fn rule_a_chunk_read_through_set_chunk_of_a_map_built_set_keeps_the_union_scope(
     assert_eq!(r.result, "none", "{}: {:?}", r.note, entries_valued(&r));
     let char6 = || ("char".to_string(), "chunk.maxPoint".to_string(), "6".to_string());
     assert_eq!(entries_valued(&r), vec![char6(), char6()]);
+}
+
+// ---- improved fixtures --------------------------------------------------------------------------------------------
+//
+// `tools/impl_check.py`, "Improved fixtures": the output an adopted row of `raw/improvements.jsonl` gives a fixture
+// (its file `improved/<row id>.jsonl`) replaces the recorded one, and every other rule applies to the fixture as before.
+
+const IMP: &str = "t.imp.001";
+
+/// A line of a file of `improved/`, as `tools/oracle_patch.py improve` writes it: fixture `t:<id>` with this output.
+fn improved_line(id: &str, output: &str) -> String {
+    format!(r#"{{"chunk":"t","id":"{id}","item_id":"t.cm6.001","behaviors":["t.B1"],"output":{output}}}"#)
+}
+
+/// The improved fixtures of these rows of `raw/improvements.jsonl` (id, status) and these files of `improved/` (name,
+/// lines); the name of each file the loader reads is pushed on `read`.
+fn improved_of(rows: &[(&str, &str)], files: &[(&str, Vec<String>)], read: &mut Vec<String>) -> Improved {
+    let rows: Vec<Value> = rows
+        .iter()
+        .map(|(id, status)| parse(&format!(r#"{{"id":"{id}","status":"{status}"}}"#)).expect("a row is JSON"))
+        .collect();
+    let names: Vec<String> = files.iter().map(|(n, _)| n.to_string()).collect();
+    Improved::load(&rows, "improved", &names, |name| {
+        read.push(name.to_string());
+        let (_, lines) = files.iter().find(|(n, _)| *n == name).expect("a file of the test");
+        lines.iter().enumerate().map(|(i, l)| (i + 1, parse(l).expect("a line is JSON"))).collect()
+    })
+}
+
+/// The improved fixtures of one adopted row `t.imp.001` whose file gives `t:<id>` this output.
+fn adopted(id: &str, output: &str) -> Improved {
+    improved_of(&[(IMP, "adopted")], &[("t.imp.001.jsonl", vec![improved_line(id, output)])], &mut Vec::new())
+}
+
+/// Run one fixture `t:F1` with this input and recorded output, these rows of `raw/decisions.jsonl`, these improved
+/// fixtures, and a control run's seed and a trace directory when given.
+fn run_improved(
+    rows: &[&str],
+    improved: &Improved,
+    control: Option<&str>,
+    trace_dir: Option<&std::path::Path>,
+    input: &str,
+    output: &str,
+) -> Run {
+    let lang = language();
+    let rows: Vec<Value> = rows.iter().map(|r| parse(r).expect("a row is JSON")).collect();
+    let decisions = Decisions::from_rows(&rows);
+    let ops = HashMap::new();
+    let ctx = Ctx {
+        decisions: &decisions,
+        improved,
+        chunk_ops: &ops,
+        control: control.map(str::to_string),
+        trace: trace_dir.map(|_| ("t".to_string(), Some("F1".to_string()))),
+        trace_dir: trace_dir.map_or_else(|| "unused".into(), std::path::Path::to_path_buf),
+    };
+    let fixture = parse(&format!(r#"{{"id":"F1","input":{input},"output":{output}}}"#)).expect("the fixture is JSON");
+    run_one(&lang, &fixture, &ctx)
+}
+
+#[test]
+fn rule_an_improved_output_of_an_adopted_row_replaces_the_recorded_one() {
+    let input = r#"{"op":"t.call","x":2}"#;
+    let mut read = Vec::new();
+    let imp =
+        improved_of(&[(IMP, "adopted")], &[("t.imp.001.jsonl", vec![improved_line("F1", r#"{"ok":2}"#)])], &mut read);
+    assert_eq!(read, vec!["t.imp.001.jsonl".to_string()]);
+    // equal against the improved output, which the recorded one is not
+    let r = run_improved(&[], &imp, None, None, input, r#"{"ok":1}"#);
+    assert_eq!((r.result, r.improved.as_deref()), ("equal", Some(IMP)), "{}", r.note);
+    // a mismatch against the improved output, though Ferrum's output equals the recorded one
+    let r = run_improved(&[], &adopted("F1", r#"{"ok":3}"#), None, None, input, r#"{"ok":2}"#);
+    assert_eq!((r.result, r.improved.as_deref()), ("mismatch", Some(IMP)));
+    assert_eq!(r.note, r#"ours {"ok":2} recorded {"ok":3}"#);
+    // a fixture the file does not name keeps its recorded output, and carries no row
+    let r = run_improved(&[], &adopted("F2", r#"{"ok":3}"#), None, None, input, r#"{"ok":2}"#);
+    assert_eq!((r.result, r.improved), ("equal", None));
+    // nor does one compared with no improved fixture at all
+    let r = run_improved(&[], &Improved::default(), None, None, input, r#"{"ok":2}"#);
+    assert_eq!((r.result, r.improved), ("equal", None));
+}
+
+#[test]
+fn rule_the_rules_of_a_fixture_apply_to_its_improved_output() {
+    let input = r#"{"op":"t.call","x":2}"#;
+    let imp = adopted("F1", r#"{"ok":2}"#);
+    // the control run alters the improved output: its one leaf, altered, no longer passes
+    let r = run_improved(&[], &imp, Some("1"), None, input, r#"{"ok":1}"#);
+    assert_eq!(r.result, "equal", "{}", r.note);
+    assert_eq!(r.control, Some(Control::Seeded("/ok".to_string(), false)));
+    let r = run_improved(&[], &imp, Some("all"), None, input, r#"{"ok":1}"#);
+    assert_eq!(r.control, Some(Control::All { paths: 1, passing: vec![] }));
+    // a row without a condition that lists the fixture: equal to the improved output fails the run
+    let row = format!(r#"{{"id":"{ROW}","decision":"no condition","fixtures":["t:F1"]}}"#);
+    let r = run_improved(&[&row], &imp, None, None, input, r#"{"ok":1}"#);
+    assert_eq!(r.result, "mismatch");
+    assert!(r.note.starts_with("listed by"), "{}", r.note);
+    // and equal to the recorded output only, it is a difference, `none` with the row's entry
+    let r = run_improved(&[&row], &adopted("F1", r#"{"ok":3}"#), None, None, input, r#"{"ok":2}"#);
+    assert_eq!(r.result, "none", "{}", r.note);
+    assert_eq!(entries(&r), vec![e(ROW, "")]);
+    assert_eq!(r.improved.as_deref(), Some(IMP));
+    // the trace's last line gives the improved output as `recorded`
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("rules-improved-trace");
+    let r = run_improved(&[], &imp, None, Some(&dir), input, r#"{"ok":1}"#);
+    assert_eq!(r.result, "equal");
+    let trace = std::fs::read_to_string(dir.join("t-F1.jsonl")).expect("the trace is written");
+    let last = parse(trace.lines().last().expect("the trace has lines")).expect("JSON");
+    assert_eq!(super::lang::to_json(&last.field("recorded")), r#"{"ok":2}"#);
+    assert_eq!(super::lang::to_json(&last.field("equal")), "true");
+}
+
+#[test]
+fn rule_an_improved_output_of_a_row_not_adopted_is_ignored() {
+    let input = r#"{"op":"t.call","x":2}"#;
+    for status in ["scheduled", "candidate", "declined"] {
+        let mut read = Vec::new();
+        let imp =
+            improved_of(&[(IMP, status)], &[("t.imp.001.jsonl", vec![improved_line("F1", r#"{"ok":3}"#)])], &mut read);
+        // its file is not read
+        assert!(read.is_empty(), "{status}: {read:?}");
+        assert!(imp.fixtures.is_empty(), "{status}");
+        let r = run_improved(&[], &imp, None, None, input, r#"{"ok":2}"#);
+        assert_eq!((r.result, r.improved), ("equal", None), "{status}");
+    }
+    // nor a line that would fail the run, were the row adopted: a fixture two files name
+    let mut read = Vec::new();
+    let line = || vec![improved_line("F1", r#"{"ok":3}"#)];
+    let imp = improved_of(
+        &[(IMP, "adopted"), ("t.imp.002", "candidate")],
+        &[("t.imp.001.jsonl", line()), ("t.imp.002.jsonl", line())],
+        &mut read,
+    );
+    assert_eq!(read, vec!["t.imp.001.jsonl".to_string()]);
+    assert_eq!(imp.fixtures.get("t:F1").map(|i| i.row.as_str()), Some(IMP));
+}
+
+#[test]
+fn rule_a_line_naming_a_fixture_its_chunk_file_lacks_fails_the_run() {
+    let imp = improved_of(
+        &[(IMP, "adopted")],
+        &[("t.imp.001.jsonl", vec![improved_line("F1", "1"), improved_line("F9", "1")])],
+        &mut Vec::new(),
+    );
+    let ids: HashSet<String> = HashSet::from(["F1".to_string(), "F2".to_string()]);
+    let p = catch(|| imp.check_chunk("t", "fixtures/t.jsonl", &ids)).expect_err("F9 is not in the chunk's file");
+    assert_eq!(
+        p.message,
+        "improved/t.imp.001.jsonl:2: names the fixture t:F9, which fixtures/t.jsonl lacks (1 such line(s))"
+    );
+    // every fixture named is in the file: no failure, and a chunk the lines do not name is not concerned
+    let ids: HashSet<String> = HashSet::from(["F1".to_string(), "F9".to_string()]);
+    assert!(catch(|| imp.check_chunk("t", "fixtures/t.jsonl", &ids)).is_ok());
+    assert!(catch(|| imp.check_chunk("u", "fixtures/u.jsonl", &HashSet::new())).is_ok());
+    assert_eq!(imp.chunks(), HashSet::from(["t".to_string()]));
+}
+
+#[test]
+fn rule_two_adopted_rows_naming_one_fixture_fail_the_run() {
+    let line = || vec![improved_line("F2", "1"), improved_line("F1", "1")];
+    let p = catch(|| {
+        improved_of(
+            &[(IMP, "adopted"), ("t.imp.002", "adopted")],
+            &[("t.imp.001.jsonl", line()), ("t.imp.002.jsonl", vec![improved_line("F1", "2")])],
+            &mut Vec::new(),
+        )
+    })
+    .err()
+    .expect("t:F1 is named by two adopted rows");
+    assert_eq!(
+        p.message,
+        "improved/t.imp.002.jsonl:1: names the fixture t:F1, which improved/t.imp.001.jsonl:2 names too (adopted row t.imp.001)"
+    );
+}
+
+#[test]
+fn rule_a_file_of_improved_naming_no_row_fails_the_run() {
+    let rows = [(IMP, "adopted")];
+    for name in ["t.imp.009.jsonl", "t.imp.001.txt", "t.imp.001"] {
+        let p = catch(|| improved_of(&rows, &[(name, vec![improved_line("F1", "1")])], &mut Vec::new()))
+            .err()
+            .expect("the file names no row");
+        assert_eq!(
+            p.message,
+            format!("improved/{name}: names no row of raw/improvements.jsonl (a file of improved/ is <row id>.jsonl)")
+        );
+    }
+    // the file of a row that is not adopted names a row: no failure
+    let imp =
+        improved_of(&[(IMP, "adopted"), ("t.imp.002", "declined")], &[("t.imp.002.jsonl", vec![])], &mut Vec::new());
+    assert!(imp.fixtures.is_empty());
 }
