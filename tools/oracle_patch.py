@@ -7,6 +7,7 @@
     python3 tools/oracle_patch.py <crate> against [<row id> ...]
     python3 tools/oracle_patch.py <crate> run <row id> [--plain] <script.ts> [<arg> ...]
     python3 tools/oracle_patch.py <crate> improve <improvement row id> [--patch <file> --out <file>]
+    python3 tools/oracle_patch.py <crate> scripts <improvement row id> [--patch <file>] [--tests-rev <rev>]
 
 A row's patch is docs/parity/<crate>/oracle/patches/<row id>.patch, a unified diff of the harness's copy of cm6
 (paths `cm6/<package>/src/<file>.ts`). The tool copies the harness's cm6 under .scratch/patches/<crate>/<row id>/,
@@ -39,6 +40,13 @@ runs).
 oracle/improvements/<row id>/patch written in, every committed fixture replayed and cm6's own tests run plain and
 under the patch; it writes fixtures/improved/<row id>.jsonl, and fails when a changed fixture or test names no behavior
 of the row (`improve` below). A trial patch (--patch) writes to --out, never to fixtures/improved/.
+
+`scripts` (also run at the end of `improve`): the committed tests the row's reference changes (Q206). Every script of
+written/ is run as its header runs it for `<name>.out` (plain, under a decision row's patch, or under an improvement
+row's) and again with the row's patch added; per script it prints each label whose line changes, the first label the
+patched run does not reach, and the tests of crates/<crate>/tests/ that cite each (`<name>.out "<label>"` in a
+comment; --tests-rev reads them at a commit), and apart the tests citing a label after the first not reached. A
+row's own script has its committed `.out` compared with the patched run. A script it cannot run is printed as such.
 
 `attribute`: the new cases of <dir> (tools/oracle_fresh.py) replayed under each patch; those that change go on the
 row's list in a copy of raw/decisions.jsonl written to <dir>/decisions.jsonl, which the fresh replay reads in place
@@ -275,7 +283,160 @@ def improve(crate, row, patch=None, out=None):
         named = bool(want & set(t.get("behaviors") or []))
         print(f"  {'' if named else 'FAIL '}{t['id']} {t['name']!r} ({t['file']}:{t['line']}): {res}")
         if not named: failures.append(f"{t['id']} changes and names no behavior of the row: {t.get('behaviors')}")
+    scripts(crate, row, patch)
     return failures
+
+
+SCRIPT_TIMEOUT = 3600
+
+
+def script_base(crate, path):
+    """What a committed script's `.out` is run under, from its header's command for `<name>.out` (Q206): the decision
+    row whose patch `oracle_patch.py <crate> run <row>` names, or the improvement row whose patched copy
+    (`.scratch/patches/<crate>/<row>.improve/`) or `run <row>` without --plain names; none for the harness's plain copy.
+    Also whether it runs with node's large stack (`--stack-size` in the header)."""
+    name = os.path.basename(path)[:-3]
+    head = [l for l in open(path, encoding="utf-8").read().split("\n") if l.startswith("//")]
+    joined = "\n".join(head)
+    stack = "--stack-size" in joined
+    # the command whose redirect writes <name>.out (a line continued with a backslash is one command)
+    cmds = re.sub(r"\\\n//\s*", " ", joined).split("\n")
+    cmd = next((c for c in cmds if re.search(rf"> \S*/{re.escape(name)}\.out\b", c)), None)
+    if cmd is None: return None, stack, f"no command in its header writes {name}.out"
+    m = re.search(rf"oracle_patch\.py {re.escape(crate)} run (\S+) (?!--plain)", cmd)
+    if m: return m.group(1), stack, None
+    m = re.search(rf"patches/{re.escape(crate)}/(\S+?)\.improve/", cmd)
+    if m: return m.group(1), stack, None
+    if ".harness/" in cmd: return None, stack, None
+    return None, stack, f"its command for {name}.out names no copy this tool knows: {cmd.strip()[:200]}"
+
+
+def row_patch(crate, row):
+    base = os.path.join(ROOT, "docs", "parity", crate)
+    imp = os.path.join(base, "oracle", "improvements", row, "patch")
+    return imp if os.path.exists(imp) else os.path.join(base, "oracle", "patches", row + ".patch")
+
+
+def script_lines(text):
+    """The lines of a script's output as (key, value): `<label> => <json>` gives its label; a line without ` => ` is
+    keyed by its number. A label printed twice keeps both, in order."""
+    out, seen = [], {}
+    for i, line in enumerate(text.split("\n")):
+        if not line.strip(): continue
+        k, v = line.split(" => ", 1) if " => " in line else (f"line {i + 1}", line)
+        seen[k] = seen.get(k, 0) + 1
+        out.append(((k, seen[k]), v))
+    return out
+
+
+def run_ts(tsconfig, script, stack):
+    if stack:
+        loader = os.path.join(subprocess.run(["npm", "root", "-g"], capture_output=True, text=True).stdout.strip(), "tsx", "dist", "loader.mjs")
+        cmd = ["bash", "-c", 'ulimit -s unlimited; TSX_TSCONFIG_PATH="$0" exec node --stack-size=900000 --import "$1" "$2"', tsconfig, loader, script]
+    else:
+        cmd = ["npx", "--yes", "tsx", "--tsconfig", tsconfig, script]
+    try:
+        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=SCRIPT_TIMEOUT)
+        return r.returncode, r.stdout, r.stderr
+    except subprocess.TimeoutExpired as e:
+        return "timeout", (e.stdout or b"").decode() if isinstance(e.stdout, bytes) else (e.stdout or ""), ""
+
+
+def citations(crate, rev=None):
+    """{(script output name, label): [(test file, line, fn)]}: every `<name>.out "<label>"[, "<label>"]...` in a
+    comment of crates/<crate>/tests/*.rs (at `rev` if given), with the function it sits in, or the next one when it
+    sits between functions."""
+    d = f"crates/{crate}/tests"
+    if rev:
+        names = subprocess.run(["git", "ls-tree", "--name-only", f"{rev}:{d}"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+        files = {n: subprocess.run(["git", "show", f"{rev}:{d}/{n}"], cwd=ROOT, capture_output=True, text=True, check=True).stdout for n in names if n.endswith(".rs")}
+    else:
+        files = {n: open(os.path.join(ROOT, d, n), encoding="utf-8").read() for n in os.listdir(os.path.join(ROOT, d)) if n.endswith(".rs")}
+    out = {}
+    for n, text in sorted(files.items()):
+        lines = text.split("\n")
+        fns = [(i, m.group(1)) for i, l in enumerate(lines) for m in [re.match(r"(?:pub(?:\(crate\))? )?fn (\w+)", l)] if m]
+        ends = [i for i, l in enumerate(lines) if l == "}"]
+        for i, l in enumerate(lines):
+            c = l.find("//")
+            if c < 0: continue
+            for m in re.finditer(r"([\w-]+\.out) ((?:\"(?:[^\"\\]|\\.)*\"(?:, )?)+)", l[c:]):
+                inside = [f for f in fns if f[0] <= i and not any(f[0] < e < i for e in ends)]
+                after = [f for f in fns if f[0] > i]
+                fn = inside[-1][1] if inside else (after[0][1] if after else "?")
+                for lab in re.findall(r'"((?:[^"\\]|\\.)*)"', m.group(2)):
+                    out.setdefault((m.group(1), lab.replace('\\"', '"').replace("\\\\", "\\")), []).append((f"{d}/{n}", i + 1, fn))
+    return out
+
+
+def scripts(crate, row, patch=None, rev=None):
+    """The committed tests a row's reference changes (Q206; the crate's plan.md "Improvement delta" step 3 item 1):
+    every script of docs/parity/<crate>/written/ run as its header runs it for `<name>.out` and again with the row's
+    patch added, each label whose line changes, the first label the patched run does not reach, and the tests that
+    cite each (`<name>.out "<label>"` in a comment); the tests citing a label after the first not reached are listed
+    apart. A script the tool cannot run under the patch is printed as such. A script whose header runs it under the row's
+    own patch is the row's evidence: its committed `<name>.out` is compared with the patched run instead. Returns nothing: what it prints is the
+    spec-auditor's to report."""
+    base = os.path.join(ROOT, "docs", "parity", crate)
+    patch = patch or os.path.join(base, "oracle", "improvements", row, "patch")
+    if not os.path.exists(patch): sys.exit(f"{row}: no patch at {os.path.relpath(patch, ROOT)}")
+    cites = citations(crate, rev)
+    wdir = os.path.join(base, "written")
+    copies = {}
+    def copy(key, patches):
+        if key not in copies:
+            combined = os.path.join(ROOT, ".scratch", "patches", crate, f"{row}.scripts-{len(copies)}.patch")
+            os.makedirs(os.path.dirname(combined), exist_ok=True)
+            with open(combined, "w", encoding="utf-8") as f:
+                for p in patches: f.write(open(p, encoding="utf-8").read().rstrip("\n") + "\n")
+            try: copies[key] = patched(crate, row, combined, name=f"{row}.scripts-{len(copies)}")
+            except SystemExit as e: copies[key] = e
+        return copies[key]
+    print(f"written scripts under {row}'s patch{' (tests read at ' + rev + ')' if rev else ''}:")
+    for n in sorted(os.listdir(wdir)):
+        if not n.endswith(".ts"): continue
+        path = os.path.join(wdir, n); name = n[:-3]
+        own, stack, err = script_base(crate, path)
+        if err: print(f"  {n}: CANNOT RUN: {err}"); continue
+        if own == row:  # the row's own script: its committed .out is the patched run
+            ts_ = copy((patch,), [patch])
+            if isinstance(ts_, SystemExit): print(f"  {n}: CANNOT RUN under the row's patch: {ts_}"); continue
+            r_, o_, e_ = run_ts(ts_, os.path.relpath(path, ROOT), stack)
+            com = open(os.path.join(wdir, name + ".out"), encoding="utf-8").read() if os.path.exists(os.path.join(wdir, name + ".out")) else None
+            print(f"  {n}: the row's own script, " + ("its committed .out equal to the patched run" if r_ == 0 and com == o_ else
+                  f"its committed .out DIFFERS from the patched run (exit {r_}): {[k[0] for (k, v), (k2, v2) in zip(script_lines(com or ''), script_lines(o_)) if v != v2][:10]}"))
+            continue
+        before_p = [row_patch(crate, own)] if own else []; after_p = before_p + [patch]
+        before_ts, after_ts = copy(tuple(before_p), before_p), copy(tuple(after_p), after_p)
+        if isinstance(after_ts, SystemExit) or isinstance(before_ts, SystemExit):
+            print(f"  {n}: CANNOT RUN under {' + '.join(os.path.relpath(p, ROOT) for p in after_p)}: {after_ts if isinstance(after_ts, SystemExit) else before_ts}"); continue
+        rb, ob, eb = run_ts(before_ts, os.path.relpath(path, ROOT), stack)
+        ra, oa, ea = run_ts(after_ts, os.path.relpath(path, ROOT), stack)
+        under = "plain" if not before_p else " + ".join(os.path.basename(os.path.dirname(p)) if p.endswith("/patch") else os.path.basename(p)[:-6] for p in before_p)
+        if rb != 0: print(f"  {n}: CANNOT RUN: its base run ({under}) exits {rb}: {eb.strip()[-300:]}"); continue
+        lb, la = script_lines(ob), dict(script_lines(oa))
+        changed = [(k, v, la[k]) for k, v in lb if k in la and la[k] != v]
+        missing = [k for k, _ in lb if k not in la]
+        extra = [k for k in la if k not in dict(lb)]
+        first = missing[0] if missing else None
+        head = f"  {n} (base: {under}{', node stack' if stack else ''}): {len(lb)} lines, {len(changed)} change, "
+        head += f"first not reached {first[0]!r}" if first else "every line reached"
+        head += f" (exit {ra}: {ea.strip().splitlines()[-1][:200] if ea.strip() else ''})" if ra != 0 else ""
+        print(head + (f", {len(extra)} new" if extra else ""))
+        def who(k):
+            return cites.get((name + ".out", k[0]), [])
+        for k, v, w in changed:
+            print(f"    changes {k[0]!r}: {v[:160]} -> {w[:160]}")
+            for f, l, fn in who(k): print(f"      cited by {f}:{l} ({fn})")
+        if first:
+            print(f"    first not reached {first[0]!r}")
+            for f, l, fn in who(first): print(f"      cited by {f}:{l} ({fn})")
+            after = {}
+            for k in missing[1:]:
+                for f, l, fn in who(k): after.setdefault((f, fn), []).append(l)
+            if after:
+                print(f"    tests citing a label after it:")
+                for (f, fn), ls in sorted(after.items()): print(f"      {f}:{','.join(map(str, sorted(set(ls))))} ({fn})")
 
 
 def run_script(crate, row, script, args, plain=False):
@@ -391,6 +552,9 @@ def main():
         plain = a[3] == "--plain"
         if plain and len(a) < 5: print(__doc__); return 2
         return run_script(crate, a[2], a[4 if plain else 3], a[5 if plain else 4:], plain)
+    if cmd == "scripts" and len(a) >= 3:
+        opt = lambda k: a[a.index(k) + 1] if k in a else None
+        scripts(crate, a[2], opt("--patch") and os.path.abspath(opt("--patch")), opt("--tests-rev")); return 0
     if cmd == "attribute":
         attribute(crate, os.path.abspath(a[a.index("--fresh") + 1]), a[a.index("--notes") + 1] if "--notes" in a else None); return 0
     print(__doc__); return 2
