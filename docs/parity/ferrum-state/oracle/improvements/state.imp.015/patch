@@ -1,0 +1,11 @@
+--- cm6/state/src/transaction.ts
++++ cm6/state/src/transaction.ts
+@@ -311,7 +311,7 @@
+   let mapForA, mapForB, changes
+   if (sequential) {
+     mapForA = b.changes
+-    mapForB = ChangeSet.empty(b.changes.length)
++    mapForB = ChangeSet.empty(b.changes.newLength)
+     changes = a.changes.compose(b.changes)
+   } else {
+     mapForA = b.changes.map(a.changes)
