@@ -158,7 +158,7 @@ def main():
         if (p, lo, hi) in seen: continue
         seen.add((p, lo, hi))
         if p.startswith("/"): fail("paths", f"{p}: an absolute path (a card names paths from the repository root)"); continue
-        if p.startswith(".scratch/") and role == "test-writer" and not tree.rev and os.path.exists(os.path.join(ROOT, p)):
+        if p.startswith(".scratch/") and p.rstrip("/") != ".scratch" and role == "test-writer" and not tree.rev and os.path.exists(os.path.join(ROOT, p)):
             # made before the card, so an input, not the run's own scratch: a test's values and inputs come from what a
             # clone holds (M68)
             fail("paths", f"{p}: an input under .scratch/, which no clone holds; commit its script and output under "
