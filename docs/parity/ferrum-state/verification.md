@@ -668,3 +668,119 @@ checks passed
 One derivation the reveal corrected: `:54`, test `test_cm6_selection_02` (derived `EQUIVALENT`; a cm6 default written out under a `// literal` comment is a difference of argument, so `CHANGED` stands).
 
 Beyond the part, for the consultant: the same probe shows mutant `src/change.rs:1067:57` (`:262`, recorded `EQUIVALENT MUTANT`) differing on that input; the hazard line `state.ChangeSet.B1:h1` (`:98`) and the sentinel `src/change.rs:1070` (`:151`) rest on the same claim; `ChangeSet::of` casts `length: usize` with `as isize` and no D17 check (`src/change.rs:514`): `ChangeSet::of(ChangeSpec::List(vec![]), usize::MAX, None)` returns a set of length 0 and new length 0 (run by the orchestrator in a probe on the crate at 290e411); `test_cm6_change_32` writes `map(&set0, false)`, a cm6 default, with no `// literal` comment, while its recorded `EQUIVALENT` and line 54's `CHANGED` read the same kind of difference differently.
+
+## Improvement delta: state.imp.001
+
+Run V1 of `docs/parity/ferrum-state/plan.md` "Improvement delta", step 3 item 5 (verifier, 2026-12-12): the reference d5eb7cd, the tests 53e7b1e, b12454b and 6aaba4a, the code 6c79c13 and 18c511e, read against the row `state.imp.001` of `raw/improvements.jsonl` and against `@marijn/find-cluster-break` 1.0.4. Line numbers refer to 18c511e (the patch's to `docs/parity/ferrum-state/oracle/improvements/state.imp.001/patch`). Probes and outputs: `.scratch/delta/step3/imp001/v1/`. Offsets of cm6 are UTF-16 units, Ferrum's are bytes (D1).
+
+**Result.** 42 items checked (point 1: 6; point 2: 3; point 3: 4; point 4: 26 claims in five lines; point 5: 3 texts). 5 mismatches, all low (12%), none high: the code does what the patch does on every input tried, and no fixture or test outside the row moved. The five are texts that state more or other than what cm6 and Ferrum do: V1-1 in the row, V1-2 to V1-5 in `cm6 deviation:` lines.
+
+### 1. The patch writes what `better` says, and nothing else: agree, with V1-1
+
+- Applied with `patch -p0` to a fresh copy of `.harness/state/node_modules/@marijn/find-cluster-break/dist/index.cjs`, the patch gives byte for byte the file of `.scratch/patches/ferrum-state/state.imp.001.improve/`. That built `dist/index.cjs` matches `mirrors/marijn/find-cluster-break/src/index.js` apart from the module wrapping and the unused `check` function.
+- **Boundaries.** They come from `Intl.Segmenter("und", {granularity: "grapheme"})` over the whole string (patch `clusterBreaks`). Node 22.23.5 reports ICU 78.3 and Unicode 17.0. Re-running `gbt.ts` on the patched copy reproduces the committed `gbt.out` exactly (`diff` empty). It ends "766 test lines: 766 agree, 0 disagree; 18 lines changed by the tailoring (18 of them agree)". The committed `GraphemeBreakTest-17.0.0.txt` is byte-identical to `mirrors/unicode-ucd/unicodetools/data/ucd/17.0.0/auxiliary/GraphemeBreakTest.txt`.
+- **Tailoring.** At patch:52, `prev == ZWJ && !isControl(next)` clears the boundary. `controlRanges` has 17 ranges, and they are exactly the lines `; CR`, `; LF` and `; Control` of `mirrors/unicode-ucd/unicodetools/data/ucd/17.0.0/auxiliary/GraphemeBreakProperty.txt`, merged. In 17.0 no surrogate code point is Control.
+- **`includeExtending == false`.** Patch:54 reads `isBreak[i] = !(!isBreak[i] && (CR LF || prev == ZWJ || next == ZWJ || RI RI))`. So a position is joined only where the tailored rule joins it and one of the three conditions holds, which is the wording of `better`. Positions inside a surrogate pair are never boundaries.
+- **"Strictly after or before `pos`, else `pos`".** The forward search scans `pos + 1 ..= length`, the backward one `pos - 1 ..= 0`, and both return `pos` when nothing is found. Ends 0 and `length` are always boundaries.
+- **cm6's own path.** Patch:15 sends every `pos` that is not an integer in `0..=length` to the package's unchanged `nextClusterBreak`/`prevClusterBreak`.
+- **V1-1 (low): the row's `reference` is narrower than the patch.** The row says cm6's path is kept for "`pos > length`". The patch keeps it for every `pos` outside `0..=length` or not an integer.
+  - **What the narrower reading would move.** A copy of the patched harness with the guard changed to `if (pos > str.length)` (`.scratch/delta/step3/imp001/v1/narrow/`) was replayed through `tools/cm6/replay.ts` on all five chunks (`replay-narrow.out`, `narrow-summary.out`). It differs from the recorded output in 249 `text` fixtures, against the patch's 133. That is 116 more, none in the other chunks.
+  - **What the 116 are.** 18 name no behavior of the row: F0070 (B12), and F0097, F0098, F0101, F0102, F0104, F0150, F6097, F7023, F7025, F7026, F7028, F7029, F7030, F7032, F7034, F7035, F7036 (B15). The other 98 are fixtures of the generator `oracle/cm6/text/gen-char.ts`, which calls `findClusterBreak` at -1 (`fwdMinus1`, `bwdMinus1`). They also name B3, B4, B8, B11 of `state.findClusterBreak` and `state.codePointAt`/`state.codePointSize` behaviors outside the row.
+  - **Reproduction.** `findClusterBreak("ab", -1)` is 1 on plain cm6, 1 on the patched cm6 and 0 under the narrower reading. Backward from -1 it is 0, 0 and -1. `findClusterBreak("abc", 1.5)` is 2.5, 2.5 and 1.5 (`repro-cm6.out`). Ferrum has no counterpart, since these positions are excluded by type (D12).
+  - **What this means.** The patch as committed is the reading that keeps the row's promise that nothing outside its behaviors moves. A reference rebuilt from the row's text would move 116 fixtures outside the row.
+
+### 2. No fixture or test outside the row's behaviors moved: agree
+
+- `python3 tools/oracle_patch.py ferrum-state improve state.imp.001 --out .scratch/delta/step3/imp001/v1/improved.jsonl` exits 0 and ends with "checks passed" (`improve.out`).
+  - It reports 133 changed fixtures, all in `text`, and 0 changed cm6 tests among 172.
+  - The changed fixtures are, per behavior: countColumn B3 36, B4 33, B8 4; findClusterBreak B2 62, B5 69, B6 63, B7 63, B9 77, B10 62, B13 64, B14 62; findColumn B2 34, B4 33, B8 6, B9 5. All of these are behaviors of the row.
+  - The output equals the committed `fixtures/improved/state.imp.001.jsonl` (`cmp`: identical, 133 lines).
+  - No fixture of `state.EditorState.wordAt.B1`, `.B4`, `state.countColumn.B7` or `state.findClusterBreak.B16` changes. The row allows them to move; it does not require it.
+- `git diff 818586a 6aaba4a -- crates/ferrum-state/tests` changes only `tests/written_text.rs`: +249 lines and one removed line. The removed line is the module doc comment (`//! … values.out).`), rewritten to name the tests of the row. No assertion changes.
+- `git diff 0fe762b 18c511e -- crates/ferrum-state/tests crates/ferrum-state/benches docs/parity/ferrum-state/fixtures` is empty.
+
+### 3. The code does what the patch does: agree
+
+`cluster_break` (`src/char.rs:85`) and its helpers were read against the patch:
+
+- **The tailoring.** `zwj_joins` (`:62`) and `removed_by_tailoring` (`:104`) clear the same boundaries as patch:52. With `include_extending` true, a boundary that UAX #29 gives and the tailoring removes is passed and the cursor walks on.
+- **`include_extending == false`.** `breaks_without_extending` (`:69`) is `!kept || !zwj_joins && is_uax_boundary`. By De Morgan this equals patch:54, case by case: CR LF, ZWJ on either side, RI RI, and every other pair. `next_break_without_extending` and `prev_break_without_extending` (`:109`, `:127`) visit each code point boundary strictly after or before `pos`, as the patch's loops do.
+- **`is_control`** (`:40`). It asks whether UAX #29 breaks between `c` and U+0301. GB4 breaks after Control, CR and LF; GB9 joins every other code point to an Extend. The unit test `is_control_is_the_references_table` (`:215`) compares it with the patch's 17 ranges for every scalar value. Re-run with its own target directory, 1 passed (`unit-is-control.out`); the lock holds `unicode-segmentation` 1.13.3.
+- **The ends.** `pos == len` forward and `pos == 0` backward return `pos` (`Ok(None)`, `char_before` `None`).
+
+**What the replay and the `GraphemeBreakTest` test cannot show.** A probe compared the patched cm6 (`probe.ts`) with Ferrum (`rprobe/`, a crate depending on `ferrum-state` by path, `unicode-segmentation` 1.13.3) on:
+- 51 hand-picked strings and 4,000 seeded random strings of 1 to 8 code points, drawn from a pool of every Grapheme_Cluster_Break value and of the Extended_Pictographic and InCB classes (`gen_cases.py`);
+- 2,000 strings of 9 to 30 code points with runs (`gen_long.py`);
+- 41,020 strings of Hangul jamo and syllables with space, `.`, `a` and U+0301.
+
+At every code point boundary, it compared `findClusterBreak` in all four modes, `countColumn(s, 4, ·)`, `findColumn` and its strict form for every column up to the count + 1, and `wordAt` (strings without CR or LF). That is 225,340 `findClusterBreak` results on the first two sets alone. Result: 0 strings differ in any field (`compare.out`, `long-compare.out`, `hangul-compare.out`).
+
+The cases the card names, forward walks from 0 in code point indices (`walks.out`), patched cm6 = Ferrum:
+
+| Input | include_extending | Plain cm6 | Patched cm6 | Ferrum |
+|---|---|---|---|---|
+| U+1F468 ZWJ U+1F469 ZWJ U+1F467 | false | [0, 5] | [0, 5] | [0, 5] |
+| U+0DC1 U+0DCA ZWJ U+0DBB | false | [0, 1, 4] | [0, 1, 4] | [0, 1, 4] |
+| a ZWJ U+0001 | false | [0, 3] | [0, 2, 3] | [0, 2, 3] |
+| U+0001 ZWJ a | false | [0, 3] | [0, 1, 3] | [0, 1, 3] |
+| three regional indicators | true and false | [0, 2, 3] | [0, 2, 3] | [0, 2, 3] |
+| five regional indicators | true and false | [0, 2, 4, 5] | [0, 2, 4, 5] | [0, 2, 4, 5] |
+| "\r\n" | true and false | [0, 1, 2] | [0, 2] | [0, 2] |
+
+For "\r\n" at the position between CR and LF (index 1), all three give 2 forward and 0 backward in both modes. The difference is at the ends: forward from 0, plain cm6 gives 1 and the other two give 2; backward from 2, plain cm6 gives 1 and the other two give 0.
+
+### 4. The `cm6 deviation:` lines: 23 of 26 claims hold; V1-3 to V1-5 are false, V1-2 lacks a scope
+
+There are five lines naming `state.imp.001`: `src/char.rs:155`, `src/column.rs:27`, `:82`, `:96` (three in `column.rs`, not two) and `src/state.rs:760`. Each claim was checked on plain and patched cm6 (`cols.out`, `walks.out`, `repro-cm6.out`), with Ferrum alongside (`repro-ferrum.out`).
+
+**`char.rs:155` (`find_cluster_break`).** Its eight named classes hold with `include_extending` true:
+- A Hangul syllable in jamo: forward from 0 on U+1100 U+1161 U+11A8 gives 1 on plain cm6 and 3 on the patched cm6.
+- An Indic conjunct: U+0915 U+094D U+0937 gives 2 and 3.
+- Prepend: U+0600 "1" gives 1 and 2.
+- The flag of England: 2 and 14.
+- U+845B U+E0100: 1 and 3.
+- CR LF: 1 and 2.
+- A mark after a control: U+0001 U+0301 gives 2 and 1.
+- A mark after a tab: "\t́x" walks [0, 2, 3] and [0, 1, 2, 3].
+- A control after a ZWJ: "a‍\u0001" gives 3 and 2.
+
+**V1-2 (low): the `char.rs:155` line does not say these differences are for `include_extending` true only.** With `include_extending` false, six of its eight cases step one code point on plain cm6, the patched cm6 and Ferrum alike. Only CR LF and a control after a ZWJ differ there. Forward from 0 with `false`:
+- U+1100 U+1161 U+11A8: 1, 1, 3 bytes.
+- U+0915 U+094D U+0937: 1, 1, 3 bytes.
+- U+0600 "1": 1, 1, 2 bytes.
+- The flag: 2, 2, 4 bytes.
+- U+845B U+E0100: 1, 1, 3 bytes.
+- U+0001 U+0301: 1, 1, 1.
+
+The line also leaves out one difference with either value of the flag: a ZWJ after a control, CR, LF or tab is split from it (GB4) where cm6 joins them. U+0001 ZWJ "a" walks [0, 3] on plain cm6 and [0, 1, 3] on the patched cm6 and Ferrum.
+
+**`column.rs:27` (`count_column`).** Its five claims hold:
+- Jamo U+1100 U+1161 U+11A8 counts 3 on plain cm6 and 1 on the patched cm6.
+- The conjunct counts 2 and 1.
+- The flag counts 7 and 1.
+- "\r\n" counts 2 and 1.
+- U+0001 U+0301 counts 1 and 2. With a tab, cm6's `countColumn` already steps the tab alone (`mirrors/cm6/state/src/column.ts:9-10`), so `countColumn("\t́x", 4)` is 6 on both, as the line says.
+
+It leaves out the Prepend case (U+0600 "1": 2 and 1), the ideographic variant (2 and 1) and the ZWJ cases (U+0001 ZWJ "a": 1 and 2). These are omissions, not false claims.
+
+**V1-3 (low): `column.rs:82` (`find_column`) says "a mark after a control other than a tab starts a column of its own". At a tab it is false.** cm6's `findColumn` steps a tab with `findClusterBreak` (`mirrors/cm6/state/src/column.ts:28-29`), which joins a following mark to the tab. Under the row, the tab ends its cluster (GB4), so the mark after a tab starts a column of its own as well. This is the case the row's `note` on `state.imp.007` counts as made by `state.imp.001`. Its other claims (jamo, conjunct, flag, CR LF, a mark after another control) hold. The jamo, for instance: column 1 is offset 1, inside the syllable, on plain cm6, and 3 on the patched cm6.
+
+| Input | Plain cm6 | Patched cm6 | Ferrum |
+|---|---|---|---|
+| `findColumn("\t́x", 4, 4)` | 2 | 1 | 1 |
+| `findColumn("\tिx", 4, 4)` | 2 | 1 | 1 |
+| `findColumn("\t‍x", 4, 4)` | 3 | 1 | 1 |
+
+**V1-4 (low): `column.rs:96` (`try_find_column`) has the same false exclusion.** The strict form gives 2, 1, `Some(1)`, then 2, 1, `Some(1)`, then 3, 1, `Some(1)` on the three inputs of V1-3.
+
+**V1-5 (low): `state.rs:760` (`word_at`) says its ends "never fall inside a Hangul syllable written in jamo … where cm6's can". No input shows cm6's word ends inside one.**
+- **The search.** On the 41,020 jamo strings, plain and patched cm6 give the same `wordAt` at every position (`hangul-compare.out`; Ferrum equal to both). Examples: `wordAt` on U+1100 U+1161 U+11A8 at 1 is [0, 3] on both, and on "x " U+AC00 U+11A8 " y" at 3 it is [2, 4] on both.
+- **The reason.** cm6's categorizer tests a piece with `\p{Alphabetic}` (`mirrors/cm6/state/src/charcategory.ts`). All 11,534 code points whose Grapheme_Cluster_Break is L, V, T, LV or LVT are Alphabetic in Node's tables (`hangul-alphabetic.out`). So every piece cm6 splits a jamo syllable into is a Word. This is a deduction from the categorizer and the probe; a `wordChars` of the language data only adds word characters.
+- **The other claims hold.** For the Indic conjunct, `wordAt` at 1 is [0, 1] on plain cm6 (the virama alone is not a Word) and [0, 3] on the patched cm6 and Ferrum ([0, 9] in bytes). For Prepend, `wordAt` on U+0600 "1" at 0 is null on plain cm6 and [0, 2] patched ([0, 3] in bytes).
+- **What the line leaves out.** The ideographic variant: U+845B U+E0100 at 0 is [0, 1] on plain cm6 and [0, 3] patched. Also a tab or control followed by a mark or a ZWJ: "\tिx" at 0 is [0, 3] on plain cm6 and null patched.
+
+### 5. The texts beside the code: agree
+
+- **`crates/ferrum-state/src/README.md`, section `char`.** It names `GraphemeCursor`, the ZWJ tailoring and the separate rule for `include_extending == false`. Its `find_cluster_break` row ("a zero-width joiner kept with what follows unless that is a control") matches `zwj_joins`, with "control" taken as Control, CR or LF. Nothing in `crates/ferrum-state/src/` or the crate's README still names the ported table or `is_extending_char`.
+- **`THIRD-PARTY-NOTICES.md`, section "@marijn/find-cluster-break".** It says `ferrum-state` no longer ports the package, and that the patch carries lines of the package's code. The patch's context and removed lines are lines of that code (`const ZWJ = 0x200d;`, the original `findClusterBreak` body, `function nextClusterBreak`).
+- **`THIRD-PARTY-NOTICES.md`, section "Unicode data".** It names the Control, CR and LF ranges listed by the patch and by the unit test in `src/char.rs`, and the copy of `GraphemeBreakTest.txt`. Both exist. The notice for `unicode-segmentation` and its tables is the open Q201, not checked here.
