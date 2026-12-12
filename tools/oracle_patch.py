@@ -6,6 +6,7 @@
     python3 tools/oracle_patch.py <crate> attribute --fresh <dir> [--notes <file>]
     python3 tools/oracle_patch.py <crate> against [<row id> ...]
     python3 tools/oracle_patch.py <crate> run <row id> <script.ts> [<arg> ...]
+    python3 tools/oracle_patch.py <crate> improve <improvement row id> [--patch <file> --out <file>]
 
 A row's patch is docs/parity/<crate>/oracle/patches/<row id>.patch, a unified diff of the harness's copy of cm6
 (paths `cm6/<package>/src/<file>.ts`). The tool copies the harness's cm6 under .scratch/patches/<crate>/<row id>/,
@@ -30,6 +31,11 @@ fixtures already), is printed and skipped.
 `run`: a script run under the row's patched cm6 (`@codemirror/<package>` resolves to the patched copy), its output
 printed: the reference of a written test whose expected value is the row's decided one (docs/decisions/method.md,
 "2026-11-27 · M41").
+
+`improve`: the reference of an improvement row of raw/improvements.jsonl (docs/workflow/README.md §1): cm6 with
+oracle/improvements/<row id>/patch written in, every committed fixture replayed and cm6's own tests run plain and
+under the patch; it writes fixtures/improved/<row id>.jsonl, and fails when a changed fixture or test names no behavior
+of the row (`improve` below). A trial patch (--patch) writes to --out, never to fixtures/improved/.
 
 `attribute`: the new cases of <dir> (tools/oracle_fresh.py) replayed under each patch; those that change go on the
 row's list in a copy of raw/decisions.jsonl written to <dir>/decisions.jsonl, which the fresh replay reads in place
@@ -60,16 +66,51 @@ def rows(path):
     with open(path, encoding="utf-8") as f: return [json.loads(l) for l in f.read().split("\n") if l.strip()]
 
 
-def patched(crate, row):
+def patch_targets(patch):
+    """The files a unified diff writes (its `+++` lines, the path up to a tab), as `patch -p0` reads them."""
+    with open(patch, encoding="utf-8") as f:
+        return [l[4:].split("\t")[0].strip() for l in f.read().split("\n") if l.startswith("+++ ")]
+
+
+def patched(crate, row, patch=None, name=None):
+    """A copy of the harness under .scratch/patches/<crate>/<name or row>/ with `patch` applied (default: the decision
+    row's oracle/patches/<row>.patch; an empty file applies nothing). The patch writes `cm6/<package>/src/...` or a
+    dependency's file that runs, `node_modules/<package>/...` (`@marijn/find-cluster-break`: `dist/index.cjs`, the
+    tools/README.md row of setup_harness.py): node_modules is a directory of links to the harness's packages, and a
+    package the patch writes is copied first, so that no patch ever writes through a link into the harness itself.
+    The package's test files are copied to cm6/<package>/test/, where tools/cm6/run_tests.ts runs them."""
     pkg = crate.replace("ferrum-", "")
     harness = os.path.join(ROOT, ".harness", pkg)
-    d = os.path.join(ROOT, ".scratch", "patches", crate, row)
-    shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+    d = os.path.join(ROOT, ".scratch", "patches", crate, name or row)
+    if os.path.lexists(d):  # a copy of the read-only mirror's tests is read-only too: rmtree alone fails in it
+        for top, dirs, _ in os.walk(d):
+            for x in dirs:
+                if not os.path.islink(os.path.join(top, x)): os.chmod(os.path.join(top, x), 0o755)
+        os.chmod(d, 0o755); shutil.rmtree(d)
+    os.makedirs(d)
     shutil.copytree(os.path.join(harness, "cm6"), os.path.join(d, "cm6"))
-    os.symlink(os.path.join(harness, "node_modules"), os.path.join(d, "node_modules"))
-    patch = os.path.join(ROOT, "docs", "parity", crate, "oracle", "patches", row + ".patch")
-    r = subprocess.run(["patch", "-p0", "-s", "-i", patch], cwd=d, capture_output=True, text=True)
-    if r.returncode: sys.exit(f"{row}: the patch does not apply: {r.stdout}{r.stderr}")
+    shutil.copytree(os.path.join(ROOT, "mirrors", "cm6", pkg, "test"), os.path.join(d, "cm6", pkg, "test"), copy_function=shutil.copyfile)
+    for top, dirs, _ in os.walk(os.path.join(d, "cm6", pkg, "test")): os.chmod(top, 0o755)
+    patch = patch or os.path.join(ROOT, "docs", "parity", crate, "oracle", "patches", row + ".patch")
+    targets = patch_targets(patch)
+    bad = [t for t in targets if not (t.startswith(f"cm6/{pkg}/src/") or t.startswith("node_modules/")) or ".." in t.split("/")]
+    if bad: sys.exit(f"{row}: the patch writes outside cm6/{pkg}/src/ and node_modules/: {bad}")
+    hm, nm = os.path.join(harness, "node_modules"), os.path.join(d, "node_modules")
+    os.makedirs(nm)
+    for e in os.listdir(hm):
+        if e.startswith("@") and os.path.isdir(os.path.join(hm, e)):
+            os.makedirs(os.path.join(nm, e))
+            for s in os.listdir(os.path.join(hm, e)): os.symlink(os.path.join(hm, e, s), os.path.join(nm, e, s))
+        else: os.symlink(os.path.join(hm, e), os.path.join(nm, e))
+    for t in targets:
+        if not t.startswith("node_modules/"): continue
+        parts = t.split("/")
+        p = "/".join(parts[1:3] if parts[1].startswith("@") else parts[1:2])
+        if os.path.islink(os.path.join(nm, p)):
+            os.remove(os.path.join(nm, p)); shutil.copytree(os.path.join(hm, p), os.path.join(nm, p), symlinks=True)
+    if targets:
+        r = subprocess.run(["patch", "-p0", "-s", "-i", os.path.abspath(patch)], cwd=d, capture_output=True, text=True)
+        if r.returncode: sys.exit(f"{row}: the patch does not apply: {r.stdout}{r.stderr}")
     ts = json.load(open(os.path.join(harness, "tsconfig.json")))
     for k, v in ts["compilerOptions"]["paths"].items():
         ts["compilerOptions"]["paths"][k] = [p.replace(os.path.join(harness, "cm6"), os.path.join(d, "cm6")) for p in v]
@@ -153,6 +194,87 @@ def against(crate, wanted):
         print(f"{'ok   ' if not bad else 'FAIL '} {row}: {len(listed)} listed fixtures against the patched cm6: {counts}")
         for f in bad: print(f"        {f} {results[f]}: {notes.get(f, '')[:400]}")
         if bad: failures.append(row)
+    return failures
+
+
+def cm6_tests(crate, tsconfig):
+    """cm6's own tests of the package, run under the cm6 `tsconfig` maps (tools/cm6/run_tests.ts): {"<file>:<line>":
+    [result, ...]}, one result per it() call at that line ("pass" or "fail: <message>")."""
+    pkg = crate.replace("ferrum-", "")
+    r = subprocess.run(["npx", "--yes", "tsx", "--tsconfig", tsconfig, "tools/cm6/run_tests.ts",
+                        os.path.join(os.path.dirname(tsconfig), "cm6", pkg, "test")], cwd=ROOT, capture_output=True, text=True, timeout=3600)
+    if r.returncode: sys.exit(f"cm6's tests did not run: {r.stderr[-800:]}")
+    out = {}
+    for line in r.stdout.split("\n"):
+        if not line.startswith("{"): continue
+        j = json.loads(line)
+        out.setdefault(f"{j['file']}:{j['line']}", []).append("pass" if j["result"] == "pass" else f"fail: {j.get('message', '')}")
+    return out
+
+
+def improve(crate, row, patch=None, out=None):
+    """An improvement row's reference (docs/workflow/README.md §1 "The reference of an adopted improvement"; the
+    crate's plan.md "Improvement delta" step 0 item 1). Under the row's patch (oracle/improvements/<row>/patch, or
+    --patch for a trial): every committed fixture replayed, and each one whose output changes written with its new
+    output to fixtures/improved/<row>.jsonl (or --out) as {chunk, id, item_id, behaviors, output}; every cm6 test of
+    raw/tests.jsonl run plain and patched, and each whose results differ listed. Fails when a changed fixture or test
+    names no behavior of the row's `behaviors`, when a test fails on plain cm6, or when a test row has no it() call at
+    its line. Also prints, as a fact, the changed fixtures a row of raw/decisions.jsonl lists."""
+    base = os.path.join(ROOT, "docs", "parity", crate)
+    imp = {r["id"]: r for r in rows(os.path.join(base, "raw", "improvements.jsonl"))}
+    if row not in imp: sys.exit(f"{row}: no such row in raw/improvements.jsonl")
+    want = set(imp[row].get("behaviors") or [])
+    own = os.path.join(base, "oracle", "improvements", row, "patch")
+    patch = patch or own
+    if not os.path.exists(patch): sys.exit(f"{row}: no patch at {os.path.relpath(patch, ROOT)}")
+    out = out or (os.path.join(base, "fixtures", "improved", row + ".jsonl") if os.path.abspath(patch) == own else None)
+    if not out: sys.exit(f"{row}: a trial patch (--patch) writes its fixtures where --out says, never to fixtures/improved/")
+    order = json.load(open(os.path.join(base, "oracle", "cm6", "order.json")))
+    chunks = list(order["chunks"])
+    ts = patched(crate, row, patch, name=row + ".improve")
+    outs = os.path.join(os.path.dirname(ts), "outputs"); os.makedirs(outs)
+    changed = differ(crate, ts, chunks, write_dir=outs)
+    failures, written = [], []
+    for c in chunks:
+        for fx in rows(os.path.join(outs, c + ".jsonl")):
+            if f"{c}:{fx['id']}" not in changed: continue
+            written.append({"chunk": c, "id": fx["id"], "item_id": fx.get("item_id"), "behaviors": fx.get("behaviors") or [], "output": fx["output"]})
+    if len(written) != len(changed): failures.append(f"{len(changed)} fixtures differ, {len(written)} were written")
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        for w in written: f.write(json.dumps(w, ensure_ascii=False, separators=(",", ":")) + "\n")
+    outside = [w for w in written if not want & set(w["behaviors"])]
+    by_beh = {}
+    for w in written:
+        for b in w["behaviors"]:
+            if b in want: by_beh[b] = by_beh.get(b, 0) + 1
+    print(f"fixtures: {len(written)} of the committed fixtures change under the patch, written to {os.path.relpath(os.path.abspath(out), ROOT)}")
+    print(f"  per behavior of the row: {json.dumps(dict(sorted(by_beh.items())))}")
+    print(f"  per chunk: {json.dumps({c: sum(1 for w in written if w['chunk'] == c) for c in chunks if any(w['chunk'] == c for w in written)})}")
+    for w in outside: print(f"  FAIL {w['chunk']}:{w['id']} names no behavior of the row: {w['behaviors']}")
+    if outside: failures.append(f"{len(outside)} changed fixtures name no behavior of the row")
+    dec_listed = {}
+    for r in rows(os.path.join(base, "raw", "decisions.jsonl")):
+        for x in r.get("fixtures") or []: dec_listed.setdefault(x, []).append(r["id"])
+    on_rows = {}
+    for w in written:
+        for d_ in dec_listed.get(f"{w['chunk']}:{w['id']}", []): on_rows[d_] = on_rows.get(d_, 0) + 1
+    print(f"  listed by a row of raw/decisions.jsonl: {json.dumps(dict(sorted(on_rows.items()))) if on_rows else 'none'}")
+    plain = cm6_tests(crate, patched(crate, row, os.devnull, name=row + ".plain"))
+    under = cm6_tests(crate, ts)
+    tests = rows(os.path.join(base, "raw", "tests.jsonl"))
+    moved = []
+    for t in tests:
+        k = f"{os.path.basename(t['file'])}:{t['line']}"
+        if k not in plain: failures.append(f"{t['id']}: no it() call at {t['file']}:{t['line']}"); continue
+        bad = [x for x in plain[k] if x != "pass"]
+        if bad: failures.append(f"{t['id']}: fails on plain cm6: {bad[0]}")
+        if under.get(k) != plain[k]: moved.append((t, under.get(k)))
+    print(f"cm6 tests: {len(tests)} rows, {sum(len(v) for v in plain.values())} it() calls run; {len(moved)} change under the patch")
+    for t, res in moved:
+        named = bool(want & set(t.get("behaviors") or []))
+        print(f"  {'' if named else 'FAIL '}{t['id']} {t['name']!r} ({t['file']}:{t['line']}): {res}")
+        if not named: failures.append(f"{t['id']} changes and names no behavior of the row: {t.get('behaviors')}")
     return failures
 
 
@@ -291,6 +413,11 @@ def main():
     if cmd == "against":
         f = against(crate, a[2:])
         print("\nchecks passed" if not f else f"\n{len(f)} check(s) failed: {f}"); return 1 if f else 0
+    if cmd == "improve" and len(a) >= 3:
+        opt = lambda k: a[a.index(k) + 1] if k in a else None
+        f = improve(crate, a[2], opt("--patch") and os.path.abspath(opt("--patch")), opt("--out") and os.path.abspath(opt("--out")))
+        for x in f: print(f"FAIL  {x}")
+        print("\nchecks passed" if not f else f"\n{len(f)} check(s) failed"); return 1 if f else 0
     if cmd == "run" and len(a) >= 4:
         return run_script(crate, a[2], a[3], a[4:])
     if cmd == "attribute":

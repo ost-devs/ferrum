@@ -45,7 +45,9 @@ paths['@harness/program'] = [f'{REPO}/tools/cm6/program.ts']
 json.dump({'name': f'harness-{a.package}', 'private': True}, open(f'{d}/package.json', 'w'))
 json.dump({'compilerOptions': {'target': 'es2022', 'module': 'esnext', 'moduleResolution': 'bundler', 'paths': paths, 'skipLibCheck': True, 'noEmit': True, 'types': ['node'], 'typeRoots': [f'{d}/node_modules/@types']},
            'include': [f'{REPO}/docs/parity/*/oracle/cm6/**/*.ts', f'{REPO}/tools/cm6/*.ts']}, open(f'{d}/tsconfig.json', 'w'), indent=1)
-pkgs = [f'{k}@{v}' for k, v in sorted(third.items())] + ['typescript@5.6.3', '@types/node@22'] + a.npm
+# ist: the assertion library cm6's own tests import (^1.1.1 beside @marijn/testtool, which cm6's buildhelper runs them
+# with); tools/oracle_patch.py `improve` runs those tests under an improvement's patch (tools/cm6/run_tests.ts)
+pkgs = [f'{k}@{v}' for k, v in sorted(third.items())] + ['typescript@5.6.3', '@types/node@22', 'ist@1.1.7'] + a.npm
 subprocess.run(['npm', 'install', '--silent', '--no-audit', '--no-fund', *pkgs], cwd=d, check=True)
 versions = {p: pkgjson(p)['version'] for p in sorted(seen)}
 json.dump({'cm6': versions, 'npm': pkgs}, open(f'{d}/harness.json', 'w'), indent=1)

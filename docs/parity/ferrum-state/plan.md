@@ -1,7 +1,5 @@
 # ferrum-state: plan
 
-<!-- refs:planned crates/ferrum-state/CHANGELOG.md -->
-
 How `ferrum-state` goes through each stage (`docs/workflow/README.md` §1), written by the consultant from the crate and the ledger; the orchestrator follows it and writes the cards from it. It holds three things and nothing else (M64, `docs/decisions/method.md`): the procedure of the stage or delta that runs, edited in place when a decision changes it; the standing rules every stage that changes the crate follows; and a short summary of each closed stage. Why each choice was made: `docs/decisions/ferrum-state.md`. What each run cost and did: `python3 tools/ledger.py report ferrum-state` and the evidence files. The procedure of a closed stage as it ran, with its runs: `git show a512703:docs/parity/ferrum-state/plan.md`.
 
 ## Improvement delta (in force)
