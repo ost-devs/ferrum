@@ -2722,3 +2722,28 @@ So `conformance-text.jsonl:66` is right on both counts, and its cause is upstrea
 **Confidence.** High. Both paths were run on plain and patched cm6. **Reopens.** A mirrored or embedding caller that gives a sequential spec effects in the earlier document's positions.
 
 **Binding text.** `raw/improvements.jsonl` (`state.imp.015`: `cm6`, `better`, `note`); `plan.md` "Positions" rule 14 and "Improvement delta" step 3 item 2.
+
+## 2026-12-12 · Q203: the unit of `state.imp.019`'s length check
+
+**Question.** The reference of `state.imp.019` makes `invert` throw when `doc.length != this.length`, which in cm6 compares UTF-16 lengths. Ferrum's condition compares byte lengths (D1). On non-ASCII text the two can disagree about the same call. Example: a set built over "é" (2 bytes, 1 unit) inverted against "a" passes the patched cm6's check and makes Ferrum panic; inverted against "ab", the reverse happens. Raised by batch A's spec-auditor.
+
+**Decision** [high].
+- *Ferrum compares bytes, and the condition stays the row's as written.*
+- *No fixture needs a rule for the case.* The replayer's conversion cannot produce it, for the reason given below.
+- *A written test shows the byte rule,* and its values are the condition applied in bytes: a set of length 2 over "é" panics against "a" (`Change set of length 2 cannot be inverted against a document of length 1`) and against "ab" returns the inverse that inserts "ab".
+- *Rule 10 gains the new message.* Its numbers are converted back through the `doc` argument, so that a non-ASCII case of G5 compares in cm6's unit. This goes in batch A's replayer card together with Q204's change to rule 14.
+- *The error class needs nothing.* The replay names every panic `RangeError`, which the patch throws.
+
+**Why.**
+- *What the check is for.* It catches a document that is not the one the set was built on, at the call that took it. In Ferrum a set's lengths are byte counts of its own document. A document whose byte length differs is never that document, and Ferrum has no UTF-16 length to compare. The patched cm6's check, read in Ferrum's unit, is this check.
+- *Neither unit catches more mistakes.* Either check lets through a wrong document whose length happens to match (the patch's own run inverts a set over "abcd" against "wxyz" with no error). In the case where bytes match but units differ, Ferrum returns a set, as plain cm6, the floor, also does. So no input gets worse than the floor, and the improvement holds in Ferrum's unit.
+- *Why the replay cannot reach the case.* The replayer measures the set of `set.invert` and `set.invertMapCompose` on their `doc` argument (`raw/positions.jsonl`; `crates/ferrum-state/tests/replay/change/set_ops.rs`, `invert_map_compose`). That conversion maps the document's own length to its own length. It keeps a shorter length shorter, and a longer one longer (rule 7 adds filler past the end). A position inside a character has no counterpart (`char`). So the set and the document have equal lengths in one unit exactly when they do in the other. The case Q203 describes needs a set built on one document and inverted against another, which only a Rust caller can write. A test reaches it, the replay cannot.
+- *Why a test.* Without one, the unit of the check would be shown by nothing that runs: the replay is equal under either unit. An implementation that compared lengths in `char`s or UTF-16 units would pass every gate. That would be a hidden error, and hidden errors are the ones the delta must not leave.
+
+**Lost.**
+- *A decision row with a "Condition for the replayer" for the case,* after the precedent of `state.cm6.225.d3`: its condition can never be met under the replayer's conversion, so it would add a replayer rule and a G5 attribution for nothing.
+- *Comparing in UTF-16 units in Ferrum:* that needs a whole-document count that Ferrum's lengths do not carry, and it contradicts D1.
+
+**Confidence.** High. The replay argument follows from the conversion rules and the replayer's code as read. The test pins the rest. **Reopens.** An op of the replayer that measures an inverted set on another text than its `doc` argument; a consumer that inverts a set against a document it was not built on.
+
+**Binding text.** `raw/improvements.jsonl` (`state.imp.019` `note`); `plan.md` "Positions" rule 10 and "Improvement delta" step 3 item 2.
