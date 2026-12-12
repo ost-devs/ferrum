@@ -2698,3 +2698,27 @@ So `conformance-text.jsonl:66` is right on both counts, and its cause is upstrea
 **Confidence.** High. All four moved fixtures and the probe of the later filter were run. **Reopens.** A fixture or a fresh case outside the five behaviors that moves under the patch; a consumer that relies on a filter seeing extender output (no mirrored package defines both a transaction filter returning specs and an extender, `indent.ts:394` defines only the filter).
 
 **Binding text.** `raw/improvements.jsonl` (`state.imp.003`: `behaviors`, `cm6`, `better`, `note`); `raw/decisions.jsonl` (`state.cm6.034.d1`); `design.md` §3 (`TransactionExtenderOutput`); `plan.md` "Improvement delta" step 3 items 1 and 3.
+
+## 2026-12-12 · Q204: the reference of `state.imp.015` throws after a deleting sequential spec
+
+**Question.** Under the patch of `state.imp.015` (`mergeTransaction` maps a sequential spec's own effects through `ChangeSet.empty(b.changes.newLength)`), a sequential spec that deletes and carries an own effect beyond the document it produces makes `update` throw. Plain cm6 accepts it: doc "abcd", `[{}, {sequential: true, changes: {from: 0, to: 2}, effects: eff.of(4)}]` gives effects [4] on "cd". The row's text described only the throw it removes. Raised by batch A's spec-auditor.
+
+**Decision** [high]. *The throw is part of the improvement, and the row now says so.*
+- The row's `better` states it as the consequence of its second clause: a `map` function is given a mapping of the document its value is in, so an own effect beyond that document throws `Position <pos> is out of range for changeset of length <len>`.
+- The row's `cm6` text states the case and its run.
+- The replayer's documents for that mapping follow the patch (`plan.md` "Positions", rule 14). The change is a `test-writer` card of its own, before batch A's card of tests (step 3 item 2).
+- The test-writer writes the clause's test from a script under the patch, as for every clause no fixture holds. The spec-auditor's script `sequential.ts` names the cases.
+
+**Why.**
+- *cm6's documentation puts the effect in the updated document.* The positions of a spec's effects "should refer to positions in the updated document" (`mirrors/cm6/state/src/transaction.ts:128-131`). After the deletion that document is "cd", so 4 is a position it does not have. Plain cm6 passes it into the transaction unchecked, and a field or plugin that reads the effect then holds an invalid position.
+- *cm6 already throws for this mistake in the other path.* I ran the same spec without `sequential` on 2026-12-12: plain cm6 throws `Position 4 is out of range for changeset of length 2`, because the mapping of a later non-sequential spec's own effects starts in the document its changes produce (`a.changes.mapDesc(b.changes, true)`, `transaction.ts:318`). The patch only makes the sequential path measure against the right document, as the non-sequential one already does. It is the same rule the row was adopted for, seen from the deleting side, and not a new behavior to weigh apart.
+- *Nobody is affected today.* No mirrored package gives a sequential spec effects: `indent.ts:394`, the one caller of `sequential`, gives it changes only. An application that passed such an effect relied on a position its document does not have.
+- *What it does to D1.* The row's note already says the patch removes the case where the throw's boundary falls at another place under D1. With the patch, the position is compared with the length of its own document, and the conversion keeps that comparison in both units.
+
+**Lost.**
+- *Keeping cm6's length for deletions only* (`max(length, newLength)`): it accepts a position the document does not have, contradicts cm6's documentation, and is a third behavior that neither cm6 path has.
+- *Leaving the row's text as it was:* the test-writer's clauses come from `better`, and a throw the text did not name would have had no test.
+
+**Confidence.** High. Both paths were run on plain and patched cm6. **Reopens.** A mirrored or embedding caller that gives a sequential spec effects in the earlier document's positions.
+
+**Binding text.** `raw/improvements.jsonl` (`state.imp.015`: `cm6`, `better`, `note`); `plan.md` "Positions" rule 14 and "Improvement delta" step 3 item 2.
