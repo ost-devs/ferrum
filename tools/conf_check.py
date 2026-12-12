@@ -8,8 +8,11 @@
                                                                 after a DROP item; every public type Send and Sync (D6);
                                                                 with --skeleton, every public signature that differs
                                                                 from that commit's, with the commits that changed it
-    python3 tools/conf_check.py <crate> g6                       every `cm6 deviation:` names a row of raw/decisions.jsonl,
-                                                                none an improvement; the `candidate` rows with their `when`
+    python3 tools/conf_check.py <crate> g6                       every `cm6 deviation:` names a row of raw/decisions.jsonl
+                                                                or an improvement row marked `adopted` (none a row not
+                                                                adopted); every adopted row of kind `replaces` named by
+                                                                one (holds from the row's code commit: run at the gates);
+                                                                the `candidate` rows with their `when`
     python3 tools/conf_check.py <crate> g9                       cargo tree against design.md §1, license fields
     python3 tools/conf_check.py <crate> g10                      every capability of raw/xc.jsonl: its item has a counterpart
                                                                 and every behavior of the item is named by a passing check
@@ -594,12 +597,14 @@ def g1(c, crate, args):
 
 def g6(c, crate, args):
     kinds = known_ids(crate)
+    rows = ic.rows(ic.spec(crate, "raw", "improvements.jsonl"))
+    adopted = {r["id"] for r in rows if r["status"] == "adopted"}
     dev = [q for q in qualifiers(crate) if q[2] == "cm6 deviation"]
     c.say(f"`cm6 deviation:` lines: {len(dev)}")
     for f, l, _, t, ids in dev: c.say(f"        src/{f}:{l}: {t[:160]} -> {', '.join(f'{i} ({kinds.get(i, 'missing')})' for i in ids)}")
     notrow = [f"src/{f}:{l}: cites {', '.join(f'{i} ({kinds.get(i, 'missing')})' for i in ids) or 'nothing'}" for f, l, _, _, ids in dev
-              if not any(kinds.get(i) == "row" or i in DEVIATION_DECISIONS for i in ids)]
-    c.need(not notrow, f"every `cm6 deviation:` names a row of raw/decisions.jsonl or a decision of {sorted(DEVIATION_DECISIONS)} (Q168): {len(notrow)} do not", notrow)
+              if not any(kinds.get(i) == "row" or i in DEVIATION_DECISIONS or i in adopted for i in ids)]
+    c.need(not notrow, f"every `cm6 deviation:` names a row of raw/decisions.jsonl, a decision of {sorted(DEVIATION_DECISIONS)} (Q168) or an adopted improvement row: {len(notrow)} do not", notrow)
     texts = src_files(crate)
     nodoc = [f"src/{f}:{l}" for f, l, _, _, ids in dev if set(ids) & DEVIATION_DECISIONS and not doc_cm6(texts[f], l)]
     c.need(not nodoc, f"every `cm6 deviation:` citing {sorted(DEVIATION_DECISIONS)} sits in a doc comment with a `cm6:` line, which ties it to its item: {len(nodoc)} do not", nodoc)
@@ -609,9 +614,12 @@ def g6(c, crate, args):
     devrows = [r for r in ic.rows(ic.spec(crate, "raw", "decisions.jsonl")) if r["class"].startswith("deviation")]
     bare = [f"{r['id']} ({r['class']})" for r in devrows if r["id"] not in cited]
     c.need(not bare, f"every row of a deviation class is cited by a `cm6 deviation:` line: {len(bare)} of {len(devrows)} are not", bare)
-    imp = [f"src/{f}:{l}: {i}" for f, l, _, _, ids in dev for i in ids if kinds.get(i) == "improvement"]
-    c.need(not imp, f"no `cm6 deviation:` names an improvement (none is adopted before the delta): {len(imp)}", imp)
-    rows = ic.rows(ic.spec(crate, "raw", "improvements.jsonl"))
+    # the improvement delta (plan.md "Improvement delta" step 3 item 4): a deviation line names an improvement only once
+    # the row is adopted, and every adopted row that replaces a behavior of cm6 is named by one
+    imp = [f"src/{f}:{l}: {i} ({next((r['status'] for r in rows if r['id'] == i), 'missing')})" for f, l, _, _, ids in dev for i in ids if kinds.get(i) == "improvement" and i not in adopted]
+    c.need(not imp, f"no `cm6 deviation:` names an improvement row not adopted: {len(imp)}", imp)
+    unnamed = sorted(r["id"] for r in rows if r["id"] in adopted and r.get("kind") == "replaces" and r["id"] not in cited)
+    c.need(not unnamed, f"every adopted improvement row of kind `replaces` is named by a `cm6 deviation:` line (from its code commit on): {len(unnamed)} of {sum(1 for r in rows if r['id'] in adopted and r.get('kind') == 'replaces')} are not", unnamed)
     c.say(f"improvement rows: {dict(collections.Counter(r['status'] for r in rows))}; adopted with code: {sum(r['status'] == 'adopted' for r in rows)}")
     c.say("`candidate` rows and the point at which each is evaluated (each must be a point not yet past):")
     for r in rows:
