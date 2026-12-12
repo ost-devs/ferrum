@@ -1,0 +1,30 @@
+--- cm6/state/src/transaction.ts
++++ cm6/state/src/transaction.ts
+@@ -340,7 +340,8 @@
+   }
+ }
+ 
+-export function resolveTransaction(state: EditorState, specs: readonly TransactionSpec[], filter: boolean): Transaction {
++export function resolveTransaction(state: EditorState, specs: readonly TransactionSpec[], filter: boolean,
++                                   fromFilter = false): Transaction {
+   let s = resolveTransactionInner(state, specs.length ? specs[0] : {}, state.doc.length)
+   if (specs.length && specs[0].filter === false) filter = false
+   for (let i = 1; i < specs.length; i++) {
+@@ -349,6 +350,8 @@
+     s = mergeTransaction(s, resolveTransactionInner(state, specs[i], seq ? s.changes.newLength : state.doc.length), seq)
+   }
+   let tr = Transaction.create(state, s.changes, s.selection, s.effects, s.annotations, s.scrollIntoView)
++  // state.imp.003: the call from filterTransaction does not extend; the outer call extends the filtered transaction once
++  if (fromFilter) return tr
+   return extendTransaction(filter ? filterTransaction(tr) : tr)
+ }
+ 
+@@ -384,7 +387,7 @@
+     let filtered = filters[i](tr)
+     if (filtered instanceof Transaction) tr = filtered
+     else if (Array.isArray(filtered) && filtered.length == 1 && filtered[0] instanceof Transaction) tr = filtered[0]
+-    else tr = resolveTransaction(state, asArray(filtered as any), false)
++    else tr = resolveTransaction(state, asArray(filtered as any), false, true)
+   }
+   return tr
+ }
