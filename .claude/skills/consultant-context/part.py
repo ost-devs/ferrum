@@ -16,4 +16,4 @@ for line in [l + "\n" for l in text.split("\n")]:  # not splitlines(): it splits
     cur += line
 if cur: parts.append(cur)
 if n <= len(parts): sys.stdout.write(parts[n - 1])
-if n == 3 and len(parts) > 3: sys.stdout.write(f"\n[part.py: {len(parts)} parts; the skill prints 3: read the rest of {' '.join(paths)} yourself]\n")
+if n == 2 and len(parts) > 2: sys.stdout.write(f"\n[part.py: {len(parts)} parts; the skill prints 2: read the rest of {' '.join(paths)} yourself]\n")

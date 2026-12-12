@@ -6,7 +6,8 @@ types select. Used by `tools/conf_check.py <crate> panics --reach`; not run on i
 
 `fns` are conf_check's `panic_sections(crate)` (each fn with its file, line, end, name, public, docs), each given here
 `impl` (first line, last line, self type, trait or None), `qual` (`Type::name`) and `key` (`src/<file>:<line> <qual>`);
-`files` is conf_check's `src_files(crate)`. The rules of the walk are plan step 5 (a)'s, "after (b)":
+`files` is conf_check's `src_files(crate)`. The rules of the walk are those of ferrum-state's conformance plan, step 5 (a), "after (b)"
+(`git show a512703:docs/parity/ferrum-state/plan.md`):
   - a call the MIR resolves to a function of the crate is an edge, and so is a body's naming a closure of the crate or a
     function of the crate used as a value (`fn(..) {path}`);
   - a call through `dyn Fn*`, or through a type parameter bounded by `Fn*`, reaches every closure of the crate and every

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The measurement ledger of Ferrum's work (docs/workflow/README.md §6).
+"""The measurement ledger of Ferrum's work (docs/workflow/README.md §5 "State" and §7).
 
     python3 tools/ledger.py add <kind> key=value ...     append one row to docs/progress/ledger.jsonl
     python3 tools/ledger.py report [<crate>] [--brief]    --brief: tokens per stage and per role, escapes by class, each open
@@ -21,7 +21,7 @@
                                                          touched (a path, or a command's first words), so that a pilot's
                                                          size is split by part of its card from the transcript, never
                                                          from the worker's own count (M39)
-    python3 tools/ledger.py watch <agent id | transcript.jsonl> --stop <tokens> [--poll <s>]
+    python3 tools/ledger.py watch <agent id | transcript.jsonl> [--estimate <tokens>] [--report <tokens>] --stop <tokens> [--poll <s>]
                                                          waits, printing nothing, until a running worker's context (the
                                                          `tokens` of `usage`) reaches its stop line, then prints one line
                                                          and exits: run it with Bash `run_in_background` and the session

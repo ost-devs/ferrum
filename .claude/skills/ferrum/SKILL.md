@@ -34,8 +34,8 @@ A headless, embeddable Rust editor engine whose core has cm6's architecture and 
 | Each crate has its own plan for each stage; the briefs are short | A procedure fixed before a crate's facts exist was wrong twice for the first crate; the consultant derives the plan from the crate and the ledger | `docs/workflow/README.md` §1, §7; `docs/parity/<crate>/plan.md` |
 
 ## Known open gaps
-- Foundational decisions D1–D8 (position unit, line breaks and `Text` libraries, syntax backend, layout contract, command type, threading, style model, input/IME/accessibility) are open; D9 (licensing) and D10 (nothing deferred) are decided. The consultant takes each when its evidence exists and before the work that needs it. `ferrum-foundation.md` §6.
-- No Ferrum code yet; the work runs crate by crate through `/ferrum-run`; where it is: `docs/progress/`.
+- Foundational decisions D3 (syntax backend), D4 (layout contract), D7 (style model), D8 (input, IME, accessibility) and the rest of D5 are open; D1, D2, D6, D9, D10 and D5's `StateCommand` are decided, with D11 onward in `.claude/rules/decisions.md`. The consultant takes each when its evidence exists and before the work that needs it. `ferrum-foundation.md` §6.
+- Which crates exist and their conformance verdicts: the repository's `README.md`; where the work is: `docs/progress/`. The work runs crate by crate through `/ferrum-run`.
 
 ## Where each topic lives
 | Topic | File |
@@ -50,10 +50,10 @@ A headless, embeddable Rust editor engine whose core has cm6's architecture and 
 | Mirror pins and how to update | `mirrors/mirrors.json`; `.claude/rules/mirrors.md` "Dependency pins"; `mirrors` skill (`/mirrors` fetches every copy after a clone) |
 | The maintainer's intent (binding) | `docs/foundation/maintainer-intent.md` |
 | How the work runs: stages, roles, decisions, drafts, the ledger, how the method improves itself | `docs/workflow/README.md`; stage briefs `docs/workflow/specification.md`, `implementation.md`, `conformance.md`; open method questions `docs/workflow/questions.md` |
-| Agents: who decides, researches, audits, tests, implements, checks | `.claude/agents/` (`consultant`, `cm6-researcher`, `rust-researcher`, `spec-auditor`, `test-writer`, `implementer`, `verifier`); write and spawn limits in `.claude/hooks/guard.py` |
+| Agents: who decides, researches, audits, tests, implements, checks | `.claude/agents/` (`consultant`, `cm6-researcher`, `rust-researcher`, `spec-auditor`, `test-writer`, `implementer`, `verifier`, `rechecker`, `coherence-reviewer`, `translator`); write and spawn limits in each definition's hook arguments, enforced by `.claude/hooks/guard.py` |
 | Decisions taken | the record with its reasoning: `docs/decisions/`; the binding text: `.claude/rules/decisions.md` (cross-cutting), `.claude/rules/rust-naming-decisions.md` (names), the crate's `design.md` and `plan.md`, or the item's specification row |
 | A crate's specification, design, plan, questions and conformance | `docs/parity/<crate>/` |
-| cm6 harness, inventory, specification checks and cm6 coverage, the ledger, reference checker | `tools/README.md` |
+| The tools of every stage: cm6 harness, inventory, specification, implementation and conformance checks, the ledger, reference checker | `tools/README.md` |
 | Work in progress: where it is; what it cost and missed | `docs/progress/<crate>.md`; `docs/progress/ledger.jsonl` (`python3 tools/ledger.py report`) |
 | For the maintainer (Portuguese): how to run, drafts, reports | `dev/maintainer/` |
 | cm6 copyright notice | `THIRD-PARTY-NOTICES.md` |

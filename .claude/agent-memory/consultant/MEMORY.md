@@ -26,3 +26,4 @@
 - 2026-12-04: "a rewrite does not solve it": they want fixes that hold across sessions, for me too, not one-time cleanups.
 - [Maintainer's suggestions](feedback-maintainer-suggestions.md) — weigh, don't obey or reject for show; decider independence, nothing silent
 - 2026-12-09: a repeated defect is inadmissible to them; I had recorded a supposed cause as fact (M63). Over-strict budget refits read as waste to them (M62).
+- 2026-12-12: they want sweeps beyond the cases they point to, and judge a review by what it missed elsewhere; a review I run on text I wrote is not enough for them (M65).

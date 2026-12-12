@@ -67,7 +67,8 @@ The crate goes to conformance when every in-scope item is implemented or `BLOCKE
 - test files and the replayer unchanged since the commit that preceded their unit's code, except changes the consultant decided, listed;
 - fixture replay at 0 mismatches;
 - `tools/check_refs.py` clean;
-- `cargo build`, `cargo test` and `cargo clippy` with zero warnings.
+- `cargo build`, `cargo test` and `cargo clippy` with zero warnings, and `cargo fmt --all -- --check` clean;
+- every `#[ignore]`d test names its reason and passes when run (`tools/impl_check.py` `handoff` runs them, M52).
 
 ## 8. Do not
 

@@ -1,8 +1,8 @@
 # Conformance stage
 
-Answers one question about an implemented crate: **does it do what cm6 does, as its approved specification records it, and nothing else but the improvements decided for it?** If not, it lists exactly where not, with reproductions. This stage reports findings and never fixes them: the implementation stage fixes them and the failing gates run again. Roles and decisions: `docs/workflow/README.md`.
+Answers one question about an implemented crate: **does it do what cm6 does, as its approved specification records it, and nothing else but the improvements decided for it?** If not, it lists exactly where not, with reproductions. Its gates, verifiers and re-checks report findings and never fix them. The findings are fixed in a round the crate's plan runs inside this stage, by the implementation's roles (a `test-writer` for a check, an `implementer` for code, a `spec-auditor` for a fixture), each from a card that names the finding; then every gate the round's changes reach runs again, and the verdict is given on the code after the last round (M33; `ferrum-state`'s step 5). Roles and decisions: `docs/workflow/README.md`.
 
-This brief holds what is true of every crate. How one crate is checked (which gates run as tools, the seeds, the units read by a `verifier`, effort and budget) is the "Conformance" section of `docs/parity/<crate>/plan.md`, written by the consultant when the implementation hands off.
+This brief holds what is true of every crate. How one crate is checked (which gates run as tools, the seeds, the units read by a `verifier`, the round of findings, effort and budget) is the "Conformance" section of `docs/parity/<crate>/plan.md`, written by the consultant when the implementation hands off.
 
 ---
 
@@ -41,8 +41,8 @@ A crate is `CONFORMANT` when every gate of §2 passes. There is no percentage th
 - every command that re-runs a gate at the verdict's commit, each reading only committed inputs or what an earlier command of the list writes (a config edited by hand under `.scratch/` is committed beside its output): a toolchain change (`docs/workflow/README.md` §5 "Versions") and a reopened crate run them as written.
 
 **Outputs:**
-- `docs/parity/<crate>/conformance.md`, rendered from `raw/conformance.jsonl` (`id, kind (item|behavior|test|fixture|gate), verdict, evidence, repro`);
-- the Ferrum-side oracle drivers in `docs/parity/<crate>/oracle/ferrum/`.
+- `docs/parity/<crate>/conformance.md`, the report of §4, written from the verifiers' lines (`raw/conformance-<unit>.jsonl`, one JSON line per verdict, the appendix below), the gates' outputs and `conf_check items`;
+- `docs/parity/<crate>/conformance/`, every gate's output, with its `README.md` row: the command that writes it and the commit it ran at.
 
 ## 2. Gates
 
@@ -67,7 +67,7 @@ Mechanical gates run first, for the whole crate, by the orchestrator, each as a 
 - Every `LOGIC-ONLY`, `NEEDS LAYOUT` and `NEEDS GRAMMAR` case has its `test_cm6_<file>_<nn>_<slug>` test.
 - Literal inputs and expected values are extracted from both sides and diffed. Every difference has a decided cause written next to the assertion; the checker recomputes translated values from the fixture text.
 - Reading check: same scenario, same assertions.
-- No `#[ignore]`. `#[should_panic]` only where cm6 throws and the decided error contract is a panic.
+- No `#[ignore]` but those the crate's plan asks for, each with its reason in the attribute, run by the hand-off and by coverage (M52, G2). `#[should_panic]` only where cm6 throws and the decided error contract is a panic.
 - The semantic each `DOM-ONLY` case pins down is covered by some other test.
 
 **G4. Golden fixtures.** Every fixture replays against the crate, with positions mapped to the D1 unit and separators per D2. A fixture listed in `fixtures/improved/<row id>.jsonl` is compared with the output recorded there. A fixture listed by a deviation row of `raw/decisions.jsonl` that states no condition for the replayer is `none` in the replay whatever the crate gives; where the row has a patch of cm6 (`oracle/patches/<row id>.patch`), which writes the crate's observable result, its listed fixtures are also replayed against the patched cm6's output, regenerated from the patch at each run (`tools/oracle_patch.py <crate> against`), and must compare `equal` or `part`. Required: 0 mismatches; the report counts the fixtures equal to cm6 and, per improvement, those that differ from it. Before the replay, the tool regenerates each `fixtures/improved/` file from the patch byte for byte and confirms that every changed fixture names a behavior of its row.
@@ -99,7 +99,7 @@ Mechanical gates run first, for the whole crate, by the orchestrator, each as a 
 **G9. Rules.**
 - Dependencies follow the graph (`cargo tree`); no UI, windowing, shaping or GPU crate in the foundation.
 - Licenses as `.claude/rules/rust-crates.md` Code 6 requires.
-- `cargo test` and `cargo clippy` with zero warnings.
+- `cargo test` and `cargo clippy` with zero warnings, `cargo fmt --all -- --check` clean.
 - No `unwrap()` or `expect()` on conditions valid input can trigger.
 
 **G10. Cross-crate.**
@@ -113,7 +113,7 @@ Mechanical gates run first, for the whole crate, by the orchestrator, each as a 
   - every `CONTRACT` item;
   - every item a deviation touches;
   - every item with a behavior row that has the key `added` (written or corrected during implementation, after the specification's own verification: `specification.md` §4).
-- A `verifier` that ran no gate then re-checks at least 10% of the verdicts that close a question (minimum 20): those that pass a test, a hazard, a mutant, an outcome or a list entry. A finding is not in that sample, because the consultant reads every finding before the verdict, and a wrong one shows there; a wrong pass shows nowhere else. The re-check derives each verdict from the sources the first verifier had before it reads the recorded line, re-runs the reproduction, and writes one row per line; a tool counts the rate by kind and by run, and its output goes to `verification.md` (M30, `docs/decisions/method.md`). The gate scripts are tools the orchestrator runs; no worker rewrites them.
+- The `rechecker` (`.claude/agents/rechecker.md`), which wrote none of the verdicts, then re-checks at least 10% of the verdicts that close a question (minimum 20): those that pass a test, a hazard, a mutant, an outcome or a list entry. A finding is not in that sample, because the consultant reads every finding before the verdict, and a wrong one shows there; a wrong pass shows nowhere else. The re-check derives each verdict from the sources the first verifier had before it reads the recorded line, re-runs the reproduction, and writes one row per line; a tool counts the rate by kind and by run, and its output goes to `verification.md` (M30, `docs/decisions/method.md`). The gate scripts are tools the orchestrator runs; no worker rewrites them.
 - A wrong verdict is corrected as a class: the condition a correct verdict meets is tested on every verdict of that kind, not on the sampled ones. An overturn that refutes a premise is also carried to every line resting on it, found by a search of every line's evidence for the overturned line's id and place, and those lines are judged with the counterexample in hand, not blind: a blind reader re-derives the same premise (`ferrum-state`, `conformance-change.jsonl:262`, 2026-11-27). The sample is a measurement and is not repeated until clean; a second one is drawn only when the first found a verdict that passed a failing item, after the gate that let it pass is fixed for every item (`docs/workflow/specification.md` §8 items 4–5 give the reason).
 
 ## 4. Report and acceptance
@@ -127,7 +127,7 @@ Mechanical gates run first, for the whole crate, by the orchestrator, each as a 
 - the improvement register: every row with its status and moment, and per adopted row the fixtures and tests that differ from cm6;
 - the verification result.
 
-The verdict is `CONFORMANT` only if every gate passes. `NOT CONFORMANT` sends the findings back to the implementation stage.
+The verdict is `CONFORMANT` only if every gate passes. A finding goes to the round of findings (the opening of this brief); a verdict is `NOT CONFORMANT` only where the consultant ends the stage with a finding open, which sends the crate back to the implementation stage.
 
 Once the report is `CONFORMANT`, the consultant reviews every explained difference and accepts the verdict (an entry in `docs/decisions/`). The orchestrator then writes, in Portuguese for the maintainer:
 - what the crate now does;
@@ -136,13 +136,17 @@ Once the report is `CONFORMANT`, the consultant reviews every explained differen
 - where Ferrum is now better than cm6, where it will be and when, and what was declined and why;
 - what the consultant decided along the way and where to read it.
 
-It goes in `dev/maintainer/reports/<crate>-conformance.md`. After acceptance, the crate's README and `src/README.md` are written from the report.
+It goes in `dev/maintainer/reports/<crate>-conformance.md`. After acceptance, the crate's README and `src/README.md` are written from the report, the repository's `README.md` states which crates exist and their verdicts, and the crate gets its release mark:
+- *the version*, in the crate's `Cargo.toml`: `0.1.0` at its first accepted verdict; while it is `0.x`, the minor number grows at each restated verdict that changes a behavior or the public API (an adopted improvement, a decided change), the patch number at one that changes neither. `publish = false` stays: nothing goes to crates.io until the maintainer decides it;
+- *`crates/<crate>/CHANGELOG.md`*, one entry per version, newest first: the date, the cm6 release it conforms to, the verdict's commit and its record, and what changed for the person editing and for the code that calls the crate;
+- *the tag* `<crate>-v<version>`, annotated (`git tag -a`), on the commit that holds the version and the changelog entry; the maintainer pushes it with the branch.
+The mark is set by the orchestrator, from the accepted verdict, before the next step of the crate starts.
 
-Then the crate's improvement delta runs (`docs/workflow/README.md` §1 "When an improvement is made"; the crate's `plan.md`). When it ends, G4, G5 and G6 run again, the verdict is restated with the improvements listed, and the report and the READMEs are brought up to date.
+Then the crate's improvement delta runs (`docs/workflow/README.md` §1 "When an improvement is made"; the crate's `plan.md`). When it ends, G4, G5 and G6 run again, the verdict is restated with the improvements listed, the report and the READMEs are brought up to date, and the crate gets its next release mark.
 
 ## 5. Do not
 
-- fix code or tests during this stage;
+- fix code, tests or fixtures in a gate's, a verifier's or a re-check's run, or outside a card of the round of findings;
 - accept a difference no decision explains, or a test named after a cm6 case without comparing its body;
 - trust an oracle without its coverage and sensitivity checks;
 - count `UNVERIFIED` as passing.

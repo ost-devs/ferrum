@@ -1,10 +1,10 @@
 ---
 name: consultant-context
-description: Current Ferrum context for the consultant agent - the maintainer's intent, the foundation document, the workflow, the rules and decisions in force, progress, the ledger report, open method questions, pending drafts and the latest decision records. Preloaded by the consultant; other sessions do not need it.
-allowed-tools: Bash(cat *), Bash(head *), Bash(tail *), Bash(ls *), Bash(python3 tools/ledger.py *), Bash(python3 .claude/skills/consultant-context/part.py *)
+description: The context every consultant call shares - the maintainer's intent, the foundation document, the decisions in force for code, progress, the ledger's brief report, open method questions and pending drafts. What a call of a given kind reads beyond it is in the consultant's definition. Preloaded by the consultant; other sessions do not need it.
+allowed-tools: Bash(cat *), Bash(head *), Bash(ls *), Bash(python3 tools/ledger.py *), Bash(python3 .claude/skills/consultant-context/part.py *)
 ---
 
-# Context for the consultant, read fresh at start
+# Context for the consultant, read fresh at start: what every call needs
 
 The commands below run from the repository root. If a section is empty or shows an error, read its file directly.
 
@@ -21,23 +21,17 @@ Then wait. If your task came from the working session, go straight to it.
 
 ## What Ferrum is
 
-!`cat docs/foundation/ferrum-foundation.md`
+!`python3 .claude/skills/consultant-context/part.py 1 docs/foundation/ferrum-foundation.md`
 
-## How the work runs
+!`python3 .claude/skills/consultant-context/part.py 2 docs/foundation/ferrum-foundation.md`
 
-!`python3 .claude/skills/consultant-context/part.py 1 docs/workflow/README.md`
+## Decisions in force for code
 
-!`python3 .claude/skills/consultant-context/part.py 2 docs/workflow/README.md`
+!`python3 .claude/skills/consultant-context/part.py 1 .claude/rules/decisions.md`
 
-!`python3 .claude/skills/consultant-context/part.py 3 docs/workflow/README.md`
+!`python3 .claude/skills/consultant-context/part.py 2 .claude/rules/decisions.md`
 
-## Rules and decisions in force
-
-!`python3 .claude/skills/consultant-context/part.py 1 .claude/rules/decisions.md .claude/rules/mirrors.md .claude/rules/rust-crates.md .claude/rules/rust-naming-decisions.md .claude/rules/writing.md`
-
-!`python3 .claude/skills/consultant-context/part.py 2 .claude/rules/decisions.md .claude/rules/mirrors.md .claude/rules/rust-crates.md .claude/rules/rust-naming-decisions.md .claude/rules/writing.md`
-
-!`python3 .claude/skills/consultant-context/part.py 3 .claude/rules/decisions.md .claude/rules/mirrors.md .claude/rules/rust-crates.md .claude/rules/rust-naming-decisions.md .claude/rules/writing.md`
+What the rest of a call needs depends on its kind: `.claude/agents/consultant.md` "What to read for the call" (M66).
 
 ## Where the work is
 
@@ -47,8 +41,6 @@ Then wait. If your task came from the working session, go straight to it.
 
 !`python3 tools/ledger.py report --brief`
 
-A review of the method reads `python3 tools/ledger.py report` too (each step, each escape, each open expectation in full).
-
 ## Open questions about the method
 
 !`cat docs/workflow/questions.md`
@@ -57,6 +49,3 @@ A review of the method reads `python3 tools/ledger.py report` too (each step, ea
 
 !`ls dev/maintainer/drafts/`
 
-## Latest decision records (the end of each file)
-
-!`tail -n 60 docs/decisions/method.md docs/decisions/foundation.md`

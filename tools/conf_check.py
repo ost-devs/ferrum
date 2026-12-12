@@ -36,7 +36,7 @@
                                                                 not sorted in implementation.md, the missed branch outcomes
     python3 tools/conf_check.py <crate> costs                    G8's input: every behavior with the class its cost text
                                                                 gives by pattern, or `unsorted`; conformance/costs.jsonl
-    python3 tools/conf_check.py <crate> g8 [--sizes n,10n,100n]  the G8 benchmarks cover every item with a local or
+    python3 tools/conf_check.py <crate> g8 [--sizes n,10n,100n] [--growth]  the G8 benchmarks cover every item with a local or
                                                                 logarithmic behavior, on both sides, at those sizes
     python3 tools/conf_check.py <crate> coverage-fresh [<report.json>]   Q134: G2's missed branch outcomes that G5's new
                                                                 cases reach, and the outcomes only G2's run reaches
@@ -137,7 +137,7 @@
                                                                 EQUIVALENT) against its `test` line; fails on a comment that
                                                                 marks only a D14 default (conformance.md §0); lists the
                                                                 D14 comments that name no default
-    python3 tools/conf_check.py <crate> round <base> --coverage <coverage.txt> [--also <id>,...] [--write <run>,...] [--close <run>] <dir> ... [--rerun <dir>]
+    python3 tools/conf_check.py <crate> round <base> --coverage <coverage.txt> [--also <id>,...] [--write <run>,...] [--close <run>] [--as <name>] [--join A+B,...] <dir> ... [--rerun <dir>]
                                                                 plan step 5 (g)'s rows by run (T, C, P, R), with each
                                                                 run's estimate (times ROUND_LATER_LOOP with --as, a loop
                                                                 after the first: its runs read rows a fix moved); writes round/<run>.jsonl only for the

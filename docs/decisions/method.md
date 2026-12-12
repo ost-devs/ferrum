@@ -2193,3 +2193,109 @@ I wrote and tried the tool changes at ddcdd32, out of `.scratch` through a copy 
 - **The sentence.** The draft `dev/maintainer/drafts/erro-que-se-repete.md` (the consultant's, from M63) is confirmed without change, and removed. Its text is in the intent, as the draft gave it: "A defect is fixed where it is produced, not only where it shows, and a defect that comes back reopens the fix that let it through: the work learns from each error once." The rule M63 put in the method now rests on the maintainer's intent as well.
 - **The hook.** `.claude/hooks/stop_line.py` and its `PostToolUse` entry in `.claude/settings.json` (M62, commit b84c591) stay as the consultant wrote them. Watchers use the report line (`ledger.py watch … --report`) from the improvement delta on.
 - **`.worktreeinclude`** (M59, commit 1f7bbae) stays as the consultant wrote it.
+
+## 2026-12-12 · M64 to M66: the plan and the cards hold what is in force, the end-of-stage review in three parts, and the consultant's context by kind of call
+
+*Decided by the consultant (M64, M65, M66, raised by the maintainer on 2026-12-12 and recorded by the orchestrator at a512703; learnings W78 to W80; the three `living-file-drift` escapes of 2026-12-12). Binding text: `docs/workflow/README.md` §1 (what a plan holds), §2 (roles), §5 "Context" (a card's life) and §7 item 2 (the end-of-stage review); `docs/workflow/conformance.md` (its opening, G3, G9, §3, §4 with the release marks, §5); `.claude/agents/coherence-reviewer.md` (new); `docs/workflow/reviews/README.md` (new); `.claude/agents/consultant.md` "What to read for the call"; `.claude/skills/consultant-context/SKILL.md`; `.claude/skills/ferrum-run/SKILL.md` items 2, 4 and 10; `tools/check_refs.py` (`PLAN`, `CARD`) and its row in `tools/README.md`; `docs/parity/ferrum-state/plan.md` and its four cards, rewritten; the repository's `README.md`. Ledger: E70, E95, E142 (results), E143 to E147.*
+
+**What the maintainer saw.** The plan of `ferrum-state` had grown to 231,104 bytes. In it, superseded figures stood beside current ones, corrected rules were kept with their corrections, and closed runs were logged inline. It also named 20 `.scratch/` paths that a clone lacks. The test-writer's card had reached 209,169 bytes, one section appended per run. The repository's `README.md` still said no Rust code existed. `conformance.md` §5 forbade the fixes that the stage's own step 5 made. The review of 2026-12-09 missed all of it, did not review the method as a whole, and E70 was recorded there as confirmed. Each of these repeats the class of the 2026-12-04 escape, so by M63 they reopen M37 (E70) and M46 (E95).
+
+**Where the defect was produced (traced).**
+- *The plan.* M38 and M46 made `plan.md` both the binding procedure and the record of what ran. My calls from 2026-11-27 to 2026-12-09 appended each decision to step 5 instead of rewriting the text it changed, and the orchestrator logged run outcomes there. One line of step 5 (e) reached 31,095 bytes. Nothing said what the plan holds, so nothing could fail on it.
+- *The cards.* No text said when a run's section leaves its card. The orchestrator appended a section per run (42 in the test-writer's card), and each later run of the role read them all.
+- *The review's reach.* README §7 item 2 bounded the end-of-stage reading to "each living file the stage wrote". The stage made `README.md` and `conformance.md` §5 false without writing them. The bound was the defect, not the reader's care.
+- *The review's load.* One consultant call (262,868 tokens) held 61 expectations, the refits, the tools and the delta's procedure. The coherence reading came last, and it was done by the agent that wrote most of the text being read. Such a reader reads what was meant, not what is said.
+- *The consultant's context.* The 2026-12-09 fix chose the skill's content by what fits inline (`part.py`), not by what a call needs. A crate's question carried the whole workflow, while a method review lacked `evolution.md` and the full ledger.
+
+**Decision 1 (M64): a plan holds the procedure in force, the standing rules and closed summaries; a card holds what its runs share and the runs not yet merged.**
+- The plan's three readers are the stage that runs, the later stages of the crate that follow its standing rules, and the next crate's planner. None of them is served by a log: the running stage needs the procedure as it now is, and the later readers need the rules and where to find the history. So a decision rewrites the text it changes. Its reasons go to its record, and a run's outcome goes to its ledger row. At the stage's end its section becomes a summary that names what the stage produced, its decisions and `git show <commit>:<plan>` for its full text.
+- A log is not forbidden as such. It belongs where the reader is the one who wants history: the ledger, the decision records, `implementation.md`'s list of changes to checks, and git.
+- `ferrum-state`'s plan is rewritten this way, from 231,104 to 45,558 bytes. The full text is at a512703. The standing rules were read against the code and the design while I rewrote them, and seven were stale: the `serde_json` feature rule against Q160, "three" implicit throws against six, steps of U1 and U4 written as future, the trace bullet holding the no-counterpart behavior, the per-behavior count against `design.md` §10, the control run "at each unit's code step", and the improved fixtures given as a fixture directory. `impl_check.units` reads the new table exactly as it read the old one (compared as JSON).
+- The four cards are reduced to their headers. The old ones are at a512703.
+- `check_refs` gains `PLAN` and `CARD`, which fire on what data can show: a line above 6,000 bytes, a closed section above 5,000, a `.scratch/` path outside the section in force, and a card above 40,000 bytes. They were seen to fail on the plan and cards at a512703 (17 and 4 findings) and to pass on the new ones. The reading of what is stale stays with Decision 2; the check only catches a log's growth.
+
+**Decision 2 (M65): the end-of-stage review is three parts, and the coherence reading is a fresh reader's, over every document a session acts on.**
+- *(a) the method*: a consultant call of kind `method`.
+- *(b) the coherence sweep*: three `coherence-reviewer` runs in fresh context, one per part (method; roles and tools; crate). Each reads its files whole against the progress files, the verdicts, the rules and every decision since the stage's start, and lists findings with both sides in `docs/workflow/reviews/`.
+- *(c) coherence*: a consultant call of kind `coherence`. It classifies the findings, fixes the text it owns or gives it to its producer, reduces the plan and the cards, and checks the release mark.
+- *Why an agent, not only a tool.* This is the maintainer's view, and the evidence agrees with it. Of the 13 verified findings of the method sweep below, `check_refs` could catch at most two: a wrong section number and a missing path. The rest are statements whose truth only a reading against the decisions shows. A tool keeps what data decide; the reading is the reviewer's.
+- *Why a new agent and not the consultant.* The consultant wrote most of the text and reads what it meant. Its call is also the most expensive context of the work (48 calls of about 190,000 tokens at conformance). A fresh reader with a narrow assignment costs less per file read. The three read-only sweeps of this call cost 42,234, 241,754 and 222,249 tokens. A stage costs tens of millions, so about 500,000 at its end is small against a stale rule acted on for a whole stage.
+- *Why three parts.* One reader of about 60 files would cross its budget or read by excerpt. That is the failure W79 names.
+
+**Decision 3: release marks** (raised by the maintainer: no tag, no changelog, version 0.0.0). This is a technical choice and mine. It rests on one assumption about their wishes, stated here: nothing is published to crates.io until the maintainer decides it, so `publish = false` stays.
+- A crate gets `0.1.0` at its first accepted verdict. While it is `0.x`, the minor number grows at each restated verdict that changes a behavior or the public API, and the patch number grows at one that changes neither.
+- Each crate has a `CHANGELOG.md`, one entry per version: the cm6 release, the verdict's commit and record, and what changed for the person editing and for the calling code.
+- The tag is annotated, `<crate>-v<version>`.
+- The orchestrator sets the mark from the accepted verdict (`conformance.md` §4). For `ferrum-state` that is `0.1.0` on the floor before the delta's step 0, and `0.2.0` at its restated verdict.
+- *Why per crate and 0.x.* The crates are versioned and verified one at a time against different cm6 packages. A workspace-wide number would say nothing about which verdict it marks. 1.0 is the stable-API goal, which the facade carries, so no crate claims it before then.
+- *What the maintainer does.* They push tags from their machine (`git push --tags`), since this environment has no credentials.
+
+**Decision 4 (M66): the consultant's context is chosen by kind of call.**
+- The skill now loads what every call needs: the intent, the foundation, the decisions in force for code, progress, the ledger's brief, the method questions and the drafts. That is 69,802 characters, against 164,000 before.
+- The definition lists what each kind reads whole (`question <crate>`, `plan <crate> <stage>`, `method`, `coherence`, the maintainer). The orchestrator names the kind as the prompt's first word.
+- Each report ends with what was read outside the list, so the lists are corrected from use, as the cards are.
+- The 2026-12-09 entry rejected "trimming the skill to the intent and the progress file" because the rules in force are what a decision must not contradict. That premise still holds, and this decision keeps it: `decisions.md` stays in every call. The naming and code rules, the crate's design and its standing rules are read whole by the kinds that decide code. Today the design and the standing rules reach no call at all.
+- The workflow document now reaches the calls that change the method, together with `evolution.md` and the full ledger, which the old skill did not give them.
+
+**What the sweep found beyond the named cases**, three read-only `Explore` runs over the method documents, the agents, skills and tools, and `ferrum-state`'s documents. Each finding was classified here.
+- *Fixed:*
+  - the rules loaded through a shell (README §5 and §8 said opposite things; the documentation, `tools-reference.md` "Edit tool behavior", says that a single-file `cat` counts, untried here, while M28 saw scripts and heredocs load none);
+  - `#[ignore]` (G3 against M52);
+  - the roles table, which lacked `rechecker` and `translator`, and the re-check given to "a verifier";
+  - E58 cited as if still open;
+  - the conformance outputs, which named files that are not written;
+  - `raw/contracts.jsonl` missing from `specification.md` §4;
+  - two section pointers (`specification.md` S1's, `rust-crates.md` Tests 6);
+  - `TaskStop` called untried;
+  - resuming a worker (a usage limit against a stop line);
+  - `evolution.md`'s review points;
+  - the root `README.md` and the foundation's status;
+  - the multiplier 1.09 against the tool's 1.72 (M55);
+  - a cell outside the `spec_check` row;
+  - `cargo fmt` and the ignored tests missing from the hand-off and G9;
+  - the PROGRESS check's description;
+  - the verification loop's cost, given as 7.9 million in one file and 7.66 million in another;
+  - `/ferrum-run` item 2, which still had the merge check M42 replaced;
+  - the `ferrum` skill, which still said there was no code and that D1 to D8 were open;
+  - the rechecker's hook, which let Bash read `recheck-round.jsonl` and `recheck-i.jsonl` (run before the fix: allowed; after: refused);
+  - `tools/mir_graph.py` without a row;
+  - `ledger.py`'s and `conf_check.py`'s usage lines, which lacked options in use;
+  - `setup_harness.py`'s "main session only";
+  - the consultant's own wording of the 1,000,000-token point;
+  - `spec-auditor`'s "tokens if known";
+  - two lines of the orchestrator's notes that the workflow already holds;
+  - `/ferrum-run`'s ledger section, which arrived as a 2 KB preview (60,091 characters) and is now `--brief`;
+  - in `ferrum-state`: `design.md`'s improvement count, the 47 implicit throws (now 49), the per-behavior count, the stale D list, two missing public items and the G1 pointer.
+- *Given to the delta's step 4* (the restated verdict, the orchestrator's): G8's count needs its threshold (9 of 242 above 0.1, 2 above 0.25); G5's evidence cites salts 1 to 62 for 63 to 124; rows of `conformance/README.md` read `.scratch/` inputs written by another row or by no named command; and G8, G9 and G10 ran before the verdict's code 48e7422. They run again there.
+- *Rejected, with the reason:*
+  - the `.scratch/` outputs of tools that a command rebuilds (README §5 "Where" allows them);
+  - a merge's `.scratch/` lines inside one step;
+  - dated figures given as dated (the 4,950 fixtures probe, "at 658d643");
+  - the decision records' own pointers (records keep the references of their date);
+  - the rechecker's "step 4" (suspected only);
+  - the re-check minimum per kind (left to `ferrum-view`'s plan, where M33 already sets 20 per class);
+  - the foundation's "(before any implementation)" (it says when the decisions must be taken, which stays true);
+  - the crate README's `Send + Sync` (D6 classes the five types as not values);
+  - the README rows that list fewer options than their tools: one sentence now makes each docstring the reference, rather than copying it again into a second place to drift.
+- *Not a defect:* the 2026-12-09 confirmation whose binding text the orchestrator wrote. The maintainer instructed it, and the entry says so.
+
+**Lost.**
+- *A tool as the main answer to stale text.* It catches size and paths. It cannot know that a rule contradicts a later decision.
+- *The consultant reading everything at the end of a stage.* The writer reads its own meaning, and it is the costliest reader.
+- *One reviewer for all documents.* Over budget, or reading by excerpt.
+- *Keeping the plan's history in a separate log file beside it.* Git already holds it exactly, and a second log drifts too.
+- *A workspace version.*
+- *Asking the maintainer to choose the version scheme.* It is a mechanism; their part is publication, which nothing changes.
+- *Keeping `part.py` for the workflow.* That keeps transport where the need is per kind. `part.py` stays for the two core files that may grow past the inline limit.
+
+**Confidence.**
+- High on Decisions 1 and 2's diagnosis: traced to commits and the README's bound, and seen in the sweep.
+- Medium on the sweep's yield per cost. E144 and E145 measure it.
+- High on Decision 3. Only the assumption about publication is the maintainer's.
+- Medium on Decision 4's lists. E146 and E147 measure them.
+
+**Reopens.**
+- A living-file-drift escape in a document a reviewer's part names, found after a sweep that read it.
+- A sweep whose kept findings are none at two stage ends in a row.
+- A call that decided wrongly for lack of a file its kind's list omits.
+- The maintainer wanting crates published, or a single version.

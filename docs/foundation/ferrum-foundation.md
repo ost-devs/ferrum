@@ -173,6 +173,7 @@ cm6 never lays out text; the browser does. In Ferrum:
 ## 5. Status and scope
 
 - **Scope: the four foundation crates only** (`ferrum-state`, `ferrum-view`, `ferrum-language`, `ferrum-commands`), built in dependency order. Nothing else (facade, surfaces, feature crates, applications) is started until those four are complete and stable.
+- **Status**: which crates exist, with their conformance verdicts, is the table of the repository's `README.md`; `ferrum-state` is the first, `CONFORMANT` since 2026-12-09.
 - **The workflow**: how a crate is specified, implemented and checked, by which agents, how decisions are taken and recorded, and how the work measures and improves itself: `docs/workflow/README.md`. The maintainer's intent, which binds it: `docs/foundation/maintainer-intent.md`. Where the work is: `docs/progress/`. Every decision with its reasoning: `docs/decisions/`.
 
 ---

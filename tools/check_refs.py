@@ -1,5 +1,6 @@
 """Reference checker for Markdown written for agents (.claude/rules/writing.md "References"), and the drift
-of the living files every session loads (COUNTER, PROGRESS).
+of the living files every session loads or a stage acts on (COUNTER, PROGRESS, RECORD, MEMORY, PLAN,
+CARD).
 
     python3 tools/check_refs.py <file-or-dir>... [--quiet]
 
@@ -28,6 +29,13 @@ Findings:
            or a row last changed before its output was: the output was written again and its row was not (M46)
   MEMORY   an agent's .claude/agent-memory/<agent>/MEMORY.md above MEMORY_MAX bytes: an index every run of the
            agent loads has taken in content, which goes to a topic file it points to (M46)
+  PLAN     a docs/parity/<crate>/plan.md (M64) with a line above PLAN_LINE_MAX bytes (a paragraph that long grew by
+           appends: a decision rewrites the text it changes, its reasons go to its record, a run's outcome to its
+           ledger row); a section "## <stage> (closed <date>)" above CLOSED_MAX bytes (a closed stage keeps a summary
+           and points to its text in git); or a ".scratch/" path outside the section "(in force)" (the standing rules
+           and the closed summaries are read later, from a clone that has no .scratch/)
+  CARD     a docs/parity/<crate>/cards/<role>.md above CARD_MAX bytes: a merged run's section leaves its card in the
+           commit that merges the run, and a finished stage's at the stage's end (M64)
 A line containing "refs:ignore" is skipped. A line that starts with "<!-- refs:planned " and lists repository paths declares
 paths the work will create: a missing path equal to one of them or under it is not MISSING in that file, and is
 counted as planned. Paths with placeholders (<, *, {, …) are skipped, and so are
@@ -145,6 +153,37 @@ FINISHED = re.compile(r'\b(done|merged|finished|completed|passed|confirmed|decid
 TOKENS = re.compile(r'\btokens\b|\b\d{1,3}(?:,\d{3})+ of \d')
 HEX = re.compile(r'(?<![\w./-])([0-9a-f]{7,40})(?![\w-])')
 MEMORY_MAX = 10000   # the consultant's index was 10,051 bytes after M37's cleaning and 17,404 at M46
+PLAN_LINE_MAX = 6000  # ferrum-state's plan step 5 (e) had grown to one line of 31,095 bytes; its longest standing rule is 3,177
+CLOSED_MAX = 5000     # a closed stage's summary; ferrum-state's three are each under 2,500
+CARD_MAX = 40000      # ferrum-state's test-writer card reached 209,169 bytes in 42 sections, one appended per run
+
+
+def check_plan(md, text, out):
+    """PLAN (M64): the plan holds the procedure in force, standing rules and closed summaries, never a log."""
+    lines = text.split('\n')
+    sections, head, start = [], None, 0
+    for i, line in enumerate(lines, 1):
+        if len(line.encode()) > PLAN_LINE_MAX:
+            out.append(('PLAN', md, i, f'a line of {len(line.encode())} bytes, above {PLAN_LINE_MAX}: a decision rewrites '
+                                       "the text it changes; its reasons go to its record, a run's outcome to its ledger row"))
+        if line.startswith('## '):
+            if head is not None:
+                sections.append((head, start, i - 1))
+            head, start = line, i
+    if head is not None:
+        sections.append((head, start, len(lines)))
+    for head, a, b in sections:
+        body = '\n'.join(lines[a - 1:b])
+        if '(closed' in head and len(body.encode()) > CLOSED_MAX:
+            out.append(('PLAN', md, a, f'closed section of {len(body.encode())} bytes, above {CLOSED_MAX}: keep a summary '
+                                       '(what it produced and where, its decisions, its text in git); move standing rules'))
+        if '(in force)' not in head:
+            for k, line in enumerate(lines[a - 1:b], a):
+                if '.scratch/' in line and 'refs:ignore' not in line:
+                    out.append(('PLAN', md, k, '.scratch/ outside the section in force: a later reader has no .scratch/; '
+                                               'name the committed file or the command that rebuilds it'))
+
+
 NEXT = re.compile(r'[Tt]he next(?: id)? is ([A-Z])(\d+)')
 _commits = {}
 
@@ -256,7 +295,7 @@ def check_record(md, text, out):
 
 
 def check_state(md, out):
-    """COUNTER, PROGRESS, RECORD, MEMORY: drift of the living files every session loads or a verdict cites
+    """COUNTER, PROGRESS, RECORD, MEMORY, PLAN, CARD: drift of the living files every session loads or a verdict cites
     (docs/decisions/method.md, M34 to M38 and M46)."""
     text = md.read_text(errors='replace')
     if md.name == 'questions.md':
@@ -283,6 +322,13 @@ def check_state(md, out):
             check_progress(md, text, out)
     if md.name == 'README.md' and md.parent.name == 'conformance' and md.parent.parent.parent == ROOT / 'docs/parity':
         check_record(md, text, out)
+    if md.name == 'plan.md' and md.parent.parent == ROOT / 'docs/parity':
+        check_plan(md, text, out)
+    if md.parent.name == 'cards' and md.parent.parent.parent == ROOT / 'docs/parity' and md.suffix == '.md':
+        size = len(text.encode())
+        if size > CARD_MAX:
+            out.append(('CARD', md, 1, f"{size} bytes, above {CARD_MAX}: a merged run's section leaves its card in the "
+                                       'commit that merges the run; git keeps it'))
     if md.name == 'MEMORY.md' and md.parent.parent == ROOT / '.claude/agent-memory':
         size = len(text.encode())
         if size > MEMORY_MAX:
@@ -295,9 +341,11 @@ def main():
     files = []
     for a in args:
         p = pathlib.Path(a)
-        # dated records keep the references of their date: decision records and learnings are not checked
+        # dated records keep the references of their date: decision records, learnings and coherence reviews
+        # (docs/workflow/reviews/, which quote the stale text they found) are not checked
         # .claude/worktrees/ holds the copies of the tree an isolated worker runs in, not files of this tree
         files += sorted(x for x in p.rglob('*.md') if '/oracle/' not in str(x) and '/decisions/' not in str(x)
+                        and '/workflow/reviews/' not in str(x)
                         and '.claude/worktrees/' not in str(x)
                         and x.name != 'learnings.md') if p.is_dir() else [p]
     out = []

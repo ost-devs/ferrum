@@ -1,4 +1,4 @@
-"""Build the shared cm6 harness for one audit (run once, by the main session).
+"""Build the shared cm6 harness for one audit (run once per package, by the session or the cm6-researcher that needs it first).
 
     python3 tools/cm6/setup_harness.py <package> [--dir DIR] [--npm PKG@VER ...]
 
