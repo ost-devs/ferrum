@@ -1,0 +1,4 @@
+crates/ferrum-state/src/char.rs:70:29: replace && with || in breaks_without_extending
+crates/ferrum-state/src/char.rs:70:21: replace == with != in breaks_without_extending
+crates/ferrum-state/src/char.rs:70:37: replace == with != in breaks_without_extending
+crates/ferrum-state/src/facet.rs:110:72: delete field is_static from struct FacetConfig expression

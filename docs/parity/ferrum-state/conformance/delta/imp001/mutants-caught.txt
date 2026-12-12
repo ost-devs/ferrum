@@ -1,0 +1,64 @@
+crates/ferrum-state/src/char.rs:11:5: replace is_regional_indicator -> bool with true
+crates/ferrum-state/src/char.rs:11:5: replace is_regional_indicator -> bool with false
+crates/ferrum-state/src/char.rs:18:5: replace char_at -> char with Default::default()
+crates/ferrum-state/src/char.rs:26:5: replace char_before -> Option<char> with None
+crates/ferrum-state/src/char.rs:26:5: replace char_before -> Option<char> with Some(Default::default())
+crates/ferrum-state/src/char.rs:41:5: replace is_control -> bool with true
+crates/ferrum-state/src/char.rs:41:5: replace is_control -> bool with false
+crates/ferrum-state/src/char.rs:45:52: replace + with - in is_control
+crates/ferrum-state/src/char.rs:45:52: replace + with * in is_control
+crates/ferrum-state/src/char.rs:54:5: replace is_uax_boundary -> bool with true
+crates/ferrum-state/src/char.rs:54:5: replace is_uax_boundary -> bool with false
+crates/ferrum-state/src/char.rs:63:5: replace zwj_joins -> bool with true
+crates/ferrum-state/src/char.rs:63:5: replace zwj_joins -> bool with false
+crates/ferrum-state/src/char.rs:63:17: replace && with || in zwj_joins
+crates/ferrum-state/src/char.rs:63:10: replace == with != in zwj_joins
+crates/ferrum-state/src/char.rs:63:20: delete ! in zwj_joins
+crates/ferrum-state/src/char.rs:70:5: replace breaks_without_extending -> bool with true
+crates/ferrum-state/src/char.rs:70:5: replace breaks_without_extending -> bool with false
+crates/ferrum-state/src/char.rs:73:9: replace || with && in breaks_without_extending
+crates/ferrum-state/src/char.rs:72:9: replace || with && in breaks_without_extending
+crates/ferrum-state/src/char.rs:71:9: replace || with && in breaks_without_extending
+crates/ferrum-state/src/char.rs:71:17: replace == with != in breaks_without_extending
+crates/ferrum-state/src/char.rs:72:17: replace == with != in breaks_without_extending
+crates/ferrum-state/src/char.rs:73:40: replace && with || in breaks_without_extending
+crates/ferrum-state/src/char.rs:74:11: replace || with && in breaks_without_extending
+crates/ferrum-state/src/char.rs:74:5: delete ! in breaks_without_extending
+crates/ferrum-state/src/char.rs:74:37: replace && with || in breaks_without_extending
+crates/ferrum-state/src/char.rs:74:14: delete ! in breaks_without_extending
+crates/ferrum-state/src/char.rs:86:8: delete ! in cluster_break
+crates/ferrum-state/src/char.rs:94:28: replace match guard !removed_by_tailoring(s, b) with true in cluster_break
+crates/ferrum-state/src/char.rs:105:5: replace removed_by_tailoring -> bool with false
+crates/ferrum-state/src/char.rs:105:17: replace && with || in removed_by_tailoring
+crates/ferrum-state/src/char.rs:105:7: replace < with == in removed_by_tailoring
+crates/ferrum-state/src/char.rs:105:7: replace < with > in removed_by_tailoring
+crates/ferrum-state/src/char.rs:105:7: replace < with <= in removed_by_tailoring
+crates/ferrum-state/src/char.rs:110:5: replace next_break_without_extending -> usize with 0
+crates/ferrum-state/src/char.rs:110:5: replace next_break_without_extending -> usize with 1
+crates/ferrum-state/src/char.rs:110:12: replace == with != in next_break_without_extending
+crates/ferrum-state/src/char.rs:114:21: replace + with - in next_break_without_extending
+crates/ferrum-state/src/char.rs:114:21: replace + with * in next_break_without_extending
+crates/ferrum-state/src/char.rs:115:13: replace < with == in next_break_without_extending
+crates/ferrum-state/src/char.rs:115:13: replace < with > in next_break_without_extending
+crates/ferrum-state/src/char.rs:115:13: replace < with <= in next_break_without_extending
+crates/ferrum-state/src/char.rs:121:11: replace += with -= in next_break_without_extending
+crates/ferrum-state/src/char.rs:121:11: replace += with *= in next_break_without_extending
+crates/ferrum-state/src/char.rs:128:5: replace prev_break_without_extending -> usize with 0
+crates/ferrum-state/src/char.rs:128:5: replace prev_break_without_extending -> usize with 1
+crates/ferrum-state/src/char.rs:129:21: replace - with + in prev_break_without_extending
+crates/ferrum-state/src/char.rs:129:21: replace - with / in prev_break_without_extending
+crates/ferrum-state/src/char.rs:135:11: replace -= with += in prev_break_without_extending
+crates/ferrum-state/src/char.rs:135:11: replace -= with /= in prev_break_without_extending
+crates/ferrum-state/src/facet.rs:114:23: delete field is_static from struct FacetConfig expression
+crates/ferrum-state/src/facet.rs:118:23: delete field is_static from struct FacetConfig expression
+crates/ferrum-state/src/state.rs:158:13: delete field changes from struct TransactionSpec expression in <impl From<ChangeByRange> for TransactionSpec>::from
+crates/ferrum-state/src/state.rs:159:13: delete field selection from struct TransactionSpec expression in <impl From<ChangeByRange> for TransactionSpec>::from
+crates/ferrum-state/src/state.rs:160:13: delete field effects from struct TransactionSpec expression in <impl From<ChangeByRange> for TransactionSpec>::from
+crates/ferrum-state/src/transaction.rs:307:13: delete field changes from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from
+crates/ferrum-state/src/state.rs:315:13: delete field changes from struct RangeChange expression in EditorState::replace_selection
+crates/ferrum-state/src/transaction.rs:308:13: delete field selection from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from
+crates/ferrum-state/src/transaction.rs:310:13: delete field annotations from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from
+crates/ferrum-state/src/transaction.rs:309:13: delete field effects from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from
+crates/ferrum-state/src/transaction.rs:935:17: delete field effects from struct TransactionSpec expression in extend_transaction
+crates/ferrum-state/src/transaction.rs:936:17: delete field annotations from struct TransactionSpec expression in extend_transaction
+crates/ferrum-state/src/transaction.rs:311:13: delete field scroll_into_view from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from

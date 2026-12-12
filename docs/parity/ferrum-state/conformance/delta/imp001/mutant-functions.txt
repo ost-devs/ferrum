@@ -1,0 +1,6 @@
+ok    each named cm6 item has a function whose `cm6:` line names it: 0 of 0
+functions changed since 0fe762b: 9, 9 of them not already a seed by name
+functions: 9 seeds (a named `cm6:` line, or changed with --changed), 3 private functions they call (transitively, the union of the call rule by name, in another file only by a free or path call to a name no other private function has, and the MIR call graph, Q151): 0 only by the graph, 0 only by name
+ok    mutants of those functions: 59 of 2547 in the crate; written .scratch/conformance/ferrum-state/mutants.toml and .scratch/conformance/ferrum-state/mutant-functions.txt
+
+checks passed

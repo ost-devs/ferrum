@@ -1,0 +1,13 @@
+Found 73 mutants to test
+ok       Unmutated baseline in 45s build + 15s test
+ INFO Auto-set test timeout to 77s
+MISSED   crates/ferrum-state/src/char.rs:70:29: replace && with || in breaks_without_extending in 3s build + 34s test
+MISSED   crates/ferrum-state/src/char.rs:70:21: replace == with != in breaks_without_extending in 8s build + 18s test
+MISSED   crates/ferrum-state/src/char.rs:70:37: replace == with != in breaks_without_extending in 3s build + 17s test
+TIMEOUT  crates/ferrum-state/src/char.rs:86:5: replace cluster_break -> usize with 0 in 32s build + 77s test
+TIMEOUT  crates/ferrum-state/src/char.rs:86:5: replace cluster_break -> usize with 1 in 37s build + 77s test
+TIMEOUT  crates/ferrum-state/src/char.rs:94:28: replace match guard !removed_by_tailoring(s, b) with false in cluster_break in 3s build + 77s test
+TIMEOUT  crates/ferrum-state/src/char.rs:94:28: delete ! in cluster_break in 2s build + 77s test
+TIMEOUT  crates/ferrum-state/src/char.rs:105:5: replace removed_by_tailoring -> bool with true in 2s build + 77s test
+MISSED   crates/ferrum-state/src/facet.rs:110:72: delete field is_static from struct FacetConfig expression in 4s build + 18s test
+73 mutants tested in 16m: 4 missed, 64 caught, 5 timeouts

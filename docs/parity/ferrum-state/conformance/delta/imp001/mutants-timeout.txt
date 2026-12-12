@@ -1,0 +1,5 @@
+crates/ferrum-state/src/char.rs:86:5: replace cluster_break -> usize with 0
+crates/ferrum-state/src/char.rs:86:5: replace cluster_break -> usize with 1
+crates/ferrum-state/src/char.rs:94:28: replace match guard !removed_by_tailoring(s, b) with false in cluster_break
+crates/ferrum-state/src/char.rs:94:28: delete ! in cluster_break
+crates/ferrum-state/src/char.rs:105:5: replace removed_by_tailoring -> bool with true

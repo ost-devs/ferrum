@@ -1,0 +1,9 @@
+{"entry": "char.find_cluster_break", "item_id": "state.cm6.212", "size": "n", "n": 10000, "median_ns": 44.5, "runs": 137, "batch": 32768}
+{"entry": "char.find_cluster_break.back_cluster", "item_id": "state.cm6.212", "size": "n", "n": 100, "median_ns": 857.1, "runs": 114, "batch": 2048}
+{"entry": "char.find_cluster_break.back_regional", "item_id": "state.cm6.212", "size": "n", "n": 100, "median_ns": 407.1, "runs": 120, "batch": 4096}
+{"entry": "char.find_cluster_break", "item_id": "state.cm6.212", "size": "10n", "n": 100000, "median_ns": 44.6, "runs": 136, "batch": 32768}
+{"entry": "char.find_cluster_break.back_cluster", "item_id": "state.cm6.212", "size": "10n", "n": 1000, "median_ns": 8422.2, "runs": 185, "batch": 128}
+{"entry": "char.find_cluster_break.back_regional", "item_id": "state.cm6.212", "size": "10n", "n": 1000, "median_ns": 3549.4, "runs": 110, "batch": 512}
+{"entry": "char.find_cluster_break", "item_id": "state.cm6.212", "size": "100n", "n": 1000000, "median_ns": 44.5, "runs": 137, "batch": 32768}
+{"entry": "char.find_cluster_break.back_cluster", "item_id": "state.cm6.212", "size": "100n", "n": 10000, "median_ns": 83718.8, "runs": 149, "batch": 16}
+{"entry": "char.find_cluster_break.back_regional", "item_id": "state.cm6.212", "size": "100n", "n": 10000, "median_ns": 33976.1, "runs": 182, "batch": 32}

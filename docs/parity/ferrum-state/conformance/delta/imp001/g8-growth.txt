@@ -1,0 +1,4 @@
+# entry	k_rust	k_cm6	rust_ns_at_100n	cm6_ns_at_100n
+char.find_cluster_break	0.00	0.24	44.5	105
+char.find_cluster_break.back_cluster	0.99	1.97	83718.8	7.18391e+08
+char.find_cluster_break.back_regional	0.96	0.98	33976.1	231737
