@@ -3,7 +3,8 @@
 //! `docs/parity/ferrum-state/bench/sort.jsonl`), and the long lines of `state.imp.010`. Each entry's input is built
 //! from its size n by a deterministic rule, outside the timed part; `docs/parity/ferrum-state/bench/g8.ts` builds the
 //! same inputs for cm6 and times them the same way. Every text is ASCII, so a position is the same number on both
-//! sides (D1).
+//! sides (D1), except those of `char.find_cluster_break.back_cluster` and `char.find_cluster_break.back_regional`
+//! (`state.imp.001`), whose position is the string's end on each side: its byte length here, its UTF-16 length in cm6.
 //!
 //! Timing: an entry is run in batches of k operations, k doubled until a batch takes 1 ms (or its inputs take 50 ms
 //! to build); batches repeat until 200 ms of wall time have passed and at least 5 ran; the median time per operation
@@ -88,6 +89,9 @@ const S: usize = 10_000;
 const Q: usize = 1_000;
 const C: usize = 100;
 const LONG: usize = 100_000;
+/// The code points of the cluster or run a backward cluster search crosses (`state.imp.001`, Q197): cm6 examines
+/// O(k^2) code points for a cluster of k (`state.findClusterBreak.B13`), so 100n is 10,000 and not S's 1,000,000.
+const BACK: usize = 100;
 
 /// Line i: `line <i> of the document`.
 fn lines(n: usize) -> Vec<String> {
@@ -244,6 +248,16 @@ fn entries() -> Vec<Entry> {
         e!("char.find_cluster_break", "state.cm6.212", S, |n| {
             let s = chars(n);
             r(move || find_cluster_break(bb(&s), n / 2, true, true))
+        }),
+        // a backward search from the end of one cluster of n code points: `a` followed by n - 1 U+0301
+        e!("char.find_cluster_break.back_cluster", "state.cm6.212", BACK, |n| {
+            let s: String = std::iter::once('a').chain(std::iter::repeat_n('\u{301}', n - 1)).collect();
+            r(move || find_cluster_break(bb(&s), s.len(), false, true))
+        }),
+        // a backward search from the end of n regional indicators, U+1F1E6 and U+1F1E7 alternating (n is even)
+        e!("char.find_cluster_break.back_regional", "state.cm6.212", BACK, |n| {
+            let s: String = (0..n).map(|i| if i % 2 == 0 { '\u{1F1E6}' } else { '\u{1F1E7}' }).collect();
+            r(move || find_cluster_break(bb(&s), s.len(), false, true))
         }),
         e!("char.code_point_at", "state.cm6.213", S, |n| {
             let s = chars(n);

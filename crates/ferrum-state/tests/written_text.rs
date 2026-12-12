@@ -4,7 +4,9 @@
 //! the unit that takes one (D1); every panic of Ferrum's own with its message of `design.md` section 5, "Panics of
 //! Ferrum's own", compared whole; the `IntoIterator` of `&Text` and of `TextIterator` (N8); `Text::is_char_boundary`;
 //! the unit's public value types are `Send + Sync` (D6); D17's bounds, with the values of
-//! `docs/parity/ferrum-state/written/values.ts` (each test names the label of its output line in `values.out`).
+//! `docs/parity/ferrum-state/written/values.ts` (each test names the label of its output line in `values.out`); the
+//! tests of the improvement `state.imp.001` (`docs/parity/ferrum-state/raw/improvements.jsonl`): the standard's
+//! `GraphemeBreakTest` and the columns around a tab, with the values of its reference.
 //!
 //! Positions are bytes (D1); every expected position is computed from the text beside it. A panic is asserted with a
 //! message other than the one of `todo!()`, so that no test passes while its function is unwritten.
@@ -648,4 +650,249 @@ fn text_append_past_isize_max_panics_needs_7_gb() {
     // one byte past it, and far past it
     assert_eq!(panics(|| drop(at_bound.append(&Text::of(&["8"])))), TEXT_TOO_LONG);
     assert_eq!(panics(|| drop(t.append(&t))), TEXT_TOO_LONG);
+}
+
+// ---- the improvement `state.imp.001`: extended grapheme clusters of UAX #29 -----------------------------------------
+//
+// The expected values come from the row's reference (`docs/parity/ferrum-state/raw/improvements.jsonl`, `reference`):
+// the standard's test data, and cm6 with the row's rule written in as a patch
+// (`docs/parity/ferrum-state/oracle/improvements/state.imp.001/patch`), never from Ferrum.
+
+/// The boundaries `find_cluster_break` gives walking forward from 0 (`include_extending` true), 0 included.
+fn forward_breaks(s: &str) -> Vec<usize> {
+    let mut out = vec![0];
+    let mut pos = 0;
+    loop {
+        let next = find_cluster_break(s, pos, true, true);
+        if next == pos {
+            return out;
+        }
+        out.push(next);
+        pos = next;
+    }
+}
+
+/// The boundaries `find_cluster_break` gives walking backward from the end (`include_extending` true), in increasing
+/// order, the end included.
+fn backward_breaks(s: &str) -> Vec<usize> {
+    let mut out = vec![s.len()];
+    let mut pos = s.len();
+    loop {
+        let prev = find_cluster_break(s, pos, false, true);
+        if prev == pos {
+            out.reverse();
+            return out;
+        }
+        out.push(prev);
+        pos = prev;
+    }
+}
+
+/// The pieces of a `GraphemeBreakTest` comment between its separators, trimmed, the empty ones dropped: the comment
+/// split on what `gbt.ts:53` splits it on, `/\s[÷×]\s\[[\d.]+\]\s?/` (a mark between two spaces, then its rule in
+/// brackets, then at most one space).
+fn comment_pieces(comment: &str) -> Vec<&str> {
+    let cs: Vec<(usize, char)> = comment.char_indices().collect();
+    let byte = |j: usize| cs.get(j).map_or(comment.len(), |c| c.0);
+    let at = |j: usize| cs.get(j).map(|c| c.1);
+    // the index of the char after a separator that starts at `i`, if one does
+    let separator = |i: usize| -> Option<usize> {
+        if !at(i)?.is_whitespace()
+            || !matches!(at(i + 1)?, '÷' | '×')
+            || !at(i + 2)?.is_whitespace()
+            || at(i + 3)? != '['
+        {
+            return None;
+        }
+        let mut j = i + 4;
+        while at(j).is_some_and(|c| c.is_ascii_digit() || c == '.') {
+            j += 1;
+        }
+        if j == i + 4 || at(j)? != ']' {
+            return None;
+        }
+        j += 1;
+        if at(j).is_some_and(char::is_whitespace) {
+            j += 1;
+        }
+        Some(j)
+    };
+    let (mut pieces, mut start, mut i) = (Vec::new(), 0, 0);
+    while i < cs.len() {
+        match separator(i) {
+            Some(j) => {
+                pieces.push(&comment[byte(start)..byte(i)]);
+                start = j;
+                i = j;
+            }
+            None => i += 1,
+        }
+    }
+    pieces.push(&comment[byte(start)..]);
+    pieces.into_iter().map(str::trim).filter(|p| !p.is_empty()).collect()
+}
+
+/// The Grapheme_Cluster_Break a comment piece gives: its last parenthesis, which holds no parenthesis and ends the
+/// piece (`gbt.ts:54`, `/\(([^()]*)\)\s*$/`); "?" when there is none.
+fn piece_property(piece: &str) -> &str {
+    let Some(body) = piece.trim_end().strip_suffix(')') else { return "?" };
+    match body.rfind('(') {
+        Some(open) if !body[open + 1..].contains(')') => &body[open + 1..],
+        _ => "?",
+    }
+}
+
+const ZWJ: char = '\u{200D}';
+
+/// One test line of `GraphemeBreakTest`, read as `gbt.ts:45-65` reads it: its string and the byte offsets of the
+/// boundaries expected, with the row's tailoring (a ZWJ is joined to the code point after it unless that code point's
+/// Grapheme_Cluster_Break is Control, CR or LF), and whether the tailoring changed them. `Err` names what could not be
+/// read (`gbt.ts:55-57`, `UNREAD`).
+fn grapheme_break_case(line: &str) -> Result<(String, Vec<usize>, bool), String> {
+    let (data, comment) = line.split_once('#').ok_or("no comment")?;
+    let (mut cps, mut marks) = (Vec::new(), Vec::new());
+    for (i, token) in data.split_whitespace().enumerate() {
+        if i % 2 == 1 {
+            let cp = u32::from_str_radix(token, 16).ok().and_then(char::from_u32);
+            cps.push(cp.ok_or_else(|| format!("the code point {token:?}"))?);
+        } else {
+            marks.push(token);
+        }
+    }
+    let props: Vec<&str> = comment_pieces(comment).into_iter().map(piece_property).collect();
+    if props.len() != cps.len() || marks.len() != cps.len() + 1 {
+        return Err(format!("{} code points, {} properties, {} marks", cps.len(), props.len(), marks.len()));
+    }
+    let mut expected: Vec<bool> = marks.iter().map(|m| *m == "÷").collect();
+    let mut changed = false;
+    for k in 1..cps.len() {
+        if cps[k - 1] == ZWJ && !["Control", "CR", "LF"].contains(&props[k]) && expected[k] {
+            expected[k] = false;
+            changed = true;
+        }
+    }
+    // D1: the offsets of the code points in bytes, where `gbt.ts:64` counts UTF-16 units
+    let mut offsets = vec![0];
+    for c in &cps {
+        offsets.push(offsets[offsets.len() - 1] + c.len_utf8());
+    }
+    let want = offsets.into_iter().zip(expected).filter(|(_, e)| *e).map(|(o, _)| o).collect();
+    Ok((cps.into_iter().collect(), want, changed))
+}
+
+// covers: state.imp.001, state.findClusterBreak.B2, state.findClusterBreak.B5, state.findClusterBreak.B7,
+// covers: state.findClusterBreak.B9, state.findClusterBreak.B10
+// The standard's test data, as `docs/parity/ferrum-state/oracle/improvements/state.imp.001/gbt.ts` runs it against the
+// patched cm6 (its output `gbt.out`, last line: "766 test lines: 766 agree, 0 disagree; 18 lines changed by the
+// tailoring (18 of them agree)"), with byte offsets in place of UTF-16 ones (D1). The file is the one of the Unicode
+// version `unicode-segmentation` implements, so that a bump of that crate fails here until that version's file is
+// added. Every line walks forward from 0 and backward from the end, with `include_extending` true, from cluster
+// boundaries only: a backward search from inside a cluster (the rest of `state.findClusterBreak.B13`) and
+// `include_extending` false (B6, B14) are the improved fixtures' (`fixtures/improved/state.imp.001.jsonl`).
+#[test]
+fn grapheme_break_test_of_the_unicode_version() {
+    let (a, b, c) = unicode_segmentation::UNICODE_VERSION;
+    let relative =
+        format!("docs/parity/ferrum-state/oracle/improvements/state.imp.001/GraphemeBreakTest-{a}.{b}.{c}.txt");
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(&relative);
+    let file = std::fs::read_to_string(&path).unwrap_or_else(|e| {
+        panic!("no GraphemeBreakTest of Unicode {a}.{b}.{c}: {relative} ({}): {e}", path.display())
+    });
+    let (mut tests, mut tailored) = (0, 0);
+    let mut disagree: Vec<String> = Vec::new();
+    for (n, line) in file.split('\n').enumerate() {
+        if line.trim().is_empty() || line.starts_with('#') {
+            continue;
+        }
+        tests += 1;
+        let data = line.split('#').next().unwrap_or(line).trim();
+        match grapheme_break_case(line) {
+            Err(why) => disagree.push(format!("line {}: {data}: unread: {why}", n + 1)),
+            Ok((s, want, changed)) => {
+                tailored += usize::from(changed);
+                let (fwd, bwd) = (forward_breaks(&s), backward_breaks(&s));
+                if fwd != want || bwd != want {
+                    disagree
+                        .push(format!("line {}: {data}: expected {want:?}, forward {fwd:?}, backward {bwd:?}", n + 1));
+                }
+            }
+        }
+    }
+    assert!(tests > 0, "{relative} holds no test line");
+    assert!(
+        disagree.is_empty(),
+        "{} of {tests} test lines of {relative} disagree ({tailored} changed by the tailoring); the first ten, in \
+         bytes:\n{}",
+        disagree.len(),
+        disagree.iter().take(10).cloned().collect::<Vec<_>>().join("\n")
+    );
+}
+
+/// The byte offset of the UTF-16 offset `unit` of `s` (D1); panics inside a character.
+fn byte_of_utf16(s: &str, unit: usize) -> usize {
+    let mut u = 0;
+    for (b, ch) in s.char_indices() {
+        if u == unit {
+            return b;
+        }
+        assert!(u < unit, "UTF-16 offset {unit} is inside a character of {s:?}");
+        u += ch.len_utf16();
+    }
+    assert_eq!(u, unit, "UTF-16 offset {unit} is beyond the end of {s:?}");
+    s.len()
+}
+
+/// The strings of `.scratch/delta/step3/imp001/inv.ts`, each with what it prints for it on the patched cm6
+/// (`inv-patched.out`, the line of the string): `[boundary, countColumn(s, 4, boundary), findColumn(s, that column,
+/// 4)]` for every boundary `findClusterBreak` gives walking forward from 0, in UTF-16 offsets.
+const INVERSE_AROUND_A_TAB: [(&str, &[[usize; 3]]); 9] = [
+    ("\tx", &[[0, 0, 0], [1, 4, 1], [2, 5, 2]]),
+    ("\t\u{301}x", &[[0, 0, 0], [1, 4, 1], [2, 5, 2], [3, 6, 3]]),
+    ("\t\u{200D}x", &[[0, 0, 0], [1, 4, 1], [3, 5, 3]]),
+    ("a\tb", &[[0, 0, 0], [1, 1, 1], [2, 4, 2], [3, 5, 3]]),
+    ("\t\u{915}\u{94D}x", &[[0, 0, 0], [1, 4, 1], [3, 5, 3], [4, 6, 4]]),
+    ("x\u{301}\tb", &[[0, 0, 0], [2, 1, 2], [3, 4, 3], [4, 5, 4]]),
+    ("\u{1F1E6}\u{1F1E7}\tc", &[[0, 0, 0], [4, 1, 4], [5, 4, 5], [6, 5, 6]]),
+    ("\t\u{93F}x", &[[0, 0, 0], [1, 4, 1], [2, 5, 2], [3, 6, 3]]),
+    ("\t\t\u{301}", &[[0, 0, 0], [1, 4, 1], [2, 8, 2], [3, 9, 3]]),
+];
+
+// covers: state.imp.001, state.countColumn.B7, state.findColumn.B8
+// `count_column` and `find_column` are inverse around a tab: a tab followed by a mark, a spacing mark or a ZWJ ends its
+// cluster (UAX #29 GB4 and the row's tailoring), so both functions step the tab alone, where on plain cm6
+// (`inv-plain.out`) "\t\u{301}x" and "\t\u{93F}x" are not inverse. Values: `.scratch/delta/step3/imp001/inv.ts` on the
+// patched cm6, `inv-patched.out`, the line of each string; its UTF-16 offsets converted to bytes through the string
+// (D1), columns unchanged (a cluster counts one column in either unit). Besides the card's assertion (each boundary
+// found has the reference's column and comes back from it), the boundaries found are the reference's, all of them.
+#[test]
+fn count_column_and_find_column_are_inverse_around_a_tab() {
+    let mut problems: Vec<String> = Vec::new();
+    for (s, rows) in INVERSE_AROUND_A_TAB {
+        let reference: Vec<(usize, usize, usize)> =
+            rows.iter().map(|&[b, col, back]| (byte_of_utf16(s, b), col, byte_of_utf16(s, back))).collect();
+        let found = forward_breaks(s);
+        let want: Vec<usize> = reference.iter().map(|r| r.0).collect();
+        if found != want {
+            problems.push(format!("{s:?}: boundaries found {found:?}, the reference's {want:?}"));
+        }
+        for &b in &found {
+            let Some(&(_, col, back)) = reference.iter().find(|r| r.0 == b) else {
+                problems.push(format!("{s:?}: boundary {b} is not one of the reference's"));
+                continue;
+            };
+            let counted = count_column(s, 4, b);
+            if counted != col {
+                problems.push(format!("{s:?}: count_column(s, 4, {b}) is {counted}, the reference's {col}"));
+            }
+            // the reference's `back` is `b` on every row: the two functions are inverse
+            let found_back = find_column(s, col, 4);
+            if found_back != back || back != b {
+                problems.push(format!(
+                    "{s:?}: find_column(s, {col}, 4) is {found_back}, the reference's {back}, the boundary {b}: not \
+                     inverse"
+                ));
+            }
+        }
+    }
+    assert!(problems.is_empty(), "{} disagreements:\n{}", problems.len(), problems.join("\n"));
 }

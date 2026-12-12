@@ -1,6 +1,8 @@
 // G8 of conformance (docs/parity/ferrum-state/plan.md "Conformance", step 2), the cm6 side: the entries of
 // crates/ferrum-state/benches/g8.rs, with the same names, inputs and timing, against @codemirror/state 6.7.6.
-// Every text is ASCII, so a position is the same number on both sides (D1).
+// Every text is ASCII, so a position is the same number on both sides (D1), except those of
+// char.find_cluster_break.back_cluster and char.find_cluster_break.back_regional (state.imp.001), whose position is
+// the string's end on each side: its UTF-16 length here, its byte length in g8.rs.
 //
 // Run from the repository root:
 //   npx tsx --tsconfig .harness/state/tsconfig.json docs/parity/ferrum-state/bench/g8.ts --size n
@@ -70,6 +72,9 @@ function time(run: Run): [number, number, number] {
 // ---- inputs, the same rules as g8.rs ----
 
 const L = 10_000, S = 10_000, Q = 1_000, C = 100, LONG = 100_000
+// the code points of the cluster or run a backward cluster search crosses (state.imp.001, Q197): cm6 examines O(k^2)
+// code points for a cluster of k (state.findClusterBreak.B13), so 100n is 10,000 and not S's 1,000,000
+const BACK = 100
 
 const lines = (n: number) => Array.from({length: n}, (_, i) => `line ${i} of the document`)
 const doc = (n: number) => Text.of(lines(n))
@@ -184,6 +189,10 @@ const filter = (n: number, from: number, to: number | undefined) => {
 const entries: Entry[] = [
   // char, column, CharCategory: a string of n characters, a position in its middle
   ["char.find_cluster_break", "state.cm6.212", S, n => { const s = chars(n); return r(() => findClusterBreak(s, n >> 1, true, true)) }],
+  // a backward search from the end of one cluster of n code points: `a` followed by n - 1 U+0301
+  ["char.find_cluster_break.back_cluster", "state.cm6.212", BACK, n => { const s = "a" + "́".repeat(n - 1); return r(() => findClusterBreak(s, s.length, false, true)) }],
+  // a backward search from the end of n regional indicators, U+1F1E6 and U+1F1E7 alternating (n is even)
+  ["char.find_cluster_break.back_regional", "state.cm6.212", BACK, n => { let s = ""; for (let i = 0; i < n; i++) s += i % 2 ? "\u{1F1E7}" : "\u{1F1E6}"; return r(() => findClusterBreak(s, s.length, false, true)) }],
   ["char.code_point_at", "state.cm6.213", S, n => { const s = chars(n); return r(() => codePointAt(s, n >> 1)) }],
   ["char.code_point_size", "state.cm6.215", S, n => { const c = codePointAt(chars(n), n >> 1); return r(() => codePointSize(c)) }],
   ["column.count_column", "state.cm6.216", S, n => { const s = chars(n); return r(() => countColumn(s, 4, 64)) }],
