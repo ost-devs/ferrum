@@ -1,0 +1,11 @@
+--- cm6/state/src/rangeset.ts
++++ cm6/state/src/rangeset.ts
+@@ -886,7 +886,7 @@
+     } else {
+       if (boundChange) { comparator.boundChange!(pos); boundChange = false }
+       if (clipEnd > pos && !sameValues(a.active, b.active)) comparator.compareRange(pos, clipEnd, a.active, b.active)
+-      if (bounds && clipEnd < endB && (dEnd || a.openEnd(end) != b.openEnd(end))) boundChange = true
++      if (bounds && clipEnd < endB && (dEnd || a.openEnd(end - dPos) != b.openEnd(end))) boundChange = true
+     }
+     if (end > endB) break
+     pos = end
