@@ -3,6 +3,7 @@
 the crate's plan.md "Conformance", step 1).
 
     python3 tools/oracle_fresh.py <crate> [--salts 1,2,...] [--min 5000] [--max-salts 200] [--replay-only [--root <tree>]]
+                                  [--improve <row>=<patch>]...
     python3 tools/oracle_fresh.py <crate> --classes      (Q134: the text classes of the new cases against those of the
                                                          committed fixtures of the seeded generators, per chunk)
 
@@ -21,10 +22,21 @@ argument or part that fixtures/no-counterpart.jsonl holds for some committed fix
 sense is listed: a finding unless a reader shows the approved file covers it). The salts used are printed and kept
 in fresh/salts.json, for conformance.md. Mismatches: run each through tools/trace_diff.py (its program is in the
 fresh file).
+
+G5 under a patch (the crate's plan.md "Improvement delta" step 0 item 3). Before the replay, for each row that
+raw/improvements.jsonl marks `adopted`, the new cases are replayed on cm6 under the row's patch
+(oracle/improvements/<row>/patch; tools/oracle_patch.py `patched`), and each case whose output changes is written with
+its new output to fresh/improved/<row>.jsonl, in the form of fixtures/improved/; fresh/improvements.jsonl is written
+as the committed file, so that the replayer reads both in place of the committed ones (tools/impl_check.py "Improved
+fixtures"). A row with no changed case gets an empty file. Fails when a changed case names no behavior of the row,
+and when the replay compares, for some row, another number of cases with its improved output than its file holds
+(the report's `improved` field). Printed per row: the cases changed and the cases compared. --improve <row>=<patch>
+(a trial, repeatable): the row is taken as adopted, with that patch, in fresh/improvements.jsonl alone.
 """
 import collections, json, os, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 
 def rows(path):
@@ -87,6 +99,8 @@ def main():
     print(f"salts used: {info['salts'][0]}..{info['salts'][-1]} ({len(info['salts'])}); new cases: {info['new']}")
     for c in info["seeded_chunks"]:
         if info["new"][c] < want: failures.append(f"chunk {c}: {info['new'][c]} new cases, fewer than {want}")
+    trials = dict(x.split("=", 1) for i, x in enumerate(a) if i and a[i - 1] == "--improve")
+    improved = improve_fresh(crate, base, out, [c for c in chunks if info["new"][c]], trials, failures)
     # the replay of the new cases
     tree = os.path.abspath(opt("--root", ROOT))
     rep = os.path.join(tree, "target", "replay", crate, "report.jsonl")
@@ -106,10 +120,53 @@ def main():
     total = sum(info["new"][c] for c in info["seeded_chunks"])
     if len([x for x in got if x["chunk"] in info["seeded_chunks"]]) != total: failures.append(f"replayed {len(got)} of {total} new cases")
     if bad: failures.append(f"{len(bad)} new cases mismatch or pending: " + "; ".join(bad[:30]))
+    compared = collections.Counter(x["improved"] for x in got if x.get("improved"))
+    for r_, n in improved.items():
+        print(f"improvement {r_}: {n} new cases change under its patch, {compared.get(r_, 0)} compared with the improved output")
+        if compared.get(r_, 0) != n: failures.append(f"{r_}: {compared.get(r_, 0)} new cases compared with the improved output, its file holds {n}")
+    for r_ in set(compared) - set(improved): failures.append(f"{r_}: {compared[r_]} new cases compared with an improved output no adopted row gave")
     left_out_check(base, got, failures)
     if failures:
         print("\n%d check(s) failed:" % len(failures)); [print("  " + f[:2000]) for f in failures]; return 1
     print("\nchecks passed"); return 0
+
+
+def improve_fresh(crate, base, out, chunks, trials, failures):
+    """fresh/improved/<row>.jsonl and fresh/improvements.jsonl for the adopted rows (and the trial rows); returns
+    {row: number of changed cases}."""
+    import oracle_patch
+    imp = rows(os.path.join(base, "raw", "improvements.jsonl"))
+    for r in imp:
+        if r["id"] in trials: r["status"] = "adopted"
+    unknown = set(trials) - {r["id"] for r in imp}
+    if unknown: failures.append(f"--improve names no row of raw/improvements.jsonl: {sorted(unknown)}")
+    shutil.rmtree(os.path.join(out, "improved"), ignore_errors=True)
+    adopted = [r for r in imp if r.get("status") == "adopted"]
+    with open(os.path.join(out, "improvements.jsonl"), "w", encoding="utf-8") as f:
+        for r in imp: f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    if not adopted: print("improvements: no row adopted; the new cases are compared with cm6's recorded output"); return {}
+    os.makedirs(os.path.join(out, "improved"))
+    counts = {}
+    for r in adopted:
+        patch = trials.get(r["id"]) or os.path.join(base, "oracle", "improvements", r["id"], "patch")
+        if not os.path.exists(patch): failures.append(f"{r['id']}: adopted, and no patch at {os.path.relpath(patch, ROOT)}"); continue
+        ts = oracle_patch.patched(crate, r["id"], os.path.abspath(patch), name=r["id"] + ".fresh")
+        outs = os.path.join(os.path.dirname(ts), "outputs"); os.makedirs(outs)
+        changed = oracle_patch.differ(crate, ts, chunks, fixtures_dir=out, write_dir=outs)
+        want, written = set(r.get("behaviors") or []), []
+        for c in chunks:
+            for fx in rows(os.path.join(outs, c + ".jsonl")):
+                if f"{c}:{fx['id']}" in changed:
+                    written.append({"chunk": c, "id": fx["id"], "item_id": fx.get("item_id"), "behaviors": fx.get("behaviors") or [], "output": fx["output"]})
+        if len(written) != len(changed): failures.append(f"{r['id']}: {len(changed)} new cases differ under its patch, {len(written)} were written")
+        with open(os.path.join(out, "improved", r["id"] + ".jsonl"), "w", encoding="utf-8") as f:
+            for w in written: f.write(json.dumps(w, ensure_ascii=False, separators=(",", ":")) + "\n")
+        outside = [f"{w['chunk']}:{w['id']}" for w in written if not want & set(w["behaviors"])]
+        if outside: failures.append(f"{r['id']}: {len(outside)} changed new cases name no behavior of the row: " + ", ".join(outside[:20]))
+        per = collections.Counter(w["chunk"] for w in written)
+        print(f"improvement {r['id']}: {len(written)} new cases change under {os.path.relpath(os.path.abspath(patch), ROOT)} ({dict(per)})")
+        counts[r["id"]] = len(written)
+    return counts
 
 
 def left_out_check(base, got, failures):
