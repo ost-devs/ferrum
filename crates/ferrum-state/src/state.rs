@@ -757,7 +757,7 @@ impl EditorState {
     /// `pos`.
     ///
     /// cm6: EditorState.wordAt
-    /// cm6 deviation: the word grows by UAX #29 extended grapheme clusters, each categorized whole, so an Indic conjunct, a Prepend character with what follows and an ideographic variant are taken whole where cm6 stops inside them or finds no word, and a tab or control followed by a mark or a zero-width joiner is not taken into a word where cm6 takes it, see state.imp.001
+    /// cm6 deviation: the word grows by UAX #29 extended grapheme clusters, each categorized whole, so an Indic conjunct, a Prepend character with what follows and an ideographic variant are taken whole where cm6 stops inside them or finds no word, and a tab or control followed by a mark that is a word character (such as U+093F) or by a zero-width joiner is not taken into a word where cm6 takes it, see state.imp.001
     pub fn word_at(&self, pos: usize) -> Option<SelectionRange> {
         let line = self.doc().line_at(pos);
         let (text, from, length) = (line.text(), line.from(), line.len());
