@@ -2774,3 +2774,47 @@ So `conformance-text.jsonl:66` is right on both counts, and its cause is upstrea
 **Confidence.** High. The replayer's rule, the copy's contents and its difference from the committed rows were read and counted. That Ferrum reproduces F5046 is a deduction, and the code commit's replay checks it. **Reopens.** F5046 or one of the 167 G5 cases mismatching after `.013`'s code, with the correction as the row says. A row whose fresh cases the drop rule removes while it still decides them.
 
 **Binding text.** `raw/decisions.jsonl` (`state.cm6.188.d2`); `raw/improvements.jsonl` (`state.imp.013` `note`); `plan.md` "Improvement delta" step 3 items 1, 3 and 4.
+
+## 2026-12-12 · Q206: the older tests `state.imp.019`'s code breaks, and the tests a row's code breaks in general
+
+**Question.** Two written tests from before the delta build their input with `b3_set` (`crates/ferrum-state/tests/written_change.rs:658`), which inverts a set of length 6 against a document of length 2. Under `state.imp.019`, `invert` panics there. So both tests fail at `.019`'s code commit: `iter_changed_ranges_on_a_set_that_holds_no_text_for_an_insertion_panics` (`:674`, covers `state.ChangeDesc.iterChangedRanges.B4`) and `of_given_a_set_that_holds_no_text_for_an_insertion_panics_where_cm6_reads_the_text` (`:733`, covers D13). The implementer may not edit tests, and no step named them. The test-writer that found them asked about these two and about any row whose code removes a panic or a method. Raised by batch A's test-writer (TA2); the escape is the ledger's `card` row of 2026-12-12, which repeats the class of I1's card (M69): a card listing by hand what a run determines.
+
+**Decision** [high].
+- *The two tests go, with what only they used.* A test-writer run TA3, before the implementer's card, removes both tests, the constant `NO_TEXT` and the helper `b3_set`. It rewords the module doc and the section comment at `:646` so they speak of Q167 alone. The test of Q167's compose with an unchanged section of length 0 stays.
+- *Nothing replaces them.* What they asserted is the panic "holds no text", which `.019` removes, and the set it fires on, which no input can build any more. The new behavior at the same input, `invert` refusing a document of the wrong length, is already asserted by the improved fixture F8018 and by TA2's two written tests of `.019`.
+- *`state.ChangeDesc.iterChangedRanges.B4` keeps a check.* Its six fixtures are compared in part (F0039, F0040, F6119 to F6122, `op` left out). So `impl_check tree` still finds a check naming it, which answers the part the test-writer could not verify.
+- *The replayer's code for the removed panic goes after `.019`'s code commit.* That code is the arm on `NO_TEXT` in `unguarded` and the filler branch of `produced` (`crates/ferrum-state/tests/replay/change/set_ops.rs:262-284`). It goes in a replayer card of its own, or in batch B's replayer card if there is one, and `impl_check left-out-diff` must show that nothing starts or stops being left out.
+- *For every row: the tests a row's reference changes become data, at the reference step.* `oracle_patch improve` runs every committed script of `written/` under the row's patch. A script whose `// Run:` line names a decision patch runs under both patches. For each script it prints:
+  - each label whose output line changes;
+  - the first label the patched run does not reach;
+  - the tests that cite each of those labels;
+  - apart, the tests that cite labels after the first one not reached.
+
+  The spec-auditor adds the tests that assert a panic message or call a public item the row's `note` says goes. The test-writer's card names them, with a fixed rule for each:
+  - a changed value is asserted as patched, with a `// literal:` comment naming the row;
+  - a test whose input now throws at the row's own check is removed if the row's improved fixtures or tests already assert that throw, and otherwise asserts it;
+  - every behavior a removed test named must stay named by a check that runs.
+
+  The orchestrator writes this part of `improve` before batch B's references, once its edits for Q205 are in, and tries it on the tests of 79850fe.
+- *The standing rule's count goes.* The rule said `design.md` §5's implicit throws are "six since Q152"; `.019` makes them five. The plan's rule now refers to `design.md` §5 without a count.
+
+**Why.**
+- *Removing is right here, not rewriting.* Rewriting either test to assert the new panic would duplicate F8018 and TA2's tests on the same input. Keeping their other assertions (the description's ranges, `of` with a set that holds its texts) would keep inputs that no longer come from anywhere: they need `b3_set`, and its first line now panics. What a removal could hide is a behavior left unchecked. B4 is the only behavior the tests name that is not the removed panic itself, and the fixtures still compare it.
+- *Why TA3 rather than the implementer.* `.claude/rules/rust-crates.md` Tests 6 and the implementer's write guard keep the tests out of the hands of whoever writes the code they judge. Here the choice of what to remove is made in this entry and is exact. Even so, the boundary is what makes a test independent evidence, and one small run (about 70,000 tokens, from the test-writer runs of 2026-12-09 and 2026-12-12 under 110,000) is cheaper than weakening it.
+- *Why the replayer waits for the code.* Before `.019`'s code the arm still runs on F8018, so removing it then would change the replay's output in the same span as the code. That would muddy the `left-out-diff` reading that M41 asks for every replayer change. After the code the arm is dead, and the diff must be empty.
+- *Why a tool, and why at the reference step.* This is the second time in two days that a card listed by hand something a run determines (M69 was the first). Which written tests a row changes is a fact of the reference. `improve` already lists the fixtures and cm6 tests a patch moves. The written scripts are the third source of expected values, and nothing ran them under the patch. I measured it on 2026-12-12 by running the ten committed scripts under each patch of batch A (`values`, `facet`, `g2prime` and `gprime` plain; `state` and `layers` with their stack; `compare`, `update`, `patched` and `g2prime-patched` under their decision patch and the row's together):
+  - under `.019`, `values.ts` throws at its first `Q166` line, which is exactly where the two tests' values come from;
+  - under `.013`, `.015` and `.003`, no line of any script changes.
+
+  So the run would have caught this case at the reference, and batch A holds no other one.
+- *What the tool cannot see.* Tests whose values come from a decision with no script behind them (Q173's, D17's) are covered by the rule for a decision row an improvement replaces (Q205). A test asserting a removed message is covered by the spec-auditor's search for it. Anything both miss fails at the implementer's run, visibly, and is reported as a question.
+
+**Lost.**
+- *Letting the implementer delete the two tests under this entry:* it saves one run, but at the cost of the one boundary that makes the tests independent evidence of the code.
+- *Rewriting the tests to the new panic:* this duplicates F8018 and TA2's tests.
+- *Leaving the general case to the implementer's run, where it shows anyway:* each case would cost a stopped run, a question and a resumed run, about three times what the tool costs once.
+- *Removing the replayer's branches in TA3:* this mixes a replayer change into the span of a code change, against M41.
+
+**Confidence.** High for the two tests and the replayer; the measurement covers every committed script and every row of batch A. Medium-high that the tool catches batch B's cases. A script that throws under a patch hides everything after the throw: that is the "after the first label not reached" list, which the test-writer reads by judgment. **Reopens.** A committed test that fails at a code commit and that no card named; the tool missing a test whose script it ran.
+
+**Binding text.** `docs/parity/ferrum-state/plan.md` "Improvement delta" step 3 items 1 and 2, and "Ported tests and written tests". Measured by E155.
