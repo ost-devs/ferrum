@@ -13,6 +13,13 @@
                                                                 adopted); every adopted row of kind `replaces` named by
                                                                 one (holds from the row's code commit: run at the gates);
                                                                 the `candidate` rows with their `when`
+    python3 tools/conf_check.py <crate> g6 --row <improvement row id> --changed <rev>
+                                                                also (M69): every public function whose MIR body reaches
+                                                                a function the diff from <rev> to the working tree
+                                                                touches (its lines from `fn` to its end) carries a `cm6
+                                                                deviation:` line naming the row, or is listed in
+                                                                conformance/delta/imp<nnn>/unmarked.txt as
+                                                                `<Type::name> - <reason>`; prints the list
     python3 tools/conf_check.py <crate> g9                       cargo tree against design.md §1, license fields
     python3 tools/conf_check.py <crate> g10                      every capability of raw/xc.jsonl: its item has a counterpart
                                                                 and every behavior of the item is named by a passing check
@@ -624,6 +631,64 @@ def g6(c, crate, args):
     c.say("`candidate` rows and the point at which each is evaluated (each must be a point not yet past):")
     for r in rows:
         if r["status"] == "candidate": c.say(f"        {r['id']}: {r.get('when')}")
+    if "--row" in args: g6_reach(c, crate, args[args.index("--row") + 1], args[args.index("--changed") + 1], adopted)
+
+
+def touched_lines(crate, rev):
+    """{file under src/: [spans of lines of the working tree]} the diff from `rev` touches: each added or changed line
+    as a span of one, and a deletion as the span of the two lines around it, which touches a function only when both
+    are inside it (a function removed after another's closing brace touches that one not)."""
+    r = ic.run(["git", "diff", "-U0", rev, "--", os.path.relpath(ic.crate_dir(crate, "src"), REPO)])
+    out, f = collections.defaultdict(list), None
+    for l in r.stdout.split("\n"):
+        if l.startswith("+++ "): f = l[6:].split("/src/", 1)[1] if l[4:] != "/dev/null" else None
+        m = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", l)
+        if m and f:
+            a, n = int(m.group(1)), int(m.group(2) if m.group(2) is not None else 1)
+            out[f] += [(x, x) for x in range(a, a + n)] if n else [(a, a + 1)]
+    return out
+
+
+def g6_reach(c, crate, row, rev, adopted):
+    """M69 (plan.md "Improvement delta" step 3 item 3): the items a row's deviation line goes on, from the call graph
+    the compiler resolves (tools/mir_graph.py, as `panics --reach` builds it), not from a card's list."""
+    import mir_graph as mg
+    c.need(row in adopted, f"{row} is an adopted improvement row")
+    files, fns = src_files(crate), panic_sections(crate)
+    g = mg.build(crate, fns, files, impl_types, mg.emit(REPO, crate, os.path.join(out_dir(crate), "panics", "mir")))
+    touched = touched_lines(crate, rev)
+    changed = []
+    for f, spans in touched.items():
+        for a, b in spans:
+            inside = [fn for fn in fns if fn["file"] == f and fn["line"] <= a and b <= fn["end"]]
+            if inside:
+                h = max(inside, key=lambda fn: fn["line"])
+                if h not in changed: changed.append(h)
+    c.say(f"functions the diff from {rev} touches: {len(changed)}")
+    for fn in changed: c.say(f"        {fn['key']}{'' if fn['key'] in g['by_src'] else ' (no MIR body)'}")
+    seeds = {g["by_src"][fn["key"]]["id"] for fn in changed if fn["key"] in g["by_src"]}
+    num = re.search(r"\.imp\.(\d+)$", row)
+    listed_path = os.path.join(ic.spec(crate, "conformance"), "delta", f"imp{num.group(1) if num else row}", "unmarked.txt")
+    listed, odd = {}, []
+    if os.path.exists(listed_path):
+        for l in ic.read(listed_path).split("\n"):
+            if not l.strip() or l.startswith("#"): continue
+            m = re.match(r"(\S+) - (.+)$", l.strip())
+            if m: listed[m.group(1)] = m.group(2)
+            else: odd.append(l)
+    c.need(not odd, f"every line of {os.path.relpath(listed_path, REPO)} is `<Type::name> - <reason>`: {len(odd)} are not", odd)
+    names = lambda fn: re.findall(r"cm6 deviation:.*\bsee\b.*", fn["docs"])
+    need, bad = [], []
+    for fn in fns:
+        if not fn["public"] or fn["key"] not in g["by_src"]: continue
+        if not (g["reach"](g["by_src"][fn["key"]]["id"]) & seeds): continue
+        marked = any(re.search(rf"\b{re.escape(row)}\b", t) for t in names(fn))
+        need.append(fn)
+        c.say(f"        reaches a changed function: {fn['key']}: {'line' if marked else 'listed' if fn['qual'] in listed else 'NEITHER'}")
+        if not marked and fn["qual"] not in listed: bad.append(fn["key"])
+    c.need(not bad, f"every public function reaching a function the diff from {rev} touches carries a `cm6 deviation:` line naming {row} or is in {os.path.relpath(listed_path, REPO)}: {len(bad)} of {len(need)} neither", bad)
+    stale = sorted(set(listed) - {fn["qual"] for fn in need})
+    c.need(not stale, f"every function {os.path.relpath(listed_path, REPO)} lists reaches a changed function: {len(stale)} do not", stale)
 
 
 # ---- G9 ------------------------------------------------------------------------------------------------------------

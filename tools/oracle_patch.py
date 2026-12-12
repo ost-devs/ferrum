@@ -5,7 +5,7 @@
     python3 tools/oracle_patch.py <crate> check [<row id> ...]
     python3 tools/oracle_patch.py <crate> attribute --fresh <dir> [--notes <file>]
     python3 tools/oracle_patch.py <crate> against [<row id> ...]
-    python3 tools/oracle_patch.py <crate> run <row id> <script.ts> [<arg> ...]
+    python3 tools/oracle_patch.py <crate> run <row id> [--plain] <script.ts> [<arg> ...]
     python3 tools/oracle_patch.py <crate> improve <improvement row id> [--patch <file> --out <file>]
 
 A row's patch is docs/parity/<crate>/oracle/patches/<row id>.patch, a unified diff of the harness's copy of cm6
@@ -30,7 +30,10 @@ fixtures already), is printed and skipped.
 
 `run`: a script run under the row's patched cm6 (`@codemirror/<package>` resolves to the patched copy), its output
 printed: the reference of a written test whose expected value is the row's decided one (docs/decisions/method.md,
-"2026-11-27 · M41").
+"2026-11-27 · M41"). The row is a decision row (patch oracle/patches/<row id>.patch) or an improvement row of
+raw/improvements.jsonl (patch oracle/improvements/<row id>/patch); with --plain the same script runs on the
+harness's cm6 unpatched, for the side of a comparison (M69: a `cm6 deviation:` line states what differs from such
+runs).
 
 `improve`: the reference of an improvement row of raw/improvements.jsonl (docs/workflow/README.md §1): cm6 with
 oracle/improvements/<row id>/patch written in, every committed fixture replayed and cm6's own tests run plain and
@@ -278,8 +281,13 @@ def improve(crate, row, patch=None, out=None):
     return failures
 
 
-def run_script(crate, row, script, args):
-    ts = patched(crate, row)
+def run_script(crate, row, script, args, plain=False):
+    base = os.path.join(ROOT, "docs", "parity", crate)
+    imp = os.path.join(base, "oracle", "improvements", row, "patch")
+    dec = os.path.join(base, "oracle", "patches", row + ".patch")
+    patch = imp if os.path.exists(imp) else dec
+    if not os.path.exists(patch): sys.exit(f"{row}: no patch at {os.path.relpath(imp, ROOT)} or {os.path.relpath(dec, ROOT)}")
+    ts = patched(crate, row, os.devnull if plain else patch, name=row + (".run-plain" if plain else ".run"))
     return subprocess.run(["npx", "--yes", "tsx", "--tsconfig", ts, script, *args], cwd=ROOT).returncode
 
 
@@ -419,7 +427,9 @@ def main():
         for x in f: print(f"FAIL  {x}")
         print("\nchecks passed" if not f else f"\n{len(f)} check(s) failed"); return 1 if f else 0
     if cmd == "run" and len(a) >= 4:
-        return run_script(crate, a[2], a[3], a[4:])
+        plain = a[3] == "--plain"
+        if plain and len(a) < 5: print(__doc__); return 2
+        return run_script(crate, a[2], a[4 if plain else 3], a[5 if plain else 4:], plain)
     if cmd == "attribute":
         attribute(crate, os.path.abspath(a[a.index("--fresh") + 1]), a[a.index("--notes") + 1] if "--notes" in a else None); return 0
     print(__doc__); return 2
