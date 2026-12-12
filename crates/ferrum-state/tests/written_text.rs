@@ -897,3 +897,43 @@ fn count_column_and_find_column_are_inverse_around_a_tab() {
     }
     assert!(problems.is_empty(), "{} disagreements:\n{}", problems.len(), problems.join("\n"));
 }
+
+/// The strings of `docs/parity/ferrum-state/written/crlf-without-extending.ts`, each with what it prints for it on the
+/// patched cm6 (`crlf-without-extending.out`, the line of the string): `[pos, findClusterBreak(s, pos, true, false)]`
+/// and `[pos, findClusterBreak(s, pos, false, false)]` for every code-point position, in UTF-16 offsets.
+type CrLfCase = (&'static str, &'static [[usize; 2]], &'static [[usize; 2]]);
+const CR_LF_WITHOUT_EXTENDING: [CrLfCase; 5] = [
+    ("\r\n", &[[0, 2], [1, 2], [2, 2]], &[[0, 0], [1, 0], [2, 0]]),
+    ("a\r\nb", &[[0, 1], [1, 3], [2, 3], [3, 4], [4, 4]], &[[0, 0], [1, 0], [2, 1], [3, 1], [4, 3]]),
+    ("\r\r\n", &[[0, 1], [1, 3], [2, 3], [3, 3]], &[[0, 0], [1, 0], [2, 1], [3, 1]]),
+    ("\r\n\n", &[[0, 2], [1, 2], [2, 3], [3, 3]], &[[0, 0], [1, 0], [2, 0], [3, 2]]),
+    ("\n\r", &[[0, 1], [1, 2], [2, 2]], &[[0, 0], [1, 0], [2, 1]]),
+];
+
+// covers: state.imp.001
+// With `include_extending` false, CR LF stays one cluster (the row's `better`: a position is joined where the tailored
+// rule joins it and the two sides are CR and LF), where plain cm6 steps one code point
+// (`docs/parity/ferrum-state/written/crlf-without-extending-plain.out`: "\r\n" forward from 0 is 1, backward from 2 is
+// 1); LF CR stays two. Values: `docs/parity/ferrum-state/written/crlf-without-extending.ts` on the patched cm6,
+// `crlf-without-extending.out`, the line of each string; its UTF-16 offsets converted to bytes through the string (D1;
+// the strings are ASCII, so the numbers are the same). The line names no behavior: `state.findClusterBreak.B6` and
+// `B14` hold every string with `include_extending` false, and this test asserts only the CR LF case of them, which no
+// fixture holds; the rest of both is the improved fixtures' (`fixtures/improved/state.imp.001.jsonl`).
+#[test]
+fn find_cluster_break_keeps_cr_lf_without_extending() {
+    let mut problems: Vec<String> = Vec::new();
+    for (s, forward, backward) in CR_LF_WITHOUT_EXTENDING {
+        for (is_forward, rows) in [(true, forward), (false, backward)] {
+            for &[pos, want] in rows {
+                let (pos, want) = (byte_of_utf16(s, pos), byte_of_utf16(s, want));
+                let got = find_cluster_break(s, pos, is_forward, false);
+                if got != want {
+                    problems.push(format!(
+                        "find_cluster_break({s:?}, {pos}, {is_forward}, false) is {got}, the reference's {want}"
+                    ));
+                }
+            }
+        }
+    }
+    assert!(problems.is_empty(), "{} disagreements:\n{}", problems.len(), problems.join("\n"));
+}
