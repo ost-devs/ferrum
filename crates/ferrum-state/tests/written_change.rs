@@ -893,7 +893,7 @@ fn of_panics_where_a_part_it_builds_alone_passes_isize_max() {
 }
 
 // covers: D17
-// Q187, C2r's case (`.scratch/conformance/ferrum-state/round/C2r/probe/base.txt`, `916 of max`): a deletion of the
+// Q187 (`docs/decisions/ferrum-state.md`), the case C2r found, its spec built here by the test: a deletion of the
 // whole document of `isize::MAX`, then an insertion at 0, which starts before the end of the deletion and so begins a
 // part of its own. values.out "W9a Q187 C2r [delete 0..2^63-1, insert x at 0] len 2^63-1": cm6 gives new length 1
 #[test]
@@ -922,8 +922,7 @@ fn of_panics_where_the_parts_composed_up_to_a_later_part_pass_isize_max() {
 /// The message of `design.md` section 5 for a text built in memory longer than `isize::MAX` bytes (D17).
 const TEXT_TOO_LONG: &str = "A text cannot be longer than isize::MAX bytes";
 
-/// P1's text (`.scratch/conformance/ferrum-state/round/P1/probe/examples/big.rs`; Q184): one line of 2^31 bytes between
-/// two empty lines, appended to itself until it is longer than `isize::MAX / 2 + 1` (31 times, 2^62 + 2^32 bytes). Its
+/// The text of P1's probe for Q184, built here: one line of 2^31 bytes between two empty lines, appended to itself until it is longer than `isize::MAX / 2 + 1` (31 times, 2^62 + 2^32 bytes). Its
 /// subtrees are shared, so it holds in a few GB; both ignored tests of this file read the one copy. cm6 holds no such
 /// text (values.out "append doubled fails at step"), so every value of those tests is D17's.
 static BIG: LazyLock<Text> = LazyLock::new(|| {
@@ -971,8 +970,8 @@ fn apply_past_isize_max_between_two_changes_panics_needs_7_gb() {
 
 // covers: D17
 // `conformance-change.jsonl:277` (`src/change.rs:916`): `of` with two insertions of a text longer than
-// `isize::MAX / 2` at one position joins their lengths into one section, past the bound (C2r's
-// `.scratch/conformance/ferrum-state/round/C2r/probe/examples/big916.rs`)
+// `isize::MAX / 2` at one position joins their lengths into one section, past the bound (the case of C2r's probe,
+// built here by the test from `BIG`)
 #[test]
 #[ignore = "needs about 7 GB of memory; run in a release build"]
 fn of_with_two_insertions_past_isize_max_at_one_position_panics_needs_7_gb() {

@@ -535,7 +535,8 @@ fn text_eq_on_a_text_and_an_edit_of_it_that_share_children() {
     }
 }
 
-/// The generator of C1's probe (`.scratch/conformance/ferrum-state/round/C1/probe/src/main.rs`, `reshaped`).
+/// The generator of C1's probe for `conformance-text.jsonl:322`, copied here whole: the test builds its own input
+/// from it, and no value rests on the probe.
 fn reshaped(seed: &mut u64) -> usize {
     *seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
     (*seed >> 33) as usize
@@ -627,9 +628,8 @@ const TEXT_TOO_LONG: &str = "A text cannot be longer than isize::MAX bytes";
 // covers: D17
 // Q184 (`docs/decisions/ferrum-state.md` "Q184, Q185 and C4's race" 1 and 4), `conformance-text.jsonl:316` to `:320`:
 // `Text::append` panics when the text it builds passes `isize::MAX` bytes, and builds a text of exactly `isize::MAX`.
-// The text is P1's (`.scratch/conformance/ferrum-state/round/P1/probe/examples/big.rs`): one line of 2^31 bytes
-// between two empty lines, appended to itself 31 times; its subtrees are shared, so it holds 2^62 + 2^32 bytes in a few
-// GB. cm6 holds no such text (values.out "append doubled fails at step"), so every value here is D17's.
+// The text is the one of P1's probe for Q184, built here by the test: one line of 2^31 bytes between two empty lines,
+// appended to itself 31 times; its subtrees are shared, so it holds 2^62 + 2^32 bytes in a few GB. cm6 holds no such text (values.out "append doubled fails at step"), so every value here is D17's.
 #[test]
 #[ignore = "needs about 7 GB of memory; run in a release build"]
 fn text_append_past_isize_max_panics_needs_7_gb() {

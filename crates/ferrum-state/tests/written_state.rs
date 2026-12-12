@@ -1450,8 +1450,9 @@ fn from_json_ranges(doc: &str, ranges: serde_json::Value) -> Result<(usize, usiz
 // cm6 value; the expected results are the row's). `pos` is the first position inside a character in the order
 // `create` checks them, the ranges in order and each range's anchor before its head; a position beyond the document is
 // `Err(Error::SelectionOutsideDocument)`, checked first, also when a position inside a character comes before it; the
-// document is the one read from `doc`, split as `create` splits it, so a "\r\n" is one break of one byte. The inputs of
-// T3's probe, case 3 (`.scratch/conformance/ferrum-state/round/gprime/T3/wprobe`), and the document with a separator.
+// document is the one read from `doc`, split as `create` splits it, so a "\r\n" is one break of one byte. The inputs
+// are those of T3's probe, case 3, for `conformance-state.jsonl:465`, and the document with a separator, each built
+// here by the test.
 #[test]
 fn from_json_checks_the_positions_of_its_selection_in_create_s_order_and_the_document_s_end_first() {
     let doc = "a😀b";
