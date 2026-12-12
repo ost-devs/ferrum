@@ -28,7 +28,8 @@ What it checks, each a failure when it does not hold:
             row, or a `D<n>` of .claude/rules/decisions.md.
   commands  every `python3 tools/<tool>.py ...` the card writes in backticks names a tool that exists; where the
             usage lines of its docstring (what `--help` prints) give subcommands, its first word other than the crate
-            is one of them; and each `--option` in it appears in that docstring.
+            is one of them, with as many arguments before it as the usage line gives (`<crate> improve`); and each
+            `--option` in it appears in that docstring.
 It reads, and decides nothing: what a card should ask is the plan's; a finding is fixed in the card before the spawn.
 """
 import ast, importlib.util, json, os, re, subprocess, sys
@@ -232,16 +233,19 @@ def main():
             try: doc = ast.get_docstring(ast.parse(src)) or ""
             except SyntaxError: doc = ""
             takes = set(re.findall(r"(--[\w-]+)(?:\s+|=)[<\[]", doc))
-            subs = set()
+            subs, lead = set(), {}
             for u in re.finditer(rf"python3 {re.escape(tool)}((?:[ \t]+\S+)*)", doc):
+                before = []
                 for w in u.group(1).split():
-                    if w.startswith(("<", "[", "-")): continue
-                    if re.fullmatch(r"[a-z][a-z0-9-]*", w): subs.add(w)
+                    if w.startswith(("<", "[", "-")): before.append(w); continue
+                    if re.fullmatch(r"[a-z][a-z0-9-]*", w): subs.add(w); lead.setdefault(w, sum(1 for b in before if b.startswith("<")))
                     break
             args = re.sub(r"<[^>]*>", "<>", " ".join(args)).split()
             first = next((t for t in args if re.fullmatch(r"[a-z][a-z0-9-]*", t) and t not in (crate, prefix)), None)
             if subs and first is not None and first not in subs:
                 fail("commands", f"`{s}`: {first} is not a subcommand of {tool} ({', '.join(sorted(subs))})")
+            elif first in lead and args.index(first) < lead[first]:
+                fail("commands", f"`{s}`: {tool}'s usage gives {lead[first]} argument(s) before `{first}`, the command {args.index(first)}")
             skip = False
             for t in args:
                 if skip: skip = False; continue
