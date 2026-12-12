@@ -68,12 +68,23 @@ What the tool expects to find (the plan fixes what each thing is; this fixes whe
                       {"fixture": id, "chunk": chunk, "result": "equal" | "part" | "none" | "pending" | "mismatch",
                        "decisions": [row ids of raw/decisions.jsonl whose condition a call met],
                        "left_out": [{"reason", "op", "argument" or "part", "value"}],
-                       "at": "<source file>:<line>" of the todo!() reached (pending only)}
+                       "at": "<source file>:<line>" of the todo!() reached (pending only),
+                       "improved": the id of the adopted row whose output it was compared with (only then)}
                     and one line per op registered: {"op": name, "chunk": chunk, or "lang" for an op of the language}
     control.jsonl   at a control run, one line per compared fixture: {"fixture", "chunk", "altered": path, "passes": bool};
                     at the exhaustive run, one line per compared fixture: {"fixture", "chunk", "paths": the number of
                     paths altered, one at a time, "passing": [each altered path with which the fixture still passes]}
     trace/<chunk>-<id>.jsonl   the lines tools/trace_diff.py reads
+
+  Improved fixtures (docs/workflow/README.md §1; the crate's plan.md "Improvement delta" step 0 item 2): for each row
+  of raw/improvements.jsonl whose `status` is `adopted`, docs/parity/<crate>/fixtures/improved/<row id>.jsonl (written
+  by tools/oracle_patch.py `improve`, one line per fixture {"chunk", "id", "item_id", "behaviors", "output"}) gives the
+  expected output of each fixture it names in place of the recorded one (the control run alters it, the trace's last
+  line gives it as `recorded`); every other rule applies to that fixture as before. A file of a row that is not
+  `adopted` is not read. With FERRUM_REPLAY_FIXTURES, <dir>/improvements.jsonl is read in place of the committed one
+  when it exists (as <dir>/decisions.jsonl is), and <dir>/improved/ in place of fixtures/improved/ (absent: no fixture
+  is improved). The run fails when a line names a fixture its chunk's file lacks, when two adopted rows name one
+  fixture, and when a file under improved/ names no row of improvements.jsonl.
 
   In a test file, comments the tool reads (each directly before the `fn`, or inside it):
     // covers: <behavior id>[, <id> ...]       ids of raw/behaviors.jsonl; beside them or alone, the decision the test
