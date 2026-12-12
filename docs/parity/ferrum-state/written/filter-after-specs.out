@@ -1,0 +1,3 @@
+B returns specs, A returns tr {"seenA":[[[],[]]],"seenB":[[[],[]]],"calls":1,"doc":"abc","effects":[1],"annotations":[1]}
+both return specs {"seenA":[[[],[]]],"seenB":[[[],[]]],"calls":1,"doc":"abc","effects":[1],"annotations":[1]}
+neither returns specs {"seenA":[[[],[]]],"seenB":[[[],[]]],"calls":1,"doc":"abc","effects":[1],"annotations":[1]}

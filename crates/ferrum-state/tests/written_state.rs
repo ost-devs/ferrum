@@ -7,7 +7,8 @@
 //! types are `Send + Sync` (D6). Conformance step 5 (d) W2b: a transaction from a state whose construction has not
 //! finished (`state.cm6.100.d2`), the thread guard of a state under construction (`design.md` section 6), the zero a
 //! mapped effect holds (`state.cm6.126.d1`), the JSON round trip that splits lines again (`state.cm6.017.d1`), D1's
-//! message through the unit, and a deep `appendConfig` chain on a small stack.
+//! message through the unit, and a deep `appendConfig` chain on a small stack. The improvements `state.imp.015` (a
+//! sequential spec's own effects) and `state.imp.003` (extenders after every filter): the clauses no fixture holds.
 //!
 //! Positions are bytes (D1); every expected position is computed from the text beside it. A panic is asserted with a
 //! message other than the one of `todo!()`, so that no test passes while its function is unwritten.
@@ -1556,4 +1557,165 @@ fn a_transaction_keeps_a_mapped_range_whose_from_lies_beyond_its_new_document() 
     assert_eq!((next.doc().to_string(), next.doc().len()), ("abc".to_string(), 3));
     let ranges: Vec<_> = next.selection().ranges().iter().map(range).collect();
     assert_eq!((ranges, next.selection().main_index()), (vec![(4, 1, 4, 1, false)], 0));
+}
+
+// ---- improvement delta step 3, batch A: the clauses of `state.imp.015` and `state.imp.003` no fixture holds -------
+//
+// The values come from scripts run on cm6 with each row's patch (`python3 tools/oracle_patch.py ferrum-state run <row
+// id>`), each named with the label of its line; the same scripts on plain cm6 give the `-plain.out` beside them. Every
+// text is ASCII, so cm6's UTF-16 offsets are the bytes (D1).
+
+/// What `update` gives on `doc` for a first spec of `first`'s changes and a sequential spec of `sequential`'s changes
+/// with one effect at `at`, of the effect type of `docs/parity/ferrum-state/written/sequential-own-effects.ts`, whose
+/// `map` records its value and the mapping's `length()` and `new_length()` and maps the value (cm6's `m.mapPos(v)`,
+/// its default `assoc` -1 written by the caller, D14): the new document and the values of the effects of the type, or
+/// the panic's message; and what `map` recorded, in order.
+type SequentialOutcome = (Result<(String, Vec<usize>), String>, Vec<[usize; 3]>);
+
+fn sequential_own_effect(doc: &str, first: Option<ChangeSpec>, sequential: ChangeSpec, at: usize) -> SequentialOutcome {
+    let maps: Arc<Mutex<Vec<[usize; 3]>>> = Arc::default();
+    let log = maps.clone();
+    let eff = StateEffect::define::<usize>(StateEffectSpec {
+        map: Some(Box::new(move |v: &usize, m: &ferrum_state::ChangeDesc| {
+            log.lock().expect("the log of map").push([*v, m.length(), m.new_length()]);
+            Some(m.map_pos(*v, -1))
+        })),
+    });
+    let first = match first {
+        Some(changes) => TransactionSpec { changes, ..TransactionSpec::default() },
+        None => TransactionSpec::default(),
+    };
+    let second = TransactionSpec {
+        changes: sequential,
+        effects: vec![eff.of(at)],
+        sequential: true,
+        ..TransactionSpec::default()
+    };
+    let st = state_of(doc, vec![]);
+    let result = outcome(|| {
+        let tr = st.update(&[first, second]);
+        let values = tr.effects().iter().filter_map(|e| e.value(&eff).copied()).collect();
+        (tr.new_doc().to_string(), values)
+    });
+    let maps = maps.lock().expect("the log of map").clone();
+    (result, maps)
+}
+
+// covers: state.imp.015
+// A sequential spec's own effects are mapped through the identity of the document its changes produce (the row's
+// `better`): an effect at the end of the text the spec inserts does not panic, `map` is given a mapping whose `length`
+// and `new_length` are that document's, and an own effect beyond that document, after a deletion, panics with cm6's
+// message of `mapPos` (Q204). Values: `docs/parity/ferrum-state/written/sequential-own-effects.ts` on the patched cm6,
+// `sequential-own-effects.out`, the line of each label. Plain cm6 (`sequential-own-effects-plain.out`) throws
+// `Position 4 is out of range for changeset of length 2` and `Position 7 is out of range for changeset of length 5` in
+// the first two cases, gives the mapping 4/4 in the third, and effects [4] on "cd" in the fourth.
+#[test]
+fn update_maps_a_sequential_spec_s_own_effects_in_the_document_its_changes_produce() {
+    let deletion = || ChangeSpec::Change { from: 0, to: Some(2), insert: None };
+
+    // "insert at end, effect at 4" => {"doc":"abcd","effects":[4],"maps":[[4,4,4]]}
+    let end = "abcd".len();
+    let got = sequential_own_effect("ab", None, insertion_spec("ab".len(), "cd"), end);
+    assert_eq!(got, (Ok(("abcd".to_string(), vec![end])), vec![[end, end, end]]), "insert at end, effect at 4");
+
+    // "after xyz, insert at 5, effect at 7" => {"doc":"xyzab12","effects":[7],"maps":[[7,7,7]]}
+    let end = "xyzab12".len();
+    let got = sequential_own_effect("ab", Some(insertion_spec(0, "xyz")), insertion_spec("xyzab".len(), "12"), end);
+    assert_eq!(got, (Ok(("xyzab12".to_string(), vec![end])), vec![[end, end, end]]), "after xyz, effect at 7");
+
+    // "delete 0..2, effect at 2" => {"doc":"cd","effects":[2],"maps":[[2,2,2]]}
+    let end = "cd".len();
+    let got = sequential_own_effect("abcd", None, deletion(), end);
+    assert_eq!(got, (Ok(("cd".to_string(), vec![end])), vec![[end, end, end]]), "delete 0..2, effect at 2");
+
+    // "delete 0..2, effect at 4" => {"error":["RangeError","Position 4 is out of range for changeset of length 2"],
+    // "maps":[[4,2,2]]}: 4 is beyond "cd"
+    let (beyond, len) = ("abcd".len(), "cd".len());
+    let got = sequential_own_effect("abcd", None, deletion(), beyond);
+    let message = format!("Position {beyond} is out of range for changeset of length {len}");
+    assert_eq!(got, (Err(message), vec![[beyond, len, len]]), "delete 0..2, effect at 4");
+}
+
+/// `EditorState.transactionFilter.of(f)`.
+fn transaction_filter(f: impl Fn(&Transaction) -> TransactionFilterOutput + Send + Sync + 'static) -> Extension {
+    EditorState::TRANSACTION_FILTER.of(ByAddress::new(Arc::new(f)))
+}
+
+/// `EditorState.transactionExtender.of(f)`.
+fn transaction_extender(
+    f: impl Fn(&Transaction) -> Option<TransactionExtenderOutput> + Send + Sync + 'static,
+) -> Extension {
+    EditorState::TRANSACTION_EXTENDER.of(ByAddress::new(Arc::new(f)))
+}
+
+/// The values of the effects and of the annotations of a transaction that are of the types of the test.
+type Added = (Vec<i64>, Vec<i64>);
+
+/// The values of a transaction's effects of `eff` and of its annotations of `ann` (cm6's `tr.annotations`, `@internal`,
+/// D15), in order.
+fn effects_and_annotations(tr: &Transaction, eff: &StateEffectType<i64>, ann: &AnnotationType<i64>) -> Added {
+    let effects = tr.effects().iter().filter_map(|e| e.value(eff).copied()).collect();
+    let annotations = ferrum_state::__test::transaction_annotations(tr).iter().filter_map(|a| a.value(ann).copied());
+    (effects, annotations.collect())
+}
+
+/// What each filter saw (its effects and annotations of the types), in its calls.
+type Seen = Arc<Mutex<Vec<Added>>>;
+
+/// What A and B saw, the extender's calls, the new document, and the transaction's effects and annotations.
+type FilterRun = (Vec<Added>, Vec<Added>, usize, String, Added);
+
+/// The run of `docs/parity/ferrum-state/written/filter-after-specs.ts`: doc "ab", the extensions [filter A, filter B, an
+/// extender], updated with an insertion of "c" at 2; a filter returns `[tr, {}]` when its flag says so, otherwise `tr`;
+/// the extender counts its calls and adds `eff.of(calls)` and `ann.of(calls)`. It gives what A and B saw, the
+/// extender's calls, and the new document and the effects and annotations of the transaction `update` returns.
+fn filter_after_specs(a_specs: bool, b_specs: bool) -> FilterRun {
+    let eff = StateEffect::define::<i64>(StateEffectSpec::default());
+    let ann: AnnotationType<i64> = Annotation::define();
+    let (seen_a, seen_b): (Seen, Seen) = (Arc::default(), Arc::default());
+    let calls = Arc::new(AtomicUsize::new(0));
+    let filter = |seen: &Seen, specs: bool| {
+        let (seen, eff, ann) = (seen.clone(), eff.clone(), ann.clone());
+        transaction_filter(move |tr| {
+            seen.lock().expect("the log of a filter").push(effects_and_annotations(tr, &eff, &ann));
+            if specs {
+                TransactionFilterOutput::Specs(vec![TransactionSpec::from(tr), TransactionSpec::default()])
+            } else {
+                TransactionFilterOutput::Transaction(tr.clone())
+            }
+        })
+    };
+    let extender = {
+        let (calls, eff, ann) = (calls.clone(), eff.clone(), ann.clone());
+        transaction_extender(move |_| {
+            let n = calls.fetch_add(1, Ordering::SeqCst) as i64 + 1;
+            Some(TransactionExtenderOutput { effects: vec![eff.of(n)], annotations: vec![ann.of(n)] })
+        })
+    };
+    let st = state_of("ab", vec![filter(&seen_a, a_specs), filter(&seen_b, b_specs), extender]);
+    let tr = st.update(&[TransactionSpec { changes: insertion_spec(2, "c"), ..TransactionSpec::default() }]);
+    let after = (tr.new_doc().to_string(), effects_and_annotations(&tr, &eff, &ann));
+    let seen = |s: &Seen| s.lock().expect("the log of a filter").clone();
+    (seen(&seen_a), seen(&seen_b), calls.load(Ordering::SeqCst), after.0, after.1)
+}
+
+// covers: state.imp.003
+// A transaction filter never sees what extenders add, and an extender is called once per transaction (the row's
+// `better`, Q202): with the facet's filters run from the last to the first, B runs first and A after it. Values:
+// `docs/parity/ferrum-state/written/filter-after-specs.ts` on the patched cm6, `filter-after-specs.out`, the line of
+// each label; every case gives the same. Plain cm6 (`filter-after-specs-plain.out`): when B returns specs, A sees
+// effects and annotations [1], the extender is called 2 times and the transaction holds [1, 2]; when both do, A sees
+// [1], 3 calls and [1, 2, 3]; when neither does, what the patched cm6 gives.
+#[test]
+fn a_filter_after_one_that_returns_specs_sees_nothing_an_extender_adds() {
+    let nothing = vec![(vec![], vec![])];
+    for (label, a_specs, b_specs) in [
+        ("B returns specs, A returns tr", false, true),
+        ("both return specs", true, true),
+        ("neither returns specs", false, false),
+    ] {
+        // {"seenA":[[[],[]]],"seenB":[[[],[]]],"calls":1,"doc":"abc","effects":[1],"annotations":[1]}
+        let want = (nothing.clone(), nothing.clone(), 1, "abc".to_string(), (vec![1], vec![1]));
+        assert_eq!(filter_after_specs(a_specs, b_specs), want, "{label}");
+    }
 }

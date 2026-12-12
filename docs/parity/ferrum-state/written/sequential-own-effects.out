@@ -1,0 +1,4 @@
+insert at end, effect at 4 {"doc":"abcd","effects":[4],"maps":[[4,4,4]]}
+after xyz, insert at 5, effect at 7 {"doc":"xyzab12","effects":[7],"maps":[[7,7,7]]}
+delete 0..2, effect at 2 {"doc":"cd","effects":[2],"maps":[[2,2,2]]}
+delete 0..2, effect at 4 {"error":["RangeError","Position 4 is out of range for changeset of length 2"],"maps":[[4,2,2]]}

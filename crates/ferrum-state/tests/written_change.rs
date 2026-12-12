@@ -10,6 +10,7 @@
 //! of `docs/parity/ferrum-state/written/values.ts`. Q166 and Q167: a change set that holds no text for one of its
 //! insertions panics where cm6 reads that text, and `compose` meets an unchanged section of length 0. Q173: `compose`
 //! panics under D1 where `other` cuts a character the set inserts, with the position in the document `other` starts in.
+//! The improvement `state.imp.019`: the limit of `invert`'s length check and its unit (Q203).
 //!
 //! Positions are bytes (D1); every expected position is computed from the text beside it. A panic is asserted with a
 //! message other than the one of `todo!()`, so that no test passes while its function is unwritten.
@@ -979,6 +980,52 @@ fn of_with_two_insertions_past_isize_max_at_one_position_panics_needs_7_gb() {
     let insert = || ChangeSpec::Change { from: 0, to: None, insert: Some(TextSpec::Text(t.clone())) };
     let spec = ChangeSpec::List(vec![insert(), insert()]);
     assert_eq!(panics(|| drop(ChangeSet::of(spec, 0, None))), CHANGE_TOO_LONG);
+}
+
+// ---- improvement delta step 3, batch A: the clauses of `state.imp.019` no fixture holds ----------------------------
+
+// covers: state.imp.019
+// The limit of the check: `invert` refuses a document whose length is not the set's (the row's `better`), so a wrong
+// document of the set's length passes it. The set `{from: 1, to: 3, insert: "Z"}` of length 4, built for "abcd",
+// inverted against "wxyz". Values: `docs/parity/ferrum-state/written/invert-wrong-document.ts` on the patched cm6,
+// `invert-wrong-document.out`, "invert against wxyz" => {"inverse":[1,[1,"xy"],1],"applied":"axyd"}; plain cm6 gives
+// the same (`invert-wrong-document-plain.out`). The texts are ASCII, so the offsets are the bytes (D1).
+#[test]
+fn invert_against_a_wrong_document_of_the_set_s_length_is_not_refused() {
+    let set = ChangeSet::of(ChangeSpec::Change { from: 1, to: Some(3), insert: Some("Z".into()) }, 4, None);
+    let wrong = Text::of(&["wxyz"]);
+    assert_eq!(wrong.len(), set.length());
+    let inverse = set.invert(&wrong);
+    assert_eq!(inverse.to_json(), json!([1, [1, "xy"], 1]));
+    // the inverse applied to the set's own output, "abcd" changed by the set, puts back the wrong document's text
+    assert_eq!(inverse.apply(&set.apply(&Text::of(&["abcd"]))).to_string(), "axyd");
+}
+
+// covers: state.imp.019
+// The unit of the check (Q203): it compares byte lengths (D1). Its values are the row's condition applied in bytes, from
+// `docs/decisions/ferrum-state.md` "Q203", not from a script: no cm6 run builds the case, since a set built over "é" (2
+// bytes, 1 UTF-16 unit) inverted against "a" (1 byte, 1 unit) or "ab" (2 bytes, 2 units) is a set built on one
+// document and inverted against another, which the replayer's conversion cannot produce. Against "a" the lengths
+// differ in bytes and `invert` panics with the row's message; against "ab" they are equal in bytes and it returns the
+// inverse that inserts "ab".
+#[test]
+fn invert_compares_the_byte_lengths_of_the_set_and_the_document() {
+    let e = "é";
+    let set = ChangeSet::of(ChangeSpec::Change { from: 0, to: Some(e.len()), insert: None }, e.len(), None);
+    let (short, equal) = (Text::of(&["a"]), Text::of(&["ab"]));
+    assert_eq!((set.length(), short.len(), equal.len()), (2, 1, 2));
+    // Q203: "Change set of length 2 cannot be inverted against a document of length 1"
+    assert_eq!(
+        panics(|| drop(set.invert(&short))),
+        format!(
+            "Change set of length {} cannot be inverted against a document of length {}",
+            set.length(),
+            short.len()
+        )
+    );
+    let inverse = set.invert(&equal);
+    assert_eq!(inverse.to_json(), json!([[0, "ab"]]));
+    assert_eq!(inverse.apply(&set.apply(&Text::of(&[e]))).to_string(), "ab");
 }
 
 // ---- threading (D6)-------------------------------------------------------------------------------------------------
