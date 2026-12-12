@@ -24,6 +24,7 @@ fn assert_tab_size(tab_size: usize) {
 /// cm6: countColumn
 /// cm6 deviation: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1
 /// cm6 deviation: a column above `isize::MAX` panics where cm6 returns a number, see state.cm6.216.d2
+/// cm6 deviation: a column is a UAX #29 extended grapheme cluster, so a Hangul syllable written in jamo, an Indic conjunct, a tag-sequence flag or CR LF counts one column where cm6 counts several, and a mark after a control other than a tab counts a column of its own where cm6 counts it with the control, see state.imp.001
 pub fn count_column(string: &str, tab_size: usize, to: usize) -> usize {
     assert_tab_size(tab_size);
     if to <= string.len() {
@@ -78,6 +79,7 @@ fn find_column_inner(string: &str, col: usize, tab_size: usize) -> Option<usize>
 ///
 /// cm6: findColumn
 /// cm6 deviation: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1
+/// cm6 deviation: columns are UAX #29 extended grapheme clusters, so the offset never falls inside a Hangul syllable written in jamo, an Indic conjunct, a tag-sequence flag or CR LF, where cm6's can, and a mark after a control other than a tab starts a column of its own, see state.imp.001
 pub fn find_column(string: &str, col: usize, tab_size: usize) -> usize {
     find_column_inner(string, col, tab_size).unwrap_or(string.len())
 }

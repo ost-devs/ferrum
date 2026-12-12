@@ -757,6 +757,7 @@ impl EditorState {
     /// `pos`.
     ///
     /// cm6: EditorState.wordAt
+    /// cm6 deviation: the word grows by UAX #29 extended grapheme clusters, each categorized whole, so its ends never fall inside a Hangul syllable written in jamo, an Indic conjunct or a Prepend character with what follows, where cm6's can, see state.imp.001
     pub fn word_at(&self, pos: usize) -> Option<SelectionRange> {
         let line = self.doc().line_at(pos);
         let (text, from, length) = (line.text(), line.from(), line.len());

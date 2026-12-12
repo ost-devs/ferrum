@@ -36,7 +36,7 @@ THE SOFTWARE.
 
 ## @marijn/find-cluster-break
 
-`ferrum-state` ports the algorithm and the table of extending characters of [`@marijn/find-cluster-break`](https://code.haverbeke.berlin/marijn/find-cluster-break) 1.0.4, by Marijn Haverbeke, which `@codemirror/state` uses to find grapheme cluster breaks (`crates/ferrum-state/src/char.rs`). That port is a derived work of the package and remains subject to its license, reproduced below.
+[`@marijn/find-cluster-break`](https://code.haverbeke.berlin/marijn/find-cluster-break) 1.0.4, by Marijn Haverbeke, is the package `@codemirror/state` uses to find grapheme cluster breaks. `ferrum-state` no longer ports it: from the improvement `state.imp.001`, its clusters are the extended grapheme clusters of UAX #29 (`crates/ferrum-state/src/char.rs`). The reference of that improvement, `docs/parity/ferrum-state/oracle/improvements/state.imp.001/patch`, is a patch of the package's code and carries lines of it; they remain subject to the package's license, reproduced below.
 
 ```
 MIT License
@@ -66,7 +66,7 @@ THE SOFTWARE.
 
 ## Unicode data
 
-`ferrum-state` holds data derived from the Unicode Character Database: the table of extending characters it ports from `@marijn/find-cluster-break` (`crates/ferrum-state/src/char.rs`), which that package generates from the UCD of Unicode 17.0, and, from the improvement `state.imp.001`, a copy of `GraphemeBreakTest.txt` of Unicode 17.0.0 beside that row's reference. Unicode data are distributed under the Unicode License V3:
+`ferrum-state` holds data derived from the Unicode Character Database: the ranges of Grapheme_Cluster_Break Control, CR and LF of `GraphemeBreakProperty.txt` 17.0.0, which the reference of the improvement `state.imp.001` (`docs/parity/ferrum-state/oracle/improvements/state.imp.001/patch`) and a test of `crates/ferrum-state/src/char.rs` list, and a copy of `GraphemeBreakTest.txt` of Unicode 17.0.0 beside that row's reference. Unicode data are distributed under the Unicode License V3:
 
 ```
 UNICODE LICENSE V3

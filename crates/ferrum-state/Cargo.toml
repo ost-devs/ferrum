@@ -16,14 +16,14 @@ __test = []
 # `float_roundtrip`: a float literal parses to the nearest double, the number `JSON.parse` gives, which the JSON
 # readers read (design.md §1, state.cm6.160.d1; Q160)
 serde_json = { version = "1", features = ["float_roundtrip"] }
+# the extended grapheme clusters of UAX #29 at Unicode 17.0, through `GraphemeCursor`, the cluster rule of the
+# improvement state.imp.001 (docs/parity/ferrum-state/design.md §1, §4 "Grapheme clusters")
+unicode-segmentation = "1.13.3"
 
 [dev-dependencies]
 ferrum-state = { path = ".", features = ["__test"] }
 # the fixture replayer reads a fixture file through a Visitor, with keys in file order (docs/parity/ferrum-state/plan.md, "Reading a fixture file")
 serde_core = "1"
-# the test of state.imp.001 chooses the GraphemeBreakTest file by its UNICODE_VERSION (docs/parity/ferrum-state/plan.md
-# "Improvement delta", step 3 item 2); the version design.md §1 gives, before the code commit makes it a dependency
-unicode-segmentation = "1.13.3"
 
 # G8 of conformance: one entry per item whose cost is local or logarithmic, timed with std's clock (no harness crate:
 # docs/parity/ferrum-state/plan.md "Conformance", step 2; M24)
