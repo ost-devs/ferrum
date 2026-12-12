@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/foundation/ferrum-foundation.md` (commit `bd64bfd`). O original em inglês é o que vale; as seções citadas em outros documentos (§1 "Goals" etc.) seguem a numeração e os títulos em inglês do original.
+> Tradução para leitura de `docs/foundation/ferrum-foundation.md` (commit `0a2827b`). O original em inglês é o que vale; as seções citadas em outros documentos (§1 "Goals" etc.) seguem a numeração e os títulos em inglês do original.
 
 # Ferrum: propósito, arquitetura e fundação
 
@@ -175,6 +175,7 @@ Por isso `cosmic-text` pertence a uma superfície (ou a um crate auxiliar compar
 ## 5. Situação e escopo
 
 - **Escopo: só os quatro crates de fundação** (`ferrum-state`, `ferrum-view`, `ferrum-language`, `ferrum-commands`), construídos na ordem das dependências. Nada mais (fachada, superfícies, crates de funcionalidade, aplicações) começa até esses quatro estarem completos e estáveis.
+- **Situação**: quais crates existem, com seus vereditos de conformidade, é a tabela do [`README.md`](../../README-ptbr.md) do repositório; `ferrum-state` é o primeiro, `CONFORMANT` desde 2026-12-09.
 - **O workflow**: como um crate é especificado, implementado e conferido, por quais agentes, e como as decisões são tomadas e registradas, e como o trabalho se mede e se aprimora: [`docs/workflow/README.md`](../workflow/README-ptbr.md). A intenção do mantenedor, que o obriga: [`docs/foundation/maintainer-intent.md`](maintainer-intent-ptbr.md). Onde o trabalho está: [`docs/progress/`](../../../../docs/progress/). Toda decisão com seu raciocínio: [`docs/decisions/`](../decisions/README-ptbr.md).
 
 ---

@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/workflow/implementation.md` (commit `31d667c`). O original em inglês é o que vale; as seções citadas (§3, §5…) seguem a numeração do original.
+> Tradução para leitura de `docs/workflow/implementation.md` (commit `0a2827b`). O original em inglês é o que vale; as seções citadas (§3, §5…) seguem a numeração do original.
 
 # Etapa de implementação
 
@@ -69,7 +69,8 @@ O crate vai para a conformidade quando todo item no escopo está implementado ou
 - arquivos de teste e o replayer sem mudança desde o commit que precedeu o código da sua unidade, exceto mudanças que o consultor decidiu, listadas;
 - replay das fixtures com 0 divergências;
 - [`tools/check_refs.py`](../../../../tools/check_refs.py) limpo;
-- `cargo build`, `cargo test` e `cargo clippy` com zero warnings.
+- `cargo build`, `cargo test` e `cargo clippy` com zero warnings, e `cargo fmt --all -- --check` limpo;
+- todo teste com `#[ignore]` nomeia seu motivo e passa quando rodado (o `handoff` de [`tools/impl_check.py`](../../../../tools/impl_check.py) os roda, M52).
 
 ## 8. Não faça
 

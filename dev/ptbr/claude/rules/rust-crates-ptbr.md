@@ -1,4 +1,4 @@
-> Tradução para leitura de `.claude/rules/rust-crates.md` (commit `d45b86c`). O original em inglês é o que vale. Carrega automaticamente quando o Claude toca em `crates/**` ou `Cargo.toml`.
+> Tradução para leitura de `.claude/rules/rust-crates.md` (commit `0a2827b`). O original em inglês é o que vale. Carrega automaticamente quando o Claude toca em `crates/**` ou `Cargo.toml`.
 
 # Alterando os crates do Ferrum
 
@@ -34,7 +34,7 @@ Propósito e arquitetura: [`docs/foundation/ferrum-foundation.md`](../../docs/fo
 3. Testes portados se chamam `test_cm6_<arquivo do cm6>_<nn>_<slug do nome do it()>`. Um teste derivado do código do cm6, porque o cm6 não tem teste para aquilo, é marcado `// derived from cm6 source: <file:line>`.
 4. Os helpers espelham os do cm6 (`mirrors/cm6/commands/test/state.ts`: `|` marca um cursor, `<…>` um intervalo selecionado) e têm testes próprios.
 5. Uma mudança começa de um teste que falha, derivado da especificação, nunca do código.
-6. Testes portados e derivados ficam em `crates/<crate>/tests/`, escritos por um contexto que não viu a implementação; a implementação nunca os edita ([`docs/workflow/implementation.md`](../../docs/workflow/implementation-ptbr.md#3-módulo-por-módulo) §3). Testes unitários dentro de `src/` cobrem só helpers privados e nunca levam `// covers:`: um comportamento só é coberto por um teste em `crates/<crate>/tests/`.
+6. Testes portados e derivados ficam em `crates/<crate>/tests/`, escritos por um contexto que não viu a implementação; a implementação nunca os edita ([`docs/workflow/implementation.md`](../../docs/workflow/implementation-ptbr.md#2-o-que-vale-para-todo-crate) §2 item 4). Testes unitários dentro de `src/` cobrem só helpers privados e nunca levam `// covers:`: um comportamento só é coberto por um teste em `crates/<crate>/tests/`.
 
 ## Anotações
 Todo item público leva uma linha de correspondência mais os qualificadores que se aplicam; nomes do cm6 exatamente como o cm6 os exporta. `<decision>` é o id de uma entrada em [`.claude/rules/decisions.md`](decisions-ptbr.md) (`D<n>`) ou em [`.claude/rules/rust-naming-decisions.md`](rust-naming-decisions-ptbr.md) (`N<n>`), ou o id de inventário da linha de especificação do item (`state.cm6.042`) quando a decisão é só sobre aquele item. Para uma diferença que é uma melhoria sobre o cm6, é o id da sua linha em `docs/parity/<crate>/raw/improvements.jsonl` (`state.imp.001`).

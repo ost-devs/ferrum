@@ -1,4 +1,4 @@
-> Tradução para leitura de `.claude/skills/ferrum/SKILL.md` (commit `ae094f2`). O original em inglês é o que vale. O Claude a carrega sozinho quando precisa (ou via `/ferrum`).
+> Tradução para leitura de `.claude/skills/ferrum/SKILL.md` (commit `0a2827b`). O original em inglês é o que vale. O Claude a carrega sozinho quando precisa (ou via `/ferrum`).
 
 # Skill `/ferrum`
 
@@ -37,8 +37,8 @@ Um motor de editor em Rust, headless e embutível, cujo núcleo tem a arquitetur
 | Cada crate tem seu próprio plano para cada etapa; os roteiros são curtos | Um procedimento fixado antes de existirem os fatos de um crate errou duas vezes no primeiro crate; o consultor deriva o plano do crate e do ledger | [`docs/workflow/README.md`](../../../docs/workflow/README-ptbr.md#1-forma) §1, [§7](../../../docs/workflow/README-ptbr.md#7-refinando-o-método); `docs/parity/<crate>/plan.md` |
 
 ## Lacunas abertas conhecidas
-- As decisões fundamentais D1–D8 (unidade de posição, quebras de linha e bibliotecas de `Text`, backend de sintaxe, contrato de layout, tipo de comando, threads, modelo de estilo, entrada/IME/acessibilidade) estão em aberto; D9 (licenças) e D10 (nada adiado) estão decididas. O consultor toma cada uma quando a evidência dela existe e antes do trabalho que precisa dela. `ferrum-foundation.md` §6.
-- Ainda não há código do Ferrum; o trabalho corre crate por crate pelo `/ferrum-run`; onde ele está: [`docs/progress/`](../../../../../docs/progress/).
+- As decisões fundamentais D3 (backend de sintaxe), D4 (contrato de layout), D7 (modelo de estilo), D8 (entrada, IME, acessibilidade) e o restante de D5 estão em aberto; D1, D2, D6, D9, D10 e o `StateCommand` de D5 estão decididos, com D11 em diante em [`.claude/rules/decisions.md`](../../rules/decisions-ptbr.md). O consultor toma cada uma quando a evidência dela existe e antes do trabalho que precisa dela. `ferrum-foundation.md` §6.
+- Quais crates existem e seus vereditos de conformidade: o `README.md` do repositório; onde o trabalho está: [`docs/progress/`](../../../../../docs/progress/). O trabalho corre crate por crate pelo `/ferrum-run`.
 
 ## Onde cada tema mora
 | Tema | Arquivo |
@@ -53,10 +53,10 @@ Um motor de editor em Rust, headless e embutível, cujo núcleo tem a arquitetur
 | Fixações dos mirrors e como atualizar | `mirrors/mirrors.json`; [`.claude/rules/mirrors.md`](../../rules/mirrors-ptbr.md) "Dependency pins"; skill `mirrors` (`/mirrors` busca todas as cópias depois de um clone) |
 | A intenção do mantenedor (obrigatória) | [`docs/foundation/maintainer-intent.md`](../../../docs/foundation/maintainer-intent-ptbr.md) |
 | Como o trabalho corre: etapas, papéis, decisões, rascunhos, o ledger, como o método se aprimora | [`docs/workflow/README.md`](../../../docs/workflow/README-ptbr.md); roteiros das etapas [`docs/workflow/specification.md`](../../../docs/workflow/specification-ptbr.md), `implementation.md`, `conformance.md`; perguntas de método em aberto [`docs/workflow/questions.md`](../../../docs/workflow/questions-ptbr.md) |
-| Agentes: quem decide, pesquisa, audita, testa, implementa, confere | [`.claude/agents/`](../../agents/) (`consultant`, `cm6-researcher`, `rust-researcher`, `spec-auditor`, `test-writer`, `implementer`, `verifier`); limites de escrita e de criação de subagentes em [`.claude/hooks/guard.py`](../../../../../.claude/hooks/guard.py) |
+| Agentes: quem decide, pesquisa, audita, testa, implementa, confere | [`.claude/agents/`](../../agents/) (`consultant`, `cm6-researcher`, `rust-researcher`, `spec-auditor`, `test-writer`, `implementer`, `verifier`, `rechecker`, `coherence-reviewer`, `translator`); limites de escrita e de criação de subagentes nos argumentos de hook de cada definição, aplicados por [`.claude/hooks/guard.py`](../../../../../.claude/hooks/guard.py) |
 | Decisões tomadas | o registro com seu raciocínio: [`docs/decisions/`](../../../docs/decisions/README-ptbr.md); o texto que obriga: [`.claude/rules/decisions.md`](../../rules/decisions-ptbr.md) (transversais), [`.claude/rules/rust-naming-decisions.md`](../../rules/rust-naming-decisions-ptbr.md) (nomes), o `design.md` e o `plan.md` do crate ou a linha do item na especificação |
 | Especificação, design, plano, perguntas e conformidade de um crate | `docs/parity/<crate>/` |
-| Harness do cm6, inventário, verificações da especificação e cobertura do cm6, o ledger, verificador de referências | [`tools/README.md`](../../../tools/README-ptbr.md) |
+| As ferramentas de todas as etapas: harness do cm6, inventário, verificações da especificação, da implementação e da conformidade, o ledger, verificador de referências | [`tools/README.md`](../../../tools/README-ptbr.md) |
 | Trabalho em andamento: onde está; o que custou e deixou escapar | [`docs/progress/<crate>.md`](../../../../../docs/progress/); `docs/progress/ledger.jsonl` (`python3 tools/ledger.py report`) |
 | Para o mantenedor (português): como conduzir, rascunhos, relatórios | [`dev/maintainer/`](../../../../maintainer/) |
 | Aviso de copyright do cm6 | [`THIRD-PARTY-NOTICES.md`](../../../../../THIRD-PARTY-NOTICES.md) |

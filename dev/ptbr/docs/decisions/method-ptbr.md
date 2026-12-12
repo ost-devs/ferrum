@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/decisions/method.md` (commit `cdce3f8`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/decisions/method.md` (commit `0a2827b`). O original em inglês é o que vale.
 
 # Decisões: method
 
@@ -1913,3 +1913,109 @@ Escrevi e testei as mudanças na ferramenta em ddcdd32, fora de `.scratch` por u
 **Reabre.**
 - (h) revertendo um veredicto num site que esta rodada deixou de fora.
 - Uma execução do item 4 terminando fora de 0,85 a 1,15 da sua estimativa de um modo que os valores de `change` ou de R expliquem.
+
+## 2026-12-12 · M64 a M66: o plano e os cartões guardam o que está em vigor, a revisão do fim da etapa em três partes, e o contexto do consultor por tipo de chamada
+
+*Decidido pelo consultor (M64, M65, M66, levantados pelo mantenedor em 2026-12-12 e registrados pelo orquestrador em a512703; learnings W78 a W80; os três escapes de `living-file-drift` de 2026-12-12). Texto que obriga: [`docs/workflow/README.md`](../workflow/README-ptbr.md) §1 (o que um plano guarda), §2 (papéis), §5 "Contexto" (a vida de um cartão) e §7 item 2 (a revisão do fim da etapa); [`docs/workflow/conformance.md`](../workflow/conformance-ptbr.md) (a abertura, G3, G9, §3, §4 com as marcas de release, §5); [`.claude/agents/coherence-reviewer.md`](../../claude/agents/coherence-reviewer-ptbr.md) (novo); [`docs/workflow/reviews/README.md`](../workflow/reviews/README-ptbr.md) (novo); [`.claude/agents/consultant.md`](../../claude/agents/consultant-ptbr.md) "What to read for the call"; [`.claude/skills/consultant-context/SKILL.md`](../../claude/skills/consultant-context/SKILL-ptbr.md); [`.claude/skills/ferrum-run/SKILL.md`](../../claude/skills/ferrum-run/SKILL-ptbr.md) itens 2, 4 e 10; [`tools/check_refs.py`](../../../../tools/check_refs.py) (`PLAN`, `CARD`) e sua linha em [`tools/README.md`](../../tools/README-ptbr.md); [`docs/parity/ferrum-state/plan.md`](../../../../docs/parity/ferrum-state/plan.md) e seus quatro cartões, reescritos; o [`README.md`](../../README-ptbr.md) do repositório. Ledger: E70, E95, E142 (resultados), E143 a E147.*
+
+**O que o mantenedor viu.** O plano do `ferrum-state` tinha crescido até 231.104 bytes. Nele, valores superados ficavam ao lado dos atuais, regras corrigidas eram mantidas com as suas correções, e execuções encerradas eram registradas em linha. Ele também nomeava 20 caminhos de `.scratch/` que um clone não tem. O cartão do test-writer tinha chegado a 209.169 bytes, uma seção anexada por execução. O `README.md` do repositório ainda dizia que não existia código Rust. A §5 de `conformance.md` proibia as correções que o próprio passo 5 da etapa fazia. A revisão de 2026-12-09 deixou tudo isso passar, não revisou o método como um todo, e E70 foi registrado ali como confirmado. Cada um destes repete a classe do escape de 2026-12-04, então, por M63, eles reabrem M37 (E70) e M46 (E95).
+
+**Onde o defeito foi produzido (rastreado).**
+- *O plano.* M38 e M46 fizeram de `plan.md` ao mesmo tempo o procedimento que obriga e o registro do que rodou. Minhas chamadas de 2026-11-27 a 2026-12-09 anexaram cada decisão ao passo 5 em vez de reescrever o texto que ela mudava, e o orquestrador registrou ali os resultados das execuções. Uma linha do passo 5 (e) chegou a 31.095 bytes. Nada dizia o que o plano guarda, então nada podia falhar nisso.
+- *Os cartões.* Nenhum texto dizia quando a seção de uma execução sai do seu cartão. O orquestrador anexava uma seção por execução (42 no cartão do test-writer), e cada execução posterior do papel as lia todas.
+- *O alcance da revisão.* O item 2 da §7 do README limitava a leitura do fim da etapa a "cada arquivo vivo que a etapa escreveu". A etapa tornou falsos o `README.md` e a §5 de `conformance.md` sem os escrever. O limite era o defeito, não o cuidado do leitor.
+- *A carga da revisão.* Uma chamada do consultor (262.868 tokens) reunia 61 expectativas, os reajustes, as ferramentas e o procedimento do delta. A leitura de coerência veio por último, e foi feita pelo agente que escreveu a maior parte do texto lido. Esse leitor lê o que se quis dizer, não o que está dito.
+- *O contexto do consultor.* A correção de 2026-12-09 escolheu o conteúdo da skill pelo que cabe em linha (`part.py`), não pelo que uma chamada precisa. A pergunta de um crate levava o workflow inteiro, enquanto uma revisão de método não tinha `evolution.md` nem o ledger completo.
+
+**Decisão 1 (M64): um plano guarda o procedimento em vigor, as regras permanentes e os resumos das etapas encerradas; um cartão guarda o que as suas execuções compartilham e as execuções ainda não incorporadas.**
+- Os três leitores do plano são a etapa que roda, as etapas posteriores do crate que seguem as suas regras permanentes, e o planejador do próximo crate. Nenhum deles é servido por um log: a etapa que roda precisa do procedimento como ele está agora, e os leitores posteriores precisam das regras e de onde achar o histórico. Então uma decisão reescreve o texto que muda. Seus motivos vão para o seu registro, e o resultado de uma execução vai para a sua linha do ledger. No fim da etapa a sua seção vira um resumo que nomeia o que a etapa produziu, suas decisões e `git show <commit>:<plan>` para o texto completo.
+- Um log não é proibido em si. Ele pertence a onde o leitor é quem quer história: o ledger, os registros de decisão, a lista de mudanças nas verificações de `implementation.md`, e o git.
+- O plano do `ferrum-state` é reescrito assim, de 231.104 para 45.558 bytes. O texto completo está em a512703. As regras permanentes foram lidas contra o código e o design enquanto eu as reescrevia, e sete estavam desatualizadas: a regra da feature de `serde_json` contra Q160, "três" lançamentos implícitos contra seis, passos de U1 e U4 escritos como futuros, o item do rastro que guardava o comportamento sem contraparte, a contagem por comportamento contra a §10 de `design.md`, a execução de controle "no passo de código de cada unidade", e as fixtures melhoradas dadas como um diretório de fixtures. `impl_check.units` lê a nova tabela exatamente como lia a antiga (comparadas como JSON).
+- Os quatro cartões são reduzidos aos seus cabeçalhos. Os antigos estão em a512703.
+- `check_refs` ganha `PLAN` e `CARD`, que disparam no que os dados podem mostrar: uma linha acima de 6.000 bytes, uma seção encerrada acima de 5.000, um caminho de `.scratch/` fora da seção em vigor, e um cartão acima de 40.000 bytes. Foram vistos falhar no plano e nos cartões de a512703 (17 e 4 achados) e passar nos novos. A leitura do que está desatualizado fica com a Decisão 2; a verificação só pega o crescimento de um log.
+
+**Decisão 2 (M65): a revisão do fim da etapa tem três partes, e a leitura de coerência é a de um leitor novo, sobre todo documento sobre o qual uma sessão age.**
+- *(a) o método*: uma chamada do consultor do tipo `method`.
+- *(b) a varredura de coerência*: três execuções do `coherence-reviewer` em contexto novo, uma por parte (método; papéis e ferramentas; crate). Cada uma lê seus arquivos inteiros contra os arquivos de progresso, os veredictos, as regras e toda decisão desde o início da etapa, e lista os achados com os dois lados em `docs/workflow/reviews/`.
+- *(c) coerência*: uma chamada do consultor do tipo `coherence`. Ela classifica os achados, corrige o texto que lhe pertence ou o entrega ao seu produtor, reduz o plano e os cartões, e confere a marca de release.
+- *Por que um agente, e não só uma ferramenta.* Esta é a visão do mantenedor, e a evidência concorda com ela. Dos 13 achados verificados da varredura de método abaixo, `check_refs` poderia pegar no máximo dois: um número de seção errado e um caminho que falta. O resto são afirmações cuja verdade só uma leitura contra as decisões mostra. Uma ferramenta guarda o que os dados decidem; a leitura é do revisor.
+- *Por que um agente novo, e não o consultor.* O consultor escreveu a maior parte do texto e lê o que ele quis dizer. Sua chamada é também o contexto mais caro do trabalho (48 chamadas de cerca de 190.000 tokens na conformidade). Um leitor novo com uma atribuição estreita custa menos por arquivo lido. As três varreduras somente de leitura desta chamada custaram 42.234, 241.754 e 222.249 tokens. Uma etapa custa dezenas de milhões, então cerca de 500.000 no fim dela é pouco diante de uma regra desatualizada seguida durante uma etapa inteira.
+- *Por que três partes.* Um leitor de cerca de 60 arquivos estouraria seu orçamento ou leria por trechos. Essa é a falha que W79 nomeia.
+
+**Decisão 3: marcas de release** (levantada pelo mantenedor: sem tag, sem changelog, versão 0.0.0). Esta é uma escolha técnica e minha. Ela se apoia numa suposição sobre os desejos dele, declarada aqui: nada é publicado no crates.io até o mantenedor decidir, então `publish = false` continua.
+- Um crate recebe `0.1.0` no seu primeiro veredicto aceito. Enquanto for `0.x`, o número menor (minor) cresce a cada veredicto reafirmado que muda um comportamento ou a API pública, e o número de correção (patch) cresce a cada um que não muda nenhum dos dois.
+- Cada crate tem um `CHANGELOG.md`, uma entrada por versão: o release do cm6, o commit do veredicto e seu registro, e o que mudou para quem edita e para o código que chama.
+- A tag é anotada, `<crate>-v<version>`.
+- O orquestrador define a marca a partir do veredicto aceito (`conformance.md` §4). Para o `ferrum-state` isso é `0.1.0` no piso antes do passo 0 do delta, e `0.2.0` no seu veredicto reafirmado.
+- *Por que por crate e 0.x.* Os crates são versionados e verificados um de cada vez contra pacotes do cm6 diferentes. Um número para o workspace inteiro não diria que veredicto ele marca. 1.0 é a meta de API estável, que a fachada carrega, então nenhum crate a reivindica antes disso.
+- *O que o mantenedor faz.* Ele envia as tags da sua máquina (`git push --tags`), já que este ambiente não tem credenciais.
+
+**Decisão 4 (M66): o contexto do consultor é escolhido por tipo de chamada.**
+- A skill agora carrega o que toda chamada precisa: a intenção, a fundação, as decisões em vigor para código, o progresso, o resumo (brief) do ledger, as perguntas de método e os rascunhos. São 69.802 caracteres, contra 164.000 antes.
+- A definição lista o que cada tipo lê inteiro (`question <crate>`, `plan <crate> <stage>`, `method`, `coherence`, o mantenedor). O orquestrador nomeia o tipo como a primeira palavra do prompt.
+- Cada relatório termina com o que foi lido fora da lista, de modo que as listas são corrigidas pelo uso, como os cartões.
+- A entrada de 2026-12-09 rejeitou "reduzir a skill à intenção e ao arquivo de progresso" porque as regras em vigor são o que uma decisão não pode contradizer. Essa premissa continua valendo, e esta decisão a mantém: `decisions.md` fica em toda chamada. As regras de nomes e de código, o design do crate e as suas regras permanentes são lidos inteiros pelos tipos que decidem código. Hoje o design e as regras permanentes não chegam a nenhuma chamada.
+- O documento do workflow agora chega às chamadas que mudam o método, junto com `evolution.md` e o ledger completo, que a skill antiga não lhes dava.
+
+**O que a varredura achou além dos casos nomeados**, três execuções `Explore` somente de leitura sobre os documentos do método, os agentes, skills e ferramentas, e os documentos do `ferrum-state`. Cada achado foi classificado aqui.
+- *Corrigido:*
+  - as regras carregadas por um shell (§5 e §8 do README diziam coisas opostas; a documentação, `tools-reference.md` "Edit tool behavior", diz que um `cat` de um único arquivo conta, não testado aqui, enquanto M28 viu scripts e heredocs não carregarem nenhuma);
+  - `#[ignore]` (G3 contra M52);
+  - a tabela de papéis, que não tinha `rechecker` e `translator`, e a reconferência dada a "um verifier";
+  - E58 citado como se ainda estivesse aberto;
+  - as saídas da conformidade, que nomeavam arquivos que não são escritos;
+  - `raw/contracts.jsonl` ausente da §4 de `specification.md`;
+  - dois ponteiros de seção (o de S1 de `specification.md`, Tests 6 de `rust-crates.md`);
+  - `TaskStop` chamado de não testado;
+  - retomar um worker (um limite de uso contra uma linha de parada);
+  - os pontos de revisão de `evolution.md`;
+  - o `README.md` da raiz e a situação da fundação;
+  - o multiplicador 1,09 contra o 1,72 da ferramenta (M55);
+  - uma célula fora da linha de `spec_check`;
+  - `cargo fmt` e os testes ignorados ausentes da entrega e de G9;
+  - a descrição da verificação de PROGRESS;
+  - o custo do ciclo de verificação, dado como 7,9 milhões num arquivo e 7,66 milhões em outro;
+  - o item 2 de `/ferrum-run`, que ainda tinha a verificação de incorporação que M42 substituiu;
+  - a skill `ferrum`, que ainda dizia que não havia código e que D1 a D8 estavam em aberto;
+  - o hook do rechecker, que deixava o Bash ler `recheck-round.jsonl` e `recheck-i.jsonl` (rodado antes da correção: permitido; depois: recusado);
+  - `tools/mir_graph.py` sem linha;
+  - as linhas de uso de `ledger.py` e `conf_check.py`, que não tinham opções em uso;
+  - o "só na sessão principal" de `setup_harness.py`;
+  - a redação do próprio consultor sobre o ponto de 1.000.000 de tokens;
+  - o "tokens se conhecido" do `spec-auditor`;
+  - duas linhas das notas do orquestrador que o workflow já guarda;
+  - a seção do ledger de `/ferrum-run`, que chegava como uma prévia de 2 KB (60.091 caracteres) e agora é `--brief`;
+  - no `ferrum-state`: a contagem de melhorias de `design.md`, os 47 lançamentos implícitos (agora 49), a contagem por comportamento, a lista D desatualizada, dois itens públicos que faltavam e o ponteiro de G1.
+- *Dado ao passo 4 do delta* (o veredicto reafirmado, do orquestrador): a contagem de G8 precisa do seu limiar (9 de 242 acima de 0,1, 2 acima de 0,25); a evidência de G5 cita as sementes 1 a 62 para 63 a 124; linhas de `conformance/README.md` leem entradas de `.scratch/` escritas por outra linha ou por nenhum comando nomeado; e G8, G9 e G10 rodaram antes do código do veredicto 48e7422. Eles rodam de novo ali.
+- *Rejeitado, com o motivo:*
+  - as saídas de `.scratch/` de ferramentas que um comando reconstrói (a §5 "Where" do README as permite);
+  - as linhas de `.scratch/` de uma incorporação dentro de um passo;
+  - valores datados dados como datados (a sonda de 4.950 fixtures, "em 658d643");
+  - os ponteiros dos próprios registros de decisão (os registros guardam as referências da sua data);
+  - o "passo 4" do rechecker (só suspeito);
+  - o mínimo de reconferência por tipo (deixado ao plano de `ferrum-view`, onde M33 já fixa 20 por classe);
+  - o "(antes de qualquer implementação)" da fundação (diz quando as decisões devem ser tomadas, o que continua verdadeiro);
+  - o `Send + Sync` do README do crate (D6 classifica os cinco tipos como não sendo valores);
+  - as linhas do README que listam menos opções que suas ferramentas: uma frase agora faz de cada docstring a referência, em vez de copiá-la de novo para um segundo lugar onde derivaria.
+- *Não é defeito:* a confirmação de 2026-12-09 cujo texto que obriga o orquestrador escreveu. O mantenedor o instruiu, e a entrada diz isso.
+
+**Perdido.**
+- *Uma ferramenta como resposta principal ao texto desatualizado.* Ela pega tamanho e caminhos. Não pode saber que uma regra contradiz uma decisão posterior.
+- *O consultor lendo tudo no fim de uma etapa.* Quem escreve lê o seu próprio sentido, e é o leitor mais caro.
+- *Um revisor para todos os documentos.* Estouraria o orçamento, ou leria por trechos.
+- *Manter o histórico do plano num arquivo de log separado ao lado dele.* O git já o guarda exatamente, e um segundo log também deriva.
+- *Uma versão do workspace.*
+- *Pedir ao mantenedor que escolha o esquema de versão.* É um mecanismo; a parte dele é a publicação, que nada muda.
+- *Manter `part.py` para o workflow.* Isso mantém o transporte onde a necessidade é por tipo. `part.py` fica para os dois arquivos centrais que podem passar do limite em linha.
+
+**Confiança.**
+- Alta no diagnóstico das Decisões 1 e 2: rastreado até commits e até o limite do README, e visto na varredura.
+- Média no rendimento da varredura por custo. E144 e E145 o medem.
+- Alta na Decisão 3. Só a suposição sobre a publicação é do mantenedor.
+- Média nas listas da Decisão 4. E146 e E147 as medem.
+
+**Reabre.**
+- Um escape de living-file-drift num documento que a parte de um revisor nomeia, achado depois de uma varredura que o leu.
+- Uma varredura cujos achados mantidos são nenhum em dois fins de etapa seguidos.
+- Uma chamada que decidiu errado por falta de um arquivo que a lista do seu tipo omite.
+- O mantenedor querer os crates publicados, ou uma versão única.

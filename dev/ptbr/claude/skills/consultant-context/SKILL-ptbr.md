@@ -1,12 +1,12 @@
-> Tradução para leitura de `.claude/skills/consultant-context/SKILL.md` (commit `cdce3f8`). O original em inglês é o que vale. Frontmatter original: `allowed-tools: Bash(cat *), Bash(head *), Bash(tail *), Bash(ls *), Bash(python3 tools/ledger.py *), Bash(python3 .claude/skills/consultant-context/part.py *)`. As linhas `` !`comando` `` rodam quando a skill carrega, e a saída delas entra no lugar da linha.
+> Tradução para leitura de `.claude/skills/consultant-context/SKILL.md` (commit `0a2827b`). O original em inglês é o que vale. Frontmatter original: `allowed-tools: Bash(cat *), Bash(head *), Bash(ls *), Bash(python3 tools/ledger.py *), Bash(python3 .claude/skills/consultant-context/part.py *)`. As linhas `` !`comando` `` rodam quando a skill carrega, e a saída delas entra no lugar da linha.
 
 # Skill `consultant-context`
 
-**Descrição:** o contexto atual do Ferrum para o agente consultor — a intenção do mantenedor, o documento de fundação, o workflow, as regras e decisões em vigor, o progresso, o relatório do ledger, as perguntas de método em aberto, os rascunhos pendentes e os registros de decisão mais recentes. Pré-carregada pelo consultor; outras sessões não precisam dela.
+**Descrição:** o contexto que toda chamada do consultor compartilha — a intenção do mantenedor, o documento de fundação, as decisões em vigor para o código, o progresso, o relatório resumido do ledger, as perguntas de método em aberto e os rascunhos pendentes. O que uma chamada de um dado tipo lê além disso está na definição do consultor. Pré-carregada pelo consultor; outras sessões não precisam dela.
 
 ---
 
-# Contexto para o consultor, lido de novo no início
+# Contexto para o consultor, lido de novo no início: o que toda chamada precisa
 
 Os comandos abaixo rodam a partir da raiz do repositório. Se uma seção estiver vazia ou mostrar um erro, leia o arquivo dela diretamente.
 
@@ -23,23 +23,17 @@ Depois espere. Se sua tarefa veio da sessão de trabalho, vá direto a ela.
 
 ## O que é o Ferrum
 
-!`cat docs/foundation/ferrum-foundation.md`
+!`python3 .claude/skills/consultant-context/part.py 1 docs/foundation/ferrum-foundation.md`
 
-## Como o trabalho corre
+!`python3 .claude/skills/consultant-context/part.py 2 docs/foundation/ferrum-foundation.md`
 
-!`python3 .claude/skills/consultant-context/part.py 1 docs/workflow/README.md`
+## Decisões em vigor para o código
 
-!`python3 .claude/skills/consultant-context/part.py 2 docs/workflow/README.md`
+!`python3 .claude/skills/consultant-context/part.py 1 .claude/rules/decisions.md`
 
-!`python3 .claude/skills/consultant-context/part.py 3 docs/workflow/README.md`
+!`python3 .claude/skills/consultant-context/part.py 2 .claude/rules/decisions.md`
 
-## Regras e decisões em vigor
-
-!`python3 .claude/skills/consultant-context/part.py 1 .claude/rules/decisions.md .claude/rules/mirrors.md .claude/rules/rust-crates.md .claude/rules/rust-naming-decisions.md .claude/rules/writing.md`
-
-!`python3 .claude/skills/consultant-context/part.py 2 .claude/rules/decisions.md .claude/rules/mirrors.md .claude/rules/rust-crates.md .claude/rules/rust-naming-decisions.md .claude/rules/writing.md`
-
-!`python3 .claude/skills/consultant-context/part.py 3 .claude/rules/decisions.md .claude/rules/mirrors.md .claude/rules/rust-crates.md .claude/rules/rust-naming-decisions.md .claude/rules/writing.md`
+O que o resto de uma chamada precisa depende do seu tipo: [`.claude/agents/consultant.md`](../../agents/consultant-ptbr.md) "O que ler para a chamada (What to read for the call)" (M66).
 
 ## Onde está o trabalho
 
@@ -49,8 +43,6 @@ Depois espere. Se sua tarefa veio da sessão de trabalho, vá direto a ela.
 
 !`python3 tools/ledger.py report --brief`
 
-Uma revisão do método lê também `python3 tools/ledger.py report` (cada passo, cada escape, cada expectativa em aberto, por inteiro).
-
 ## Perguntas em aberto sobre o método
 
 !`cat docs/workflow/questions.md`
@@ -58,7 +50,3 @@ Uma revisão do método lê também `python3 tools/ledger.py report` (cada passo
 ## Rascunhos esperando o mantenedor
 
 !`ls dev/maintainer/drafts/`
-
-## Registros de decisão mais recentes (o fim de cada arquivo)
-
-!`tail -n 60 docs/decisions/method.md docs/decisions/foundation.md`

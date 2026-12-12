@@ -27,6 +27,7 @@ Regras:
 | [`claude/agent-memory/consultant/precedents-proof-ptbr.md`](claude/agent-memory/consultant/precedents-proof-ptbr.md) | [`.claude/agent-memory/consultant/precedents-proof.md`](../../.claude/agent-memory/consultant/precedents-proof.md) |
 | [`claude/agent-memory/rust-researcher/MEMORY-ptbr.md`](claude/agent-memory/rust-researcher/MEMORY-ptbr.md) | [`.claude/agent-memory/rust-researcher/MEMORY.md`](../../.claude/agent-memory/rust-researcher/MEMORY.md) |
 | [`claude/agents/cm6-researcher-ptbr.md`](claude/agents/cm6-researcher-ptbr.md) | [`.claude/agents/cm6-researcher.md`](../../.claude/agents/cm6-researcher.md) |
+| [`claude/agents/coherence-reviewer-ptbr.md`](claude/agents/coherence-reviewer-ptbr.md) | [`.claude/agents/coherence-reviewer.md`](../../.claude/agents/coherence-reviewer.md) |
 | [`claude/agents/consultant-ptbr.md`](claude/agents/consultant-ptbr.md) | [`.claude/agents/consultant.md`](../../.claude/agents/consultant.md) |
 | [`claude/agents/implementer-ptbr.md`](claude/agents/implementer-ptbr.md) | [`.claude/agents/implementer.md`](../../.claude/agents/implementer.md) |
 | [`claude/agents/rechecker-ptbr.md`](claude/agents/rechecker-ptbr.md) | [`.claude/agents/rechecker.md`](../../.claude/agents/rechecker.md) |
@@ -62,6 +63,7 @@ Regras:
 | [`docs/workflow/implementation-ptbr.md`](docs/workflow/implementation-ptbr.md) | [`docs/workflow/implementation.md`](../../docs/workflow/implementation.md) |
 | [`docs/workflow/learnings-ptbr.md`](docs/workflow/learnings-ptbr.md) | [`docs/workflow/learnings.md`](../../docs/workflow/learnings.md) |
 | [`docs/workflow/questions-ptbr.md`](docs/workflow/questions-ptbr.md) | [`docs/workflow/questions.md`](../../docs/workflow/questions.md) |
+| [`docs/workflow/reviews/README-ptbr.md`](docs/workflow/reviews/README-ptbr.md) | [`docs/workflow/reviews/README.md`](../../docs/workflow/reviews/README.md) |
 | [`docs/workflow/specification-ptbr.md`](docs/workflow/specification-ptbr.md) | [`docs/workflow/specification.md`](../../docs/workflow/specification.md) |
 | [`tools/README-ptbr.md`](tools/README-ptbr.md) | [`tools/README.md`](../../tools/README.md) |
 <!-- translations:end -->
