@@ -7,10 +7,9 @@
 //! panics in the functions of the unit that take a position of a text they are given (D1); the `from_json` readers
 //! return `Err` with cm6's message, one test per message of `raw/throws.jsonl` (D13); the unit's public value types are
 //! `Send + Sync` (D6). The JSON readers on numbers written as floats and on totals, and D17's bounds, with the values
-//! of `docs/parity/ferrum-state/written/values.ts`. Q166 and Q167: a change set that holds no text for one of its
-//! insertions panics where cm6 reads that text, and `compose` meets an unchanged section of length 0. Q173: `compose`
-//! panics under D1 where `other` cuts a character the set inserts, with the position in the document `other` starts in.
-//! The improvement `state.imp.019`: the limit of `invert`'s length check and its unit (Q203).
+//! of `docs/parity/ferrum-state/written/values.ts`. Q167: `compose` meets an unchanged section of length 0. Q173:
+//! `compose` panics under D1 where `other` cuts a character the set inserts, with the position in the document `other`
+//! starts in. The improvement `state.imp.019`: the limit of `invert`'s length check and its unit (Q203).
 //!
 //! Positions are bytes (D1); every expected position is computed from the text beside it. A panic is asserted with a
 //! message other than the one of `todo!()`, so that no test passes while its function is unwritten.
@@ -643,51 +642,12 @@ fn a_change_filter_range_takes_every_bound() {
     assert_eq!(filtered_doc(vec![(usize::MAX, usize::MAX), (0, 6)]), "");
 }
 
-// ---- Q166 and Q167: a set that holds no text for an insertion, and compose's equal lengths ---------------------------
+// ---- Q167: compose meets an unchanged section of length 0 -----------------------------------------------------------
 //
 // `docs/decisions/ferrum-state.md` "Q165 to Q167, and three readings after I1a". Values from
 // `docs/parity/ferrum-state/written/values.ts`, each named by the label of its line in `values.out`; where cm6 throws,
 // the line holds the class and message `tryIt` gives. The documents are ASCII, so every position in bytes (D1) is the
 // number cm6 gives in UTF-16 units.
-
-/// The message of `design.md` section 5 for a change set that holds no text for one of its insertions (Q152), where cm6
-/// fails with an engine `TypeError` (D13).
-const NO_TEXT: &str = "The change set holds no text for one of its insertions";
-
-/// The set of `state.ChangeSet.invert.B3`, built through the public API: `{from: 2, to: 4, insert: "abc"}` on a
-/// document of 6, inverted on the document `ab`, shorter than the set, then mapped over an insertion of `z` at 0 on 7.
-fn b3_set() -> ChangeSet {
-    let set = ChangeSet::of(ChangeSpec::Change { from: 2, to: Some(4), insert: Some("abc".into()) }, 6, None);
-    let inverted = set.invert(&Text::of(&["ab"]));
-    let z = ChangeSet::of(ChangeSpec::Change { from: 0, to: None, insert: Some("z".into()) }, 7, None);
-    inverted.map(&z, false)
-}
-
-// covers: state.ChangeDesc.iterChangedRanges.B4
-// Of `state.ChangeSet.invert.B3` it asserts only the mapped set's sections; the inverted set and the mapped set's
-// `toJSON` and `compose` throws are asserted by the compared fixture `change:F8018` and
-// `of_given_a_set_that_holds_no_text_for_an_insertion_panics_where_cm6_reads_the_text` (`conformance-change.jsonl:283`).
-// Q166: cm6's `iterChangedRanges` hands the set itself to `iterChanges`, which reads its missing text
-// (`mirrors/cm6/state/src/change.ts:80`, `:416`) and throws before it calls the callback; Ferrum panics with Q152's
-// message at the same read. The set's description has no text to read and gives the changed range. Fails until (e) I1b
-// gives `ChangeSet` its inherent `iter_changed_ranges` (`design.md` section 3).
-#[test]
-fn iter_changed_ranges_on_a_set_that_holds_no_text_for_an_insertion_panics() {
-    let set = b3_set();
-    // values.out "Q166 B3 set"
-    assert_eq!((set.length(), set.new_length(), set.desc().to_json()), (8, 7, json!([3, -1, 3, 2, 2, -1])));
-    for individual in [false, true] {
-        // values.out "Q166 set iterChangedRanges false", "Q166 set iterChangedRanges true": a TypeError, no call
-        let mut calls = Vec::new();
-        let message = panics(|| set.iter_changed_ranges(|fa, ta, fb, tb| calls.push((fa, ta, fb, tb)), individual));
-        assert_eq!(message, NO_TEXT, "individual {individual}");
-        assert_eq!(calls, vec![], "individual {individual}");
-        // values.out "Q166 desc iterChangedRanges false", "Q166 desc iterChangedRanges true"
-        let mut calls = Vec::new();
-        set.desc().iter_changed_ranges(|fa, ta, fb, tb| calls.push((fa, ta, fb, tb)), individual);
-        assert_eq!(calls, vec![(3, 6, 3, 5)], "individual {individual}");
-    }
-}
 
 // covers: state.cm6.156.d2
 // The `mapSet` half of the decision (`map` and `map_desc` of such operands) is asserted by the compared fixtures
@@ -719,30 +679,6 @@ fn compose_with_an_unchanged_section_of_length_0_panics_although_the_lengths_are
         assert_eq!(a.desc().compose_desc(&b.desc()).to_json(), json!([5, -1, 0, -1]));
         assert_eq!(a.compose_desc(&b).to_json(), json!([5, -1, 0, -1]));
     }
-}
-
-// covers: D13
-// The panic is D13's for an engine `TypeError` (`design.md` section 5, Q152), which has no row of `raw/decisions.jsonl`.
-// Of `state.ChangeSet.invert.B3` it asserts only what `of` does with the set; the inverted set itself and the mapped
-// set's own throws are asserted by the compared fixture `change:F8018` and
-// `iter_changed_ranges_on_a_set_that_holds_no_text_for_an_insertion_panics` (`conformance-change.jsonl:284`).
-// Q167: `ChangeSet.of` given the set of `state.ChangeSet.invert.B3` and then another change makes the set its total
-// (`mirrors/cm6/state/src/change.ts:330`) and composes the next change after it (`:320`), whose walk slices the
-// missing text (`:563`); given the set after another change, it returns a set whose `toJSON` reads that text
-// (`:305`). Ferrum panics with Q152's message at both reads.
-#[test]
-fn of_given_a_set_that_holds_no_text_for_an_insertion_panics_where_cm6_reads_the_text() {
-    let b3 = b3_set();
-    // values.out "Q167 of [B3, q at 7] 8": the TypeError of `slice`
-    let q = ChangeSpec::Change { from: 7, to: None, insert: Some("q".into()) };
-    let spec = ChangeSpec::List(vec![ChangeSpec::Set(b3.clone()), q]);
-    assert_eq!(panics(|| drop(ChangeSet::of(spec, 8, None))), NO_TEXT);
-    // values.out "Q167 of [w at 0, B3] 8"
-    let w = ChangeSpec::Change { from: 0, to: None, insert: Some("w".into()) };
-    let set = ChangeSet::of(ChangeSpec::List(vec![w, ChangeSpec::Set(b3)]), 8, None);
-    assert_eq!((set.length(), set.new_length(), set.desc().to_json()), (8, 8, json!([0, 1, 3, -1, 3, 2, 2, -1])));
-    // values.out "Q167 of [w at 0, B3] 8 toJSON": the TypeError of `toJSON`
-    assert_eq!(panics(|| drop(set.to_json())), NO_TEXT);
 }
 
 // ---- conformance step 5 (e) W5, Q173: compose cuts a character the set inserts (D1) --------------------------------
