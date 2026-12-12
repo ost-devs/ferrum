@@ -3,7 +3,7 @@
 Where the work is, and nothing else (`docs/workflow/README.md` §5 "State"): what runs and what remains, never what finished. What each finished run cost and found: its `step` row in `python3 tools/ledger.py report ferrum-state` and its evidence file; why: `docs/decisions/`. How this crate goes through the stage: `docs/parity/ferrum-state/plan.md`.
 
 - **Stage:** the improvement delta, step 3 of `docs/parity/ferrum-state/plan.md` "Improvement delta", after the conformance verdict (`docs/parity/ferrum-state/conformance.md`, CONFORMANT).
-- **Now:** step 3, batch A: the consultant (kind `question ferrum-state`) on Q202 (the reference of `.003` blocked), Q203 and Q204 (`docs/parity/ferrum-state/questions.md`); then the test-writer's card for `.013`, `.019`, `.015` (and `.003` once its reference is committed), naming the six `.scratch/` citations `impl_check tree` fails on (M68).
+- **Now:** step 3, batch A: the spec-auditor RA2 (the reference of `.003`) and the test-writer TA1 (the replayer, rules 10 and 14 of "Positions") run; then the test-writer's card of tests for `.013`, `.019`, `.015`, `.003` (the six `.scratch/` citations first, M68; the written tests of the clauses with no fixture, Q203, Q204).
 - **Next, in order:** batch B (`.016` with `.017`, `.002`, `.012`, `.021`, `.018`); the closing consultant call; step 4 (the restated verdict); the end-of-delta review in three parts; then `ferrum-view` S0, in a new session.
 - **Waiting on:** nothing.
 - **Read before acting:** `docs/workflow/README.md` whole; `docs/parity/ferrum-state/plan.md` "Improvement delta"; `docs/parity/ferrum-state/raw/improvements.jsonl`; `tools/README.md`, the rows of `tools/conf_check.py` and `tools/ledger.py`.
