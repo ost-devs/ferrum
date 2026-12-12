@@ -93,6 +93,7 @@ pub fn find_column(string: &str, col: usize, tab_size: usize) -> usize {
 ///
 /// ferrum-only: cm6's overload findColumn(string, col, tabSize, true), which can give -1, see N13
 /// cm6 deviation: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1
+/// cm6 deviation: columns are UAX #29 extended grapheme clusters, so an offset found never falls inside a Hangul syllable written in jamo, an Indic conjunct, a tag-sequence flag or CR LF, where cm6's can, and a mark after a control other than a tab starts a column of its own, see state.imp.001
 pub fn try_find_column(string: &str, col: usize, tab_size: usize) -> Option<usize> {
     find_column_inner(string, col, tab_size)
 }
