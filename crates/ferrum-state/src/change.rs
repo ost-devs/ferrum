@@ -374,10 +374,8 @@ impl ChangeSet {
     /// # Panics
     ///
     /// With `Applying change set to a document with the wrong length` ([`Error::ApplyWrongLength`]) when
-    /// `doc.len()` is not the set's length. Then, change by change in document order: where
-    /// [`iter_changes`](ChangeSet::iter_changes) panics, with `The change set holds no text for one of its
-    /// insertions`, for a set that does not hold the text of one of its insertions; with `Position <pos> is not on a
-    /// character boundary of the document` when a change starts or ends inside a character of the document it
+    /// `doc.len()` is not the set's length. Then, change by change in document order: with `Position <pos> is not on
+    /// a character boundary of the document` when a change starts or ends inside a character of the document it
     /// replaces in (D1); and with `A text cannot be longer than isize::MAX bytes` when the document after a change,
     /// before the changes that follow it, would be longer than `isize::MAX` bytes (D17). `apply` replaces the changes
     /// one by one, as cm6 does, so the document between two of them can be longer than both `doc` and the result: a
@@ -421,16 +419,27 @@ impl ChangeSet {
         ChangeDesc::create(map_set(self, &self.inserted, other, before, false).0)
     }
 
-    /// The set that undoes these changes, given the document as it was before them. The document's length is not
-    /// checked (`state.cm6.140.d1`).
+    /// The set that undoes these changes, given the document as it was before them, whose length is the set's
+    /// [`length`](ChangeDesc::length).
     ///
     /// # Panics
     ///
-    /// With `Position <pos> is not on a character boundary of the document` when a replaced range starts or ends
-    /// inside a character of `doc` (D1).
+    /// With `Change set of length <length> cannot be inverted against a document of length <doc length>`, both in
+    /// bytes (D1), when `doc.len()` is not the set's length, before anything else is read; with `Position <pos> is not
+    /// on a character boundary of the document` when a replaced range starts or ends inside a character of `doc`
+    /// (D1).
     ///
     /// cm6: ChangeSet.invert
+    /// cm6 deviation: a document whose length in bytes is not the set's panics, where cm6 returns a set: against a shorter document, one whose insertions hold less text than their length (mapped, it fails in `to_json`, `compose` and `apply` when the document ends before a replaced range), and against a longer one, one that holds slices of that document; a document of the set's length, another text of that length included, is inverted as cm6 inverts it, see state.imp.019
     pub fn invert(&self, doc: &Text) -> ChangeSet {
+        if doc.len() != self.length() {
+            // `state.imp.019`: cm6 does not check the document (`change.ts:218`)
+            panic!(
+                "Change set of length {} cannot be inverted against a document of length {}",
+                self.length(),
+                doc.len()
+            );
+        }
         let mut sections = self.sections.to_vec();
         let mut inserted = Vec::new();
         let mut pos = 0;
@@ -456,10 +465,7 @@ impl ChangeSet {
     ///
     /// When neither side is empty: with `Mismatched change set lengths` when the new length of these changes is not
     /// the length of `other` (`state.cm6.140.d1`), and also, with matching lengths, when the walk over both meets an
-    /// unchanged section of length 0 in these changes once the sections of `other` are all consumed; with `The change
-    /// set holds no text for one of its insertions` (`design.md` §5, where cm6 fails with an engine `TypeError`) when
-    /// `other` keeps part of an insertion of these changes whose text the set does not hold, as only a set derived
-    /// from what [`invert`](ChangeSet::invert) returns for a document shorter than the inverted set can be; with
+    /// unchanged section of length 0 in these changes once the sections of `other` are all consumed; with
     /// `Position <pos> is not on a character boundary of the document` when `other` keeps unchanged a part of a text
     /// these changes insert that starts or ends inside a character of that text (D1), `<pos>` being then the
     /// position of that cut in the document `other` starts in, the first in document order when both ends of the
@@ -506,42 +512,10 @@ impl ChangeSet {
     /// reported separately. cm6's default for `individual` is false, which the caller writes (D14). `f` is called
     /// only before the call returns (D14).
     ///
-    /// # Panics
-    ///
-    /// With `The change set holds no text for one of its insertions` (`design.md` §5, where cm6 fails with an engine
-    /// `TypeError`) when the set does not hold the text of one of its insertions, as only a set derived from what
-    /// [`invert`](ChangeSet::invert) returns for a document shorter than the inverted set can be; `f` is called for
-    /// the changes before that insertion's.
-    ///
     /// cm6: ChangeSet.iterChanges
     pub fn iter_changes(&self, f: impl FnMut(usize, usize, usize, usize, &Text), individual: bool) {
         let mut f = f;
         iter_changes(&self.sections, Some(&self.inserted), &mut f, individual)
-    }
-
-    /// Calls `f(from_a, to_a, from_b, to_b)` for each changed range, in the old and in the new document, as
-    /// [`ChangeDesc::iter_changed_ranges`] does. When `individual` is true, adjacent changes are reported separately.
-    /// cm6's default for `individual` is false, which the caller writes (D14). `f` is called only before the call
-    /// returns (D14). cm6's method is the description's, inherited; it passes the set to `iterChanges`, which reads
-    /// each insertion's text although `f` takes none (`change.ts:80`, `:407`, `:416`), so the set's own method reads
-    /// them too, where [`desc`](ChangeSet::desc)`().iter_changed_ranges` reads none (Q166).
-    ///
-    /// # Panics
-    ///
-    /// With `The change set holds no text for one of its insertions` (`design.md` §5, where cm6 fails with an engine
-    /// `TypeError`) when the set does not hold the text of one of its insertions, as only a set derived from what
-    /// [`invert`](ChangeSet::invert) returns for a document shorter than the inverted set can be; `f` is called for
-    /// the changes before that insertion's.
-    ///
-    /// cm6: ChangeDesc.iterChangedRanges
-    pub fn iter_changed_ranges(&self, f: impl FnMut(usize, usize, usize, usize), individual: bool) {
-        let mut f = f;
-        iter_changes(
-            &self.sections,
-            Some(&self.inserted),
-            &mut |from_a, to_a, from_b, to_b, _| f(from_a, to_a, from_b, to_b),
-            individual,
-        )
     }
 
     /// The description of these changes, without the inserted text.
@@ -555,12 +529,6 @@ impl ChangeSet {
     /// The set as JSON: an unchanged section as its length, a deletion as `[length]`, a replacement as
     /// `[length, ...inserted lines]`.
     ///
-    /// # Panics
-    ///
-    /// With `The change set holds no text for one of its insertions` (`design.md` §5, where cm6 fails with an engine
-    /// `TypeError`) when the set does not hold the text of one of its insertions, as only a set derived from what
-    /// [`invert`](ChangeSet::invert) returns for a document shorter than the inverted set can be.
-    ///
     /// cm6: ChangeSet.toJSON
     pub fn to_json(&self) -> serde_json::Value {
         let mut parts = Vec::with_capacity(self.sections.len() / 2);
@@ -572,7 +540,7 @@ impl ChangeSet {
                 parts.push(serde_json::Value::from(vec![len]));
             } else {
                 let mut part = vec![serde_json::Value::from(len)];
-                part.extend(inserted_text(&self.inserted, k).to_json().into_iter().map(serde_json::Value::from));
+                part.extend(self.inserted[k].to_json().into_iter().map(serde_json::Value::from));
                 parts.push(serde_json::Value::Array(part));
             }
         }
@@ -599,16 +567,10 @@ impl ChangeSet {
     /// its first part's new length being `isize::MAX + 1`, though the set it would return has a new length of
     /// `isize::MAX - 9`.
     ///
-    /// Joining the parts panics otherwise only for a change set of `changes` that
-    /// [`from_json`](ChangeSet::from_json) read or that was derived from what [`invert`](ChangeSet::invert) returns,
-    /// and only beside other changes:
-    /// - with `Mismatched change set lengths` for a set that holds an unchanged section of length 0, which only
-    ///   `from_json` reads, where the walk that joins it to the parts before or after it meets that section once
-    ///   the other side's sections are all consumed, as at the end of the document (`state.cm6.156.d2`);
-    /// - with `The change set holds no text for one of its insertions` (`design.md` §5, where cm6 fails with an
-    ///   engine `TypeError`) for a set that lacks the text of one of its insertions, as only a set derived from what
-    ///   `invert` returns for a document shorter than the inverted set can, followed by a change that keeps that
-    ///   insertion, where composing the change onto the set reads the missing text (`change.ts:563`).
+    /// Joining the parts panics otherwise only with `Mismatched change set lengths`, for a change set of `changes`
+    /// that holds an unchanged section of length 0, which only [`from_json`](ChangeSet::from_json) reads, beside
+    /// other changes, where the walk that joins it to the parts before or after it meets that section once the other
+    /// side's sections are all consumed, as at the end of the document (`state.cm6.156.d2`).
     ///
     /// [`Error::InvalidChangeRange`]: crate::error::Error::InvalidChangeRange
     /// [`Error::MismatchedChangeSetLength`]: crate::error::Error::MismatchedChangeSetLength
@@ -935,17 +897,6 @@ fn add_length(a: isize, b: isize) -> isize {
     }
 }
 
-/// The text of the insertion at `index` of a set's `inserted`, read where cm6 reads `inserted[i]` without a guard
-/// (`change.ts:305`, `:416`, `:563`). A set derived from what `invert` returns for a document shorter than the inverted
-/// set can lack it, where cm6 fails with an engine `TypeError` (Q152): this function alone writes the panic of
-/// `design.md` §5 for it.
-fn inserted_text(inserted: &[Text], index: usize) -> &Text {
-    match inserted.get(index) {
-        Some(text) => text,
-        None => panic!("The change set holds no text for one of its insertions"),
-    }
-}
-
 /// The inserted length of a section read from JSON: -1 (unchanged) or a length (`state.cm6.156.d2`).
 fn json_inserted_length(v: &serde_json::Value) -> Option<isize> {
     if v.as_f64() == Some(-1.0) { Some(-1) } else { json_length(v) }
@@ -1009,7 +960,9 @@ fn iter_changes(
                 end_a += len;
                 end_b += ins;
                 if let Some(inserted) = inserted.filter(|_| ins != 0) {
-                    text = text.append(inserted_text(inserted, (i - 2) >> 1));
+                    // every insertion of a set holds its text: `invert`, the one call that could build a set
+                    // lacking one, refuses a document of another length (`state.imp.019`)
+                    text = text.append(&inserted[(i - 2) >> 1]);
                 }
                 if individual || i == sections.len() || sections[i + 1] < 0 {
                     break;
@@ -1109,9 +1062,8 @@ fn map_set(
 ///
 /// # Panics
 ///
-/// With `Mismatched change set lengths` where cm6 throws it; with `The change set holds no text for one of its
-/// insertions` and `Position <pos> is not on a character boundary of the document` where `text_bit` slices a text of
-/// A that is missing or cut inside a character.
+/// With `Mismatched change set lengths` where cm6 throws it; with `Position <pos> is not on a character boundary of
+/// the document` where `text_bit` slices a text of A cut inside a character.
 fn compose_sets(
     set_a: &ChangeDesc,
     inserted_a: &[Text],
@@ -1249,8 +1201,9 @@ impl<'a> SectionIter<'a> {
         if index >= self.inserted.len() as isize && len == 0 {
             Text::empty()
         } else {
-            // `index >= 0`: `compose_sets` reads it only within an insertion section
-            let text = inserted_text(self.inserted, index as usize);
+            // `index >= 0`: `compose_sets` reads it only within an insertion section, whose text every set holds
+            // (`state.imp.019`)
+            let text = &self.inserted[index as usize];
             let (from, to) = (self.off as usize, (self.off + len) as usize);
             // cm6 cuts a lone surrogate here (`state.ChangeSet.compose.B3`); in bytes the cut is D1's precondition,
             // given as a position of the document the other set starts in, the first end in document order that

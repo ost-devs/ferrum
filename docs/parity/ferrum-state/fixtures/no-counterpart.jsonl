@@ -1386,7 +1386,7 @@
 {"chunk":"change","id":"F6087","compared":"part","reasons":[{"reason":"op","op":"set.mapDesc","part":"isSet","value":null},{"reason":"op","op":"set.mapDesc","part":"json","value":null},{"reason":"op","op":"set.mapDesc","part":"identity","value":null}]}
 {"chunk":"change","id":"F6088","compared":"none","reasons":[{"reason":"char","op":"set.mapDesc","argument":"empty","value":3},{"reason":"error","op":null,"part":"the uncaught error","value":null}]}
 {"chunk":"change","id":"F6089","compared":"part","reasons":[{"reason":"op","op":"set.mapDesc","part":"isSet","value":null},{"reason":"op","op":"set.mapDesc","part":"json","value":null},{"reason":"op","op":"set.mapDesc","part":"identity","value":null}]}
-{"chunk":"change","id":"F6090","compared":"none","reasons":[{"reason":"char","op":"set.invert","argument":"spec","value":{"from":2,"to":5}}]}
+{"chunk":"change","id":"F6090","compared":"none","reasons":[{"reason":"char","op":"set.invert","argument":"spec","value":{"from":2,"to":5}},{"reason":"error","op":null,"part":"the uncaught error","value":null}]}
 {"chunk":"change","id":"F6091","compared":"part","reasons":[{"reason":"op","op":"range.map","part":"src","value":null},{"reason":"op","op":"range.map","part":"same","value":null}]}
 {"chunk":"change","id":"F6092","compared":"part","reasons":[{"reason":"op","op":"range.map","part":"src","value":null},{"reason":"op","op":"range.map","part":"same","value":null}]}
 {"chunk":"change","id":"F6093","compared":"part","reasons":[{"reason":"op","op":"range.map","part":"src","value":null},{"reason":"op","op":"range.map","part":"same","value":null}]}
@@ -1425,7 +1425,6 @@
 {"chunk":"change","id":"F8006","compared":"part","reasons":[{"reason":"op","op":"set.map","part":"identity","value":null}]}
 {"chunk":"change","id":"F8007","compared":"part","reasons":[{"reason":"op","op":"desc.mapDesc","part":"isSet","value":null},{"reason":"op","op":"desc.mapDesc","part":"json","value":null},{"reason":"op","op":"desc.mapDesc","part":"identity","value":null}]}
 {"chunk":"change","id":"F8008","compared":"part","reasons":[{"reason":"op","op":"desc.mapDesc","part":"isSet","value":null},{"reason":"op","op":"desc.mapDesc","part":"json","value":null},{"reason":"op","op":"desc.mapDesc","part":"identity","value":null}]}
-{"chunk":"change","id":"F8018","compared":"part","reasons":[{"reason":"engine","op":"set.invertMapCompose","part":"the message","value":"The change set holds no text for one of its insertions"},{"reason":"engine","op":"set.invertMapCompose","part":"the message","value":"The change set holds no text for one of its insertions"}]}
 {"chunk":"rangeset","id":"F0001","compared":"part","reasons":[{"reason":"op","op":"value.fields","part":"ownKeys","value":null}]}
 {"chunk":"rangeset","id":"F0002","compared":"none","reasons":[{"reason":"state.cm6.229.d1","op":"","part":"the fixture","value":null}]}
 {"chunk":"rangeset","id":"F0003","compared":"none","reasons":[{"reason":"op","op":"value.eq","part":"the result","value":null},{"reason":"op","op":"value.eq","part":"the result","value":null}]}

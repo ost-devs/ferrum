@@ -29,11 +29,10 @@ Document changes: cm6's `change.ts` (`mirrors/cm6/state/src/change.ts`).
 | `ChangeSet` | struct | `ChangeSet` | A group of changes to a document of a given length, with the text they insert. |
 | `ChangeSet::apply` | method | `ChangeSet.apply` | Applies the changes to a document of the set's [`length`](ChangeDesc::length). |
 | `ChangeSet::map_desc` | method | `ChangeSet.mapDesc` | The set's description mapped over `other`, as [`ChangeDesc::map_desc`] does, but always computed, `other` empty included (`state.cm6.140.d1`). |
-| `ChangeSet::invert` | method | `ChangeSet.invert` | The set that undoes these changes, given the document as it was before them. |
+| `ChangeSet::invert` | method | `ChangeSet.invert` | The set that undoes these changes, given the document as it was before them, whose length is the set's [`length`](ChangeDesc::length). |
 | `ChangeSet::compose` | method | `ChangeSet.compose` | These changes followed by `other`, which starts in the document these produce. |
 | `ChangeSet::map` | method | `ChangeSet.map` | These changes mapped over `other`, which starts in the same document. |
 | `ChangeSet::iter_changes` | method | `ChangeSet.iterChanges` | Calls `f(from_a, to_a, from_b, to_b, inserted)` for each changed range: its range in the old document, the range that replaces it in the new one, and the text inserted. |
-| `ChangeSet::iter_changed_ranges` | method | `ChangeDesc.iterChangedRanges` | Calls `f(from_a, to_a, from_b, to_b)` for each changed range, in the old and in the new document, as [`ChangeDesc::iter_changed_ranges`] does. |
 | `ChangeSet::desc` | method | `ChangeSet.desc` | The description of these changes, without the inserted text. |
 | `ChangeSet::to_json` | method | `ChangeSet.toJSON` | The set as JSON: an unchanged section as its length, a deletion as `[length]`, a replacement as `[length, ...inserted lines]`. |
 | `ChangeSet::of` | method | `ChangeSet.of` | The change set for `changes` on a document of length `length`. |

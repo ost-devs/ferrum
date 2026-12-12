@@ -262,11 +262,7 @@ impl EditorState {
     /// [`ChangeSet::compose`] and [`ChangeSet::map_desc`] do for an unchanged section of length 0. The merge also
     /// panics with `A change cannot be longer than isize::MAX` when the changes of the specs up to one, merged, would
     /// have a new length above `isize::MAX`, as two specs whose changes are each a [`ChangeSet`] of a length and new
-    /// length near `isize::MAX` can (D17); and with `The change set holds no text for one of its insertions`
-    /// (`design.md` §5, where cm6 fails with an engine `TypeError`) when the changes of the specs before a spec lack
-    /// the text of one of their insertions, as only a set derived from what [`ChangeSet::invert`] returns for a
-    /// document shorter than the inverted set can, and the spec's changes, mapped over theirs unless the spec is
-    /// `sequential`, keep part of that insertion unchanged. The merged changes
+    /// length near `isize::MAX` can (D17). The merged changes
     /// are not compared with this state's document: when their length is not its length (a [`ChangeSet`] of another
     /// length given as the first spec's changes, or as a `sequential` spec's after specs without changes, that no later
     /// spec rejects), `update` returns, and the transaction's [`new_doc`](Transaction::new_doc), and so its
@@ -343,10 +339,6 @@ impl EditorState {
     ///   [`ChangeSet::from_json`] reads, as the walk that joins it to the changes of the other ranges meets that
     ///   section once the other side's sections are all consumed, as at the end of the document
     ///   (`state.cm6.156.d2`);
-    /// - with `The change set holds no text for one of its insertions` (`design.md` §5, where cm6 fails with an engine
-    ///   `TypeError`) for a set that lacks the text of one of its insertions, as only a set derived from what
-    ///   [`ChangeSet::invert`] returns for a document shorter than the inverted set can, returned for a range that a
-    ///   range whose changes are not empty follows;
     /// - with `A change cannot be longer than isize::MAX` when the changes of the ranges up to one, joined, would
     ///   produce a document longer than `isize::MAX` (D17).
     ///

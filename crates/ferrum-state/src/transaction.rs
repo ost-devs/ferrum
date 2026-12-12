@@ -379,10 +379,7 @@ impl Transaction {
     /// the start document: [`EditorState::update`] does not compare a [`ChangeSet`] given as a spec's changes with
     /// that document, and returns a transaction whose changes are of another length when no merge of its specs
     /// rejects such a set, as for a single spec (`state.cm6.098.d1`); with `Position <pos> is not on a character boundary of the document` when a
-    /// change starts or ends inside a character of the start document (D1); with `The change set holds no text for
-    /// one of its insertions` (`design.md` §5, where cm6 fails with an engine `TypeError`) when the changes lack the
-    /// text of one of their insertions, as only changes that bring in a set derived from what
-    /// [`ChangeSet::invert`] returns for a document shorter than the inverted set can; with `A text cannot be longer
+    /// change starts or ends inside a character of the start document (D1); with `A text cannot be longer
     /// than isize::MAX bytes` when the document between two of the changes would be longer than `isize::MAX` bytes
     /// (D17): the changes are applied one by one, where [`ChangeSet::apply`] panics, so that document can be longer
     /// than both the start document and the new one.
