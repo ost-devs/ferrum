@@ -285,6 +285,7 @@ impl EditorState {
     /// [`ChangeDesc::map_pos`]: crate::ChangeDesc::map_pos
     ///
     /// cm6: EditorState.update
+    /// cm6 deviation: a `sequential` spec's own effects are mapped through the identity of the document its changes produce, where cm6 maps them through that of the document before them: an own effect within the produced document and beyond the earlier one (after an insertion) is kept where cm6 panics, one beyond the produced document and within the earlier one (after a deletion) makes the effect type's `map` panic with `Position <pos> is out of range for changeset of length <length>` where cm6 keeps it, and the mapping given to that `map` has the produced document's length where cm6's has the earlier one's; for a `sequential` spec whose changes keep the length, a spec that is not `sequential`, an effect type without `map`, the spec's selection, the effects of the specs before it and what extenders add, the result is cm6's, see state.imp.015
     pub fn update(&self, specs: &[TransactionSpec]) -> Transaction {
         resolve_transaction(self, specs, true)
     }

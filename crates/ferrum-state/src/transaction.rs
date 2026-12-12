@@ -777,7 +777,9 @@ fn merge_transaction(a: ResolvedSpec, b: ResolvedSpec, sequential: bool) -> Reso
     let (map_for_a, map_for_b, changes): (ChangeDesc, ChangeDesc, ChangeSet);
     if sequential {
         map_for_a = b.changes.desc();
-        map_for_b = ChangeSet::empty(b.changes.length()).desc();
+        // `state.imp.015`: B's own values are in the document B's changes produce; cm6 maps them through the
+        // identity of the document before those changes (`b.changes.length`, `transaction.ts:314`)
+        map_for_b = ChangeSet::empty(b.changes.new_length()).desc();
         changes = a.changes.compose(&b.changes);
     } else {
         let mapped = b.changes.map(&a.changes, false);
