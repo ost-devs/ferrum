@@ -884,7 +884,7 @@ impl<T: RangeValue + Clone> RangeSet<T> {
     /// cm6 deviation: returns over a change description one of whose documents is 1e9 long or longer, where cm6 does not, see state.cm6.188.d3
     /// cm6 deviation: an active range ending at exactly 1e9 gives the result of one ending above it, where cm6 throws an engine `TypeError`, see state.cm6.190.d3
     /// cm6 deviation: the slices of active values given to the comparator are borrowed for the call, where cm6 hands out the cursors' own arrays, which a comparator can keep or change, changing the walk, see state.cm6.229.d1
-    /// cm6 deviation: when text inserted or deleted before a gap of `text_diff` is not ASCII, the gap's offset in bytes differs from cm6's in code units, so whether `bound_change` is called in that gap can differ from cm6's calls, see state.cm6.188.d2
+    /// cm6 deviation: in a gap of `text_diff` after a change that made the document longer or shorter, `bound_change` is called where the split between ranges changed, the old sets' open ranges counted at the gap's position in the old document, where cm6 counts them at its position in the new one, so that cm6 misses calls (a split the new sets merge, or one they add, after an insertion or a deletion) and makes calls where nothing changed (the old set mapped through a deletion or an insertion); in a gap after changes that kept the length, and for `compare_range` and `compare_point`, the calls are cm6's, see state.imp.013
     pub fn compare(
         old_sets: &[RangeSet<T>],
         new_sets: &[RangeSet<T>],
@@ -1825,7 +1825,9 @@ fn compare<T: RangeValue + Clone>(
             if clip_end > pos && !same_values(&a.active, &b.active) {
                 comparator.compare_range(pos as usize, clip_end as usize, &a.active, &b.active);
             }
-            if clip_end < end_b && (d_end.is_ne() || a.open_end(end) != b.open_end(end)) {
+            // `state.imp.013`: side A's open count is measured at `end` in the old document, where its `active_to`
+            // lie; cm6 measures it at the position of the new document. `end` is below `end_b` here, never `INF`
+            if clip_end < end_b && (d_end.is_ne() || a.open_end(end - d_pos) != b.open_end(end)) {
                 bound_change = true;
             }
         }

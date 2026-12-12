@@ -1,0 +1,2 @@
+RangeSet::map - reaches `compare` only on the MIR call graph's reading of `Chunk::map`'s callback `f` (a type parameter bounded by `FnMut`) as any closure of the crate with matching arguments, `compare`'s closure over `iter_gaps` among them; the callback it passes is its own builder's `add_range`, so no call of `map` runs `compare`
+ChangeDesc::iter_gaps - calls only the `f` its caller passes; it reaches `compare` through `RangeSet::compare`'s closure, which runs only inside a call of `RangeSet::compare`, the item that carries the line
