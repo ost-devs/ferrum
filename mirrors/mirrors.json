@@ -224,6 +224,19 @@
       "include": [
         "en"
       ]
+    },
+    "unicode-ucd": {
+      "kind": "repo",
+      "url": "https://github.com/unicode-org/unicodetools",
+      "ref": "refs/heads/main",
+      "commit": "dab2709cbea876ec702b6cb150921e8e611e4891",
+      "include": [
+        "unicodetools/data/ucd/17.0.0/auxiliary",
+        "unicodetools/data/ucd/18.0.0/auxiliary"
+      ],
+      "license": [
+        "Unicode-3.0"
+      ]
     }
   }
 }
