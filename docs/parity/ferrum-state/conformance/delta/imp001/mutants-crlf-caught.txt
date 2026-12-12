@@ -1,0 +1,14 @@
+crates/ferrum-state/src/char.rs:70:5: replace breaks_without_extending -> bool with true
+crates/ferrum-state/src/char.rs:70:5: replace breaks_without_extending -> bool with false
+crates/ferrum-state/src/char.rs:73:9: replace || with && in breaks_without_extending
+crates/ferrum-state/src/char.rs:72:9: replace || with && in breaks_without_extending
+crates/ferrum-state/src/char.rs:71:9: replace || with && in breaks_without_extending
+crates/ferrum-state/src/char.rs:70:21: replace == with != in breaks_without_extending
+crates/ferrum-state/src/char.rs:70:37: replace == with != in breaks_without_extending
+crates/ferrum-state/src/char.rs:71:17: replace == with != in breaks_without_extending
+crates/ferrum-state/src/char.rs:72:17: replace == with != in breaks_without_extending
+crates/ferrum-state/src/char.rs:73:40: replace && with || in breaks_without_extending
+crates/ferrum-state/src/char.rs:74:5: delete ! in breaks_without_extending
+crates/ferrum-state/src/char.rs:74:37: replace && with || in breaks_without_extending
+crates/ferrum-state/src/char.rs:74:14: delete ! in breaks_without_extending
+crates/ferrum-state/src/char.rs:74:11: replace || with && in breaks_without_extending
