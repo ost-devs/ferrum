@@ -1,0 +1,11 @@
+--- cm6/state/src/change.ts
++++ cm6/state/src/change.ts
+@@ -217,6 +217,8 @@
+   /// be used to go from the document created by the changes back to
+   /// the document as it existed before the changes.
+   invert(doc: Text) {
++    if (doc.length != this.length)
++      throw new RangeError(`Change set of length ${this.length} cannot be inverted against a document of length ${doc.length}`)
+     let sections = this.sections.slice(), inserted = []
+     for (let i = 0, pos = 0; i < sections.length; i += 2) {
+       let len = sections[i], ins = sections[i + 1]
