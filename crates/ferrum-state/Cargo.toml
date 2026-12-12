@@ -1,6 +1,6 @@
 [package]
 name = "ferrum-state"
-version = "0.0.0"
+version = "0.1.0"
 description = "The editor state of Ferrum: a port of @codemirror/state 6.7.6"
 edition.workspace = true
 license.workspace = true
