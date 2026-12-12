@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""The checkable claims of a worker's card, before its spawn (the crate's plan.md "Improvement delta" step 0 item 4;
+docs/decisions/method.md, "The end-of-stage review of `ferrum-state`'s conformance").
+
+    python3 tools/card_check.py <docs/parity/<crate>/cards/<role>.md> [--section <text>] [--rev <commit>]
+
+--section: the card's header (the text before its first `## ` heading) and the one section whose `## ` heading holds
+<text>; without it, the whole card. --rev: the card, and every file it names, as they were at <commit> (the trial on
+earlier cards); without it, the working tree. The role is the card's file name, the crate its directory.
+
+What it checks, each a failure when it does not hold:
+  paths     every path the card writes in backticks (a file with an extension, or a directory ending in `/`, from the
+            repository root) exists, or the role may write it (`.claude/hooks/guard.py paths`): a card names paths from
+            the root (.claude/rules/writing.md "References"). A short path that ends a path of the crate's trees
+            (docs/parity/<crate>/, crates/<crate>/, mirrors/cm6/<package>/), which a reader resolves from the text
+            around it, is printed with its count and passes; one found nowhere fails. An absolute path fails. A path under `.scratch/` or `target/` is written at run time and is not looked for.
+            A placeholder (`<...>`, `*`) is skipped. With --rev, `mirrors/` and `.harness/` are read in the working
+            tree (fetched and built per session, never committed).
+  lines     a `<path>:<n>` or `<path>:<n>-<m>` reference lies within the file's lines.
+  writes    every path of the paragraph that opens with `**Write:**` (up to its first blank line; a sentence that
+            denies, with `not`, `never`, `no` or `nothing`, and a `<path>:<n>`, which cites, are skipped) and of the `git commit ... -- <paths>` the card
+            gives is inside the role's write rules (guard.py), M42.
+  ids       every behavior (`<prefix>.<Item>.B<n>`), decision row (`<prefix>.cm6.<nnn>.d<n>`), inventory item
+            (`<prefix>.cm6.<nnn>`), improvement row (`<prefix>.imp.<nnn>`), fixture (`<chunk>:F<n>`), `D<n>` of
+            .claude/rules/decisions.md and `N<n>` of .claude/rules/rust-naming-decisions.md the card names exists.
+  covers    every id the card writes after `// covers:` (up to the end of its backtick span or line) is of a kind the
+            `// covers:` reading of tools/impl_check.py (`covers`) accepts: a behavior, a decision row, an improvement
+            row, or a `D<n>` of .claude/rules/decisions.md.
+  commands  every `python3 tools/<tool>.py ...` the card writes in backticks names a tool that exists; where the
+            usage lines of its docstring (what `--help` prints) give subcommands, its first word other than the crate
+            is one of them; and each `--option` in it appears in that docstring.
+It reads, and decides nothing: what a card should ask is the plan's; a finding is fixed in the card before the spawn.
+"""
+import ast, importlib.util, json, os, re, subprocess, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+EXT = r"(?:rs|py|ts|md|jsonl|json|toml|txt|cjs|sh|patch|lock|yml|yaml|out)"
+PATH = re.compile(r"^(?:[\w.\-]+/)*[\w.\-]+\." + EXT + r"$|^(?:[\w.\-]+/)+$")
+
+
+class Tree:
+    """The repository's files, in the working tree or at a commit."""
+    def __init__(self, rev): self.rev = rev
+    def text(self, path):
+        if self.rev and not path.startswith(("mirrors/", ".harness/")):
+            r = subprocess.run(["git", "show", f"{self.rev}:{path}"], cwd=ROOT, capture_output=True)
+            return r.stdout.decode("utf-8", "replace") if r.returncode == 0 else None
+        p = os.path.join(ROOT, path)
+        return open(p, encoding="utf-8", errors="replace").read() if os.path.isfile(p) else None
+    def exists(self, path):
+        fetched = path.startswith(("mirrors/", ".harness/")) or path.rstrip("/") in ("mirrors", ".harness")
+        path = path.rstrip("/")
+        if self.rev and not fetched:  # fetched or built per session, never committed
+            return subprocess.run(["git", "cat-file", "-e", f"{self.rev}:{path}"], cwd=ROOT, capture_output=True).returncode == 0
+        return os.path.exists(os.path.join(ROOT, path))
+    def files(self, tops):
+        """Every file under the directories `tops`, from the root."""
+        out = []
+        for t in tops:
+            if self.rev and not t.startswith(("mirrors/", ".harness/")):
+                r = subprocess.run(["git", "ls-tree", "-r", "--name-only", self.rev, "--", t], cwd=ROOT, capture_output=True, text=True)
+                out += [l for l in r.stdout.split("\n") if l]
+            else:
+                for top, dirs, fs in os.walk(os.path.join(ROOT, t)):
+                    dirs[:] = [d for d in dirs if d not in ("target", "node_modules", ".git")]
+                    out += [os.path.relpath(os.path.join(top, f), ROOT) for f in fs]
+        return out
+    def rows(self, path):
+        t = self.text(path)
+        return [json.loads(l) for l in t.split("\n") if l.strip()] if t else []
+
+
+def guard_module():
+    spec = importlib.util.spec_from_file_location("guard", os.path.join(ROOT, ".claude", "hooks", "guard.py"))
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
+
+
+def role_rules(tree, role):
+    text = tree.text(f".claude/agents/{role}.md") or ""
+    front = text.split("---", 2)[1] if text.startswith("---") else ""
+    m = re.search(r"guard\.py\s+(.*)", front)
+    return m.group(1).split() if m else []
+
+
+def section_text(card, wanted):
+    parts = re.split(r"(?m)^(?=## )", card)
+    head = parts[0]
+    if not wanted: return card
+    hits = [p for p in parts[1:] if wanted in p.split("\n", 1)[0]]
+    if len(hits) != 1: sys.exit(f"--section {wanted!r}: {len(hits)} sections hold it in their heading, not one")
+    return head + hits[0]
+
+
+def spans(text):
+    return re.findall(r"`([^`\n]+)`", text)
+
+
+def path_refs(text):
+    """(path, first line or None, last line or None) for every path-like token of the backtick spans."""
+    out = []
+    for s in spans(text):
+        for tok in s.split():
+            tok = tok.strip("(),;'\"")
+            m = re.match(r"^(.+?)(?::(\d+)(?:-(\d+))?)?$", tok)
+            if not m: continue
+            p, a, b = m.group(1), m.group(2), m.group(3)
+            if p.startswith("/"):
+                if PATH.match(p.lstrip("/")) and "/" in p.lstrip("/"): out.append((p, None, None))
+                continue
+            if not PATH.match(p) or "/" not in p and not a: continue
+            out.append((p, int(a) if a else None, int(b or a) if a else None))
+    return out
+
+
+def main():
+    a = sys.argv[1:]
+    if not a or a[0] in ("-h", "--help"): print(__doc__); return 0 if a else 2
+    opt = lambda k: a[a.index(k) + 1] if k in a else None
+    card_path = os.path.relpath(os.path.abspath(a[0]), ROOT)
+    m = re.match(r"docs/parity/([^/]+)/cards/([^/]+)\.md$", card_path)
+    if not m: sys.exit(f"{card_path}: not docs/parity/<crate>/cards/<role>.md")
+    crate, role = m.group(1), m.group(2)
+    tree = Tree(opt("--rev"))
+    card = tree.text(card_path)
+    if card is None: sys.exit(f"{card_path}: absent{' at ' + tree.rev if tree.rev else ''}")
+    text = section_text(card, opt("--section"))
+    guard = guard_module(); rules = role_rules(tree, role)
+    writable = lambda p: not guard.write_blocked(p.rstrip("/"), rules)
+    fails, short = [], []
+    def fail(kind, msg): fails.append(f"{kind:9} {msg}")
+    pkg = crate.replace("ferrum-", "")
+    known = tree.files([f"docs/parity/{crate}", f"crates/{crate}", f"mirrors/cm6/{pkg}"])
+    known_dirs = {d + "/" for f in known for d in [os.path.dirname(f)] for _ in [0]}
+    for f in list(known_dirs):
+        while f.count("/") > 1: f = f[:f.rstrip("/").rfind("/") + 1]; known_dirs.add(f)
+    def candidates(p):
+        """The files (or directories, for a path ending in `/`) of the crate's trees whose path ends with /<p>."""
+        pool = known_dirs if p.endswith("/") else known
+        return sorted(x for x in pool if x.endswith("/" + p))
+    def resolve(p):
+        """The paths from the root it may name: itself when it exists or the role may write it; else the files of the
+        crate's trees whose paths end with it (a card's short form, which a reader resolves from the text around it: counted
+        apart); else a file the role may write under a directory of those trees; else None."""
+        if tree.exists(p) or p.startswith((".scratch/", "target/")): return [p]
+        hits = candidates(p)
+        if hits: short.append(f"{p} -> {hits[0]}" + (f" (and {len(hits) - 1} more)" if len(hits) > 1 else "")); return hits
+        if writable(p): return [p]
+        parent = os.path.dirname(p.rstrip("/"))
+        new = [d + os.path.basename(p.rstrip("/")) for d in candidates(parent + "/")] if parent else []
+        new = [n for n in new if writable(n)]
+        if new: short.append(f"{p} -> {new[0]} (to be written)"); return new
+        return []
+
+    # paths and lines
+    seen = set()
+    for p, lo, hi in path_refs(text):
+        if (p, lo, hi) in seen: continue
+        seen.add((p, lo, hi))
+        if p.startswith("/"): fail("paths", f"{p}: an absolute path (a card names paths from the repository root)"); continue
+        if p.startswith((".scratch/", "target/")) or "<" in p or "*" in p: continue
+        full = [f for f in resolve(p) if tree.exists(f)] if resolve(p) else None
+        if full is None: fail("paths", f"{p}: does not exist, from the root or in the crate's trees, and {role} may not write it"); continue
+        if lo is None or not full: continue
+        sizes = {}
+        for f in full:
+            t = tree.text(f)
+            if t is not None: sizes[f] = len(t.split("\n")) - (1 if t.endswith("\n") else 0)
+        if not sizes: fail("lines", f"{p}:{lo}: a line of a directory")
+        elif not any(1 <= lo <= hi <= n for n in sizes.values()):
+            fail("lines", f"{p}:{lo}{'-' + str(hi) if hi != lo else ''}: " + "; ".join(f"{f} has {n} lines" for f, n in sizes.items()))
+
+    # writes
+    wp = []
+    for para in re.findall(r"(?ms)^\*\*Write:\*\*(.*?)(?:\n\s*\n|\Z)", text):
+        # a sentence that denies (`… is not yours`, `never …`, `Nothing else`) names what the run must not write
+        for sent in re.split(r"(?<=[.:;])\s+", para):
+            if not re.search(r"\b(?:not|never|nothing|no)\b", sent, re.I):
+                wp += [p for p, lo, _ in path_refs(sent) if not p.startswith("/") and lo is None]  # `f:<n>` cites
+    for cmd in re.findall(r"git commit (?:-m '[^']*'|-m \"[^\"]*\"|[^`\n])*? -- ([^`\n]+)", text):
+        wp += [t for t in cmd.split() if not t.startswith("-") and ("/" in t or "." in t) and not re.search(r"[<>*]", t)]
+    for p in dict.fromkeys(wp):
+        if "<" in p or "*" in p: continue
+        full = [p] if tree.exists(p) or writable(p) else (resolve(p) or [p])
+        if not any(writable(f) for f in full):
+            full = full[0]; fail("writes", f"{full}: outside {role}'s write rules ({guard.write_blocked(full.rstrip('/'), rules)})")
+
+    # ids
+    raw = f"docs/parity/{crate}/raw"
+    inv = tree.rows(f"{raw}/inventory.jsonl")
+    prefix = inv[0]["id"].split(".cm6.")[0] if inv else crate.replace("ferrum-", "")
+    beh = {r["id"] for r in tree.rows(f"{raw}/behaviors.jsonl")}
+    dec = {r["id"] for r in tree.rows(f"{raw}/decisions.jsonl")}
+    imp = {r["id"] for r in tree.rows(f"{raw}/improvements.jsonl")}
+    items = {r["id"] for r in inv}
+    rules_d = set(re.findall(r"(?m)^\| (D\d+) \|", tree.text(".claude/rules/decisions.md") or ""))
+    rules_n = set(re.findall(r"(?m)^\| (N\d+) \|", tree.text(".claude/rules/rust-naming-decisions.md") or ""))
+    P = re.escape(prefix)
+    for i in sorted(set(re.findall(rf"\b{P}\.(?!cm6\.|imp\.)[A-Za-z][\w^]*(?:\.[\w^]+)*\.B\d+\b", text))):
+        if i not in beh: fail("ids", f"{i}: no behavior of {raw}/behaviors.jsonl")
+    for i in sorted(set(re.findall(rf"\b{P}\.cm6\.\d+\.d\d+\b", text))):
+        if i not in dec: fail("ids", f"{i}: no row of {raw}/decisions.jsonl")
+    for i in sorted(set(re.findall(rf"\b{P}\.cm6\.\d+\b(?!\.d\d)", text))):
+        if i not in items: fail("ids", f"{i}: no item of {raw}/inventory.jsonl")
+    for i in sorted(set(re.findall(rf"\b{P}\.imp\.\d+\b", text))):
+        if i not in imp: fail("ids", f"{i}: no row of {raw}/improvements.jsonl")
+    for i in sorted(set(re.findall(r"(?<![\w.\-/])D\d+\b", text)), key=lambda x: int(x[1:])):
+        if i not in rules_d: fail("ids", f"{i}: no entry of .claude/rules/decisions.md")
+    for i in sorted(set(re.findall(r"(?<![\w.\-/])N\d+\b", text)), key=lambda x: int(x[1:])):
+        if i not in rules_n: fail("ids", f"{i}: no entry of .claude/rules/rust-naming-decisions.md")
+    chunks = {}
+    for c, f in sorted(set(re.findall(r"\b([a-z]+):(F\d+)\b", text))):
+        if c not in chunks:
+            t = tree.text(f"docs/parity/{crate}/fixtures/{c}.jsonl")
+            chunks[c] = set(re.findall(r'^\{"id":"(F\d+)"', t, re.M)) if t else None
+        if chunks[c] is None: continue  # not a chunk of this crate (a word followed by a colon)
+        if f not in chunks[c]: fail("ids", f"{c}:{f}: no fixture of docs/parity/{crate}/fixtures/{c}.jsonl")
+
+    # covers
+    for m_ in re.finditer(r"//\s*covers:([^`\n]*)", text):
+        for i in re.split(r"[,\s]+", m_.group(1).strip()):
+            i = i.strip(".;)(")
+            if not i or i.startswith("<") or i in ("...", "…"): continue
+            if not (i in beh or i in dec or i in imp or i in rules_d):
+                fail("covers", f"{i}: asked in a `// covers:` line, which reads behaviors, decision rows, improvement rows and D<n> only")
+
+    # commands
+    for s in spans(text):
+        for cm in re.finditer(r"python3 (tools/[\w/]+\.py)((?:\s+[^\s;|&]+)*)", s):
+            tool, args = cm.group(1), cm.group(2).split()
+            src = tree.text(tool)
+            if src is None: fail("commands", f"`{s}`: {tool} does not exist"); continue
+            try: doc = ast.get_docstring(ast.parse(src)) or ""
+            except SyntaxError: doc = ""
+            takes = set(re.findall(r"(--[\w-]+)(?:\s+|=)[<\[]", doc))
+            subs = set()
+            for u in re.finditer(rf"python3 {re.escape(tool)}((?:[ \t]+\S+)*)", doc):
+                for w in u.group(1).split():
+                    if w.startswith(("<", "[", "-")): continue
+                    if re.fullmatch(r"[a-z][a-z0-9-]*", w): subs.add(w)
+                    break
+            args = re.sub(r"<[^>]*>", "<>", " ".join(args)).split()
+            first = next((t for t in args if re.fullmatch(r"[a-z][a-z0-9-]*", t) and t not in (crate, prefix)), None)
+            if subs and first is not None and first not in subs:
+                fail("commands", f"`{s}`: {first} is not a subcommand of {tool} ({', '.join(sorted(subs))})")
+            skip = False
+            for t in args:
+                if skip: skip = False; continue
+                if t in ("--help", "-h"): continue
+                if t.startswith("--"):
+                    o = t.split("=")[0]
+                    if not re.search(rf"(?<![\w-]){re.escape(o)}(?![\w-])", doc): fail("commands", f"`{s}`: {o} is not in {tool}'s docstring")
+                    elif "=" not in t and o in takes: skip = True
+
+    where = f"{card_path}{' ' + repr(opt('--section')) if opt('--section') else ''}{' at ' + tree.rev if tree.rev else ''}"
+    print(f"{where}: {len(seen)} paths, {len(set(wp))} write paths, role {role}")
+    if short: print(f"short paths, found under one of the crate's directories ({len(set(short))}; a card writes paths from the root, .claude/rules/writing.md): " + "; ".join(sorted(set(short))))
+    for f in fails: print("FAIL  " + f)
+    print("\nchecks passed" if not fails else f"\n{len(fails)} check(s) failed"); return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
