@@ -152,7 +152,7 @@ fn prev_break_without_extending(s: &str, pos: usize) -> usize {
 ///
 /// cm6: findClusterBreak
 /// cm6 deviation: a `pos` beyond the end of `s` panics where cm6 returns a number computed from `NaN`, see state.cm6.212.d1
-/// cm6 deviation: breaks fall between UAX #29 extended grapheme clusters, so a Hangul syllable written in jamo, an Indic conjunct, a Prepend character with what follows, a tag-sequence flag, an ideographic variant and CR LF each stay one cluster where cm6 splits them, and a mark after a control or tab, or a control after a zero-width joiner, is a cluster of its own where cm6 joins them, see state.imp.001
+/// cm6 deviation: with `include_extending` true, breaks fall between UAX #29 extended grapheme clusters, so a Hangul syllable written in jamo, an Indic conjunct, a Prepend character with what follows, a tag-sequence flag, an ideographic variant and CR LF each stay one cluster where cm6 splits them, and a mark after a control or tab, a zero-width joiner after a control, CR, LF or tab, and a control after a zero-width joiner are each a cluster of their own where cm6 joins them; with `include_extending` false, CR LF is one step where cm6 takes two, and a zero-width joiner after a control, CR, LF or tab, and a control after a zero-width joiner, are each a step of their own where cm6 joins them, see state.imp.001
 pub fn find_cluster_break(s: &str, pos: usize, forward: bool, include_extending: bool) -> usize {
     if pos > s.len() {
         // cm6 computes a number from `NaN` here (`state.cm6.212.d1`)
