@@ -16,6 +16,7 @@
     python3 tools/impl_check.py <crate> control [<seed> | all]   (the control run alone, on every unit's chunks;
                                                                  `all`, the default, alters every compared path)
     python3 tools/impl_check.py <crate> left-out-diff <before report.jsonl> <after report.jsonl>
+    python3 tools/impl_check.py <crate> no-counterpart-row <improvement row id> [--base <rev>] [--floor <rev>]
                                     (what a change to the replayer stops or starts leaving out, docs/workflow/
                                     conformance.md G2: for a fixture in both reports, each `left_out` entry added
                                     or removed and each change of result; apart, a fixture whose result before was
@@ -751,6 +752,47 @@ def left_out_diff(c, crate, args):
         only = sorted(ops[mine] - ops[other])
         c.say(f"ops the replayer registers {side}: {len(only)}" + "".join(f"\n        {ch} {op}" for ch, op in only))
 
+def no_counterpart_row(c, crate, args):
+    """The rewrite of fixtures/no-counterpart.jsonl in an improvement row's code commit (the crate's plan.md "Improvement
+    delta" step 3 item 4, Q205): the working file against --base (default HEAD). Every line it adds, removes or changes
+    must be of a fixture of fixtures/improved/<row>.jsonl, or of one that a row of the improvement's `decisions`
+    listed at --floor (default the tag <crate>-v0.1.0, the floor's release mark) and lists no more; and every reason
+    kind of an added or changed line must be one the file at --base already holds."""
+    if not args: sys.exit("no-counterpart-row <improvement row id> [--base <rev>] [--floor <rev>]")
+    row = args[0]
+    opt = lambda k, d: args[args.index(k) + 1] if k in args else d
+    base_rev, floor = opt("--base", "HEAD"), opt("--floor", f"{crate}-v0.1.0")
+    d = os.path.join("docs", "parity", crate)
+    def at(rev, path):
+        r = subprocess.run(["git", "show", f"{rev}:{path}"], cwd=ROOT, capture_output=True, text=True)
+        if r.returncode: sys.exit(f"git show {rev}:{path}: {r.stderr.strip()}")
+        return [json.loads(l) for l in r.stdout.split("\n") if l.strip()]
+    key = lambda x: f"{x['chunk']}:{x['id']}"
+    before = {key(x): x for x in at(base_rev, f"{d}/fixtures/no-counterpart.jsonl")}
+    after = {key(x): x for x in rows(os.path.join(ROOT, d, "fixtures", "no-counterpart.jsonl"))}
+    imp = {r["id"]: r for r in rows(os.path.join(ROOT, d, "raw", "improvements.jsonl"))}
+    c.need(row in imp, f"{row} is a row of raw/improvements.jsonl")
+    if row not in imp: return
+    improved = {key(x) for x in rows(os.path.join(ROOT, d, "fixtures", "improved", row + ".jsonl"))}
+    then = {r["id"]: set(r.get("fixtures") or []) for r in at(floor, f"{d}/raw/decisions.jsonl")}
+    now = {r["id"]: set(r.get("fixtures") or []) for r in rows(os.path.join(ROOT, d, "raw", "decisions.jsonl"))}
+    delisted = set()
+    for dr in imp[row].get("decisions") or []: delisted |= then.get(dr, set()) - now.get(dr, set())
+    changed = sorted(k for k in set(before) | set(after) if before.get(k) != after.get(k))
+    kinds = {e["reason"] for x in before.values() for e in x.get("reasons", [])}
+    print(f"no-counterpart.jsonl against {base_rev}: {len(changed)} lines differ; {row}'s improved file {len(improved)} fixtures, "
+          f"delisted since {floor} by its decisions rows: {sorted(delisted) or 'none'}")
+    for k in changed:
+        how = "added" if k not in before else "removed" if k not in after else "changed"
+        why = "improved" if k in improved else "delisted" if k in delisted else "NEITHER"
+        print(f"        {k}: {how}, {why}")
+    c.need(all(k in improved or k in delisted for k in changed),
+           f"every line that differs is of a fixture of fixtures/improved/{row}.jsonl or one its decisions rows stopped listing",
+           [k for k in changed if k not in improved and k not in delisted])
+    new_kinds = sorted({e["reason"] for k in changed if k in after for e in after[k].get("reasons", [])} - kinds)
+    c.need(not new_kinds, f"every reason kind of an added or changed line is one the file at {base_rev} holds", new_kinds)
+
+
 def skeleton(c, crate, args):
     cargo(c, "cargo build", ["build", "--workspace"])
     r = cargo(c, "cargo test --no-run", ["test", "--workspace", "--no-run"])
@@ -1073,7 +1115,7 @@ def main():
     argv = sys.argv[1:]
     if "--root" in argv:
         i = argv.index("--root"); ROOT = os.path.abspath(argv[i + 1]); del argv[i:i + 2]
-    steps = {"skeleton": skeleton, "core": core, "checks": checks, "code": code, "handoff": handoff, "tree": tree, "control": control_run, "left-out-diff": left_out_diff}
+    steps = {"skeleton": skeleton, "core": core, "checks": checks, "code": code, "handoff": handoff, "tree": tree, "control": control_run, "left-out-diff": left_out_diff, "no-counterpart-row": no_counterpart_row}
     if len(argv) < 2 or argv[1] not in steps:
         print(__doc__); return 2
     c = Check()
