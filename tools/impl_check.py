@@ -86,7 +86,8 @@ What the tool expects to find (the plan fixes what each thing is; this fixes whe
   `adopted` is not read. With FERRUM_REPLAY_FIXTURES, <dir>/improvements.jsonl is read in place of the committed one
   when it exists (as <dir>/decisions.jsonl is), and <dir>/improved/ in place of fixtures/improved/ (absent: no fixture
   is improved). The run fails when a line names a fixture its chunk's file lacks, when two adopted rows name one
-  fixture, and when a file under improved/ names no row of improvements.jsonl.
+  fixture, and when a file under improved/ names no row of improvements.jsonl. An adopted row with no file under fixtures/improved/
+  fails `handoff` (`improved_counts`), not the replay: with FERRUM_REPLAY_FIXTURES an absent file means nothing improved.
 
   In a test file, comments the tool reads (each directly before the `fn`, or inside it):
     // covers: <behavior id>[, <id> ...]       ids of raw/behaviors.jsonl; beside them or alone, the decision the test

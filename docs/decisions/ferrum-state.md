@@ -2594,3 +2594,39 @@ So `conformance-text.jsonl:66` is right on both counts, and its cause is upstrea
 **Confidence.** High on the shape, which is §1's applied. Medium on step 0's cost: the tool is new, and the pilot measures it (E10).
 
 **Reopens.** Step 0's tool unable to run cm6's tests in the harness. A row whose reference cannot be written as a patch: it then needs a standard's data alone, and I decide that.
+
+## 2026-12-12 · The improvement delta's step 2: every row settled, Q195 to Q199
+
+**Question.** Step 2 of `plan.md` "Improvement delta": settle each row of `raw/improvements.jsonl` whose `when` named the delta (adopted with its order, scheduled for a named point, or declined for a reason other than fidelity to cm6), answer Q195 to Q199 from step 1, and write step 3's figure.
+
+**Who decided, and how it was written.** The consultant, in three calls. The first decided everything and stopped at its report line before writing; the second, a fresh call to record it, checked the tools that read what the record writes, found three decisions that could not stand as worded (A, B and C below), and stopped before writing; the third, the method call on M67 (`docs/decisions/method.md`, same date), recorded both as the second call corrected them. The binding text: each row of `raw/improvements.jsonl` (`status`, `when`, `better`, `reference`, `note`, `behaviors`); `plan.md` "Improvement delta" steps 2 and 3; `design.md` §1, §4, §5 and §9; N18 in `.claude/rules/rust-naming-decisions.md`; D9's text in `docs/foundation/ferrum-foundation.md` and `.claude/rules/rust-crates.md` Code 6; `THIRD-PARTY-NOTICES.md`; the replayer contract in `tools/impl_check.py`.
+
+**Decision.**
+- *Made in step 3, in this order:* `state.imp.001` (the pilot); batch A: `.013`, `.019`, `.015`, `.003`; batch B: `.016` with `.017`, `.002`, `.012`, `.021`, `.018`. Each keeps its own patch, improved file, test and code commits and gates; a batch shares one run of each role.
+- *`state.imp.001`* [high]: UAX #29 extended grapheme clusters at Unicode 17.0 from `unicode-segmentation` 1.13.3 (MIT OR Apache-2.0, no dependencies), with one tailoring (a ZWJ joins what follows unless that is Control, CR or LF) and a rule for `include_extending == false` (joined only at CR LF, next to a ZWJ, or between regional indicators). The row's `better` and `reference` state both whole.
+- *`.013`, `.015`, `.002`* [high]; *`.019`* [high]: `invert` refuses a document of another length, with the message `Change set of length <len> cannot be inverted against a document of length <doc_len>`; *`.003`, `.016`+`.017`, `.012`, `.021`, `.018`* [medium-high]. What each does is its row's note.
+- *Scheduled for `ferrum-view`'s specification:* `.004`, `.005`, `.006`, `.020` [medium-high]: each depends on values the view passes, which are recorded there.
+- *Declined:* `.007` [high], because `.001` makes it (GB4 ends a cluster after a tab); `.008` [medium], because each cure (a new JSON form, a panic in `Text::of`) costs more than a case no consumer meets.
+- *New candidates:* `.024` (a ZWJ separated where nothing needs the join, at the release delta past Unicode 17.0) and `.025` (backspace over a variation selector or tag sequence, at `ferrum-commands`' specification).
+- *Q195* [high]: `impl_check handoff` already fails for an adopted row with no improved file (`improved_counts`); only the replayer contract gains that line, and the replayer stays as it is (an absent file under `FERRUM_REPLAY_FIXTURES` means nothing improved). *Q196, Q197* [high]: folded into `.001` (the tailoring; the G8 entries for a backward search in one long cluster and in a long run of regional indicators). *Q198* [medium, deduced, not run]: G8's n counts changes (about 4·10^6 numbers) and its timing drops the `Value` inside the timed region (`crates/ferrum-state/benches/g8.rs:35-43`); `.018` rests on G8's end-to-end pair against cm6, not on that figure. *Q199* [high]: D9's text aligned with the maintainer's change of 7a1313c; the Unicode License V3 is added to `THIRD-PARTY-NOTICES.md`.
+- *Figure for step 3:* 2.55 million tokens, priced from this crate's finished runs of the same roles (`plan.md` step 3).
+
+**The three corrections of the second call, which hold.**
+- *A. A row is written `scheduled` now and becomes `adopted` in its spec-auditor's commit,* which adds its patch and improved file. Writing ten rows `adopted` now would fail the pilot's `handoff` for the nine whose files do not exist yet; and D16 adopts a row only when its reference runs. `.018`, which changes no output, gets its file from `oracle_patch improve` with an empty patch.
+- *B. `conf_check g6` changes before the pilot's gates* (`tools/conf_check.py` `g6` today refuses any `cm6 deviation:` line naming an improvement): a line may name an improvement row only when the row is adopted, and every adopted row of kind `replaces` must be named by one once its code commit is in. The orchestrator writes and tries it (`plan.md` step 3 item 4).
+- *C. The notice of `@marijn/find-cluster-break` stays, reworded at `.001`'s code commit to name the patch,* which is a diff of that package's MIT code.
+
+**Why.**
+- *`.001`'s tailoring.* UAX #29 at 17.0 splits the ZWJ conjuncts of Sinhala and Kannada (ශ්‍රී) that cm6 joins; splitting them would be worse for the person editing those scripts, so the floor keeps the join there. Its other splits (a control or a tab followed by a mark) are what UAX #29 and native shapers do, and better. `unicode-segmentation` 1.13.3 is the version at cm6's table's Unicode version, passes the 766 lines of the 17.0 test file, is linear where cm6 and the port are quadratic (Q197), and adds no license beyond MIT OR Apache-2.0; `icu_segmenter` brings 28 packages under the Unicode license.
+- *The order.* The pilot first measures the mechanism; batch A holds the rows whose patch is one line or one condition; batch B the rows that need a model (`.016`/`.017`, M58), a facet's combine, or a new function.
+- *Scheduled rows* need the values `ferrum-view` passes, which only its specification records; deciding them now would be a guess.
+
+**Lost.**
+- *Marking the ten rows `adopted` now:* fails the pilot's gate and anticipates D16's condition (A).
+- *`.007` on its own:* a second patch for what `.001` already gives.
+- *`.008` by a new JSON form:* breaks stored-data interchange with cm6 for a case no consumer meets.
+- *Removing the find-cluster-break notice with the port:* the patch keeps its code in the repository (C).
+
+**For the maintainer (Q199).** The tag `ferrum-state-v0.1.0` holds the table derived from the Unicode data without the Unicode notice, which is added from now on. Whether a tag already published needs anything is a legal point, theirs to weigh; nothing in the work waits on it.
+
+**Confidence.** As marked per row. **Reopens.** A spec-auditor's run of a patch that changes a behavior outside its row's `behaviors`; `GraphemeBreakTest.txt` disagreeing with the patched cm6 outside the tailoring; a consumer that relies on `invert`'s leniency or on the spurious `boundChange` calls; for `.008`, a consumer that saves a state built from lines holding a separator.

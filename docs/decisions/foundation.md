@@ -548,3 +548,11 @@ mechanical conversion settles anyway) or misses cases implementers hit.
 - *Ignoring debug builds.* That leaves a panic in the build every embedding application runs its tests in.
 
 **Confidence.** High. **Reopens.** A step whose value must exist past the bound in order to be read. It would then need a wider type, and its own decision.
+
+## 2026-12-12 · D9's text after the maintainer's change
+
+**Question.** The maintainer removed "; the foundation crates are MIT" from D9 in `.claude/rules/decisions.md` (7a1313c); `docs/foundation/ferrum-foundation.md` §6 D9 and `.claude/rules/rust-crates.md` Code 6 still said the foundation crates are MIT (Q199 of `ferrum-state`).
+
+**Decision.** Both texts now say what the maintainer's D9 says: a foundation crate is MIT unless it ports or incorporates Apache-2.0 code. `ferrum-foundation.md` D9 also says that `THIRD-PARTY-NOTICES.md` keeps the notice of every work the repository ports or copies, which now includes the Unicode data (the Unicode License V3, added for `ferrum-state`'s UCD-derived table and the test file of `state.imp.001`). Decided by the maintainer (D9); integrated by the consultant. Record of the rest of Q199: `docs/decisions/ferrum-state.md`, "The improvement delta's step 2".
+
+**Confidence.** High: the text follows the maintainer's change word for word. **Reopens.** A further change by the maintainer.
