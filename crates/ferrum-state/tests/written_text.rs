@@ -842,9 +842,9 @@ fn byte_of_utf16(s: &str, unit: usize) -> usize {
     s.len()
 }
 
-/// The strings of `.scratch/delta/step3/imp001/inv.ts`, each with what it prints for it on the patched cm6
-/// (`inv-patched.out`, the line of the string): `[boundary, countColumn(s, 4, boundary), findColumn(s, that column,
-/// 4)]` for every boundary `findClusterBreak` gives walking forward from 0, in UTF-16 offsets.
+/// The strings of `docs/parity/ferrum-state/written/inverse-tab.ts`, each with what it prints for it on the patched
+/// cm6 (`inverse-tab.out`, the line of the string): `[boundary, countColumn(s, 4, boundary), findColumn(s, that
+/// column, 4)]` for every boundary `findClusterBreak` gives walking forward from 0, in UTF-16 offsets.
 const INVERSE_AROUND_A_TAB: [(&str, &[[usize; 3]]); 9] = [
     ("\tx", &[[0, 0, 0], [1, 4, 1], [2, 5, 2]]),
     ("\t\u{301}x", &[[0, 0, 0], [1, 4, 1], [2, 5, 2], [3, 6, 3]]),
@@ -860,8 +860,9 @@ const INVERSE_AROUND_A_TAB: [(&str, &[[usize; 3]]); 9] = [
 // covers: state.imp.001, state.countColumn.B7, state.findColumn.B8
 // `count_column` and `find_column` are inverse around a tab: a tab followed by a mark, a spacing mark or a ZWJ ends its
 // cluster (UAX #29 GB4 and the row's tailoring), so both functions step the tab alone, where on plain cm6
-// (`inv-plain.out`) "\t\u{301}x" and "\t\u{93F}x" are not inverse. Values: `.scratch/delta/step3/imp001/inv.ts` on the
-// patched cm6, `inv-patched.out`, the line of each string; its UTF-16 offsets converted to bytes through the string
+// (`docs/parity/ferrum-state/written/inverse-tab-plain.out`) "\t\u{301}x" and "\t\u{93F}x" are not inverse. Values:
+// `docs/parity/ferrum-state/written/inverse-tab.ts` on the patched cm6, `inverse-tab.out`, the line of each string;
+// its UTF-16 offsets converted to bytes through the string
 // (D1), columns unchanged (a cluster counts one column in either unit). Besides the card's assertion (each boundary
 // found has the reference's column and comes back from it), the boundaries found are the reference's, all of them.
 #[test]
