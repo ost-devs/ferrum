@@ -2636,7 +2636,7 @@ So `conformance-text.jsonl:66` is right on both counts, and its cause is upstrea
 **Question.** Q200: `design.md` §1 relied on a lock to hold `unicode-segmentation` at 1.13.3 (Unicode 17.0, the version of the reference of `state.imp.001`), but `Cargo.lock` was gitignored, so a fresh clone resolved 1.14.0 (Unicode 18.0), and so did the copy of the crate `conf_check panics` builds, where the replay and the test of `GraphemeBreakTest-17.0.0.txt` failed. Q201: the dependency's licenses ask for their notice in copies, and the implementer read `THIRD-PARTY-NOTICES.md` as listing no dependency.
 
 **Decision.**
-- *Q200* [high]: `Cargo.lock` is committed (its line leaves `.gitignore`), and `tools/conf_check.py` copies it into every copy of the crate it builds (`standalone_copy`, and a probe of `mutants-missed` that has no lock of its own). The requirement in `Cargo.toml` stays a caret (`"1.13.3"`), with no upper bound. `design.md` §1 says so, and what it means for an application.
+- *Q200* [high]: `Cargo.lock` is committed (its line leaves `.gitignore`), and `tools/conf_check.py` copies it into every copy of the crate it builds (`standalone_copy`, and the probe of `mutant-probe` when it has no lock of its own). The requirement in `Cargo.toml` stays a caret (`"1.13.3"`), with no upper bound. `design.md` §1 says so, and what it means for an application.
 - *Q201* [high]: no section for `unicode-segmentation`. `THIRD-PARTY-NOTICES.md` "Dependencies" already holds the rule: the crates Cargo fetches keep their licenses, and an application that distributes a binary ships their notices (generated from its lock). The file's other sections are for what the repository itself ports or copies; the repository carries no line of `unicode-segmentation`. The question read three sections of the file, not its fourth.
 
 **Why.**
@@ -2648,4 +2648,26 @@ So `conformance-text.jsonl:66` is right on both counts, and its cause is upstrea
 
 **Confidence.** High for both. **Reopens.** Q200: a consumer that needs clusters at exactly 17.0 whatever its other dependencies resolve; a second dependency whose version the evidence depends on. Q201: a crate that copies code or data from a dependency into the repository (it then gets its section).
 
-**Binding text.** `.gitignore`; `Cargo.lock`; `tools/conf_check.py` (`standalone_copy`, `mutants_missed`'s probe); `design.md` §1; the `note` of `state.imp.001` in `raw/improvements.jsonl`.
+**Binding text.** `.gitignore`; `Cargo.lock`; `tools/conf_check.py` (`standalone_copy`, `mutant_probe`); `design.md` §1; the `note` of `state.imp.001` in `raw/improvements.jsonl`.
+
+## 2026-12-12 · The pilot of `state.imp.001`: V1-1, the two decision rows it made false, D2 and `design.md` §4
+
+**Question.** After the pilot of the improvement delta (`plan.md` "Improvement delta" step 3, "After the pilot"): the verifier's fact V1-1 (`verification.md` "Improvement delta: state.imp.001"), that the row's `reference` keeps cm6's path for `pos > length` while the patch keeps it for every `pos` that is not an integer in `0..=length`; the two rows of `raw/decisions.jsonl` that the reference makes false (`state.cm6.212.d1`, `state.cm6.216.d1`, from R1's report); and D2 and `design.md` §4, which the plan gives this call to rewrite for the rule now merged.
+
+**Decision** [high].
+- *V1-1.* The patch is right and the row's text was too narrow: the `reference` of `state.imp.001` now says cm6's path is kept for every `pos` that is not an integer in `0..=length`, beyond the length (`state.cm6.212.d1`, Ferrum panics) and negative or fractional (excluded by type, D12). No fixture, test or code changes.
+- *`state.cm6.212.d1`* keeps its condition and its panic; its text no longer says that the rules of `@marijn/find-cluster-break` are reproduced, and names `state.imp.001` as what replaces them.
+- *`state.cm6.216.d1`* keeps its condition (`tab_size` 0) and its panic; its sentence that the two functions are not inverse around a tab, "and that is reproduced", becomes the fact under `state.imp.001`: they are inverse there, as the written test `count_column_and_find_column_are_inverse_around_a_tab` asserts.
+- *D2* (`.claude/rules/decisions.md`): clusters are UAX #29's extended grapheme clusters at the version the committed lock holds, with `state.imp.001`'s tailoring and `include_extending == false` rule, behind one function; cm6's rule is the floor the row's reference patches. *`design.md` §4* states the rule as merged, names every caller (with `try_find_column`, which the earlier text left out, as the I1 card did) and the one private function `cluster_break`; §1 loses its "until `state.imp.001`'s code commit" texts.
+- *Two stale words* of batch B's rows: `.015` and `.016` said their patch is made "if adopted"; both are scheduled for step 3 and become adopted in their spec-auditor's commit, so the words are removed.
+
+**Why.**
+- *V1-1.* What Ferrum's types cannot express has no Ferrum result to improve (D12), and the row promises that nothing outside its behaviors moves. The narrower reading would change cm6's results at -1 and at fractions, which 116 fixtures record and of which 18 name behaviors outside the row; the patch's author read the row as the floor asks, and the text I wrote at step 2 stated the domain from the one case its trial broke (B15). The class shows itself: a patch written to a narrower text moves fixtures outside the row, which `oracle_patch improve` fails. I read the `reference` of the nine rows of batches A and B for a domain stated from one case: none keeps cm6's path for a stated domain, and each is under the same check.
+- *The decision rows.* A row's text binds every later reader (the verifier, the next crate's specification reading `state`'s rows); a sentence it holds that is false under an adopted improvement is the kind of drift the maintainer asked be fixed when found. The plan put these rewrites at the closing call for batch B's rows; the pilot's two are false now, and batch A's readers would read them, so they are made now. The closing call keeps batch A's and B's.
+- *D2.* Its text said "until `state.imp.001` replaces that rule"; the code commit is in, so the rule in force is the Unicode one. Its first iteration was confirmed by the maintainer with this path (cm6's rule first, then the Unicode rule as an improvement), so this is the planned second state of the same decision, not a new iteration, and needs no draft.
+
+**Lost.** *Rebuilding the reference to the row's narrow text:* moves results Ferrum cannot express and 18 fixtures outside the row. *Leaving the decision rows to the closing call:* batch A's spec-auditor and verifier would read two false sentences in rows they may cite.
+
+**Confidence.** High. **Reopens.** A fixture whose `pos` is an integer in `0..=length` and whose result the patch leaves as plain cm6's.
+
+**Binding text.** `raw/improvements.jsonl` (`state.imp.001` `reference`; `.015`, `.016` `reference`); `raw/decisions.jsonl` (`state.cm6.212.d1`, `state.cm6.216.d1`); `.claude/rules/decisions.md` D2; `design.md` §1 and §4. Record of D2's change: `docs/decisions/foundation.md`, same date.

@@ -556,3 +556,11 @@ mechanical conversion settles anyway) or misses cases implementers hit.
 **Decision.** Both texts now say what the maintainer's D9 says: a foundation crate is MIT unless it ports or incorporates Apache-2.0 code. `ferrum-foundation.md` D9 also says that `THIRD-PARTY-NOTICES.md` keeps the notice of every work the repository ports or copies, which now includes the Unicode data (the Unicode License V3, added for `ferrum-state`'s UCD-derived table and the test file of `state.imp.001`). Decided by the maintainer (D9); integrated by the consultant. Record of the rest of Q199: `docs/decisions/ferrum-state.md`, "The improvement delta's step 2".
 
 **Confidence.** High: the text follows the maintainer's change word for word. **Reopens.** A further change by the maintainer.
+
+## 2026-12-12 · D2: the cluster rule after `state.imp.001`
+
+**Question.** D2 said grapheme clusters follow `@marijn/find-cluster-break`, ported, "until the improvement `state.imp.001` … replaces that rule". Its code commit is in (6c79c13), with the pilot's gates passing.
+
+**Decision.** D2 now says what holds: clusters are the extended grapheme clusters of UAX #29 (`unicode-segmentation` at the version the committed `Cargo.lock` holds, Unicode 17.0), with `state.imp.001`'s tailoring and `include_extending == false` rule, behind one function; cm6's rule is the floor that row's reference patches. Decided by the consultant. It is the second state the confirmed decision of 2026-11-13 planned (cm6's rule first, then the Unicode rule as an improvement), so no draft. Record: `docs/decisions/ferrum-state.md`, "The pilot of `state.imp.001`".
+
+**Confidence.** High. **Reopens.** A move past Unicode 17.0 (`state.imp.024`), which rewrites the version.
