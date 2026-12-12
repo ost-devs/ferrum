@@ -2648,7 +2648,7 @@ So `conformance-text.jsonl:66` is right on both counts, and its cause is upstrea
 
 **Confidence.** High for both. **Reopens.** Q200: a consumer that needs clusters at exactly 17.0 whatever its other dependencies resolve; a second dependency whose version the evidence depends on. Q201: a crate that copies code or data from a dependency into the repository (it then gets its section).
 
-**Binding text.** `.gitignore`; `Cargo.lock`; `tools/conf_check.py` (`standalone_copy`, `mutant_probe`); `design.md` §1; the `note` of `state.imp.001` in `raw/improvements.jsonl`.
+**Binding text.** `.gitignore`; `Cargo.lock`; `tools/conf_check.py` (`standalone_copy`, `mutant_probe`); `design.md` §1; the `note` of `state.imp.001` in `raw/improvements.jsonl`; `plan.md` "Improvement delta" step 3 item 3, where batch A's implementer makes the doc comment of `find_cluster_break` say which version its "Unicode 17.0" depends on (added in the M69 commit).
 
 ## 2026-12-12 · The pilot of `state.imp.001`: V1-1, the two decision rows it made false, D2 and `design.md` §4
 

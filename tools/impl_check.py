@@ -884,8 +884,12 @@ def code(c, crate, args):
     bad = []
     for tgt in sorted(own):
         if not os.path.exists(crate_dir(crate, "tests", tgt + ".rs")): bad.append(f"{tgt}: no such test file"); continue
-        v, _ = run_tests(crate, tgt)
-        bad += [f"{tgt}: {n}: {x}" for n, x in sorted(v.items()) if x != "ok"]
+        v, rt = run_tests(crate, tgt)
+        # an ignored test that gives its reason is a check `handoff` runs in a release build (M52), not a failure here
+        # (M69: `code` failed on `text_append_past_isize_max_panics_needs_7_gb`, which `handoff` runs and passes)
+        why = dict(re.findall(r"^test (\S+) \.\.\. ignored, (\S.*)$", rt.stdout, re.M))
+        bad += [f"{tgt}: {n}: {x}" for n, x in sorted(v.items()) if x != "ok" and not (x == "ignored" and n in why)]
+        if why: c.say(f"{tgt}: ignored with a reason, run by `handoff`: {', '.join(sorted(why))}")
     c.need(not bad, f"every test of the units done ({', '.join(done)}) and of the replayer passes: {len(bad)} do not", bad)
     no_todo(c, crate, set(u["modules"]), f"the unit's modules ({', '.join(u['modules'])})")
     annotation_scan(c, crate)  # holds from the skeleton on; a unit's code can break it (M45)
