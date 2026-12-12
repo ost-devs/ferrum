@@ -1,6 +1,8 @@
 //! Grapheme clusters and code points: cm6's `char.ts` (`mirrors/cm6/state/src/char.ts`), with the cluster rule of
-//! `@marijn/find-cluster-break` 1.0.4 replaced by the extended grapheme clusters of UAX #29 at Unicode 17.0
-//! (`unicode-segmentation`), tailored as the improvement `state.imp.001` says (D2, D16).
+//! `@marijn/find-cluster-break` 1.0.4 replaced by the extended grapheme clusters of UAX #29 (`unicode-segmentation`),
+//! tailored as the improvement `state.imp.001` says (D2, D16). The Unicode version is the one of the
+//! `unicode-segmentation` the build resolves: 17.0 for 1.13, which the repository's `Cargo.lock` holds; a build that
+//! resolves a later 1.x gets the clusters of that version's Unicode (`design.md` §1, Q200).
 //!
 //! Every caller in the crate reaches the cluster rule through one private function, `cluster_break` (`design.md` §4).
 //! Offsets are UTF-8 byte offsets into the string given (D1).
@@ -139,7 +141,9 @@ fn prev_break_without_extending(s: &str, pos: usize) -> usize {
 
 /// The next grapheme cluster break after `pos` (forward) or before it (backward), or `pos` itself when the string
 /// has no further break in that direction. The clusters are the extended grapheme clusters of UAX #29 at Unicode 17.0,
-/// except that a zero-width joiner stays with the character after it unless that character is a control, CR or LF.
+/// the Unicode version of `unicode-segmentation` 1.13, which the repository's `Cargo.lock` holds; a build that resolves
+/// a later 1.x gets the clusters of that version's Unicode. A zero-width joiner stays with the character after it
+/// unless that character is a control, CR or LF.
 /// With `include_extending` false the step is one code point, except inside CR LF, next to a zero-width joiner and
 /// between the two halves of a flag, where the cluster rule joins. cm6's defaults, which the caller writes (D14):
 /// `forward` true, `include_extending` true.
