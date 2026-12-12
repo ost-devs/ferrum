@@ -132,7 +132,11 @@ def brief(crate=None):
     esc = [r for r in data if r["kind"] == "escape"]
     if esc:
         print("\n## Escapes by crate, class and severity (report: each with where it was made and found)")
-        for (c, k, s), n in collections.Counter((r["crate"], r["class"], r["severity"]) for r in esc).most_common(): print(f"{c:14} {n:4} {s:5} {k}")
+        counts = collections.Counter((r["crate"], r["class"], r["severity"]) for r in esc).most_common()
+        for (c, k, s), n in counts:
+            if n > 1 or s != "low": print(f"{c:14} {n:4} {s:5} {k}")
+        single = [k for (c, k, s), n in counts if n == 1 and s == "low"]  # M67: E146's replacement, the first request
+        if single: print(f"{len(single)} classes with a single low escape each (report: each)")
     done = {r["id"]: r for r in data if r["kind"] == "result"}
     print("\n## Open expectations: id, checking point (report: the change and what it expects)")
     for r in load():
@@ -299,6 +303,7 @@ def usage(path):
 REPORT_LINE = """Your run has reached its report line ({last:,} tokens; your card's estimate was {estimate}). This is not an error, and the work you have done is kept.
 - If every item of your card is written and only its checks and its commit remain, run those checks, commit as your card says, and nothing else.
 - Otherwise start no new item and no new edit. Leave what you wrote as it is, uncommitted; the orchestrator runs your card's checks on it.
+- If your output is the record of decisions (the consultant): a decision you have already reached counts as written work, not as a new item. Record it now, binding text and entry, and commit it; take up no decision you have not reached (M67).
 Then end your run with your report, and begin it with your account:
 1. each item of your card, by its number or name: committed (the commit), written and not committed, started (what is written and what is missing), or not started;
 2. the checks you ran last and their result;

@@ -61,6 +61,7 @@ Look in the ledger and the reports for these; each has occurred here.
 - **Two descriptions of one thing**: a list of keys beside the code that reads them, a derived row beside its fixture (W40), the same rule in two documents (W8). One of them is wrong already or will be.
 - **A step over budget whose output could be derived**, and a step whose cost per item is far above its neighbours' (step A: 109 to 446 tokens per fixture across chunks).
 - **A disagreement between agents about a fact**. Facts are run or looked up, not argued.
+- **Work held in a context instead of a file**: a call that settles many items and writes them at its end, so that a report line or a compaction loses all of them (M67: two consultant calls, 576,181 tokens, seventeen rows decided and nothing recorded). What is reached is written at once.
 
 A friction is written when it is seen (`docs/workflow/learnings.md`, a question in `docs/workflow/questions.md`), with its number. Without the number it cannot be weighed against what a change costs.
 

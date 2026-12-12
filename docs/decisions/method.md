@@ -2299,3 +2299,31 @@ I wrote and tried the tool changes at ddcdd32, out of `.scratch` through a copy 
 - A sweep whose kept findings are none at two stage ends in a row.
 - A call that decided wrongly for lack of a file its kind's list omits.
 - The maintainer wanting crates published, or a single version.
+
+## 2026-12-12 · M67: a consultant call records each decision as it reaches it
+
+**Question (M67, the stop-loss of `ferrum-state`'s delta step 2).** Two `question ferrum-state` calls of step 2 reached their report lines with nothing recorded: the first (386,251 tokens against 250,000) decided every row, Q195 to Q199, step 3's order and figure, and wrote nothing; the second (189,930 against 120,000), a fresh call to record that account, found three of its decisions that the gates' tools would refuse, and wrote nothing either. The decisions existed only in two accounts under `.scratch/`. How does step 2's record get written, by whom, at what price, and what does the case show about the method?
+
+**Decision.**
+1. *Step 2 is recorded by this call,* from the two accounts, with corrections A, B and C as the second states them: commit 36e431e (record: `docs/decisions/ferrum-state.md`, "The improvement delta's step 2"). Step 3 starts from `plan.md` "Improvement delta" step 3 with no other call. Price: this call; no fresh run.
+2. *A consultant call records as it decides.* `.claude/agents/consultant.md` "Recording" gains "Record as you decide": each decision, or batch sharing its reasoning, is written and committed before the next is taken up.
+3. *The report line tells the consultant to record what it has reached.* `tools/ledger.py` `REPORT_LINE`, the text `.claude/hooks/stop_line.py` gives every run at its line, gains one line for a run whose output is a record: a decision already reached counts as written work; record and commit it, and take up nothing new. It said "start no new item and no new edit", which a consultant reads as "write nothing", since its writing is the record itself.
+4. *The stop-loss text says what an account of a consultant call is* (`docs/workflow/README.md` §5, "The account, acted on with no consultant call"): items not started are decisions not reached, for a fresh call priced from them; unrecorded decisions go to the method call the stop-loss raises, which records them.
+5. *A `plan`-kind call reads the tool that reads each output it prescribes* (`.claude/agents/consultant.md`, "What to read for the call"), and a call that settles what a later step does is of that kind. The second call's three corrections all came from reading `tools/impl_check.py` `improved_counts` and `tools/conf_check.py` `g6`; both step 2 calls read those tools outside their kind's list, which is E147's trigger, and M66's record named "a call that decided wrongly for lack of a file its kind's list omits" as what reopens its lists.
+6. *E146's replacement.* The first request measured 42,326 against the 40,000 E146 expected (78,592 before M66): the change is kept and E146 settled as revised; the brief report now prints only escape classes with more than one escape or one not low, and a count of the rest (6,184 to 4,928 bytes on `ferrum-state`, tried).
+7. *A friction kind* in `docs/workflow/evolution.md` §3: work held in a context instead of a file.
+
+**Why.**
+- *Why this call records, not a third fresh call.* The decisions are the consultant's and were already checked twice; a third call would pay the same base and the same reading again (each call re-read what the account held: the first re-derived `state.imp.001` after a compaction, the second read 69 KB of facts files to write notes). What remained was writing, and this call already held the method context needed to judge the accounts. Re-deriving the decisions was not repeated: the accounts' reasoning, with the second call's tool readings, is the evidence, and the gates of step 3 will check every row's reference by running it.
+- *Why the cause is the call's shape, not its price.* Step 2's plan said "in one call", and the delta's procedure record lost "one call per row" on the ground that one call for all is cheaper (`docs/decisions/ferrum-state.md`, "The improvement delta's procedure"). That held only if the call wrote as it went; it did not, because nothing told it to, and the report-line message told it to stop writing. A larger estimate would not have saved it: the first call compacted and re-derived, and a call that writes at its end loses everything to any stop. Recording per decision makes a stop cost only what was not reached, whatever the estimate.
+- *Why the tools in the `plan` kind.* The three wrong decisions were of the class an earlier fix had covered only by a line of my memory ("a predicted check outcome is written from a run of the check now"), which a call does not act on when it is not predicting an outcome but prescribing a step a tool will gate. Text every `plan` call loads binds; a memory line did not (M63: a repetition reopens the earlier fix).
+
+**Lost.**
+- *A third fresh `question` call with both accounts as its card.* It would cost another base and its reading for the same writing; and it could stop again, which would be the third run of one assignment.
+- *The orchestrator writes the record from the accounts.* Only the consultant records decisions (`docs/workflow/README.md` §3), and three of them needed judgment to correct.
+- *Splitting every decision step into one call per item.* Pays the base per item; recording as it goes gives the same safety at one base.
+- *Undoing M66 for E146.* It halved the first request; the line was a guess.
+
+**Confidence.** High on recording this step here and on the cause (traced to the plan's wording, the message text and both accounts). Medium on whether the message's new line is read as meant by a call already at 1.5 times its estimate with several decisions unrecorded: recording them may push it toward its ceiling. E150 measures it, and with item 2 that case should be rare.
+
+**Reopens.** A consultant call that ends with a decision reached and not committed (E150); a call that records at its line and reaches its ceiling; an escape whose cause is a gate refusing what a consultant step prescribed (E151).
