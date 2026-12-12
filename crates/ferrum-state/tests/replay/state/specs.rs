@@ -169,13 +169,14 @@ pub fn update_specs(c: &Ctx, st: &EditorState, specs: &[Value]) -> F<Vec<Transac
             // the mappings of `mergeTransaction` (`mirrors/cm6/state/src/transaction.ts:310-324`; `plan.md`
             // "Positions", rule 14): the earlier specs' effects from the document they produce to the merged one; a
             // non-sequential spec's own effects from the document its own changes produce to the merged one; a
-            // sequential spec's own through `ChangeSet.empty`, on the document the earlier specs produce
+            // sequential spec's own through `ChangeSet.empty(b.changes.newLength)` under the adopted `state.imp.015`
+            // (Q204), on the document its own changes produce from the one the earlier specs produce
             if let (Some(a), Some(m)) = (earlier, &merged) {
                 let merged_doc = produced(m, &start)?;
                 let mut known = c.known.borrow_mut();
-                known.push((a.clone(), merged_doc.clone()));
+                known.push((a, merged_doc.clone()));
                 if seq {
-                    known.push((a.clone(), a));
+                    known.push((own_after.clone(), own_after));
                 } else {
                     known.push((own_after, merged_doc));
                 }

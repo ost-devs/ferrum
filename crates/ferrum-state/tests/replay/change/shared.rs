@@ -166,11 +166,14 @@ fn not_converted(m: &str, n: &str) -> Flow {
 }
 
 /// The error cm6 throws for the message of a panic of Ferrum. The messages of `change.ts` and `selection.ts` with
-/// their class; the three of them that hold positions have them converted back through `a` (rule 10:
-/// `mirrors/cm6/state/src/change.ts:140`, `:328`, `:334`): chunk `change` builds a set given as a spec on the start
-/// document of the set it is given to (`raw/positions.jsonl`, the `{"set"}` specs), so `G` and `L` of
-/// `Mismatched change set length` both go through `a`. Any other panic is no throw of cm6's here, and is written as
-/// it came, so that it is compared and fails.
+/// their class; the four of them that hold positions have them converted back through `a` (rule 10:
+/// `mirrors/cm6/state/src/change.ts:140`, `:328`, `:334`, and `invert`'s of the adopted `state.imp.019`,
+/// `oracle/improvements/state.imp.019/patch`): chunk `change` builds a set given as a spec on the start document of
+/// the set it is given to (`raw/positions.jsonl`, the `{"set"}` specs), so `G` and `L` of `Mismatched change set
+/// length` both go through `a`; `set.invert` and `set.invertMapCompose` measure their set on their `doc` argument,
+/// which is `a` of their call of `invert`, so both numbers of `Change set of length L cannot be inverted against a
+/// document of length D` go through it, `L` beyond its end as rule 7 converts it. Any other panic is no throw of
+/// cm6's here, and is written as it came, so that it is compared and fails.
 pub fn thrown(m: &str, a: &Form) -> Flow {
     thrown_with(m, a, &|g| units(a, g, m))
 }
@@ -217,6 +220,15 @@ fn thrown_with(m: &str, a: &Form, got: &dyn Fn(&str) -> Result<String, Flow>) ->
             && let Some(len) = rest.strip_suffix(')')
         {
             return Ok(Some(format!("Mismatched change set length (got {}, expected {})", got(g)?, units(a, len, m)?)));
+        }
+        if let Some(rest) = m.strip_prefix("Change set of length ")
+            && let Some((len, doc)) = rest.split_once(" cannot be inverted against a document of length ")
+        {
+            return Ok(Some(format!(
+                "Change set of length {} cannot be inverted against a document of length {}",
+                units(a, len, m)?,
+                units(a, doc, m)?
+            )));
         }
         Ok(None)
     };
@@ -391,11 +403,28 @@ fn thrown_converts_the_positions_of_cm6_s_messages() {
         panic!("a throw")
     };
     assert_eq!(e.name, "RangeError");
+    // `invert`'s message of the adopted `state.imp.019`: both numbers through the `doc` argument, the set's length
+    // beyond its end as filler (rule 7), so 9 bytes are the 4 units of "a😀b" and 3 more
+    let Flow::Throw(e) = thrown("Change set of length 9 cannot be inverted against a document of length 6", &a) else {
+        panic!("a throw")
+    };
+    assert_eq!(
+        (e.name.as_str(), String::from_utf16_lossy(&e.message).as_str()),
+        ("RangeError", "Change set of length 7 cannot be inverted against a document of length 4")
+    );
+    let Flow::Throw(e) = thrown("Change set of length 5 cannot be inverted against a document of length 6", &a) else {
+        panic!("a throw")
+    };
+    assert_eq!(
+        String::from_utf16_lossy(&e.message),
+        "Change set of length 3 cannot be inverted against a document of length 4"
+    );
     // a number inside a character does not convert: the fixture fails, the number is never written as Ferrum gave it
     for m in [
         "Position 2 is out of range for changeset of length 6",
         "Invalid change range 1 to 3 (in doc of length 6)",
         "Mismatched change set length (got 3, expected 6)",
+        "Change set of length 2 cannot be inverted against a document of length 6",
     ] {
         assert!(matches!(thrown(m, &a), Flow::Fail(_)), "{m}");
     }
