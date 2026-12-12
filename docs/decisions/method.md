@@ -2327,3 +2327,21 @@ I wrote and tried the tool changes at ddcdd32, out of `.scratch` through a copy 
 **Confidence.** High on recording this step here and on the cause (traced to the plan's wording, the message text and both accounts). Medium on whether the message's new line is read as meant by a call already at 1.5 times its estimate with several decisions unrecorded: recording them may push it toward its ceiling. E150 measures it, and with item 2 that case should be rare.
 
 **Reopens.** A consultant call that ends with a decision reached and not committed (E150); a call that records at its line and reaches its ceiling; an escape whose cause is a gate refusing what a consultant step prescribed (E151).
+
+## 2026-12-12 · M68: a committed check cites only what a clone holds
+
+**Question.** M68 (`docs/workflow/questions.md`): the card of `ferrum-state`'s delta step 3 T1 gave a written test's values from a script and outputs the orchestrator had run under `.scratch/`, and six earlier test comments cite `.scratch/` files (`written_text.rs:538`, `:630`, `written_state.rs:1454`, `written_change.rs:896`, `:925`, `:975`). No tool reads a test's cited sources or a card's inputs against what a clone holds.
+
+**Decision** [high].
+- *At the write:* `impl_check tree` (and so `handoff`) fails on any `.scratch/` path in a file of the crate (`.rs`, `.toml`, `.md`), with the rule and where the source goes in its message. Tried at 2d59a42: it names exactly the six lines and nothing else.
+- *Before the spawn:* `card_check` fails a test-writer's card that names a `.scratch/` path which exists already: made before the card, it is an input a clone lacks, not the run's own scratch. Tried: T1's card at 818586a fails on its two inputs; the current cards pass. Other roles' cards keep `.scratch/` inputs (a verifier's probe outputs handed to an implementer, a tool's trial input): their outputs are not checks whose values rest on them, and the tree check still catches a citation that reaches the crate.
+- *The six:* each is provenance, not a source of values. Read one by one: `written_text.rs:538` copies C1's generator into the test and derives its expected values from cm6's `eq` (string equality); `:630` and `written_change.rs:925` build P1's text in the test and assert D17's panic; `written_change.rs:896` takes its value from `values.out` (committed) and only names where C2r found the case; `:975` builds its input; `written_state.rs:1454` builds T3's inputs and takes its results from the row. So no value needs a committed script; each comment is rewritten to cite the conformance line or decision it already names beside it. Batch A's test-writer does it first (`plan.md` "Improvement delta" step 3 item 2); `tree` fails on them until then, the exact failing set the orchestrator names in every card before that commit.
+- *Not reached:* `verification.md` and `conformance/README.md` cite `.scratch/` probes (27 and 11 lines). A verifier's probe is a reproduction for the finding's reader, and its finding is closed by a fix and a check that runs from committed inputs; the record a verdict rests on is held to committed inputs by step 4 of the delta's plan. They stay as they are.
+
+**Why.** A test whose cited source no clone holds cannot have its values re-derived by a later session or a verifier: the evidence then rests on the comment. The rule already bound the test-writer (`.claude/agents/test-writer.md`), and it lost because the card is the orchestrator's and no check read either; a rule that binds is a check at the write (M46). The tree check sees the outcome whatever the card did; the card check stops the cause one step earlier, where the orchestrator computes values itself.
+
+**Lost.** *A rule in the orchestrator's skill alone:* skill text does not bind a running session (M46). *Committing every scratch probe the six name:* they hold no value the tests rest on, and the probes are large (P1's builds a 2^62-byte text).
+
+**Confidence.** High. **Reopens.** A test whose value can only come from an uncommitted probe; a card of another role that hands values through `.scratch/`.
+
+**Binding text.** `tools/impl_check.py` (`tree_checks`); `tools/card_check.py`; their rows in `tools/README.md`; `docs/parity/ferrum-state/plan.md` "Improvement delta" step 3 item 2. Measured by E152.

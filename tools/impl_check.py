@@ -929,6 +929,13 @@ def tree_checks(c, crate):
     tests = crate_dir(crate, "tests")
     allow = [f for f in sorted(os.listdir(tests)) if f.endswith(".rs") and re.search(r"#!\[allow", read(os.path.join(tests, f)))] if os.path.isdir(tests) else []
     c.need(not allow, "no target-level allow in a test target of tests/", allow)
+    # a source a clone lacks: a test's values or inputs cite a committed script or record, never a session's scratch;
+    # a written test's script and its output go under docs/parity/<crate>/written/ (M68)
+    scratch = [f"{os.path.relpath(os.path.join(d, f), ROOT)}:{i}" for d, _, fs in os.walk(crate_dir(crate)) if "/target" not in d
+               for f in sorted(fs) if f.endswith((".rs", ".toml", ".md"))
+               for i, l in enumerate(read(os.path.join(d, f)).split("\n"), 1) if ".scratch/" in l]
+    c.need(not scratch, "no file of the crate names a .scratch/ path, which no clone holds: cite the committed script "
+           "(docs/parity/<crate>/written/) or record (a conformance line, a decision) instead (M68)", scratch)
     return mine, found, named
 
 def tree(c, crate, args):

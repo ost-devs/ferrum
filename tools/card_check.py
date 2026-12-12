@@ -13,7 +13,7 @@ What it checks, each a failure when it does not hold:
             repository root) exists, or the role may write it (`.claude/hooks/guard.py paths`): a card names paths from
             the root (.claude/rules/writing.md "References"). A short path that ends a path of the crate's trees
             (docs/parity/<crate>/, crates/<crate>/, mirrors/cm6/<package>/), which a reader resolves from the text
-            around it, is printed with its count and passes; one found nowhere fails. An absolute path fails. A path under `.scratch/` or `target/` is written at run time and is not looked for.
+            around it, is printed with its count and passes; one found nowhere fails. An absolute path fails. A path under `.scratch/` or `target/` is written at run time and is not looked for, except in a test-writer's card without --rev, where one that exists already is an input a clone lacks and fails (M68).
             A placeholder (`<...>`, `*`) is skipped. With --rev, `mirrors/` and `.harness/` are read in the working
             tree (fetched and built per session, never committed).
   lines     a `<path>:<n>` or `<path>:<n>-<m>` reference lies within the file's lines.
@@ -158,6 +158,11 @@ def main():
         if (p, lo, hi) in seen: continue
         seen.add((p, lo, hi))
         if p.startswith("/"): fail("paths", f"{p}: an absolute path (a card names paths from the repository root)"); continue
+        if p.startswith(".scratch/") and role == "test-writer" and not tree.rev and os.path.exists(os.path.join(ROOT, p)):
+            # made before the card, so an input, not the run's own scratch: a test's values and inputs come from what a
+            # clone holds (M68)
+            fail("paths", f"{p}: an input under .scratch/, which no clone holds; commit its script and output under "
+                 f"docs/parity/{crate}/written/ and name those"); continue
         if p.startswith((".scratch/", "target/")) or "<" in p or "*" in p: continue
         full = [f for f in resolve(p) if tree.exists(f)] if resolve(p) else None
         if full is None: fail("paths", f"{p}: does not exist, from the root or in the crate's trees, and {role} may not write it"); continue
