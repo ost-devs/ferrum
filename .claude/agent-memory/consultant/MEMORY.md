@@ -16,6 +16,7 @@
 - cm6 that looks like a bug is reproduced, except hangs, identity, NaN arithmetic (design, D11)
 - cm6 worse than it could be: keep as floor, open an improvement row; never "no goal asks for it" (design)
 - A rule's reach is its reason's, not its predicate's (design, D1)
+- Record each decision and commit before the next; read the gate tool before prescribing a step it gates (method, M67)
 - A defect's cause is traced or marked untraced, never supposed; fix the cause, a guard alone needs a question (method, M63)
 
 ## Calibration
