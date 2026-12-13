@@ -1,0 +1,5 @@
+{"chunk":"facet","id":"F0186","item_id":"state.cm6.258","behaviors":["state.StateField^define config StateFieldSpec.fromJSON.B2"],"output":{"ok":{"states":[{"reads":[{"v":0,"same":null}]}],"log":["create f"],"error":{"name":"RangeError","message":"Field \"f\" has no from_json function","at":0}}}}
+{"chunk":"state","id":"F1408","item_id":"state.cm6.017","behaviors":["state.EditorState^fromJSON.B9"],"output":{"error":{"name":"RangeError","message":"Field \"f\" has no from_json function"}}}
+{"chunk":"state","id":"F1409","item_id":"state.cm6.017","behaviors":["state.EditorState^fromJSON.B9"],"output":{"error":{"name":"RangeError","message":"Field \"f\" has no from_json function"}}}
+{"chunk":"state","id":"F1411","item_id":"state.cm6.017","behaviors":["state.EditorState^fromJSON.B8","state.EditorState^fromJSON.B9"],"output":{"error":{"name":"RangeError","message":"Field \"f\" has no from_json function"}}}
+{"chunk":"state","id":"F1412","item_id":"state.cm6.017","behaviors":["state.EditorState^fromJSON.B8","state.EditorState^fromJSON.B9"],"output":{"error":{"name":"RangeError","message":"Field \"f\" has no from_json function"}}}
