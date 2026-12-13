@@ -9,7 +9,8 @@
 //! `Send + Sync` (D6). The JSON readers on numbers written as floats and on totals, and D17's bounds, with the values
 //! of `docs/parity/ferrum-state/written/values.ts`. Q167: `compose` meets an unchanged section of length 0. Q173:
 //! `compose` panics under D1 where `other` cuts a character the set inserts, with the position in the document `other`
-//! starts in. The improvement `state.imp.019`: the limit of `invert`'s length check and its unit (Q203).
+//! starts in. The improvement `state.imp.019`: the limit of `invert`'s length check and its unit (Q203). The
+//! improvement `state.imp.018`: the text of `as_json`, a function cm6 lacks, is that of `to_json`.
 //!
 //! Positions are bytes (D1); every expected position is computed from the text beside it. A panic is asserted with a
 //! message other than the one of `todo!()`, so that no test passes while its function is unwritten.
@@ -962,6 +963,106 @@ fn invert_compares_the_byte_lengths_of_the_set_and_the_document() {
     let inverse = set.invert(&equal);
     assert_eq!(inverse.to_json(), json!([[0, "ab"]]));
     assert_eq!(inverse.apply(&set.apply(&Text::of(&[e]))).to_string(), "ab");
+}
+
+// ---- the improvement `state.imp.018`: `as_json`, a view cm6 lacks -------------------------------------------------
+
+/// The inputs of the fixtures of `ChangeDesc.toJSON` (`item_id` `state.cm6.159`) in
+/// `docs/parity/ferrum-state/fixtures/change.jsonl`: each id with its description's sections (the description the
+/// fixture builds, read here by `ChangeDesc::from_json`, which gives back the same sections).
+fn to_json_descs() -> Vec<(&'static str, ChangeDesc)> {
+    let desc = |sections: serde_json::Value| ChangeDesc::from_json(&sections).expect("the sections of a description");
+    vec![("F0228", desc(json!([3, -1, 0, 2, 1, 0]))), ("F0229", desc(json!([])))]
+}
+
+/// `{from, to, insert}` of a fixture's change, `to` and `insert` absent where the fixture leaves them out.
+fn fixture_change(from: usize, to: Option<usize>, insert: Option<&str>) -> ChangeSpec {
+    ChangeSpec::Change { from, to, insert: insert.map(Into::into) }
+}
+
+/// The inputs of the fixtures of `ChangeSet.toJSON` (`item_id` `state.cm6.144`) in the same file: each id with the set
+/// `ChangeSet::of(of, length, lineSep)` builds. Every position lies before any non-ASCII character of the fixture, so
+/// cm6's UTF-16 offsets are the bytes (D1).
+fn to_json_sets() -> Vec<(&'static str, ChangeSet)> {
+    vec![
+        (
+            "F0325",
+            ChangeSet::of(
+                ChangeSpec::List(vec![
+                    fixture_change(1, None, Some("ab")),
+                    fixture_change(2, Some(3), None),
+                    fixture_change(4, Some(5), Some("c\nd")),
+                ]),
+                6,
+                None,
+            ),
+        ),
+        ("F0326", ChangeSet::of(ChangeSpec::List(vec![]), 4, None)),
+        ("F0327", ChangeSet::of(ChangeSpec::List(vec![]), 0, None)),
+        ("F0328", ChangeSet::of(fixture_change(0, None, Some("x\r\ny 😀")), 1, None)),
+        ("F0329", ChangeSet::of(fixture_change(1, None, Some("\n")), 1, None)),
+        ("F6113", ChangeSet::of(fixture_change(0, None, Some("x\ry")), 0, None)),
+        ("F6114", ChangeSet::of(fixture_change(0, None, Some("x y\r\nz")), 0, Some(" "))),
+    ]
+}
+
+/// The ids of the fixtures of `docs/parity/ferrum-state/fixtures/change.jsonl` whose `item_id` is `item`.
+fn fixture_ids(item: &str) -> Vec<String> {
+    let path =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/parity/ferrum-state/fixtures/change.jsonl");
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
+    text.lines()
+        .map(|line| serde_json::from_str::<serde_json::Value>(line).expect("a fixture is a JSON line"))
+        .filter(|f| f["item_id"] == item)
+        .map(|f| f["id"].as_str().expect("a fixture has an id").to_string())
+        .collect()
+}
+
+// passes against the skeleton: a helper of this file; the lists above are every fixture of the two items, and each
+// set and description holds the input of its fixture (the fixture's recorded `json`)
+#[test]
+fn helper_lists_the_inputs_of_every_fixture_of_to_json() {
+    let ids = |list: Vec<&str>| list.into_iter().map(String::from).collect::<Vec<String>>();
+    assert_eq!(fixture_ids("state.cm6.159"), ids(to_json_descs().iter().map(|(id, _)| *id).collect()));
+    assert_eq!(fixture_ids("state.cm6.144"), ids(to_json_sets().iter().map(|(id, _)| *id).collect()));
+    let descs: Vec<serde_json::Value> = to_json_descs().iter().map(|(_, d)| d.to_json()).collect();
+    assert_eq!(descs, [json!([3, -1, 0, 2, 1, 0]), json!([])]);
+    let sets: Vec<serde_json::Value> = to_json_sets().iter().map(|(_, s)| s.to_json()).collect();
+    assert_eq!(
+        sets,
+        [
+            json!([1, [0, "ab"], 1, [1], 1, [1, "c", "d"], 1]),
+            json!([4]),
+            json!([]),
+            json!([[0, "x", "y 😀"], 1]),
+            json!([1, [0, "", ""]]),
+            json!([[0, "x", "y"]]),
+            json!([[0, "x", "y\r\nz"]]),
+        ]
+    );
+}
+
+// covers: state.imp.018
+// ferrum-only: cm6 has no `as_json` (the row's `note`, N18): its text, written by `serde_json::to_string`, is that of
+// `to_json` byte for byte, on the input of every fixture of `ChangeDesc.toJSON` and `ChangeSet.toJSON` (the lists
+// of `to_json_descs` and `to_json_sets`, checked against the fixture file by
+// `helper_lists_the_inputs_of_every_fixture_of_to_json`). No script gives these values: what is compared is two
+// functions of Ferrum's, and `to_json`'s value is the one the replay compares with cm6's (`state.ChangeDesc.toJSON.B1`,
+// `state.ChangeSet.toJSON.B1`).
+#[test]
+fn as_json_writes_the_text_of_to_json() {
+    for (id, desc) in to_json_descs() {
+        let text = serde_json::to_string(&desc.to_json()).expect("the JSON of a description");
+        assert_eq!(serde_json::to_string(&desc.as_json()).expect("the view of a description"), text, "{id}");
+    }
+    for (id, set) in to_json_sets() {
+        let text = serde_json::to_string(&set.to_json()).expect("the JSON of a set");
+        assert_eq!(serde_json::to_string(&set.as_json()).expect("the view of a set"), text, "{id}");
+        // the set's description (`ChangeSet::desc`), which writes the sections without the inserted text
+        let desc = set.desc();
+        let text = serde_json::to_string(&desc.to_json()).expect("the JSON of a description");
+        assert_eq!(serde_json::to_string(&desc.as_json()).expect("the view of a description"), text, "{id} desc");
+    }
 }
 
 // ---- threading (D6)-------------------------------------------------------------------------------------------------

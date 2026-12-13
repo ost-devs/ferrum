@@ -429,6 +429,11 @@ fn entries() -> Vec<Entry> {
             let d = sections(n).desc();
             r(move || serde_json::to_string(&bb(&d).to_json()).expect("JSON of numbers"))
         }),
+        // state.imp.018: the same text written from the borrowed view, with no `Value` of the sections
+        e!("change_desc.as_json.stringify", "state.cm6.159", S, |n| {
+            let d = sections(n).desc();
+            r(move || serde_json::to_string(&bb(&d).as_json()).expect("JSON of numbers"))
+        }),
         e!("map_mode", "state.cm6.161", S, |n| map_mode(n, MapMode::Simple)),
         e!("map_mode.simple", "state.cm6.162", S, |n| map_mode(n, MapMode::Simple)),
         e!("map_mode.track_del", "state.cm6.163", S, |n| map_mode(n, MapMode::TrackDel)),
