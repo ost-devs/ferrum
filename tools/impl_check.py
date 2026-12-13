@@ -40,8 +40,9 @@ fixture is `none` for input the signatures exclude (a left-out entry of reason `
 check with what the replay compares read from fixtures/no-counterpart.jsonl, listing the accepted ones by count only.
 `handoff` fails on an ignored test without a reason (`#[ignore = "..."]`), and runs every ignored test in a release
 build, one at a time (M52). It prints, per row of raw/improvements.jsonl marked `adopted`, the fixtures the replay
-compared with the row's improved output (the report's `improved`), and fails when that count is not the number of
-lines of fixtures/improved/<row>.jsonl, when that file is missing, or when a fixture names a row not adopted. `code` also runs the
+compared with the row's improved output (the report's `improved`, with a result other than `none` and `pending`: a
+fixture left out whole is listed, not counted), and fails when that count is not the number of lines of
+fixtures/improved/<row>.jsonl, when that file is missing, or when a fixture names a row not adopted. `code` also runs the
 checks of `checks` that do not ask for the skeleton (the ops registered for the chunks of the units done, the literals
 of their ported cases), so it is the one check of a round on a unit's checks once its code exists; `checks` holds
 only before the unit's code. `checks` requires,
@@ -1142,12 +1143,15 @@ def row_gate(c, crate, args):
     rep = [x for x in rows(target(crate, "report.jsonl")) if "fixture" in x] if os.path.exists(target(crate, "report.jsonl")) else []
     off = [f"{x['chunk']}:{x['fixture']} {x['result']}" + (f" ({x['improved']})" if x.get("improved") else "") for x in rep if x["result"] in ("mismatch", "pending")]
     c.need(bool(rep) and not off, f"the replay: {len(rep)} fixtures reported, {len(off)} mismatch or pending", off)
-    seen = collections.Counter(x["improved"] for x in rep if x.get("improved"))
+    seen = collections.Counter(x["improved"] for x in rep if x.get("improved") and x["result"] not in ("none", "pending"))
+    whole = collections.defaultdict(list)
+    for x in rep:
+        if x.get("improved") and x["result"] in ("none", "pending"): whole[x["improved"]].append(f"{x['chunk']}:{x['fixture']} {x['result']}")
     c.need(not set(seen) & set(later), f"no fixture compared with a --later row's improved output: {dict(seen)}", sorted(set(seen) & set(later)))
     for row in given:
         n = len(rows(os.path.join(d, "fixtures", "improved", row + ".jsonl")))
         mis = [x for x in rep if x.get("improved") == row and x["result"] == "mismatch"]
-        c.need(seen.get(row, 0) == n and not mis, f"{row}: {seen.get(row, 0)} fixtures compared with its improved output, its file holds {n}; {len(mis)} mismatch")
+        c.need(seen.get(row, 0) == n and not mis, f"{row}: {seen.get(row, 0)} fixtures compared with its improved output, its file holds {n}; {len(mis)} mismatch, {len(whole[row])} left out whole", [f"{x['chunk']}:{x['fixture']} mismatch" for x in mis] + whole[row])
 
 
 def improved_counts(c, crate, got):
@@ -1156,13 +1160,18 @@ def improved_counts(c, crate, got):
     step 0 item 2 and step 3 item 4)."""
     p = spec(crate, "raw", "improvements.jsonl")
     adopted = [r["id"] for r in rows(p) if r.get("status") == "adopted"] if os.path.exists(p) else []
-    seen = collections.Counter(f["improved"] for f in got if f.get("improved"))
+    # compared: a result other than `none` (left out whole) and `pending` (plan.md "The result of a fixture"); a
+    # fixture the replay leaves out whole is tagged `improved` too, and is listed, never counted (VA-1, VA-2)
+    seen = collections.Counter(f["improved"] for f in got if f.get("improved") and f["result"] not in ("none", "pending"))
+    whole = collections.defaultdict(list)
+    for f in got:
+        if f.get("improved") and f["result"] in ("none", "pending"): whole[f["improved"]].append(f"{f['chunk']}:{f['fixture']} {f['result']}")
     c.say(f"fixtures compared with an improved output, per adopted row: {dict(seen) or 'none'} ({len(adopted)} rows adopted)")
     for row in adopted:
         f = spec(crate, "fixtures", "improved", row + ".jsonl")
         if not os.path.exists(f): c.need(False, f"{row}: adopted, and fixtures/improved/{row}.jsonl does not exist: its count has no file to equal"); continue
         n = len(rows(f))
-        c.need(seen.get(row, 0) == n, f"{row}: {seen.get(row, 0)} fixtures compared with its improved output, fixtures/improved/{row}.jsonl holds {n}")
+        c.need(seen.get(row, 0) == n, f"{row}: {seen.get(row, 0)} fixtures compared with its improved output, fixtures/improved/{row}.jsonl holds {n}; {len(whole[row])} left out whole", whole[row])
     other = {r: n for r, n in seen.items() if r not in adopted}
     c.need(not other, f"fixtures compared with the output of a row not adopted: {other or 'none'}")
 
