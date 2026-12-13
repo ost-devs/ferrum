@@ -8,13 +8,12 @@ use std::rc::Rc;
 use ferrum_state::{__test, ChangeSet, ChangeSpec, Text};
 
 use super::form::Form;
-use super::shared::{R, Stop, desc_of, ferrum, invert, iter_changes, part, pos_arg, set_of, thrown};
+use super::shared::{R, Stop, desc_of, ferrum, invert, iter_changes, part, pos_arg, set_of};
 use super::values::{
     Ch, Kind, back, bad_set_json, base, ctx, desc_out, desc_out_declared, desc_spec, json_arg, json_error, lengths,
     lines_arg, mapped_b, opt_bool, record, sections_out, set_json_out, set_json_to_bytes, set_of_spec, set_spec,
     text_of, text_out, to_serde,
 };
-use crate::replay::driver::call;
 use crate::replay::lang::eval::{Flow, Language, Program};
 use crate::replay::lang::value::{Value, truthy};
 
@@ -259,40 +258,14 @@ fn empty(a: &Value, p: &mut Program) -> R<Value> {
     Ok(record(set_out(p, &s)?))
 }
 
-/// The message of `design.md` section 5 for a set that holds no text for one of its insertions (Q152): the panic of
-/// Ferrum where cm6 reads `inserted[i]` without a guard and fails with an engine `TypeError`
-/// (`mirrors/cm6/state/src/change.ts:305`, `:416`, `:563`).
-const NO_TEXT: &str = "The change set holds no text for one of its insertions";
-
-/// A call of Ferrum at one of cm6's unguarded reads of Q152: the panic of `NO_TEXT` is the engine's `TypeError`, its
-/// name compared and its message not (`design.md` section 10, "Engine errors"); any other panic is thrown as `thrown`
-/// names it, and compared.
-fn unguarded<T>(p: &mut Program, op: &str, a: &Form, f: impl FnOnce() -> T) -> R<T> {
-    match call(f)? {
-        Ok(v) => Ok(v),
-        Err(m) if m == NO_TEXT => Err(p.engine_error(op, &m).into()),
-        Err(m) => Err(Stop::Flow(thrown(&m, a))),
-    }
-}
-
-/// The document a set of `set.invertMapCompose` produces from `a`: from its own text (`Ch::b`), or filler when its
-/// `to_json` panics. Such a set holds no text for an insertion, and the document it produces is not one the input
-/// holds (`form.rs`; `plan.md` "Positions", rules 3 to 5).
-fn produced(x: &ChangeSet, a: &Rc<Form>) -> R<Ch> {
-    Ok(match call(|| x.to_json())? {
-        Ok(_) => Ch::set(x.clone(), a.clone()),
-        Err(_) => Ch::set_in(x.clone(), a.clone(), Rc::new(Form::filler())),
-    })
-}
-
 /// `out(x)` of `set.invertMapCompose`: `{sections, json: capture of x.toJSON(), length, newLength}`.
-fn invert_out(p: &mut Program, op: &str, ch: &Ch) -> R<Value> {
+fn invert_out(p: &mut Program, ch: &Ch) -> R<Value> {
     let Kind::Set(x) = &ch.kind else { unreachable!("the op's values are sets") };
     let d = ferrum(&ch.a, || x.desc())?;
     let sections = sections_out(ch, &d)?;
     p.returned_by_ferrum(&sections);
     let json = capture(p, |p| {
-        unguarded(p, op, &ch.a, || x.to_json())?;
+        ferrum(&ch.a, || x.to_json())?;
         let j = set_json_out(x, &ch.a)?;
         p.returned_by_ferrum(&j);
         Ok(j)
@@ -326,16 +299,16 @@ fn invert_map_compose(a: &Value, p: &mut Program) -> R<Value> {
     // cm6 passes `before` only when the input has it; its default `false` is written here (D14)
     let m = ferrum(&inv_a, || inv.map(by.d(), before.unwrap_or(false)))?;
     let inv = Ch::set(inv, inv_a);
-    let m = produced(&m, &by.b()?)?;
+    let m = Ch::set(m, by.b()?);
     let Kind::Set(ms) = &m.kind else { unreachable!("map gives a set") };
     let new_length = ferrum(&m.a, || ms.new_length())?;
     let m_b = m.b()?;
     let q = set_of_spec(p, &c, OP, &a.field("insert"), &back(&m_b, new_length)?, &Value::Undefined, &m_b)?;
-    let inverted = invert_out(p, OP, &inv)?;
-    let mapped = invert_out(p, OP, &m)?;
+    let inverted = invert_out(p, &inv)?;
+    let mapped = invert_out(p, &m)?;
     let composed = capture(p, |p| {
-        let r = unguarded(p, OP, &m.a, || ms.compose(the_set(&q)))?;
-        invert_out(p, OP, &produced(&r, &m.a)?)
+        let r = ferrum(&m.a, || ms.compose(the_set(&q)))?;
+        invert_out(p, &Ch::set(r, m.a.clone()))
     })?;
     Ok(record(vec![("inverted".into(), inverted), ("mapped".into(), mapped), ("composed".into(), composed)]))
 }
