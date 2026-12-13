@@ -275,6 +275,15 @@ impl ChangeDesc {
         serde_json::Value::from(self.sections.to_vec())
     }
 
+    /// A borrowed view of the description that serializes as [`to_json`](ChangeDesc::to_json)'s value does, its
+    /// numbers written straight from the sections, with no `serde_json::Value` built.
+    ///
+    /// ferrum-only: a borrowed view of the JSON form, which copies nothing, beside cm6's toJSON, see state.imp.018
+    /// name: see N18
+    pub fn as_json(&self) -> impl serde::Serialize + '_ {
+        ChangeDescJson(self)
+    }
+
     /// Reads a description from its JSON form.
     ///
     /// # Errors
@@ -547,6 +556,15 @@ impl ChangeSet {
         serde_json::Value::Array(parts)
     }
 
+    /// A borrowed view of the set that serializes as [`to_json`](ChangeSet::to_json)'s value does, its numbers and
+    /// inserted lines written straight from the sections and texts, with no `serde_json::Value` built.
+    ///
+    /// ferrum-only: a borrowed view of the JSON form, which copies nothing, beside cm6's toJSON, see state.imp.018
+    /// name: see N18
+    pub fn as_json(&self) -> impl serde::Serialize + '_ {
+        ChangeSetJson(self)
+    }
+
     /// The change set for `changes` on a document of length `length`. An inserted string is split on `line_sep`, or
     /// on `\r\n?|\n` when it is `None` (D2).
     ///
@@ -664,6 +682,26 @@ impl fmt::Debug for ChangeSet {
     /// cm6's `toString`, which `ChangeSet` inherits from `ChangeDesc` (`change.ts:157`).
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         fmt::Debug::fmt(&self.desc, f)
+    }
+}
+
+/// The view [`ChangeDesc::as_json`] returns (`state.imp.018`).
+struct ChangeDescJson<'a>(&'a ChangeDesc);
+
+impl serde::Serialize for ChangeDescJson<'_> {
+    fn serialize<S: serde::Serializer>(&self, _serializer: S) -> Result<S::Ok, S::Error> {
+        let _sections = &self.0.sections;
+        todo!("state.imp.018: the numbers of the sections, as `ChangeDesc::to_json` gives them")
+    }
+}
+
+/// The view [`ChangeSet::as_json`] returns (`state.imp.018`).
+struct ChangeSetJson<'a>(&'a ChangeSet);
+
+impl serde::Serialize for ChangeSetJson<'_> {
+    fn serialize<S: serde::Serializer>(&self, _serializer: S) -> Result<S::Ok, S::Error> {
+        let _parts = (&self.0.sections, &self.0.inserted);
+        todo!("state.imp.018: the parts of the set, as `ChangeSet::to_json` gives them")
     }
 }
 

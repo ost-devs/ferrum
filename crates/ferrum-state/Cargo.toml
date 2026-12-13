@@ -19,6 +19,9 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 # the extended grapheme clusters of UAX #29 at Unicode 17.0, through `GraphemeCursor`, the cluster rule of the
 # improvement state.imp.001 (docs/parity/ferrum-state/design.md §1, §4 "Grapheme clusters")
 unicode-segmentation = "1.13.3"
+# the `Serialize` of the borrowed JSON views of a change description and a change set, `as_json`, of the improvement
+# state.imp.018 (docs/parity/ferrum-state/design.md §1; N18); without `derive`
+serde = "1"
 
 [dev-dependencies]
 ferrum-state = { path = ".", features = ["__test"] }

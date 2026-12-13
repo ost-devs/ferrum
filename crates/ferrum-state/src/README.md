@@ -23,6 +23,7 @@ Document changes: cm6's `change.ts` (`mirrors/cm6/state/src/change.ts`).
 | `ChangeDesc::try_map_pos` | method | ferrum-only | Maps a position through the changes as [`map_pos`](ChangeDesc::map_pos) does, with `mode` deciding whether a deletion gives no position (`None`, cm6's `null`). |
 | `ChangeDesc::touches_range` | method | `ChangeDesc.touchesRange` | Whether the changes touch the range `from..to`, and whether one covers it. |
 | `ChangeDesc::to_json` | method | `ChangeDesc.toJSON` | The sections as a JSON array of numbers. |
+| `ChangeDesc::as_json` | method | ferrum-only | A borrowed view of the description that serializes as [`to_json`](ChangeDesc::to_json)'s value does, its numbers written straight from the sections, with no `serde_json::Value` built. |
 | `ChangeDesc::from_json` | method | `ChangeDesc.fromJSON` | Reads a description from its JSON form. |
 | `TouchesRange` | enum | ferrum-only | Whether changes touch a range: cm6's result `false`, `true` or `"cover"` of [`ChangeDesc::touches_range`]. |
 | `ChangeSpec` | enum | `ChangeSpec` | What a document change is given as: one change, a change set, or a list of specs (`state.cm6.135.d1`). |
@@ -35,6 +36,7 @@ Document changes: cm6's `change.ts` (`mirrors/cm6/state/src/change.ts`).
 | `ChangeSet::iter_changes` | method | `ChangeSet.iterChanges` | Calls `f(from_a, to_a, from_b, to_b, inserted)` for each changed range: its range in the old document, the range that replaces it in the new one, and the text inserted. |
 | `ChangeSet::desc` | method | `ChangeSet.desc` | The description of these changes, without the inserted text. |
 | `ChangeSet::to_json` | method | `ChangeSet.toJSON` | The set as JSON: an unchanged section as its length, a deletion as `[length]`, a replacement as `[length, ...inserted lines]`. |
+| `ChangeSet::as_json` | method | ferrum-only | A borrowed view of the set that serializes as [`to_json`](ChangeSet::to_json)'s value does, its numbers and inserted lines written straight from the sections and texts, with no `serde_json::Value` built. |
 | `ChangeSet::of` | method | `ChangeSet.of` | The change set for `changes` on a document of length `length`. |
 | `ChangeSet::empty` | method | `ChangeSet.empty` | The set that changes nothing in a document of length `length`. |
 | `ChangeSet::from_json` | method | `ChangeSet.fromJSON` | Reads a change set from its JSON form. |
