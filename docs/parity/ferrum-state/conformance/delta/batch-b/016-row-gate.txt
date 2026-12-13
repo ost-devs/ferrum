@@ -1,0 +1,13 @@
+ok    rows of raw/improvements.jsonl: 5 of 5
+ok    no row is both given and --later
+ok    every row given and --later is adopted
+--later ['state.imp.002', 'state.imp.012', 'state.imp.021', 'state.imp.018'] scheduled; decisions rows at 5e7e822: ['state.cm6.016.d1 (rewritten since)', 'state.cm6.167.d1 (rewritten since)', 'state.cm6.216.d1', 'state.cm6.229.d1']; rows 5e7e822 lacks, left out: none
+ok    cargo test: 15 targets, 473 tests read, exit 101
+ok    each failing test found in its target's files: 4 of 4
+ok    every failing test names a --later row and no other improvement row: 4 of 4
+tests that name a --later row and pass: 0
+ok    the replay: 5168 fixtures reported, 0 mismatch or pending
+ok    no fixture compared with a --later row's improved output: {'state.imp.001': 101, 'state.imp.016': 9, 'state.imp.019': 7, 'state.imp.013': 8, 'state.imp.003': 4}
+ok    state.imp.016: 9 shown (list of cc9c145, 9), 1 left out whole for type or char, of 10
+
+checks passed

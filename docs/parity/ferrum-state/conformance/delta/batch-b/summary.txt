@@ -1,0 +1,222 @@
+== base-panics-reach: python3 tools/conf_check.py ferrum-state panics --reach
+exit 0 in 18s
+ok    every site and public function has a key of its own for panics-unreached.txt: 0 keys are shared
+ok    every line of panics-unreached.txt is a comment or `<site key> <function> - <reason>`, its function one fn's name: 0 are not
+panic sites of G9's list: 49; with a public function reaching them: 48; pairs (site, public function): 507
+open pairs at PRECONDITION sites: 14 reached through no other public function, 34 through one; each with a path: .scratch/conformance/ferrum-state/panics/reach-open.txt
+no sites.jsonl: run `panics` to compare the graph with the pairs a run passed through
+panic lines whose site line changed since their `at`, so that the site has no standing line (its pairs are read as at a PRECONDITION site): 5
+ok    every pair panics-unreached.txt lists is an `open` pair: 0 are not
+ok    no inner gate holds its site (a site no input reaches is a panic line's `UNREACHABLE`): 0 do
+ok    every reached panic site's message holds literal text (a template of only `<x>` can be quoted by no `# Panics`): 0 do not
+ok    every `open` pair is listed in docs/parity/ferrum-state/conformance/panics-unreached.txt with its reason (59 listed): 0 are not
+checks passed
+== 016-row-gate: python3 tools/impl_check.py ferrum-state row-gate state.imp.016 --later state.imp.002,state.imp.012,state.imp.021,state.imp.018 --floor 5e7e822
+exit 0 in 101s
+ok    the replay: 5168 fixtures reported, 0 mismatch or pending
+checks passed
+== 016-g6: python3 tools/conf_check.py ferrum-state g6 --row state.imp.016 --changed 3f62b02 --later state.imp.002,state.imp.012,state.imp.021,state.imp.018
+exit 0 in 7s
+        src/change.rs:174: where cm6's walk does not terminate, Ferrum panics with `Mismatched change set lengths`, see state.cm6.156.d1 -> state.cm6.156.d1 (row)
+        src/change.rs:175: a result whose new length would be above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/change.rs:388: a document between two changes longer than `isize::MAX` bytes panics, see D17 -> D17 (decision)
+        src/change.rs:414: where cm6's walk does not terminate, Ferrum panics with `Mismatched change set lengths`, see state.cm6.156.d1 -> state.cm6.156.d1 (row)
+        src/change.rs:415: a result whose new length would be above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/change.rs:433: a document whose length in bytes is not the set's panics, where cm6 returns a set: against a shorter document, one whose insertions hold less text than their le -> state.imp.019 (improvement)
+        src/change.rs:499: where cm6's walk does not terminate, Ferrum panics with `Mismatched change set lengths`, see state.cm6.156.d1 -> state.cm6.156.d1 (row)
+        src/change.rs:500: a result whose new length would be above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/change.rs:579: a `length` above `isize::MAX` panics, and so does a new length above it of a part `of` builds alone or of the parts up to one composed, though the result's may  -> D17 (decision)
+        src/change.rs:601: a `length` above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/char.rs:158: a `pos` beyond the end of `s` panics where cm6 returns a number computed from `NaN`, see state.cm6.212.d1 -> state.cm6.212.d1 (row)
+        src/column.rs:25: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1 -> state.cm6.216.d1 (row)
+        src/column.rs:26: a column above `isize::MAX` panics where cm6 returns a number, see state.cm6.216.d2 -> state.cm6.216.d2 (row)
+        src/column.rs:81: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1 -> state.cm6.216.d1 (row)
+        src/column.rs:95: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1 -> state.cm6.216.d1 (row)
+        src/config.rs:18: where configs conflict in more than one field, the panic names the first of them in the caller's field order, where cm6 names the first conflict in config order -> state.cm6.134.d2 (row)
+        src/rangeset.rs:639: a range of `add` with a position above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/rangeset.rs:1015: a range with a position above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/rangeset.rs:1138: a range with a position above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/selection.rs:350: a `main_index` not below the number of ranges panics where cm6 keeps an undefined main range, see state.cm6.073.d1 -> state.cm6.073.d1 (row)
+== 016-tree: python3 tools/impl_check.py ferrum-state tree
+exit 0 in 5s
+checks passed
+== 016-panics: python3 tools/conf_check.py ferrum-state panics
+exit 0 in 98s
+tests that fail on the copy (the repository's own state, not this tool's): 5 (replay_fixtures, a_tab_size_of_zero_is_refused_where_the_state_is_built, from_json_refuses_at_once_a_field_without_from_json_that_a_higher_ini
+ok    panics recorded (.scratch/conformance/ferrum-state/panics/panics.jsonl: 705)
+by site: 33 sites of src/, each with its messages and the public functions it was raised through: .scratch/conformance/ferrum-state/panics/sites.jsonl
+panics recorded: 705; of the crate, by function and message: 187 pairs from 554 panics; left out (raised outside src/, or with no public function of the crate above them): 150
+left out as raised in code compiled only with `__test` (Q169), no `# Panics` asked: 1 panics at src/rangeset.rs:317 (1)
+checks passed
+== 016-panics-reach: python3 tools/conf_check.py ferrum-state panics --reach
+exit 0 in 14s
+ok    every site and public function has a key of its own for panics-unreached.txt: 0 keys are shared
+ok    every line of panics-unreached.txt is a comment or `<site key> <function> - <reason>`, its function one fn's name: 0 are not
+panic sites of G9's list: 49; with a public function reaching them: 48; pairs (site, public function): 507
+open pairs at PRECONDITION sites: 14 reached through no other public function, 34 through one; each with a path: .scratch/conformance/ferrum-state/panics/reach-open.txt
+pairs a run passed through (`panics`' sites.jsonl) that the graph does not reach: 1
+panic lines whose site line changed since their `at`, so that the site has no standing line (its pairs are read as at a PRECONDITION site): 5
+ok    every pair panics-unreached.txt lists is an `open` pair: 0 are not
+ok    no inner gate holds its site (a site no input reaches is a panic line's `UNREACHABLE`): 0 do
+ok    every reached panic site's message holds literal text (a template of only `<x>` can be quoted by no `# Panics`): 0 do not
+ok    every `open` pair is listed in docs/parity/ferrum-state/conformance/panics-unreached.txt with its reason (59 listed): 0 are not
+checks passed
+== 016-probe: bash docs/parity/ferrum-state/conformance/g3prime/text-next/run.sh 7a8a0e5 .scratch/delta/step3/batch-b/gates/probe
+exit 101 in 0s
+== 002-row-gate: python3 tools/impl_check.py ferrum-state row-gate state.imp.002 --later state.imp.012,state.imp.021,state.imp.018 --floor 5e7e822
+exit 0 in 96s
+ok    the replay: 5168 fixtures reported, 0 mismatch or pending
+checks passed
+== 002-g6: python3 tools/conf_check.py ferrum-state g6 --row state.imp.002 --changed 7a8a0e5 --later state.imp.012,state.imp.021,state.imp.018
+exit 0 in 6s
+        src/change.rs:174: where cm6's walk does not terminate, Ferrum panics with `Mismatched change set lengths`, see state.cm6.156.d1 -> state.cm6.156.d1 (row)
+        src/change.rs:175: a result whose new length would be above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/change.rs:388: a document between two changes longer than `isize::MAX` bytes panics, see D17 -> D17 (decision)
+        src/change.rs:414: where cm6's walk does not terminate, Ferrum panics with `Mismatched change set lengths`, see state.cm6.156.d1 -> state.cm6.156.d1 (row)
+        src/change.rs:415: a result whose new length would be above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/change.rs:433: a document whose length in bytes is not the set's panics, where cm6 returns a set: against a shorter document, one whose insertions hold less text than their le -> state.imp.019 (improvement)
+        src/change.rs:499: where cm6's walk does not terminate, Ferrum panics with `Mismatched change set lengths`, see state.cm6.156.d1 -> state.cm6.156.d1 (row)
+        src/change.rs:500: a result whose new length would be above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/change.rs:579: a `length` above `isize::MAX` panics, and so does a new length above it of a part `of` builds alone or of the parts up to one composed, though the result's may  -> D17 (decision)
+        src/change.rs:601: a `length` above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/char.rs:158: a `pos` beyond the end of `s` panics where cm6 returns a number computed from `NaN`, see state.cm6.212.d1 -> state.cm6.212.d1 (row)
+        src/column.rs:25: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1 -> state.cm6.216.d1 (row)
+        src/column.rs:26: a column above `isize::MAX` panics where cm6 returns a number, see state.cm6.216.d2 -> state.cm6.216.d2 (row)
+        src/column.rs:81: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1 -> state.cm6.216.d1 (row)
+        src/column.rs:95: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1 -> state.cm6.216.d1 (row)
+        src/config.rs:18: where configs conflict in more than one field, the panic names the first of them in the caller's field order, where cm6 names the first conflict in config order -> state.cm6.134.d2 (row)
+        src/rangeset.rs:639: a range of `add` with a position above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/rangeset.rs:1015: a range with a position above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/rangeset.rs:1138: a range with a position above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/selection.rs:350: a `main_index` not below the number of ranges panics where cm6 keeps an undefined main range, see state.cm6.073.d1 -> state.cm6.073.d1 (row)
+== 002-tree: python3 tools/impl_check.py ferrum-state tree
+exit 0 in 5s
+checks passed
+== 002-panics: python3 tools/conf_check.py ferrum-state panics
+exit 0 in 100s
+tests that fail on the copy (the repository's own state, not this tool's): 4 (replay_fixtures, a_tab_size_of_zero_is_refused_where_the_state_is_built, from_json_refuses_at_once_a_field_without_from_json_that_a_higher_ini
+ok    panics recorded (.scratch/conformance/ferrum-state/panics/panics.jsonl: 704)
+by site: 33 sites of src/, each with its messages and the public functions it was raised through: .scratch/conformance/ferrum-state/panics/sites.jsonl
+panics recorded: 704; of the crate, by function and message: 187 pairs from 554 panics; left out (raised outside src/, or with no public function of the crate above them): 149
+left out as raised in code compiled only with `__test` (Q169), no `# Panics` asked: 1 panics at src/rangeset.rs:317 (1)
+checks passed
+== 002-panics-reach: python3 tools/conf_check.py ferrum-state panics --reach
+exit 0 in 14s
+ok    every site and public function has a key of its own for panics-unreached.txt: 0 keys are shared
+ok    every line of panics-unreached.txt is a comment or `<site key> <function> - <reason>`, its function one fn's name: 0 are not
+panic sites of G9's list: 49; with a public function reaching them: 48; pairs (site, public function): 507
+open pairs at PRECONDITION sites: 14 reached through no other public function, 34 through one; each with a path: .scratch/conformance/ferrum-state/panics/reach-open.txt
+pairs a run passed through (`panics`' sites.jsonl) that the graph does not reach: 1
+panic lines whose site line changed since their `at`, so that the site has no standing line (its pairs are read as at a PRECONDITION site): 5
+ok    every pair panics-unreached.txt lists is an `open` pair: 0 are not
+ok    no inner gate holds its site (a site no input reaches is a panic line's `UNREACHABLE`): 0 do
+ok    every reached panic site's message holds literal text (a template of only `<x>` can be quoted by no `# Panics`): 0 do not
+ok    every `open` pair is listed in docs/parity/ferrum-state/conformance/panics-unreached.txt with its reason (59 listed): 0 are not
+checks passed
+== 012-row-gate: python3 tools/impl_check.py ferrum-state row-gate state.imp.012 --later state.imp.021,state.imp.018 --floor 5e7e822
+exit 0 in 101s
+ok    the replay: 5168 fixtures reported, 0 mismatch or pending
+checks passed
+== 012-g6: python3 tools/conf_check.py ferrum-state g6 --row state.imp.012 --changed e4125e3 --later state.imp.021,state.imp.018
+exit 0 in 6s
+        src/change.rs:174: where cm6's walk does not terminate, Ferrum panics with `Mismatched change set lengths`, see state.cm6.156.d1 -> state.cm6.156.d1 (row)
+        src/change.rs:175: a result whose new length would be above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/change.rs:388: a document between two changes longer than `isize::MAX` bytes panics, see D17 -> D17 (decision)
+        src/change.rs:414: where cm6's walk does not terminate, Ferrum panics with `Mismatched change set lengths`, see state.cm6.156.d1 -> state.cm6.156.d1 (row)
+        src/change.rs:415: a result whose new length would be above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/change.rs:433: a document whose length in bytes is not the set's panics, where cm6 returns a set: against a shorter document, one whose insertions hold less text than their le -> state.imp.019 (improvement)
+        src/change.rs:499: where cm6's walk does not terminate, Ferrum panics with `Mismatched change set lengths`, see state.cm6.156.d1 -> state.cm6.156.d1 (row)
+        src/change.rs:500: a result whose new length would be above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/change.rs:579: a `length` above `isize::MAX` panics, and so does a new length above it of a part `of` builds alone or of the parts up to one composed, though the result's may  -> D17 (decision)
+        src/change.rs:601: a `length` above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/char.rs:158: a `pos` beyond the end of `s` panics where cm6 returns a number computed from `NaN`, see state.cm6.212.d1 -> state.cm6.212.d1 (row)
+        src/column.rs:25: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1 -> state.cm6.216.d1 (row)
+        src/column.rs:26: a column above `isize::MAX` panics where cm6 returns a number, see state.cm6.216.d2 -> state.cm6.216.d2 (row)
+        src/column.rs:81: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1 -> state.cm6.216.d1 (row)
+        src/column.rs:95: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1 -> state.cm6.216.d1 (row)
+        src/config.rs:18: where configs conflict in more than one field, the panic names the first of them in the caller's field order, where cm6 names the first conflict in config order -> state.cm6.134.d2 (row)
+        src/rangeset.rs:639: a range of `add` with a position above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/rangeset.rs:1015: a range with a position above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/rangeset.rs:1138: a range with a position above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/selection.rs:350: a `main_index` not below the number of ranges panics where cm6 keeps an undefined main range, see state.cm6.073.d1 -> state.cm6.073.d1 (row)
+== 012-tree: python3 tools/impl_check.py ferrum-state tree
+exit 0 in 5s
+checks passed
+== 012-panics: python3 tools/conf_check.py ferrum-state panics
+exit 0 in 99s
+tests that fail on the copy (the repository's own state, not this tool's): 3 (replay_fixtures, from_json_refuses_at_once_a_field_without_from_json_that_a_higher_init_hides, from_json_with_a_field_that_has_no_from_json_pa
+ok    panics recorded (.scratch/conformance/ferrum-state/panics/panics.jsonl: 710)
+by site: 34 sites of src/, each with its messages and the public functions it was raised through: .scratch/conformance/ferrum-state/panics/sites.jsonl
+panics recorded: 710; of the crate, by function and message: 189 pairs from 561 panics; left out (raised outside src/, or with no public function of the crate above them): 148
+left out as raised in code compiled only with `__test` (Q169), no `# Panics` asked: 1 panics at src/rangeset.rs:317 (1)
+checks passed
+== 012-panics-reach: python3 tools/conf_check.py ferrum-state panics --reach
+exit 0 in 14s
+ok    every site and public function has a key of its own for panics-unreached.txt: 0 keys are shared
+ok    every line of panics-unreached.txt is a comment or `<site key> <function> - <reason>`, its function one fn's name: 0 are not
+panic sites of G9's list: 50; with a public function reaching them: 49; pairs (site, public function): 535
+open pairs at PRECONDITION sites: 17 reached through no other public function, 37 through one; each with a path: .scratch/conformance/ferrum-state/panics/reach-open.txt
+pairs a run passed through (`panics`' sites.jsonl) that the graph does not reach: 1
+panic lines whose site line changed since their `at`, so that the site has no standing line (its pairs are read as at a PRECONDITION site): 5
+ok    every pair panics-unreached.txt lists is an `open` pair: 0 are not
+ok    no inner gate holds its site (a site no input reaches is a panic line's `UNREACHABLE`): 0 do
+ok    every reached panic site's message holds literal text (a template of only `<x>` can be quoted by no `# Panics`): 0 do not
+ok    every `open` pair is listed in docs/parity/ferrum-state/conformance/panics-unreached.txt with its reason (65 listed): 0 are not
+checks passed
+== 021-row-gate: python3 tools/impl_check.py ferrum-state row-gate state.imp.021 --later state.imp.018 --floor 5e7e822
+exit 0 in 97s
+ok    the replay: 5168 fixtures reported, 0 mismatch or pending
+checks passed
+== 021-g6: python3 tools/conf_check.py ferrum-state g6 --row state.imp.021 --changed 69033f2 --later state.imp.018
+exit 0 in 7s
+        src/change.rs:174: where cm6's walk does not terminate, Ferrum panics with `Mismatched change set lengths`, see state.cm6.156.d1 -> state.cm6.156.d1 (row)
+        src/change.rs:175: a result whose new length would be above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/change.rs:388: a document between two changes longer than `isize::MAX` bytes panics, see D17 -> D17 (decision)
+        src/change.rs:414: where cm6's walk does not terminate, Ferrum panics with `Mismatched change set lengths`, see state.cm6.156.d1 -> state.cm6.156.d1 (row)
+        src/change.rs:415: a result whose new length would be above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/change.rs:433: a document whose length in bytes is not the set's panics, where cm6 returns a set: against a shorter document, one whose insertions hold less text than their le -> state.imp.019 (improvement)
+        src/change.rs:499: where cm6's walk does not terminate, Ferrum panics with `Mismatched change set lengths`, see state.cm6.156.d1 -> state.cm6.156.d1 (row)
+        src/change.rs:500: a result whose new length would be above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/change.rs:579: a `length` above `isize::MAX` panics, and so does a new length above it of a part `of` builds alone or of the parts up to one composed, though the result's may  -> D17 (decision)
+        src/change.rs:601: a `length` above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/char.rs:158: a `pos` beyond the end of `s` panics where cm6 returns a number computed from `NaN`, see state.cm6.212.d1 -> state.cm6.212.d1 (row)
+        src/column.rs:25: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1 -> state.cm6.216.d1 (row)
+        src/column.rs:26: a column above `isize::MAX` panics where cm6 returns a number, see state.cm6.216.d2 -> state.cm6.216.d2 (row)
+        src/column.rs:81: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1 -> state.cm6.216.d1 (row)
+        src/column.rs:95: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1 -> state.cm6.216.d1 (row)
+        src/config.rs:18: where configs conflict in more than one field, the panic names the first of them in the caller's field order, where cm6 names the first conflict in config order -> state.cm6.134.d2 (row)
+        src/rangeset.rs:639: a range of `add` with a position above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/rangeset.rs:1015: a range with a position above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/rangeset.rs:1138: a range with a position above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/selection.rs:350: a `main_index` not below the number of ranges panics where cm6 keeps an undefined main range, see state.cm6.073.d1 -> state.cm6.073.d1 (row)
+== 021-tree: python3 tools/impl_check.py ferrum-state tree
+exit 0 in 4s
+checks passed
+== 021-panics: python3 tools/conf_check.py ferrum-state panics
+exit 0 in 96s
+             Running tests/cm6_state.rs (/ferrum/.scratch/delta/step3/batch-b/gates/wt/6b91075/.scratch/conformance/ferrum-state/panics/target/debug/deps/cm6_state-01a65921953cdb4e)
+             Running tests/cm6_text.rs (/ferrum/.scratch/delta/step3/batch-b/gates/wt/6b91075/.scratch/conformance/ferrum-state/panics/target/debug/deps/cm6_text-8dc249099b93bfb6)
+             Running tests/replay.rs (/ferrum/.scratch/delta/step3/batch-b/gates/wt/6b91075/.scratch/conformance/ferrum-state/panics/target/debug/deps/replay-cd2d1955f9b08bd2)
+             Running tests/written_change.rs (/ferrum/.scratch/delta/step3/batch-b/gates/wt/6b91075/.scratch/conformance/ferrum-state/panics/target/debug/deps/written_change-ba02c16e74a8c68c)
+             Running tests/written_facet.rs (/ferrum/.scratch/delta/step3/batch-b/gates/wt/6b91075/.scratch/conformance/ferrum-state/panics/target/debug/deps/written_facet-de3e7d78264fa4b0)
+             Running tests/written_rangeset.rs (/ferrum/.scratch/delta/step3/batch-b/gates/wt/6b91075/.scratch/conformance/ferrum-state/panics/target/debug/deps/written_rangeset-7305cc226891bba8)
+             Running tests/written_state.rs (/ferrum/.scratch/delta/step3/batch-b/gates/wt/6b91075/.scratch/conformance/ferrum-state/panics/target/debug/deps/written_state-579cb7a8800d969a)
+             Running tests/written_text.rs (/ferrum/.scratch/delta/step3/batch-b/gates/wt/6b91075/.scratch/conformance/ferrum-state/panics/target/debug/deps/written_text-1a8097cf13b24a7a)
+ok    panics recorded (.scratch/conformance/ferrum-state/panics/panics.jsonl: 711)
+by site: 34 sites of src/, each with its messages and the public functions it was raised through: .scratch/conformance/ferrum-state/panics/sites.jsonl
+panics recorded: 711; of the crate, by function and message: 189 pairs from 565 panics; left out (raised outside src/, or with no public function of the crate above them): 145
+left out as raised in code compiled only with `__test` (Q169), no `# Panics` asked: 1 panics at src/rangeset.rs:317 (1)
+checks passed
+== 021-panics-reach: python3 tools/conf_check.py ferrum-state panics --reach
+exit 0 in 14s
+ok    every site and public function has a key of its own for panics-unreached.txt: 0 keys are shared
+ok    every line of panics-unreached.txt is a comment or `<site key> <function> - <reason>`, its function one fn's name: 0 are not
+panic sites of G9's list: 50; with a public function reaching them: 49; pairs (site, public function): 513
+open pairs at PRECONDITION sites: 15 reached through no other public function, 33 through one; each with a path: .scratch/conformance/ferrum-state/panics/reach-open.txt
+pairs a run passed through (`panics`' sites.jsonl) that the graph does not reach: 1
+panic lines whose site line changed since their `at`, so that the site has no standing line (its pairs are read as at a PRECONDITION site): 6
+ok    every pair panics-unreached.txt lists is an `open` pair: 0 are not
+ok    no inner gate holds its site (a site no input reaches is a panic line's `UNREACHABLE`): 0 do
+ok    every reached panic site's message holds literal text (a template of only `<x>` can be quoted by no `# Panics`): 0 do not
+ok    every `open` pair is listed in docs/parity/ferrum-state/conformance/panics-unreached.txt with its reason (59 listed): 0 are not
+checks passed

@@ -15,7 +15,7 @@
 # Run from the repository root, alone:
 #   bash docs/parity/ferrum-state/conformance/delta/batch-b/run.sh <scratch dir> <panics commit> <.016> <.002> <.012> <.021> <.018 skeleton> <.018 tests> <.018 body> [<TextIntoIter commit>]
 set -u
-G=$1; P0=$2; C016=$3; C002=$4; C012=$5; C021=$6; SK=$7; TS=$8; C018=$9; X016=${10:-}
+G=$(realpath -m "$1"); P0=$2; C016=$3; C002=$4; C012=$5; C021=$6; SK=$7; TS=$8; C018=$9; X016=${10:-}
 U=docs/parity/ferrum-state/conformance/panics-unreached.txt
 BUILTINS=$(grep '^src/facet.rs - BUILTINS ' "$U")
 F=5e7e822; S=docs/parity/ferrum-state/conformance/delta

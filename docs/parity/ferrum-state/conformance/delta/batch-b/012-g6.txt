@@ -1,0 +1,149 @@
+`cm6 deviation:` lines: 95
+        src/change.rs:174: where cm6's walk does not terminate, Ferrum panics with `Mismatched change set lengths`, see state.cm6.156.d1 -> state.cm6.156.d1 (row)
+        src/change.rs:175: a result whose new length would be above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/change.rs:273: the array is a copy, where cm6 hands out the description's own sections array, so that changing it changes the description, see state.cm6.229.d1 -> state.cm6.229.d1 (row)
+        src/change.rs:291: a number outside the non-negative integers up to `isize::MAX`, or a total above `isize::MAX`, is `Err` where cm6 keeps it, see state.cm6.160.d1 -> state.cm6.160.d1 (row)
+        src/change.rs:292: the numbers are copied, where cm6 keeps the caller's array as the description's sections, so that changing it later changes the description, see state.cm6.229.d -> state.cm6.229.d1 (row)
+        src/change.rs:388: a document between two changes longer than `isize::MAX` bytes panics, see D17 -> D17 (decision)
+        src/change.rs:414: where cm6's walk does not terminate, Ferrum panics with `Mismatched change set lengths`, see state.cm6.156.d1 -> state.cm6.156.d1 (row)
+        src/change.rs:415: a result whose new length would be above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/change.rs:433: a document whose length in bytes is not the set's panics, where cm6 returns a set: against a shorter document, one whose insertions hold less text than their le -> state.imp.019 (improvement)
+        src/change.rs:499: where cm6's walk does not terminate, Ferrum panics with `Mismatched change set lengths`, see state.cm6.156.d1 -> state.cm6.156.d1 (row)
+        src/change.rs:500: a result whose new length would be above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/change.rs:524: the description shares nothing a caller can change, where cm6's shares the set's sections array, so that changing one changes the other, see state.cm6.229.d1 -> state.cm6.229.d1 (row)
+        src/change.rs:579: a `length` above `isize::MAX` panics, and so does a new length above it of a part `of` builds alone or of the parts up to one composed, though the result's may  -> D17 (decision)
+        src/change.rs:601: a `length` above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/change.rs:619: a number outside the non-negative integers up to `isize::MAX`, or a total above `isize::MAX`, is `Err` where cm6 keeps it, see state.cm6.160.d1 -> state.cm6.160.d1 (row)
+        src/char.rs:158: a `pos` beyond the end of `s` panics where cm6 returns a number computed from `NaN`, see state.cm6.212.d1 -> state.cm6.212.d1 (row)
+        src/char.rs:159: with `include_extending` true, breaks fall between UAX #29 extended grapheme clusters, so a Hangul syllable written in jamo, an Indic conjunct, a Prepend charac -> state.imp.001 (improvement)
+        src/column.rs:25: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1 -> state.cm6.216.d1 (row)
+        src/column.rs:26: a column above `isize::MAX` panics where cm6 returns a number, see state.cm6.216.d2 -> state.cm6.216.d2 (row)
+        src/column.rs:27: a column is a UAX #29 extended grapheme cluster, so a Hangul syllable written in jamo, an Indic conjunct, a tag-sequence flag or CR LF counts one column where c -> state.imp.001 (improvement)
+        src/column.rs:81: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1 -> state.cm6.216.d1 (row)
+        src/column.rs:82: columns are UAX #29 extended grapheme clusters, so the offset never falls inside a Hangul syllable written in jamo, an Indic conjunct, a tag-sequence flag or CR -> state.imp.001 (improvement)
+        src/column.rs:95: a `tab_size` of 0 panics where cm6 computes with `NaN`, see state.cm6.216.d1 -> state.cm6.216.d1 (row)
+        src/column.rs:96: columns are UAX #29 extended grapheme clusters, so an offset found never falls inside a Hangul syllable written in jamo, an Indic conjunct, a tag-sequence flag  -> state.imp.001 (improvement)
+        src/config.rs:18: where configs conflict in more than one field, the panic names the first of them in the caller's field order, where cm6 names the first conflict in config order -> state.cm6.134.d2 (row)
+        src/facet.rs:448: a field among `deps` present in one of a reconfiguration's two states and missing from the other has changed, whatever its value, where cm6 compares its value w -> state.cm6.040.d1 (row)
+        src/facet.rs:466: a field among `deps` present in one of a reconfiguration's two states and missing from the other has changed, whatever its value, where cm6 compares its value w -> state.cm6.040.d1 (row)
+        src/facet.rs:485: the field present in one of a reconfiguration's two states and missing from the other has changed, whatever its value, where cm6 compares its value with `undefi -> state.cm6.040.d1 (row)
+        src/facet.rs:963: the transaction copies the start state's compartment map before its first write, where cm6 writes into it after a `reconfigure` or `appendConfig` effect of the  -> state.cm6.059.d1 (row)
+        src/facet.rs:971: on a start state after a transaction whose compartment effect follows a `reconfigure` or `appendConfig` effect, the content is the one the start state had, wher -> state.cm6.059.d1 (row)
+        src/rangeset.rs:61: a set reads the methods as pure and a value it holds cannot be changed, where cm6 reads `startSide`, `endSide`, `point` and `mapMode` from an object its caller  -> state.cm6.229.d1 (row)
+        src/rangeset.rs:156: `active_a` and `active_b` are borrowed for the call, where cm6 hands out the cursors' own arrays of active values, which a comparator can keep, seeing them chan -> state.cm6.229.d1 (row)
+        src/rangeset.rs:181: `active` is borrowed for the call, where cm6 hands out the cursor's own array of active values, which an iterator can keep, seeing it change as the walk goes on -> state.cm6.229.d1 (row)
+        src/rangeset.rs:189: `active` is borrowed for the call, where cm6 hands out a new array, or the cursor's own array of active values when it is empty, which an iterator can keep or c -> state.cm6.229.d1 (row)
+        src/rangeset.rs:563: a set of any number of layers is handled where cm6 exhausts the JavaScript stack, see state.cm6.181.d1 -> state.cm6.181.d1 (row)
+        src/rangeset.rs:639: a range of `add` with a position above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/rangeset.rs:640: a range added after every range of the set at or above 1e9 is added, where cm6 throws or does not return, see state.cm6.183.d2 -> state.cm6.183.d2 (row)
+        src/rangeset.rs:884: returns over a change description one of whose documents is 1e9 long or longer, where cm6 does not, see state.cm6.188.d3 -> state.cm6.188.d3 (row)
+        src/rangeset.rs:885: an active range ending at exactly 1e9 gives the result of one ending above it, where cm6 throws an engine `TypeError`, see state.cm6.190.d3 -> state.cm6.190.d3 (row)
+        src/rangeset.rs:886: the slices of active values given to the comparator are borrowed for the call, where cm6 hands out the cursors' own arrays, which a comparator can keep or chang -> state.cm6.229.d1 (row)
+        src/rangeset.rs:887: in a gap of `text_diff` after a change that made the document longer or shorter, `bound_change` is called where the split between ranges changed, the old sets'  -> state.imp.013 (improvement)
+        src/rangeset.rs:918: returns for a `to` at or above 1e9, where cm6 does not, see state.cm6.189.d2 -> state.cm6.189.d2 (row)
+        src/rangeset.rs:919: an active range ending at exactly 1e9 gives the result of one ending above it, where cm6 throws an engine `TypeError`, see state.cm6.190.d3 -> state.cm6.190.d3 (row)
+        src/rangeset.rs:957: returns for a `to` at or above 1e9, where cm6 does not, see state.cm6.190.d2 -> state.cm6.190.d2 (row)
+        src/rangeset.rs:958: an active range ending at exactly 1e9 gives the result of one ending above it, where cm6 throws an engine `TypeError`, see state.cm6.190.d3 -> state.cm6.190.d3 (row)
+        src/rangeset.rs:959: the slices of active values given to the iterator are borrowed for the call, where cm6 hands out the cursor's own array, which an iterator can keep or change, c -> state.cm6.229.d1 (row)
+        src/rangeset.rs:1015: a range with a position above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/rangeset.rs:1138: a range with a position above `isize::MAX` panics, see D17 -> D17 (decision)
+        src/selection.rs:167: a position outside the non-negative integers up to `isize::MAX` is `Err` where cm6 keeps it, see state.cm6.160.d1 -> state.cm6.160.d1 (row)
+        src/selection.rs:203: the ranges are borrowed and cannot be changed, where cm6 hands out the selection's own array, see state.cm6.229.d1 -> state.cm6.229.d1 (row)
+        src/selection.rs:260: the main range is followed through the sort and the merge by its index, not by object identity, see state.cm6.073.d2 -> state.cm6.073.d2 (row)
+        src/selection.rs:278: the main range is followed through the sort and the merge by its index, not by object identity, see state.cm6.073.d2 -> state.cm6.073.d2 (row)
+        src/selection.rs:314: a position or index outside the non-negative integers up to `isize::MAX` is `Err` where cm6 keeps it, see state.cm6.160.d1 -> state.cm6.160.d1 (row)
+        src/selection.rs:350: a `main_index` not below the number of ranges panics where cm6 keeps an undefined main range, see state.cm6.073.d1 -> state.cm6.073.d1 (row)
+        src/selection.rs:351: the main range is followed through the sort and the merge by its index, not by object identity, see state.cm6.073.d2 -> state.cm6.073.d2 (row)
+        src/selection.rs:352: the ranges are copied, where cm6 keeps the caller's array as the selection's own when they need no sorting or merging and the first is not an empty range at 0,  -> state.cm6.229.d1 (row)
+        src/state.rs:211: a field computed by the initializer `from_json` added, whose spec has no `from_json`, panics with Ferrum's message where cm6 throws an engine `TypeError`, see s -> state.cm6.016.d1 (row)
+        src/state.rs:236: a field computed by the initializer `from_json` added, whose spec has no `from_json`, panics with Ferrum's message where cm6 throws an engine `TypeError`, see s -> state.cm6.016.d1 (row)
+        src/state.rs:288: a `sequential` spec's own effects are mapped through the identity of the document its changes produce, where cm6 maps them through that of the document before t -> state.imp.015 (improvement)
+        src/state.rs:289: transaction extenders run once, after every transaction filter: when a filter returns specs, the extenders are not run on the transaction those specs resolve to -> state.imp.003 (improvement)
+        src/state.rs:433: a field computed by the initializer `from_json` added, whose spec has no `from_json`, panics with Ferrum's message where cm6 throws an engine `TypeError`, see s -> state.cm6.016.d1 (row)
+        src/state.rs:434: `TAB_SIZE` read on a state whose construction has not finished, before its output is computed, panics with `Invalid tab size 0` when its first input is 0, where -> state.imp.012 (improvement)
+        src/state.rs:449: a field whose spec has no `to_json` panics with Ferrum's message where cm6 throws an engine `TypeError`, see state.cm6.016.d1 -> state.cm6.016.d1 (row)
+        src/state.rs:494: a field whose spec has no `from_json` panics with Ferrum's message where cm6 throws an engine `TypeError`, see state.cm6.016.d1 -> state.cm6.016.d1 (row)
+        src/state.rs:495: a selection position or index that is not a non-negative integer up to `isize::MAX` is `Err` where cm6 keeps it, see state.cm6.160.d1 -> state.cm6.160.d1 (row)
+        src/state.rs:496: a selection position inside a character of the document is `Err` where cm6 keeps it, see state.cm6.017.d2 -> state.cm6.017.d2 (row)
+        src/state.rs:497: a first input of `TAB_SIZE` in `config` that is 0, static or computed, panics with `Invalid tab size 0` where cm6 reads a state whose tab size is 0, see state.i -> state.imp.012 (improvement)
+        src/state.rs:560: a first input of `TAB_SIZE` that is 0, static or computed, panics with `Invalid tab size 0` where cm6 builds a state whose tab size is 0; an input of 0 below an -> state.imp.012 (improvement)
+        src/state.rs:614: a first input of 0 panics with `Invalid tab size 0` out of the call that builds the state (`EditorState::create`, `EditorState::from_json`, `Transaction::state` -> state.imp.012 (improvement)
+        src/state.rs:624: on a state whose construction has not finished and whose tab size is not computed yet, a first input of 0 panics with `Invalid tab size 0` where cm6 returns 0;  -> state.imp.012 (improvement)
+        src/state.rs:666: equal maps given as a new input are no change, where cm6 compares the input objects by identity, see state.cm6.026.d1 -> state.cm6.026.d1 (row)
+        src/state.rs:711: a value under `name` that is not a `T` panics with Ferrum's message where cm6 hands it to the caller, see state.cm6.029.d1 -> state.cm6.029.d1 (row)
+        src/state.rs:749: a `wordChars` that is not a `String` panics with Ferrum's message where cm6 reads its `length` and indexes it, see state.cm6.029.d1 -> state.cm6.029.d1 (row)
+        src/state.rs:750: a string is Word when it contains a character of `wordChars`, so a character above U+FFFF there makes only itself Word, where cm6 compares UTF-16 code units and -> state.imp.002 (improvement)
+        src/state.rs:766: the word grows by UAX #29 extended grapheme clusters, each categorized whole, so an Indic conjunct, a Prepend character with what follows and an ideographic var -> state.imp.001 (improvement)
+        src/state.rs:767: with a character above U+FFFF in the language's `wordChars`, a character that shares a UTF-16 surrogate with it and is no letter or digit is not taken into a wo -> state.imp.002 (improvement)
+        src/state.rs:794: a change set longer than 1e9 positions is filtered to its end where cm6 does not terminate, see state.cm6.032.d3 -> state.cm6.032.d3 (row)
+        src/text.rs:320: a result longer than `isize::MAX` bytes panics, see D17 -> D17 (decision)
+        src/text.rs:336: a result longer than `isize::MAX` bytes panics, see D17 -> D17 (decision)
+        src/text.rs:395: the cursor returns only text of the range, at the place a skip names: a bound beyond the document is lowered to its length, and its `next` clips a skip by the b -> state.imp.016 (improvement)
+        src/text.rs:416: with a range from a line after the first, a negative skip given to the cursor's first `next` skips nothing, where cm6's cursor skips text of the range; any othe -> state.imp.016 (improvement)
+        src/text.rs:449: the children are borrowed and cannot be changed, where cm6 hands out the node's own array, see state.cm6.229.d1 -> state.cm6.229.d1 (row)
+        src/text.rs:466: the lines are copied, where cm6 keeps the caller's array as the leaf's storage, see state.cm6.229.d1 -> state.cm6.229.d1 (row)
+        src/text.rs:1237: a cursor of `iter_range`, or of `iter_lines` with a range, returns only text of its range, at the place a skip names: a bound beyond the document is lowered to  -> state.imp.016 (improvement)
+        src/transaction.rs:175: the effect holds the value the type's `map` returns even when it is `==` to the old one, which for a signed zero is the other zero where cm6 keeps the old effec -> state.cm6.126.d1 (row)
+        src/transaction.rs:176: an effect of a type without `map` keeps its value through every mapping, where cm6 deletes an effect whose value is `undefined`, see state.cm6.126.d2 -> state.cm6.126.d2 (row)
+        src/transaction.rs:207: an effect holds the value its type's `map` returns even when it is `==` to the old one, which for a signed zero is the other zero where cm6 keeps the old effect -> state.cm6.126.d1 (row)
+        src/transaction.rs:208: an effect of a type without `map` keeps its value through every mapping, where cm6 deletes an effect whose value is `undefined`, see state.cm6.126.d2 -> state.cm6.126.d2 (row)
+        src/transaction.rs:388: a document between two changes longer than `isize::MAX` bytes panics, see D17 -> D17 (decision)
+        src/transaction.rs:450: a build that panicked leaves the transaction no state, and the next call builds again where cm6 returns the half-built state, see state.cm6.036.d1 -> state.cm6.036.d1 (row)
+        src/transaction.rs:451: a transaction from a state whose construction has not finished panics where cm6 computes with the null of every slot not computed, see state.cm6.100.d2 -> state.cm6.100.d2 (row)
+        src/transaction.rs:452: a field a reconfiguration creates anew with the initializer `from_json` added, whose spec has no `from_json`, panics with Ferrum's message where cm6 throws an e -> state.cm6.016.d1 (row)
+        src/transaction.rs:453: building the new state leaves the start state's compartment map as it was, where cm6 writes a compartment effect that follows a `reconfigure` or `appendConfig`  -> state.cm6.059.d1 (row)
+        src/transaction.rs:454: a first input of `TAB_SIZE` that is 0 in the new state, given by a reconfiguration or computed anew from the transaction, panics with `Invalid tab size 0` where -> state.imp.012 (improvement)
+        src/transaction.rs:483: building the new state panics with `Invalid tab size 0` when the first input of `TAB_SIZE` there is 0, where cm6 returns whether the configuration changed, see  -> state.imp.012 (improvement)
+ok    every `cm6 deviation:` names a row of raw/decisions.jsonl, a decision of ['D17'] (Q168) or an adopted improvement row: 0 do not
+ok    every `cm6 deviation:` citing ['D17'] sits in a doc comment with a `cm6:` line, which ties it to its item: 0 do not
+ok    every row of a deviation class is cited by a `cm6 deviation:` line: 0 of 24 are not
+ok    no `cm6 deviation:` names an improvement row not adopted: 0
+ok    every --later row is adopted: ['state.imp.021', 'state.imp.018']
+ok    no `cm6 deviation:` names a --later row (state.imp.021, state.imp.018): 0
+ok    every adopted improvement row of kind `replaces` is named by a `cm6 deviation:` line (from its code commit on), the --later rows left out: 0 of 8 are not
+improvement rows: {'adopted': 10, 'scheduled': 4, 'declined': 6, 'candidate': 5}; adopted with code: 10
+`candidate` rows and the point at which each is evaluated (each must be a point not yet past):
+        state.imp.009: the specification of ferrum-view, or the first consumer that shows the need, whichever comes first
+        state.imp.010: ferrum-view conformance G8, where the keystroke target is measured on the whole path (state update, viewport, decorations) on a document holding a 10 MB line; before the facade crate, since `Text::children` exposes the shape
+        state.imp.011: the specification of ferrum-commands, which counts the call patterns of cm6's commands; earlier if the port of ferrum-view shows one pattern at more than a hundred call sites
+        state.imp.024: the release delta of ferrum-state that moves past Unicode 17.0
+        state.imp.025: the specification of ferrum-commands, at `deleteByChar`
+ok    state.imp.012 is an adopted improvement row
+bodies the diff from e4125e3 touches: 2
+        BUILTINS::{closure#0}
+        BUILTINS::{closure#0}::{closure#3}
+ok    every body the diff from e4125e3 touches is public or reached by a public function: 0 are not
+ok    every line of docs/parity/ferrum-state/conformance/delta/imp012/unmarked.txt is `<Type::name> - <reason>` or `src/<file>:<line> - <reason>`: 0 are not
+ok    every touched line of code that no body holds is listed in docs/parity/ferrum-state/conformance/delta/imp012/unmarked.txt with why: 0 are not
+        reaches a changed function: src/facet.rs:402 Facet::define: listed
+        reaches a changed function: src/facet.rs:435 Facet::of: listed
+        reaches a changed function: src/facet.rs:449 Facet::compute: listed
+        reaches a changed function: src/facet.rs:467 Facet::compute_n: listed
+        reaches a changed function: src/facet.rs:486 Facet::from: listed
+        reaches a changed function: src/facet.rs:704 StateField::define: listed
+        reaches a changed function: src/facet.rs:730 StateField::init: listed
+        reaches a changed function: src/state.rs:212 EditorState::field: listed
+        reaches a changed function: src/state.rs:237 EditorState::try_field: listed
+        reaches a changed function: src/state.rs:290 EditorState::update: listed
+        reaches a changed function: src/state.rs:307 EditorState::replace_selection: listed
+        reaches a changed function: src/state.rs:348 EditorState::change_by_range: listed
+        reaches a changed function: src/state.rs:384 EditorState::changes: listed
+        reaches a changed function: src/state.rs:394 EditorState::to_text: listed
+        reaches a changed function: src/state.rs:407 EditorState::slice_doc: listed
+        reaches a changed function: src/state.rs:435 EditorState::facet: line
+        reaches a changed function: src/state.rs:450 EditorState::to_json: listed
+        reaches a changed function: src/state.rs:498 EditorState::from_json: line
+        reaches a changed function: src/state.rs:561 EditorState::create: line
+        reaches a changed function: src/state.rs:625 EditorState::tab_size: line
+        reaches a changed function: src/state.rs:638 EditorState::line_break: listed
+        reaches a changed function: src/state.rs:658 EditorState::read_only: listed
+        reaches a changed function: src/state.rs:677 EditorState::phrase: listed
+        reaches a changed function: src/state.rs:712 EditorState::language_data_at: listed
+        reaches a changed function: src/state.rs:751 EditorState::char_categorizer: listed
+        reaches a changed function: src/state.rs:768 EditorState::word_at: listed
+        reaches a changed function: src/transaction.rs:455 Transaction::state: line
+        reaches a changed function: src/transaction.rs:484 Transaction::reconfigured: line
+ok    every public function reaching a function the diff from e4125e3 touches carries a `cm6 deviation:` line naming state.imp.012 or is in docs/parity/ferrum-state/conformance/delta/imp012/unmarked.txt: 0 of 28 neither
+ok    every function docs/parity/ferrum-state/conformance/delta/imp012/unmarked.txt lists reaches a changed function: 0 do not
+
+checks passed

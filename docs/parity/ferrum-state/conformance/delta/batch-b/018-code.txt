@@ -1,0 +1,66 @@
+unit change (U2): modules ['change', 'selection'], chunks ['change'], cm6 tests ['test-change', 'test-selection']
+ok    cargo build: exit 0, 0 warning(s) or error(s)
+ok    cargo clippy: exit 0, 0 warning(s) or error(s)
+ok    cargo test (build): exit 0, 0 warning(s) or error(s)
+cargo test of the workspace: exit 0, 472 ok, 0 failed (tests of later units fail until their code exists)
+written_change: ignored with a reason, run by `handoff`: apply_past_isize_max_between_two_changes_panics_needs_7_gb, of_with_two_insertions_past_isize_max_at_one_position_panics_needs_7_gb
+written_text: ignored with a reason, run by `handoff`: text_append_past_isize_max_panics_needs_7_gb
+ok    every test of the units done (text, change) and of the replayer passes: 0 do not
+ok    no todo!() in the unit's modules (change, selection): 0 left
+public items: 350 ({'enum': 13, 'variant': 52, 'struct': 34, 'method': 171, 'function': 7, 'type_alias': 6, 'field': 38, 'trait': 4, 'trait method (provided)': 6, 'trait method': 4, 'assoc const': 15}); not asked for a mapping line: {'module': 13, 'trait impl method': 15, 're-export': 64}
+ok    every public item carries exactly one mapping line: 0 do not
+inherent methods of a type that derefs to the type of the item's counterpart, each a second counterpart (design.md §3): 0
+`cm6 impl:` lines on impl blocks and traits, each a counterpart: 4 (RangeValue.eq, Text.[Symbol.iterator], Text.eq, Text.toString)
+ok    every `cm6 impl:` line names its decision (`, see <decision>`): 0 do not
+inventory: 261 CORE items; 3 names are both a static and an instance member (two rows, two counterparts)
+ok    every CORE item has exactly one counterpart: 0 do not
+ok    every `cm6:` line names a CORE item: 0 do not
+replay change: {'equal': 650, 'part': 455, 'none': 171}
+replay facet: {'equal': 418, 'none': 119, 'part': 9}
+replay lang: {'equal': 48}
+replay rangeset: {'part': 23, 'none': 27, 'equal': 376}
+replay state: {'equal': 857, 'part': 99, 'none': 206}
+replay text: {'equal': 909, 'none': 300, 'part': 501}
+left out, by chunk and reason: change char: 64, change engine: 1, change error: 22, change op: 1150, change state.cm6.073.d1: 5, change state.cm6.073.d2: 2, change state.cm6.156.d1: 3, change state.cm6.160.d1: 29, change type: 67, facet engine: 1, facet error: 61, facet identity: 9, facet op: 19, facet state.cm6.036.d1: 1, facet state.cm6.040.d1: 3, facet state.cm6.059.d1: 1, facet state.cm6.134.d1: 4, facet state.cm6.134.d2: 8, facet type: 111, rangeset char: 3, rangeset error: 2, rangeset identity: 2, rangeset op: 12, rangeset state.cm6.201.d1: 7, rangeset state.cm6.229.d1: 1, rangeset type: 47, state char: 102, state engine: 1, state error: 40, state flow: 30, state identity: 56, state op: 7, state state.cm6.026.d1: 1, state state.cm6.029.d1: 6, state state.cm6.032.d2: 6, state state.cm6.032.d3: 1, state state.cm6.059.d1: 1, state state.cm6.100.d2: 2, state state.cm6.126.d1: 2, state state.cm6.126.d2: 4, state state.cm6.160.d1: 9, state type: 158, text char: 2163, text error: 21, text flow: 66, text identity: 18, text op: 6, text state.cm6.212.d1: 523, text state.cm6.216.d1: 6, text state.cm6.229.d1: 2, text type: 12285
+ok    replay: 0 mismatch in 5168 fixtures
+ok    pending in the unit's chunks: 0, of which 0 do not reach a todo!() of a later unit
+ok    control run (seed 1) on text, change: 2563 compared fixtures altered ({'lang': 48, 'text': 1410, 'change': 1105}), 0 still pass
+ok    checks of text, change and the core: 0 file(s) under tests/ changed since ca9da3a, 0 not listed in implementation.md "Changes to checks after their code"
+ok    cm6 cases with exactly one test under their name: 73 of 73
+ok    tests named test_cm6_ that are no cm6 case: 0
+ok    each ported case is in the file of its cm6 test file: 0 are not
+`// covers:` names of a decision in force with no row (.claude/rules/decisions.md), by id: {'D1': 5, 'D17': 22}
+ok    `// covers:` ids that exist: 97 of 97
+behaviors: 339; with a fixture compared whole 201, only in part 104; named by a ported case 118; by `// covers:` 31
+behaviors with no check that a row of class `form` of raw/decisions.jsonl names (the consultant reads this list): 1
+        state.MapMode.B1: state.cm6.161.d1
+behaviors with no check whose every fixture needs input excluded by type, D12 (the consultant reads this list): 18
+        state.codePointAt.B3: 1 fixture(s)
+        state.codePointAt.B4: 2 fixture(s)
+        state.codePointAt.B7: 3 fixture(s)
+        state.codePointSize.B3: 5 fixture(s)
+        state.Text.replace.B6: 5 fixture(s)
+        state.Text.slice.B4: 2 fixture(s)
+        state.Text.sliceString.B5: 3 fixture(s)
+        state.ChangeDesc.mapPos.B9: 10 fixture(s)
+        state.ChangeSpec.B5: 4 fixture(s)
+        state.ChangeSet^empty.B2: 3 fixture(s)
+        state.SelectionRange.assoc.B2: 1 fixture(s)
+        state.EditorSelection^cursor.B3: 4 fixture(s)
+        state.Text.lineAt.B7: 2 fixture(s)
+        state.Text.line.B4: 2 fixture(s)
+        state.Text.iter.B3: 2 fixture(s)
+        state.Text.iter.B4: 6 fixture(s)
+        state.Text.replace.B7: 7 fixture(s)
+        state.Text.slice.B5: 7 fixture(s)
+ok    every behavior of the units done is named by a check that runs, or has every fixture excluded by type or pending: 0 are not (a written test with `// covers:`, or a question)
+ok    ops of the language registered: 28 of 28 in tools/cm6/program.ts
+ok    ops registered for chunk text: 77 of 77
+ok    ops registered for chunk change: 40 of 40
+ok    every `// literal` comment gives a cause that starts with a decision id (D<n>, N<n> or a row id): 0 do not
+`// literal` comments by the decision their cause names: {'D14': 12, 'state.cm6.236.d1': 2, 'N11': 1, 'D13': 2, 'D12': 4}
+ok    literals of ported cases against cm6's: 73 compared, 58 hold the same, 15 differ with a cause written for each of 21 literal(s), 0 with a difference that has no cause (write `// literal <value>: <cause>` in the test)
+ok    cargo fmt --check: exit 0, 0 file(s) differ
+        
+
+checks passed
