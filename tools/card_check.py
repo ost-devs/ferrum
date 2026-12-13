@@ -30,6 +30,14 @@ What it checks, each a failure when it does not hold:
             usage lines of its docstring (what `--help` prints) give subcommands, its first word other than the crate
             is one of them, with as many arguments before it as the usage line gives (`<crate> improve`); and each
             `--option` in it appears in that docstring.
+  base      (a `test-writer`, `implementer` or `verifier` card; docs/workflow/README.md §5 "Context", M71) the card holds
+            the block `tools/impl_check.py <crate> row-gate` prints with no row, whose first line is `Run at <commit>:
+            python3 tools/impl_check.py <crate> row-gate ...`, up to the end of its fenced block or its first blank
+            line; the files `cargo test` reads (crates/<crate>/, docs/parity/<crate>/fixtures/, docs/parity/<crate>/raw/)
+            do not differ between that commit and the card's base (--rev, else HEAD); and no line outside the block
+            says which tests fail at the base (`at your base ... fail...`, `fail...`/`passes except` with `at the base`,
+            `not written yet` or `before your code`); the line ending in `:`
+            that leads into the block is part of it.
 It reads, and decides nothing: what a card should ask is the plan's; a finding is fixed in the card before the spawn.
 """
 import ast, importlib.util, json, os, re, subprocess, sys
@@ -259,6 +267,30 @@ def main():
                     o = t.split("=")[0]
                     if not re.search(rf"(?<![\w-]){re.escape(o)}(?![\w-])", doc): fail("commands", f"`{s}`: {o} is not in {tool}'s docstring")
                     elif "=" not in t and o in takes: skip = True
+
+    # base (M71): the base's failing tests only as row-gate's output, run at a commit whose tested files are the base's
+    if role in ("test-writer", "implementer", "verifier"):
+        lines = text.split("\n")
+        starts = [i for i, l in enumerate(lines) if re.match(r"\s*Run at [0-9a-f]{7,40}: python3 tools/impl_check\.py \S+ row-gate\b", l)]
+        inside = set()
+        if not starts: fail("base", "no block printed by `python3 tools/impl_check.py <crate> row-gate` with no row (its first line `Run at <commit>: ...`): the tests that fail at the worker's base")
+        base = tree.rev or "HEAD"
+        for i in starts:
+            j = i
+            while j + 1 < len(lines) and lines[j + 1].strip() and not lines[j + 1].strip().startswith("```"): j += 1
+            inside |= set(range(i, j + 1))
+            k = i - 1  # the line that leads into the block (`… at your base:`), past blank lines and the fence
+            while k >= 0 and (not lines[k].strip() or lines[k].strip().startswith("```")): k -= 1
+            if k >= 0 and lines[k].rstrip().endswith(":"): inside.add(k)
+            rev = re.search(r"Run at ([0-9a-f]+):", lines[i]).group(1)
+            if subprocess.run(["git", "cat-file", "-e", rev + "^{commit}"], cwd=ROOT, capture_output=True).returncode:
+                fail("base", f"line {i + 1}: {rev} is no commit"); continue
+            d = subprocess.run(["git", "diff", "--name-only", rev, base, "--", f"crates/{crate}/", f"docs/parity/{crate}/fixtures/", f"docs/parity/{crate}/raw/"],
+                               cwd=ROOT, capture_output=True, text=True).stdout.split()
+            if d: fail("base", f"line {i + 1}: the block ran at {rev}, and {len(d)} file(s) cargo test reads differ at {base}: {', '.join(d[:4])}{' ...' if len(d) > 4 else ''}")
+        prose = re.compile(r"(?i)\bat (?:your|its|the) base\b(?:[^.\n]|\.(?=\S))*\bfail|\b(?:fail\w*|pass(?:es)? except)\b(?:[^.\n]|\.(?=\S))*(?:\bat (?:your|its|the) base\b|\bnot (?:written|made) yet\b|\bbefore (?:your|the) (?:code|change)\b)")
+        for k, l in enumerate(lines):
+            if k not in inside and prose.search(l): fail("base", f"line {k + 1}: states which tests fail at the base outside row-gate's block: {l.strip()[:120]}")
 
     where = f"{card_path}{' ' + repr(opt('--section')) if opt('--section') else ''}{' at ' + tree.rev if tree.rev else ''}"
     print(f"{where}: {len(seen)} paths, {len(set(wp))} write paths, role {role}")
