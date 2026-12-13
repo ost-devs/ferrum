@@ -2876,3 +2876,32 @@ So `conformance-text.jsonl:66` is right on both counts, and its cause is upstrea
 **Confidence.** High. The two floor replays were run and read. That the tool reproduces them is checked by its trial. **Reopens.** A shown list that disagrees between the run after the replayer card and the one at the base. A fixture left out whole for `type` or `char` that is the only fixture for a clause, with no written test. A rule other than D1 and D12 that leaves out an input whatever the row.
 
 **Binding text.** `plan.md` "Improvement delta" step 3 item 4 (the requirement of `row-gate` and `handoff`, *What an improved fixture shows*) and step 4; `docs/workflow/README.md` §1 "The reference of an adopted improvement". Measured by E160.
+
+## 2026-12-13 · Q211, Q212 and `.012`'s note: two rows' behaviors, a patch that reached inputs Ferrum cannot express
+
+**Question.** Batch B's spec-auditor (run RB) held `.002` and `.021`, because `oracle_patch improve` failed on fixtures outside each row's `behaviors`:
+- Q211: `.002`'s patch moves `state:F0299` (`charCategorizer.B3`: 😃, 👨 and a lone high surrogate go from Word to Other), and `state:F7223`, `F7225`, `F7226` (`charCategorizer.B5`, listed by `state.cm6.029.d1`), where `for…of` on a `wordChars` of 5, null or undefined throws a TypeError of its own.
+- Q212: `.021`'s patch moves `facet:F0186` (`StateFieldSpec.fromJSON.B2`): a field without `fromJSON` in `fields` goes from cm6's TypeError to the patch's RangeError at once.
+- RB also found that `.012`'s note puts the refusal of a dynamic tab size of 0 "at its first read", while cm6 computes every dynamic slot in the `EditorState` constructor (`mirrors/cm6/state/src/state.ts:56-59`).
+
+**Decision** [high].
+- *Q211.* `state.EditorState.charCategorizer.B3` joins `.002`'s behaviors: F0299 is the very case the row's `cm6` text cites. The patch is narrowed: for a `wordChars` that is a string it iterates code points, and for any other value it keeps cm6's loop. With it, F7223, F7225 and F7226 stay as plain cm6 gives them. `state.cm6.167.d1` is rewritten: the code-unit match is the floor, and `.002` replaces it.
+- *Q212.* `state.StateField^define config StateFieldSpec.fromJSON.B2` joins `.021`'s behaviors. F0186 is exactly the case the row's `reference` names. The patch's `!field.spec.fromJSON` already keeps cm6's path for a `fromJSON` that is some other value ("x"), which D12 excludes. `state.cm6.016.d1` is rewritten: the deferred TypeError is the floor, and `.021`'s immediate panic replaces it. The tests the reference changes (`written_state.rs:217` to `:288`, including the two panics at `:265` and `:288` that become unreachable) and the replayer's branch at `replay/facet/values.rs:557` follow the rules of plan step 3 item 2, which already cover them. The branch goes in the replayer card after batch B's last code commit (see the entry on Q209 and Q210).
+- *`.012`'s note* says where cm6 computes the slot: out of `create` or `Transaction::state`, never at a later read.
+- *Two rules, in plan step 3 item 1 and `docs/workflow/README.md` §1:*
+  - A reference patch changes cm6 only on input Ferrum's types can express (D12) and keeps cm6's path on any other.
+  - A changed fixture that the row's own text cites by id joins its behaviors in the spec-auditor's commit, as Q202's fixtures do.
+
+**Why.**
+- *The behaviors.* Each moved fixture is the case its row exists for, recorded under a neighbouring behavior. That is the class Q202 settled, seen again. At step 2 I listed the behaviors from the decision row, and the patch run is what finds the rest. F0299 needed no question at all: the row's `cm6` text cites it. Hence the second rule.
+- *The narrowing.* A non-string `wordChars` has no Ferrum counterpart: the typed read panics (`state.cm6.029.d1`). Whatever the patch does there, Ferrum's replay leaves those steps out, so moving them is not evidence. It only puts `B5` into the row's behaviors, after which any `B5` fixture could move without the gate noticing. Keeping cm6's path keeps the gate narrow at no cost.
+- *Why a standing rule, and the escape it closes.* This is the third time a reference reached inputs Ferrum cannot express: V1-1 (`.001`, `pos` at -1 and fractions), `.002` here, and `.016`'s fractional skips (Q209). V1-1's fix was to correct one row's text and to read the other rows' references for a domain stated from one case. That check missed the opposite case, a reference that states no domain at all, so the patch's author wrote it for everything JavaScript accepts. The rule now binds whoever writes a patch, through the plan their card is written from and through the workflow's description of every crate's references. The escape is recorded as recurring from V1-1's.
+- *`.012`.* cm6's constructor fills every dynamic slot before it returns (`ensureAddr` for each slot, `state.ts:58`), so a dynamic input of 0 throws while the state is built. The note's "first read" would have sent the implementer to the wrong place. The adopted reference is right: its one improved fixture moves at `create`.
+
+**Lost.**
+- *Accepting `B5` into `.002`'s behaviors:* this widens the gate for three fixtures that show nothing in Ferrum.
+- *Narrowing `.021`'s check to "not a function":* it would also cover "x", which Ferrum cannot express, and so would move a fixture for nothing.
+
+**Confidence.** High. The moved fixtures, the patches and cm6's constructor were read. That the narrowed `.002` patch moves only F0299 and the Word fixtures is the spec-auditor's run to show. **Reopens.** The narrowed `.002` patch moving a fixture whose `wordChars` is not a string, or `.021`'s moving one other than F0186 and its four `B9` fixtures.
+
+**Binding text.** `raw/improvements.jsonl` (`state.imp.002` `behaviors`, `reference`, `note`; `.021` `behaviors`, `note`; `.012` `note`); `raw/decisions.jsonl` (`state.cm6.167.d1`, `state.cm6.016.d1`); `plan.md` "Improvement delta" step 3 item 1; `docs/workflow/README.md` §1 "The reference of an adopted improvement".
