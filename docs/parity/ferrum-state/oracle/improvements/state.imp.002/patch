@@ -1,0 +1,15 @@
+--- cm6/state/src/charcategory.ts
++++ cm6/state/src/charcategory.ts
+@@ -29,7 +29,11 @@
+   return (char: string) => {
+     if (!/\S/.test(char)) return CharCategory.Space
+     if (hasWordChar(char)) return CharCategory.Word
+-    for (let i = 0; i < wordChars.length; i++) if (char.indexOf(wordChars[i]) > -1) return CharCategory.Word
++    if (typeof wordChars == "string") {
++      for (const ch of wordChars) if (char.indexOf(ch) > -1) return CharCategory.Word
++    } else {
++      for (let i = 0; i < wordChars.length; i++) if (char.indexOf(wordChars[i]) > -1) return CharCategory.Word
++    }
+     return CharCategory.Other
+   }
+ }
