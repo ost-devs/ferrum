@@ -3087,3 +3087,30 @@ So `conformance-text.jsonl:66` is right on both counts, and its cause is upstrea
 **The escape.** It is already in the ledger as a `card` escape (Q220). I traced it further. TB2's card followed the plan: step 3 item 2 put `.018`'s G8 entry in the test-writer's card, and neither item 2 nor item 3 gave an added function a skeleton. The plan is mine. I corrected the row's `made_in` to name the plan first, and its `fix` to `cause`, because the plan now says how such a row is made.
 
 **Binding text.** `plan.md` "Improvement delta" step 3 item 3, the sub-item *A row of kind `adds`*, with item 2's G8 sentence pointing to it; `docs/workflow/README.md` §1 "When an improvement is made".
+
+## 2026-12-13 · Two texts of `design.md` §5 that TB2 found: `.012`'s refusal and the `<pos>` of a cursor
+
+**Question.** No question was asked. TB2 reported two facts:
+- `design.md` §5 still placed the refusal of a dynamic tab size of 0 "at its first read". `state.imp.012`'s `note` had corrected that on Q211.
+- §5 does not say what `<pos>` is in `Position <pos> is inside a character of the string` when the value of a cursor panics. TB2's `.016` test asserts that, for a backward cursor, `<pos>` is the offset in the line's string (7 in "𝐀𝐁", `crates/ferrum-state/tests/written_text.rs:1040-1060`).
+
+**Decision** [high].
+- *The refusal.* §5's row of tab size 0 now says what the row's `note` says: the refusal comes out of `EditorState::create` or `Transaction::state`, for a static input and for a dynamic one alike, and never at a later read.
+- *The cursor.* The "Where" cell for a string position now names `TextIterator::next` and says that its `<pos>` holds in either direction:
+  - where a walk lands inside a character, `<pos>` is the offset from the start of its line;
+  - where a cut falls inside a character, `<pos>` is the offset from the start of the string read.
+
+**Why.**
+- *The refusal.* §5 is what a test of the message and the panic's `# Panics` text are written from. The row's `note`, fixed on Q211, already gives the place, and cm6 computes every dynamic slot in the `EditorState` constructor (`mirrors/cm6/state/src/state.ts:56-59`). A second, older wording in §5 would mislead the implementer of `.012`.
+- *The cursor.* This states what the code does and what its doc comment already says:
+  - `TextIterator::next`'s `# Panics` (`crates/ferrum-state/src/text.rs:1199-1201`) defines `<pos>` this way.
+  - The check is `char::assert_char_boundary` on the string the cursor slices (`Value::slice`, `text.rs:946-951`; the raw walk slices the line at `next.len() - skip` going backward, `text.rs:1016-1018`).
+  - So the direction changes nothing.
+
+  TB2's case is a walk: 9 positions back from 23 land at 14, which is byte 7 of "𝐀𝐁".
+
+**Lost.** A document position for the cursor's `<pos>`. It would be more useful to a caller reading the message. But it would be a message unlike that of every other string function in the row (`find_cluster_break`, `count_column`), and it would change code and tests that are already committed, for a panic that reports a caller's bug. If a later crate's callers need the document position, that is an improvement to raise then.
+
+**Confidence.** High. Both texts were read against the row's `note`, the code and its doc comment. **Reopens.** `.016`'s code commit changing what the walk or the cut slices.
+
+**Binding text.** `docs/parity/ferrum-state/design.md` §5, "Panics of Ferrum's own", the rows "a position of a string that is not on a `char` boundary" and "tab size 0".
