@@ -3053,3 +3053,37 @@ So `conformance-text.jsonl:66` is right on both counts, and its cause is upstrea
 - Q219 is of class `decision`: the rule's wording stated a criterion (how an object was made) that its own prescribed guards did not test. Its fix is the rewording.
 
 **Binding text.** `plan.md` "Improvement delta" step 3 item 1, the sub-items "The patch's domain" and "Batch B's shown list"; `raw/improvements.jsonl` `state.imp.002` (`reference`, `note`); `docs/workflow/README.md` §1 "The reference of an adopted improvement".
+
+## 2026-12-13 · Q220: the tests of a row that adds functions come after a skeleton of them
+
+**Question.** `state.imp.018` adds `ChangeDesc::as_json` and `ChangeSet::as_json`. Plan step 3 item 2 puts a batch's tests before its code, and its G8 entry `change_desc.as_json.stringify` in the test-writer's card. At c10b097 neither function exists, so a test or bench that calls them does not build: the whole `written_change` target and the `g8` bench fail, where a test must build and fail at a `todo!()` (`docs/workflow/implementation.md` §2 item 4). TB2 wrote both, checked them in a scratch copy against stubs (the test fails at a `todo!()` and passes on a stub returning `to_json()`), and held them in `.scratch/delta/step3/batch-b/tb2/items-3-4.patch`. Nothing said where an added function's signature comes from before its code commit.
+
+**Decision** [high].
+- A row of kind `adds` is made in three commits. (1) The implementer writes a skeleton, as the last item of its card: each added function with its final signature (from the row's `note` and N18), its doc comment, its `ferrum-only:` and `name:` lines, its `src/README.md` row, the `serde` dependency, and a body that reaches a `todo!()` when the function is used. (2) The orchestrator commits TB2's held patch unchanged, after the card's checks pass on it at the skeleton. (3) The implementer, resumed, writes the bodies. The row's gates run at (3), with `g6 --changed` set to the parent of (1).
+- For an `impl Trait` return, the skeleton is a private type whose trait method is `todo!()`. I tried a bare `todo!()` body in a scratch crate under edition 2024 and Rust 1.97 (`as_json(&self) -> impl serde::Serialize + '_ { todo!() }`): it fails with E0277, because the hidden type is inferred as `!`, which implements no `Serialize`. A private `View<'a>(&'a D)` whose `serialize` is `todo!()` builds, and the test fails with "not yet implemented". An unread field gives a `dead_code` warning, which the implementer must avoid, since clippy must report no warning.
+- `docs/workflow/README.md` §1 states the general rule in one clause, for the deltas of the crates after this one.
+
+**Why.**
+- *What test-first is for.* A test written without seeing the code, and shown to fail at the skeleton, is a check that cannot pass with nothing implemented. Committing the tests after the code would keep the blind writing, because TB2 wrote them at c10b097. But `.018`'s code commit would pass its row gates with no test of its text, and the test commit would come after the code, which `tests_unchanged` of `impl_check` reads as a change to checks after their code. The skeleton keeps every property the order exists for, at the cost of one more commit of each side.
+- *The signature is decided already.* The row's `note` and N18 fix it (`as_json(&self) -> impl serde::Serialize + '_`). So the skeleton holds no judgment of the test-writer's, and gives the implementer nothing beyond what it already writes. The type behind `impl` is the implementer's means. Callers cannot name it, and the test uses it only through `serde_json::to_string`.
+- *Who commits the held tests.* Applying a patch that a test-writer wrote and checked, then running the card's checks on it, is determined by data. The rule for a stopped run's written items (`docs/workflow/README.md` §5 "Stop-loss", *The account*) lets the orchestrator commit such items when the checks pass and a context that did not write them has read every check they add. I read the patch whole in this call. It adds three things:
+  - `as_json_writes_the_text_of_to_json` compares the text of `as_json` with the text of `to_json`, on the two descriptions of `state.cm6.159`, on the seven sets of `state.cm6.144`, and on each set's `desc()`.
+  - Its helper test checks those lists against `fixtures/change.jsonl` and against each recorded `json`. It passes now.
+  - The G8 entry times `serde_json::to_string(&d.as_json())` over the same `sections(n).desc()` as the `Value` pair beside it.
+
+  The row's `reference` is byte equality with `serde_json::to_string(&x.to_json())`, so no expected value comes from a script, and none is typed by hand. A test-writer run would only redo `git apply`.
+- *The skeleton goes last in the implementer's card.* The code commits of `.016`, `.002`, `.012` and `.021` then hold no `todo!()`, and their gates run as planned. `impl_check tree` fails on any `todo!()` under `src/`, so it fails at the skeleton and at the tests commit. The orchestrator reads that its failure is those two places alone. No gate runs at either commit.
+
+**Lost.**
+- *The code first, then the held tests* (no skeleton). This costs nothing extra now. But the row's gates would run on a commit with no test of its text, and the tests would land after the code, which the hand-off check reads as a change after the code.
+- *The orchestrator writes the skeleton.* An orchestrator does not write or read crate code (`docs/workflow/README.md` §2), and the skeleton carries the doc comment and annotation lines that are the implementer's.
+- *A test-writer run to apply the patch.* It would cost about 30,000 to 50,000 tokens to run the same `git apply` and the same checks.
+- *A fresh implementer run for the body instead of a resume.* A fresh run would read the card, `change.rs` and the rules again. It is kept only for the case where a resume is not possible.
+
+**Cost.** One resume of the implementer, which I estimate at about 30,000 to 60,000 tokens from I1's resumes (16,551), plus the orchestrator's tests commit. This fits step 3's figure.
+
+**Confidence.** High. The compile failure and the skeleton were both run. The rest follows the plan's existing gates. **Reopens.** Any of these: the held patch no longer applies at the skeleton; any test but `as_json_writes_the_text_of_to_json` changes its result at (2); `tree` failing at (1) on anything but the skeleton's `todo!()`s.
+
+**The escape.** It is already in the ledger as a `card` escape (Q220). I traced it further. TB2's card followed the plan: step 3 item 2 put `.018`'s G8 entry in the test-writer's card, and neither item 2 nor item 3 gave an added function a skeleton. The plan is mine. I corrected the row's `made_in` to name the plan first, and its `fix` to `cause`, because the plan now says how such a row is made.
+
+**Binding text.** `plan.md` "Improvement delta" step 3 item 3, the sub-item *A row of kind `adds`*, with item 2's G8 sentence pointing to it; `docs/workflow/README.md` §1 "When an improvement is made".
