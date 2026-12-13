@@ -1,0 +1,15 @@
+static 0: create => {"ok":0}
+0 below 2: create => {"ok":2}
+compartment 2 to 0: create => {"ok":2}
+compartment 2 to 0: update => {"ok":1}
+compartment 2 to 0: tr.state => {"ok":0}
+reconfigure to 0: update => {"ok":1}
+reconfigure to 0: tr.state => {"ok":0}
+appendConfig highest 0 on 8: update => {"ok":1}
+appendConfig highest 0 on 8: tr.state => {"ok":0}
+appendConfig 0 below 8: update => {"ok":1}
+appendConfig 0 below 8: tr.state => {"ok":8}
+dynamic 0: create => {"ok":0}
+dynamic doc length: create ab => {"ok":2}
+dynamic doc length: update deleting 0 to 2 => {"ok":0}
+dynamic doc length: tr.state => {"ok":0}

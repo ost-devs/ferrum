@@ -6,7 +6,9 @@
 //! the unit's public value types are `Send + Sync` (D6); D17's bounds, with the values of
 //! `docs/parity/ferrum-state/written/values.ts` (each test names the label of its output line in `values.out`); the
 //! tests of the improvement `state.imp.001` (`docs/parity/ferrum-state/raw/improvements.jsonl`): the standard's
-//! `GraphemeBreakTest` and the columns around a tab, with the values of its reference.
+//! `GraphemeBreakTest` and the columns around a tab, with the values of its reference; the clauses of the improvement
+//! `state.imp.016` no fixture holds (a partial cursor's skip and a range beyond the document), with the values of its
+//! reference.
 //!
 //! Positions are bytes (D1); every expected position is computed from the text beside it. A panic is asserted with a
 //! message other than the one of `todo!()`, so that no test passes while its function is unwritten.
@@ -936,4 +938,123 @@ fn find_cluster_break_keeps_cr_lf_without_extending() {
         }
     }
     assert!(problems.is_empty(), "{} disagreements:\n{}", problems.len(), problems.join("\n"));
+}
+
+// ---- improvement delta step 3, batch B: the clauses of `state.imp.016` no fixture holds -----------------------------
+//
+// The values come from `docs/parity/ferrum-state/written/partial-cursor.ts` run on cm6 with the row's patch
+// (`python3 tools/oracle_patch.py ferrum-state run state.imp.016`), `partial-cursor.out`, each named with the label of
+// its line; the same script on plain cm6 gives `partial-cursor-plain.out`.
+
+/// The byte offset of the UTF-16 offset `unit` of the document `doc` (its lines joined with "\n"), D1: a unit inside
+/// the document converts through its text; a unit beyond its end lies as far beyond it in bytes (D1 leaves a position
+/// beyond the end to cm6's code, which here clips it).
+fn doc_byte_of_utf16(doc: &str, unit: usize) -> usize {
+    let units = doc.encode_utf16().count();
+    if unit > units { doc.len() + (unit - units) } else { byte_of_utf16(doc, unit) }
+}
+
+/// What each `next(skip)` of a cursor `iter_range(from, to)` over `Text::of(lines)` gives, in order:
+/// `(value, done, line_break)`, `from` and `to` given in cm6's UTF-16 offsets and converted to bytes (D1).
+fn partial_steps(lines: &[&str], from: usize, to: usize, skips: &[isize]) -> Vec<(String, bool, bool)> {
+    let joined = lines.join("\n");
+    let doc = Text::of(lines);
+    let mut it = doc.iter_range(doc_byte_of_utf16(&joined, from), doc_byte_of_utf16(&joined, to));
+    skips
+        .iter()
+        .map(|&skip| {
+            it.next(skip);
+            (it.value().to_string(), it.done(), it.line_break())
+        })
+        .collect()
+}
+
+/// `(value, done, line_break)` of a step that reads `value`, and of a step at the end.
+fn read(value: &str, line_break: bool) -> (String, bool, bool) {
+    (value.to_string(), false, line_break)
+}
+
+fn end() -> (String, bool, bool) {
+    (String::new(), true, false)
+}
+
+// passes against the skeleton: a helper of this file; it converts offsets the test gives
+#[test]
+fn helper_doc_byte_of_utf16_converts_inside_and_beyond_the_document() {
+    assert_eq!(doc_byte_of_utf16("aéb", 1), 1);
+    assert_eq!(doc_byte_of_utf16("aéb", 2), "aé".len());
+    assert_eq!(doc_byte_of_utf16("aéb", 3), "aéb".len());
+    assert_eq!(doc_byte_of_utf16("aéb", 6), "aéb".len() + 3);
+}
+
+// covers: state.imp.016
+// A negative skip before the first `next` skips no text of the range, and a skip is bounded by the bounds of its
+// direction (the row's `better`): on "one\ntwo\nthree", the reverse cursor over [2, 10) reads "th" first whatever
+// negative skip it is given, and a positive skip never carries it below 2. Values: `partial-cursor.out`, labels "one two
+// three iterRange(10, 2) next(-1) next(0)", "… next(-3) next(0)", "… next(0) next(5) next(0)", "… next(0) next(100)".
+// Plain cm6 (`partial-cursor-plain.out`) reads "thr" and "three" first, and "tw" for the skips of 5 and 100. The text
+// is ASCII, so cm6's offsets and skips are the bytes (D1).
+#[test]
+fn a_partial_cursor_reads_only_its_range_with_a_skip() {
+    let three = ["one", "two", "three"];
+    // [[-1,"th",false,false],[0,"\n",false,true]]
+    assert_eq!(partial_steps(&three, 10, 2, &[-1, 0]), [read("th", false), read("\n", true)], "next(-1) next(0)");
+    // [[-3,"th",false,false],[0,"\n",false,true]]
+    assert_eq!(partial_steps(&three, 10, 2, &[-3, 0]), [read("th", false), read("\n", true)], "next(-3) next(0)");
+    // [[0,"th",false,false],[5,"e",false,false],[0,"",true,false]]
+    assert_eq!(
+        partial_steps(&three, 10, 2, &[0, 5, 0]),
+        [read("th", false), read("e", false), end()],
+        "next(0) next(5) next(0)"
+    );
+    // [[0,"th",false,false],[100,"",true,false]]
+    assert_eq!(partial_steps(&three, 10, 2, &[0, 100]), [read("th", false), end()], "next(0) next(100)");
+}
+
+// covers: state.imp.016
+// A range beyond the document reads as the part of it the document holds: no skip carries the cursor past the
+// document's end, and no call returns text outside the range (the row's `better`, Q213). Values: `partial-cursor.out`,
+// the labels "ab iterRange(0, 6) next(0) next(2) next(-2)", "aéb iterRange(6, 1) next(-2)", "ab iterRange(3, 5) next(0)
+// next(-1)", "é iterRange(1, 6) next(1) next(-2)", "éa iterRange(3, 1) next(-4)". Plain cm6 (`partial-cursor-plain.out`)
+// gives "ab" for the third step of the first, "aéb", "é" for the second step of the fourth, and "éa". The bounds are
+// converted to bytes through each document, a bound beyond it lying as far beyond in bytes (D1): "éa" `iterRange(3, 1)`
+// is `iter_range(4, 2)`, where plain arithmetic cuts inside "é". The skips are cm6's numbers: on the non-ASCII documents
+// each is clipped by the range before it walks any text (to 0, or to the range's end), so in bytes it reaches the same
+// place.
+#[test]
+fn a_partial_cursor_over_a_range_beyond_the_document_reads_the_part_the_document_holds() {
+    assert_eq!(doc_byte_of_utf16("éa", 3), 4);
+    assert_eq!(doc_byte_of_utf16("éa", 1), 2);
+    // [[0,"ab",false,false],[2,"",true,false],[-2,"",true,false]]
+    assert_eq!(partial_steps(&["ab"], 0, 6, &[0, 2, -2]), [read("ab", false), end(), end()], "ab [0, 6)");
+    // [[-2,"éb",false,false]]
+    assert_eq!(partial_steps(&["aéb"], 6, 1, &[-2]), [read("éb", false)], "aéb [6, 1)");
+    // [[0,"",true,false],[-1,"",true,false]]
+    assert_eq!(partial_steps(&["ab"], 3, 5, &[0, -1]), [end(), end()], "ab [3, 5)");
+    // [[1,"",true,false],[-2,"",true,false]]
+    assert_eq!(partial_steps(&["é"], 1, 6, &[1, -2]), [end(), end()], "é [1, 6)");
+    // [[-4,"a",false,false]]
+    assert_eq!(partial_steps(&["éa"], 3, 1, &[-4]), [read("a", false)], "éa [3, 1)");
+}
+
+// covers: state.imp.016
+// The panic that stays (the row's `better`; `docs/decisions/ferrum-state.md` "Q209 and Q210", "The panic that
+// stays"): a skip that ends inside a character, as `text:F1500` shows. On F1500's document, the reverse cursor over
+// [1, 10) in cm6 (`partial-cursor.out`, label "F1500 doc iterRange(10, 1) next(2)") walks 2 positions plus the 7 from
+// the document's end to 10, and returns "𝐀𝐁" cut after its third UTF-16 unit, inside "𝐁": `{"utf16":[55349,56320,55349]}`.
+// In bytes the cursor over [1, 16) walks 2 bytes plus the 7 from the end (23) to 16, which ends one byte before the end
+// of "𝐀𝐁", inside "𝐁", and panics with the message of `design.md` section 5 for the value of a cursor, the position in
+// that line's string.
+#[test]
+fn a_partial_cursor_skip_that_ends_inside_a_character_panics() {
+    let lines = ["a😀b", "𝐀𝐁", "", "x y", "c\r"];
+    let joined = lines.join("\n");
+    let (from, to) = (doc_byte_of_utf16(&joined, 10), doc_byte_of_utf16(&joined, 1));
+    assert_eq!((from, joined.len() - from), ("a😀b\n𝐀𝐁\n".len(), 7));
+    let doc = Text::of(&lines);
+    let mut it = doc.iter_range(from, to);
+    let message = panics(move || {
+        it.next(2);
+    });
+    assert_eq!(message, in_string("𝐀𝐁".len() - 1));
 }

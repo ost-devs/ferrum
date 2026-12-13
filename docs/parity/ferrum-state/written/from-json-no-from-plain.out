@@ -1,0 +1,3 @@
+fromJSON with highest init 7 in a compartment: fromJSON, f => {"ok":7}
+fromJSON with highest init 7 in a compartment: update emptying the compartment => {"ok":1}
+fromJSON with highest init 7 in a compartment: tr.state => {"error":"TypeError","message":"field.spec.fromJSON is not a function"}

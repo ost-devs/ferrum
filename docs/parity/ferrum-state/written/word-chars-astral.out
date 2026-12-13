@@ -1,0 +1,6 @@
+wordAt 😃😃 x 0 null
+wordAt 😃😃 x 2 null
+wordAt 😀😀 x 0 [0,4]
+wordAt 😀😀 x 2 [0,4]
+categorize U+1FA00 "Other"
+categorize U+20000 "Word"

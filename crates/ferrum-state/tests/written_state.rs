@@ -9,6 +9,9 @@
 //! mapped effect holds (`state.cm6.126.d1`), the JSON round trip that splits lines again (`state.cm6.017.d1`), D1's
 //! message through the unit, and a deep `appendConfig` chain on a small stack. The improvements `state.imp.015` (a
 //! sequential spec's own effects) and `state.imp.003` (extenders after every filter): the clauses no fixture holds.
+//! The improvements `state.imp.002` (`wordChars` matched by character), `state.imp.012` (a tab size of 0 refused where
+//! it is configured) and `state.imp.021` (`from_json` refuses at once a field without `from_json`): the clauses no
+//! fixture holds.
 //!
 //! Positions are bytes (D1); every expected position is computed from the text beside it. A panic is asserted with a
 //! message other than the one of `todo!()`, so that no test passes while its function is unwritten.
@@ -1718,4 +1721,136 @@ fn a_filter_after_one_that_returns_specs_sees_nothing_an_extender_adds() {
         let want = (nothing.clone(), nothing.clone(), 1, "abc".to_string(), (vec![1], vec![1]));
         assert_eq!(filter_after_specs(a_specs, b_specs), want, "{label}");
     }
+}
+
+// ---- improvement delta step 3, batch B: the clauses of `state.imp.002`, `.012` and `.021` no fixture holds ---------
+//
+// The values come from scripts run on cm6 with each row's patch (`python3 tools/oracle_patch.py ferrum-state run <row
+// id>`), each named with the label of its line; the same scripts on plain cm6 give the `-plain.out` beside them.
+
+/// A state of `doc` whose one language-data provider gives `wordChars` "😀" (U+1F600), as
+/// `docs/parity/ferrum-state/written/word-chars-astral.ts` builds it.
+fn with_astral_word_chars(doc: &str) -> EditorState {
+    let provider: LanguageDataProvider = ByAddress::new(Arc::new(|_: &EditorState, _: usize, _: i8| {
+        let mut data = LanguageData::new();
+        data.insert("wordChars".to_string(), Arc::new("😀".to_string()) as Arc<dyn std::any::Any + Send + Sync>);
+        vec![data]
+    }));
+    state_of(doc, vec![EditorState::LANGUAGE_DATA.of(provider)])
+}
+
+/// `word_at(pos)` of `st` as `(from, to)`.
+fn word_range(st: &EditorState, pos: usize) -> Option<(usize, usize)> {
+    st.word_at(pos).map(|r| (r.from(), r.to()))
+}
+
+// covers: state.imp.002
+// A character is a word character when it is listed, and only then (the row's `better`, Q214): with `wordChars` "😀",
+// "😃" (U+1F603, which shares its high surrogate with "😀") and U+1FA00 are not word characters, "😀" is, and U+20000,
+// an ideograph cm6 already counts as a letter, is one with or without the row. Values:
+// `docs/parity/ferrum-state/written/word-chars-astral.ts` on the patched cm6, `word-chars-astral.out`, the line of each
+// label. Plain cm6 (`word-chars-astral-plain.out`) gives [0, 4] for both positions of "😃😃 x" and `Word` for U+1FA00.
+// cm6's positions are UTF-16 units: 2 is between the two emoji and 4 after them, here their bytes in the text (D1).
+#[test]
+fn word_chars_matches_an_astral_character_by_character() {
+    let st = with_astral_word_chars("😃😃 x");
+    // "wordAt 😃😃 x 0" null, "wordAt 😃😃 x 2" null
+    assert_eq!(word_range(&st, 0), None, "😃😃 x at 0");
+    assert_eq!(word_range(&st, "😃".len()), None, "😃😃 x at 2");
+    let st = with_astral_word_chars("😀😀 x");
+    // "wordAt 😀😀 x 0" [0,4], "wordAt 😀😀 x 2" [0,4]
+    assert_eq!(word_range(&st, 0), Some((0, "😀😀".len())), "😀😀 x at 0");
+    assert_eq!(word_range(&st, "😀".len()), Some((0, "😀😀".len())), "😀😀 x at 2");
+    let categorize = with_astral_word_chars("").char_categorizer(0);
+    // "categorize U+1FA00" "Other", "categorize U+20000" "Word"
+    assert_eq!(categorize("\u{1FA00}"), CharCategory::Other, "U+1FA00");
+    assert_eq!(categorize("\u{20000}"), CharCategory::Word, "U+20000");
+}
+
+/// The message of `state.cm6.216.d1` (`design.md` section 5), which `state.imp.012` gives the `TAB_SIZE` facet's combine.
+const TAB_SIZE_0: &str = "Invalid tab size 0";
+
+/// A transaction of `st` with one effect.
+fn with_effect(st: &EditorState, effect: StateEffect) -> Transaction {
+    st.update(&[with_effects(vec![effect])])
+}
+
+// covers: state.imp.012
+// A tab size of 0 is refused where the state that holds it is built (the row's `note`): a static 0 at `create` and at
+// a reconfiguration (a compartment, `StateEffect::RECONFIGURE`, `StateEffect::APPEND_CONFIG` of `Prec::highest`), a
+// dynamic 0 at `create` and when an update makes it 0, out of `EditorState::create` or `Transaction::state`; `update`
+// itself returns, and a 0 below another value is not the facet's value and gives that value. Values:
+// `docs/parity/ferrum-state/written/tab-size-zero.ts` on the patched cm6, `tab-size-zero.out`, the line of each label;
+// the patch's message is Ferrum's `TAB_SIZE_0`. Plain cm6 (`tab-size-zero-plain.out`) gives 0 wherever the patch
+// throws. The document is ASCII, so its length is the same in both units (D1).
+#[test]
+fn a_tab_size_of_zero_is_refused_where_the_state_is_built() {
+    let ts = EditorState::TAB_SIZE;
+    // "static 0: create" => {"error":"RangeError","message":"Invalid tab size 0"}
+    assert_eq!(panics(|| drop(state_of("", vec![ts.of(0)]))), TAB_SIZE_0, "static 0: create");
+    // "0 below 2: create" => {"ok":2}
+    assert_eq!(state_of("", vec![ts.of(2), ts.of(0)]).tab_size(), 2, "0 below 2: create");
+
+    let c = Compartment::new();
+    let st = state_of("", vec![c.of(ts.of(2))]);
+    // "compartment 2 to 0: create" => {"ok":2}
+    assert_eq!(st.tab_size(), 2, "compartment 2 to 0: create");
+    // "compartment 2 to 0: update" => {"ok":1}
+    let tr = with_effect(&st, c.reconfigure(ts.of(0)));
+    assert_eq!(tr.effects().len(), 1, "compartment 2 to 0: update");
+    // "compartment 2 to 0: tr.state" => {"error":"RangeError","message":"Invalid tab size 0"}
+    assert_eq!(panics(|| drop(tr.state().clone())), TAB_SIZE_0, "compartment 2 to 0: tr.state");
+
+    let st = state_of("", vec![ts.of(2)]);
+    // "reconfigure to 0: update" => {"ok":1}
+    let tr = with_effect(&st, StateEffect::RECONFIGURE.of(ts.of(0)));
+    assert_eq!(tr.effects().len(), 1, "reconfigure to 0: update");
+    // "reconfigure to 0: tr.state" => {"error":"RangeError","message":"Invalid tab size 0"}
+    assert_eq!(panics(|| drop(tr.state().clone())), TAB_SIZE_0, "reconfigure to 0: tr.state");
+
+    let st = state_of("", vec![ts.of(8)]);
+    // "appendConfig highest 0 on 8: update" => {"ok":1}
+    let tr = with_effect(&st, StateEffect::APPEND_CONFIG.of(Prec::highest(ts.of(0))));
+    assert_eq!(tr.effects().len(), 1, "appendConfig highest 0 on 8: update");
+    // "appendConfig highest 0 on 8: tr.state" => {"error":"RangeError","message":"Invalid tab size 0"}
+    assert_eq!(panics(|| drop(tr.state().clone())), TAB_SIZE_0, "appendConfig highest 0 on 8: tr.state");
+    // "appendConfig 0 below 8: update" => {"ok":1}
+    let tr = with_effect(&st, StateEffect::APPEND_CONFIG.of(ts.of(0)));
+    assert_eq!(tr.effects().len(), 1, "appendConfig 0 below 8: update");
+    // "appendConfig 0 below 8: tr.state" => {"ok":8}
+    assert_eq!(tr.state().tab_size(), 8, "appendConfig 0 below 8: tr.state");
+
+    // "dynamic 0: create" => {"error":"RangeError","message":"Invalid tab size 0"}
+    let dynamic = || ts.compute(&[], |_: &EditorState| 0);
+    assert_eq!(panics(|| drop(state_of("", vec![dynamic()]))), TAB_SIZE_0, "dynamic 0: create");
+
+    // the tab size is the document's length: 2 for "ab", 0 once both characters are deleted
+    let by_length = ts.compute(&[Slot::Doc], |s: &EditorState| s.doc().len());
+    // "dynamic doc length: create ab" => {"ok":2}
+    let st = state_of("ab", vec![by_length]);
+    assert_eq!(st.tab_size(), "ab".len(), "dynamic doc length: create ab");
+    // "dynamic doc length: update deleting 0 to 2" => {"ok":0}: no effect, and `update` returns
+    let deletion = ChangeSpec::Change { from: 0, to: Some("ab".len()), insert: None };
+    let tr = st.update(&[TransactionSpec { changes: deletion, ..TransactionSpec::default() }]);
+    assert_eq!(tr.effects().len(), 0, "dynamic doc length: update deleting 0 to 2");
+    // "dynamic doc length: tr.state" => {"error":"RangeError","message":"Invalid tab size 0"}
+    assert_eq!(panics(|| drop(tr.state().clone())), TAB_SIZE_0, "dynamic doc length: tr.state");
+}
+
+// covers: state.imp.021
+// `from_json` refuses at once a field the JSON names whose spec has no `from_json`, even while an `init` of the field
+// at a higher precedence, in a compartment, hides the initializer `from_json` adds for it (the row's `better`: the
+// call that took it). Values: `docs/parity/ferrum-state/written/from-json-no-from.ts` on the patched cm6,
+// `from-json-no-from.out`, label "fromJSON with highest init 7 in a compartment: fromJSON, f" => the patch's
+// `RangeError` `Field "f" has no from_json function`, Ferrum's message of `state.cm6.016.d1` (`design.md` section 5).
+// Plain cm6 (`from-json-no-from-plain.out`) gives 7, and the update that empties the compartment then throws at
+// `tr.state`.
+#[test]
+fn from_json_refuses_at_once_a_field_without_from_json_that_a_higher_init_hides() {
+    let f = field_of_one();
+    let c = Compartment::new();
+    let extensions = Extension::from(vec![f.extension(), c.of(Prec::highest(f.init(|_| 7)))]);
+    let config = EditorStateConfig { extensions, ..EditorStateConfig::default() };
+    let message = panics(|| drop(EditorState::from_json(&json_with_f(), config, &[("f", (&f).into())])));
+    assert_eq!(message, r#"Field "f" has no from_json function"#);
 }
