@@ -216,11 +216,13 @@ fn to_json_with_a_field_that_has_no_to_json_panics_with_ferrum_s_message() {
 
 // covers: state.EditorState^fromJSON.B9, state.cm6.016.d1
 // `mirrors/cm6/state/src/state.ts:229`: cm6 throws an engine `TypeError` when the JSON names a field whose spec has no
-// `fromJSON`; Ferrum panics with its own message of `design.md` section 5 when the field is created. The cases of B9
-// (the inputs of F1410, F1411, F1412; `docs/parity/ferrum-state/written/state.ts`, labels "fromJSON noFrom …"): the
-// property absent from the JSON reads nothing and the state has no such field; an `init` of the field at a higher
-// precedence comes first and its value is used; at the same precedence the JSON's initializer comes first and panics.
-// The property holding `undefined` (F1409) has no counterpart by type (`fixtures/no-counterpart.jsonl`).
+// `fromJSON`; Ferrum panics with its own message of `design.md` section 5. Under `state.imp.021` it panics at once in
+// `from_json`, with the message the row's patch throws, whatever `init` of the field the configuration holds. The
+// cases of B9 (the inputs of F1410, F1411, F1412; `docs/parity/ferrum-state/written/state.ts`, labels "fromJSON noFrom
+// …", run on the patched cm6 by `python3 tools/oracle_patch.py ferrum-state run state.imp.021`): the property absent
+// from the JSON reads nothing and the state has no such field; with the property present, an `init` of the field at a
+// higher precedence and one at the same precedence both panic. The property holding `undefined` (F1409) has no
+// counterpart by type (`fixtures/no-counterpart.jsonl`).
 #[test]
 fn from_json_with_a_field_that_has_no_from_json_panics_with_ferrum_s_message() {
     let f = plain_field();
@@ -235,69 +237,29 @@ fn from_json_with_a_field_that_has_no_from_json_panics_with_ferrum_s_message() {
     assert_eq!(st.try_field(&f), None);
 
     let with_f = json!({"doc": "", "selection": {"ranges": [{"anchor": 0, "head": 0}], "main": 0}, "f": 4});
-    // state.out "fromJSON noFrom highest init" => {"ok":99}
+    // state.out "fromJSON noFrom highest init" => {"ok":99} on plain cm6
+    // literal: state.imp.021, the patched run gives {"error":"RangeError","message":"Field \"f\" has no from_json
+    // function"}: `from_json` refuses the field at once, before the higher `init` hides its initializer
     let config = EditorStateConfig { extensions: Prec::highest(f.init(|_| 99)), ..EditorStateConfig::default() };
-    let st = EditorState::from_json(&with_f, config, &[("f", (&f).into())]).expect("the JSON is a state");
-    assert_eq!(*st.field(&f), 99);
+    let message = panics(|| drop(EditorState::from_json(&with_f, config, &[("f", (&f).into())])));
+    assert_eq!(message, r#"Field "f" has no from_json function"#);
     // state.out "fromJSON noFrom init" => cm6's `TypeError` `field.spec.fromJSON is not a function`: Ferrum's message
+    // literal: state.imp.021, the patched run gives {"error":"RangeError","message":"Field \"f\" has no from_json
+    // function"}, the same message, now from `from_json`'s own check
     let config = EditorStateConfig { extensions: f.init(|_| 99), ..EditorStateConfig::default() };
     let message = panics(|| drop(EditorState::from_json(&with_f, config, &[("f", (&f).into())])));
     assert_eq!(message, r#"Field "f" has no from_json function"#);
 }
 
-/// W6's field: a field of `number` whose `create` gives 1, whose `update` is the identity, and with no `from_json`.
+/// The field of `docs/parity/ferrum-state/written/from-json-no-from.ts`: a field of `number` whose `create` gives 1,
+/// whose `update` is the identity, and with no `from_json`.
 fn field_of_one() -> StateField<i64> {
     StateField::define(StateFieldSpec::new(|_: &EditorState| 1i64, |v: &i64, _: &Transaction| *v))
 }
 
-/// W6's JSON: the document "ab", a cursor at 0, and 5 for the property `f`.
+/// The JSON of `from-json-no-from.ts`: the document "ab", a cursor at 0, and 5 for the property `f`.
 fn json_with_f() -> serde_json::Value {
     json!({"doc": "ab", "selection": {"ranges": [{"anchor": 0, "head": 0}], "main": 0}, "f": 5})
-}
-
-// covers: state.EditorState^fromJSON.B9, state.StateField.B4, state.Transaction.state.B3, state.cm6.016.d1
-// Conformance step 5 (e) W6, the `from_json` escape (`docs/decisions/ferrum-state.md` "I3c's merge, Q174 and the
-// `from_json` escape", item 3): the initializer `from_json` adds for a field with no `from_json` panics wherever it
-// runs, as cm6's runs. An `init` of higher precedence in a compartment hides it at `from_json`; a reconfiguration that
-// empties the compartment makes it the field's initializer, which the build of `tr.state()` runs (the slot's
-// `reconfigure`, `mirrors/cm6/state/src/facet.ts:339-340`). cm6's values: `docs/parity/ferrum-state/written/values.ts`,
-// labels "W6 fromJSON (1) reconfigure: fromJSON, f" => {"ok":7}, "… update" => {"ok":1} (`update` returns; the value is
-// its effect count) and "… tr.state" => cm6's `TypeError` `field.spec.fromJSON is not a function`, which is Ferrum's
-// message of `state.cm6.016.d1` (`design.md` section 5).
-#[test]
-fn from_json_s_initializer_of_a_field_without_from_json_panics_at_tr_state_when_a_reconfiguration_removes_a_higher_init()
- {
-    let f = field_of_one();
-    let c = Compartment::new();
-    let extensions = Extension::from(vec![f.extension(), c.of(Prec::highest(f.init(|_| 7)))]);
-    let config = EditorStateConfig { extensions, ..EditorStateConfig::default() };
-    let st = EditorState::from_json(&json_with_f(), config, &[("f", (&f).into())]).expect("the JSON is a state");
-    assert_eq!(*st.field(&f), 7);
-
-    let tr = st.update(&[with_effects(vec![c.reconfigure(Vec::<Extension>::new())])]);
-    assert_eq!(tr.effects().len(), 1);
-    let message = panics(|| drop(tr.state().clone()));
-    assert_eq!(message, r#"Field "f" has no from_json function"#);
-}
-
-// covers: state.EditorState^fromJSON.B9, state.EditorState.field.B5, state.cm6.016.d1
-// Conformance step 5 (e) W6, the `from_json` escape (`docs/decisions/ferrum-state.md` "I3c's merge, Q174 and the
-// `from_json` escape", item 3): a field `g` of the highest precedence is created before `f`, and its `create` reads
-// `f`, which computes `f` on demand with the initializer `from_json` added (`mirrors/cm6/state/src/state.ts:74`), so the
-// panic comes out of `EditorState::field` on the state under construction and then out of `from_json`. cm6's value:
-// `docs/parity/ferrum-state/written/values.ts`, label "W6 fromJSON (2) field read in a create" => cm6's `TypeError`
-// `field.spec.fromJSON is not a function`, which is Ferrum's message of `state.cm6.016.d1` (`design.md` section 5).
-#[test]
-fn from_json_s_initializer_of_a_field_without_from_json_panics_when_another_field_s_create_reads_the_field() {
-    let f = field_of_one();
-    let read = f.clone();
-    let g = StateField::define(StateFieldSpec::new(
-        move |state: &EditorState| *state.field(&read) + 1,
-        |v: &i64, _: &Transaction| *v,
-    ));
-    let config = EditorStateConfig { extensions: Prec::highest(g.extension()), ..EditorStateConfig::default() };
-    let message = panics(|| drop(EditorState::from_json(&json_with_f(), config, &[("f", (&f).into())])));
-    assert_eq!(message, r#"Field "f" has no from_json function"#);
 }
 
 // covers: state.EditorState.changeByRange.B7, state.ChangeSet^of.B6, state.cm6.076.d1, state.cm6.087.d1
