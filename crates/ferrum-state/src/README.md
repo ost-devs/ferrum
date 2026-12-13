@@ -41,7 +41,7 @@ Document changes: cm6's `change.ts` (`mirrors/cm6/state/src/change.ts`).
 
 ## `char` (`char.rs`)
 
-Grapheme clusters and code points: cm6's `char.ts` (`mirrors/cm6/state/src/char.ts`), with the cluster rule of `@marijn/find-cluster-break` 1.0.4 replaced by the extended grapheme clusters of UAX #29 at Unicode 17.0 through `unicode-segmentation`'s `GraphemeCursor`, tailored at a zero-width joiner and with its own rule for `include_extending == false`, as the improvement `state.imp.001` says (D2, D16).
+Grapheme clusters and code points: cm6's `char.ts` (`mirrors/cm6/state/src/char.ts`), with the cluster rule of `@marijn/find-cluster-break` 1.0.4 replaced by the extended grapheme clusters of UAX #29 through `unicode-segmentation`'s `GraphemeCursor`, at the Unicode version of the `unicode-segmentation` the build resolves (17.0 for the 1.13 the repository's `Cargo.lock` holds), tailored at a zero-width joiner and with its own rule for `include_extending == false`, as the improvement `state.imp.001` says (D2, D16).
 
 | Item | Kind | cm6 | What it does |
 |---|---|---|---|
