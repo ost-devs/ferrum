@@ -4,7 +4,7 @@
      this.pos = start > end ? text.length : 0
      this.from = Math.min(start, end)
      this.to = Math.max(start, end)
-+    if (Number.isInteger(start) && Number.isInteger(end)) {
++    if (Number.isInteger(start) && Number.isInteger(end) && start >= 0 && end >= 0) {
 +      this.from = Math.min(this.from, text.length)
 +      this.to = Math.min(this.to, text.length)
 +    }
@@ -17,7 +17,7 @@
    next(skip = 0) {
 -    if (skip < 0) skip = Math.max(skip, this.from - this.pos)
 -    else if (skip > 0) skip = Math.min(skip, this.to - this.pos)
-+    if (!(Number.isInteger(skip) && Number.isInteger(this.pos) && Number.isInteger(this.from) && Number.isInteger(this.to))) {
++    if (!(Number.isInteger(skip) && Number.isInteger(this.pos) && Number.isInteger(this.from) && Number.isInteger(this.to) && this.from >= 0)) {
 +      if (skip < 0) skip = Math.max(skip, this.from - this.pos)
 +      else if (skip > 0) skip = Math.min(skip, this.to - this.pos)
 +    } else if (skip < 0) skip = Math.max(skip, Math.min(0, this.cursor.dir < 0 ? this.pos - this.to : this.from - this.pos))
@@ -31,7 +31,7 @@
    constructor(lines: string[], length: number, start: number, end: number) {
      this.cursor = new FlatRaw(lines, start > end ? -1 : 1); this.pos = start > end ? length : 0
      this.from = Math.min(start, end); this.to = Math.max(start, end)
-+    if (Number.isInteger(start) && Number.isInteger(end)) { this.from = Math.min(this.from, length); this.to = Math.min(this.to, length) }
++    if (Number.isInteger(start) && Number.isInteger(end) && start >= 0 && end >= 0) { this.from = Math.min(this.from, length); this.to = Math.min(this.to, length) }
    }
    inner(skip: number, dir: 1 | -1) {
      if (dir < 0 ? this.pos <= this.from : this.pos >= this.to) { this.value = ""; this.done = true; return this }
@@ -41,7 +41,7 @@
    next(skip = 0) {
 -    if (skip < 0) skip = Math.max(skip, this.from - this.pos)
 -    else if (skip > 0) skip = Math.min(skip, this.to - this.pos)
-+    if (!(Number.isInteger(skip) && Number.isInteger(this.pos) && Number.isInteger(this.from) && Number.isInteger(this.to))) {
++    if (!(Number.isInteger(skip) && Number.isInteger(this.pos) && Number.isInteger(this.from) && Number.isInteger(this.to) && this.from >= 0)) {
 +      if (skip < 0) skip = Math.max(skip, this.from - this.pos)
 +      else if (skip > 0) skip = Math.min(skip, this.to - this.pos)
 +    } else if (skip < 0) skip = Math.max(skip, Math.min(0, this.cursor.dir < 0 ? this.pos - this.to : this.from - this.pos))

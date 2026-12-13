@@ -48,10 +48,11 @@ fn case(name: &str, it: TextIterator, skips: &[isize]) {
 /// `PartialTextCursor` in `mirrors/cm6/state/src/text.ts` with the patch of `state.imp.016`
 /// (`docs/parity/ferrum-state/oracle/improvements/state.imp.016/patch`); each step names the line of the patched file
 /// it follows. The patch lowers `from` and `to` to the document's length in the constructor (text.ts:488-491) when both
-/// bounds are integers, which moves `nextInner` to text.ts:494-509 (text.ts:490-505 unpatched), and writes `next`'s
-/// clip as two branches: text.ts:515-516 when the skip, `pos`, `from` and `to` are all integers, and cm6's own lines
-/// (text.ts:513-514) for any other value. Every value here is an integer (an `isize` skip, `usize` bounds), so the
-/// model has the clip of the constructor and the first branch only.
+/// bounds are non-negative integers, which moves `nextInner` to text.ts:494-509 (text.ts:490-505 unpatched), and writes
+/// `next`'s clip as two branches: text.ts:515-516 when the skip, `pos`, `from` and `to` are all integers and `from` is
+/// non-negative, and cm6's own lines (text.ts:513-514) for any other value. Every value here is an integer and every
+/// bound non-negative (an `isize` skip, `usize` bounds), so the model has the clip of the constructor and the first
+/// branch only.
 struct Model {
     doc: Vec<u8>,
     pos: i128,
