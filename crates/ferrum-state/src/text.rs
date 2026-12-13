@@ -383,8 +383,8 @@ impl Text {
     }
 
     /// A cursor over the range `from..to`; when `from > to` it walks backward. cm6's default for `to` is
-    /// [`len`](Text::len), which the caller writes (D14). A bound beyond the end is not clipped: it compares greater
-    /// than every position, whatever its value (D17).
+    /// [`len`](Text::len), which the caller writes (D14). A bound beyond the end, whatever its value, is lowered to the
+    /// document's length once the direction is taken from the bounds as given (`state.imp.016`).
     ///
     /// # Panics
     ///
@@ -392,6 +392,7 @@ impl Text {
     /// document and not on a `char` boundary (D1).
     ///
     /// cm6: Text.iterRange
+    /// cm6 deviation: the cursor returns only text of the range, at the place a skip names: a bound beyond the document is lowered to its length, and its `next` clips a skip by the bounds of its direction and raises a negative one to 0 before the first `next`, where cm6's cursor can return text outside the range or skip text of it (`TextIterator::next` says which skips); given no skip, it returns what cm6's returns, see state.imp.016
     pub fn iter_range(&self, from: usize, to: usize) -> TextIterator {
         for pos in [from, to] {
             if pos <= self.len() {
@@ -412,6 +413,7 @@ impl Text {
     /// nor `lines() + 1`, is not a line of the document.
     ///
     /// cm6: Text.iterLines
+    /// cm6 deviation: with a range from a line after the first, a negative skip given to the cursor's first `next` skips nothing, where cm6's cursor skips text of the range; any other skip, and every skip without a range or from line 1, moves the cursor as in cm6, see state.imp.016
     pub fn iter_lines(&self, range: Option<(usize, usize)>) -> TextIterator {
         let inner = match range {
             None => self.iter(IterDirection::Forward),
@@ -1067,36 +1069,40 @@ fn step(offset: &mut usize, forward: bool) {
     }
 }
 
-/// cm6's `PartialTextCursor` (`text.ts:475`). Its positions are signed, as cm6's: before the first step of a reverse
-/// cursor a positive skip is clipped to a negative one (`text.ts:507-509`, `state.cm6.225.d1`). They are `i128`, which
-/// holds every `usize` a caller passes as a bound and every sum cm6 makes of them exactly, so a bound above
-/// `isize::MAX` compares greater than every position and gives cm6's result for that number (D17).
+/// cm6's `PartialTextCursor` (`text.ts:475`), with the range clipped to the document and the skip clipped by the
+/// bounds of its direction (`state.imp.016`). Its positions are signed, as cm6's, since a skip is. The range lies in
+/// the document and every skip is clipped to it, so `pos` stays between 0 and the document's length, the reader
+/// always stands at `pos`, and every value fits an `isize` (D17).
 pub(crate) struct PartialCursor {
     cursor: RawCursor,
     value: Value,
-    pos: i128,
-    from: i128,
-    to: i128,
+    pos: isize,
+    from: isize,
+    to: isize,
     done: bool,
 }
 
 impl PartialCursor {
+    /// cm6's constructor (`text.ts:482`): the direction and the starting `pos` from the bounds as given, then `from`
+    /// and `to` lowered to the document's length (`state.imp.016`), so that a bound beyond the document, which any
+    /// `usize` can be, reads as the document's end.
     fn new(text: Text, start: usize, end: usize) -> PartialCursor {
         let backward = start > end;
-        let pos = if backward { text.len() as i128 } else { 0 };
+        let len = text.len();
+        let pos = if backward { len as isize } else { 0 };
         let dir = if backward { IterDirection::Backward } else { IterDirection::Forward };
         PartialCursor {
             cursor: RawCursor::new(text, dir),
             value: Value::Empty,
             pos,
-            from: min(start, end) as i128,
-            to: max(start, end) as i128,
+            from: min(min(start, end), len) as isize,
+            to: min(max(start, end), len) as isize,
             done: false,
         }
     }
 
     /// cm6's `nextInner` (`text.ts:490`).
-    fn next_inner(&mut self, mut skip: i128, dir: IterDirection) {
+    fn next_inner(&mut self, mut skip: isize, dir: IterDirection) {
         let backward = dir == IterDirection::Backward;
         if if backward { self.pos <= self.from } else { self.pos >= self.to } {
             self.value = Value::Empty;
@@ -1109,12 +1115,9 @@ impl PartialCursor {
             skip = limit;
         }
         limit -= skip;
-        // `skip` is at least `isize::MIN` (it starts as one and only grows) and can pass `isize::MAX` only toward a
-        // bound beyond the document: the raw cursor then reaches the end whether it skips that or `isize::MAX`, since
-        // no text is longer (D17)
-        self.cursor.next(min(skip, isize::MAX as i128) as isize);
+        self.cursor.next(skip);
         let value = self.cursor.value.clone();
-        let len = value.as_str().len() as i128;
+        let len = value.as_str().len() as isize;
         self.pos += (len + skip) * if backward { -1 } else { 1 };
         self.value = if len <= limit {
             value
@@ -1126,14 +1129,16 @@ impl PartialCursor {
         self.done = self.value.as_str().is_empty();
     }
 
-    /// cm6's `next` (`text.ts:507`): the skip is clipped by the forward bounds whatever the direction
-    /// (`state.cm6.225.d1`).
+    /// cm6's `next` (`text.ts:507`), patched by `state.imp.016`: the skip is clipped by the bounds of the cursor's
+    /// direction, a negative one by the bound behind it (`from - pos` forward, `pos - to` backward) and never made
+    /// positive, a positive one by the bound ahead of it (`to - pos` forward, `pos - from` backward).
     fn next(&mut self, skip: isize) {
-        let mut skip = skip as i128;
+        let backward = self.cursor.dir == IterDirection::Backward;
+        let mut skip = skip;
         if skip < 0 {
-            skip = max(skip, self.from - self.pos);
+            skip = max(skip, min(0, if backward { self.pos - self.to } else { self.from - self.pos }));
         } else if skip > 0 {
-            skip = min(skip, self.to - self.pos);
+            skip = min(skip, if backward { self.pos - self.from } else { self.to - self.pos });
         }
         self.next_inner(skip, self.cursor.dir);
     }
@@ -1190,46 +1195,46 @@ pub struct TextIterator {
 
 impl TextIterator {
     /// Moves to the next string, first skipping `skip` positions in the cursor's direction (a negative `skip` moves
-    /// against it, as cm6's cursors do, `state.cm6.225.d1`). cm6's default `skip` is 0, which the caller writes
-    /// (D14). Returns the cursor itself.
+    /// against it, as cm6's cursors do, `state.cm6.225.d1`), within its range on a cursor that has one
+    /// (`state.imp.016`). cm6's default `skip` is 0, which the caller writes (D14). Returns the cursor itself.
     ///
     /// # Panics
     ///
     /// Never on a document that is all ASCII, nor on a cursor every skip given to which, this call's included, was 0.
     /// Otherwise it panics with `Position <pos> is inside a character of the string` (D1) when the walk below lands
-    /// inside a character, `<pos>` being the offset of the landing into its line, or when the cut below falls inside
-    /// one, `<pos>` being the offset of the cut from the start of the string read.
+    /// inside a character, `<pos>` being the offset of the landing from the start of its line. The cut below falls at
+    /// a bound of the range, which is a `char` boundary, and never panics.
     ///
     /// A cursor of [`Text::iter`], or of [`Text::iter_lines`] without a range, walks `skip` positions from where it
     /// stands, in its direction (against it when `skip` is negative), stopping at an end of the document, and cuts
     /// nothing.
     ///
     /// A cursor of [`Text::iter_range`] has the bounds `from`, the smaller of the two it was given, and `to`, the
-    /// larger, whatever its direction, and holds a place `pos`, at first 0 going forward and the document's length
-    /// going backward. A call:
-    /// 1. clips `skip` by the forward bounds whatever the direction: a negative one is raised to `from - pos` when
-    ///    below it, a positive one lowered to `to - pos` when above it (`state.cm6.225.d1`);
+    /// larger, whatever its direction, each lowered to the document's length, and holds a place `pos`, at first 0
+    /// going forward and the document's length going backward. A call:
+    /// 1. clips `skip` by the bounds of the cursor's direction: a negative one is raised to the distance back to the
+    ///    bound behind `pos` (`from - pos` going forward, `pos - to` going backward) when below it, and to 0 when that
+    ///    distance is positive, as it is before the first call; a positive one is lowered to the distance to the far
+    ///    end (`to - pos` going forward, `pos - from` going backward) when above it (`state.imp.016`);
     /// 2. ends, with no walk and no panic, when `pos` is at or past the far end (`to` going forward, `from` going
     ///    backward);
-    /// 3. raises the skip by the distance from `pos` to the range when `pos` is outside it on the near side
-    ///    (`from - pos` going forward, `pos - to` going backward; `state.cm6.225.d2`, `state.cm6.225.d3`);
-    /// 4. lowers the sum to the distance from `pos` to the far end (`to - pos` going forward, `pos - from` going
-    ///    backward), and keeps what is left of that distance after the sum;
-    /// 5. walks the sum, in the cursor's direction (against it when the sum is negative), from where its reader
-    ///    stands, stopping at an end of the document: the reader stands at `pos` unless an earlier walk ran past an
-    ///    end of the document, where the reader stopped while `pos` went on by the whole sum (`state.cm6.225.d1`);
+    /// 3. raises the skip by the distance from `pos` to the range when `pos` is outside it on the near side, as it is
+    ///    only before the first walk (`from - pos` going forward, `pos - to` going backward);
+    /// 4. lowers the sum to the distance from `pos` to the far end, and keeps what is left of that distance after
+    ///    the sum;
+    /// 5. walks the sum from `pos`, in the cursor's direction (against it when the sum is negative), and lands inside
+    ///    the range or at one of its bounds, within the document;
     /// 6. reads, in its direction from the landing, the rest of the line or a line break, and moves `pos` by the sum
     ///    and the string's length;
     /// 7. cuts the string when it is longer than what step 4 kept: that many positions from its start going forward,
-    ///    from its end going backward, which is the range's bound measured from `pos`; a line break, one position
-    ///    long, is longer only when step 4 kept nothing, and is then returned empty, with no cut that can panic.
+    ///    from its end going backward, so that it reaches no further than the range's far bound; a line break, one
+    ///    position long, is longer only when step 4 kept nothing, and is then returned empty.
     ///
     /// A cursor of [`Text::iter_lines`] with a range walks and cuts as a forward cursor of [`Text::iter_range`]
     /// over the lines' span, from the start of line `from`, and reads the line after a line break with a skip of 0.
     ///
     /// cm6: TextIterator.next
-    /// cm6 deviation: on a document holding a character outside ASCII, the place a negative skip given to a cursor of `iter_range` before its first `next` reaches in bytes can be another than cm6's in code units, where Ferrum panics inside a character or reads other text, see state.cm6.225.d2
-    /// cm6 deviation: on a document holding a character outside ASCII, the place a nonzero skip given to a reverse cursor of `iter_range` after its first `next` reaches in bytes can be another than cm6's in code units, where Ferrum panics inside a character or reads other text where cm6 returns a value, see state.cm6.225.d3
+    /// cm6 deviation: a cursor of `iter_range`, or of `iter_lines` with a range, returns only text of its range, at the place a skip names: a bound beyond the document is lowered to its length, so that a negative skip after the cursor reached the document's end reads nothing; a negative skip before the first `next` is raised to 0, where cm6 skips text of the range going forward and returns text outside the range going backward; and a reverse cursor lowers a positive skip to `pos - from` and raises a negative one to `pos - to` and no higher than 0, where cm6 clips them by `to - pos` and `from - pos`, so that it ignores a positive skip before the first `next`, lowers one after it to the distance travelled, and lets a negative one return text after `to`; given no skip, and going forward over a range the document holds with any skip but a negative one before the first `next` from a start above 0, it returns what cm6 returns, see state.imp.016
     pub fn next(&mut self, skip: isize) -> &mut TextIterator {
         match &mut self.cursor {
             Cursor::Raw(c) => c.next(skip),

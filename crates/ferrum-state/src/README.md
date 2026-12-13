@@ -303,7 +303,7 @@ The document data structure: cm6's `text.ts` (`mirrors/cm6/state/src/text.ts`).
 | `Line::is_empty` | method | ferrum-only | Whether the line is empty (`len() == 0`). |
 | `IterDirection` | enum | ferrum-only | The direction of a [`Text::iter`] cursor: cm6's `1` and `-1`. |
 | `TextIterator` | struct | `TextIterator` | A cursor over the strings of a document: lines, parts of lines, and line breaks. |
-| `TextIterator::next` | method | `TextIterator.next` | Moves to the next string, first skipping `skip` positions in the cursor's direction (a negative `skip` moves against it, as cm6's cursors do, `state.cm6.225.d1`). |
+| `TextIterator::next` | method | `TextIterator.next` | Moves to the next string, first skipping `skip` positions in the cursor's direction (a negative `skip` moves against it, as cm6's cursors do, `state.cm6.225.d1`), within its range on a cursor that has one (`state.imp.016`). |
 | `TextIterator::value` | method | `TextIterator.value` | The current string: empty at the end and before the first [`next`](TextIterator::next). |
 | `TextIterator::done` | method | `TextIterator.done` | Whether the end has been reached. |
 | `TextIterator::line_break` | method | `TextIterator.lineBreak` | Whether the current string is a line break. |
