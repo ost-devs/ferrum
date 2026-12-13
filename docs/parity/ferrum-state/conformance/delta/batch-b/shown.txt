@@ -1,0 +1,10 @@
+ok    every row is adopted
+ok    the replay: 5168 fixtures reported (exit 101)
+ok    state.imp.016: 9 shown, 1 left out whole for type or char, of 10
+ok    state.imp.002: 12 shown, 0 left out whole for type or char, of 12
+ok    state.imp.012: 1 shown, 0 left out whole for type or char, of 1
+ok    state.imp.021: 4 shown, 1 left out whole for type or char, of 5
+ok    state.imp.018: 0 shown, 0 left out whole for type or char, of 0
+written docs/parity/ferrum-state/conformance/delta/batch-b/shown.jsonl at cc9c145
+
+checks passed
