@@ -12,7 +12,7 @@ use std::collections::HashSet;
 
 use ferrum_state::{IterDirection, Text};
 
-use super::cursor::{Partial, Raw, Shadow, cursor_row};
+use super::cursor::{Partial, ROW_CLIP, Raw, Shadow, cursor_row};
 use super::doc::lines_arg;
 use super::host::{Doc, Form, Iter, R, back, ferrum, finish, int, jstr, jstrs, known, uint};
 use crate::replay::convert::utf16_to_utf8;
@@ -184,9 +184,11 @@ fn partial_cursor_case(p: &mut Program, d: &Doc, c: &Value) -> R<Case> {
     let (from, to) = (uint(&from_v).unwrap_or(0) as i64, uint(&to_v).unwrap_or(0) as i64);
     let len = length16(d)? as i64;
     let it = ferrum(None, || d.t.iter_range(fb, tb))?;
-    let shadow = Shadow::Partial(Partial::new(form.toks.clone(), form.len16, from, to));
+    // `FlatPartial` of `interp.ts` follows `state.imp.016`'s patch with `PartialTextCursor` (Q209)
+    let clip = p.adopted(ROW_CLIP);
+    let shadow = Shadow::Partial(Partial::new(form.toks.clone(), form.len16, from, to, clip));
     let it = Iter::new(it, form.clone(), shadow);
-    let mut flat = Shadow::Partial(Partial::new(form.toks.clone(), len, from, to));
+    let mut flat = Shadow::Partial(Partial::new(form.toks.clone(), len, from, to, clip));
     steps(p, &it, &mut flat, &c.field("skips"), form.ascii)
 }
 

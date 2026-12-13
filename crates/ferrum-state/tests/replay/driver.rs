@@ -185,6 +185,9 @@ pub struct Improvement {
 #[derive(Default)]
 pub struct Improved {
     pub fixtures: HashMap<String, Improvement>,
+    /// The rows marked `adopted`, with an improved file or not, which every fixture's run is given
+    /// (`Program::adopted`).
+    pub adopted: HashSet<String>,
 }
 
 impl Improved {
@@ -200,14 +203,14 @@ impl Improved {
         let ids: Vec<String> = rows.iter().map(|r| s(&r.field("id"))).collect();
         let adopted: HashSet<String> =
             rows.iter().filter(|r| s(&r.field("status")) == "adopted").map(|r| s(&r.field("id"))).collect();
-        let mut improved = Improved::default();
+        let mut improved = Improved { adopted, ..Improved::default() };
         for name in names {
             let row = name.strip_suffix(".jsonl").unwrap_or("");
             assert!(
                 ids.iter().any(|i| i == row) && !row.is_empty(),
                 "{dir}/{name}: names no row of raw/improvements.jsonl (a file of improved/ is <row id>.jsonl)"
             );
-            if !adopted.contains(row) {
+            if !improved.adopted.contains(row) {
                 continue;
             }
             for (line, v) in read(name) {
@@ -558,6 +561,7 @@ pub fn run_one(lang: &Language, fixture: &Value, ctx: &Ctx) -> Run {
     let inp = decode(&input);
     let mut p = Program::new(lang);
     p.listed = ctx.decisions.condition.get(&key).map(|v| v.iter().cloned().collect()).unwrap_or_default();
+    p.adopted = ctx.improved.adopted.clone();
     if traced {
         p.trace = Some(Vec::new());
     }

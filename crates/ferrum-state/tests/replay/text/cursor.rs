@@ -111,6 +111,13 @@ impl Raw {
     }
 }
 
+/// `state.imp.016`: the row of `raw/improvements.jsonl` whose reference
+/// (`docs/parity/ferrum-state/oracle/improvements/state.imp.016/patch`) replaces the arithmetic of `PartialTextCursor`'s
+/// constructor and of its `next` (`mirrors/cm6/state/src/text.ts:481-509`), and `FlatPartial`'s with it. The partial
+/// cursor follows the patch when the improvements file the run reads marks the row `adopted`, and cm6's lines
+/// otherwise (`plan.md` "Improvement delta", step 3 item 2).
+pub const ROW_CLIP: &str = "state.imp.016";
+
 /// `FlatPartial` of the header: `PartialTextCursor` over a raw cursor.
 pub struct Partial {
     pub cursor: Raw,
@@ -121,18 +128,28 @@ pub struct Partial {
     pub done: bool,
     /// Whether `next` has been called: before it, a skip counts from `from` (forward) or `to` (backward).
     started: bool,
+    /// Whether the cursor follows the patch of `ROW_CLIP`, which is then adopted.
+    clip: bool,
 }
 
 impl Partial {
-    pub fn new(toks: Rc<[Token]>, length: i64, start: i64, end: i64) -> Partial {
+    /// cm6's constructor; with `clip` (`ROW_CLIP` adopted), `from` and `to` lowered to the document's length after
+    /// they are computed, the direction and the starting `pos` still from the bounds as given (the patch's first hunk).
+    pub fn new(toks: Rc<[Token]>, length: i64, start: i64, end: i64, clip: bool) -> Partial {
+        let (mut from, mut to) = (start.min(end), start.max(end));
+        if clip {
+            from = from.min(length);
+            to = to.min(length);
+        }
         Partial {
             cursor: Raw::new(toks, if start > end { -1 } else { 1 }),
             pos: if start > end { length } else { 0 },
-            from: start.min(end),
-            to: start.max(end),
+            from,
+            to,
             value: Rc::from(&[][..]),
             done: false,
             started: false,
+            clip,
         }
     }
 
@@ -162,12 +179,22 @@ impl Partial {
         self.done = self.value.is_empty();
     }
 
+    /// cm6's `next` (`text.ts:507-509`); with `clip`, the patch's second hunk on integers (every skip and position
+    /// here is one): a negative skip raised to the distance back to the range in the cursor's direction, never above
+    /// 0, and a positive one lowered to the distance left to the range's far end in that direction.
     pub fn next(&mut self, mut skip: i64) {
         self.started = true;
-        if skip < 0 {
-            skip = skip.max(self.from - self.pos);
+        let reverse = self.cursor.dir < 0;
+        if !self.clip {
+            if skip < 0 {
+                skip = skip.max(self.from - self.pos);
+            } else if skip > 0 {
+                skip = skip.min(self.to - self.pos);
+            }
+        } else if skip < 0 {
+            skip = skip.max(0.min(if reverse { self.pos - self.to } else { self.from - self.pos }));
         } else if skip > 0 {
-            skip = skip.min(self.to - self.pos);
+            skip = skip.min(if reverse { self.pos - self.from } else { self.to - self.pos });
         }
         self.inner(skip, self.cursor.dir);
     }
@@ -362,16 +389,16 @@ mod tests {
             out.join("\n")
         };
         assert_eq!(get(Shadow::Raw(Raw::new(d.clone(), 1))), "ab\ncde\n\n\nf\n\ng");
-        assert_eq!(get(Shadow::Partial(Partial::new(d.clone(), 13, 3, 6))), "cde");
-        assert_eq!(get(Shadow::Partial(Partial::new(d.clone(), 13, 0, 8))), "ab\ncde\n\n");
-        assert_eq!(get(Shadow::Partial(Partial::new(d, 13, 3, 3))), "");
+        assert_eq!(get(Shadow::Partial(Partial::new(d.clone(), 13, 3, 6, false))), "cde");
+        assert_eq!(get(Shadow::Partial(Partial::new(d.clone(), 13, 0, 8, false))), "ab\ncde\n\n");
+        assert_eq!(get(Shadow::Partial(Partial::new(d, 13, 3, 3, false))), "");
     }
 
     #[test]
     fn text_cursor_model_positions_and_backward_ranges() {
         // "one\ntwo": a forward partial cursor over 1..5 gives "ne", "\n", "t" and stands at 3, 4, 5
         let d = doc(&["one", "two"]);
-        let mut p = Shadow::Partial(Partial::new(d.clone(), 7, 1, 5));
+        let mut p = Shadow::Partial(Partial::new(d.clone(), 7, 1, 5, false));
         assert_eq!(p.start(), 1);
         let mut got = Vec::new();
         for _ in 0..4 {
@@ -388,7 +415,7 @@ mod tests {
             ]
         );
         // backward over 5..1: "t", "\n", "ne"
-        let mut b = Shadow::Partial(Partial::new(d.clone(), 7, 5, 1));
+        let mut b = Shadow::Partial(Partial::new(d.clone(), 7, 5, 1, false));
         assert_eq!((b.dir(), b.start()), (-1, 5));
         let mut got = Vec::new();
         for _ in 0..3 {
@@ -399,5 +426,186 @@ mod tests {
         // a raw backward cursor starts at the end
         let r = Shadow::Raw(Raw::new(d, -1));
         assert_eq!(r.start(), 7);
+    }
+
+    // ---- the partial cursor under `state.imp.016` ----------------------------------------------------------------
+    //
+    // One test per clause of the row's patch (`docs/parity/ferrum-state/oracle/improvements/state.imp.016/patch`): a
+    // negative skip raised and a positive one lowered, each before and after the first `next`, on a forward and a
+    // reverse cursor; and the range clipped to the document. Each case runs the cursor plain (cm6's lines,
+    // `mirrors/cm6/state/src/text.ts:481-509`) and patched. Where a fixture of chunk `text` holds the case, both
+    // expected values are read from the files: the recorded output for the plain cursor, and for the patched one the
+    // fixture's line of `fixtures/improved/state.imp.016.jsonl`, or the recorded output when the file has none (the
+    // reference's run moved no other fixture).
+
+    /// `[value, done, lineBreak]` of one step.
+    type Step = (String, bool, bool);
+
+    /// The UTF-16 length of a document of these lines.
+    fn len16(lines: &[&str]) -> i64 {
+        lines.iter().map(|l| l.encode_utf16().count() as i64).sum::<i64>() + lines.len() as i64 - 1
+    }
+
+    /// The steps of a partial cursor over `from..to` of the document given these skips, plain or under the patch.
+    fn steps(lines: &[&str], from: i64, to: i64, skips: &[i64], clip: bool) -> Vec<Step> {
+        let mut c = Partial::new(doc(lines), len16(lines), from, to, clip);
+        skips
+            .iter()
+            .map(|&k| {
+                c.next(k);
+                (s(&c.value), c.done, c.line_break())
+            })
+            .collect()
+    }
+
+    fn fixtures_dir() -> std::path::PathBuf {
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/parity/ferrum-state/fixtures")
+    }
+
+    /// The line of a JSON Lines file whose `id` is `id`, if any.
+    fn line_of(file: &std::path::Path, id: &str) -> Option<serde_json::Value> {
+        let text = std::fs::read_to_string(file).unwrap_or_else(|e| panic!("cannot read {}: {e}", file.display()));
+        let key = format!(r#""id":"{id}""#);
+        text.lines()
+            .filter(|l| l.contains(&key))
+            .map(|l| serde_json::from_str::<serde_json::Value>(l).expect("a fixture line is JSON"))
+            .find(|v| v["id"] == id)
+    }
+
+    fn recorded_steps(output: &serde_json::Value) -> Vec<Step> {
+        output["ok"]
+            .as_array()
+            .expect("an `iter.steps` output is an array")
+            .iter()
+            .map(|x| {
+                let value = x["value"].as_str().expect("a value written as a string").to_string();
+                (value, x["done"].as_bool().expect("done"), x["lineBreak"].as_bool().expect("lineBreak"))
+            })
+            .collect()
+    }
+
+    /// A fixture `text:<id>`, `iter.steps` of `text.iterRange` on `text.of`: its lines, bounds and skips, the steps
+    /// cm6 recorded, the steps the reference gives, and whether the improved file holds it.
+    struct Recorded {
+        lines: Vec<String>,
+        from: i64,
+        to: i64,
+        skips: Vec<i64>,
+        plain: Vec<Step>,
+        patched: Vec<Step>,
+        improved: bool,
+    }
+
+    fn recorded(id: &str) -> Recorded {
+        let f = line_of(&fixtures_dir().join("text.jsonl"), id).unwrap_or_else(|| panic!("text:{id} is a fixture"));
+        let (input, it) = (&f["input"], &f["input"]["it"]);
+        assert_eq!((input["op"].as_str(), it["op"].as_str()), (Some("iter.steps"), Some("text.iterRange")), "{id}");
+        let lines = it["doc"]["lines"].as_array().expect("text.of's lines");
+        let improved = line_of(&fixtures_dir().join("improved").join("state.imp.016.jsonl"), id);
+        Recorded {
+            lines: lines.iter().map(|l| l.as_str().expect("a line").to_string()).collect(),
+            from: it["from"].as_i64().expect("an integer from"),
+            to: it["to"].as_i64().expect("an integer to"),
+            skips: input["skips"].as_array().expect("skips").iter().map(|k| k.as_i64().expect("a skip")).collect(),
+            plain: recorded_steps(&f["output"]),
+            patched: recorded_steps(improved.as_ref().map_or(&f["output"], |l| &l["output"])),
+            improved: improved.is_some(),
+        }
+    }
+
+    /// The cursor plain gives the fixture's recorded steps and patched those of the reference; `improved`: whether
+    /// the reference moves the fixture.
+    fn assert_fixture(id: &str, improved: bool) -> Recorded {
+        let r = recorded(id);
+        let lines: Vec<&str> = r.lines.iter().map(String::as_str).collect();
+        assert_eq!(r.improved, improved, "{id}: in fixtures/improved/state.imp.016.jsonl");
+        assert_eq!(steps(&lines, r.from, r.to, &r.skips, false), r.plain, "{id}: plain");
+        assert_eq!(steps(&lines, r.from, r.to, &r.skips, true), r.patched, "{id}: under state.imp.016");
+        r
+    }
+
+    #[test]
+    fn partial_cursor_under_state_imp_016_raises_a_negative_skip_before_the_first_next() {
+        // forward: `iterRange(2, 12).next(-5)` reads the range from 2, "e", where cm6 skips twice the distance to it
+        // and reads "two" (F0869)
+        let r = assert_fixture("F0869", true);
+        assert_eq!((r.skips[0], r.plain[0].0.as_str(), r.patched[0].0.as_str()), (-5, "two", "e"));
+        // reverse: on "aéb", `iterRange(6, 1).next(-2)` reads "éb", the range clipped to 1..3, where cm6 reads "aéb",
+        // whose "a" lies before 1 (Q213, `docs/decisions/ferrum-state.md`: the patched value as cm6 under the patch
+        // gave it, the plain one by cm6's lines: `from - pos` leaves the skip at -2, the raw cursor, at the end, reads
+        // the whole line back, and the limit `pos - from`, raised by the skip to 4, keeps it whole)
+        assert_eq!(steps(&["aéb"], 6, 1, &[-2], true), [("éb".to_string(), false, false)]);
+        assert_eq!(steps(&["aéb"], 6, 1, &[-2], false), [("aéb".to_string(), false, false)]);
+    }
+
+    #[test]
+    fn partial_cursor_under_state_imp_016_raises_a_negative_skip_after_the_first_next() {
+        // forward, after `next(3)`: -2 and -5 are raised to `from - pos` as in cm6 (F0868, which the reference leaves)
+        let r = assert_fixture("F0868", false);
+        assert_eq!(r.skips[1..3], [-2, -5]);
+        // reverse, after `next(2)`: -1 and -100, raised to `pos - to`, move back toward `to` inside the range, where
+        // cm6 raises them to `from - pos` and adds `pos - to` (F0870)
+        let r = assert_fixture("F0870", true);
+        assert_eq!(r.skips[1..], [-1, -100]);
+        assert_ne!(r.plain[1..], r.patched[1..]);
+    }
+
+    #[test]
+    fn partial_cursor_under_state_imp_016_lowers_a_positive_skip_before_the_first_next() {
+        // forward: `next(3)` from 2 is lowered to `to - pos` as in cm6 (F0868, which the reference leaves)
+        let r = assert_fixture("F0868", false);
+        assert_eq!(r.skips[0], 3);
+        // reverse: a positive skip walks from `to` toward `from`, lowered to `pos - from`, where cm6 cancels it and
+        // reads from the document's end (F0870's first step, F0872, F0873)
+        let r = assert_fixture("F0870", true);
+        assert_eq!((r.skips[0], r.plain[0].0.as_str(), r.patched[0].0.as_str()), (2, "four", "t"));
+        assert_fixture("F0872", true);
+        assert_fixture("F0873", true);
+    }
+
+    #[test]
+    fn partial_cursor_under_state_imp_016_lowers_a_positive_skip_after_the_first_next() {
+        // forward: 4 and 100 lowered to `to - pos` as in cm6 (F0868, which the reference leaves)
+        let r = assert_fixture("F0868", false);
+        assert_eq!(r.skips[3..5], [4, 100]);
+        // reverse: lowered to `pos - from`, which on F0871's steps gives what cm6's `to - pos` gives (the reference
+        // leaves it), and after F0873's first step the end, as in cm6
+        let r = assert_fixture("F0871", false);
+        assert_eq!(r.skips[1..3], [2, 1]);
+        let r = assert_fixture("F0873", true);
+        assert_eq!(
+            (r.skips[1], &r.plain[1], &r.patched[1]),
+            (1, &(String::new(), true, false), &(String::new(), true, false))
+        );
+    }
+
+    #[test]
+    fn partial_cursor_under_state_imp_016_clips_a_bound_beyond_the_document() {
+        let end = || (String::new(), true, false);
+        // on "ab", `iterRange(0, 6)` with 0, 2, -2: "ab", the end, the end, as `iterRange(0, 2)` gives; cm6 moves `pos`
+        // past the document's end by the whole skip and reads "ab" again (`state.cm6.225.d1`; Q213)
+        let ab = || ("ab".to_string(), false, false);
+        // (the position each step stands at, from which the replayer converts the next skip, beside each step)
+        let walk = |clip: bool| {
+            let mut c = Partial::new(doc(&["ab"]), 2, 0, 6, clip);
+            let mut got = Vec::new();
+            for k in [0, 2, -2] {
+                c.next(k);
+                got.push(((s(&c.value), c.done, c.line_break()), c.start()));
+            }
+            got
+        };
+        let got = walk(true);
+        assert_eq!(got.iter().map(|g| g.0.clone()).collect::<Vec<_>>(), [ab(), end(), end()]);
+        assert!(got.iter().all(|g| g.1 <= 2), "no skip carries the cursor past the document's end: {got:?}");
+        assert_eq!(steps(&["ab"], 0, 2, &[0, 2, -2], false), [ab(), end(), end()]);
+        let got = walk(false);
+        assert_eq!(got.iter().map(|g| g.0.clone()).collect::<Vec<_>>(), [ab(), end(), ab()]);
+        assert!(got[1].1 > 2, "cm6's `pos` passes the document's end: {got:?}");
+        // on "ab", `iterRange(3, 5)` with 0, -1: the end twice, the range clipped to 2..2; plain, cm6's lines give the
+        // end twice too (`nextInner` walks the raw cursor to the end and the -1 is raised to `from - pos`, 0)
+        assert_eq!(steps(&["ab"], 3, 5, &[0, -1], true), [end(), end()]);
+        assert_eq!(steps(&["ab"], 3, 5, &[0, -1], false), [end(), end()]);
+        // the reverse case, "aéb" with `iterRange(6, 1)`: the test of a negative skip before the first next
     }
 }

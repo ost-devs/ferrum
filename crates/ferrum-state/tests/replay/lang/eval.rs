@@ -211,6 +211,9 @@ pub struct Program<'l> {
     pub listed: HashSet<String>,
     /// The rows whose condition a call met, in order.
     pub met: Vec<String>,
+    /// The rows of `raw/improvements.jsonl` that the improvements file the run reads marks `adopted`, whose reference
+    /// a model of cm6's arithmetic in the replayer follows (`state.imp.016`: the partial cursor).
+    pub adopted: HashSet<String>,
     /// Values of Ferrum that a call not made would have changed: no counterpart in every later use. Each is known by
     /// its address and kept with a reference to it, so that the address is not given to another value during the run
     /// (a value dropped and its address reused would be read as marked).
@@ -237,6 +240,7 @@ impl<'l> Program<'l> {
             not_called: 0,
             listed: HashSet::new(),
             met: Vec::new(),
+            adopted: HashSet::new(),
             marked: Vec::new(),
             from_ferrum: HashSet::new(),
             from_ferrum_kept: Vec::new(),
@@ -547,6 +551,11 @@ impl<'l> Program<'l> {
         } else {
             false
         }
+    }
+
+    /// Whether the improvements file the run reads marks the row of `raw/improvements.jsonl` `adopted`.
+    pub fn adopted(&self, row: &str) -> bool {
+        self.adopted.contains(row)
     }
 
     /// A call not made because an argument is itself no counterpart (`design.md` section 10, "No counterpart", case 5):

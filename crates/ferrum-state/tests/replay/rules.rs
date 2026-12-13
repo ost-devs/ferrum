@@ -2,7 +2,8 @@
 //! programs run through the driver's function for one fixture (`driver::run_one`), with a test language of a few ops
 //! (`plan.md` "The replayer", "Its own tests"). No language case can show them: cm6 has no value *no counterpart*.
 //! The test ops stand for calls of a chunk: `t.type`, `t.char`, `t.row` and `t.none` are calls not made, one per
-//! reason; `t.call` a call made; `t.make` a value of a test type; `t.throw` and `t.panic` a call that throws.
+//! reason; `t.call` a call made; `t.make` a value of a test type; `t.throw` and `t.panic` a call that throws;
+//! `t.adopted` reads whether a row of `raw/improvements.jsonl` is adopted in the run.
 
 use std::any::Any;
 use std::collections::{HashMap, HashSet};
@@ -68,6 +69,11 @@ fn language() -> Language {
     l.op("t.noneWrong", api, |a, p| arg(p, &a.field("x")));
     l.op("t.skip", api, |_, _| Ok(Value::Undefined));
     l.op("t.call", api, |a, p| arg(p, &a.field("x")));
+    // whether the run's improvements file marks the row `adopted` (`Program::adopted`, which `text/cursor.rs` reads)
+    l.op("t.adopted", api, |a, p| match a.field("row") {
+        Value::Str(r) => Ok(Value::Bool(p.adopted(&String::from_utf16_lossy(&r)))),
+        _ => Err(Flow::Fail("t.adopted without a row".into())),
+    });
     // a call whose argument is itself no counterpart (case 5): not made, counted by `Program::not_made`
     l.op("t.case5", api, |a, p| {
         let v = arg(p, &a.field("x"))?;
@@ -709,8 +715,9 @@ mod cursor_rows {
         tokens(&["aé😀b".encode_utf16().collect::<Vec<u16>>().into()])
     }
 
+    /// The plain cursor (`state.imp.016` not adopted), on which these rows' conditions are stated.
     fn partial(from: i64, to: i64) -> Partial {
-        Partial::new(toks(), 5, from, to)
+        Partial::new(toks(), 5, from, to, false)
     }
 
     /// `state.cm6.225.d2`'s sentence (Q136): a negative skip given to a partial cursor before its first `next`, the
@@ -1448,6 +1455,34 @@ fn rule_an_improved_output_of_a_row_not_adopted_is_ignored() {
     );
     assert_eq!(read, vec!["t.imp.001.jsonl".to_string()]);
     assert_eq!(imp.fixtures.get("t:F1").map(|i| i.row.as_str()), Some(IMP));
+}
+
+/// Every fixture's run is told which rows the improvements file marks `adopted`, whether or not the row has a file of
+/// `improved/`: a model of cm6's arithmetic that a row's reference patches follows it there (`state.imp.016` and the
+/// partial cursor, `plan.md` "Improvement delta", step 3 item 2), and a row marked otherwise leaves it plain.
+#[test]
+fn rule_a_run_knows_the_rows_its_improvements_file_adopts() {
+    let imp = improved_of(
+        &[(IMP, "adopted"), ("t.imp.002", "scheduled"), ("t.imp.003", "adopted")],
+        &[("t.imp.002.jsonl", vec![improved_line("F1", "1")])],
+        &mut Vec::new(),
+    );
+    assert_eq!(imp.adopted, HashSet::from([IMP.to_string(), "t.imp.003".to_string()]));
+    for (row, adopted) in [(IMP, true), ("t.imp.002", false), ("t.imp.003", true), ("t.imp.009", false)] {
+        let input = format!(r#"{{"op":"t.adopted","row":"{row}"}}"#);
+        let r = run_improved(&[], &imp, None, None, &input, &format!(r#"{{"ok":{adopted}}}"#));
+        assert_eq!(r.result, "equal", "{row}: {}", r.note);
+    }
+    // no improvements file read: no row is adopted
+    let r = run_improved(
+        &[],
+        &Improved::default(),
+        None,
+        None,
+        r#"{"op":"t.adopted","row":"t.imp.001"}"#,
+        r#"{"ok":false}"#,
+    );
+    assert_eq!(r.result, "equal", "{}", r.note);
 }
 
 #[test]
