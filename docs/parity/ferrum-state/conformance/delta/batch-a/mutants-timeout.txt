@@ -1,0 +1,43 @@
+crates/ferrum-state/src/change.rs:710:34: replace || with && in ChangeSet::filter
+crates/ferrum-state/src/change.rs:710:27: replace < with == in ChangeSet::filter
+crates/ferrum-state/src/change.rs:710:27: replace < with > in ChangeSet::filter
+crates/ferrum-state/src/change.rs:710:27: replace < with <= in ChangeSet::filter
+crates/ferrum-state/src/change.rs:710:49: replace && with || in ChangeSet::filter
+crates/ferrum-state/src/change.rs:710:61: replace == with != in ChangeSet::filter
+crates/ferrum-state/src/change.rs:733:27: replace < with <= in ChangeSet::filter
+crates/ferrum-state/src/change.rs:953:11: replace += with *= in iter_changes
+crates/ferrum-state/src/change.rs:972:19: replace += with -= in iter_changes
+crates/ferrum-state/src/change.rs:1166:9: replace SectionIter<'a>::next with ()
+crates/ferrum-state/src/change.rs:1169:20: replace += with *= in SectionIter<'a>::next
+crates/ferrum-state/src/change.rs:1172:24: delete - in SectionIter<'a>::next
+crates/ferrum-state/src/change.rs:1178:9: replace SectionIter<'a>::done -> bool with false
+crates/ferrum-state/src/change.rs:1178:21: delete - in SectionIter<'a>::done
+crates/ferrum-state/src/change.rs:1222:9: replace SectionIter<'a>::forward with ()
+crates/ferrum-state/src/change.rs:1222:16: replace == with != in SectionIter<'a>::forward
+crates/ferrum-state/src/rangeset.rs:412:26: replace + with - in Chunk<T>::find_index
+crates/ferrum-state/src/rangeset.rs:507:27: replace -= with /= in Chunk<T>::map
+crates/ferrum-state/src/rangeset.rs:1368:30: replace += with *= in LayerCursor<T>::goto_inner
+crates/ferrum-state/src/rangeset.rs:1418:38: replace += with -= in LayerCursor<T>::set_range_index
+crates/ferrum-state/src/rangeset.rs:1418:38: replace += with *= in LayerCursor<T>::set_range_index
+crates/ferrum-state/src/rangeset.rs:1509:44: replace + with - in heap_bubble
+crates/ferrum-state/src/rangeset.rs:1509:44: replace + with * in heap_bubble
+crates/ferrum-state/src/rangeset.rs:1509:38: replace << with >> in heap_bubble
+crates/ferrum-state/src/rangeset.rs:1514:25: replace += with -= in heap_bubble
+crates/ferrum-state/src/rangeset.rs:1660:9: replace SpanCursor<T>::remove_active with ()
+crates/ferrum-state/src/rangeset.rs:1672:15: replace += with *= in SpanCursor<T>::add_active
+crates/ferrum-state/src/rangeset.rs:1686:9: replace SpanCursor<T>::next with ()
+crates/ferrum-state/src/rangeset.rs:1699:38: replace > with == in SpanCursor<T>::next
+crates/ferrum-state/src/rangeset.rs:1699:38: replace > with >= in SpanCursor<T>::next
+crates/ferrum-state/src/rangeset.rs:1714:42: replace > with == in SpanCursor<T>::next
+crates/ferrum-state/src/rangeset.rs:1714:42: replace > with >= in SpanCursor<T>::next
+crates/ferrum-state/src/rangeset.rs:1834:16: replace > with == in compare
+crates/ferrum-state/src/rangeset.rs:1834:16: replace > with < in compare
+crates/ferrum-state/src/text.rs:977:9: replace RawCursor::next_inner with ()
+crates/ferrum-state/src/text.rs:1031:52: replace -= with += in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1031:52: replace -= with /= in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1045:9: replace RawCursor::next with ()
+crates/ferrum-state/src/text.rs:1066:17: replace -= with /= in step
+crates/ferrum-state/src/transaction.rs:740:5: replace join_ranges -> Vec<usize> with vec![0]
+crates/ferrum-state/src/transaction.rs:740:5: replace join_ranges -> Vec<usize> with vec![1]
+crates/ferrum-state/src/transaction.rs:747:16: replace += with *= in join_ranges
+crates/ferrum-state/src/transaction.rs:751:16: replace += with *= in join_ranges

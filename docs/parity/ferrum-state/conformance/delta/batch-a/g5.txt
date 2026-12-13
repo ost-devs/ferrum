@@ -1,0 +1,35 @@
+salts used: 63..124 (62); new cases: {'text': 5328, 'change': 5194, 'facet': 5110, 'state': 5176, 'rangeset': 5022}
+improvement state.imp.001: 653 new cases change under docs/parity/ferrum-state/oracle/improvements/state.imp.001/patch ({'text': 653})
+improvement state.imp.003: 0 new cases change under docs/parity/ferrum-state/oracle/improvements/state.imp.003/patch ({})
+improvement state.imp.013: 787 new cases change under docs/parity/ferrum-state/oracle/improvements/state.imp.013/patch ({'rangeset': 787})
+improvement state.imp.015: 0 new cases change under docs/parity/ferrum-state/oracle/improvements/state.imp.015/patch ({})
+improvement state.imp.019: 0 new cases change under docs/parity/ferrum-state/oracle/improvements/state.imp.019/patch ({})
+rows in force: state.cm6.034.d1: fixtures 0 -> 0, text rewritten
+rows in force: state.cm6.105.d1: fixtures 0 -> 0, text rewritten
+rows in force: state.cm6.212.d1: fixtures 1007 -> 1007, text rewritten
+rows in force: state.cm6.216.d1: fixtures 6 -> 6, text rewritten
+rows in force: state.cm6.216.d2: fixtures 0 -> 0, text rewritten
+rows in force: state.cm6.225.d1: fixtures 0 -> 0, text rewritten
+rows in force: state.cm6.229.d1: fixtures 3 -> 3, text rewritten
+rows in force: state.cm6.188.d2: fixtures 168 -> 0, text rewritten (167 attributed cases dropped: it lists no fixture and states no condition)
+rows in force: state.cm6.225.d2: fixtures 1 -> 1, text rewritten
+rows in force: state.cm6.225.d3: fixtures 0 -> 0, text rewritten
+rows in force: state.cm6.017.d2 was not in the copy, now 0 fixtures
+replay of new cases, lang: {'equal': 48}
+replay of new cases, text: {'part': 2521, 'none': 786, 'equal': 2021}
+replay of new cases, change: {'equal': 2735, 'part': 1789, 'none': 670}
+replay of new cases, rangeset: {'equal': 4238, 'none': 529, 'part': 255}
+replay of new cases, facet: {'equal': 4930, 'none': 180}
+replay of new cases, state: {'equal': 3289, 'part': 635, 'none': 1252}
+improvement state.imp.001: 653 new cases change under its patch, 653 compared with the improved output
+improvement state.imp.003: 0 new cases change under its patch, 0 compared with the improved output
+improvement state.imp.013: 787 new cases change under its patch, 787 compared with the improved output
+improvement state.imp.015: 0 new cases change under its patch, 0 compared with the improved output
+improvement state.imp.019: 0 new cases change under its patch, 0 compared with the improved output
+kinds of left-out entry accepted by a decision (docs/parity/ferrum-state/conformance/g5/accepted-kinds.jsonl): 3
+        ('state', 'char', 'state.changeByRange', 'changes.from') (Q133): 31 case(s)
+        ('rangeset', 'char', 'set.update', 'filterFrom') (Q135): 14 case(s)
+        ('rangeset', 'char', 'set.update', 'filterTo') (Q135): 18 case(s)
+entries left out of new cases whose reason, op and argument neither the approved file nor an accepted kind holds: 0 kinds
+
+checks passed

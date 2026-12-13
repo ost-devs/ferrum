@@ -1,0 +1,3 @@
+TIMEOUT  crates/ferrum-state/src/transaction.rs:751:16: replace += with *= in join_ranges in 3s build + 78s test
+MISSED   crates/ferrum-state/src/transaction.rs:757:26: replace < with <= in join_ranges in 3s build + 17s test
+800 mutants tested in 2h: 23 missed, 665 caught, 69 unviable, 43 timeouts

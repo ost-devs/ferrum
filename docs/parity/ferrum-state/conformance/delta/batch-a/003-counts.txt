@@ -1,0 +1,2 @@
+state.imp.003: 4 fixtures compared with its improved output, its file holds 4; mismatches 0, of later rows' files 0
+checks passed

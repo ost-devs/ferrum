@@ -1,0 +1,23 @@
+crates/ferrum-state/src/change.rs:1201:50: replace && with || in SectionIter<'a>::text_bit
+crates/ferrum-state/src/change.rs:1201:18: replace >= with < in SectionIter<'a>::text_bit
+crates/ferrum-state/src/change.rs:1201:57: replace == with != in SectionIter<'a>::text_bit
+crates/ferrum-state/src/change.rs:1226:22: replace += with -= in SectionIter<'a>::forward
+crates/ferrum-state/src/facet.rs:110:72: delete field is_static from struct FacetConfig expression
+crates/ferrum-state/src/rangeset.rs:169:9: replace RangeComparator::bound_change with ()
+crates/ferrum-state/src/rangeset.rs:473:38: replace || with && in Chunk<T>::map
+crates/ferrum-state/src/rangeset.rs:1378:45: replace < with <= in LayerCursor<T>::goto_inner
+crates/ferrum-state/src/rangeset.rs:1464:39: replace >> with << in HeapCursor<T>::goto
+crates/ferrum-state/src/rangeset.rs:1474:39: replace >> with << in HeapCursor<T>::forward
+crates/ferrum-state/src/rangeset.rs:1544:88: delete - in CursorKind<T>::from_sets
+crates/ferrum-state/src/rangeset.rs:1763:34: replace > with >= in SpanCursor<T>::active_for_point
+crates/ferrum-state/src/rangeset.rs:1763:66: replace && with || in SpanCursor<T>::active_for_point
+crates/ferrum-state/src/text.rs:740:9: replace Text::scan_identical -> usize with 0
+crates/ferrum-state/src/text.rs:751:20: replace += with *= in Text::scan_identical
+crates/ferrum-state/src/text.rs:770:18: replace > with == in <impl PartialEq for Text>::eq
+crates/ferrum-state/src/text.rs:770:18: replace > with >= in <impl PartialEq for Text>::eq
+crates/ferrum-state/src/text.rs:783:45: replace || with && in <impl PartialEq for Text>::eq
+crates/ferrum-state/src/text.rs:787:23: replace || with && in <impl PartialEq for Text>::eq
+crates/ferrum-state/src/text.rs:1026:33: replace > with == in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1026:33: replace > with >= in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1046:17: replace < with <= in RawCursor::next
+crates/ferrum-state/src/transaction.rs:757:26: replace < with <= in join_ranges

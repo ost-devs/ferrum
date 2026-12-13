@@ -656,16 +656,26 @@ def error_entries(c, crate, got):
     index, the same op with the value *no counterpart*. The entry names no op (Q120): which call not made cm6 threw in
     is not in the fixture, and no rule of the chain's shape gives it (`docs/decisions/ferrum-state.md`, "Q120"); the
     origins are printed grouped by chunk, op and the reason Ferrum's trace gives there, for the reader of the
-    left-out file."""
+    left-out file. A fixture the replay compared with an adopted row's improved output (its `improved`) is traced in
+    cm6 under that row's patch (tools/oracle_patch.py `patched`): its improved output is what cm6 gives under the
+    patch, so its throw is there (`change:F6090` under state.imp.019, Q207's batch)."""
     pkg = crate.replace("ferrum-", "")
-    errs = [(f["chunk"], f["fixture"], e.get("op")) for f in got for e in f.get("left_out", []) if e.get("reason") == "error"]
+    errs = [(f["chunk"], f["fixture"], e.get("op"), f.get("improved")) for f in got for e in f.get("left_out", []) if e.get("reason") == "error"]
+    tsconfigs = {None: os.path.join(".harness", pkg, "tsconfig.json")}
+    def tsconfig(row):
+        if row not in tsconfigs:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import oracle_patch
+            imp = os.path.join(REPO, "docs", "parity", crate, "oracle", "improvements", row, "patch")
+            tsconfigs[row] = oracle_patch.patched(crate, row, imp, name=row + ".trace")
+        return tsconfigs[row]
     bad, ok_ = [], 0
     origins = collections.Counter()
     for ch in sorted({x[0] for x in errs}):
         tdir = target(crate, "trace")
         run_tests(crate, "replay", {"FERRUM_REPLAY_CHUNKS": ch, "FERRUM_REPLAY_TRACE": ch})
-        for _, fid, op in [x for x in errs if x[0] == ch]:
-            r = subprocess.run(["npx", "--yes", "tsx", "--tsconfig", os.path.join(".harness", pkg, "tsconfig.json"),
+        for _, fid, op, row in [x for x in errs if x[0] == ch]:
+            r = subprocess.run(["npx", "--yes", "tsx", "--tsconfig", tsconfig(row),
                                 os.path.join("tools", "cm6", "replay.ts"), crate, "--trace", ch, fid],
                                cwd=REPO, capture_output=True, text=True, timeout=600)
             cm6 = [json.loads(l) for l in r.stdout.splitlines() if l.startswith('{"n"')]
@@ -674,7 +684,7 @@ def error_entries(c, crate, got):
             ours = rows(path) if os.path.exists(path) else []
             nc = lambda l: isinstance(l.get("value"), dict) and "no_counterpart" in l["value"]
             if not threw:
-                bad.append(f"{ch} {fid}: cm6's trace holds no evaluation that threw"); continue
+                bad.append(f"{ch} {fid}: cm6's trace{' under ' + row if row else ''} holds no evaluation that threw"); continue
             o = max(threw, key=lambda l: l["n"])
             at = ours[o["n"]] if o["n"] < len(ours) else None
             if at is None or at.get("op") != o["op"] or not nc(at):

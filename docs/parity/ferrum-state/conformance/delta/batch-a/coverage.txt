@@ -1,0 +1,49 @@
+uncovered lines: 37; sorted in implementation.md "Lines no check reaches" (same file and text): 29; not sorted: 8 (each to its unit's verifier)
+        U1 text: src/char.rs:223 `.map(|c| c as u32)`
+        U1 text: src/char.rs:48 `unreachable!("two encoded characters are UTF-8")`
+        U1 text: src/char.rs:58 `Err(e) => unreachable!("a cursor given the whole string asks for nothing more: {e:?}"),`
+        U1 text: src/char.rs:99 `Err(e) => unreachable!("a cursor given the whole string asks for nothing more: {e:?}"),`
+        U1 text: src/text.rs:113 `panic!("A text cannot be longer than isize::MAX bytes");`
+        U2 change: src/change.rs:896 `None => change_too_long(),`
+        U4 state: src/facet.rs:1293 `return state.inner.status[idx].load(Ordering::SeqCst);`
+        U4 state: src/state.rs:459 `}`
+branch conditions: 691; with a missed outcome (summed over instantiations): 36 (each to its unit's verifier)
+        U2 change: src/change.rs:262:28 never false: `if ins >= 0 && pos <= to && end >= from {`
+        U2 change: src/change.rs:709:20 never false: `if let Some(next) = next {`
+        U2 change: src/change.rs:732:20 never false: `if let Some(&end) = ranges.get(i - 1) {`
+        U2 change: src/change.rs:1201:12 never true: `if index >= self.inserted.len() as isize && len == 0 {`
+        U2 change: src/change.rs:1201:53 never evaluated: `if index >= self.inserted.len() as isize && len == 0 {`
+        U2 change: src/change.rs:1212:16 never false: `if from <= text.len() && !text.is_char_boundary(from) {`
+        U2 change: src/change.rs:1214:23 never false: `} else if to <= text.len() && !text.is_char_boundary(to) {`
+        U1 text: src/char.rs:47:9 never false: `let Ok(probe) = std::str::from_utf8(&buf[..len + MARK.len_utf8()]) else {`
+        U4 state: src/facet.rs:1212:28 never false: `&& let Some(found) = self.result[known].iter().position(|f| f.key() == result_key)`
+        U4 state: src/facet.rs:1291:9 never false: `let Some(mode) = state.compute_mode() else {`
+        U3 rangeset: src/rangeset.rs:705:20 never false: `if let Some(range) = add.next()`
+        U3 rangeset: src/rangeset.rs:711:16 never false: `&& cur.chunk_index < this.chunk.len()`
+        U3 rangeset: src/rangeset.rs:720:20 never false: `if let Some(value) = cur.value_ref() {`
+        U3 rangeset: src/rangeset.rs:938:20 never true: `|| !same_values(&side_a.active, &side_b.active)`
+        U3 rangeset: src/rangeset.rs:997:68 never false: `return (open_ranges + if cursor.point.is_some() && cursor.to > to { 1 } else { 0 }) as usize;`
+        U3 rangeset: src/rangeset.rs:1278:16 never false: `if let Some(l) = &set.inner {`
+        U3 rangeset: src/rangeset.rs:1288:16 never false: `if let Some(l) = &set.inner {`
+        U3 rangeset: src/rangeset.rs:1539:20 never false: `&& let Some(cur) = heap.pop()`
+        U3 rangeset: src/rangeset.rs:1667:13 never false: `let Some(value) = self.cursor.value().cloned() else { return };`
+        U3 rangeset: src/rangeset.rs:1718:27 never false: `} else if let Some(next_val) = self.cursor.value() {`
+        U3 rangeset: src/rangeset.rs:1763:42 never false: `if self.active_to[i] > to || self.active_to[i] == to && self.active[i].end_side() >= point_end_side {`
+        U3 rangeset: src/rangeset.rs:1763:69 never false: `if self.active_to[i] > to || self.active_to[i] == to && self.active[i].end_side() >= point_end_side {`
+        U4 state: src/state.rs:457:24 never false: `if let Some(value) = self.field_value(field) {`
+        U4 state: src/state.rs:922:13 never false: `let Some(Building { mode: ComputeMode::Update(tr), .. }) = &mut *building else { return };`
+        U1 text: src/text.rs:112:8 never true: `if length > isize::MAX as usize {`
+        U1 text: src/text.rs:159:20 never false: `&& let Tree::Node(node) = &*child.node`
+        U1 text: src/text.rs:168:20 never false: `&& let Some(last) = self.current_chunk.last_mut()`
+        U1 text: src/text.rs:577:25 never false: `let Some(prev) = target.pop() else { unreachable!("an open piece follows another piece") };`
+        U1 text: src/text.rs:578:25 never false: `let (Tree::Leaf(prev), Tree::Leaf(piece)) = (&*prev.node, &*text.node) else {`
+        U1 text: src/text.rs:605:39 never false: `if from <= end && to >= pos {`
+        U1 text: src/text.rs:697:38 never false: `if pos > from && i > 0 {`
+        U1 text: src/text.rs:713:38 never false: `if pos > from && i > 0 {`
+        U1 text: src/text.rs:783:48 never true: `if a.line_break != b.line_break || a.done != b.done || a.value.as_str() != b.value.as_str() {`
+        U1 text: src/text.rs:940:33 never true: `if from == 0 && to >= 1 {`
+        U4 state: src/transaction.rs:701:16 never false: `if let Some(cell) = target.cell.get() {`
+        U4 state: src/transaction.rs:730:20 never false: `if let Some(state) = cell.state.get() {`
+totals: lines 4393/4431, branches 1342/1382, functions 665/667
+
+checks passed
