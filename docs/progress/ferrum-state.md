@@ -3,7 +3,7 @@
 Where the work is, and nothing else (`docs/workflow/README.md` §5 "State"): what runs and what remains, never what finished. What each finished run cost and found: its `step` row in `python3 tools/ledger.py report ferrum-state` and its evidence file; why: `docs/decisions/`. How this crate goes through the stage: `docs/parity/ferrum-state/plan.md`.
 
 - **Stage:** the improvement delta, step 3 of `docs/parity/ferrum-state/plan.md` "Improvement delta", after the conformance verdict (`docs/parity/ferrum-state/conformance.md`, CONFORMANT).
-- **Now:** step 3, batch B: its tests, the test-writer run TB2 (`docs/parity/ferrum-state/cards/test-writer.md`); and a consultant call on M77 (`docs/workflow/questions.md`), the items that carry `.012`'s `cm6 deviation:` line, which batch B's implementer card waits on.
+- **Now:** step 3, batch B: a consultant call on Q220 (`docs/parity/ferrum-state/questions.md`), the tests of `.018`'s added functions before its code; batch B's implementer card (`docs/parity/ferrum-state/cards/implementer.md`).
 - **Next, in order:** batch B's implementer, whose card also fixes `crates/ferrum-state/src/README.md:44` (M72's line); its per-row gates, the second replayer card and the whole-crate gates; its verifier; the closing consultant call (with M72, M73, M75 and M76); step 4 (the restated verdict); the end-of-delta review in three parts, the report and the benchmark report M73 asks for; then `ferrum-view` S0, in a new session.
 - **Waiting on:** nothing.
 - **Read before acting:** `docs/workflow/README.md` whole; `docs/parity/ferrum-state/plan.md` "Improvement delta"; `docs/parity/ferrum-state/raw/improvements.jsonl`; `tools/README.md`, the rows of `tools/conf_check.py` and `tools/ledger.py`.
