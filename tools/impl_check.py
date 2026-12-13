@@ -1050,8 +1050,12 @@ def row_gate(c, crate, args):
     with FERRUM_REPLAY_FIXTURES naming the copy. Fails unless the replay has no mismatch and nothing pending; each row
     given has every fixture of its improved file compared with its improved output; and every failing test names a
     --later row in its `// covers:` or `// literal` comments and no other improvement row. Prints the tests that name a
-    --later row and pass. With no row (the implementer's base), it lists the failing tests and the rows they name."""
-    if "--floor" not in args: sys.exit("row-gate [<row>[,<row>]] --later <row>,... --floor <rev>")
+    --later row and pass. With no row (a card's base, M71), it prints the failing tests and the rows each names as the
+    block a card holds, its first line `Run at <commit>: <the command>`, and fails when a file `cargo test` reads
+    differs from that commit in the working tree; with no row and no --later it only lists, and --floor may be left
+    out (the general form outside a batch)."""
+    given_ = bool(args) and not args[0].startswith("--")
+    if "--floor" not in args and (given_ or "--later" in args): sys.exit("row-gate [<row>[,<row>]] --later <row>,... --floor <rev>")
     opt = lambda k: args[args.index(k) + 1] if k in args and args.index(k) + 1 < len(args) else ""
     given = [x for x in args[0].split(",") if x] if args and not args[0].startswith("--") else []
     later = [x for x in opt("--later").split(",") if x]
@@ -1071,6 +1075,11 @@ def row_gate(c, crate, args):
         for r in rows(os.path.join(d, "raw", "improvements.jsonl")):
             f.write(json.dumps(dict(r, status="scheduled") if r["id"] in later else r, ensure_ascii=False) + "\n")
     back = {dr for r in later for dr in imp[r].get("decisions") or []}
+    tested = [f"crates/{crate}/", f"docs/parity/{crate}/fixtures/", f"docs/parity/{crate}/raw/"]
+    if not given:
+        dirty = subprocess.run(["git", "diff", "--name-only", "HEAD", "--", *tested], cwd=ROOT, capture_output=True, text=True).stdout.split()
+        c.need(not dirty, f"the files cargo test reads are HEAD's (the block names the commit it ran at): {len(dirty)} differ", dirty)
+    if not floor: floor = "HEAD"  # no --later: no decisions row is set back
     g = subprocess.run(["git", "show", f"{floor}:docs/parity/{crate}/raw/decisions.jsonl"], cwd=ROOT, capture_output=True, text=True)
     if g.returncode: sys.exit(f"git show {floor}:docs/parity/{crate}/raw/decisions.jsonl: {g.stderr.strip()}")
     then = {r["id"]: r for r in (json.loads(l) for l in g.stdout.split("\n") if l.strip())}
@@ -1088,7 +1097,7 @@ def row_gate(c, crate, args):
     text = r.stdout + "\n" + r.stderr
     # libtest's verdicts, each with the target cargo was running: `Running tests/x.rs (...)` goes to stderr, so the
     # verdicts are read from stdout and the target of each from the order of the `Running` lines and result lines
-    targets = re.findall(r"^\s*Running (\S+)", r.stderr, re.M)
+    targets = [a or "doc-tests " + b for a, b in re.findall(r"^\s*(?:Running (\S+)|Doc-tests (\S+))", r.stderr, re.M)]
     blocks = re.split(r"(?m)^running \d+ tests?$", r.stdout)[1:]
     verdicts = []
     for i, b in enumerate(blocks):
@@ -1120,9 +1129,13 @@ def row_gate(c, crate, args):
     if given:
         c.need(not bad, f"every failing test names a --later row and no other improvement row: {len(failed) - len(bad)} of {len(failed)}", bad)
     else:
-        c.say(f"the tests that fail at this commit, with the improvement rows each names: {len(failed)}")
+        head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        c.say("")
+        c.say(f"Run at {head}: python3 tools/impl_check.py {crate} row-gate {' '.join(args)}".rstrip())
+        c.say(f"tests that fail at {head}, with the improvement rows each names: {len(failed)}")
         for l in listing: c.say("        " + l)
-        c.need(not bad, f"every failing test names a --later row and no other improvement row: {len(failed) - len(bad)} of {len(failed)}", bad)
+        c.say("")
+        if later: c.need(not bad, f"every failing test names a --later row and no other improvement row: {len(failed) - len(bad)} of {len(failed)}", bad)
     passing = [f"{t} {n}: {sorted(ids)}" for t, n, v in verdicts if v == "ok" for ids in [named(t, n) or set()] if ids & set(later)]
     c.say(f"tests that name a --later row and pass: {len(passing)}")
     for l in passing: c.say("        " + l)
