@@ -2493,3 +2493,19 @@ I wrote and tried the tool changes at ddcdd32, out of `.scratch` through a copy 
 **Confidence.** As marked. The escape for a line no body holds is the one place a hand still names reach (a `const`'s users are not in the MIR, which inlines the value); no row of batch B is known to change one. **Reopens.** A public item that shows a row's difference and is missing from the tool's list (E165); a row whose list the card had to edit; a `const` or field change whose reason in `unmarked.txt` the verifier finds wrong.
 
 **Binding text.** `tools/conf_check.py` (`touched_lines`, `unbuilt_lines`, `g6_reach`) and `tools/mir_graph.py` (`resolve`), their rows in `tools/README.md`; `docs/parity/ferrum-state/plan.md` "Improvement delta" step 3 item 3. Measured by E165.
+
+## 2026-12-13 · M77's review: `panics --reach` joins the gates of each code commit
+
+**Question.** Found while trying M77's graph rule, raised by nobody: does the delta still check statically that every public function reaching a panic states it? `.012` adds a panic (`Invalid tab size 0`) that the public functions reach only through the `tabSize` combine.
+
+**Decision** [high]. From batch B, `conf_check panics --reach` runs at each code commit beside `conf_check panics` (plan step 3 item 4). Batch B's implementer first makes it pass at its base, in a commit before `.016`'s code commit, from the tool's output there.
+
+**Why.**
+- `conf_check panics` records only the panics the tests and the replay raise; `panics --reach` is the static half (E73), which conformance ran, and no gate of the delta names it. At 3fe5ab7 it fails: 15 open pairs at `is_control`, `is_uax_boundary` and `cluster_break` of `crates/ferrum-state/src/char.rs` (added by `.001`), two lines of `conformance/panics-unreached.txt` naming `ChangeSet::iter_changed_ranges` (removed by `.019`), and three listed pairs at `inserted_text` that are no longer open (ledger escape of 2026-12-13, class check gap). Each is either a `# Panics` the pilot or batch A left unstated, or a stale line; the run takes 16 seconds.
+- With M77's graph rule the combine's panic will be reached from `EditorState::create` and the other functions that compute facets, so the check sees the panic `.012` adds where a test may not raise it (`from_json`, `update`).
+
+**Lost.** *Leaving it to step 4's restated verdict:* the leftovers of three rows and the new one would meet there, after the verifier, with nobody holding the change that made each. *A fix round now, before the implementer:* the implementer already holds the crate's docs for batch B, and the leftovers are doc lines.
+
+**Confidence.** High. **Reopens.** A pair `panics --reach` reports that `# Panics` cannot state truthfully and no reason lists (a graph edge that is not a call).
+
+**Binding text.** `docs/parity/ferrum-state/plan.md` "Improvement delta" step 3 item 4.
