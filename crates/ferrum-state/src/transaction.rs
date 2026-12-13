@@ -835,8 +835,15 @@ fn resolve_transaction_inner(state: &EditorState, spec: &TransactionSpec, doc_si
     }
 }
 
-/// cm6's `resolveTransaction` (`transaction.ts:343`).
-pub(crate) fn resolve_transaction(state: &EditorState, specs: &[TransactionSpec], mut filter: bool) -> Transaction {
+/// cm6's `resolveTransaction` (`transaction.ts:343`), with the flag `from_filter` of `state.imp.003`'s reference: the
+/// call from `filter_transaction` sets it, and the transaction it resolves is not extended there; the outer call
+/// extends the filtered transaction once.
+pub(crate) fn resolve_transaction(
+    state: &EditorState,
+    specs: &[TransactionSpec],
+    mut filter: bool,
+    from_filter: bool,
+) -> Transaction {
     let default = TransactionSpec::default();
     let mut s = resolve_transaction_inner(state, specs.first().unwrap_or(&default), state.doc().len());
     if specs.first().is_some_and(|spec| !spec.filter) {
@@ -851,6 +858,10 @@ pub(crate) fn resolve_transaction(state: &EditorState, specs: &[TransactionSpec]
         s = merge_transaction(s, resolve_transaction_inner(state, spec, doc_size), seq);
     }
     let tr = Transaction::create(state.clone(), s.changes, s.selection, s.effects, s.annotations, s.scroll_into_view);
+    if from_filter {
+        // `state.imp.003`: cm6 extends here too, so extenders run once more and add their values again
+        return tr;
+    }
     extend_transaction(if filter { filter_transaction(tr) } else { tr })
 }
 
@@ -910,7 +921,7 @@ fn filter_transaction(mut tr: Transaction) -> Transaction {
     for filter in filters.iter().rev() {
         tr = match filter(&tr) {
             TransactionFilterOutput::Transaction(filtered) => filtered,
-            TransactionFilterOutput::Specs(specs) => resolve_transaction(&state, &specs, false),
+            TransactionFilterOutput::Specs(specs) => resolve_transaction(&state, &specs, false, true),
         };
     }
     tr

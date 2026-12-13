@@ -67,22 +67,22 @@ pub enum TransactionFilterOutput {
 }
 
 /// What a transaction extender adds: effects and annotations only, cm6's declared
-/// `Pick<TransactionSpec, "effects" | "annotations">` (`state.cm6.034.d1`). Each default is none.
+/// `Pick<TransactionSpec, "effects" | "annotations">` (`state.cm6.034.d2`). Each default is none.
 ///
 /// The extender returns `Option` of it. `None` is cm6's `null` or `{}`, which adds nothing. `Some`, even with both
 /// lists empty, is an object with a key, for which cm6 merges the extension into the transaction and so maps the
 /// transaction's effects once more (`mirrors/cm6/state/src/transaction.ts:396`).
 ///
-/// ferrum-only: cm6's result type of a transaction extender, see state.cm6.034.d1
+/// ferrum-only: cm6's result type of a transaction extender, see state.cm6.034.d2
 #[derive(Clone, Default)]
 pub struct TransactionExtenderOutput {
     /// Effects to add, in the coordinates of the transaction's new document.
     ///
-    /// ferrum-only: cm6's effects member of the extender's result, see state.cm6.034.d1
+    /// ferrum-only: cm6's effects member of the extender's result, see state.cm6.034.d2
     pub effects: Vec<StateEffect>,
     /// Annotations to add.
     ///
-    /// ferrum-only: cm6's annotations member of the extender's result, see state.cm6.034.d1
+    /// ferrum-only: cm6's annotations member of the extender's result, see state.cm6.034.d2
     pub annotations: Vec<Annotation>,
 }
 

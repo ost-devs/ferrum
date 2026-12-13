@@ -93,7 +93,7 @@ The built-in facets and their input types, and `StateCommand`: cm6's `extension.
 | `StateCommandTarget` | struct | ferrum-only | What a [`StateCommand`] is given: cm6's `{state, dispatch}` (D5). |
 | `ChangeFilterOutput` | enum | ferrum-only | What a change filter returns: accept every change, reject every change, or keep only the changes outside the given `(from, to)` ranges of the start document (`state.cm6.032.d1`). |
 | `TransactionFilterOutput` | enum | ferrum-only | What a transaction filter returns: cm6's `TransactionSpec \| readonly TransactionSpec[]`. |
-| `TransactionExtenderOutput` | struct | ferrum-only | What a transaction extender adds: effects and annotations only, cm6's declared `Pick<TransactionSpec, "effects" \| "annotations">` (`state.cm6.034.d1`). |
+| `TransactionExtenderOutput` | struct | ferrum-only | What a transaction extender adds: effects and annotations only, cm6's declared `Pick<TransactionSpec, "effects" \| "annotations">` (`state.cm6.034.d2`). |
 | `LanguageData` | type_alias | ferrum-only | A language-data object: values of any type under field names (`"wordChars"`, `"commentTokens"`), read with [`EditorState::language_data_at`] (`state.cm6.029.d1`). |
 | `LanguageDataProvider` | type_alias | ferrum-only | The input type of [`EditorState::LANGUAGE_DATA`]: a provider of language data at a position and side, compared by address. |
 | `ChangeFilter` | type_alias | ferrum-only | The input type of [`EditorState::CHANGE_FILTER`], compared by address. |
