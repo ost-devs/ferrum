@@ -1,0 +1,13 @@
+ok    rows of raw/improvements.jsonl: 1 of 1
+ok    no row is both given and --later
+ok    every row given and --later is adopted
+--later none scheduled; decisions rows at 33e89e7: none; rows 33e89e7 lacks, left out: none
+ok    cargo test: 15 targets, 461 tests read, exit 0
+ok    each failing test found in its target's files: 0 of 0
+ok    every failing test names a --later row and no other improvement row: 0 of 0
+tests that name a --later row and pass: 0
+ok    the replay: 5168 fixtures reported, 0 mismatch or pending
+ok    no fixture compared with a --later row's improved output: {'state.imp.001': 133, 'state.imp.019': 8, 'state.imp.013': 9, 'state.imp.003': 4}
+ok    state.imp.003: 4 fixtures compared with its improved output, its file holds 4; 0 mismatch
+
+checks passed

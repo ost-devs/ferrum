@@ -1,0 +1,37 @@
+== base-row-gate: python3 tools/impl_check.py ferrum-state row-gate --later state.imp.013,state.imp.019,state.imp.015,state.imp.003 --floor 33e89e7
+exit 0 in 94s
+checks passed
+== 013-row-gate: python3 tools/impl_check.py ferrum-state row-gate state.imp.013 --later state.imp.019,state.imp.015,state.imp.003 --floor 33e89e7
+exit 0 in 96s
+checks passed
+== 013-g6: python3 tools/conf_check.py ferrum-state g6 --row state.imp.013 --changed 498f95d --later state.imp.019,state.imp.015,state.imp.003
+exit 0 in 6s
+checks passed
+== 013-row-gate-without-019: python3 tools/impl_check.py ferrum-state row-gate state.imp.013 --later state.imp.015,state.imp.003 --floor 33e89e7
+exit 1 in 78s
+FAIL  every failing test names a --later row and no other improvement row: 2 of 4
+FAIL  the replay: 5168 fixtures reported, 7 mismatch or pending
+2 check(s) failed:
+== 013-g6-without-019: python3 tools/conf_check.py ferrum-state g6 --row state.imp.013 --changed 498f95d --later state.imp.015,state.imp.003
+exit 1 in 3s
+FAIL  every adopted improvement row of kind `replaces` is named by a `cm6 deviation:` line (from its code commit on), the --later rows left out: 1 of 3 are not
+1 check(s) failed:
+== 019-row-gate: python3 tools/impl_check.py ferrum-state row-gate state.imp.019 --later state.imp.015,state.imp.003 --floor 33e89e7
+exit 0 in 94s
+checks passed
+== 019-g6: python3 tools/conf_check.py ferrum-state g6 --row state.imp.019 --changed 4f96503 --later state.imp.015,state.imp.003
+exit 0 in 6s
+checks passed
+== 015-row-gate: python3 tools/impl_check.py ferrum-state row-gate state.imp.015 --later state.imp.003 --floor 33e89e7
+exit 0 in 95s
+checks passed
+== 015-g6: python3 tools/conf_check.py ferrum-state g6 --row state.imp.015 --changed 0d62eec --later state.imp.003
+exit 0 in 6s
+checks passed
+== 003-row-gate: python3 tools/impl_check.py ferrum-state row-gate state.imp.003 --floor 33e89e7
+exit 0 in 96s
+checks passed
+== 003-g6: python3 tools/conf_check.py ferrum-state g6 --row state.imp.003 --changed 1f8a0d6
+exit 0 in 6s
+checks passed
+done

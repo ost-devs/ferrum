@@ -1,0 +1,12 @@
+..<scratch dir>/mutation: 800 mutants, caught 665, missed 23, timeout 43, unviable 69; 2026-12-13T00:57:33.483926348Z to 2026-12-13T02:55:39.116888793Z
+ok    ..<scratch dir>/mutation: the baseline log gives each test's binary time (456 tests)
+..<scratch dir>/mutation-timeout (rerun): 57 mutants, caught 13, missed 1, timeout 43, unviable 0; 2026-12-13T03:06:04.147289089Z to 2026-12-13T06:05:32.165158555Z
+ok    ..<scratch dir>/mutation-timeout: the baseline log gives each test's binary time (456 tests)
+..<scratch dir>/mutation-timeout-2 (rerun): 16 mutants, caught 13, missed 1, timeout 2, unviable 0; 2026-12-13T06:05:32.879767435Z to 2026-12-13T07:03:33.987270094Z
+ok    ..<scratch dir>/mutation-timeout-2: the baseline log gives each test's binary time (456 tests)
+missed: 23 by unit: U1 text 9, U2 change 4, U3 rangeset 8, U4 state 2
+hang: 43 by unit: U1 text 5, U2 change 16, U3 rangeset 18, U4 state 4
+timeout: 0 by unit: 
+written: .scratch/conformance/ferrum-state/mutants-missed.md
+
+checks passed

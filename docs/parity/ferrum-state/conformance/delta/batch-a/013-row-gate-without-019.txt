@@ -1,0 +1,24 @@
+ok    rows of raw/improvements.jsonl: 3 of 3
+ok    no row is both given and --later
+ok    every row given and --later is adopted
+--later ['state.imp.015', 'state.imp.003'] scheduled; decisions rows at 33e89e7: ['state.cm6.034.d1 (rewritten since)']; rows 33e89e7 lacks, left out: none
+ok    cargo test: 15 targets, 461 tests read, exit 101
+ok    each failing test found in its target's files: 4 of 4
+FAIL  every failing test names a --later row and no other improvement row: 2 of 4
+        tests/replay.rs replay_fixtures: names no improvement row
+        tests/written_change.rs invert_compares_the_byte_lengths_of_the_set_and_the_document: names ['state.imp.019']
+tests that name a --later row and pass: 0
+FAIL  the replay: 5168 fixtures reported, 7 mismatch or pending
+        change:F0353 mismatch (state.imp.019)
+        change:F0354 mismatch (state.imp.019)
+        change:F7036 mismatch (state.imp.019)
+        change:F7037 mismatch (state.imp.019)
+        change:F7038 mismatch (state.imp.019)
+        change:F7039 mismatch (state.imp.019)
+        change:F8018 mismatch (state.imp.019)
+ok    no fixture compared with a --later row's improved output: {'state.imp.001': 133, 'state.imp.019': 8, 'state.imp.013': 9}
+ok    state.imp.013: 9 fixtures compared with its improved output, its file holds 9; 0 mismatch
+
+2 check(s) failed:
+  every failing test names a --later row and no other improvement row: 2 of 4
+  the replay: 5168 fixtures reported, 7 mismatch or pending

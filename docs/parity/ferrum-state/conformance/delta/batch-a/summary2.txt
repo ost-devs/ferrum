@@ -1,0 +1,16 @@
+== handoff2: python3 tools/impl_check.py ferrum-state handoff --since text=c0ba180,change=ea896a1,rangeset=126dad7,state=efdebd2
+exit 0 in 375s
+checks passed
+== mutation-timeout: env TMPDIR=<TMPDIR> CARGO_PROFILE_TEST_OPT_LEVEL=1 cargo mutants -p ferrum-state --features __test --config <scratch dir>/mutants-timeout.toml -j 2 --timeout 465 --output <scratch dir>/mutation-timeout
+exit 3 in 10769s
+57 mutants tested in 3h: 1 missed, 13 caught, 43 timeouts
+== sort-1: python3 tools/conf_check.py ferrum-state mutants-missed <scratch dir>/mutation --rerun <scratch dir>/mutation-timeout
+exit 0 in 0s
+checks passed
+== mutation-timeout-2: env TMPDIR=<TMPDIR> CARGO_PROFILE_TEST_OPT_LEVEL=1 cargo mutants -p ferrum-state --features __test --config <scratch dir>/mutants-timeout-2.toml -j 2 --timeout 3000 --output <scratch dir>/mutation-timeout-2
+exit 3 in 3481s
+16 mutants tested in 58m: 1 missed, 13 caught, 2 timeouts
+== sort-2: python3 tools/conf_check.py ferrum-state mutants-missed <scratch dir>/mutation --rerun <scratch dir>/mutation-timeout --rerun <scratch dir>/mutation-timeout-2
+exit 0 in 1s
+checks passed
+done

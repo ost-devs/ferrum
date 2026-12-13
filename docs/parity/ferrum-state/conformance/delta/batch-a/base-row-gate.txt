@@ -1,0 +1,21 @@
+ok    rows of raw/improvements.jsonl: 4 of 4
+ok    no row is both given and --later
+ok    every row given and --later is adopted
+ok    the files cargo test reads are HEAD's (the block names the commit it ran at): 0 differ
+--later ['state.imp.013', 'state.imp.019', 'state.imp.015', 'state.imp.003'] scheduled; decisions rows at 33e89e7: ['state.cm6.034.d1 (rewritten since)', 'state.cm6.140.d1', 'state.cm6.188.d2 (rewritten since)']; rows 33e89e7 lacks, left out: none
+ok    cargo test: 15 targets, 461 tests read, exit 101
+ok    each failing test found in its target's files: 3 of 3
+
+Run at 9a37101: python3 tools/impl_check.py ferrum-state row-gate --later state.imp.013,state.imp.019,state.imp.015,state.imp.003 --floor 33e89e7
+tests that fail at 9a37101, with the improvement rows each names: 3
+        tests/written_change.rs invert_compares_the_byte_lengths_of_the_set_and_the_document: ['state.imp.019']
+        tests/written_state.rs a_filter_after_one_that_returns_specs_sees_nothing_an_extender_adds: ['state.imp.003']
+        tests/written_state.rs update_maps_a_sequential_spec_s_own_effects_in_the_document_its_changes_produce: ['state.imp.015']
+
+ok    every failing test names a --later row and no other improvement row: 3 of 3
+tests that name a --later row and pass: 1
+        tests/written_change.rs invert_against_a_wrong_document_of_the_set_s_length_is_not_refused: ['state.imp.019']
+ok    the replay: 5168 fixtures reported, 0 mismatch or pending
+ok    no fixture compared with a --later row's improved output: {'state.imp.001': 133}
+
+checks passed

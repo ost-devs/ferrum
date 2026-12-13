@@ -1,0 +1,5 @@
+# the mutants left `timeout` by M26 after the 465 s run, at --timeout 3000
+examine_re = [
+  "^crates/ferrum\\-state/src/rangeset\\.rs:1418:38:\\ replace\\ \\+=\\ with\\ \\*=\\ in\\ LayerCursor<T>::set_range_index$",
+  "^crates/ferrum\\-state/src/rangeset\\.rs:1418:38:\\ replace\\ \\+=\\ with\\ \\-=\\ in\\ LayerCursor<T>::set_range_index$",
+]
