@@ -16,7 +16,7 @@
     python3 tools/impl_check.py <crate> control [<seed> | all]   (the control run alone, on every unit's chunks;
                                                                  `all`, the default, alters every compared path)
     python3 tools/impl_check.py <crate> left-out-diff <before report.jsonl> <after report.jsonl>
-    python3 tools/impl_check.py <crate> no-counterpart-row <improvement row id> [--base <rev>] [--floor <rev>]
+    python3 tools/impl_check.py <crate> no-counterpart-row <improvement row id> [--base <rev>] [--floor <rev>] [--restore]
                                     (what a change to the replayer stops or starts leaving out, docs/workflow/
                                     conformance.md G2: for a fixture in both reports, each `left_out` entry added
                                     or removed and each change of result; apart, a fixture whose result before was
@@ -757,7 +757,9 @@ def no_counterpart_row(c, crate, args):
     delta" step 3 item 4, Q205): the working file against --base (default HEAD). Every line it adds, removes or changes
     must be of a fixture of fixtures/improved/<row>.jsonl, or of one that a row of the improvement's `decisions`
     listed at --floor (default the tag <crate>-v0.1.0, the floor's release mark) and lists no more; and every reason
-    kind of an added or changed line must be one the file at --base already holds."""
+    kind of an added or changed line must be one the file at --base already holds. With --restore, every differing
+    line that is not the row's is first put back as --base has it (a line of a later row's improved fixture, which the
+    replay compares from that row's reference on, is that row's code commit's), and each is printed."""
     if not args: sys.exit("no-counterpart-row <improvement row id> [--base <rev>] [--floor <rev>]")
     row = args[0]
     opt = lambda k, d: args[args.index(k) + 1] if k in args else d
@@ -778,6 +780,26 @@ def no_counterpart_row(c, crate, args):
     now = {r["id"]: set(r.get("fixtures") or []) for r in rows(os.path.join(ROOT, d, "raw", "decisions.jsonl"))}
     delisted = set()
     for dr in imp[row].get("decisions") or []: delisted |= then.get(dr, set()) - now.get(dr, set())
+    if "--restore" in args:
+        path = os.path.join(ROOT, d, "fixtures", "no-counterpart.jsonl")
+        lines = [l for l in open(path, encoding="utf-8").read().split("\n") if l.strip()]
+        base_lines = {key(json.loads(l)): l for l in subprocess.run(["git", "show", f"{base_rev}:{d}/fixtures/no-counterpart.jsonl"], cwd=ROOT,
+                      capture_output=True, text=True, check=True).stdout.split("\n") if l.strip()}
+        order = {k: i for i, k in enumerate(base_lines)}
+        out, put_back = [], []
+        for l in lines:
+            k = key(json.loads(l))
+            if base_lines.get(k) == l or k in improved or k in delisted: out.append(l)
+            elif k in base_lines: out.append(base_lines[k]); put_back.append(f"{k} (changed)")
+            else: put_back.append(f"{k} (added)")
+        have = {key(json.loads(l)) for l in out}
+        for k, l in base_lines.items():
+            if k not in have and k not in improved and k not in delisted:
+                i = next((j for j, x in enumerate(out) if order.get(key(json.loads(x)), -1) > order[k]), len(out))
+                out.insert(i, l); put_back.append(f"{k} (removed)")
+        open(path, "w", encoding="utf-8").write("\n".join(out) + "\n")
+        print(f"put back as {base_rev} has them, not {row}'s: {put_back or 'none'}")
+        after = {key(x): x for x in rows(path)}
     changed = sorted(k for k in set(before) | set(after) if before.get(k) != after.get(k))
     kinds = {e["reason"] for x in before.values() for e in x.get("reasons", [])}
     print(f"no-counterpart.jsonl against {base_rev}: {len(changed)} lines differ; {row}'s improved file {len(improved)} fixtures, "
