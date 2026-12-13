@@ -120,8 +120,16 @@ def patched(crate, row, patch=None, name=None):
         r = subprocess.run(["patch", "-p0", "-s", "-i", os.path.abspath(patch)], cwd=d, capture_output=True, text=True)
         if r.returncode: sys.exit(f"{row}: the patch does not apply: {r.stdout}{r.stderr}")
     ts = json.load(open(os.path.join(harness, "tsconfig.json")))
+    # the harness's paths are absolute, written where setup_harness ran: match them by real path, so that a harness
+    # reached through a link (a worktree's .harness) is rewritten too; the package's own path must be, or the copy
+    # would run plain cm6 and say nothing (run4.sh's trace of change:F6090 in a worktree, 2026-12-13)
+    src = os.path.realpath(os.path.join(harness, "cm6"))
     for k, v in ts["compilerOptions"]["paths"].items():
-        ts["compilerOptions"]["paths"][k] = [p.replace(os.path.join(harness, "cm6"), os.path.join(d, "cm6")) for p in v]
+        ts["compilerOptions"]["paths"][k] = [os.path.join(d, "cm6", os.path.relpath(os.path.realpath(p), src))
+                                             if os.path.realpath(p).startswith(src + os.sep) else p for p in v]
+    own = ts["compilerOptions"]["paths"].get(f"@codemirror/{pkg}", [])
+    if not own or not all(p.startswith(os.path.join(d, "cm6") + os.sep) for p in own):
+        sys.exit(f"{row}: the copy's tsconfig does not point @codemirror/{pkg} at the patched copy: {own}")
     json.dump(ts, open(os.path.join(d, "tsconfig.json"), "w"), indent=1)
     return os.path.join(d, "tsconfig.json")
 

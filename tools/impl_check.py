@@ -27,6 +27,9 @@
     python3 tools/impl_check.py <crate> row-gate [<row>[,<row>]] --later <row>,... --floor <rev>
                                     (an improvement row's gates at its code commit with the later rows of its batch
                                     unmade, Q207; with no row, the base's failing tests and the rows they name)
+    python3 tools/impl_check.py <crate> shown <batch dir> <row>,<row>,...
+                                    (the fixtures each row shows, from the replay of its rows adopted and their code not
+                                    in, to conformance/delta/<batch dir>/shown.jsonl, which row-gate and handoff read: Q208)
     (--root <dir>: another tree than the repository, for trying the tool on a copy)
 
 Run from the repository root with the harness built (tools/cm6/setup_harness.py). A worker runs the subcommand of its
@@ -1049,7 +1052,7 @@ def row_gate(c, crate, args):
     it an improvements.jsonl with each --later row `scheduled` and a decisions.jsonl with each row a --later row's
     `decisions` lists at its line of --floor (a row the floor lacks is left out), and `cargo test --features __test`
     with FERRUM_REPLAY_FIXTURES naming the copy. Fails unless the replay has no mismatch and nothing pending; each row
-    given has every fixture of its improved file compared with its improved output; and every failing test names a
+    given has every fixture of its improved file shown or left out whole for `type` or `char` (`shown_check`, Q208); and every failing test names a
     --later row in its `// covers:` or `// literal` comments and no other improvement row. Prints the tests that name a
     --later row and pass. With no row (a card's base, M71), it prints the failing tests and the rows each names as the
     block a card holds, its first line `Run at <commit>: <the command>`, and fails when a file `cargo test` reads
@@ -1144,34 +1147,98 @@ def row_gate(c, crate, args):
     off = [f"{x['chunk']}:{x['fixture']} {x['result']}" + (f" ({x['improved']})" if x.get("improved") else "") for x in rep if x["result"] in ("mismatch", "pending")]
     c.need(bool(rep) and not off, f"the replay: {len(rep)} fixtures reported, {len(off)} mismatch or pending", off)
     seen = collections.Counter(x["improved"] for x in rep if x.get("improved") and x["result"] not in ("none", "pending"))
-    whole = collections.defaultdict(list)
-    for x in rep:
-        if x.get("improved") and x["result"] in ("none", "pending"): whole[x["improved"]].append(f"{x['chunk']}:{x['fixture']} {x['result']}")
     c.need(not set(seen) & set(later), f"no fixture compared with a --later row's improved output: {dict(seen)}", sorted(set(seen) & set(later)))
-    for row in given:
-        n = len(rows(os.path.join(d, "fixtures", "improved", row + ".jsonl")))
-        mis = [x for x in rep if x.get("improved") == row and x["result"] == "mismatch"]
-        c.need(seen.get(row, 0) == n and not mis, f"{row}: {seen.get(row, 0)} fixtures compared with its improved output, its file holds {n}; {len(mis)} mismatch, {len(whole[row])} left out whole", [f"{x['chunk']}:{x['fixture']} mismatch" for x in mis] + whole[row])
+    lists = shown_lists(crate)
+    for row in given: shown_check(c, crate, rep, row, lists)
+
+
+LEFT_OUT_WHOLE = ("type", "char")  # rules that leave out an input whatever the row: D12, D1 (Q208)
+
+
+def left_out_whole_ok(x):
+    """A fixture the replay leaves out whole (`none`) for a rule that leaves out its input whatever the row: its first
+    reason `type` or `char`, and every reason one of those or `flow` or `error` (plan.md "Improvement delta" step 3
+    item 4, *What an improved fixture shows*, Q208). A decision row among the reasons fails it."""
+    rs = [e.get("reason") for e in x.get("left_out", [])]
+    return x["result"] == "none" and bool(rs) and rs[0] in LEFT_OUT_WHOLE and set(rs) <= {"type", "char", "flow", "error"}
+
+
+def shown_lists(crate):
+    """{row: (commit, file, [chunk:id])} from every conformance/delta/<dir>/shown.jsonl; a row in two files fails."""
+    out, d = {}, spec(crate, "conformance", "delta")
+    for sub in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        f = os.path.join(d, sub, "shown.jsonl")
+        if not os.path.exists(f): continue
+        for r in rows(f):
+            if r["row"] in out: sys.exit(f"{r['row']}: in two shown lists, {out[r['row']][1]} and {os.path.relpath(f, ROOT)}")
+            out[r["row"]] = (r["commit"], os.path.relpath(f, ROOT), r["shown"])
+    return out
+
+
+def shown_check(c, crate, rep, row, lists):
+    """Each fixture of the row's improved file is shown (in its shown list, compared, no mismatch) or left out whole
+    for `type` or `char` (`left_out_whole_ok`); a compared fixture its list lacks shows nothing of the row and fails."""
+    imp = [f"{x['chunk']}:{x['id']}" for x in rows(spec(crate, "fixtures", "improved", row + ".jsonl"))]
+    if not imp: c.need(True, f"{row}: its improved file holds no fixture"); return
+    if row not in lists: c.need(False, f"{row}: {len(imp)} improved fixtures and no shown list (conformance/delta/<batch dir>/shown.jsonl)"); return
+    at, f, shown = lists[row]
+    by = {f"{x['chunk']}:{x['fixture']}": x for x in rep}
+    ok_shown, ok_whole, bad = 0, 0, []
+    for k in imp:
+        x = by.get(k)
+        if x is None: bad.append(f"{k}: not reported"); continue
+        why = ",".join(str(e.get("reason")) for e in x.get("left_out", []))
+        if x["result"] == "mismatch": bad.append(f"{k}: mismatch")
+        elif x["result"] in ("equal", "part"):
+            if k in shown: ok_shown += 1
+            else: bad.append(f"{k}: {x['result']}, not in the shown list of {at}: it shows nothing of the row")
+        elif left_out_whole_ok(x):
+            if k in shown: bad.append(f"{k}: left out whole ({why}), and shown at {at}")
+            else: ok_whole += 1
+        else: bad.append(f"{k}: {x['result']}" + (f", left out for {why}" if why else ""))
+    c.need(not bad, f"{row}: {ok_shown} shown (list of {at}, {len(shown)}), {ok_whole} left out whole for type or char, of {len(imp)}", bad)
+
+
+def shown_step(c, crate, args):
+    """The fixtures each row of a batch shows (Q208): the replay of the tree as it is, the rows adopted and their code
+    not in, and per row the fixtures of its improved file that the crate mismatches; one line per row,
+    {row, commit, shown}, to docs/parity/<crate>/conformance/delta/<dir>/shown.jsonl. Fails on a fixture of an improved
+    file that is neither a mismatch nor left out whole for `type` or `char`."""
+    if len(args) != 2: sys.exit("shown <batch dir> <row>,<row>,...")
+    sub, want = args[0], [x for x in args[1].split(",") if x]
+    imp = {r["id"]: r for r in rows(spec(crate, "raw", "improvements.jsonl"))}
+    c.need(all(imp.get(r, {}).get("status") == "adopted" for r in want), "every row is adopted", [r for r in want if imp.get(r, {}).get("status") != "adopted"])
+    _, r, rep, _ = replay(crate)
+    c.need(bool(rep), f"the replay: {len(rep)} fixtures reported (exit {r.returncode})")
+    by = {f"{x['chunk']}:{x['fixture']}": x for x in rep}
+    head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    lines = []
+    for row in want:
+        keys = [f"{x['chunk']}:{x['id']}" for x in rows(spec(crate, "fixtures", "improved", row + ".jsonl"))]
+        got = [k for k in keys if by.get(k, {}).get("result") == "mismatch" and by[k].get("improved") == row]
+        whole = [k for k in keys if k in by and left_out_whole_ok(by[k])]
+        other = [f"{k}: {by[k]['result'] if k in by else 'not reported'}" for k in keys if k not in got and k not in whole]
+        c.need(not other, f"{row}: {len(got)} shown, {len(whole)} left out whole for type or char, of {len(keys)}", other)
+        lines.append({"row": row, "commit": head, "shown": got})
+    out = spec(crate, "conformance", "delta", sub)
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, "shown.jsonl"), "w", encoding="utf-8") as f:
+        for l in lines: f.write(json.dumps(l, ensure_ascii=False) + "\n")
+    c.say(f"written {os.path.relpath(os.path.join(out, 'shown.jsonl'), ROOT)} at {head}")
 
 
 def improved_counts(c, crate, got):
-    """Per adopted row of raw/improvements.jsonl, the fixtures the replay compared with its improved output (the
-    report's `improved`) against the lines of fixtures/improved/<row>.jsonl (the crate's plan.md "Improvement delta"
-    step 0 item 2 and step 3 item 4)."""
+    """Per adopted row of raw/improvements.jsonl, each fixture of fixtures/improved/<row>.jsonl shown or left out whole
+    for `type` or `char` (`shown_check`, the crate's plan.md "Improvement delta" step 3 item 4, Q208)."""
     p = spec(crate, "raw", "improvements.jsonl")
     adopted = [r["id"] for r in rows(p) if r.get("status") == "adopted"] if os.path.exists(p) else []
-    # compared: a result other than `none` (left out whole) and `pending` (plan.md "The result of a fixture"); a
-    # fixture the replay leaves out whole is tagged `improved` too, and is listed, never counted (VA-1, VA-2)
+    lists = shown_lists(crate)
     seen = collections.Counter(f["improved"] for f in got if f.get("improved") and f["result"] not in ("none", "pending"))
-    whole = collections.defaultdict(list)
-    for f in got:
-        if f.get("improved") and f["result"] in ("none", "pending"): whole[f["improved"]].append(f"{f['chunk']}:{f['fixture']} {f['result']}")
     c.say(f"fixtures compared with an improved output, per adopted row: {dict(seen) or 'none'} ({len(adopted)} rows adopted)")
     for row in adopted:
         f = spec(crate, "fixtures", "improved", row + ".jsonl")
         if not os.path.exists(f): c.need(False, f"{row}: adopted, and fixtures/improved/{row}.jsonl does not exist: its count has no file to equal"); continue
-        n = len(rows(f))
-        c.need(seen.get(row, 0) == n, f"{row}: {seen.get(row, 0)} fixtures compared with its improved output, fixtures/improved/{row}.jsonl holds {n}; {len(whole[row])} left out whole", whole[row])
+        shown_check(c, crate, got, row, lists)
     other = {r: n for r, n in seen.items() if r not in adopted}
     c.need(not other, f"fixtures compared with the output of a row not adopted: {other or 'none'}")
 
@@ -1270,7 +1337,7 @@ def main():
     argv = sys.argv[1:]
     if "--root" in argv:
         i = argv.index("--root"); ROOT = os.path.abspath(argv[i + 1]); del argv[i:i + 2]
-    steps = {"skeleton": skeleton, "core": core, "checks": checks, "code": code, "handoff": handoff, "tree": tree, "control": control_run, "left-out-diff": left_out_diff, "no-counterpart-row": no_counterpart_row, "row-gate": row_gate}
+    steps = {"skeleton": skeleton, "core": core, "checks": checks, "code": code, "handoff": handoff, "tree": tree, "control": control_run, "left-out-diff": left_out_diff, "no-counterpart-row": no_counterpart_row, "row-gate": row_gate, "shown": shown_step}
     if len(argv) < 2 or argv[1] not in steps:
         print(__doc__); return 2
     c = Check()

@@ -1,0 +1,31 @@
+ok    every row is adopted
+ok    the replay: 5168 fixtures reported (exit 0)
+FAIL  state.imp.013: 0 shown, 1 left out whole for type or char, of 9
+        rangeset:F5006: equal
+        rangeset:F5009: equal
+        rangeset:F5019: equal
+        rangeset:F5024: equal
+        rangeset:F5033: equal
+        rangeset:F5036: equal
+        rangeset:F5040: equal
+        rangeset:F5081: equal
+FAIL  state.imp.019: 0 shown, 1 left out whole for type or char, of 8
+        change:F0353: equal
+        change:F0354: equal
+        change:F7036: equal
+        change:F7037: equal
+        change:F7038: equal
+        change:F7039: equal
+        change:F8018: equal
+ok    state.imp.015: 0 shown, 0 left out whole for type or char, of 0
+FAIL  state.imp.003: 0 shown, 0 left out whole for type or char, of 4
+        state:F0450: equal
+        state:F0454: equal
+        state:F0732: equal
+        state:F0754: equal
+written docs/parity/ferrum-state/conformance/delta/batch-a/shown.jsonl at 4a28aa6
+
+3 check(s) failed:
+  state.imp.013: 0 shown, 1 left out whole for type or char, of 9
+  state.imp.019: 0 shown, 1 left out whole for type or char, of 8
+  state.imp.003: 0 shown, 0 left out whole for type or char, of 4

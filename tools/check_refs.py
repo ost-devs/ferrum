@@ -265,6 +265,7 @@ def check_record(md, text, out):
     def pattern(name):   # `<x>` stands for any name; a name ending in `/` covers the files under it
         body = re.sub(r'<[^>]*>', '[^/]+', re.escape(name).replace('\\<', '<').replace('\\>', '>'))
         return re.compile('^' + body + ('.*' if name.endswith('/') else '$'))
+    def pt_exact(pats, e): return any(pt.match(e) and not pt.pattern.endswith('.*') for pt in pats)
     first_cells = [(i, line, [pattern(n) for n in re.findall(r'`([^`]+)`', line.split('|')[1])]) for i, line in rows]
     names_anywhere = ' '.join(line for _, line in rows)
     entries = []
@@ -272,7 +273,11 @@ def check_record(md, text, out):
         if p.is_file() and p != md and '__pycache__' not in p.parts:
             entries.append(p.relative_to(md.parent).as_posix())
     for e in entries:
-        hit = [(i, line) for i, line, pats in first_cells if any(pt.match(e) for pt in pats)]
+        # the row that names the file most closely: a name of the file itself before a directory that holds it
+        # (`delta/imp001/shown.jsonl` has its own row beside the one of `delta/imp001/`)
+        hit = sorted(((-max(len(pt.pattern) for pt in pats if pt.match(e)), not pt_exact(pats, e), i, line)
+                      for i, line, pats in first_cells if any(pt.match(e) for pt in pats)), key=lambda h: (h[1], h[0]))
+        hit = [(i, line) for _, _, i, line in hit]
         if not hit:
             if e not in names_anywhere:
                 out.append(('RECORD', md, 1, f'{e} is named by no row: its command and the commit it ran at go in a row'))

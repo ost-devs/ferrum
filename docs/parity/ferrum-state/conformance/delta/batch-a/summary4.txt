@@ -1,0 +1,26 @@
+== shown-imp001: python3 tools/impl_check.py ferrum-state shown imp001 state.imp.001
+exit 0 in 54s
+checks passed
+== shown-batch-a: python3 tools/impl_check.py ferrum-state shown batch-a state.imp.013,state.imp.019,state.imp.015,state.imp.003
+exit 0 in 51s
+checks passed
+== handoff3: python3 tools/impl_check.py ferrum-state handoff --since text=c0ba180,change=ea896a1,rangeset=126dad7,state=efdebd2
+exit 0 in 440s
+checks passed
+== 013-row-gate-shown: python3 tools/impl_check.py ferrum-state row-gate state.imp.013 --later state.imp.019,state.imp.015,state.imp.003 --floor 33e89e7
+exit 0 in 95s
+checks passed
+== 019-row-gate-shown: python3 tools/impl_check.py ferrum-state row-gate state.imp.019 --later state.imp.015,state.imp.003 --floor 33e89e7
+exit 0 in 94s
+checks passed
+== trial-shown-code-in: python3 tools/impl_check.py ferrum-state shown batch-a state.imp.013,state.imp.019,state.imp.015,state.imp.003
+exit 1 in 52s
+FAIL  state.imp.013: 0 shown, 1 left out whole for type or char, of 9
+FAIL  state.imp.019: 0 shown, 1 left out whole for type or char, of 8
+FAIL  state.imp.003: 0 shown, 0 left out whole for type or char, of 4
+3 check(s) failed:
+== trial-013-row-gate-code-in: python3 tools/impl_check.py ferrum-state row-gate state.imp.013 --later state.imp.019,state.imp.015,state.imp.003 --floor 33e89e7
+exit 1 in 79s
+FAIL  state.imp.013: 0 shown (list of 4a28aa6, 0), 1 left out whole for type or char, of 9
+1 check(s) failed:
+done

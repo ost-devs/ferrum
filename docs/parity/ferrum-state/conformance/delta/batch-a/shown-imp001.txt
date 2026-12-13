@@ -1,0 +1,6 @@
+ok    every row is adopted
+ok    the replay: 5168 fixtures reported (exit 101)
+ok    state.imp.001: 101 shown, 32 left out whole for type or char, of 133
+written docs/parity/ferrum-state/conformance/delta/imp001/shown.jsonl at 0fe762b
+
+checks passed
