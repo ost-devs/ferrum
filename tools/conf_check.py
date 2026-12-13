@@ -19,7 +19,9 @@
                                                                 touches (its lines from `fn` to its end) carries a `cm6
                                                                 deviation:` line naming the row, or is listed in
                                                                 conformance/delta/imp<nnn>/unmarked.txt as
-                                                                `<Type::name> - <reason>`; prints the list. --later (Q207):
+                                                                `<Type::name> - <reason>`; prints the list; fails on a
+                                                                non-blank line the diff touches outside every function
+                                                                (a static's initializer seeds nothing). --later (Q207):
                                                                 the batch's rows after this code commit, left out of
                                                                 "every adopted `replaces` row is named", and no `cm6
                                                                 deviation:` line may name one
@@ -668,14 +670,20 @@ def g6_reach(c, crate, row, rev, adopted):
     files, fns = src_files(crate), panic_sections(crate)
     g = mg.build(crate, fns, files, impl_types, mg.emit(REPO, crate, os.path.join(out_dir(crate), "panics", "mir")))
     touched = touched_lines(crate, rev)
-    changed = []
+    changed, outside = [], []
     for f, spans in touched.items():
+        text = ic.read(os.path.join(ic.crate_dir(crate, "src"), f)).split("\n")
         for a, b in spans:
             inside = [fn for fn in fns if fn["file"] == f and fn["line"] <= a and b <= fn["end"]]
             if inside:
                 h = max(inside, key=lambda fn: fn["line"])
                 if h not in changed: changed.append(h)
+            elif any(text[x - 1].strip() for x in range(a, min(b, len(text)) + 1)):
+                outside.append(f"src/{f}:{a}")
     c.say(f"functions the diff from {rev} touches: {len(changed)}")
+    # a line outside every `fn` (a static's initializer, a closure there, a const) seeds nothing on the call graph, so
+    # the list below would pass without it: such a line is a finding, never a silent pass
+    c.need(not outside, f"every non-blank line the diff from {rev} touches lies inside a function: {len(outside)} do not", outside)
     for fn in changed: c.say(f"        {fn['key']}{'' if fn['key'] in g['by_src'] else ' (no MIR body)'}")
     seeds = {g["by_src"][fn["key"]]["id"] for fn in changed if fn["key"] in g["by_src"]}
     num = re.search(r"\.imp\.(\d+)$", row)
