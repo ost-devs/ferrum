@@ -79,18 +79,25 @@ def build(crate, fns, files, impl_types, mir):
             fn["impl"] = blk
             fn["qual"] = f"{blk[2]}::{fn['name']}" if blk else fn["name"]
             fn["key"] = f"src/{f}:{fn['line']} {fn['qual']}"
-    bodies, cur = [], None
+    bodies, cur, alloc_static = [], None, {}
     for line in mir.split("\n"):
-        if line.startswith("fn "): cur = {"head": line, "lines": []}; bodies.append(cur); continue
+        if line.startswith("fn ") or line.startswith("static "): cur = {"head": line, "lines": []}; bodies.append(cur); continue
+        a = re.match(r"(alloc\d+) \(static: (\w+),", line)
+        if a:  # the allocation of a static, printed after a body that reads it; one number is one static in a file
+            if alloc_static.setdefault(a.group(1), a.group(2)) != a.group(2):
+                raise SystemExit(f"MIR names {a.group(1)} for two statics: {alloc_static[a.group(1)]}, {a.group(2)}")
+            continue
         if cur is not None:
             if line == "}": cur = None; continue
             cur["lines"].append(line)
     CL = re.compile(r"\{closure@crates/" + re.escape(crate) + r"/src/(\S+?):(\d+):\d+: (\d+):\d+\}")
     nodes = {}
     for b in bodies:
-        nid = b["head"].split("(", 1)[0][3:]
-        n = {"id": nid, "calls": [], "closure": None, "src": None, "lines": b["lines"], "head": b["head"], "parent": None}
-        if "{closure#" in nid:
+        static = b["head"].startswith("static ")
+        nid = b["head"][7:].split(":", 1)[0] if static else b["head"].split("(", 1)[0][3:]
+        n = {"id": nid, "calls": [], "closure": None, "src": None, "lines": b["lines"], "head": b["head"], "parent": None, "static": static}
+        if static: pass  # its initializer's closure is a child of it (the closure's parent is the static's name)
+        elif "{closure#" in nid:
             m = CL.search(b["head"])
             if m: n["closure"] = (m.group(1), int(m.group(2)), int(m.group(3)))
             n["parent"] = nid.split("::{closure#")[0]
@@ -161,6 +168,18 @@ def build(crate, fns, files, impl_types, mir):
             if dm: n["dyncalls"].append(dm.group(1)); continue
             n["calls"].append(strip_generics(raw))
     src_modules = {f[:-3] for f in files}
+    # M78: a method of an impl of a trait defined outside the crate is called by code outside the crate (std's operators
+    # and formatting, serde through `T: Serialize`) where the MIR shows no call: on a public type, by any caller holding
+    # a value, so it is an entry (`entry`, which the tools count as public); on a private type, wherever the crate builds
+    # a value of it, which then reaches that code
+    traits = {t for text in files.values() for t in re.findall(r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:unsafe\s+)?trait\s+(\w+)", text, re.M)}
+    public_types = {t for text in files.values() for t in re.findall(r"^\s*pub\s+(?:struct|enum|union|type|trait)\s+(\w+)", text, re.M)}
+    foreign_private = collections.defaultdict(set)
+    for n in nodes.values():
+        s = n["src"]
+        if s is None or not s["impl"] or not s["impl"][3] or s["impl"][3] in traits: continue
+        if s["impl"][2] in public_types: s["entry"] = True
+        else: foreign_private[s["impl"][2]].add(n["id"])
 
     def resolve(callee):
         """The ids a callee names, ["<fnptr>"] for a call of a local, or None for code outside the crate."""
@@ -213,6 +232,14 @@ def build(crate, fns, files, impl_types, mir):
         for path, sig in n["fnitems"]:
             r = [t for t in (resolve(strip_generics(path)) or []) if not t.startswith("<")]
             edges[n["id"]] |= set(r); fnitem_pool |= {(t, norm_sig(sig)) for t in r}
+        for l in n["lines"]:
+            for a in re.finditer(r"const \{(alloc\d+)(?:<[^>]*>)?: ", l):
+                st = alloc_static.get(a.group(1))
+                if st in nodes and st != n["id"]: edges[n["id"]].add(st)  # a read of a static runs its initializer (M78)
+            if CALL.match(l): continue
+            for ty, ms in foreign_private.items():
+                if re.search(r"= (?:\w+::)*" + re.escape(ty) + r"(?:::<[^;]*?>)?(?:::[A-Z]\w*)?(?: \{|\(|;)", l):
+                    edges[n["id"]] |= ms  # a value built here leaves the crate's code, which calls its trait's methods (M78)
     for n in nodes.values():
         for sig in n["dyncalls"]:
             want = norm_sig(sig)

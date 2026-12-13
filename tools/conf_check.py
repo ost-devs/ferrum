@@ -716,7 +716,8 @@ def g6_reach(c, crate, row, rev, adopted):
         src = g["nodes"][n]["src"]
         c.say(f"        {src['key'] if src else n}")
     if between: c.say(f"deletions between two bodies (they seed nothing): {', '.join(between)}")
-    pub_ids = {g["by_src"][fn["key"]]["id"]: fn for fn in fns if fn["public"] and fn["key"] in g["by_src"]}
+    pub = lambda fn: fn["public"] or fn.get("entry")  # a method of a foreign trait's impl on a public type (M78)
+    pub_ids = {g["by_src"][fn["key"]]["id"]: fn for fn in fns if pub(fn) and fn["key"] in g["by_src"]}
     pub_reach = {i: g["reach"](i) for i in pub_ids}
     unreached = [n for n in seeds if n not in pub_ids and not any(n in r for r in pub_reach.values())]
     c.need(not unreached, f"every body the diff from {rev} touches is public or reached by a public function: {len(unreached)} are not", unreached)
@@ -737,7 +738,7 @@ def g6_reach(c, crate, row, rev, adopted):
     names = lambda fn: re.findall(r"cm6 deviation:.*\bsee\b.*", fn["docs"])
     need, bad = [], []
     for fn in fns:
-        if not fn["public"] or fn["key"] not in g["by_src"]: continue
+        if not pub(fn) or fn["key"] not in g["by_src"]: continue
         if not (pub_reach[g["by_src"][fn["key"]]["id"]] & seeds): continue
         marked = any(re.search(rf"\b{re.escape(row)}\b", t) for t in names(fn))
         need.append(fn)
@@ -3000,7 +3001,10 @@ def impl_types(text):
             head = head.split(" where ", 1)[0]
             ty = re.split(r"\bfor\b", head)[-1] if re.search(r"\bfor\b", head) else head[4:]
             name = re.findall(r"\w+", ty)
-            end = next((j for j in range(e, len(lines)) if lines[j] == "}"), len(lines) - 1)
+            whole = " ".join(lines[k:e + 1])
+            # a block closed on its head's line (`impl Eq for Text {}`) ends there, not at the next block's brace (M78)
+            end = e if whole.count("{") and whole.count("{") == whole.count("}") else \
+                next((j for j in range(e, len(lines)) if lines[j] == "}"), len(lines) - 1)
             out.append((k + 1, end + 1, name[-1] if name else "?"))
             k = end + 1
         else: k += 1
@@ -3093,6 +3097,9 @@ def panic_reach(c, crate, args):
     inner_of_key = {}  # an inner gate's key: the qualified name of a fn that is not public
     for fn in fns:
         if not fn["public"] and fn.get("qual"): inner_of_key.setdefault(fn["qual"], []).append(fn["key"])
+    for n in nodes.values():  # a static is a gate too: its read runs its initializer (M78), keyed `static <NAME>`
+        if n.get("static"): inner_of_key.setdefault(n["id"], []).append(f"static {n['id']}")
+    gid = lambda k: by_src[k]["id"] if k in by_src else k[7:] if k.startswith("static ") and k[7:] in nodes else None
     dup_fns = [k for k, v in fn_of_key.items() if len(v) > 1]
     c.need(not dup_sites and not dup_fns, f"every site and public function has a key of its own for panics-unreached.txt: {len(dup_sites) + len(dup_fns)} keys are shared",
            dup_sites + dup_fns)
@@ -3120,8 +3127,8 @@ def panic_reach(c, crate, args):
         msg = site_message(files[f], l, variants)
         verdict = standing.get(site)
         kind = "UNREACHABLE" if verdict == "UNREACHABLE" else "FINDING" if verdict == "FINDING" else "PRECONDITION"
-        gates = {by_src[k]["id"] for (s2, k) in list(listed) + list(inner) if s2 == site and k in by_src}
-        gate_holds += [f"{site_key[site]} {k.split(' ', 1)[1]}" for (s2, k) in inner if s2 == site and k in by_src and by_src[k]["id"] == sn]
+        gates = {gid(k) for (s2, k) in list(listed) + list(inner) if s2 == site and gid(k)}
+        gate_holds += [f"{site_key[site]} {k.split(' ', 1)[1]}" for (s2, k) in inner if s2 == site and gid(k) == sn]
         for fn in public:
             if fn["key"] not in R or sn not in R[fn["key"]]: continue
             me = by_src[fn["key"]]["id"]
@@ -3171,7 +3178,7 @@ def panic_reach(c, crate, args):
     site_of = {f"src/{f}:{l}": n for (f, l), n in site_node.items()}
     closes = {}  # each inner gate with the discharged pairs that have a path through it
     for (s2, k) in inner:
-        n = by_src[k]["id"] if k in by_src else None
+        n = gid(k)
         closes[(s2, k)] = [r for r in rows if n is not None and r["site"] == s2 and r["mark"] == "discharged"
                            and n in R[r["function"]] and site_of.get(s2) in g["reach"](n)]
     if inner: c.say("inner gates, each with the discharged pairs that have a path through it:" + "".join(

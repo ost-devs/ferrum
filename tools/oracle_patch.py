@@ -8,6 +8,7 @@
     python3 tools/oracle_patch.py <crate> run <row id> [--plain] <script.ts> [<arg> ...]
     python3 tools/oracle_patch.py <crate> improve <improvement row id> [--patch <file> --out <file>]
     python3 tools/oracle_patch.py <crate> scripts <improvement row id> [--patch <file>] [--tests-rev <rev>]
+    python3 tools/oracle_patch.py <crate> throws <improvement row id> ...
 
 A row's patch is docs/parity/<crate>/oracle/patches/<row id>.patch, a unified diff of the harness's copy of cm6
 (paths `cm6/<package>/src/<file>.ts`; also `oracle/cm6/<chunk>/<file>.ts`, the crate's model of cm6's arithmetic
@@ -66,7 +67,7 @@ With --notes it then prints each mismatch of the notes that nothing took, with t
 (`item_id`) that have no patch (Q179). Patches are written for the rows G5 meets: such a row is written as a patch,
 passes `check` and `against`, and attribute runs again, before the case is raised as a question.
 """
-import json, os, re, shutil, subprocess, sys
+import glob, json, os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -309,7 +310,44 @@ def improve(crate, row, patch=None, out=None):
         print(f"  {'' if named else 'FAIL '}{t['id']} {t['name']!r} ({t['file']}:{t['line']}): {res}")
         if not named: failures.append(f"{t['id']} changes and names no behavior of the row: {t.get('behaviors')}")
     scripts(crate, row, patch)
+    if os.path.abspath(out) == os.path.abspath(os.path.join(base, "fixtures", "improved", row + ".jsonl")): throws(crate, [row])
     return failures
+
+
+def throws(crate, ids):
+    """M79: the throws an improvement's reference adds, removes or changes, from committed data alone (the fixtures'
+    recorded outputs and fixtures/improved/<row>.jsonl): each `error` object of an improved output, at each place in the
+    output, whose {name, message} differs from the plain output's at that place, or that the plain output lacks, and
+    each plain one the improved output lacks. The replayer maps a panic's message to cm6's error (its class, a message
+    left out as an engine error, rule 10's positions), so each line printed is a mapping the replayer's card handles
+    before the tests: no code commit can change it. Returns the lines."""
+    base = os.path.join(ROOT, "docs", "parity", crate, "fixtures")
+    plain = {}
+    for f in glob.glob(os.path.join(base, "*.jsonl")):
+        for r in rows(f):
+            if "output" in r: plain[(r.get("chunk") or os.path.basename(f)[:-6], r["id"])] = r["output"]
+    def errs(x, at, out):
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if k == "error" and isinstance(v, dict) and "name" in v: out[at + "/error"] = (v.get("name"), v.get("message"))
+                else: errs(v, f"{at}/{k}", out)
+        elif isinstance(x, list):
+            for i, v in enumerate(x): errs(v, f"{at}[{i}]", out)
+        return out
+    lines = []
+    for row in ids:
+        path = os.path.join(base, "improved", row + ".jsonl")
+        if not os.path.exists(path): sys.exit(f"{row}: no {os.path.relpath(path, ROOT)}")
+        n = 0
+        for w in rows(path):
+            was, now = errs(plain.get((w["chunk"], w["id"])), "", {}), errs(w["output"], "", {})
+            for at in sorted(set(was) | set(now)):
+                if was.get(at) == now.get(at): continue
+                show = lambda e: f"{e[0]}({json.dumps(e[1], ensure_ascii=False)})" if e else "none"
+                lines.append(f"{row} {w['chunk']}:{w['id']} {at or '/'}: plain {show(was.get(at))} -> patched {show(now.get(at))}"); n += 1
+        print(f"{row}: {n} throws added, removed or changed")
+    for l in lines: print("  " + l)
+    return lines
 
 
 SCRIPT_TIMEOUT = 3600
@@ -610,6 +648,8 @@ def main():
     if cmd == "scripts" and len(a) >= 3:
         opt = lambda k: a[a.index(k) + 1] if k in a else None
         scripts(crate, a[2], opt("--patch") and os.path.abspath(opt("--patch")), opt("--tests-rev")); return 0
+    if cmd == "throws" and len(a) >= 3:
+        throws(crate, a[2:]); return 0
     if cmd == "attribute":
         attribute(crate, os.path.abspath(a[a.index("--fresh") + 1]), a[a.index("--notes") + 1] if "--notes" in a else None); return 0
     print(__doc__); return 2
