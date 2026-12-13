@@ -2969,3 +2969,17 @@ So `conformance-text.jsonl:66` is right on both counts, and its cause is upstrea
 **The escape.** I made it at Q209, where I narrowed the reference and rewrote `.d2` and `.d3` reading the arithmetic only for bounds inside the document. RB2 found it by reading the row's claim against positions beyond the document, which D1 leaves to cm6's code. Plan step 3 item 1 now asks every reference's author to do that. Ledger: an escape of class `row`, 2026-12-13.
 
 **Binding text.** `raw/improvements.jsonl` (`state.imp.016`: `title`, `cm6`, `better`, `basis`, `reference`, `note`); `raw/decisions.jsonl` (`state.cm6.225.d1`, `.d2`, `.d3`); `plan.md` "Improvement delta" step 3 items 1 and 2.
+
+## 2026-12-13 · Q214: what `state.imp.002` changes for the person editing
+
+**Question.** RB2 found that `.002`'s `better` says word motion and selection "do not treat unrelated emoji or rare ideographs as letters", and that the reference changes no ideograph. Under the patch and without it, U+20000 with `wordChars` "😀" and U+20001 with `wordChars` U+20000 are both Word. "😃" with "😀" listed goes from Word to Other, and so does U+1FA00. Step 5 writes the CHANGELOG entry from the row's text.
+
+**Decision** [high]. The `better` names what changes and what does not. An emoji or symbol that shares half of its UTF-16 encoding with an astral character listed in `wordChars` is no longer a word character. Every character cm6 already counts as a letter, a digit or `_`, ideographs among them, is Word with or without the row. The row's `note` records the finding.
+
+**Why.** `hasWordChar` makes a string Word when it holds `\p{Alphabetic}`, `\p{Number}` or `_` (`mirrors/cm6/state/src/charcategory.ts:17-19`), before the `wordChars` loop runs (`:31`). Every ideograph is Alphabetic, and node confirms it for U+20000. So the loop, which is all the patch changes, never decides an ideograph. RB2 deduced that the fallback without `\p` support (`:20-25`) might differ, and that deduction is moot: the harness, which gives the reference, has `\p` support, and so does Ferrum's design. A CHANGELOG entry that promised a change to ideographs would state a behavior the code does not have, and nobody would notice it, since no test asserts it.
+
+**Lost.** Keeping "rare ideographs" and widening the reference to make it true would mean changing which characters cm6 counts as letters. That is not this row's question, and it would be worse for the person editing: ideographs are letters.
+
+**Confidence.** High. RB2's run and the regular expression were read. **Reopens.** A design of Ferrum's categorizer that does not use the Unicode properties.
+
+**Binding text.** `raw/improvements.jsonl` (`state.imp.002`: `better`, `note`).
