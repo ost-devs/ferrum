@@ -2397,3 +2397,28 @@ I wrote and tried the tool changes at ddcdd32, out of `.scratch` through a copy 
 **Reopens.** The workflow cannot run on the repository; a release appears with notes that differ from the entry; a version whose entry is edited after its release (the workflow does not update a release, by design: a changed entry is a question).
 
 **Binding text.** `docs/workflow/conformance.md` §4; `docs/workflow/README.md` §5 "Commits"; `.claude/skills/ferrum-run/SKILL.md` items 6 and 9; `docs/parity/ferrum-state/plan.md` "Improvement delta" (before step 0, "The release workflow", step 5); `dev/maintainer/README.md`; `tools/release.py`, `.github/workflows/release.yml` and their `tools/README.md` row. Measured by E157.
+
+## 2026-12-13 · M71: a card states what a run determines only as that run's output
+
+**Question (M71, `docs/workflow/questions.md`).** TA3's card (82e23cf) said both `.019` tests of TA2 fail until the code, and one passes by design; IA's card (9a37101) said the only failures at its base were one written test and the replay, and two more failed. Each worker found it. The first escape was recorded `fix=cause` with nothing changed, and the defect came back a day later. Q207 (2026-12-13) gave a batch's implementer and verifier cards the base's list from `impl_check row-gate` with no row; the general rule was left for this call.
+
+**Decision** [high on the rule; medium-high that the check's wording catches prose claims without false findings, which its trial settles].
+1. *The rule* (`docs/workflow/README.md` §5 "Context"): a card states what a run determines (a list or count of failing tests, mismatches, fixtures, items) only as that run's output, with its command and its commit, run at the card's base; never from a report or memory. What the worker's own change will make fail or pass is not listed: the card states the rule and the worker reports what ran.
+2. *The base's failing tests in every test-writer, implementer and verifier card*, as `row-gate` prints them with no row, inside a batch and outside it (no `--later`: list only).
+3. *A check binds it* (`card_check` `base`): such a card without the block fails; a block run at a commit whose crate, fixtures or rows differ from the card's base fails; a line outside the block that states which tests fail at the base fails. The orchestrator writes it before batch B's first card, with the trial in `plan.md` "Improvement delta" ("The base's failing tests in a card").
+4. *The escapes' records.* TA3's escape row said `fix=cause` with no change; IA's names M71. This decision is the fix of both; E158 measures it.
+
+**Why.**
+- *What the list is for.* A worker tells a failure its change causes from one that was there. A wrong list either sends it after a failure that is not its own or lets one it caused pass as expected. Both workers checked here; a worker that trusts its card would not.
+- *Why the cause is the card's source, not care.* Both cards copied a list from an earlier report (TA2's) instead of running the suite at the base. It is the third time a card listed by hand what a run determines (M69: the items of a deviation line; Q206: the tests a row breaks). Each time, the answer that held was to make the list a tool's output; a rule the orchestrator reads once at session start does not bind its next card (M46), a check before the spawn does.
+- *Why always a block, not only when the card states failures.* Requiring the block only where the card mentions failures would make the check depend on recognising prose, which is where the defect lives. Every card of these three roles has a worker that runs the tests, so the list is always useful, and the run costs about 90 seconds of machine time and no tokens.
+- *Why the prose check as well.* A list written by hand beside a correct block would still mislead; the trial shows whether a wording rule finds the two escapes without flagging the cards' other uses of "fail" (tools that fail on later rows, for example).
+
+**Lost.**
+- *A sentence in the skill or the card template only:* the first escape's record already said the cause was fixed by care, and it came back (M63).
+- *The worker runs the base itself and the card states nothing:* each worker would pay for and interpret the same run, and a verifier would read a base the card does not fix; the tool's block costs nothing to read and is the same for every reader.
+- *`card_check` re-running the suite:* the commit comparison shows staleness for the files the suite reads, without a build per card check.
+
+**Confidence.** As marked. **Reopens.** A card of these roles whose base list is wrong with the check passing; a `base` finding the orchestrator judges false (raised as a method question).
+
+**Binding text.** `docs/workflow/README.md` §5 "Context"; `docs/parity/ferrum-state/plan.md` "Improvement delta" step 3 item 4 and "The base's failing tests in a card"; `tools/card_check.py` and `tools/impl_check.py` (`row-gate`) with their `tools/README.md` rows, as the orchestrator writes them. Measured by E158.
