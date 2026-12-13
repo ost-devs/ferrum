@@ -1,0 +1,1 @@
+{"chunk":"state","id":"F0210","item_id":"state.cm6.020","behaviors":["state.EditorState^tabSize.B1","state.EditorState.tabSize.B1"],"output":{"error":{"name":"RangeError","message":"Invalid tab size 0"}}}

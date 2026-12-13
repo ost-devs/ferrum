@@ -1,0 +1,14 @@
+--- cm6/state/src/state.ts
++++ cm6/state/src/state.ts
+@@ -265,7 +265,10 @@
+   /// (highest-precedence) value of the facet is used. If no value is
+   /// given, this defaults to 4.
+   static tabSize = Facet.define<number, number>({
+-    combine: values => values.length ? values[0] : 4
++    combine: values => {
++      if (values.length && values[0] === 0) throw new RangeError("Invalid tab size 0")
++      return values.length ? values[0] : 4
++    }
+   })
+ 
+   /// The size (in columns) of a tab in the document, determined by
