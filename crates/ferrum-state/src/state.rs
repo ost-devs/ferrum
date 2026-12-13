@@ -199,16 +199,11 @@ impl EditorState {
     /// that is not building it` on a thread other than the one that builds the state (`design.md` §5, §6), and on
     /// that thread with `Cyclic dependency between fields and/or facets` when the field's value is being computed: the
     /// read is made, directly or through other fields and facets, by a function computing the field's value, or that
-    /// function panicked earlier in the state's build (`state.Facet.B10`). And with Ferrum's message `Field "<name>"
-    /// has no from_json function` (`state.cm6.016.d1`) when the value so computed is the one of the initializer
-    /// [`EditorState::from_json`] added for the field, its `fields` naming it `<name>` and the JSON holding that name,
-    /// and the field's spec has no `from_json`: in the state `from_json` builds, or in one a transaction builds from it
-    /// whose reconfiguration removes an `init` of the field that came first at a higher precedence (`design.md` §5).
+    /// function panicked earlier in the state's build (`state.Facet.B10`).
     ///
     /// [`Error::FieldNotPresent`]: crate::error::Error::FieldNotPresent
     ///
     /// cm6: EditorState.field
-    /// cm6 deviation: a field computed by the initializer `from_json` added, whose spec has no `from_json`, panics with Ferrum's message where cm6 throws an engine `TypeError`, see state.cm6.016.d1
     pub fn field<T: Send + Sync + 'static>(&self, field: &StateField<T>) -> &T {
         match self.try_field(field) {
             Some(value) => value,
@@ -226,14 +221,9 @@ impl EditorState {
     /// thread other than the one that builds the state (`design.md` §5, §6), and on that thread with `Cyclic
     /// dependency between fields and/or facets` when the field's value is being computed: the read is made, directly
     /// or through other fields and facets, by a function computing the field's value, or that function panicked
-    /// earlier in the state's build (`state.Facet.B10`). And with Ferrum's message `Field "<name>" has no from_json
-    /// function` (`state.cm6.016.d1`) when the value so computed is the one of the initializer
-    /// [`EditorState::from_json`] added for the field, its `fields` naming it `<name>` and the JSON holding that name,
-    /// and the field's spec has no `from_json`: in the state `from_json` builds, or in one a transaction builds from it
-    /// whose reconfiguration removes an `init` of the field that came first at a higher precedence (`design.md` §5).
+    /// earlier in the state's build (`state.Facet.B10`).
     ///
     /// ferrum-only: cm6's overload field(f, false) as a function of its own, see state.cm6.008.d1
-    /// cm6 deviation: a field computed by the initializer `from_json` added, whose spec has no `from_json`, panics with Ferrum's message where cm6 throws an engine `TypeError`, see state.cm6.016.d1
     pub fn try_field<T: Send + Sync + 'static>(&self, field: &StateField<T>) -> Option<&T> {
         self.field_value(&field.erased()).map(|value| down::<T>(&**value))
     }
@@ -421,16 +411,10 @@ impl EditorState {
     /// made, directly or through other fields and facets, by a function computing it, or that function panicked
     /// earlier in the state's build (`state.Facet.B10`); with `Field is not present in this state` when an input
     /// made by [`Facet::from`] is computed for a field the state does not have (a state whose build panics with it);
-    /// with `Invalid tab size 0` when the facet is [`EditorState::TAB_SIZE`] and its first input is 0
-    /// (`state.imp.012`, a state whose build panics with it);
-    /// and with Ferrum's message `Field "<name>" has no from_json function` (`state.cm6.016.d1`) when a field one of
-    /// them reads is computed by the initializer [`EditorState::from_json`] added for it, its `fields` naming it
-    /// `<name>` and the JSON holding that name, and the field's spec has no `from_json`: in the state `from_json`
-    /// builds, or in one a transaction builds from it whose reconfiguration removes an `init` of the field that came
-    /// first at a higher precedence (`design.md` §5).
+    /// and with `Invalid tab size 0` when the facet is [`EditorState::TAB_SIZE`] and its first input is 0
+    /// (`state.imp.012`, a state whose build panics with it).
     ///
     /// cm6: EditorState.facet
-    /// cm6 deviation: a field computed by the initializer `from_json` added, whose spec has no `from_json`, panics with Ferrum's message where cm6 throws an engine `TypeError`, see state.cm6.016.d1
     /// cm6 deviation: `TAB_SIZE` read on a state whose construction has not finished, before its output is computed, panics with `Invalid tab size 0` when its first input is 0, where cm6 returns 0; on a built state its output is never 0, see state.imp.012
     pub fn facet<O: Send + Sync + 'static>(&self, facet: &FacetReader<O>) -> &O {
         down::<O>(&**self.facet_value(&facet.inner))
@@ -480,18 +464,17 @@ impl EditorState {
     ///
     /// # Panics
     ///
-    /// Where [`EditorState::create`] panics, but for a selection beyond the document or a selection position inside a
-    /// character, which are `Err`; for a field of `fields` whose name the JSON holds and whose spec has no `from_json`,
-    /// with Ferrum's message `Field "<name>" has no from_json function` (`state.cm6.016.d1`), as the state computes the
-    /// field with the initializer `from_json` adds for it, unless `config`'s extensions hold an `init` of the field at
-    /// a higher precedence, which comes first and is computed in its place.
+    /// With `Field "<name>" has no from_json function` for the first field of `fields`, in their order, whose name the
+    /// JSON holds and whose spec has no `from_json`, once `doc` is a string and before the selection is read or the
+    /// state is built (`state.imp.021`); then where [`EditorState::create`] panics, but for a selection beyond the
+    /// document or a selection position inside a character, which are `Err`.
     ///
     /// [`Error::InvalidEditorStateJson`]: crate::error::Error::InvalidEditorStateJson
     /// [`Error::SelectionOutsideDocument`]: crate::error::Error::SelectionOutsideDocument
     /// [`Error::PositionNotOnCharBoundary`]: crate::error::Error::PositionNotOnCharBoundary
     ///
     /// cm6: EditorState.fromJSON
-    /// cm6 deviation: a field whose spec has no `from_json` panics with Ferrum's message where cm6 throws an engine `TypeError`, see state.cm6.016.d1
+    /// cm6 deviation: a field of `fields` whose name the JSON holds and whose spec has no `from_json` panics with `Field "<name>" has no from_json function` at once, before the selection is read: where cm6 throws an engine `TypeError` as it builds the state, where it builds the state because an `init` of the field at a higher precedence in `config` comes first (and throws at the `Transaction::state` of a reconfiguration that removes that `init`), and where it throws its error for a selection that is malformed or ends beyond the document, which is `Err` here; a JSON whose `doc` is no string is `Err` first, and a field the JSON does not name, or whose spec has a `from_json`, is read as in cm6, see state.imp.021
     /// cm6 deviation: a selection position or index that is not a non-negative integer up to `isize::MAX` is `Err` where cm6 keeps it, see state.cm6.160.d1
     /// cm6 deviation: a selection position inside a character of the document is `Err` where cm6 keeps it, see state.cm6.017.d2
     /// cm6 deviation: a first input of `TAB_SIZE` in `config` that is 0, static or computed, panics with `Invalid tab size 0` where cm6 reads a state whose tab size is 0, see state.imp.012
@@ -506,17 +489,13 @@ impl EditorState {
         let mut extensions: Vec<Extension> = Vec::new();
         for (prop, field) in fields {
             if let Some(value) = json.get(*prop) {
-                let (prop, value) = (prop.to_string(), value.clone());
-                let field = field.clone();
-                let init_field = field.clone();
-                let create = move |state: &EditorState| -> Val {
-                    match &init_field.inner.from_json {
-                        Some(from_json) => from_json(&value, state),
-                        // cm6 calls an absent `fromJSON` when the field is created (`state.ts:229`,
-                        // `state.cm6.016.d1`)
-                        None => panic!("Field \"{prop}\" has no from_json function"),
-                    }
+                // the field is refused here, before the state is built, as the patched `state.ts:229` throws
+                // (`state.imp.021`), where cm6 calls the absent `fromJSON` only when the initializer runs
+                let Some(from_json) = field.inner.from_json.clone() else {
+                    panic!("Field \"{prop}\" has no from_json function");
                 };
+                let value = value.clone();
+                let create = move |state: &EditorState| -> Val { from_json(&value, state) };
                 extensions.push(field.init_erased(Box::new(create)));
             }
         }

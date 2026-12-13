@@ -42,7 +42,8 @@ pub(crate) type ErasedCreate = Box<dyn Fn(&EditorState) -> Val + Send + Sync>;
 type ErasedUpdate = Box<dyn Fn(&AnyValue, &Transaction) -> Val + Send + Sync>;
 type ErasedCompare = Box<dyn Fn(&AnyValue, &AnyValue) -> bool + Send + Sync>;
 type ErasedToJson = Box<dyn Fn(&AnyValue, &EditorState) -> serde_json::Value + Send + Sync>;
-type ErasedFromJson = Box<dyn Fn(&serde_json::Value, &EditorState) -> Val + Send + Sync>;
+/// Shared, so that the initializer `EditorState::from_json` adds holds the function it checked (`state.imp.021`).
+type ErasedFromJson = Arc<dyn Fn(&serde_json::Value, &EditorState) -> Val + Send + Sync>;
 /// The erased getter of a computed provider: an input, or the list of inputs of a `compute_n` provider.
 type Getter = Box<dyn Fn(&EditorState) -> Val + Send + Sync>;
 
@@ -713,7 +714,7 @@ where
         let to_json: Option<ErasedToJson> =
             to_json.map(|f| -> ErasedToJson { Box::new(move |value, state| f(down::<T>(value), state)) });
         let from_json: Option<ErasedFromJson> =
-            from_json.map(|f| -> ErasedFromJson { Box::new(move |json, state| Arc::new(f(json, state))) });
+            from_json.map(|f| -> ErasedFromJson { Arc::new(move |json, state| Arc::new(f(json, state))) });
         let inner =
             FieldInner { id: new_id(), create, update, compare, eq, to_json, from_json, provides: OnceLock::new() };
         let field = StateField { inner: Arc::new(inner), value: PhantomData };

@@ -1499,7 +1499,6 @@
 {"chunk":"facet","id":"F0158","compared":"none","reasons":[{"reason":"type","op":"combineConfig.entries","argument":"combine","value":{"js_undefined":true}}]}
 {"chunk":"facet","id":"F0159","compared":"none","reasons":[{"reason":"op","op":"combineConfig.entries","part":"the result of a merge in which no config and no default has a key","value":null}]}
 {"chunk":"facet","id":"F0184","compared":"part","reasons":[{"reason":"engine","op":"scenario","part":"the message","value":"Field \"f\" has no to_json function"}]}
-{"chunk":"facet","id":"F0186","compared":"part","reasons":[{"reason":"engine","op":"scenario","part":"the message","value":"Field \"f\" has no from_json function"}]}
 {"chunk":"facet","id":"F0187","compared":"none","reasons":[{"reason":"state.cm6.134.d1","op":"","part":"the fixture","value":null}]}
 {"chunk":"facet","id":"F0188","compared":"none","reasons":[{"reason":"state.cm6.134.d1","op":"","part":"the fixture","value":null}]}
 {"chunk":"facet","id":"F0189","compared":"none","reasons":[{"reason":"state.cm6.134.d1","op":"","part":"the fixture","value":null}]}
@@ -1785,9 +1784,7 @@
 {"chunk":"state","id":"F1314","compared":"none","reasons":[{"reason":"char","op":"state.update","argument":"changes.from","value":{"from":1,"insert":"x"}},{"reason":"char","op":"state.update","argument":"changes.from","value":{"from":1,"insert":"x"}}]}
 {"chunk":"state","id":"F1316","compared":"none","reasons":[{"reason":"char","op":"state.update","argument":"selection.anchor","value":1},{"reason":"char","op":"state.update","argument":"selection.anchor","value":1}]}
 {"chunk":"state","id":"F1321","compared":"none","reasons":[{"reason":"type","op":"state.update","argument":"selection.anchor","value":-2}]}
-{"chunk":"state","id":"F1408","compared":"part","reasons":[{"reason":"engine","op":"state.fromJSON","part":"the message","value":"Field \"f\" has no from_json function"}]}
 {"chunk":"state","id":"F1409","compared":"none","reasons":[{"reason":"type","op":"state.fromJSON","argument":"json","value":{"doc":"","selection":{"ranges":[{"anchor":0,"head":0}],"main":0},"f":{"js_undefined":true}}},{"reason":"error","op":null,"part":"the uncaught error","value":null}]}
-{"chunk":"state","id":"F1412","compared":"part","reasons":[{"reason":"engine","op":"state.fromJSON","part":"the message","value":"Field \"f\" has no from_json function"}]}
 {"chunk":"state","id":"F1413","compared":"none","reasons":[{"reason":"state.cm6.160.d1","op":"state.fromJSON","argument":"json","value":{"doc":"ab","selection":{"ranges":[],"main":-1}}}]}
 {"chunk":"state","id":"F1414","compared":"none","reasons":[{"reason":"state.cm6.160.d1","op":"state.fromJSON","argument":"json","value":{"doc":"ab","selection":{"ranges":[],"main":-1}}}]}
 {"chunk":"state","id":"F1415","compared":"none","reasons":[{"reason":"state.cm6.160.d1","op":"state.fromJSON","argument":"json","value":{"doc":"ab","selection":{"ranges":[],"main":-1}}},{"reason":"error","op":null,"part":"the uncaught error","value":null}]}

@@ -433,23 +433,17 @@ impl Transaction {
     /// with `Position <pos> is not on a character boundary of the document` for a selection position within the new
     /// document that is inside a character of it (D1); and, as the fields and facets are computed, with `Invalid tab
     /// size 0` when the first input of [`EditorState::TAB_SIZE`] is 0 and one of its inputs is dynamic, computed anew
-    /// for the new state (`state.imp.012`), with `Field is
-    /// not present in this state` when an input made by [`Facet::from`] is computed for a field the new
-    /// configuration does not hold, with `Cyclic dependency between fields and/or facets` when a field's or facet's
-    /// function reads, directly or through others, the value it computes, or when the construction reaches a field
-    /// or facet whose function panicked earlier in the build, read by another field's or facet's function that caught
-    /// the panic (`state.Facet.B10`), and with Ferrum's message `Field "<name>"
-    /// has no from_json function` (`state.cm6.016.d1`) when a reconfiguration creates a field anew with the
-    /// initializer [`EditorState::from_json`] added for a field of its `fields` whose spec has no `from_json`: the
-    /// state `from_json` built did not run it, since an `init` of the field at a higher precedence came first, and
-    /// the reconfiguration removes that `init`.
+    /// for the new state (`state.imp.012`), with `Field is not present in this state` when an input made by
+    /// [`Facet::from`] is computed for a field the new configuration does not hold, and with `Cyclic dependency
+    /// between fields and/or facets` when a field's or facet's function reads, directly or through others, the value
+    /// it computes, or when the construction reaches a field or facet whose function panicked earlier in the build,
+    /// read by another field's or facet's function that caught the panic (`state.Facet.B10`).
     ///
     /// [`Facet::from`]: crate::Facet::from
     ///
     /// cm6: Transaction.state
     /// cm6 deviation: a build that panicked leaves the transaction no state, and the next call builds again where cm6 returns the half-built state, see state.cm6.036.d1
     /// cm6 deviation: a transaction from a state whose construction has not finished panics where cm6 computes with the null of every slot not computed, see state.cm6.100.d2
-    /// cm6 deviation: a field a reconfiguration creates anew with the initializer `from_json` added, whose spec has no `from_json`, panics with Ferrum's message where cm6 throws an engine `TypeError`, see state.cm6.016.d1
     /// cm6 deviation: building the new state leaves the start state's compartment map as it was, where cm6 writes a compartment effect that follows a `reconfigure` or `appendConfig` effect into it, so later transactions from the start state read the content it had, see state.cm6.059.d1
     /// cm6 deviation: a first input of `TAB_SIZE` that is 0 in the new state, given by a reconfiguration or computed anew from the transaction, panics with `Invalid tab size 0` where cm6 builds a state whose tab size is 0; an input of 0 below another is ignored as in cm6, see state.imp.012
     pub fn state(&self) -> &EditorState {
