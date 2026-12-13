@@ -2,4 +2,11 @@
 
 Open questions only (`docs/workflow/README.md` §3): a decided entry is removed in the commit that records the decision. Ids are stable and never reused.
 
-The next id is Q207.
+The next id is Q208.
+
+## Q207. A batch's rows are adopted before any of its code, so the gates at a row's code commit fail on the later rows
+- **Found.** Plan "Improvement delta" step 3 says that each row keeps its own gates, item 4 lists them per row, and `impl_check handoff` requires 0 mismatch. Each batch A row's `status` became `adopted` at its reference commit (item 1): `.013` 3f395ed, `.019` c1b0529, `.015` c6e813a, `.003` 2eef42a, all before the implementer's base 9a37101. The replayer compares an adopted row's improved fixtures from then on. At `.013`'s code commit 4f96503, the replay therefore still mismatches `.019`'s 7 and `.003`'s 4 fixtures (the implementer's counts, after `.013`: change 7, rangeset 0, state 4). G5 under the patches fails the same way on their fresh cases. Likewise, `fixtures/no-counterpart.jsonl` differs from the run for `change:F6090` and `F8018` from `.019`'s reference on, before any code: `impl_check no-counterpart-row --restore` keeps them out of `.013`'s commit.
+- **Open because.** The pilot was a batch of one row, so the plan's per-row gates and the adoption at the reference commit never met. Neither the plan nor `docs/decisions/ferrum-state.md` "The pilot of `state.imp.001`" says how a row's gate reads a failure that belongs to a later row of its batch.
+- **Bears on it.** What the orchestrator ran (`conformance/delta/batch-a/run.sh`): at each row's code commit, the checks that read that commit's own diff or counts (`g6 --row --changed <parent>`, `tree`, `panics`, and from the suite's replay report, the row's fixtures compared with its improved output, equal to its file, and every mismatch a fixture of a later row's file). Then, at the last code commit, where every row's code is in, the whole gates with their strict criteria: `handoff`, G5, `tests`, `items`, coverage, and the mutation of the functions changed since 498f95d, all four rows together. The mutation and G5 thus are not attributed per row by a run, but each mutant and case names its function or row. Batch B has five rows, `.016` with `.017` among them, and meets the same thing.
+- **Blocks.** Nothing: the strict gates run at the last commit. It shapes how batch B's gates are run and how the verifier reads batch A's.
+- **Raised by.** orchestrator, 2026-12-13.
