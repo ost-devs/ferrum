@@ -2422,3 +2422,27 @@ I wrote and tried the tool changes at ddcdd32, out of `.scratch` through a copy 
 **Confidence.** As marked. **Reopens.** A card of these roles whose base list is wrong with the check passing; a `base` finding the orchestrator judges false (raised as a method question).
 
 **Binding text.** `docs/workflow/README.md` §5 "Context"; `docs/parity/ferrum-state/plan.md` "Improvement delta" step 3 item 4 and "The base's failing tests in a card"; `tools/card_check.py` and `tools/impl_check.py` (`row-gate`) with their `tools/README.md` rows, as the orchestrator writes them. Measured by E158.
+
+## 2026-12-13 · The method review at 1,000,000 tokens of worker runs (`ferrum-state`'s improvement delta, step 3)
+
+**What was reviewed.** The runs since the last review (M67, 2026-12-12): the pilot of `state.imp.001` and batch A to its code commits, 1,322,000 tokens of workers and 886,000 of the consultant (`python3 tools/ledger.py report ferrum-state`, rows from "step 3 pilot R1 reference" to "step 3 batch A, Q207"); the open questions M70 and M71 (decided in the two entries before this one); the expectations whose point was reached.
+
+**Where the tokens went.**
+- *Workers ran close to their estimates:* R1 0.56, T1 0.80, I1 0.76, V1 1.53, RA 0.74, TA1 1.05, RA2 0.97, TA2 0.95, TA3 0.73, IA 0.95. The spec-auditor runs came in under (median 0.74 of three), which is E137's to weigh at its point, not a refit now (M62).
+- *The consultant was 40 percent of the period.* Batch A needed four calls between its references and its code (649,040 tokens), which the step's figure of 2.55 million had not priced: Q202 and Q205 corrected text of mine (a row's behaviors listed without a run, a rule written from the one case seen), Q206 a gap no step covered (the tests a row's code breaks), Q207 the gates of a batch, which a pilot of one row could not show. Each call on one question cost about 145,000, at an estimate of 100,000 for three of them.
+
+**Which step made the defects found since.** Twelve escapes: six in cards the orchestrator wrote (R1's command, T1's scratch input, I1's item list, TA2's tests, TA3's and IA's base failures), three in my text (a row's reference domain, a row's behaviors, Q202's rule), one in a tool, one in deviation lines, one check gap. Every card escape was a claim a run determines, written by hand; M68, M69, Q206 and M71 each turned one such claim into a tool's output with a check before the spawn. Mine were each a list or a domain written from the case in view, not from a run or from every way the thing reaches the gates; my memory carries the precedent (M63, "a reason to re-check").
+
+**Decision.**
+1. *Step 3's figure becomes 3.8 million* (`docs/parity/ferrum-state/plan.md` step 3), from what ran and what is left, with one consultant call priced for batch B (the one item 1 already names) and a single-question call priced at 150,000. The step stays under the 1.5 times of `docs/workflow/README.md` §5 with this figure, so no stop-loss question arises; batch B's calls are measured by E159.
+2. *A pilot has the shape of the runs it stands for* (`docs/workflow/README.md` §1, "Crates and stages"): where a plan runs units in batches, the pilot is a batch of two or more.
+3. *Expectations settled:* E152, E154 and E155 partial (the ledger rows of this date say what came in and what stays open). E132's clause on workers is not settled: V1 passed its report line near its end and its note does not say whether it ended with the account.
+
+**Why.**
+- *Why revise the figure rather than raise a stop-loss.* The figure was written before batch A's questions could be listed (Q182: a figure written before its input is listed is a guess, corrected from the input). The calls bought fixes that hold for batch B and for `ferrum-view` (row-gate, the written scripts under a patch, the replaced-row rule), so they are not waste to be stopped; what was wrong was the price.
+- *Why the pilot rule.* Q207 was a question only several rows in one batch raise (a row's commit with later rows adopted and not coded). The pilot of one row could not raise it, so it surfaced mid-batch, after `run.sh` had read its gates by hand. Piloting a batch moves the same question to the pilot review, where the plan is meant to change. The cost is a second unit in the pilot, which runs anyway.
+- *Why no change to the consultant's reading.* Each single-question call reads the plan's delta section (about 35,000 bytes), the design and the crate's records it needs; E147 measures the lists at the delta's end, and nothing here shows a read that no decision used.
+
+**Lost.** *A stop-loss question on step 3:* the step is not over 1.5 times its corrected figure, and nothing would be decided that this review does not. *Batching the consultant's questions of a batch into one call:* they arose one after another (Q205 before the implementer's card, Q206 from TA2's run, Q207 from the gates), each blocking the next step.
+
+**Confidence.** High on the figure as arithmetic; medium on batch B needing one call only. **Reopens.** Batch B needing more than one consultant call before its closing call (E159).
