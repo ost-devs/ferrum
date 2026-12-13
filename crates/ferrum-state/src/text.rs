@@ -736,6 +736,15 @@ impl Text {
         }
     }
 
+    /// Writes the lines into `seq`, each a string, in order: the elements of [`Text::to_json`]'s value, borrowed from
+    /// the leaves (`state.imp.018`). Its recursion is as deep as the tree, as `flatten`'s is.
+    pub(crate) fn serialize_lines<S: serde::ser::SerializeSeq>(&self, seq: &mut S) -> Result<(), S::Error> {
+        match &*self.node {
+            Tree::Leaf(leaf) => leaf.text.iter().try_for_each(|line| seq.serialize_element(&**line)),
+            Tree::Node(node) => node.children.iter().try_for_each(|child| child.serialize_lines(seq)),
+        }
+    }
+
     /// cm6's `scanIdentical` (`text.ts:229`, `:320`): the length of the children the two nodes share, from the start
     /// (`forward`) or the end, plus one per break after each, recursing into the first pair that differs.
     fn scan_identical(&self, other: &Text, forward: bool) -> usize {

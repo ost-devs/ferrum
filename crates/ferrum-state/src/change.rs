@@ -689,9 +689,9 @@ impl fmt::Debug for ChangeSet {
 struct ChangeDescJson<'a>(&'a ChangeDesc);
 
 impl serde::Serialize for ChangeDescJson<'_> {
-    fn serialize<S: serde::Serializer>(&self, _serializer: S) -> Result<S::Ok, S::Error> {
-        let _sections = &self.0.sections;
-        todo!("state.imp.018: the numbers of the sections, as `ChangeDesc::to_json` gives them")
+    /// The numbers of the sections, in order, as [`ChangeDesc::to_json`]'s array holds them.
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_seq(self.0.sections.iter())
     }
 }
 
@@ -699,9 +699,39 @@ impl serde::Serialize for ChangeDescJson<'_> {
 struct ChangeSetJson<'a>(&'a ChangeSet);
 
 impl serde::Serialize for ChangeSetJson<'_> {
-    fn serialize<S: serde::Serializer>(&self, _serializer: S) -> Result<S::Ok, S::Error> {
-        let _parts = (&self.0.sections, &self.0.inserted);
-        todo!("state.imp.018: the parts of the set, as `ChangeSet::to_json` gives them")
+    /// One part per section, as [`ChangeSet::to_json`]'s array holds them.
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let set = self.0;
+        // the inserted text is read only for a replacement, where `to_json` reads it
+        serializer.collect_seq(set.sections.chunks_exact(2).enumerate().map(|(k, s)| match s[1] {
+            ..0 => SetPartJson::Unchanged(s[0]),
+            0 => SetPartJson::Deletion(s[0]),
+            _ => SetPartJson::Replacement(s[0], &set.inserted[k]),
+        }))
+    }
+}
+
+/// One part of [`ChangeSetJson`]: an unchanged section as its length, a deletion as `[length]`, a replacement as
+/// `[length, ...inserted lines]`, the three branches of [`ChangeSet::to_json`] (`change.ts:301-305`).
+enum SetPartJson<'a> {
+    Unchanged(isize),
+    Deletion(isize),
+    Replacement(isize, &'a Text),
+}
+
+impl serde::Serialize for SetPartJson<'_> {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeSeq;
+        match *self {
+            SetPartJson::Unchanged(len) => serde::Serialize::serialize(&len, serializer),
+            SetPartJson::Deletion(len) => serializer.collect_seq([len]),
+            SetPartJson::Replacement(len, text) => {
+                let mut seq = serializer.serialize_seq(Some(1 + text.lines()))?;
+                seq.serialize_element(&len)?;
+                text.serialize_lines(&mut seq)?;
+                seq.end()
+            }
+        }
     }
 }
 
