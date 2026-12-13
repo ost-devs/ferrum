@@ -423,13 +423,17 @@ impl Transaction {
     /// it was built, kept during that build or after it panicked (`state.cm6.100.d2`, `design.md` §6). Otherwise:
     /// when the effects reconfigure the state ([`StateEffect::RECONFIGURE`], [`StateEffect::APPEND_CONFIG`], a
     /// compartment's `reconfigure`), with `Duplicate use of compartment in extensions` when the new configuration
-    /// holds two instances of one compartment (two calls of its `of`), before any field or facet is computed; where
+    /// holds two instances of one compartment (two calls of its `of`), before any field or facet is computed, and with
+    /// `Invalid tab size 0` when the first input of [`EditorState::TAB_SIZE`] in the new configuration is 0 and every
+    /// input of it is static (`state.imp.012`); where
     /// [`new_selection`](Transaction::new_selection) panics, and then where [`new_doc`](Transaction::new_doc) panics,
     /// among them with `Applying change set to a document with the wrong length` when the length of the changes is
     /// not that of the start document, which [`EditorState::update`] does not check for a [`ChangeSet`] given as a
     /// spec's changes;
     /// with `Position <pos> is not on a character boundary of the document` for a selection position within the new
-    /// document that is inside a character of it (D1); and, as the fields and facets are computed, with `Field is
+    /// document that is inside a character of it (D1); and, as the fields and facets are computed, with `Invalid tab
+    /// size 0` when the first input of [`EditorState::TAB_SIZE`] is 0 and one of its inputs is dynamic, computed anew
+    /// for the new state (`state.imp.012`), with `Field is
     /// not present in this state` when an input made by [`Facet::from`] is computed for a field the new
     /// configuration does not hold, with `Cyclic dependency between fields and/or facets` when a field's or facet's
     /// function reads, directly or through others, the value it computes, or when the construction reaches a field
@@ -447,6 +451,7 @@ impl Transaction {
     /// cm6 deviation: a transaction from a state whose construction has not finished panics where cm6 computes with the null of every slot not computed, see state.cm6.100.d2
     /// cm6 deviation: a field a reconfiguration creates anew with the initializer `from_json` added, whose spec has no `from_json`, panics with Ferrum's message where cm6 throws an engine `TypeError`, see state.cm6.016.d1
     /// cm6 deviation: building the new state leaves the start state's compartment map as it was, where cm6 writes a compartment effect that follows a `reconfigure` or `appendConfig` effect into it, so later transactions from the start state read the content it had, see state.cm6.059.d1
+    /// cm6 deviation: a first input of `TAB_SIZE` that is 0 in the new state, given by a reconfiguration or computed anew from the transaction, panics with `Invalid tab size 0` where cm6 builds a state whose tab size is 0; an input of 0 below another is ignored as in cm6, see state.imp.012
     pub fn state(&self) -> &EditorState {
         self.inner.state.get_or_build(self)
     }
@@ -475,6 +480,7 @@ impl Transaction {
     /// does (`state.cm6.098.d1`).
     ///
     /// cm6: Transaction.reconfigured
+    /// cm6 deviation: building the new state panics with `Invalid tab size 0` when the first input of `TAB_SIZE` there is 0, where cm6 returns whether the configuration changed, see state.imp.012
     pub fn reconfigured(&self) -> bool {
         !Arc::ptr_eq(&self.inner.start_state.inner.config, &self.state().inner.config)
     }

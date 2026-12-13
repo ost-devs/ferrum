@@ -124,8 +124,18 @@ pub(crate) static BUILTINS: LazyLock<Builtins> = LazyLock::new(|| {
         builtin_id(),
         FacetConfig::new(|values: &[bool]| values.first().copied().unwrap_or(false)),
     );
-    let tab_size =
-        Facet::define_with_id(builtin_id(), FacetConfig::new(|values: &[usize]| values.first().copied().unwrap_or(4)));
+    // the combine refuses a highest-precedence input of 0, as the patched `state.ts:268` throws (`state.imp.012`): a
+    // static input at the configuration's resolution, a dynamic one where the state computes its slots, both while
+    // `EditorState::create` or `Transaction::state` builds the state
+    let tab_size = Facet::define_with_id(
+        builtin_id(),
+        FacetConfig::new(|values: &[usize]| {
+            if values.first() == Some(&0) {
+                panic!("Invalid tab size 0");
+            }
+            values.first().copied().unwrap_or(4)
+        }),
+    );
     // cm6's `compare` of `phrases` compares the two output arrays by length and element (`state.ts:310-313`), which
     // is the default comparison of a list of inputs; the inputs are maps compared by content (`state.cm6.026.d1`)
     let phrases = Facet::define_with_id(builtin_id(), FacetConfig::default());

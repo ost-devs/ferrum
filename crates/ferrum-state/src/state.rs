@@ -421,6 +421,8 @@ impl EditorState {
     /// made, directly or through other fields and facets, by a function computing it, or that function panicked
     /// earlier in the state's build (`state.Facet.B10`); with `Field is not present in this state` when an input
     /// made by [`Facet::from`] is computed for a field the state does not have (a state whose build panics with it);
+    /// with `Invalid tab size 0` when the facet is [`EditorState::TAB_SIZE`] and its first input is 0
+    /// (`state.imp.012`, a state whose build panics with it);
     /// and with Ferrum's message `Field "<name>" has no from_json function` (`state.cm6.016.d1`) when a field one of
     /// them reads is computed by the initializer [`EditorState::from_json`] added for it, its `fields` naming it
     /// `<name>` and the JSON holding that name, and the field's spec has no `from_json`: in the state `from_json`
@@ -429,6 +431,7 @@ impl EditorState {
     ///
     /// cm6: EditorState.facet
     /// cm6 deviation: a field computed by the initializer `from_json` added, whose spec has no `from_json`, panics with Ferrum's message where cm6 throws an engine `TypeError`, see state.cm6.016.d1
+    /// cm6 deviation: `TAB_SIZE` read on a state whose construction has not finished, before its output is computed, panics with `Invalid tab size 0` when its first input is 0, where cm6 returns 0; on a built state its output is never 0, see state.imp.012
     pub fn facet<O: Send + Sync + 'static>(&self, facet: &FacetReader<O>) -> &O {
         down::<O>(&**self.facet_value(&facet.inner))
     }
@@ -491,6 +494,7 @@ impl EditorState {
     /// cm6 deviation: a field whose spec has no `from_json` panics with Ferrum's message where cm6 throws an engine `TypeError`, see state.cm6.016.d1
     /// cm6 deviation: a selection position or index that is not a non-negative integer up to `isize::MAX` is `Err` where cm6 keeps it, see state.cm6.160.d1
     /// cm6 deviation: a selection position inside a character of the document is `Err` where cm6 keeps it, see state.cm6.017.d2
+    /// cm6 deviation: a first input of `TAB_SIZE` in `config` that is 0, static or computed, panics with `Invalid tab size 0` where cm6 reads a state whose tab size is 0, see state.imp.012
     pub fn from_json(
         json: &serde_json::Value,
         config: EditorStateConfig,
@@ -537,19 +541,23 @@ impl EditorState {
     /// # Panics
     ///
     /// In cm6's order: with `Duplicate use of compartment in extensions` when the extensions hold two instances of one
-    /// compartment (two calls of its `of`), as the configuration is resolved; with `Selection points outside of
-    /// document` ([`Error::SelectionOutsideDocument`]) when a range of the selection ends beyond the document (only a
-    /// range's `to` is compared, so a range whose `from` is above its `to` may start beyond it); with `Position <pos>
-    /// is not on a character boundary of the document` for a selection position within the document that is inside a
-    /// character of it (D1); then, as the fields and facets are computed, with `Field is not present in this state`
-    /// when an input made by [`Facet::from`] is computed for a field the configuration does not hold, and with `Cyclic
-    /// dependency between fields and/or facets` when a field's or facet's function reads, directly or through others,
-    /// the value it computes, or when the construction reaches a field or facet whose function panicked earlier in
-    /// the build, read by another field's or facet's function that caught the panic (`state.Facet.B10`).
+    /// compartment (two calls of its `of`), as the configuration is resolved; with `Invalid tab size 0` when the first
+    /// input of [`EditorState::TAB_SIZE`] is 0 and every input of it is static, as the configuration is resolved
+    /// (`state.imp.012`); with `Selection points outside of document` ([`Error::SelectionOutsideDocument`]) when a
+    /// range of the selection ends beyond the document (only a range's `to` is compared, so a range whose `from` is
+    /// above its `to` may start beyond it); with `Position <pos> is not on a character boundary of the document` for a
+    /// selection position within the document that is inside a character of it (D1); then, as the fields and facets
+    /// are computed, with `Invalid tab size 0` when the first input of [`EditorState::TAB_SIZE`] is 0 and one of its
+    /// inputs is dynamic (`state.imp.012`), with `Field is not present in this state` when an input made by
+    /// [`Facet::from`] is computed for a field the configuration does not hold, and with `Cyclic dependency between
+    /// fields and/or facets` when a field's or facet's function reads, directly or through others, the value it
+    /// computes, or when the construction reaches a field or facet whose function panicked earlier in the build, read
+    /// by another field's or facet's function that caught the panic (`state.Facet.B10`).
     ///
     /// [`Error::SelectionOutsideDocument`]: crate::error::Error::SelectionOutsideDocument
     ///
     /// cm6: EditorState.create
+    /// cm6 deviation: a first input of `TAB_SIZE` that is 0, static or computed, panics with `Invalid tab size 0` where cm6 builds a state whose tab size is 0; an input of 0 below another is ignored as in cm6, see state.imp.012
     pub fn create(config: EditorStateConfig) -> EditorState {
         match EditorState::create_checked(config) {
             Ok(state) => state,
@@ -598,10 +606,12 @@ impl EditorState {
     /// name: see N6
     pub const ALLOW_MULTIPLE_SELECTIONS: &LazyLock<Facet<bool, bool>> = &extension::ALLOW_MULTIPLE_SELECTIONS;
 
-    /// The facet of the size of a tab, in columns: the first input, or 4.
+    /// The facet of the size of a tab, in columns: the first input, or 4. A first input of 0 panics with `Invalid tab
+    /// size 0` where the state that holds it is built (`state.imp.012`).
     ///
     /// cm6: EditorState^tabSize
     /// name: see N6
+    /// cm6 deviation: a first input of 0 panics with `Invalid tab size 0` out of the call that builds the state (`EditorState::create`, `EditorState::from_json`, `Transaction::state`), where cm6 makes 0 the tab size; an input of 0 below another is ignored as in cm6, see state.imp.012
     pub const TAB_SIZE: &LazyLock<Facet<usize, usize>> = &TAB_SIZE;
 
     /// The size of a tab in this state.
@@ -611,6 +621,7 @@ impl EditorState {
     /// Where [`facet`](EditorState::facet) panics for [`EditorState::TAB_SIZE`], read on this state.
     ///
     /// cm6: EditorState.tabSize
+    /// cm6 deviation: on a state whose construction has not finished and whose tab size is not computed yet, a first input of 0 panics with `Invalid tab size 0` where cm6 returns 0; on a built state it is never 0, see state.imp.012
     pub fn tab_size(&self) -> usize {
         *self.facet(&**EditorState::TAB_SIZE)
     }
