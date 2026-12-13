@@ -343,9 +343,13 @@ def run_ts(tsconfig, script, stack):
 
 
 def citations(crate, rev=None):
-    """{(script output name, label): [(test file, line, fn)]}: every `<name>.out "<label>"[, "<label>"]...` in a
-    comment of crates/<crate>/tests/*.rs (at `rev` if given), with the function it sits in, or the next one when it
-    sits between functions."""
+    """{(script output name, label): [(test file, line, fn)]}: every label a comment of crates/<crate>/tests/*.rs (at
+    `rev` if given) cites, with the function it sits in, or the next one when it sits between functions. Two forms,
+    each read over a block of consecutive `//` lines joined, so that a label wrapped across lines is whole:
+    `<name>.out "<label>"[, "<label>"]...`, and `written/<name>.ts`, label(s) followed by quoted strings up to the next
+    `written/` or `.out` citation (RB, 2026-12-13: written_state.rs:261, :285 cite values.ts this way). A label holding
+    "…" stands for any text there (`"fromJSON noFrom …"`, `"… update"`); `cited` matches it so, and a quoted string that
+    matches no label of the script (a value such as `{"ok":7}`) cites nothing."""
     d = f"crates/{crate}/tests"
     if rev:
         names = subprocess.run(["git", "ls-tree", "--name-only", f"{rev}:{d}"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
@@ -353,20 +357,46 @@ def citations(crate, rev=None):
     else:
         files = {n: open(os.path.join(ROOT, d, n), encoding="utf-8").read() for n in os.listdir(os.path.join(ROOT, d)) if n.endswith(".rs")}
     out = {}
+    unq = lambda lab: lab.replace('\\"', '"').replace("\\\\", "\\")
     for n, text in sorted(files.items()):
         lines = text.split("\n")
         fns = [(i, m.group(1)) for i, l in enumerate(lines) for m in [re.match(r"(?:pub(?:\(crate\))? )?fn (\w+)", l)] if m]
         ends = [i for i, l in enumerate(lines) if l == "}"]
+        def fn_of(i):
+            inside = [f for f in fns if f[0] <= i and not any(f[0] < e < i for e in ends)]
+            after = [f for f in fns if f[0] > i]
+            return inside[-1][1] if inside else (after[0][1] if after else "?")
+        # blocks of consecutive comment lines: (first line index, joined text, [(offset in text, line index)])
+        blocks, cur = [], None
         for i, l in enumerate(lines):
             c = l.find("//")
-            if c < 0: continue
-            for m in re.finditer(r"([\w-]+\.out) ((?:\"(?:[^\"\\]|\\.)*\"(?:, )?)+)", l[c:]):
-                inside = [f for f in fns if f[0] <= i and not any(f[0] < e < i for e in ends)]
-                after = [f for f in fns if f[0] > i]
-                fn = inside[-1][1] if inside else (after[0][1] if after else "?")
+            if c < 0: cur = None; continue
+            body = l[c:].lstrip("/").strip()
+            if cur is None or l[:c].strip(): cur = [i, "", []]; blocks.append(cur)
+            cur[2].append((len(cur[1]), i)); cur[1] += body + " "
+        for start, t, offs in blocks:
+            line_at = lambda o: max(i for off, i in offs if off <= o)
+            for m in re.finditer(r"([\w-]+\.out) ((?:\"(?:[^\"\\]|\\.)*\"(?:, )?)+)", t):
                 for lab in re.findall(r'"((?:[^"\\]|\\.)*)"', m.group(2)):
-                    out.setdefault((m.group(1), lab.replace('\\"', '"').replace("\\\\", "\\")), []).append((f"{d}/{n}", i + 1, fn))
+                    out.setdefault((m.group(1), unq(lab)), []).append((f"{d}/{n}", line_at(m.start()) + 1, fn_of(line_at(m.start()))))
+            for m in re.finditer(r"written/([\w-]+)\.ts`?,? labels? ", t):
+                stop = re.search(r"written/|[\w-]+\.out \"", t[m.end():])
+                seg = t[m.end():m.end() + stop.start()] if stop else t[m.end():]
+                for q in re.finditer(r'"((?:[^"\\]|\\.)*)"', seg):
+                    o = m.end() + q.start()
+                    out.setdefault((m.group(1) + ".out", unq(q.group(1))), []).append((f"{d}/{n}", line_at(o) + 1, fn_of(line_at(o))))
     return out
+
+
+def cited(cites, name, label):
+    """The tests citing `label` of `name` (a script's output name): exact citations, and those whose label holds "…",
+    which stands for any text."""
+    got = list(cites.get((name, label), []))
+    for (nm, lab), who in cites.items():
+        if nm == name and "…" in lab and lab != label:
+            rx = ".*".join(re.escape(p.strip()) for p in lab.split("…"))
+            if re.fullmatch(rx, label.strip()): got += who
+    return got
 
 
 def scripts(crate, row, patch=None, rev=None):
@@ -424,7 +454,7 @@ def scripts(crate, row, patch=None, rev=None):
         head += f" (exit {ra}: {ea.strip().splitlines()[-1][:200] if ea.strip() else ''})" if ra != 0 else ""
         print(head + (f", {len(extra)} new" if extra else ""))
         def who(k):
-            return cites.get((name + ".out", k[0]), [])
+            return cited(cites, name + ".out", k[0])
         for k, v, w in changed:
             print(f"    changes {k[0]!r}: {v[:160]} -> {w[:160]}")
             for f, l, fn in who(k): print(f"      cited by {f}:{l} ({fn})")
