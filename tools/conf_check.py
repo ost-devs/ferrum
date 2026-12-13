@@ -13,13 +13,16 @@
                                                                 adopted); every adopted row of kind `replaces` named by
                                                                 one (holds from the row's code commit: run at the gates);
                                                                 the `candidate` rows with their `when`
-    python3 tools/conf_check.py <crate> g6 --row <improvement row id> --changed <rev>
+    python3 tools/conf_check.py <crate> g6 --row <improvement row id> --changed <rev> [--later <row>,...]
                                                                 also (M69): every public function whose MIR body reaches
                                                                 a function the diff from <rev> to the working tree
                                                                 touches (its lines from `fn` to its end) carries a `cm6
                                                                 deviation:` line naming the row, or is listed in
                                                                 conformance/delta/imp<nnn>/unmarked.txt as
-                                                                `<Type::name> - <reason>`; prints the list
+                                                                `<Type::name> - <reason>`; prints the list. --later (Q207):
+                                                                the batch's rows after this code commit, left out of
+                                                                "every adopted `replaces` row is named", and no `cm6
+                                                                deviation:` line may name one
     python3 tools/conf_check.py <crate> g9                       cargo tree against design.md §1, license fields
     python3 tools/conf_check.py <crate> g10                      every capability of raw/xc.jsonl: its item has a counterpart
                                                                 and every behavior of the item is named by a passing check
@@ -625,8 +628,16 @@ def g6(c, crate, args):
     # the row is adopted, and every adopted row that replaces a behavior of cm6 is named by one
     imp = [f"src/{f}:{l}: {i} ({next((r['status'] for r in rows if r['id'] == i), 'missing')})" for f, l, _, _, ids in dev for i in ids if kinds.get(i) == "improvement" and i not in adopted]
     c.need(not imp, f"no `cm6 deviation:` names an improvement row not adopted: {len(imp)}", imp)
-    unnamed = sorted(r["id"] for r in rows if r["id"] in adopted and r.get("kind") == "replaces" and r["id"] not in cited)
-    c.need(not unnamed, f"every adopted improvement row of kind `replaces` is named by a `cm6 deviation:` line (from its code commit on): {len(unnamed)} of {sum(1 for r in rows if r['id'] in adopted and r.get('kind') == 'replaces')} are not", unnamed)
+    # --later (Q207): the rows of the batch after this code commit, adopted at their references and not yet made, are
+    # left out of the check below, and no deviation line may name one yet
+    later = [x for x in args[args.index("--later") + 1].split(",") if x] if "--later" in args else []
+    if later:
+        c.need(all(x in adopted for x in later), f"every --later row is adopted: {later}", [x for x in later if x not in adopted])
+        early = [f"src/{f}:{l}: {i}" for f, l, _, _, ids in dev for i in ids if i in later]
+        c.need(not early, f"no `cm6 deviation:` names a --later row ({', '.join(later)}): {len(early)}", early)
+    owed = [r for r in rows if r["id"] in adopted and r.get("kind") == "replaces" and r["id"] not in later]
+    unnamed = sorted(r["id"] for r in owed if r["id"] not in cited)
+    c.need(not unnamed, f"every adopted improvement row of kind `replaces` is named by a `cm6 deviation:` line (from its code commit on){', the --later rows left out' if later else ''}: {len(unnamed)} of {len(owed)} are not", unnamed)
     c.say(f"improvement rows: {dict(collections.Counter(r['status'] for r in rows))}; adopted with code: {sum(r['status'] == 'adopted' for r in rows)}")
     c.say("`candidate` rows and the point at which each is evaluated (each must be a point not yet past):")
     for r in rows:

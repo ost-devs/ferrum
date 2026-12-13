@@ -16,13 +16,17 @@
     python3 tools/impl_check.py <crate> control [<seed> | all]   (the control run alone, on every unit's chunks;
                                                                  `all`, the default, alters every compared path)
     python3 tools/impl_check.py <crate> left-out-diff <before report.jsonl> <after report.jsonl>
-    python3 tools/impl_check.py <crate> no-counterpart-row <improvement row id> [--base <rev>] [--floor <rev>] [--restore]
                                     (what a change to the replayer stops or starts leaving out, docs/workflow/
                                     conformance.md G2: for a fixture in both reports, each `left_out` entry added
                                     or removed and each change of result; apart, a fixture whose result before was
                                     `mismatch` or `pending`, whose entries were not all reached; for a fixture in
                                     one report only, its entries grouped by reason, chunk and op, with a count and
                                     one fixture. Prints and fails nothing but an unreadable report)
+    python3 tools/impl_check.py <crate> no-counterpart-row <improvement row id> [--base <rev>] [--floor <rev>] [--restore]
+                                    (an improvement row's code commit's rewrite of fixtures/no-counterpart.jsonl, Q205)
+    python3 tools/impl_check.py <crate> row-gate [<row>[,<row>]] --later <row>,... --floor <rev>
+                                    (an improvement row's gates at its code commit with the later rows of its batch
+                                    unmade, Q207; with no row, the base's failing tests and the rows they name)
     (--root <dir>: another tree than the repository, for trying the tool on a copy)
 
 Run from the repository root with the harness built (tools/cm6/setup_harness.py). A worker runs the subcommand of its
@@ -1036,6 +1040,103 @@ def tree(c, crate, args):
     fmt(c)
 
 
+IMP_ID = re.compile(r"\b[a-z]+\.imp\.\d+\b")
+
+def row_gate(c, crate, args):
+    """An improvement row's gates at its code commit while later rows of its batch are adopted without their code (the
+    crate's plan.md "Improvement delta" step 3 item 4, Q207): fixtures/ copied under .scratch/row-gate/<crate>/, beside
+    it an improvements.jsonl with each --later row `scheduled` and a decisions.jsonl with each row a --later row's
+    `decisions` lists at its line of --floor (a row the floor lacks is left out), and `cargo test --features __test`
+    with FERRUM_REPLAY_FIXTURES naming the copy. Fails unless the replay has no mismatch and nothing pending; each row
+    given has every fixture of its improved file compared with its improved output; and every failing test names a
+    --later row in its `// covers:` or `// literal` comments and no other improvement row. Prints the tests that name a
+    --later row and pass. With no row (the implementer's base), it lists the failing tests and the rows they name."""
+    if "--floor" not in args: sys.exit("row-gate [<row>[,<row>]] --later <row>,... --floor <rev>")
+    opt = lambda k: args[args.index(k) + 1] if k in args and args.index(k) + 1 < len(args) else ""
+    given = [x for x in args[0].split(",") if x] if args and not args[0].startswith("--") else []
+    later = [x for x in opt("--later").split(",") if x]
+    floor = opt("--floor")
+    d = spec(crate)
+    imp = {r["id"]: r for r in rows(os.path.join(d, "raw", "improvements.jsonl"))}
+    unknown = [r for r in given + later if r not in imp]
+    c.need(not unknown, f"rows of raw/improvements.jsonl: {len(given) + len(later) - len(unknown)} of {len(given) + len(later)}", unknown)
+    if unknown: return
+    c.need(not set(given) & set(later), "no row is both given and --later", sorted(set(given) & set(later)))
+    c.need(all(imp[r].get("status") == "adopted" for r in given + later), "every row given and --later is adopted",
+           [r for r in given + later if imp[r].get("status") != "adopted"])
+    copy = os.path.join(ROOT, ".scratch", "row-gate", crate, "fixtures")
+    if os.path.exists(copy): shutil.rmtree(copy)
+    shutil.copytree(os.path.join(d, "fixtures"), copy)
+    with open(os.path.join(copy, "improvements.jsonl"), "w", encoding="utf-8") as f:
+        for r in rows(os.path.join(d, "raw", "improvements.jsonl")):
+            f.write(json.dumps(dict(r, status="scheduled") if r["id"] in later else r, ensure_ascii=False) + "\n")
+    back = {dr for r in later for dr in imp[r].get("decisions") or []}
+    g = subprocess.run(["git", "show", f"{floor}:docs/parity/{crate}/raw/decisions.jsonl"], cwd=ROOT, capture_output=True, text=True)
+    if g.returncode: sys.exit(f"git show {floor}:docs/parity/{crate}/raw/decisions.jsonl: {g.stderr.strip()}")
+    then = {r["id"]: r for r in (json.loads(l) for l in g.stdout.split("\n") if l.strip())}
+    out, put, dropped = [], [], []
+    for r in rows(os.path.join(d, "raw", "decisions.jsonl")):
+        if r["id"] not in back: out.append(r)
+        elif r["id"] in then: out.append(then[r["id"]]); put.append(r["id"] + ("" if then[r["id"]] == r else " (rewritten since)"))
+        else: dropped.append(r["id"])
+    with open(os.path.join(copy, "decisions.jsonl"), "w", encoding="utf-8") as f:
+        for r in out: f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    c.say(f"--later {later or 'none'} scheduled; decisions rows at {floor}: {put or 'none'}; rows {floor} lacks, left out: {dropped or 'none'}")
+    for x in ("report.jsonl", "control.jsonl"):
+        if os.path.exists(target(crate, x)): os.remove(target(crate, x))
+    r = run(["cargo", "test", "-p", crate, "--features", "__test", "--no-fail-fast"], {"FERRUM_REPLAY_FIXTURES": copy})
+    text = r.stdout + "\n" + r.stderr
+    # libtest's verdicts, each with the target cargo was running: `Running tests/x.rs (...)` goes to stderr, so the
+    # verdicts are read from stdout and the target of each from the order of the `Running` lines and result lines
+    targets = re.findall(r"^\s*Running (\S+)", r.stderr, re.M)
+    blocks = re.split(r"(?m)^running \d+ tests?$", r.stdout)[1:]
+    verdicts = []
+    for i, b in enumerate(blocks):
+        t = targets[i] if i < len(targets) else "?"
+        for name, v in re.findall(r"^test (\S+) \.\.\. (ok|FAILED|ignored)", b, re.M): verdicts.append((t, name, v))
+    c.need(len(blocks) == len(targets) and verdicts, f"cargo test: {len(targets)} targets, {len(verdicts)} tests read, exit {r.returncode}",
+           [] if len(blocks) == len(targets) else [f"{len(blocks)} result blocks for {len(targets)} targets"] + text.strip().split("\n")[-6:])
+    sources = {("tests/" + k): v for k, v in test_sources(crate).items()}
+    for base_, _, files in os.walk(crate_dir(crate, "src")):
+        for f in files:
+            if f.endswith(".rs"): sources[os.path.relpath(os.path.join(base_, f), crate_dir(crate))] = read(os.path.join(base_, f))
+    fns = {}
+    for path, text_ in sources.items():
+        for fn_ in functions(text_): fns.setdefault(fn_["name"], []).append((path, fn_))
+    def named(t, name):
+        """The improvement rows a test's comments name: the fn of that name in its target's files."""
+        stem_ = "src/" if t.startswith("src/") else t[:-3] + "/" if t.endswith(".rs") else "?"
+        cands = [(p, f) for p, f in fns.get(name.split("::")[-1], []) if p == t or p.startswith(stem_)]
+        if len(cands) != 1: return None
+        return set(IMP_ID.findall(" ".join(x for x in cands[0][1]["comments"] if re.match(r"//\s*(covers:|literal)", x))))
+    failed = [(t, n) for t, n, v in verdicts if v == "FAILED"]
+    unread, bad, listing = [], [], []
+    for t, n in failed:
+        ids = named(t, n)
+        if ids is None: unread.append(f"{t} {n}: no single fn of that name in the target's files"); continue
+        listing.append(f"{t} {n}: {sorted(ids) or 'no improvement row'}")
+        if not (ids & set(later)) or ids - set(later): bad.append(f"{t} {n}: names {sorted(ids) or 'no improvement row'}")
+    c.need(not unread, f"each failing test found in its target's files: {len(failed) - len(unread)} of {len(failed)}", unread)
+    if given:
+        c.need(not bad, f"every failing test names a --later row and no other improvement row: {len(failed) - len(bad)} of {len(failed)}", bad)
+    else:
+        c.say(f"the tests that fail at this commit, with the improvement rows each names: {len(failed)}")
+        for l in listing: c.say("        " + l)
+        c.need(not bad, f"every failing test names a --later row and no other improvement row: {len(failed) - len(bad)} of {len(failed)}", bad)
+    passing = [f"{t} {n}: {sorted(ids)}" for t, n, v in verdicts if v == "ok" for ids in [named(t, n) or set()] if ids & set(later)]
+    c.say(f"tests that name a --later row and pass: {len(passing)}")
+    for l in passing: c.say("        " + l)
+    rep = [x for x in rows(target(crate, "report.jsonl")) if "fixture" in x] if os.path.exists(target(crate, "report.jsonl")) else []
+    off = [f"{x['chunk']}:{x['fixture']} {x['result']}" + (f" ({x['improved']})" if x.get("improved") else "") for x in rep if x["result"] in ("mismatch", "pending")]
+    c.need(bool(rep) and not off, f"the replay: {len(rep)} fixtures reported, {len(off)} mismatch or pending", off)
+    seen = collections.Counter(x["improved"] for x in rep if x.get("improved"))
+    c.need(not set(seen) & set(later), f"no fixture compared with a --later row's improved output: {dict(seen)}", sorted(set(seen) & set(later)))
+    for row in given:
+        n = len(rows(os.path.join(d, "fixtures", "improved", row + ".jsonl")))
+        mis = [x for x in rep if x.get("improved") == row and x["result"] == "mismatch"]
+        c.need(seen.get(row, 0) == n and not mis, f"{row}: {seen.get(row, 0)} fixtures compared with its improved output, its file holds {n}; {len(mis)} mismatch")
+
+
 def improved_counts(c, crate, got):
     """Per adopted row of raw/improvements.jsonl, the fixtures the replay compared with its improved output (the
     report's `improved`) against the lines of fixtures/improved/<row>.jsonl (the crate's plan.md "Improvement delta"
@@ -1147,7 +1248,7 @@ def main():
     argv = sys.argv[1:]
     if "--root" in argv:
         i = argv.index("--root"); ROOT = os.path.abspath(argv[i + 1]); del argv[i:i + 2]
-    steps = {"skeleton": skeleton, "core": core, "checks": checks, "code": code, "handoff": handoff, "tree": tree, "control": control_run, "left-out-diff": left_out_diff, "no-counterpart-row": no_counterpart_row}
+    steps = {"skeleton": skeleton, "core": core, "checks": checks, "code": code, "handoff": handoff, "tree": tree, "control": control_run, "left-out-diff": left_out_diff, "no-counterpart-row": no_counterpart_row, "row-gate": row_gate}
     if len(argv) < 2 or argv[1] not in steps:
         print(__doc__); return 2
     c = Check()
