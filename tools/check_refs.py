@@ -36,6 +36,10 @@ Findings:
            and the closed summaries are read later, from a clone that has no .scratch/)
   CARD     a docs/parity/<crate>/cards/<role>.md above CARD_MAX bytes: a merged run's section leaves its card in the
            commit that merges the run, and a finished stage's at the stage's end (M64)
+  PYDUP    a Python file of tools/ or .claude/hooks/ (any .py under a directory argument there, or named) that
+           defines one top-level function or class name twice, or assigns a top-level name it also defines: Python
+           keeps the later one silently, and a check that calls the earlier one breaks or, with the same signature,
+           runs other code (M74); a file that does not parse is a PYDUP finding too
 A line containing "refs:ignore" is skipped. A line that starts with "<!-- refs:planned " and lists repository paths declares
 paths the work will create: a missing path equal to one of them or under it is not MISSING in that file, and is
 counted as planned. Paths with placeholders (<, *, {, …) are skipped, and so are
@@ -341,6 +345,43 @@ def check_state(md, out):
                                          'content goes to a topic file the index points to'))
 
 
+def check_py(py, out):
+    """PYDUP: a top-level name a tool or hook defines twice (M74; pyflakes' F811, which the sandbox lacks)."""
+    import ast
+    try:
+        tree = ast.parse(py.read_text(errors='replace'), str(py))
+    except SyntaxError as e:
+        out.append(('PYDUP', py, e.lineno or 1, f'does not parse: {e.msg}'))
+        return
+    defs, assigned = {}, {}
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            if node.name in defs:
+                out.append(('PYDUP', py, node.lineno, f'{node.name} defined again (first at line {defs[node.name]}): '
+                                                      'Python keeps this one; rename one of them'))
+            else:
+                defs[node.name] = node.lineno
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            for t in (node.targets if isinstance(node, ast.Assign) else [node.target]):
+                if isinstance(t, ast.Name):
+                    assigned.setdefault(t.id, node.lineno)
+    for name, line in assigned.items():
+        if name in defs:
+            out.append(('PYDUP', py, max(line, defs[name]), f'{name} is both assigned (line {line}) and defined '
+                                                           f'(line {defs[name]}) at top level'))
+
+
+def py_files(p):
+    """The Python files of tools/ and .claude/hooks/ under p, or p itself when it is one."""
+    roots = (ROOT / 'tools', ROOT / '.claude/hooks')
+    p = p.resolve()
+    if p.is_file():
+        return [p] if p.suffix == '.py' and any(r == p or r in p.parents for r in roots) else []
+    return sorted(x for r in roots if r == p or p in r.parents or r in p.parents
+                  for x in (r.rglob('*.py') if (r == p or p in r.parents) else p.rglob('*.py'))
+                  if '__pycache__' not in str(x))
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     files = []
@@ -357,11 +398,14 @@ def main():
     for f in files:
         check(f.resolve(), out)
         check_state(f.resolve(), out)
+    pys = sorted({x for a in args for x in py_files(pathlib.Path(a))})
+    for f in pys:
+        check_py(f, out)
     if '--quiet' not in sys.argv:
         for kind, f, i, s in out:
             print(f'{kind:8} {f.relative_to(ROOT)}:{i}  {s}')
     counts = collections.Counter(k for k, *_ in out)
-    print('files', len(files), 'findings', dict(counts) if counts else 0)
+    print('files', len({f.resolve() for f in files} | set(pys)), 'findings', dict(counts) if counts else 0)
     planned = skipped.pop('planned', 0)
     if planned:
         print('planned paths not yet created:', planned)

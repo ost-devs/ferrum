@@ -2446,3 +2446,30 @@ I wrote and tried the tool changes at ddcdd32, out of `.scratch` through a copy 
 **Lost.** *A stop-loss question on step 3:* the step is not over 1.5 times its corrected figure, and nothing would be decided that this review does not. *Batching the consultant's questions of a batch into one call:* they arose one after another (Q205 before the implementer's card, Q206 from TA2's run, Q207 from the gates), each blocking the next step.
 
 **Confidence.** High on the figure as arithmetic; medium on batch B needing one call only. **Reopens.** Batch B needing more than one consultant call before its closing call (E159).
+
+## 2026-12-13 · The method review at the second 1,000,000 tokens of `ferrum-state`'s improvement delta, step 3; M74
+
+**Question.** The review at the step boundary after 1,268,800 tokens of worker runs since the last one (verifier VA 286,727; RB 236,414; RB2 260,519; RB3 183,172; TB1 191,992; RB4 109,976), held by the call on Q218 and Q219 (`docs/workflow/README.md` §7 item 2). Batch B's references went through four spec-auditor runs and four consultant calls. M72 to M75 were queued for the closing call, and whether to take any of them now was mine to decide.
+
+**Where the tokens went.** Batch B has spent 1,630,114 tokens to RB4. Of these, 790,081 went to the references of five rows (RB to RB4) and 648,041 to three consultant calls, before this one. Batch A's references cost 191,008 in two runs and one call of 210,184. The defects that made each run after RB were these: Q211 (RB's patches reached input D12 excludes), Q213 (`.016`'s `better` read only inside the document), Q216 and Q217 (the domain stated by two examples), and Q218 and Q219 (my own reference text and my rule's wording). Every one of them was made in a consultant call or in the reference rule it wrote, and every one was found by the next spec-auditor's run of cm6 or by the shown list. The producing step was mine, and the step that found them worked.
+
+**Decision.**
+1. *E159 is refuted, and step 3's figure becomes 5.6 million* (`plan.md` step 3). It is computed from the 4,350,170 tokens that ran and the five runs and calls that remain. E163 measures it, with no consultant call priced between this call and the closing one.
+2. *The author of a reference runs one call per value read and per class of D12, before committing* (`docs/workflow/README.md` §1, and `plan.md` step 3 item 1 for `ferrum-state`). This is the probe RB4 ran (`outside.ts`), which found Q218. It goes in the general rule because `ferrum-view`'s first references will be written from it.
+3. *M74 is decided now.* `tools/check_refs.py` gets `PYDUP`: a file of `tools/` or `.claude/hooks/` that defines a top-level function or class name twice, assigns a name it also defines, or does not parse. The orchestrator already runs that check on what it writes, so the duplicate is found before the tool runs. It was tried on a copy of `impl_check.py` with M74's `shown` appended (three findings), and on a file that does not parse (one finding). The tree gives 0 findings. E164 measures it.
+4. *M72, M73 and M75 stay with the closing call.* None of them blocks batch B. M72's line is fixed by the implementer's card, M73's report is due at the end of the delta, and `run4.sh` holds a working arrangement for M75. Deciding them now would read their files twice.
+5. *M76 is raised*, for the closing call together with M75: the stop-loss of a third round or a third failure was passed twice in batch B.
+
+**Why.**
+- *Why revise the figure rather than stop the step.* What remains is the batch's tests, code, verifier and gates, which are priced from runs of the same kind. The references have converged: RB4's two questions changed no patch. A stop-loss call would decide nothing this one does not.
+- *Why M74 now.* A redefined name with the same signature would make a check run other code and pass silently. That is an error nobody would see, which is the case where a tool pays whatever the count (`docs/workflow/evolution.md` §5 "Weigh it"). The check is an AST scan inside a check that already runs at every write. It cost one edit and two trials, and batch B's closing steps still edit tools (`oracle_patch.py`'s `RUN_ROWS`).
+- *Why the probe goes to the author and not to a tool.* Building a call that reaches the changed lines with one value out of the domain needs a constructed object and a reading of cm6's code (RB4's `outside.ts` and `built.ts` are about 20 lines each). The tool already guards what has a consequence for the proof: the shown list fails a fixture moved only on calls that are left out.
+
+**Lost.**
+- *A stop-loss question on step 3.* It would decide nothing that this review does not.
+- *A hook at Edit and Write of a tool, instead of `check_refs`.* A shell edit (a heredoc, `sed`) does not trigger it, and the orchestrator edits tools that way too. `check_refs` sees the file whatever wrote it.
+- *Taking M75 now.* It would change nothing that batch B's per-row gates need.
+
+**Confidence.** High on the figure as arithmetic and on `PYDUP` (both tried). Medium on the probe rule closing the class: it has caught the class once (RB4). **Reopens.** A domain escape in a reference committed after this date (E162). A redefined name that `PYDUP` did not report (E164).
+
+**Binding text.** `plan.md` step 3's figure and item 1; `docs/workflow/README.md` §1 "The reference of an adopted improvement"; `tools/check_refs.py` `PYDUP` and its row in `tools/README.md`; `docs/workflow/questions.md` (M74 removed, M76 added).
