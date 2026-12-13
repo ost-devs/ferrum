@@ -69,7 +69,7 @@ fn language() -> Language {
     l.op("t.noneWrong", api, |a, p| arg(p, &a.field("x")));
     l.op("t.skip", api, |_, _| Ok(Value::Undefined));
     l.op("t.call", api, |a, p| arg(p, &a.field("x")));
-    // whether the run's improvements file marks the row `adopted` (`Program::adopted`, which `text/cursor.rs` reads)
+    // whether the run's improvements file marks the row `adopted` (`Program::adopted`, which `facet/values.rs` reads)
     l.op("t.adopted", api, |a, p| match a.field("row") {
         Value::Str(r) => Ok(Value::Bool(p.adopted(&String::from_utf16_lossy(&r)))),
         _ => Err(Flow::Fail("t.adopted without a row".into())),
@@ -678,33 +678,33 @@ fn rule_an_engine_error_compares_its_name_and_leaves_its_message_out() {
 }
 
 /// A throw an adopted row's reference adds is a `RangeError` with its message compared (D16; the improved outputs of
-/// `state.imp.012`, F0210, and of `state.imp.021`, F0186, F1408, F1411, F1412). Where the row is not adopted in the
-/// improvements file the run reads (`row-gate`'s floor copy), the message keeps its class on the floor: `Error` for the
-/// tab size, which `thrown` gives a message of no class of its own, and the engine error of `state.cm6.016.d1` for
-/// `from_json`, as for `to_json` whatever is adopted.
+/// `state.imp.012`, F0210, and of `state.imp.021`, F0186, F1408, F1411, F1412). Where `state.imp.012` is not adopted in
+/// the improvements file the run reads (`row-gate`'s floor copy), the tab size's message keeps its class on the floor,
+/// `Error`, which `thrown` gives a message of no class of its own. `to_json`'s message is the engine error of
+/// `state.cm6.016.d1` whatever is adopted.
 #[test]
 fn rule_a_throw_an_adopted_row_adds_is_a_range_error_and_keeps_its_floor_class_otherwise() {
     use super::change::form::Form;
-    use super::facet::values::{ROW_FROM_JSON, ROW_TAB_SIZE, improved_range_error, is_engine_message, thrown};
+    use super::facet::values::{ROW_TAB_SIZE, improved_range_error, is_engine_message, thrown};
     let (tab, from, to) =
         ("Invalid tab size 0", r#"Field "f" has no from_json function"#, r#"Field "f" has no to_json function"#);
     let lang = Language::new("t", &[]);
     let mut p = super::lang::Program::new(&lang);
-    // the floor: nothing adopted
-    assert!(!improved_range_error(&p, tab) && !improved_range_error(&p, from) && !improved_range_error(&p, to));
-    assert!(is_engine_message(from) && is_engine_message(to) && !is_engine_message(tab));
+    // the floor of the tab size: `state.imp.012` not adopted
+    assert!(!improved_range_error(&p, tab) && !improved_range_error(&p, to));
+    assert!(is_engine_message(to) && !is_engine_message(from) && !is_engine_message(tab));
     let Flow::Throw(err) = thrown(tab, &Form::filler()) else { panic!("a throw") };
     assert_eq!((err.name.as_str(), String::from_utf16_lossy(&err.message).as_str()), ("Error", tab));
-    // each row moves its own message only
+    // `from_json`'s message is `state.imp.021`'s `RangeError`, whose code is in
+    assert!(improved_range_error(&p, from));
+    // `state.imp.012` adopted moves the tab size's message
     p.adopted = HashSet::from([ROW_TAB_SIZE.to_string()]);
-    assert!(improved_range_error(&p, tab) && !improved_range_error(&p, from));
-    p.adopted = HashSet::from([ROW_FROM_JSON.to_string()]);
-    assert!(improved_range_error(&p, from) && !improved_range_error(&p, tab));
+    assert!(improved_range_error(&p, tab) && improved_range_error(&p, from));
     assert!(!improved_range_error(&p, to), "to_json keeps the engine error of state.cm6.016.d1");
     assert!(!improved_range_error(&p, "Invalid tab size 1") && !improved_range_error(&p, r#"Field "f" has no x"#));
 }
 
-// ---- conformance step 5 (d) W1: the replayer's findings and Q136, Q154 --------------------------------------------
+// ---- conformance step 5 (d) W1: the replayer's findings and Q154 ----------------------------------------------------
 
 /// `conformance-text.jsonl:162` and `design.md` section 10, "What a row of `raw/decisions.jsonl` lists": a row's
 /// condition is judged only in a program that ran to its output. A listed fixture whose program stops by `flow` before
@@ -728,133 +728,6 @@ fn rule_the_encoding_of_a_value_of_ferrum_is_encoded_as_every_value() {
     let input = r#"{"steps":[{"op":"t.make","kind":"negzero","as":"h"}],"out":{"h":{"$":"h"}}}"#;
     assert_eq!(run(input, r#"{"ok":{"h":[{"js_number":"-0"}]}}"#).result, "equal");
     assert_eq!(run(input, r#"{"ok":{"h":[0]}}"#).result, "mismatch");
-}
-
-mod cursor_rows {
-    use std::rc::Rc;
-
-    use crate::replay::text::cursor::{
-        Partial, ROW_DOUBLE_SKIP, ROW_REVERSE_SKIP, Raw, Shadow, cursor_row, double_skip, reverse_skip, tokens,
-    };
-
-    /// "aé😀b": 5 UTF-16 code units.
-    fn toks() -> Rc<[Option<Rc<[u16]>>]> {
-        tokens(&["aé😀b".encode_utf16().collect::<Vec<u16>>().into()])
-    }
-
-    /// The plain cursor (`state.imp.016` not adopted), on which these rows' conditions are stated.
-    fn partial(from: i64, to: i64) -> Partial {
-        Partial::new(toks(), 5, from, to, false)
-    }
-
-    /// `state.cm6.225.d2`'s sentence (Q136): a negative skip given to a partial cursor before its first `next`, the
-    /// partial cursor inside a line cursor included (`iterLines(from)` passes its skip on unchanged,
-    /// `mirrors/cm6/state/src/text.ts:527`), in a document that holds a character outside ASCII.
-    #[test]
-    fn rule_the_condition_of_state_cm6_225_d2_is_its_sentence() {
-        let fresh = Shadow::Partial(partial(1, 4));
-        assert!(double_skip(&fresh, -1, false));
-        assert!(!double_skip(&fresh, -1, true), "an ASCII document");
-        assert!(!double_skip(&fresh, 0, false) && !double_skip(&fresh, 2, false), "a skip that is not negative");
-        let reverse = Shadow::Partial(partial(4, 1));
-        assert!(double_skip(&reverse, -2, false), "either direction");
-        let lines = Shadow::lines(Shadow::Partial(partial(1, 4)));
-        assert!(double_skip(&lines, -1, false), "the partial cursor of a line cursor");
-        assert!(
-            !double_skip(&Shadow::lines(Shadow::Raw(Raw::new(toks(), 1))), -1, false),
-            "a line cursor over a raw one"
-        );
-        assert!(!double_skip(&Shadow::Raw(Raw::new(toks(), 1)), -1, false), "a raw cursor");
-        let mut started = Shadow::Partial(partial(1, 4));
-        started.next(0);
-        assert!(!double_skip(&started, -1, false), "after the first next");
-        let mut lines = Shadow::lines(Shadow::Partial(partial(1, 4)));
-        lines.next(0);
-        assert!(!double_skip(&lines, -1, false), "a line cursor after its first next");
-        assert_eq!(cursor_row(&fresh, -1, false), Some(ROW_DOUBLE_SKIP));
-    }
-
-    /// `state.cm6.225.d3`'s sentence (Q136): a nonzero skip given to a reverse partial cursor after its first `next`,
-    /// in a document that holds a character outside ASCII.
-    #[test]
-    fn rule_the_condition_of_state_cm6_225_d3_is_its_sentence() {
-        let mut reverse = Shadow::Partial(partial(5, 0));
-        assert!(!reverse_skip(&reverse, 1, false), "before the first next");
-        reverse.next(0);
-        assert!(reverse_skip(&reverse, 1, false) && reverse_skip(&reverse, -1, false));
-        assert!(!reverse_skip(&reverse, 0, false), "a zero skip");
-        assert!(!reverse_skip(&reverse, 1, true), "an ASCII document");
-        assert_eq!(cursor_row(&reverse, -1, false), Some(ROW_REVERSE_SKIP));
-        assert_eq!(cursor_row(&reverse, 0, false), None);
-        let mut forward = Shadow::Partial(partial(0, 5));
-        forward.next(0);
-        assert!(!reverse_skip(&forward, 1, false), "a forward cursor");
-        assert_eq!(cursor_row(&forward, -1, false), None);
-        let mut raw = Shadow::Raw(Raw::new(toks(), -1));
-        raw.next(0);
-        assert!(!reverse_skip(&raw, 1, false), "a raw cursor");
-    }
-}
-
-/// One fixture `text:F1` run through chunk `text`'s language, with these rows of `raw/decisions.jsonl`.
-fn run_text(rows: &[&str], input: &str, output: &str) -> Run {
-    let mut lang = Language::new("text", &[]);
-    crate::replay::text::register(&mut lang);
-    let rows: Vec<Value> = rows.iter().map(|r| parse(r).expect("a row is JSON")).collect();
-    let decisions = Decisions::from_rows(&rows);
-    let ops = HashMap::new();
-    let ctx = Ctx {
-        decisions: &decisions,
-        improved: &Improved::default(),
-        chunk_ops: &ops,
-        control: None,
-        trace: None,
-        trace_dir: "unused".into(),
-    };
-    let fixture = parse(&format!(r#"{{"id":"F1","input":{input},"output":{output}}}"#)).expect("the fixture is JSON");
-    run_one(&lang, &fixture, &ctx)
-}
-
-const ROW_D2: &str =
-    r#"{"id":"state.cm6.225.d2","decision":"Condition for the replayer: a negative skip.","fixtures":["text:F1"]}"#;
-const ROW_D3: &str =
-    r#"{"id":"state.cm6.225.d3","decision":"Condition for the replayer: a reverse skip.","fixtures":["text:F1"]}"#;
-
-/// Q136: the model checks' steps apply the rows' conditions. In a fixture `state.cm6.225.d3` lists, a case of
-/// `check.partialCursor` with a nonzero skip after the first `next` of a reverse cursor on a document outside ASCII is
-/// left out under the row: `agree` and `mismatches` are no counterpart, `cases` and `perDoc` stay compared. The same
-/// for `state.cm6.225.d2` with a negative skip before the first `next`.
-#[test]
-fn rule_a_model_check_leaves_a_case_out_under_the_row_its_step_meets() {
-    let input = |from: u32, to: u32, skips: &str| {
-        format!(
-            r#"{{"op":"check.partialCursor","docs":[{{"name":"a","lines":["aé😀b"]}}],"cases":[[{{"from":{from},"to":{to},"skips":{skips}}}]]}}"#
-        )
-    };
-    let output = r#"{"ok":{"cases":1,"agree":1,"perDoc":{"a":1},"mismatches":[]}}"#;
-    let r = run_text(&[ROW_D3], &input(5, 0, "[0,1]"), output);
-    assert_eq!(r.result, "part");
-    assert_eq!(r.decisions, vec!["state.cm6.225.d3".to_string()]);
-    assert_eq!(entries(&r), vec![e("state.cm6.225.d3", "check.partialCursor")]);
-    let wrong = r#"{"ok":{"cases":2,"agree":1,"perDoc":{"a":1},"mismatches":[]}}"#;
-    assert_eq!(run_text(&[ROW_D3], &input(5, 0, "[0,1]"), wrong).result, "mismatch", "cases stays compared");
-    let r = run_text(&[ROW_D2], &input(0, 5, "[-1]"), output);
-    assert_eq!(r.result, "part");
-    assert_eq!(entries(&r), vec![e("state.cm6.225.d2", "check.partialCursor")]);
-    // a row applies only in the fixtures it lists: not listed, the case is run (an ASCII-free step that meets no row
-    // is compared whole)
-    let r = run_text(&[], &input(5, 0, "[0,0]"), r#"{"ok":{"cases":1,"agree":1,"perDoc":{"a":1},"mismatches":[]}}"#);
-    assert!(r.left_out.is_empty(), "{:?}", entries(&r));
-}
-
-/// `state.cm6.225.d2` through `iter.next` on the line cursor of `text.iterLines(from)` (Q136): the step is left out
-/// under the row, and the cursor is no counterpart after it.
-#[test]
-fn rule_a_negative_skip_to_a_line_cursor_over_a_partial_cursor_meets_state_cm6_225_d2() {
-    let input = r#"{"steps":[{"op":"text.of","lines":["é","b"],"as":"d"},{"op":"text.iterLines","doc":{"$":"d"},"from":2,"as":"it"},{"op":"iter.next","it":{"$":"it"},"skip":-1,"as":"v"}],"out":{"v":{"$":"v"}}}"#;
-    let r = run_text(&[ROW_D2], input, r#"{"ok":{"v":"anything"}}"#);
-    assert_eq!(entries(&r), vec![e("state.cm6.225.d2", "iter.next")]);
-    assert_eq!(r.decisions, vec!["state.cm6.225.d2".to_string()]);
 }
 
 /// Q154: when the directory `FERRUM_REPLAY_FIXTURES` names holds a `decisions.jsonl`, the run reads it in place of
@@ -1485,8 +1358,9 @@ fn rule_an_improved_output_of_a_row_not_adopted_is_ignored() {
 }
 
 /// Every fixture's run is told which rows the improvements file marks `adopted`, whether or not the row has a file of
-/// `improved/`: a model of cm6's arithmetic that a row's reference patches follows it there (`state.imp.016` and the
-/// partial cursor, `plan.md` "Improvement delta", step 3 item 2), and a row marked otherwise leaves it plain.
+/// `improved/`: what the replayer compares that a row's reference changes follows it there (`state.imp.012` and the
+/// class of the tab size's message, `facet/values.rs` `improved_range_error`), and a row marked otherwise leaves it on
+/// the floor.
 #[test]
 fn rule_a_run_knows_the_rows_its_improvements_file_adopts() {
     let imp = improved_of(

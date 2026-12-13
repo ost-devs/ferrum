@@ -212,7 +212,7 @@ pub struct Program<'l> {
     /// The rows whose condition a call met, in order.
     pub met: Vec<String>,
     /// The rows of `raw/improvements.jsonl` that the improvements file the run reads marks `adopted`, whose reference
-    /// a model of cm6's arithmetic in the replayer follows (`state.imp.016`: the partial cursor).
+    /// what the replayer compares follows (`state.imp.012`: the class of the tab size's message).
     pub adopted: HashSet<String>,
     /// Values of Ferrum that a call not made would have changed: no counterpart in every later use. Each is known by
     /// its address and kept with a reference to it, so that the address is not given to another value during the run

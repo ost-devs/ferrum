@@ -12,7 +12,7 @@ use std::collections::HashSet;
 
 use ferrum_state::{IterDirection, Text};
 
-use super::cursor::{Partial, ROW_CLIP, Raw, Shadow, cursor_row};
+use super::cursor::{Partial, Raw, Shadow};
 use super::doc::lines_arg;
 use super::host::{Doc, Form, Iter, R, back, ferrum, finish, int, jstr, jstrs, known, uint};
 use crate::replay::convert::utf16_to_utf8;
@@ -21,7 +21,7 @@ use crate::replay::lang::value::{Object, Value, What, json_stringify, property_k
 
 const API: &[&str] = &["api"];
 
-/// Why a case has no call: `type`, `char`, or the id of a row whose condition a step meets.
+/// Why a case has no call: `type` or `char`.
 type Excluded = &'static str;
 
 /// A position of a case as bytes of the document.
@@ -116,10 +116,8 @@ fn slice_case(_p: &mut Program, d: &Doc, c: &Value) -> R<Case> {
     Ok(Ok((got, want)))
 }
 
-/// `[value, done, lineBreak]` after each skip, on Ferrum's iterator and on the flat cursor. A step that meets the
-/// condition of a row of `raw/decisions.jsonl` (`state.cm6.225.d2`, `.d3`) in a fixture the row lists leaves the case
-/// out under that row, with no call made for the step (Q136).
-fn steps(p: &mut Program, it: &Iter, flat: &mut Shadow, skips: &Value, ascii: bool) -> R<Case> {
+/// `[value, done, lineBreak]` after each skip, on Ferrum's iterator and on the flat cursor.
+fn steps(it: &Iter, flat: &mut Shadow, skips: &Value) -> R<Case> {
     let Value::Array(ks) = skips else { return Ok(Err("type")) };
     let ks = ks.borrow().clone();
     let mut ks16 = Vec::with_capacity(ks.len());
@@ -131,11 +129,6 @@ fn steps(p: &mut Program, it: &Iter, flat: &mut Shadow, skips: &Value, ascii: bo
     }
     let (mut got, mut want) = (Vec::new(), Vec::new());
     for k in ks16 {
-        if let Some(row) = cursor_row(flat, k, ascii)
-            && p.condition(row)
-        {
-            return Ok(Err(row));
-        }
         if !it.advance(k)? {
             return Ok(Err("char"));
         }
@@ -151,7 +144,7 @@ fn steps(p: &mut Program, it: &Iter, flat: &mut Shadow, skips: &Value, ascii: bo
     Ok(Ok((Value::array(got), Value::array(want))))
 }
 
-fn raw_cursor_case(p: &mut Program, d: &Doc, c: &Value) -> R<Case> {
+fn raw_cursor_case(_p: &mut Program, d: &Doc, c: &Value) -> R<Case> {
     let form = d.form()?;
     let dir = match c.field("dir") {
         Value::Num(1.0) => 1,
@@ -166,10 +159,10 @@ fn raw_cursor_case(p: &mut Program, d: &Doc, c: &Value) -> R<Case> {
     let it = ferrum(None, || d.t.iter(if dir > 0 { IterDirection::Forward } else { IterDirection::Backward }))?;
     let it = Iter::new(it, form.clone(), Shadow::Raw(Raw::new(form.toks.clone(), dir)));
     let mut flat = Shadow::Raw(Raw::new(form.toks.clone(), dir));
-    steps(p, &it, &mut flat, &c.field("skips"), form.ascii)
+    steps(&it, &mut flat, &c.field("skips"))
 }
 
-fn partial_cursor_case(p: &mut Program, d: &Doc, c: &Value) -> R<Case> {
+fn partial_cursor_case(_p: &mut Program, d: &Doc, c: &Value) -> R<Case> {
     let form = d.form()?;
     let (from_v, to_v) = (c.field("from"), c.field("to"));
     let (fb, tb) = match (pos(&form, &from_v), pos(&form, &to_v)) {
@@ -185,11 +178,10 @@ fn partial_cursor_case(p: &mut Program, d: &Doc, c: &Value) -> R<Case> {
     let len = length16(d)? as i64;
     let it = ferrum(None, || d.t.iter_range(fb, tb))?;
     // `FlatPartial` of `interp.ts` follows `state.imp.016`'s patch with `PartialTextCursor` (Q209)
-    let clip = p.adopted(ROW_CLIP);
-    let shadow = Shadow::Partial(Partial::new(form.toks.clone(), form.len16, from, to, clip));
+    let shadow = Shadow::Partial(Partial::new(form.toks.clone(), form.len16, from, to));
     let it = Iter::new(it, form.clone(), shadow);
-    let mut flat = Shadow::Partial(Partial::new(form.toks.clone(), len, from, to, clip));
-    steps(p, &it, &mut flat, &c.field("skips"), form.ascii)
+    let mut flat = Shadow::Partial(Partial::new(form.toks.clone(), len, from, to));
+    steps(&it, &mut flat, &c.field("skips"))
 }
 
 fn check(a: &Value, p: &mut Program, op: &'static str, case: fn(&mut Program, &Doc, &Value) -> R<Case>) -> R<Value> {

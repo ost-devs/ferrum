@@ -52,18 +52,9 @@ row's own script has its committed `.out` compared with the patched run. A scrip
 
 `attribute`: the new cases of <dir> (tools/oracle_fresh.py) replayed under each patch; those that change go on the
 row's list in a copy of raw/decisions.jsonl written to <dir>/decisions.jsonl, which the fresh replay reads in place
-of the committed file. The rows no patch of cm6 can write (D1's arithmetic) are attributed by the check their row's
-sentence states for G5, from the replayer's notes of a first fresh replay (--notes: the lines
-`<chunk> <id>: ours <json> recorded <json>` the replay test prints):
-  state.cm6.225.d2, state.cm6.225.d3 (Q136)
-                     the row's condition met by a step of the case, found by a run: each case of chunk `text` that
-                     the first fresh replay printed as a mismatch, and that no patch or check above took, is put on
-                     the row's list in a scratch copy and replayed (<dir>/runs/<row id>/); it is the row's when it
-                     replays with no mismatch and no pending, with a left-out entry naming that row and none naming
-                     another row. A case whose entries also hold a stop (`flow`) is printed apart and not counted
-                     (Q176: a stop after the row's step is not judged); the rows are tried in this order, a case
-                     taken by the first not offered to the second
-With --notes it then prints each mismatch of the notes that nothing took, with the deviation rows of its case's item
+of the committed file (--notes: the replayer's notes of a first fresh replay, the lines
+`<chunk> <id>: ours <json> recorded <json>` the replay test prints).
+With --notes it prints each mismatch of the notes that nothing took, with the deviation rows of its case's item
 (`item_id`) that have no patch (Q179). Patches are written for the rows G5 meets: such a row is written as a patch,
 passes `check` and `against`, and attribute runs again, before the case is raised as a question.
 """
@@ -542,51 +533,6 @@ def run_script(crate, row, script, args, plain=False):
     return subprocess.run(["npx", "--yes", "tsx", "--tsconfig", ts, script, *args], cwd=ROOT).returncode
 
 
-RUN_ROWS = ("state.cm6.225.d2", "state.cm6.225.d3")  # rows no patch writes, attributed by a replay (Q136)
-
-
-def by_run(crate, fresh, notes, dec, added):
-    """The rows of RUN_ROWS: a mismatching case of chunk `text` is the row's when, on the row's list, it replays with
-    no mismatch and with left-out entries that name that row and no other row (plan step 1, G5, "Attribution")."""
-    taken = {k for v in added.values() for k in v}
-    cand = []
-    for line in open(notes, encoding="utf-8"):
-        m = re.match(r"\s*text (\S+): ", line)
-        if m and f"text:{m.group(1)}" not in taken and f"text:{m.group(1)}" not in cand: cand.append(f"text:{m.group(1)}")
-    cases = {f"text:{r['id']}": r for r in rows(os.path.join(fresh, "text.jsonl"))}
-    row_ids = {r["id"] for r in dec}
-    for row in RUN_ROWS:
-        left = [k for k in cand if k in cases and k not in taken]
-        if not left: print(f"{row}: no case left to try"); added.setdefault(row, []); continue
-        d = os.path.join(fresh, "runs", row); shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
-        with open(os.path.join(d, "text.jsonl"), "w", encoding="utf-8") as f:
-            for k in left: f.write(json.dumps(cases[k], ensure_ascii=False) + "\n")
-        with open(os.path.join(d, "decisions.jsonl"), "w", encoding="utf-8") as f:
-            for r in dec:
-                extra = (added.get(r["id"]) or []) + (left if r["id"] == row else [])
-                if extra: r = dict(r, fixtures=list(r.get("fixtures") or []) + extra)
-                f.write(json.dumps(r, ensure_ascii=False) + "\n")
-        rep = os.path.join(ROOT, "target", "replay", crate, "report.jsonl")
-        if os.path.exists(rep): os.remove(rep)
-        env = dict(os.environ, FERRUM_REPLAY_FIXTURES=d, FERRUM_REPLAY_CHUNKS="text")
-        p = subprocess.run(["cargo", "test", "-q", "-p", crate, "--features", "__test", "--test", "replay"], cwd=ROOT, env=env,
-                           capture_output=True, text=True)
-        open(os.path.join(d, "replay-notes.txt"), "w", encoding="utf-8").write(p.stdout + p.stderr)
-        got = {f"text:{x['fixture']}": x for x in rows(rep) if "fixture" in x and x.get("chunk") == "text"} if os.path.exists(rep) else {}
-        mine, stopped, not_mine = [], [], []
-        for k in left:
-            x = got.get(k)
-            reasons = {e["reason"] for e in (x or {}).get("left_out", [])}
-            ok = x is not None and x["result"] not in ("mismatch", "pending") and row in reasons and not (reasons & row_ids) - {row}
-            if ok and "flow" in reasons: stopped.append(k)
-            elif ok: mine.append(k)
-            else: not_mine.append(k)
-        if len(got) != len(left): print(f"{row}: the replay reported {len(got)} of {len(left)} cases (notes: {os.path.relpath(d, ROOT)}/replay-notes.txt)")
-        added[row] = sorted(set(added.get(row, [])) | set(mine)); taken |= set(mine)
-        print(f"{row}: {len(mine)} of {len(left)} cases tried replay on its list with a left-out entry naming it and no other row"
-              + (f"; {len(stopped)} meet it and then stop by `flow`, not counted (for the consultant): {', '.join(stopped)}" if stopped else ""))
-
-
 def attribute(crate, fresh, notes):
     order = json.load(open(os.path.join(ROOT, "docs", "parity", crate, "oracle", "cm6", "order.json")))
     present = [c for c in order["chunks"] if os.path.exists(os.path.join(fresh, c + ".jsonl"))]
@@ -598,7 +544,6 @@ def attribute(crate, fresh, notes):
         added[row] = sorted(got)
         print(f"{row}: {len(got)} new cases change under its patch")
     if notes:
-        by_run(crate, fresh, notes, dec, added)
         unpatched(crate, fresh, notes, dec, added, present)
     with open(os.path.join(fresh, "decisions.jsonl"), "w", encoding="utf-8") as f:
         for r in dec:

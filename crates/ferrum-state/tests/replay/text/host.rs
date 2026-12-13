@@ -434,17 +434,6 @@ impl Iter {
             let nc = by_type(p, op, "skip", skip);
             return Err(self.mark(p, receiver, nc));
         };
-        let row = {
-            let st = self.st.borrow();
-            super::cursor::cursor_row(&st.shadow, k, st.doc.ascii)
-        };
-        if let Some(row) = row
-            && p.condition(row)
-        {
-            // the step is left out, and the cursor is no counterpart after it, as any receiver of a call not made
-            let nc = left_out(p, row, op, "skip", skip);
-            return Err(self.mark(p, receiver, nc));
-        }
         if !self.advance(k)? {
             let nc = left_out(p, "char", op, "skip", skip);
             return Err(self.mark(p, receiver, nc));

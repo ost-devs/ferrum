@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use ferrum_state::{__test, IterDirection, Text};
 
-use super::cursor::{Partial, ROW_CLIP, Raw, Shadow};
+use super::cursor::{Partial, Raw, Shadow};
 use super::host::{
     Doc, Iter, LineV, R, Stop, by_type, ferrum, finish, jstr, jstrs, known, str_arg, to_bytes, uint, uint_arg,
 };
@@ -203,7 +203,7 @@ fn iter_range(a: &Value, p: &mut Program) -> R<Value> {
     let it = ferrum(None, || d.t.iter_range(from, to))?;
     let from16 = uint(&from_v).unwrap_or(0) as i64;
     let to16 = to_v.as_ref().and_then(uint).map_or(form.len16, |t| t as i64);
-    let shadow = Shadow::Partial(Partial::new(form.toks.clone(), form.len16, from16, to16, p.adopted(ROW_CLIP)));
+    let shadow = Shadow::Partial(Partial::new(form.toks.clone(), form.len16, from16, to16));
     Ok(Iter::value(it, form, shadow))
 }
 
@@ -243,7 +243,7 @@ fn iter_lines(a: &Value, p: &mut Program) -> R<Value> {
             let (Some(start), Some(end)) = (start, end) else {
                 return Err(Flow::Fail(format!("iter_lines({from}, {to}) returned where cm6's line() throws")).into());
             };
-            Shadow::Partial(Partial::new(form.toks.clone(), form.len16, start, start.max(end), p.adopted(ROW_CLIP)))
+            Shadow::Partial(Partial::new(form.toks.clone(), form.len16, start, start.max(end)))
         }
     };
     Ok(Iter::value(it, form, Shadow::lines(inner)))
