@@ -1,6 +1,9 @@
 // I6's probe, extended by the consultant (M58) with a three-byte character, cursors of `iter` and `iter_lines`,
 // and the counts of panics on an ASCII text and while every skip given was 0. I6's probe: the conditions of `TextIterator::next`'s `# Panics` (src/text.rs), each with an input on both sides,
-// and an exhaustive check of the stated arithmetic against the crate on small texts.
+// and an exhaustive check of the stated arithmetic against the crate on small texts. `Model` follows cm6's
+// `PartialTextCursor` with the patch of the improvement row `state.imp.016`
+// (`docs/parity/ferrum-state/oracle/improvements/state.imp.016/patch`, which also makes the declined row
+// `state.imp.017`), line by line of the patched text.ts.
 // Run: `bash docs/parity/ferrum-state/conformance/g3prime/text-next/run.sh [<commit>] <scratch dir>` (plan step 5 (g′)
 // item 6, M58). It exits 1 on a mismatch between the model and the crate, on a panic on an ASCII text, or on a panic
 // while every skip given was 0.
@@ -40,7 +43,13 @@ fn case(name: &str, it: TextIterator, skips: &[isize]) {
 }
 
 /// The text's arithmetic on a flat string: the place the cursor holds (`pos`), the place the string reader stands
-/// (`reader`), the walk of the rows d1-d3, the reader stopped at the document's ends, and the cut at `limit`.
+/// (`reader`), the walk, the reader stopped at the document's ends, and the cut at `limit`. The arithmetic is that of
+/// `PartialTextCursor` in `mirrors/cm6/state/src/text.ts` with the patch of `state.imp.016`
+/// (`docs/parity/ferrum-state/oracle/improvements/state.imp.016/patch`); each step names the line of the patched file
+/// it follows. The patch keeps the line numbers of `nextInner` (text.ts:490-504) and writes `next`'s clip as two
+/// branches: text.ts:511-512 when the skip, `pos`, `from` and `to` are all integers, which every value here is (an
+/// `isize` skip, `usize` bounds), and cm6's own lines (text.ts:509-510) for any other value, which this model never
+/// meets.
 struct Model {
     doc: Vec<u8>,
     pos: i128,
@@ -79,28 +88,34 @@ impl Model {
             self.from = -(1i128 << 80);
             self.to = 1i128 << 80;
         }
-        // d1: the forward bounds whatever the direction
+        // text.ts:511: a negative skip is clipped by the bound behind the cursor in its direction (`pos - to`
+        // backward, `from - pos` forward), and never becomes positive
         if skip < 0 {
-            skip = skip.max(self.from - self.pos);
+            skip = skip.max(0.min(if self.back { self.pos - self.to } else { self.from - self.pos }));
+        // text.ts:512: a positive skip is clipped by the bound ahead of it in its direction (`pos - from` backward,
+        // `to - pos` forward)
         } else if skip > 0 {
-            skip = skip.min(self.to - self.pos);
+            skip = skip.min(if self.back { self.pos - self.from } else { self.to - self.pos });
         }
+        // text.ts:491: the end, tested on `pos` before the skip is added
         if if self.back { self.pos <= self.from } else { self.pos >= self.to } {
             return Ok((String::new(), true));
         }
-        // d2/d3: the distance to the range added, then the clip at the far end
+        // text.ts:496: the distance from `pos` to the range in the direction added
         skip += 0.max(if self.back { self.pos - self.to } else { self.from - self.pos });
+        // text.ts:497-499: the skip lowered to the distance to the far end, and what is left of it
         let mut limit = if self.back { self.pos - self.from } else { self.to - self.pos };
         skip = skip.min(limit);
         limit -= skip;
         let sign = if self.back { -1 } else { 1 };
-        // the reader walks `skip` in the direction and stops at an end of the document
+        // text.ts:500 (`RawTextCursor`, text.ts:417-469): the reader walks `skip` in the direction and stops at an
+        // end of the document
         let land = (self.reader + sign * skip).clamp(0, self.len()) as usize;
         if !Self::boundary(&self.doc, land) {
             let ls = self.line_start(land);
             return Err((format!("Position {} is inside a character of the string", land - ls), Kind::Walk));
         }
-        // the string read from there in the cursor's direction
+        // text.ts:500: the string read from there in the cursor's direction
         let (a, b) = if !self.back {
             if land == self.doc.len() {
                 (land, land)
@@ -120,7 +135,9 @@ impl Model {
         self.lb = v == b"\n";
         let len = v.len() as i128;
         self.reader = land as i128 + sign * len;
+        // text.ts:501: `pos` moves by the whole skip and the string read, wherever the reader stopped
         self.pos += sign * (len + skip);
+        // text.ts:502: the string cut at the range's bound measured from `pos`
         let kept: &[u8] = if len <= limit {
             v
         } else if v == b"\n" {
@@ -133,12 +150,14 @@ impl Model {
             if self.back { &v[cut..] } else { &v[..cut] }
         };
         let s = String::from_utf8(kept.to_vec()).unwrap();
+        // text.ts:503
         let done = s.is_empty();
         Ok((s, done))
     }
 }
 
-/// cm6's `LineCursor` (`text.ts:519`) over the model of a forward range cursor.
+/// cm6's `LineCursor` (`mirrors/cm6/state/src/text.ts:519`, text.ts:522 of the patched file) over the model of a
+/// forward range cursor.
 struct LineModel {
     inner: Model,
     after_break: bool,
@@ -342,29 +361,29 @@ fn main() {
     case("range fwd after first, next(5) clipped to to - pos = 3, a boundary", t(&["a", "é"]).iter_range(0, 4), &[0, 5]);
     case("range fwd after first, next(-2) clipped to from - pos = -1", t(&["é", "ab"]).iter_range(2, 6), &[0, -2]);
     case("same, from 0: next(-2) walks back 2 from 3 to 1 inside é", t(&["é", "ab"]).iter_range(0, 6), &[0, 0, -2]);
-    println!("-- d2, forward before the first next: walk min(max(skip, from) + from, to) from 0");
-    case("repro 2 of :66 (walk min(6, 5) = 5)", t(&["ab", "ééé"]).iter_range(3, 5), &[-1]);
-    case("walk min(6, 9) = 6 inside é", t(&["ab", "ééé"]).iter_range(3, 9), &[-1]);
-    case("iter_lines (2, 3) walk 6 inside é", t(&["ab", "ééé"]).iter_lines(Some((2, 3))), &[-1]);
+    println!("-- forward before the first next: a negative skip raised to 0, a positive one lowered to to; then raised by from, at most to, walked from 0");
+    case("repro 2 of :66: next(-1) raised to 0, walk from = 3, cut at to = 5", t(&["ab", "ééé"]).iter_range(3, 5), &[-1]);
+    case("next(-1) raised to 0, walk from = 3, a boundary", t(&["ab", "ééé"]).iter_range(3, 9), &[-1]);
+    case("iter_lines (2, 3) next(-1) raised to 0, walk from = 3, a boundary", t(&["ab", "ééé"]).iter_lines(Some((2, 3))), &[-1]);
     case("iter_lines (2, 3) next(0) walk 3", t(&["ab", "ééé"]).iter_lines(Some((2, 3))), &[0]);
     case("positive skip 2 + from 3 = 5, boundary", t(&["ab", "ééé"]).iter_range(3, 9), &[2]);
     case("positive skip 1 + from 3 = 4 inside é", t(&["ab", "ééé"]).iter_range(3, 9), &[1]);
-    println!("-- d2, reverse before the first next: walk max(skip, from - len) + (len - to), at most len - from, from len");
-    case("I6 case: walk 1 from 7 inside é", t(&["ab", "éé"]).iter_range(5, 3), &[-1]);
+    println!("-- reverse before the first next: a negative skip raised to min(0, len - to), a positive one lowered to len - from; then raised by max(0, len - to), at most len - from, walked from len");
+    case("I6 case: next(-1) raised to 0, walk 2 from 7 to to = 5, a boundary", t(&["ab", "éé"]).iter_range(5, 3), &[-1]);
     case("same, skip 0: walk 2, boundary", t(&["ab", "éé"]).iter_range(5, 3), &[0]);
-    case("skip 1 clipped to to - len = -2, walk 0", t(&["ab", "éé"]).iter_range(5, 3), &[1]);
-    case("skip 3 (to - len = 16), clipped at len - from = 2: lands at 2", t(&["éé"]).iter_range(20, 2), &[3]);
-    case("skip 1, unclipped: lands at 3 inside é", t(&["éé"]).iter_range(20, 2), &[1]);
-    println!("-- d3, reverse after the first next: skip clipped to to - pos or from - pos, raised by pos - to, at most pos - from");
-    case("repro 1 of :66 (walk min(3, 5 - 3) = 2 from 3, inside é)", t(&["é", "abcd"]).iter_range(5, 0), &[0, 3]);
+    case("skip 1 raised by len - to = 2: walk 3 from 7 to 4 inside é", t(&["ab", "éé"]).iter_range(5, 3), &[1]);
+    case("skip 3 lowered to len - from = 2, no raise (to 20 beyond len): lands at from = 2", t(&["éé"]).iter_range(20, 2), &[3]);
+    case("skip 1, below len - from: lands at 3 inside é", t(&["éé"]).iter_range(20, 2), &[1]);
+    println!("-- reverse after the first next: a positive skip lowered to pos - from, a negative one raised to min(0, pos - to); no raise, pos being at or below to");
+    case("repro 1 of :66: next(3) lowered to pos - from = 3, walk 3 from 3 to from = 0: ended", t(&["é", "abcd"]).iter_range(5, 0), &[0, 3]);
     case("same, next(1): walk 1, boundary", t(&["é", "abcd"]).iter_range(5, 0), &[0, 1]);
-    case("same, next(2): walk 2 ends at 1", t(&["é", "abcd"]).iter_range(5, 0), &[0, 2]);
-    case("same, next(-1): walk -1 (forward 1)", t(&["é", "abcd"]).iter_range(5, 0), &[0, -1]);
-    case("left above to by a first positive skip: next(0) raised by pos - to", t(&["aéb", "c"]).iter_range(6, 0), &[3, 0]);
-    println!("-- the cut, where a walk ran past an end of the document and the place went on");
-    case("reverse before first, walk -1 past len, cut at from - 1 = 2 inside é", t(&["aéb"]).iter_range(4, 3), &[-2]);
-    case("same with from 1: walk -2, limit 5, no cut", t(&["aéb"]).iter_range(4, 1), &[-2]);
-    case("abé from 2, walk -1 past len: cut at from - 1 = 1, a boundary", t(&["abé"]).iter_range(4, 2), &[-1]);
+    case("same, next(2): walk 2 from 3 to 1 inside é", t(&["é", "abcd"]).iter_range(5, 0), &[0, 2]);
+    case("same, next(-1), above pos - to = -2: walk -1 (forward 1)", t(&["é", "abcd"]).iter_range(5, 0), &[0, -1]);
+    case("a first positive skip 3 walks from to = len = 6 to 3; pos reaches from, so next(0) ends", t(&["aéb", "c"]).iter_range(6, 0), &[3, 0]);
+    println!("-- the cut at the range's bound measured from pos (a walk past an end of the document moves pos on; a reverse cursor makes one before its first next only when to > len)");
+    case("reverse before first, to = len: next(-2) raised to 0, no walk, cut at from = 3", t(&["aéb"]).iter_range(4, 3), &[-2]);
+    case("same with from 1: no walk, cut at from = 1, a boundary", t(&["aéb"]).iter_range(4, 1), &[-2]);
+    case("abé from 2, to = len: next(-1) raised to 0, no walk, cut at from = 2", t(&["abé"]).iter_range(4, 2), &[-1]);
     case("no walk past an end: the cut is at the bound", t(&["aéb"]).iter_range(4, 3), &[0]);
     println!("-- the walk starts where the reader stands");
     case("fwd past the end by 2, then next(-2): the reader 3 -> 1 inside é (pos says 3)", t(&["éa"]).iter_range(0, 6), &[0, 2, -2]);
