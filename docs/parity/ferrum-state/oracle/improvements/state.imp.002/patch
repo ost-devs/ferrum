@@ -5,7 +5,7 @@
      if (!/\S/.test(char)) return CharCategory.Space
      if (hasWordChar(char)) return CharCategory.Word
 -    for (let i = 0; i < wordChars.length; i++) if (char.indexOf(wordChars[i]) > -1) return CharCategory.Word
-+    if (typeof wordChars == "string") {
++    if (typeof wordChars == "string" && typeof char == "string" && wordChars.isWellFormed() && char.isWellFormed()) {
 +      for (const ch of wordChars) if (char.indexOf(ch) > -1) return CharCategory.Word
 +    } else {
 +      for (let i = 0; i < wordChars.length; i++) if (char.indexOf(wordChars[i]) > -1) return CharCategory.Word
