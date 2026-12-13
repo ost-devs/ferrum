@@ -784,3 +784,140 @@ It leaves out the Prepend case (U+0600 "1": 2 and 1), the ideographic variant (2
 - **`crates/ferrum-state/src/README.md`, section `char`.** It names `GraphemeCursor`, the ZWJ tailoring and the separate rule for `include_extending == false`. Its `find_cluster_break` row ("a zero-width joiner kept with what follows unless that is a control") matches `zwj_joins`, with "control" taken as Control, CR or LF. Nothing in `crates/ferrum-state/src/` or the crate's README still names the ported table or `is_extending_char`.
 - **`THIRD-PARTY-NOTICES.md`, section "@marijn/find-cluster-break".** It says `ferrum-state` no longer ports the package, and that the patch carries lines of the package's code. The patch's context and removed lines are lines of that code (`const ZWJ = 0x200d;`, the original `findClusterBreak` body, `function nextClusterBreak`).
 - **`THIRD-PARTY-NOTICES.md`, section "Unicode data".** It names the Control, CR and LF ranges listed by the patch and by the unit test in `src/char.rs`, and the copy of `GraphemeBreakTest.txt`. Both exist. The notice for `unicode-segmentation` and its tables is the open Q201, not checked here.
+
+## Improvement delta: batch A (state.imp.013, state.imp.019, state.imp.015, state.imp.003)
+
+Run VA of `docs/parity/ferrum-state/plan.md` "Improvement delta", step 3 item 5 (verifier, 2026-12-13). It reads the references 3f395ed (`.013`), c1b0529 (`.019`), c6e813a (`.015`) and 2eef42a (`.003`); the tests 68bc46e, fed42f2, 79850fe and 987e789; and the code 4099bc6, 4f96503, 0d62eec, 1f8a0d6 and 4a28aa6. Each is read against its row of `raw/improvements.jsonl` and against `mirrors/cm6/state/src/`. Crate line numbers refer to 4a28aa6; HEAD's `crates/` equals it (`git diff --quiet 4a28aa6 HEAD -- crates/`). Probes and outputs are in `.scratch/delta/step3/batch-a/va/`:
+- `p<row>.ts`, run by `python3 tools/oracle_patch.py ferrum-state run <row id> [--plain] <script>`, writes `p<row>.out` (patched cm6) and `p<row>-plain.out` (plain cm6).
+- `rprobe/`, a crate that depends on `ferrum-state` by path (`cargo run --bin p<row>`), writes `p<row>-ferrum.out`.
+
+Offsets of cm6 are UTF-16 units and Ferrum's are bytes (D1). Ferrum's probe converts each position through the text it lies in.
+
+**Result.** 191 items checked:
+- point 1: 4 patches and 36 probe cases on plain and patched cm6;
+- point 2: 4 `improve` runs, 1 test diff, 3 lines of `no-counterpart.jsonl`, and the labels of `values.ts` under `.019`'s patch;
+- point 3: 4 code commits and the same 36 cases on Ferrum;
+- point 4: 4 `cm6 deviation:` lines and 16 `unmarked.txt` entries;
+- point 5: 4 `row-gate` and 4 `g6` records, the two summaries, 23 missed mutants and 43 hangs;
+- point 6: 6 texts.
+
+There are 3 mismatches, all low (1.6%), and none high. Each patch writes its row's `better` and nothing else. No fixture or test outside a row's behaviors moved. On every case tried, Ferrum gives what the patched cm6 gives, non-ASCII text, empty sets, a document of length 0, several specs in one `update` and filters that return specs included. VA-1 and VA-2 are gate counts that report as compared one improved fixture each that the replay leaves out whole. VA-3 is a README sentence that lacks the qualification 4099bc6 gave the doc comments.
+
+### 1. The patch writes what `better` says, and nothing else: agree
+
+Each patch was read against the cm6 code it replaces:
+- **`.013`** changes one expression at `mirrors/cm6/state/src/rangeset.ts:889` (`compare`), `a.openEnd(end)` to `a.openEnd(end - dPos)`. This is the row's `reference`, word for word. `end` is a position of the new document and `a.activeTo` holds positions of the old one, so `end - dPos` is `end` in A's coordinates (`dPos = startB - startA`, `:874`). Only the `boundChange` flag reads the expression, so `compareRange` and `comparePoint` cannot change.
+- **`.019`** adds, before anything else at `mirrors/cm6/state/src/change.ts:220` (`invert`), the throw of the row's `reference`: `RangeError`, `Change set of length ${this.length} cannot be inverted against a document of length ${doc.length}`.
+- **`.015`** makes `mirrors/cm6/state/src/transaction.ts:314` (`mergeTransaction`) build `ChangeSet.empty(b.changes.newLength)`, the row's `reference`.
+- **`.003`** gives `resolveTransaction` (`transaction.ts:343`) a parameter `fromFilter = false`. When it is set, the function returns the transaction without `extendTransaction`, and `filterTransaction` (`:387`) passes `true`. The patch also adds one comment line. The outer call keeps `extendTransaction(filter ? filterTransaction(tr) : tr)`, so the extenders run once, after every filter.
+
+Probes on the clauses no fixture holds (patched cm6 / plain cm6):
+- **`.013`** (`p013.ts`, 11 cases):
+  - C2: the old set `u[3,6) w[3,7)` mapped through a deletion of 0..2 gives `[]` / `[["bound",5]]`.
+  - C11: `u[1,4) w[1,5)` with the same ranges built anew after an insertion of "xx" at 0 gives `[]` / `[["bound",6]]`. These are the spurious calls that `better` removes.
+  - C3: `u[1,4) w[1,6)` against `u[3,6) w[3,6)` after the same insertion gives `[["bound",6],["range",6,8],["bound",8]]` / `[["range",6,8],["bound",8]]`. This is the missed call that `better` adds.
+  - C10: C3 on an old document holding "é" inside the ranges gives the same two outputs.
+  - The other seven cases are the same on both: a set mapped through an insertion that shares its chunk (C1, C4), C5 (an insertion of "é" at 0, where `dPos` is 1 unit), empty sets (C6), a document of length 0 (C7), changes whose lengths cancel (C8), and a replacement that keeps the length (C9).
+- **`.019`** (`p019.ts`, 10 cases): the set `{from: 2, to: 4, insert: "abc"}` of length 6.
+  - Patched cm6 throws the row's message against "a", "ab", "abc" and "abcdefghij", and against `ChangeSet.empty(0)` inverted on "x". It inverts "abcdef", the empty document with the empty set, and an insertion set of length 0.
+  - Plain cm6 returns a set in every case. Against "a" and "ab" (the document ends before the replaced range), the inverse `[2,[3,""],2]` mapped over "z" at 0 fails in `toJSON`, `compose` and `apply` with engine `TypeError`s. Against "abc" (it ends inside the range), it gives `[2,[3,"c"],2]` and fails nowhere. Against "abcdefghij", it gives the inverse of "abcdef".
+- **`.015`** (`p015.ts`, 9 cases): patched / plain:
+  - N1: doc "ab", a sequential insertion of "é" at 0, own effect at 3 (its end): effects [3], mapping 3/3 / `Position 3 is out of range for changeset of length 2`.
+  - N2: doc "éabc", a sequential deletion of "é", own effect at 4 (beyond "abc"): `Position 4 is out of range for changeset of length 3` / effects [4].
+  - S1: three specs (insert "xyz" at 0; sequential insert "12" at 5 with effect 7; sequential delete 0..3 with effect 4): effects [4, 4], mappings [7,7,7], [7,7,4], [4,4,4] / a throw at 7 of length 5.
+  - S2: a sequential spec followed by a spec that is not sequential: effects [5] / a throw.
+  - D0: an empty document and a sequential insertion of "abc", effect at 3: effects [3] / a throw at 3 of length 0.
+  - Equal on both: D1 (an empty document, a sequential spec without changes), P1 (an effect type without `map`), L1 (the spec's selection at 4, `EditorSelection.map` returning early for an empty mapping, `mirrors/cm6/state/src/selection.ts`) and K1 (a replacement that keeps the length).
+- **`.003`** (`p003.ts`, 6 cases):
+  - E1: a filter returns `[tr, {sequential, insert "!"}]`, with two extenders. Patched: each extender is called once, the transaction holds effects [4] and annotations ["x2", "x1"], and the extenders see none of them. Plain: each is called twice, gives [4, 4] and ["x2","x1","x2","x1"], and in its second call each sees what the first added.
+  - E2: a filter returns `[]`, giving [2] / [2, 2].
+  - E3: a filter returns a spec with `filter: false`, giving [3] / [3, 3].
+  - E4: the extenders return `null` and `{}`: 2 calls / 4 calls, and nothing added on either.
+  - E5: `update` with a second spec whose `filter` is false. No filter runs, and the result is equal on both.
+  - E6: the specs a filter returns insert "é" at 0, giving [4] / [4, 4].
+  - The committed `written/filter-after-specs-plain.out` shows the filter that runs after the one returning specs seeing [1] on plain cm6, and [] patched.
+
+### 2. No fixture or test outside the row's behaviors moved: agree
+
+- **`improve`.** `python3 tools/oracle_patch.py ferrum-state improve <row> --out .scratch/delta/step3/batch-a/va/<row>.jsonl` exits 0 and ends with "checks passed" for each row (`improve-<row>.txt`). Its output equals the committed `fixtures/improved/<row>.jsonl` (`cmp`: identical).
+  - `.013`: 9 fixtures, all `rangeset`, per behavior `state.RangeSet^compare.B3` 9.
+  - `.019`: 8, all `change`: `invert.B2` 8, `invert.B3` 1.
+  - `.015`: 0.
+  - `.003`: 4, all `state`, one in each of `transactionFilter.B4`, `Transaction.B4`, `startState.B1`, `changes.B2` and `transactionExtender.B7`.
+  - In every row, 0 of the 172 cm6 tests change. `listed by a row of raw/decisions.jsonl: none`. Every committed script of `written/` gives "0 change" under each patch.
+  - The one exception is `values.ts` under `.019`, whose first label not reached is `Q166 B3 set` (its line 156 builds the B3 set by `invert` against a shorter document, which now throws). The tool lists 13 tests citing labels after it.
+  - Those labels were run under the patch:
+    - `values-b3-guarded.ts` is `values.ts` with lines 155-180 in a `try`. Its patched output equals its plain one, and the plain one equals the committed `values.out` outside Q166 and Q167. The diff is the Q166/Q167 block, which ends at the throw, plus three `W7` lines whose `site` moves from `change.ts:334`, `:509`, `:439` to `:336`, `:511`, `:441` because the patch adds two lines. No test asserts a site; `written_state.rs:305`, `:338` cite the plain mirror's lines in comments.
+    - The `Q167` compose labels of that block, run alone (`q167.ts`), equal `values.out` under the patch.
+- **Tests.** `git diff 33e89e7 b38dfd3 -- crates/ferrum-state/tests` removes exactly the two tests of 987e789, with `NO_TEXT`, `b3_set` and their comments.
+  - Its other removed lines are comments only: the module docs, the six comments of fed42f2 (M68), and the doc comment of `thrown` in `replay/change/shared.rs`.
+  - It also changes one replayer statement for `.015`, `replay/state/specs.rs`: for a sequential spec, the known document pair is `(own_after, own_after)` in place of `(a, a)`, so that an own effect maps on the document its spec produces (rule 14).
+  - The existing unit test `thrown_converts_the_positions_of_cm6_s_messages` gains assertions, and one message in its list, for `invert`'s message. None of its earlier assertions changes.
+  - No other existing assertion changed.
+- **Fixtures and benches.** `git diff 9a37101 4a28aa6 -- crates/ferrum-state/tests crates/ferrum-state/benches docs/parity/ferrum-state/fixtures` touches `no-counterpart.jsonl` only, and only in the three named lines:
+  - `rangeset:F5046` is removed (4f96503). It is not in `.013`'s improved file. It is the fixture the replaced `state.cm6.188.d2` stopped listing (Q205), and the replay at 4a28aa6 gives it `equal` (`target/replay/ferrum-state/full.jsonl`, stamped at c152c67).
+  - `change:F6090` gains a reason of kind `error` (0d62eec). It is in `.019`'s improved file.
+  - `change:F8018` is removed (0d62eec). It is in `.019`'s improved file, and is now `equal`.
+
+### 3. The code does what the patch does: agree
+
+- **`.013`.** `src/rangeset.rs:1830` (`compare`) reads `a.open_end(end - d_pos) != b.open_end(end)`, behind the same `clip_end < end_b` guard (cm6's `bounds &&` is the trait's default `bound_change`, which does nothing, `src/rangeset.rs:168`). The `cm6 deviation:` line of `RangeSet::compare` cites `state.imp.013`, in place of the one that cited `state.cm6.188.d2`.
+- **`.019`.** `ChangeSet::invert` (`src/change.rs:434`) panics with the row's message, in bytes, before it reads anything else. The rest of its body is unchanged.
+  - The panic `The change set holds no text for one of its insertions` (`inserted_text`), its five `# Panics` texts and `ChangeSet::iter_changed_ranges` are removed. `rg 'holds no text|ChangeSet::iter_changed_ranges' crates/ferrum-state/src` finds nothing.
+  - The two reads that used `inserted_text` now index (`src/change.rs:965`, `:1206`).
+- **`.015`.** `merge_transaction` (`src/transaction.rs:782`) builds `ChangeSet::empty(b.changes.new_length())`. `EditorSelection::map` returns early for an empty mapping (`src/selection.rs:224`), as cm6's does, so a sequential spec's selection is unchanged.
+- **`.003`.** `resolve_transaction` (`src/transaction.rs:841`) takes `from_filter` and returns before `extend_transaction` when it is set. `filter_transaction` passes `true` (`:924`) and `EditorState::update` passes `false`. `TransactionExtenderOutput`'s four lines and its README row cite `state.cm6.034.d2`.
+
+**What the replay and the tests cannot show.** The 36 cases of point 1, run on the crate (`p<row>-ferrum.out`), give what the patched cm6 gives in every case, after unit conversion:
+- `diff p013.out p013-ferrum.out` is empty. C4, C5 and C10 hold "é", which is 2 bytes and 1 unit.
+- `.019`: 10 of 10 equal, including "aéb", where the set and document of 4 and 5 bytes are cm6's 3 and 4 units.
+- `.015`: 9 of 9 equal. N1 reads effects [4] and mapping [4,4,4] in bytes, which are 3 units of "éab". N2 panics with `Position 4 is out of range for changeset of length 3`, 4 being one past "abc", as in cm6.
+- `.003`: 6 of 6 equal. E6's effect is 5 bytes of "éabc", which is 4 units.
+
+### 4. The `cm6 deviation:` lines and the `unmarked.txt` entries: agree
+
+Each row has one line. The `g6` records list the public functions reaching the change:
+- `.013`: `RangeSet::compare` (line), `RangeSet::map` and `ChangeDesc::iter_gaps` (listed).
+- `.019`: `ChangeSet::invert` (line), and 14 functions listed.
+- `.015` and `.003`: `EditorState::update` (line).
+
+The lines were checked on the probes of point 1:
+- **`src/rangeset.rs:887` (`.013`).** It claims missed calls after an insertion (C3, C10), spurious calls on a set mapped through a deletion or an insertion (C2, C11), and cm6's calls after changes that keep the length (C8, C9). It also claims that `compare_range` and `compare_point` are unchanged: no case changes a `range` call, and the patch only sets the flag. All hold.
+- **`src/change.rs:433` (`.019`).** Its claims about a shorter document hold: insertions with less text than their length, and failures in `to_json`, `compose` and `apply` once mapped, only when the document ends before a replaced range ("a" and "ab" fail; "abc" does not). So do its claims about a longer document (slices of it) and a document of the set's length (`written/invert-wrong-document-plain.out` equals the patched `.out`). All hold.
+- **`src/state.rs:288` (`.015`).** Its claims hold: after an insertion, the effect is kept where cm6 throws (N1, D0); after a deletion, it panics where cm6 keeps it (N2); and the mapping has the produced document's length. So do its unchanged cases: a sequential spec that keeps the length (K1), a spec that is not sequential (S2's last spec), an effect type without `map` (P1), the selection (L1), and the effects of earlier specs (S1's first effect, mapped as cm6 maps it). What extenders add is also unchanged, because `extend_transaction` resolves the extension on `tr.changes().new_length()`, whose `length` equals its `new_length`.
+- **`src/state.rs:289` (`.003`).** Its claims hold (E1 to E4, E6, and `filter-after-specs`). Of its list of cases equal to cm6, "a first spec whose `filter` is false" is narrower than the code: any spec with `filter` false turns the filters off (`transaction.ts:345-346`), and E5 is equal on both. This is an omission, not a false claim.
+- **`conformance/delta/imp013/unmarked.txt`.** `RangeSet::map` reaches `compare` only through the MIR graph's reading of `Chunk::map`'s `spill` callback. Its own callback is its builder's, so it runs no `compare`. `ChangeDesc::iter_gaps` calls only its caller's `f`. Both reasons hold.
+- **`conformance/delta/imp019/unmarked.txt`** (14 entries). `ChangeDesc::iter_changed_ranges` passes `None` for the texts (`src/change.rs:114`). `compose_desc` passes `mk_set` false, so `text_bit` never runs. The other twelve rest on one fact: after `.019`, no public call builds a set lacking an insertion's text.
+  - Every set's inserted texts come from `of`, `from_json` (the text sets the section's length), `map`, `compose`, `filter` or `invert`.
+  - `invert` now slices `doc` only within its length, the one call that could leave a section without its text. Its probe cases mapped, composed and applied the inverse without a failure.
+  - The reason holds as far as reading and probing show.
+- No public function whose result a row changes lacks both a line and an entry.
+
+### 5. The gates, read: agree, with VA-1 and VA-2
+
+- **Per row** (`<row>-row-gate.txt`, `<row>-g6.txt`, `run3.sh`, floor 33e89e7):
+  - `row-gate` passes at 4f96503, 0d62eec, 1f8a0d6 and 4a28aa6. At each, the failing tests (3, 2, 1, 0) each name a `--later` row, and the replay has 0 mismatch and 0 pending.
+  - `g6 --row --changed --later` passes at each commit. Its reach lists are the ones of point 4.
+  - At 4f96503 with `.019` not in `--later`, `row-gate` and `g6` fail, as the plan expects.
+- **At 4a28aa6** (`summary.txt`, `summary2.txt`):
+  - `handoff` failed on F6090's `error` entry and on `check_refs`. `handoff2` passes on c152c67, whose crate is 4a28aa6's.
+  - `g6`, `tests`, `items`, coverage and `mutant-functions` pass. Coverage totals: lines 4393/4431, branches 1342/1382.
+  - G5 compares 653 (`.001`) and 787 (`.013`) changed new cases, 0 mismatch.
+  - `coverage.txt` leaves 8 uncovered lines unsorted and 36 branch outcomes missed, each to its unit's verifier. None of the 8 lines is in a function a row changed. The only outcomes in one are `src/change.rs:1201` (`text_bit`), which is never true and whose second operand is never evaluated: this is the dead guard the mutants below show.
+- **VA-1 (low): `.013`'s count "9 fixtures compared with its improved output, its file holds 9" counts `rangeset:F5078`, which the replay leaves out whole.** In `target/replay/ferrum-state/full.jsonl` (stamped at c152c67), F5078 is `"result":"none"`, `left_out` `type` (`startSide` 100000000.5, D12), `"improved":"state.imp.013"`. The other eight are `equal`. `impl_check` counts a fixture under a row when the replayer took the improved output as its reference (`improved_counts`, `tools/impl_check.py:1159`), whatever the result. So 8 of the 9 improved outputs are compared, not 9. F5078 is input Ferrum's types cannot express, so nothing is lost for Ferrum, but the count states more than was compared.
+- **VA-2 (low): `.019`'s count "8 fixtures compared" counts `change:F6090`, left out whole.** It is `"result":"none"`, with `left_out` `char` (the set spec `{from: 2, to: 5}` falls inside "😀" of `["a😀"]`) and `error`. 7 of the 8 are compared, all `equal`. `.003`'s 4 are all `equal`.
+- **Missed mutants** (`mutants-missed.md`, 23). Every one is in a function already listed by `conformance/mutants-missed.md` or `conformance/g2prime/mutants-missed.md`.
+  - The three at `src/change.rs:1201` (`SectionIter::text_bit`, a function `.019` changed: `>=` to `<`, `&&` to `||`, `==` to `!=`) are equivalent to the code. `compose_sets` calls `text_bit` only from the branch where `a.ins > 0` and `b.ins == -1` (`:1115`). There `len = min(a.len2(), b.len)`. `a.len2()` is at least 1 inside an insertion, and `b.len == 0` was taken by the branch at `:1088`. So `len == 0` never reaches `text_bit`, and the guard's other case, `index >= inserted.len()` (a set lacking a text), cannot arise after `.019` (point 4). This is a deduction from the code; no input reaches the guard.
+  - `src/rangeset.rs:169`, `bound_change` replaced by `()`, is equivalent: the default body is `let _ = pos;`.
+  - The other 19 are in functions no row changed.
+- **Hangs** (43). Four are in functions a row changed: `compare` `src/rangeset.rs:1834` (2) and `iter_changes` `src/change.rs:953`, `:972`. All are caught by a hang (M26).
+
+### 6. The texts beside the code: agree, with VA-3
+
+- **`src/README.md`.**
+  - The row of `ChangeSet::invert` now says "whose length is the set's length", as the code requires.
+  - The row of `ChangeSet::iter_changed_ranges` is gone, with the method.
+  - The row of `TransactionExtenderOutput` cites `state.cm6.034.d2`.
+  - No row names `state.cm6.188.d2`, `state.cm6.034.d1` or the panic "holds no text".
+  - The rows of `RangeSet::compare`, `EditorState::update`, `EditorState::TRANSACTION_FILTER` and `EditorState::TRANSACTION_EXTENDER` state nothing the rows changed.
+- **VA-3 (low): the `char` section of `src/README.md` (line 44) says the clusters are "the extended grapheme clusters of UAX #29 at Unicode 17.0 through `unicode-segmentation`'s `GraphemeCursor`".** 4099bc6 changed the module doc (`src/char.rs:1-5`) and `find_cluster_break`'s doc (`:142-146`): the version is that of the `unicode-segmentation` the build resolves, 17.0 for the 1.13 that `Cargo.lock` holds, and a build resolving a later 1.x gets that version's Unicode. `design.md` §1 says the same (Q200). The README sentence is true for this repository's lock, and states as fixed what the doc comments, `design.md` and Q200 make conditional.
