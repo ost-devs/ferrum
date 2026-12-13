@@ -1,6 +1,17 @@
 --- cm6/state/src/text.ts
 +++ cm6/state/src/text.ts
-@@ -505,8 +505,11 @@
+@@ -485,6 +485,10 @@
+     this.pos = start > end ? text.length : 0
+     this.from = Math.min(start, end)
+     this.to = Math.max(start, end)
++    if (Number.isInteger(start) && Number.isInteger(end)) {
++      this.from = Math.min(this.from, text.length)
++      this.to = Math.min(this.to, text.length)
++    }
+   }
+ 
+   nextInner(skip: number, dir: -1 | 1): this {
+@@ -505,8 +509,11 @@
    }
  
    next(skip = 0) {
@@ -16,7 +27,15 @@
  
 --- oracle/cm6/text/interp.ts
 +++ oracle/cm6/text/interp.ts
-@@ -266,8 +266,11 @@
+@@ -252,6 +252,7 @@
+   constructor(lines: string[], length: number, start: number, end: number) {
+     this.cursor = new FlatRaw(lines, start > end ? -1 : 1); this.pos = start > end ? length : 0
+     this.from = Math.min(start, end); this.to = Math.max(start, end)
++    if (Number.isInteger(start) && Number.isInteger(end)) { this.from = Math.min(this.from, length); this.to = Math.min(this.to, length) }
+   }
+   inner(skip: number, dir: 1 | -1) {
+     if (dir < 0 ? this.pos <= this.from : this.pos >= this.to) { this.value = ""; this.done = true; return this }
+@@ -266,8 +267,11 @@
      return this
    }
    next(skip = 0) {
