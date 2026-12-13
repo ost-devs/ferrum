@@ -551,10 +551,31 @@ pub fn thrown(m: &str, doc: &Form) -> Flow {
 }
 
 /// The message of `design.md` section 5 for `to_json` or `from_json` with a field that lacks the function: cm6 threw an
-/// engine `TypeError` there (`state.cm6.016.d1`).
+/// engine `TypeError` there (`state.cm6.016.d1`), the floor `state.imp.021` replaces for `from_json`
+/// (`improved_range_error`).
 pub fn is_engine_message(m: &str) -> bool {
-    m.starts_with("Field \"")
-        && (m.ends_with("\" has no to_json function") || m.ends_with("\" has no from_json function"))
+    m.starts_with("Field \"") && (m.ends_with("\" has no to_json function") || is_from_json_message(m))
+}
+
+fn is_from_json_message(m: &str) -> bool {
+    m.starts_with("Field \"") && m.ends_with("\" has no from_json function")
+}
+
+/// `state.imp.012`: its reference throws `RangeError("Invalid tab size 0")` from the `combine` of `tabSize`
+/// (`docs/parity/ferrum-state/oracle/improvements/state.imp.012/patch`, at `mirrors/cm6/state/src/state.ts:268`).
+pub const ROW_TAB_SIZE: &str = "state.imp.012";
+
+/// `state.imp.021`: its reference throws `RangeError` with the message of `design.md` section 5 for `from_json` with a
+/// field that lacks the function, where cm6 failed with an engine `TypeError`
+/// (`docs/parity/ferrum-state/oracle/improvements/state.imp.021/patch`, at `mirrors/cm6/state/src/state.ts:229`).
+pub const ROW_FROM_JSON: &str = "state.imp.021";
+
+/// Whether the message of a panic of Ferrum is a throw an adopted row's reference adds, a `RangeError` whose message
+/// is compared as cm6 under the patch writes it (D16; `.claude/rules/rust-crates.md` Tests 2). Where the row is not
+/// adopted in the improvements file the run reads, the message keeps the class it has on the floor: `Error` for the
+/// tab size (`thrown`), the engine error for `from_json` (`is_engine_message`).
+pub fn improved_range_error(p: &Program, m: &str) -> bool {
+    (m == "Invalid tab size 0" && p.adopted(ROW_TAB_SIZE)) || (is_from_json_message(m) && p.adopted(ROW_FROM_JSON))
 }
 
 /// `same` of a read on two states (`design.md` section 10, "Identity"): `true` or `false`, or no counterpart.

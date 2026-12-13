@@ -20,8 +20,8 @@ use ferrum_state::{
 
 use super::values::{
     CompH, EffTypeH, ExtH, FacetH, FacetK, FieldH, ListRead, Pv, ReaderK, Unsync, copy_data, doc_form, doc_length,
-    is_engine_message, js_add, js_get, js_join, js_keys, js_loose, js_mul, js_truthy, json_same, plain, rust_str, show,
-    thrown,
+    improved_range_error, is_engine_message, js_add, js_get, js_join, js_keys, js_loose, js_mul, js_truthy, json_same,
+    plain, rust_str, show, thrown,
 };
 use crate::replay::change::form::Form;
 use crate::replay::change::shared::{R, Stop, left_out};
@@ -152,8 +152,8 @@ pub fn settle<T>(sc: &Sc, r: F<T>) -> T {
 
 /// A call of Ferrum from an op (`f` makes it and may build values of the vocabulary): its value; the error cm6 throws
 /// for a panic of Ferrum (its positions converted back through `doc`; an engine error of `design.md` section 5 named
-/// `TypeError` with its message left out); or, for a fault, the error the program throws or the call left out. A
-/// `todo!()` reached is `pending`.
+/// `TypeError` with its message left out, unless an adopted row's reference throws it, `improved_range_error`); or, for
+/// a fault, the error the program throws or the call left out. A `todo!()` reached is `pending`.
 pub fn ferrum<T>(p: &mut Program, sc: &Sc, op: &str, doc: &Form, f: impl FnOnce() -> F<T>) -> R<T> {
     sc.borrow_mut().fault = None;
     let r = call(f)?;
@@ -161,6 +161,7 @@ pub fn ferrum<T>(p: &mut Program, sc: &Sc, op: &str, doc: &Form, f: impl FnOnce(
     let r = match (fault, r) {
         (Some(fault), _) | (None, Ok(Err(fault))) => Err(fault),
         (None, Ok(Ok(v))) => return Ok(v),
+        (None, Err(m)) if improved_range_error(p, &m) => return Err(Stop::Flow(Flow::throw("RangeError", &m))),
         (None, Err(m)) if is_engine_message(&m) => return Err(Stop::Flow(p.engine_error(op, &m))),
         (None, Err(m)) => return Err(Stop::Flow(thrown(&m, doc))),
     };

@@ -677,6 +677,33 @@ fn rule_an_engine_error_compares_its_name_and_leaves_its_message_out() {
     }
 }
 
+/// A throw an adopted row's reference adds is a `RangeError` with its message compared (D16; the improved outputs of
+/// `state.imp.012`, F0210, and of `state.imp.021`, F0186, F1408, F1411, F1412). Where the row is not adopted in the
+/// improvements file the run reads (`row-gate`'s floor copy), the message keeps its class on the floor: `Error` for the
+/// tab size, which `thrown` gives a message of no class of its own, and the engine error of `state.cm6.016.d1` for
+/// `from_json`, as for `to_json` whatever is adopted.
+#[test]
+fn rule_a_throw_an_adopted_row_adds_is_a_range_error_and_keeps_its_floor_class_otherwise() {
+    use super::change::form::Form;
+    use super::facet::values::{ROW_FROM_JSON, ROW_TAB_SIZE, improved_range_error, is_engine_message, thrown};
+    let (tab, from, to) =
+        ("Invalid tab size 0", r#"Field "f" has no from_json function"#, r#"Field "f" has no to_json function"#);
+    let lang = Language::new("t", &[]);
+    let mut p = super::lang::Program::new(&lang);
+    // the floor: nothing adopted
+    assert!(!improved_range_error(&p, tab) && !improved_range_error(&p, from) && !improved_range_error(&p, to));
+    assert!(is_engine_message(from) && is_engine_message(to) && !is_engine_message(tab));
+    let Flow::Throw(err) = thrown(tab, &Form::filler()) else { panic!("a throw") };
+    assert_eq!((err.name.as_str(), String::from_utf16_lossy(&err.message).as_str()), ("Error", tab));
+    // each row moves its own message only
+    p.adopted = HashSet::from([ROW_TAB_SIZE.to_string()]);
+    assert!(improved_range_error(&p, tab) && !improved_range_error(&p, from));
+    p.adopted = HashSet::from([ROW_FROM_JSON.to_string()]);
+    assert!(improved_range_error(&p, from) && !improved_range_error(&p, tab));
+    assert!(!improved_range_error(&p, to), "to_json keeps the engine error of state.cm6.016.d1");
+    assert!(!improved_range_error(&p, "Invalid tab size 1") && !improved_range_error(&p, r#"Field "f" has no x"#));
+}
+
 // ---- conformance step 5 (d) W1: the replayer's findings and Q136, Q154 --------------------------------------------
 
 /// `conformance-text.jsonl:162` and `design.md` section 10, "What a row of `raw/decisions.jsonl` lists": a row's
