@@ -36,8 +36,9 @@ fn has_word_char(s: &str) -> bool {
 /// The categorizer for a language's `wordChars` (cm6's `makeCategorizer`, `charcategory.ts:28`). The function owns
 /// its copy of `word_chars`, as cm6's closes over the string.
 pub(crate) fn make_categorizer(word_chars: &str) -> Box<dyn Fn(&str) -> CharCategory + Send + Sync> {
-    // cm6 walks `wordChars` by index, so it tests UTF-16 code units (`charcategory.ts:32`, `state.cm6.167.d1`)
-    let word_units: Vec<u16> = word_chars.encode_utf16().collect();
+    // `wordChars` is walked by character, as the patched `charcategory.ts:32` walks its code points with `for…of`
+    // (`state.imp.002`); cm6's walk by index tests UTF-16 code units (`state.cm6.167.d1`)
+    let word_chars = word_chars.to_string();
     Box::new(move |s: &str| {
         if s.chars().all(is_js_space) {
             return CharCategory::Space;
@@ -45,11 +46,8 @@ pub(crate) fn make_categorizer(word_chars: &str) -> Box<dyn Fn(&str) -> CharCate
         if has_word_char(s) {
             return CharCategory::Word;
         }
-        if !word_units.is_empty() {
-            let units: Vec<u16> = s.encode_utf16().collect();
-            if word_units.iter().any(|w| units.contains(w)) {
-                return CharCategory::Word;
-            }
+        if word_chars.chars().any(|c| s.contains(c)) {
+            return CharCategory::Word;
         }
         CharCategory::Other
     })

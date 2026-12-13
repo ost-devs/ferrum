@@ -736,6 +736,7 @@ impl EditorState {
     ///
     /// cm6: EditorState.charCategorizer
     /// cm6 deviation: a `wordChars` that is not a `String` panics with Ferrum's message where cm6 reads its `length` and indexes it, see state.cm6.029.d1
+    /// cm6 deviation: a string is Word when it contains a character of `wordChars`, so a character above U+FFFF there makes only itself Word, where cm6 compares UTF-16 code units and makes Word every string holding a character that shares a surrogate with it ("😃" and U+1FA00 with `wordChars` "😀"); with a `wordChars` of characters up to U+FFFF, for a string that holds a listed character or is Word by its own letters or digits, the category is cm6's, see state.imp.002
     pub fn char_categorizer(&self, at: usize) -> impl Fn(&str) -> CharCategory + Send + Sync + 'static + use<> {
         let chars = self.language_data_at::<String>("wordChars", at, -1);
         make_categorizer(chars.first().map_or("", |chars| chars.as_str()))
@@ -752,6 +753,7 @@ impl EditorState {
     ///
     /// cm6: EditorState.wordAt
     /// cm6 deviation: the word grows by UAX #29 extended grapheme clusters, each categorized whole, so an Indic conjunct, a Prepend character with what follows and an ideographic variant are taken whole where cm6 stops inside them or finds no word, and a tab or control followed by a mark that is a word character (such as U+093F) or by a zero-width joiner is not taken into a word where cm6 takes it, see state.imp.001
+    /// cm6 deviation: with a character above U+FFFF in the language's `wordChars`, a character that shares a UTF-16 surrogate with it and is no letter or digit is not taken into a word, where cm6 takes it ("ab😃" with `wordChars` "😀" gives "ab" where cm6 gives "ab😃"); the listed character itself, and every character with a `wordChars` of characters up to U+FFFF, is taken as in cm6, see state.imp.002
     pub fn word_at(&self, pos: usize) -> Option<SelectionRange> {
         let line = self.doc().line_at(pos);
         let (text, from, length) = (line.text(), line.from(), line.len());
