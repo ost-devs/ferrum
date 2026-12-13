@@ -12,7 +12,8 @@ types select. Used by `tools/conf_check.py <crate> panics --reach`; not run on i
     function of the crate used as a value (`fn(..) {path}`);
   - a call through `dyn Fn*`, or through a type parameter bounded by `Fn*`, reaches every closure of the crate and every
     function of the crate used as a value whose argument types match the call's, a type parameter matching any type;
-  - a call of a trait method on a type parameter reaches every impl of that method in the crate;
+  - a call of a trait method on a type parameter reaches every impl of that method in the crate, and so does a call of
+    a trait object's own method (`<dyn FacetOps as FacetOps>::combine`, M77);
   - code outside the crate is not walked;
   - a closure's body runs from its head, which the MIR gives, to the end of its body, read from the source.
 The returned graph: `nodes` (MIR body id -> node), `edges` (id -> set of ids), `by_src` (fn key -> node), `site_node(file,
@@ -175,7 +176,8 @@ def build(crate, fns, files, impl_types, mir):
             ty = re.findall(r"\w+", x); tyn = ty[-1] if ty else x
             exact = trait_m.get((tyn, tr, meth))
             if exact: return [z["id"] for z in exact]
-            if len(tyn) <= 2 or tyn in ("T", "V", "I", "O", "Self"):  # a type parameter: every impl of the crate
+            own = re.match(r"dyn (\w+)", x)
+            if (own and own.group(1) == tr) or len(tyn) <= 2 or tyn in ("T", "V", "I", "O", "Self"):  # a type parameter or a trait object: every impl of the crate
                 return [z["id"] for z in trait_m.get((tr, meth), [])]
             return None
         segs = callee.split("::")

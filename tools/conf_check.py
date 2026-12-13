@@ -15,13 +15,16 @@
                                                                 the `candidate` rows with their `when`
     python3 tools/conf_check.py <crate> g6 --row <improvement row id> --changed <rev> [--later <row>,...]
                                                                 also (M69): every public function whose MIR body reaches
-                                                                a function the diff from <rev> to the working tree
-                                                                touches (its lines from `fn` to its end) carries a `cm6
+                                                                a body the diff from <rev> to the working tree touches
+                                                                (the innermost MIR body holding a line: a fn, or a closure,
+                                                                one in a static's initializer too, M77) carries a `cm6
                                                                 deviation:` line naming the row, or is listed in
                                                                 conformance/delta/imp<nnn>/unmarked.txt as
                                                                 `<Type::name> - <reason>`; prints the list; fails on a
-                                                                non-blank line the diff touches outside every function
-                                                                (a static's initializer seeds nothing). --later (Q207):
+                                                                touched line of code (not a comment, blank or `use`) that
+                                                                no body holds, unless that file lists it as
+                                                                `src/<file>:<line> - <reason>`, and on a touched body no
+                                                                public function reaches. --later (Q207):
                                                                 the batch's rows after this code commit, left out of
                                                                 "every adopted `replaces` row is named", and no `cm6
                                                                 deviation:` line may name one
@@ -648,17 +651,41 @@ def g6(c, crate, args):
 
 
 def touched_lines(crate, rev):
-    """{file under src/: [spans of lines of the working tree]} the diff from `rev` touches: each added or changed line
-    as a span of one, and a deletion as the span of the two lines around it, which touches a function only when both
-    are inside it (a function removed after another's closing brace touches that one not)."""
+    """{file under src/: [(first, last, code, deletion)]} the lines of the working tree of a `.rs` file the diff from
+    `rev` touches: each added or changed line as a span of one, its `code` false when it is blank, a comment or a `use`
+    (M77: a `cm6 deviation:` line changes no body); and, for a hunk that removes a line of code, the span from the line
+    before it to the line after it, `deletion` true, which touches a body only when both are inside it (a function
+    removed after another's closing brace touches that one not)."""
     r = ic.run(["git", "diff", "-U0", rev, "--", os.path.relpath(ic.crate_dir(crate, "src"), REPO)])
-    out, f = collections.defaultdict(list), None
+    is_code = lambda t: bool(t.strip()) and not re.match(r"\s*(//|(pub(\([\w:]+\))? )?use\b)", t)
+    out, f, hunks = collections.defaultdict(list), None, []
     for l in r.stdout.split("\n"):
-        if l.startswith("+++ "): f = l[6:].split("/src/", 1)[1] if l[4:] != "/dev/null" else None
+        if l.startswith("+++ "): f = l[6:].split("/src/", 1)[1] if l[4:] != "/dev/null" and l.endswith(".rs") else None
         m = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", l)
-        if m and f:
-            a, n = int(m.group(1)), int(m.group(2) if m.group(2) is not None else 1)
-            out[f] += [(x, x) for x in range(a, a + n)] if n else [(a, a + 1)]
+        if m: hunks.append([f, int(m.group(1)), int(m.group(2) if m.group(2) is not None else 1), False, []])
+        elif hunks and l.startswith("-") and not l.startswith("---"): hunks[-1][3] |= is_code(l[1:])
+        elif hunks and l.startswith("+") and not l.startswith("+++"): hunks[-1][4].append(is_code(l[1:]))
+    for f, a, n, removed, added in hunks:
+        if f is None: continue
+        out[f] += [(a + i, a + i, added[i], False) for i in range(n)]
+        if removed: out[f].append((a - 1 if n else a, a + n if n else a + 1, True, True))
+    return out
+
+
+def unbuilt_lines(text):
+    """The lines of a source file no application build compiles: those of `test_only_lines` (the feature `__test`,
+    D15) and those of a `#[cfg(test)]` module, from the attribute to its closing brace."""
+    lines, out, i = text.split("\n"), set(test_only_lines(text)), 0
+    while i < len(lines):
+        if re.match(r"\s*#\[cfg\(test\)\]", lines[i]):
+            j, depth, opened = i, 0, False
+            while j < len(lines):
+                depth += lines[j].count("{") - lines[j].count("}"); opened |= "{" in lines[j]
+                if opened and depth <= 0: break
+                if not opened and lines[j].rstrip().endswith(";"): break
+                j += 1
+            out |= set(range(i + 1, j + 2)); i = j
+        i += 1
     return out
 
 
@@ -670,22 +697,30 @@ def g6_reach(c, crate, row, rev, adopted):
     files, fns = src_files(crate), panic_sections(crate)
     g = mg.build(crate, fns, files, impl_types, mg.emit(REPO, crate, os.path.join(out_dir(crate), "panics", "mir")))
     touched = touched_lines(crate, rev)
-    changed, outside = [], []
+    # each touched line of code seeds the innermost MIR body holding it (a closure in a static's initializer included,
+    # M77); a line of code no body holds (a const, a field, an attribute) seeds nothing, so it is a finding unless
+    # unmarked.txt says why, never a silent pass; a deletion between two bodies is printed (its callers changed too)
+    seeds, outside, between = [], [], []
     for f, spans in touched.items():
-        text = ic.read(os.path.join(ic.crate_dir(crate, "src"), f)).split("\n")
-        for a, b in spans:
-            inside = [fn for fn in fns if fn["file"] == f and fn["line"] <= a and b <= fn["end"]]
-            if inside:
-                h = max(inside, key=lambda fn: fn["line"])
-                if h not in changed: changed.append(h)
-            elif any(text[x - 1].strip() for x in range(a, min(b, len(text)) + 1)):
-                outside.append(f"src/{f}:{a}")
-    c.say(f"functions the diff from {rev} touches: {len(changed)}")
-    # a line outside every `fn` (a static's initializer, a closure there, a const) seeds nothing on the call graph, so
-    # the list below would pass without it: such a line is a finding, never a silent pass
-    c.need(not outside, f"every non-blank line the diff from {rev} touches lies inside a function: {len(outside)} do not", outside)
-    for fn in changed: c.say(f"        {fn['key']}{'' if fn['key'] in g['by_src'] else ' (no MIR body)'}")
-    seeds = {g["by_src"][fn["key"]]["id"] for fn in changed if fn["key"] in g["by_src"]}
+        if f.startswith("__test"): continue  # D15: compiled only with the feature `__test`
+        test_only = unbuilt_lines(files.get(f, ""))
+        for a, b, code, deletion in spans:
+            if not code or a in test_only: continue
+            na, nb = g["site_node"](f, a), g["site_node"](f, b)
+            if na is not None and na == nb:
+                if na not in seeds: seeds.append(na)
+            elif deletion: between.append(f"src/{f}:{a}")
+            else: outside.append(f"src/{f}:{a}")
+    c.say(f"bodies the diff from {rev} touches: {len(seeds)}")
+    for n in seeds:
+        src = g["nodes"][n]["src"]
+        c.say(f"        {src['key'] if src else n}")
+    if between: c.say(f"deletions between two bodies (they seed nothing): {', '.join(between)}")
+    pub_ids = {g["by_src"][fn["key"]]["id"]: fn for fn in fns if fn["public"] and fn["key"] in g["by_src"]}
+    pub_reach = {i: g["reach"](i) for i in pub_ids}
+    unreached = [n for n in seeds if n not in pub_ids and not any(n in r for r in pub_reach.values())]
+    c.need(not unreached, f"every body the diff from {rev} touches is public or reached by a public function: {len(unreached)} are not", unreached)
+    seeds = set(seeds)
     num = re.search(r"\.imp\.(\d+)$", row)
     listed_path = os.path.join(ic.spec(crate, "conformance"), "delta", f"imp{num.group(1) if num else row}", "unmarked.txt")
     listed, odd = {}, []
@@ -695,18 +730,22 @@ def g6_reach(c, crate, row, rev, adopted):
             m = re.match(r"(\S+) - (.+)$", l.strip())
             if m: listed[m.group(1)] = m.group(2)
             else: odd.append(l)
-    c.need(not odd, f"every line of {os.path.relpath(listed_path, REPO)} is `<Type::name> - <reason>`: {len(odd)} are not", odd)
+    c.need(not odd, f"every line of {os.path.relpath(listed_path, REPO)} is `<Type::name> - <reason>` or `src/<file>:<line> - <reason>`: {len(odd)} are not", odd)
+    at = lambda k: re.match(r"src/\S+:\d+$", k)
+    bare = [x for x in outside if x not in listed]
+    c.need(not bare, f"every touched line of code that no body holds is listed in {os.path.relpath(listed_path, REPO)} with why: {len(bare)} are not", bare)
     names = lambda fn: re.findall(r"cm6 deviation:.*\bsee\b.*", fn["docs"])
     need, bad = [], []
     for fn in fns:
         if not fn["public"] or fn["key"] not in g["by_src"]: continue
-        if not (g["reach"](g["by_src"][fn["key"]]["id"]) & seeds): continue
+        if not (pub_reach[g["by_src"][fn["key"]]["id"]] & seeds): continue
         marked = any(re.search(rf"\b{re.escape(row)}\b", t) for t in names(fn))
         need.append(fn)
         c.say(f"        reaches a changed function: {fn['key']}: {'line' if marked else 'listed' if fn['qual'] in listed else 'NEITHER'}")
         if not marked and fn["qual"] not in listed: bad.append(fn["key"])
     c.need(not bad, f"every public function reaching a function the diff from {rev} touches carries a `cm6 deviation:` line naming {row} or is in {os.path.relpath(listed_path, REPO)}: {len(bad)} of {len(need)} neither", bad)
-    stale = sorted(set(listed) - {fn["qual"] for fn in need})
+    quals = {fn["qual"] for fn in need}
+    stale = sorted(k for k in listed if ((k not in outside) if at(k) else (k not in quals)))
     c.need(not stale, f"every function {os.path.relpath(listed_path, REPO)} lists reaches a changed function: {len(stale)} do not", stale)
 
 
