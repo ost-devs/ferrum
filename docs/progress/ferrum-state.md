@@ -3,7 +3,7 @@
 Where the work is, and nothing else (`docs/workflow/README.md` §5 "State"): what runs and what remains, never what finished. What each finished run cost and found: its `step` row in `python3 tools/ledger.py report ferrum-state` and its evidence file; why: `docs/decisions/`. How this crate goes through the stage: `docs/parity/ferrum-state/plan.md`.
 
 - **Stage:** the improvement delta, step 3 of `docs/parity/ferrum-state/plan.md` "Improvement delta", after the conformance verdict (`docs/parity/ferrum-state/conformance.md`, CONFORMANT).
-- **Now:** step 3, batch B: the spec-auditor run RB4 (`docs/parity/ferrum-state/cards/spec-auditor.md`), the references of `.002` and `.016` narrowed to D12's domain (Q216, Q217).
+- **Now:** step 3, batch B: a consultant call on Q218 and Q219 (`docs/parity/ferrum-state/questions.md`), whether the narrowed references of `.002` and `.016` meet the domain rule for objects built outside it.
 - **Next, in order:** batch B's shown list; its tests; its implementer, whose card also fixes `crates/ferrum-state/src/README.md:44` (M72's line); its per-row gates, the second replayer card and the whole-crate gates; its verifier; the closing consultant call (with M72 to M75); step 4 (the restated verdict); the end-of-delta review in three parts, the report and the benchmark report M73 asks for; then `ferrum-view` S0, in a new session.
 - **Waiting on:** nothing.
 - **Read before acting:** `docs/workflow/README.md` whole; `docs/parity/ferrum-state/plan.md` "Improvement delta"; `docs/parity/ferrum-state/raw/improvements.jsonl`; `tools/README.md`, the rows of `tools/conf_check.py` and `tools/ledger.py`.
