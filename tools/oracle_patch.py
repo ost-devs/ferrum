@@ -10,7 +10,8 @@
     python3 tools/oracle_patch.py <crate> scripts <improvement row id> [--patch <file>] [--tests-rev <rev>]
 
 A row's patch is docs/parity/<crate>/oracle/patches/<row id>.patch, a unified diff of the harness's copy of cm6
-(paths `cm6/<package>/src/<file>.ts`). The tool copies the harness's cm6 under .scratch/patches/<crate>/<row id>/,
+(paths `cm6/<package>/src/<file>.ts`; also `oracle/cm6/<chunk>/<file>.ts`, the crate's model of cm6's arithmetic
+patched with cm6 by the same reference, which every replay of the copy then reads: `patched`). The tool copies the harness's cm6 under .scratch/patches/<crate>/<row id>/,
 applies the patch there, points `@codemirror/<package>` at the copy and replays fixtures through tools/cm6/replay.ts;
 the fixtures whose output is not their recorded one are the patch's.
 
@@ -86,7 +87,11 @@ def patched(crate, row, patch=None, name=None):
     dependency's file that runs, `node_modules/<package>/...` (`@marijn/find-cluster-break`: `dist/index.cjs`, the
     tools/README.md row of setup_harness.py): node_modules is a directory of links to the harness's packages, and a
     package the patch writes is copied first, so that no patch ever writes through a link into the harness itself.
-    The package's test files are copied to cm6/<package>/test/, where tools/cm6/run_tests.ts runs them."""
+    The package's test files are copied to cm6/<package>/test/, where tools/cm6/run_tests.ts runs them. A patch may
+    also write the crate's oracle, `oracle/cm6/<chunk>/<file>` (a model of cm6's arithmetic the oracle holds, patched
+    with cm6 by the same reference: docs/workflow/README.md §1, Q209): docs/parity/<crate>/oracle/cm6/ is then copied
+    to <copy>/oracle/cm6/ and patched there, and every replay run with this tsconfig reads its interpreters from that
+    copy (`replay_env`, tools/cm6/replay.ts REPLAY_ORACLE), never the committed files."""
     pkg = crate.replace("ferrum-", "")
     harness = os.path.join(ROOT, ".harness", pkg)
     d = os.path.join(ROOT, ".scratch", "patches", crate, name or row)
@@ -101,8 +106,10 @@ def patched(crate, row, patch=None, name=None):
     for top, dirs, _ in os.walk(os.path.join(d, "cm6", pkg, "test")): os.chmod(top, 0o755)
     patch = patch or os.path.join(ROOT, "docs", "parity", crate, "oracle", "patches", row + ".patch")
     targets = patch_targets(patch)
-    bad = [t for t in targets if not (t.startswith(f"cm6/{pkg}/src/") or t.startswith("node_modules/")) or ".." in t.split("/")]
-    if bad: sys.exit(f"{row}: the patch writes outside cm6/{pkg}/src/ and node_modules/: {bad}")
+    bad = [t for t in targets if not (t.startswith(f"cm6/{pkg}/src/") or t.startswith("node_modules/") or t.startswith("oracle/cm6/")) or ".." in t.split("/")]
+    if bad: sys.exit(f"{row}: the patch writes outside cm6/{pkg}/src/, node_modules/ and oracle/cm6/: {bad}")
+    if any(t.startswith("oracle/cm6/") for t in targets):
+        shutil.copytree(os.path.join(ROOT, "docs", "parity", crate, "oracle", "cm6"), os.path.join(d, "oracle", "cm6"))
     hm, nm = os.path.join(harness, "node_modules"), os.path.join(d, "node_modules")
     os.makedirs(nm)
     for e in os.listdir(hm):
@@ -134,8 +141,18 @@ def patched(crate, row, patch=None, name=None):
     return os.path.join(d, "tsconfig.json")
 
 
+def replay_env(tsconfig, env=None):
+    """The environment of a tools/cm6/replay.ts run under `tsconfig`: REPLAY_ORACLE names the copy's oracle/cm6/ when
+    the patch wrote one (`patched`), so that the interpreters are the patched ones."""
+    env = dict(os.environ if env is None else env)
+    o = os.path.join(os.path.dirname(os.path.abspath(tsconfig)), "oracle", "cm6")
+    if os.path.isdir(o): env["REPLAY_ORACLE"] = o
+    else: env.pop("REPLAY_ORACLE", None)
+    return env
+
+
 def differ(crate, tsconfig, chunks, fixtures_dir=None, write_dir=None):
-    env = dict(os.environ)
+    env = replay_env(tsconfig)
     if fixtures_dir: env["REPLAY_FIXTURES"] = fixtures_dir
     if write_dir: env["REPLAY_WRITE"] = write_dir
     r = subprocess.run(["npx", "--yes", "tsx", "--tsconfig", tsconfig, "tools/cm6/replay.ts", crate, *chunks],

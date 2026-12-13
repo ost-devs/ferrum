@@ -677,6 +677,11 @@ def error_entries(c, crate, got):
             imp = os.path.join(REPO, "docs", "parity", crate, "oracle", "improvements", row, "patch")
             tsconfigs[row] = oracle_patch.patched(crate, row, imp, name=row + ".trace")
         return tsconfigs[row]
+    def trace_env(ts):
+        # a patch that wrote the oracle (oracle_patch `patched`): replay.ts reads that copy's interpreters
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import oracle_patch
+        return oracle_patch.replay_env(os.path.join(REPO, ts))
     bad, ok_ = [], 0
     origins = collections.Counter()
     for ch in sorted({x[0] for x in errs}):
@@ -685,7 +690,7 @@ def error_entries(c, crate, got):
         for _, fid, op, row in [x for x in errs if x[0] == ch]:
             r = subprocess.run(["npx", "--yes", "tsx", "--tsconfig", tsconfig(row),
                                 os.path.join("tools", "cm6", "replay.ts"), crate, "--trace", ch, fid],
-                               cwd=REPO, capture_output=True, text=True, timeout=600)
+                               cwd=REPO, env=trace_env(tsconfig(row)), capture_output=True, text=True, timeout=600)
             cm6 = [json.loads(l) for l in r.stdout.splitlines() if l.startswith('{"n"')]
             threw = [l for l in cm6 if "threw" in l]
             path = os.path.join(tdir, f"{ch}-{fid}.jsonl")

@@ -81,7 +81,9 @@ function replayOne(lang: Language, input: any): One {
   return {output, unread: unreadPaths(inp, t.read, lang.descriptive), ran: [...lang.ran], thrownAt: lang.thrownAt}
 }
 
-const interpPath = (crate: string, chunk: string) => resolve("docs", "parity", crate, "oracle", "cm6", chunk, "interp.ts")
+// REPLAY_ORACLE=<dir>: the interpreters are <dir>/<chunk>/interp.ts, a copy of the crate's oracle/cm6/ that a reference
+// patch wrote (tools/oracle_patch.py `patched`, `replay_env`), in place of the committed ones
+const interpPath = (crate: string, chunk: string) => process.env.REPLAY_ORACLE ? resolve(process.env.REPLAY_ORACLE, chunk, "interp.ts") : resolve("docs", "parity", crate, "oracle", "cm6", chunk, "interp.ts")
 // REPLAY_FIXTURES=<dir>: the fixture files of that directory (the fresh cases of tools/oracle_fresh.py), not the crate's
 // REPLAY_WRITE=<dir>: also write <dir>/<chunk>.jsonl, every fixture with the output this run gave in place of the
 // recorded one (tools/oracle_patch.py `against`: the outputs of cm6 with a row's patch written in)
