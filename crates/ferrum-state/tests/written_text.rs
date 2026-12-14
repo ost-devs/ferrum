@@ -1058,3 +1058,55 @@ fn a_partial_cursor_skip_that_ends_inside_a_character_panics() {
     });
     assert_eq!(message, in_string("𝐀𝐁".len() - 1));
 }
+
+// covers: state.imp.016
+// A skip is bounded by the bounds of its direction (the row's `better`) at the extremes of its type, D17 ("no step of
+// it leaves its type's range"): on "abc", the forward cursor over [1, 3) and the reverse one over [0, 2), given a skip
+// of `isize::MAX` or `isize::MIN` before their first `next(0)` and after it, then `next(0)` (Q221, VB-2 of
+// `docs/parity/ferrum-state/verification.md`). Values: `partial-cursor-extreme-skip.out`, the label of each line beside
+// its assertion. cm6 cannot hold `isize::MAX` (D17): the script gives each extreme as 2^53-1 or its negative and as
+// one past the value the row's patch clips a skip of its sign to (the labels with "clip+1" and "clip-1" in place of
+// "2^53-1" and "-(2^53-1)"), and its lines "<label with MAX or MIN> stand-ins agree true" show both give the same
+// steps, so either stands for Rust's extreme. Plain cm6 (`partial-cursor-extreme-skip-plain.out`) reads "abc" first on
+// the reverse cursor given 2^53-1 or its negative, and "c" first on the forward one given -(2^53-1). The text is ASCII,
+// so cm6's offsets are the bytes (D1).
+#[test]
+fn a_partial_cursor_given_an_extreme_skip_reads_to_its_bound() {
+    let abc = ["abc"];
+    // "abc iterRange(1, 3) next(2^53-1) next(0)" [[9007199254740991,"",true,false],[0,"",true,false]]
+    assert_eq!(partial_steps(&abc, 1, 3, &[isize::MAX, 0]), [end(), end()], "[1, 3) next(MAX) next(0)");
+    // "abc iterRange(1, 3) next(0) next(2^53-1) next(0)"
+    // [[0,"bc",false,false],[9007199254740991,"",true,false],[0,"",true,false]]
+    assert_eq!(
+        partial_steps(&abc, 1, 3, &[0, isize::MAX, 0]),
+        [read("bc", false), end(), end()],
+        "[1, 3) next(0) next(MAX) next(0)"
+    );
+    // "abc iterRange(1, 3) next(-(2^53-1)) next(0)" [[-9007199254740991,"bc",false,false],[0,"",true,false]]
+    assert_eq!(partial_steps(&abc, 1, 3, &[isize::MIN, 0]), [read("bc", false), end()], "[1, 3) next(MIN) next(0)");
+    // "abc iterRange(1, 3) next(0) next(-(2^53-1)) next(0)"
+    // [[0,"bc",false,false],[-9007199254740991,"",true,false],[0,"",true,false]]
+    assert_eq!(
+        partial_steps(&abc, 1, 3, &[0, isize::MIN, 0]),
+        [read("bc", false), end(), end()],
+        "[1, 3) next(0) next(MIN) next(0)"
+    );
+    // "abc iterRange(2, 0) next(2^53-1) next(0)" [[9007199254740991,"",true,false],[0,"",true,false]]
+    assert_eq!(partial_steps(&abc, 2, 0, &[isize::MAX, 0]), [end(), end()], "(2, 0] next(MAX) next(0)");
+    // "abc iterRange(2, 0) next(0) next(2^53-1) next(0)"
+    // [[0,"ab",false,false],[9007199254740991,"",true,false],[0,"",true,false]]
+    assert_eq!(
+        partial_steps(&abc, 2, 0, &[0, isize::MAX, 0]),
+        [read("ab", false), end(), end()],
+        "(2, 0] next(0) next(MAX) next(0)"
+    );
+    // "abc iterRange(2, 0) next(-(2^53-1)) next(0)" [[-9007199254740991,"ab",false,false],[0,"",true,false]]
+    assert_eq!(partial_steps(&abc, 2, 0, &[isize::MIN, 0]), [read("ab", false), end()], "(2, 0] next(MIN) next(0)");
+    // "abc iterRange(2, 0) next(0) next(-(2^53-1)) next(0)"
+    // [[0,"ab",false,false],[-9007199254740991,"",true,false],[0,"",true,false]]
+    assert_eq!(
+        partial_steps(&abc, 2, 0, &[0, isize::MIN, 0]),
+        [read("ab", false), end(), end()],
+        "(2, 0] next(0) next(MIN) next(0)"
+    );
+}

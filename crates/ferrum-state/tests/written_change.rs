@@ -10,7 +10,9 @@
 //! of `docs/parity/ferrum-state/written/values.ts`. Q167: `compose` meets an unchanged section of length 0. Q173:
 //! `compose` panics under D1 where `other` cuts a character the set inserts, with the position in the document `other`
 //! starts in. The improvement `state.imp.019`: the limit of `invert`'s length check and its unit (Q203). The
-//! improvement `state.imp.018`: the text of `as_json`, a function cm6 lacks, is that of `to_json`.
+//! improvement `state.imp.018`: the text of `as_json`, a function cm6 lacks, is that of `to_json`, and what it writes
+//! through any serde format, lengths announced included, is what `to_json`'s `Value` writes (the recording serializer
+//! of `recorder`, Q221).
 //!
 //! Positions are bytes (D1); every expected position is computed from the text beside it. A panic is asserted with a
 //! message other than the one of `todo!()`, so that no test passes while its function is unwritten.
@@ -23,6 +25,8 @@ use ferrum_state::{
     Error, MapMode, SelectionRange, SelectionSpec, Text, TextSpec, TouchesRange, Transaction, TransactionSpec,
 };
 use serde_json::json;
+
+mod recorder;
 
 /// The message of the panic `f` ends in; fails when it does not panic or panics with the message of `todo!()`.
 fn panics(f: impl FnOnce()) -> String {
@@ -1062,6 +1066,104 @@ fn as_json_writes_the_text_of_to_json() {
         let desc = set.desc();
         let text = serde_json::to_string(&desc.to_json()).expect("the JSON of a description");
         assert_eq!(serde_json::to_string(&desc.as_json()).expect("the view of a description"), text, "{id} desc");
+    }
+}
+
+/// The lines `"0"` to `"<n - 1>"` joined with "\n": an inserted text of `n` lines.
+fn numbered_lines(n: usize) -> String {
+    (0..n).map(|i| i.to_string()).collect::<Vec<String>>().join("\n")
+}
+
+// passes against the skeleton: a helper of this file; it builds a string
+#[test]
+fn helper_numbered_lines_gives_n_lines() {
+    assert_eq!(numbered_lines(1), "0");
+    assert_eq!(numbered_lines(3), "0\n1\n2");
+    assert_eq!(numbered_lines(1_100).split('\n').count(), 1_100);
+}
+
+/// The shape of `Text::of` of the lines of `numbered_lines(n)`, which is the text a set holds for that insertion
+/// (`mirrors/cm6/state/src/change.ts:335`): whether it is a node, whether a child of it is a node, its number of
+/// children; the fields `inserted-text-shape.out` prints.
+fn inserted_shape(n: usize) -> (bool, bool, usize) {
+    let text = numbered_lines(n);
+    let lines: Vec<&str> = text.split('\n').collect();
+    let doc = Text::of(&lines);
+    match doc.children() {
+        None => (false, false, 0),
+        Some(children) => (true, children.iter().any(|c| c.children().is_some()), children.len()),
+    }
+}
+
+/// Sets of a document of 10 characters ("0123456789", ASCII, so cm6's offsets are the bytes, D1), each with its name:
+/// one holding each kind of section alone, one holding every kind, and insertions whose text is a node of the text tree
+/// whose children are leaves (100 and 1,100 lines) and one whose children are nodes (2,048 lines), as
+/// `inserted_shape` shows in `as_json_writes_the_lengths_and_values_of_to_json`.
+fn as_json_sets() -> Vec<(String, ChangeSet)> {
+    let of = |changes: Vec<ChangeSpec>| ChangeSet::of(ChangeSpec::List(changes), 10, None);
+    let (hundred, eleven_hundred) = (numbered_lines(100), numbered_lines(1_100));
+    let two_thousand_and_forty_eight = numbered_lines(2_048);
+    vec![
+        ("unchanged".to_string(), of(vec![])),
+        ("a deletion".to_string(), of(vec![fixture_change(2, Some(4), None)])),
+        ("a replacement of one line".to_string(), of(vec![fixture_change(2, Some(4), Some("x"))])),
+        ("a replacement of two lines".to_string(), of(vec![fixture_change(2, Some(4), Some("x\ny"))])),
+        ("a replacement of three lines".to_string(), of(vec![fixture_change(2, Some(4), Some("x\ny\nz"))])),
+        ("an insertion of one line".to_string(), of(vec![fixture_change(5, None, Some("w"))])),
+        (
+            "every kind".to_string(),
+            of(vec![
+                fixture_change(1, Some(2), None),
+                fixture_change(3, Some(4), Some("x")),
+                fixture_change(5, Some(6), Some("x\ny")),
+                fixture_change(7, Some(9), Some("x\ny\nz")),
+            ]),
+        ),
+        ("a replacement of 100 lines".to_string(), of(vec![fixture_change(2, Some(4), Some(&hundred))])),
+        ("an insertion of 1,100 lines".to_string(), of(vec![fixture_change(5, None, Some(&eleven_hundred))])),
+        (
+            "100 and 1,100 lines".to_string(),
+            of(vec![fixture_change(0, None, Some(&eleven_hundred)), fixture_change(4, Some(9), Some(&hundred))]),
+        ),
+        (
+            "an insertion of 2,048 lines".to_string(),
+            of(vec![fixture_change(5, None, Some(&two_thousand_and_forty_eight))]),
+        ),
+    ]
+}
+
+// covers: state.imp.018
+// ferrum-only: cm6 has no `as_json` (the row's `note`, N18). Its `Serialize` is read by every serde format, and the
+// row's `reference` holds that every length a sequence or map of it announces equals the elements it writes and that
+// what it writes is what `to_json`'s `Value` writes (Q221, VB-3 and VB-4 of `docs/parity/ferrum-state/verification.md`):
+// JSON text ignores the announced length, a binary format writes it. `recorder::record` records both, failing on an
+// announced length other than the elements received; the expected tree is `to_json`'s, the value the replay compares
+// with cm6's (`state.ChangeDesc.toJSON.B1`, `state.ChangeSet.toJSON.B1`), so no script gives it. On sets holding an
+// unchanged part, a deletion, and replacements of one, two and three lines, on inserted texts that are nodes of the
+// text tree, and on the description of each; and the text of `serde_json::to_string`, which
+// `as_json_writes_the_text_of_to_json` holds on the fixtures' inputs, none of which inserts more than 32 lines.
+// The shapes of the inserted texts: `inserted-text-shape.out`, the labels "100 lines", "1100 lines" and "2048 lines"
+// (D2: Ferrum's tree has cm6's shape). The card of the step and Q221 name 1,100 lines as a node of nodes; cm6 makes a
+// node of 35 leaves of it, and a node of nodes from 2,048 lines on ("2047 lines", "2048 lines"), so both are here.
+#[test]
+fn as_json_writes_the_lengths_and_values_of_to_json() {
+    fn recorded<T: serde::Serialize>(what: &str, value: &T) -> recorder::Rec {
+        recorder::record(value).unwrap_or_else(|e| panic!("{what}: {e}"))
+    }
+    // {"node":true,"nodeOfNodes":false,"children":4}
+    assert_eq!(inserted_shape(100), (true, false, 4), "100 lines");
+    // {"node":true,"nodeOfNodes":false,"children":35}
+    assert_eq!(inserted_shape(1_100), (true, false, 35), "1,100 lines");
+    // {"node":true,"nodeOfNodes":true,"children":32}
+    assert_eq!(inserted_shape(2_048), (true, true, 32), "2,048 lines");
+    for (name, set) in as_json_sets() {
+        assert_eq!(recorded(&name, &set.as_json()), recorded(&name, &set.to_json()), "{name}");
+        let text = serde_json::to_string(&set.to_json()).expect("the JSON of a set");
+        assert_eq!(serde_json::to_string(&set.as_json()).expect("the view of a set"), text, "{name}");
+        let desc = set.desc();
+        assert_eq!(recorded(&name, &desc.as_json()), recorded(&name, &desc.to_json()), "{name} desc");
+        let text = serde_json::to_string(&desc.to_json()).expect("the JSON of a description");
+        assert_eq!(serde_json::to_string(&desc.as_json()).expect("the view of a description"), text, "{name} desc");
     }
 }
 

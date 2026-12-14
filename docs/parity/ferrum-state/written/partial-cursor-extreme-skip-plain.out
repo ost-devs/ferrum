@@ -1,0 +1,24 @@
+abc iterRange(1, 3) next(2^53-1) next(0) [[9007199254740991,"",true,false],[0,"",true,false]]
+abc iterRange(1, 3) next(clip+1) next(0) [[4,"",true,false],[0,"",true,false]]
+abc iterRange(1, 3) next(MAX) next(0) stand-ins agree true
+abc iterRange(1, 3) next(0) next(2^53-1) next(0) [[0,"bc",false,false],[9007199254740991,"",true,false],[0,"",true,false]]
+abc iterRange(1, 3) next(0) next(clip+1) next(0) [[0,"bc",false,false],[1,"",true,false],[0,"",true,false]]
+abc iterRange(1, 3) next(0) next(MAX) next(0) stand-ins agree true
+abc iterRange(2, 0) next(2^53-1) next(0) [[9007199254740991,"abc",false,false],[0,"",true,false]]
+abc iterRange(2, 0) next(clip+1) next(0) [[4,"abc",false,false],[0,"",true,false]]
+abc iterRange(2, 0) next(MAX) next(0) stand-ins agree true
+abc iterRange(2, 0) next(0) next(2^53-1) next(0) [[0,"ab",false,false],[9007199254740991,"",true,false],[0,"",true,false]]
+abc iterRange(2, 0) next(0) next(clip+1) next(0) [[0,"ab",false,false],[1,"",true,false],[0,"",true,false]]
+abc iterRange(2, 0) next(0) next(MAX) next(0) stand-ins agree true
+abc iterRange(1, 3) next(-(2^53-1)) next(0) [[-9007199254740991,"c",false,false],[0,"",true,false]]
+abc iterRange(1, 3) next(clip-1) next(0) [[-1,"c",false,false],[0,"",true,false]]
+abc iterRange(1, 3) next(MIN) next(0) stand-ins agree true
+abc iterRange(1, 3) next(0) next(-(2^53-1)) next(0) [[0,"bc",false,false],[-9007199254740991,"",true,false],[0,"",true,false]]
+abc iterRange(1, 3) next(0) next(clip-1) next(0) [[0,"bc",false,false],[-3,"",true,false],[0,"",true,false]]
+abc iterRange(1, 3) next(0) next(MIN) next(0) stand-ins agree true
+abc iterRange(2, 0) next(-(2^53-1)) next(0) [[-9007199254740991,"abc",false,false],[0,"",true,false]]
+abc iterRange(2, 0) next(clip-1) next(0) [[-1,"abc",false,false],[0,"",true,false]]
+abc iterRange(2, 0) next(MIN) next(0) stand-ins agree true
+abc iterRange(2, 0) next(0) next(-(2^53-1)) next(0) [[0,"ab",false,false],[-9007199254740991,"",true,false],[0,"",true,false]]
+abc iterRange(2, 0) next(0) next(clip-1) next(0) [[0,"ab",false,false],[-3,"",true,false],[0,"",true,false]]
+abc iterRange(2, 0) next(0) next(MIN) next(0) stand-ins agree true

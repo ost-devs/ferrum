@@ -1,0 +1,7 @@
+3 lines => {"node":false,"nodeOfNodes":false,"children":0}
+32 lines => {"node":false,"nodeOfNodes":false,"children":0}
+33 lines => {"node":true,"nodeOfNodes":false,"children":2}
+100 lines => {"node":true,"nodeOfNodes":false,"children":4}
+1100 lines => {"node":true,"nodeOfNodes":false,"children":35}
+2047 lines => {"node":true,"nodeOfNodes":false,"children":64}
+2048 lines => {"node":true,"nodeOfNodes":true,"children":32}
