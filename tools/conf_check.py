@@ -1395,6 +1395,26 @@ def tests(c, crate, args):
             n_cmp += 1
             if derived != r["verdict"]: bad.append(f"{f}:{n} {name}: recorded {r['verdict']}, its comments give {derived}")
     c.need(not missing, f"every ported test a `test` line names exists: {len(missing)} do not", missing)
+    # Q222 (2026-12-14): a verdict line that names a test a later change removed (a row's code under an improvement, a
+    # rename) still reads as evidence; every `test` line's test exists, and no line's evidence names a function that
+    # the crate's tests once defined and define no more (from the history of crates/<crate>/tests/)
+    now = {n for t in fns.values() for n in t}
+    hist = subprocess.run(["git", "-C", REPO, "log", "--format=", "-p", "--", os.path.relpath(ic.crate_dir(crate, "tests"), REPO)],
+                          capture_output=True, text=True, check=True).stdout
+    gone = {m.group(1) for m in re.finditer(r"(?m)^[-+]\s*(?:pub\s+)?fn\s+(\w+)", hist)} - now
+    stale, cited = [], []
+    for f in sorted(os.listdir(ic.spec(crate, "raw"))):
+        if not re.fullmatch(r"conformance-[\w-]+\.jsonl", f): continue
+        for n, r in enumerate(ic.rows(ic.spec(crate, "raw", f)), 1):
+            if r["kind"] == "test":
+                path, _, name = r["id"].partition("::")
+                rel = os.path.relpath(os.path.join(REPO, path), ic.crate_dir(crate, "tests"))
+                if name not in fns.get(rel, {}): stale.append(f"{f}:{n} {r['id']}")
+            # a round's line (`<part>:round:<commit>`) judges that commit's diff, whose functions it names as they were
+            names = [] if re.search(r":round:[0-9a-f]{7,40}$", r["id"]) else sorted(set(re.findall(r"\b[a-z]\w*_\w+\b", r.get("evidence") or "")) & gone)
+            if names: cited.append(f"{f}:{n} {r['kind']} {r['id']}: {', '.join(names)}")
+    c.need(not stale, f"every test a `test` line names exists in its file: {len(stale)} do not", stale)
+    c.need(not cited, f"no verdict line's evidence names a function the crate's tests once defined and define no more: {len(cited)} do", cited)
     c.say(f"ported test lines: {n_cmp} labelled EQUIVALENT or CHANGED compared; findings not compared: {dict(findings)}")
     c.need(not bad, f"each label is the one its `// literal` comments give: {len(bad)} differ", bad)
     c.say(f"`// literal` comments that mark only a D14 default (no difference, the test EQUIVALENT; kept as G3's cause, Q146): {len(default)}")
@@ -2728,16 +2748,12 @@ def round_lines(c, crate, args):
             st["texts"].append(r["function"]); texts_placed.add(fk)
         elif r["mark"] == "stated" and fk not in by and by & changed_text:
             st["links"].append({"function": r["function"], "by": r["by"]})
-    # a line of panics-unreached.txt is `src/<file> <holder>[#k] <gate> - <reason>`: its site keyed by names as
-    # panics --reach keys it (the innermost fn that holds it, `#k` its order there when that fn holds more than one)
+    # a line of panics-unreached.txt is `src/<file> <holder>[#k] <gate> - <reason>`: its site keyed as the run of
+    # panics --reach wrote it in each row (`site_key`: a trait impl's method with its trait, `-` for a static's
+    # initializer); a key computed here apart once missed both kinds (M78, 2026-12-14)
+    site_of_key = {r["site_key"][4:]: r["site"] for r in reach if r.get("site_key")}
     holder = lambda f, l: max((k for k, fn in k1.items() if fn["file"] == f and fn["line"] <= l <= fn["end"]), key=lambda k: k1[k]["line"], default=None)
-    peers = collections.defaultdict(list)
-    for site in sites:
-        f, l = site[4:].rsplit(":", 1); h = holder(f, int(l))
-        if h: peers[(f, h[1])].append(int(l))
-    site_of_key = {}
-    for (f, q), ls in peers.items():
-        for l in sorted(ls): site_of_key[f"{f} {q}" + (f"#{sorted(ls).index(l) + 1}" if len(ls) > 1 else "")] = f"src/{f}:{l}"
+    c.need(all(r.get("site_key") for r in reach), "the last panics --reach wrote each row's site key: run it again with this tool")
     # M54: what a site rests on that changed since <base>: the bodies of fns (doc comments excluded), the lines of
     # panics-unreached.txt, and the pairs of panics --reach (its copy at the base's src/, reach-<commit>.jsonl)
     b0, b1 = fn_bodies(texts0, fns0), fn_bodies(texts1, fns1)
@@ -3156,7 +3172,7 @@ def panic_reach(c, crate, args):
             if fn["key"] not in R or sn not in R[fn["key"]]: continue
             me = by_src[fn["key"]]["id"]
             others = set(pub_node) - {me}
-            r = {"site": site, "verdict": verdict, "kind": kind, "message": msg, "function": fn["key"],
+            r = {"site": site, "site_key": site_key[site], "verdict": verdict, "kind": kind, "message": msg, "function": fn["key"],
                  "direct": sn in g["reach"](me, frozenset(others))}
             quoted = {norm(t) for h in [fn] + linked(fn) for t in message_templates(h["panics"])}
             if kind == "UNREACHABLE": r["mark"] = "site-unreachable"

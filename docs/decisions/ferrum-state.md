@@ -3135,3 +3135,31 @@ So `conformance-text.jsonl:66` is right on both counts, and its cause is upstrea
 **Confidence.** High. The texts were read against the code at 6cfc71a (`crates/ferrum-state/src/state.rs:467-495`, `src/facet.rs:133-138`, `src/change.rs:114`).
 
 **Binding text.** `docs/parity/ferrum-state/design.md` §1, §3, §5; `.claude/rules/rust-crates.md` "Annotations".
+
+## 2026-12-14 · Q222: verdict lines that name tests an adopted row removed
+
+**Question.** VB-5 found two `test` lines of `raw/conformance-state.jsonl` for tests `state.imp.021` removed, and a hazard line citing one of them; `conf_check tests` passed over them. How are such lines found, and what does the restated verdict do with them?
+
+**Decision.**
+1. `conf_check tests` fails on a `test` line whose test its file no longer defines, and on a verdict line whose evidence names a function the crate's tests once defined (from `git log -p` of `crates/<crate>/tests/`) and define no more. A round's line (`<part>:round:<commit>`) is exempt: it judges that commit's diff, and names its functions as they were. Tried at 3bfbc5a: it finds the four `test` lines of the tests `.019` and `.021` removed (`conformance-change.jsonl:283`, `:284`, `conformance-state.jsonl:442`, `:443`) and two hazard lines citing them (`conformance-change.jsonl:78`, `conformance-state.jsonl:172`). VB found one of the four test lines' pair; batch A's two were found only by the tool.
+2. Step 4 removes those `test` lines, writes the citing lines again from the tests that hold the row's behavior now, and names the removed tests under their row in the restated `conformance.md`.
+3. Step 4 takes every line it reads again or writes from `conf_check round 619f903`, on a whole-crate `cargo mutants` pass, its coverage and a fresh `panics --reach` at the restated code. Its T run lists the tests the delta added or changed (16 added tests have no verdict line yet).
+4. While trying `round` on batch B's end outputs, I found it keyed the lines of `panics-unreached.txt` by its own computation of a site's holder, which `panics --reach` no longer shares since M78. Its seven lines for the static initializer of `BUILTINS` (`state.imp.012`, key `-`) failed. `panics --reach` now writes each row's `site_key`, `round` reads it and fails when a row lacks it, and the seven pass.
+
+**Why.**
+- A verdict line names its evidence so that a reader can run it. A line naming a test that no longer exists asserts evidence that is gone, and it passes every gate, because no gate reads evidence for existence. It is the hidden-error class this work weighs highest.
+- The check belongs at the gate the producer already runs (`conf_check tests`), not in a verifier's reading. VB found one of the four lines. The tool found all four, plus batch A's two, which nobody had looked for.
+- Removing the line, not marking it, keeps the record to what the crate is. The restated `conformance.md` names the removed tests under their row, and git keeps the lines.
+- The round's list comes from data (M71). A hand list of "the delta's new tests" is the defect M71 removed.
+- The whole-crate mutation pass is needed because `round` refuses a `CLOSED` mutant line that no run given generates, which is the protection against a closure nobody re-ran. The batches' passes were `--changed`, so 42 such lines failed. This is machine time, not tokens.
+
+**Lost.**
+- *Marking the stale lines with a new verdict such as `REMOVED`.* Every reader of verdicts would have to learn a value that says "no subject".
+- *Exempting nothing.* That flags a round line for naming, at its own commit, a function a later commit removed: `replayer:round:bce703d` cites `cursor_row`. Such a line is true of what it judges.
+- *Limiting step 4 to the batches' outputs.* That leaves 42 `CLOSED` mutant lines without the run `round` requires.
+
+**Confidence.** High on the check and the handling. The check fired on six real lines and on none that is right. Medium that the evidence regex (a snake_case word in the text) misses no citation: a test cited by a name without an underscore would pass. All of the crate's test names have one.
+
+**Reopens it.** A citation the check misses, found at step 4 or later.
+
+**Binding text.** `tools/conf_check.py` (`tests`, `panics --reach`, `round`); `tools/README.md`, the `conf_check.py` row; `docs/parity/ferrum-state/plan.md` "Improvement delta" step 4.
