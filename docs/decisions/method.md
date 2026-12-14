@@ -2761,3 +2761,26 @@ The other cards of `ferrum-state` give the same `card_check` output before and a
 **Measure.** E174.
 
 **Binding text.** `tools/card_check.py` (`redo`), `tools/ledger.py` (`add step`), `tools/README.md` (their rows), `docs/workflow/README.md` §5 "Stop-loss" and "The account, acted on with no consultant call", `.claude/skills/ferrum-run/SKILL.md` item 7.
+
+## 2026-12-14 · M80: a watcher that finds no transcript wakes the session
+
+**Question.** The orchestrator started the watcher of TQ with a mistyped agent id. The watcher waited with no output, because a worker's transcript may not exist at the instant of its spawn. So the run had neither its report line nor its ceiling until the orchestrator saw the mistake. Nothing told a wrong id from a worker not yet started.
+
+**What I checked.** `tools/ledger.py` `watch` globbed `~/.claude/projects/*/*/subagents/agent-<id>.jsonl` and slept while nothing matched, with no limit. A worker's transcript is written from its first request, seconds after the spawn (`sub-agents.md` "Resume subagents" gives the path). A background command that exits wakes the session, which is how the ceiling already reaches it (§5).
+
+**Decision** [high]. When nothing matches after `--find` seconds (300 by default), `watch` prints one line naming the pattern and what to do, and exits 2. The session is woken and restarts the watcher with the id the spawn returned. A found transcript is watched as before.
+
+**Why.** A watcher that watches nothing removes the protection M62 built: a run with no lines is the case of W33. The cost is one more argument, and a wrong id costs at most five minutes of unwatched run instead of a whole run. Five minutes is far above the time a transcript takes to appear, so a worker that started is never reported missing.
+
+**Lost.**
+- *Checking the id's form.* A mistyped id has the same form as a real one.
+- *Looking the id up at once and failing if absent.* The transcript may not exist yet at the spawn (the waiting is by design).
+- *A sentence in the skill.* It would be text read once (M46). The tool's line reaches the session when it matters.
+
+**Tried.** 2026-12-14: `watch a0000000000000000 --estimate 10 --report 15 --stop 20 --poll 1 --find 3` printed the line and exited 2 after 3 seconds. A real finished transcript was found, and with `--stop 20` printed the stop line and exited 0. With a stop above its size, it kept watching past `--find 2` until `timeout` ended it.
+
+**Confidence.** High.
+
+**Reopens it.** A watcher that wakes the session for a worker that did start (the five minutes too short), or a run found unwatched with the watcher still running.
+
+**Binding text.** `tools/ledger.py` (`watch`, its docstring), `tools/README.md` (its row), `docs/workflow/README.md` §5 "Stop-loss".

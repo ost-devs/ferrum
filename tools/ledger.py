@@ -21,14 +21,16 @@
                                                          touched (a path, or a command's first words), so that a pilot's
                                                          size is split by part of its card from the transcript, never
                                                          from the worker's own count (M39)
-    python3 tools/ledger.py watch <agent id | transcript.jsonl> [--estimate <tokens>] [--report <tokens>] --stop <tokens> [--poll <s>]
+    python3 tools/ledger.py watch <agent id | transcript.jsonl> [--estimate <tokens>] [--report <tokens>] --stop <tokens> [--poll <s>] [--find <s>]
                                                          waits, printing nothing, until a running worker's context (the
                                                          `tokens` of `usage`) reaches its stop line, then prints one line
                                                          and exits: run it with Bash `run_in_background` and the session
                                                          is woken once, only if the line is reached (a Monitor is cut at
                                                          30 minutes and wakes the session at each line it prints); stop
                                                          it with TaskStop when the worker returns. An agent id is looked
-                                                         up as ~/.claude/projects/*/*/subagents/agent-<id>.jsonl
+                                                         up as ~/.claude/projects/*/*/subagents/agent-<id>.jsonl; when
+                                                         nothing matches after --find seconds (300), it prints one line
+                                                         and exits 2, which wakes the session (M80)
 
 Kinds and their keys (date defaults to today; numbers are parsed):
   step     crate stage step role model effort tokens redoes [consumed] [attempts] [note]   one finished worker run or orchestrator step;
@@ -339,6 +341,11 @@ def watch(target, args):
     report = int(args[args.index("--report") + 1]) if "--report" in args else None
     estimate = args[args.index("--estimate") + 1] if "--estimate" in args else "not given"
     poll = float(args[args.index("--poll") + 1]) if "--poll" in args else 20
+    # M80: a watcher whose pattern matches no transcript after --find seconds watches nothing (a mistyped agent id):
+    # it exits non-zero, which wakes the session; a worker's transcript exists from its first request, seconds after
+    # its spawn
+    find = float(args[args.index("--find") + 1]) if "--find" in args else 300
+    started = time.monotonic()
     pattern = target if target.endswith(".jsonl") else os.path.expanduser(f"~/.claude/projects/*/*/subagents/agent-{target}.jsonl")
     agent = re.sub(r"^agent-|\.jsonl$", "", os.path.basename(target))
     flag = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".scratch", "stop-line", agent)
@@ -346,6 +353,9 @@ def watch(target, args):
         while True:
             found = glob.glob(pattern)
             if len(found) > 1: sys.exit(f"{len(found)} transcripts match {pattern}: give the path")
+            if not found and time.monotonic() - started > find:
+                print(f"NO TRANSCRIPT after {find:.0f} s: nothing matches {pattern}; the agent id is not one a spawn returned, or the worker never started: restart the watcher with the id the spawn gave")
+                sys.exit(2)
             if found:
                 n, last, total = sizes(found[0])
                 if report is not None and (last or 0) >= report and not os.path.exists(flag):
