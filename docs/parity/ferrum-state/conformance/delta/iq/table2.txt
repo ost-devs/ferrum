@@ -1,0 +1,115 @@
+no skip: equal 506 differ 0
+never  ('lines', 'fwd', 'after done', 'neg', 'hi<L', 'lo=0') equal 68 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'after done', 'neg', 'hi<L', 'lo>0') equal 132 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'after done', 'neg', 'hi=L', 'lo=0') equal 4 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'after done', 'neg', 'hi=L', 'lo>0') equal 16 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'after done', 'neg', 'hi=L', 'lo>=L') equal 28 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'after done', 'pos', 'hi<L', 'lo=0') equal 68 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'after done', 'pos', 'hi<L', 'lo>0') equal 132 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'after done', 'pos', 'hi=L', 'lo=0') equal 4 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'after done', 'pos', 'hi=L', 'lo>0') equal 16 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'after done', 'pos', 'hi=L', 'lo>=L') equal 28 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'after first', 'neg', 'hi<L', 'lo=0') equal 772 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'after first', 'neg', 'hi<L', 'lo>0') equal 1228 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'after first', 'neg', 'hi=L', 'lo=0') equal 236 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'after first', 'neg', 'hi=L', 'lo>0') equal 304 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'after first', 'neg', 'hi=L', 'lo>=L') equal 252 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'after first', 'pos', 'hi<L', 'lo=0') equal 772 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'after first', 'pos', 'hi<L', 'lo>0') equal 1228 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'after first', 'pos', 'hi=L', 'lo=0') equal 236 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'after first', 'pos', 'hi=L', 'lo>0') equal 304 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'after first', 'pos', 'hi=L', 'lo>=L') equal 252 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'first', 'neg', 'hi<L', 'lo=0') equal 6804 differ at the call 0 differ later only 0
+some   ('lines', 'fwd', 'first', 'neg', 'hi<L', 'lo>0') equal 10044 differ at the call 972 differ later only 0
+never  ('lines', 'fwd', 'first', 'neg', 'hi=L', 'lo=0') equal 1944 differ at the call 0 differ later only 0
+ALWAYS ('lines', 'fwd', 'first', 'neg', 'hi=L', 'lo>0') equal 0 differ at the call 2268 differ later only 324
+never  ('lines', 'fwd', 'first', 'neg', 'hi=L', 'lo>=L') equal 2268 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'first', 'pos', 'hi<L', 'lo=0') equal 6804 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'first', 'pos', 'hi<L', 'lo>0') equal 11016 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'first', 'pos', 'hi=L', 'lo=0') equal 1944 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'first', 'pos', 'hi=L', 'lo>0') equal 2592 differ at the call 0 differ later only 0
+never  ('lines', 'fwd', 'first', 'pos', 'hi=L', 'lo>=L') equal 2268 differ at the call 0 differ later only 0
+never  ('range', 'back', 'after done', 'neg', 'hi<L', 'lo=0') equal 40 differ at the call 0 differ later only 0
+never  ('range', 'back', 'after done', 'neg', 'hi<L', 'lo>0') equal 84 differ at the call 0 differ later only 0
+never  ('range', 'back', 'after done', 'neg', 'hi=L', 'lo=0') equal 4 differ at the call 0 differ later only 0
+never  ('range', 'back', 'after done', 'neg', 'hi=L', 'lo>0') equal 40 differ at the call 0 differ later only 0
+never  ('range', 'back', 'after done', 'neg', 'hi>L', 'lo=0') equal 8 differ at the call 0 differ later only 0
+never  ('range', 'back', 'after done', 'neg', 'hi>L', 'lo>0') equal 80 differ at the call 0 differ later only 0
+never  ('range', 'back', 'after done', 'neg', 'hi>L', 'lo>=L') equal 840 differ at the call 0 differ later only 0
+never  ('range', 'back', 'after done', 'pos', 'hi<L', 'lo=0') equal 40 differ at the call 0 differ later only 0
+never  ('range', 'back', 'after done', 'pos', 'hi<L', 'lo>0') equal 84 differ at the call 0 differ later only 0
+never  ('range', 'back', 'after done', 'pos', 'hi=L', 'lo=0') equal 4 differ at the call 0 differ later only 0
+never  ('range', 'back', 'after done', 'pos', 'hi=L', 'lo>0') equal 40 differ at the call 0 differ later only 0
+never  ('range', 'back', 'after done', 'pos', 'hi>L', 'lo=0') equal 8 differ at the call 0 differ later only 0
+never  ('range', 'back', 'after done', 'pos', 'hi>L', 'lo>0') equal 80 differ at the call 0 differ later only 0
+never  ('range', 'back', 'after done', 'pos', 'hi>L', 'lo>=L') equal 840 differ at the call 0 differ later only 0
+some   ('range', 'back', 'after first', 'neg', 'hi<L', 'lo=0') equal 554 differ at the call 320 differ later only 86
+some   ('range', 'back', 'after first', 'neg', 'hi<L', 'lo>0') equal 1329 differ at the call 452 differ later only 135
+some   ('range', 'back', 'after first', 'neg', 'hi=L', 'lo=0') equal 134 differ at the call 4 differ later only 98
+some   ('range', 'back', 'after first', 'neg', 'hi=L', 'lo>0') equal 686 differ at the call 95 differ later only 179
+some   ('range', 'back', 'after first', 'neg', 'hi>L', 'lo=0') equal 372 differ at the call 8 differ later only 92
+some   ('range', 'back', 'after first', 'neg', 'hi>L', 'lo>0') equal 1478 differ at the call 190 differ later only 252
+some   ('range', 'back', 'after first', 'pos', 'hi<L', 'lo=0') equal 633 differ at the call 319 differ later only 8
+some   ('range', 'back', 'after first', 'pos', 'hi<L', 'lo>0') equal 1489 differ at the call 411 differ later only 16
+some   ('range', 'back', 'after first', 'pos', 'hi=L', 'lo=0') equal 119 differ at the call 111 differ later only 6
+some   ('range', 'back', 'after first', 'pos', 'hi=L', 'lo>0') equal 778 differ at the call 167 differ later only 15
+some   ('range', 'back', 'after first', 'pos', 'hi>L', 'lo=0') equal 404 differ at the call 48 differ later only 20
+some   ('range', 'back', 'after first', 'pos', 'hi>L', 'lo>0') equal 1775 differ at the call 100 differ later only 45
+ALWAYS ('range', 'back', 'first', 'neg', 'hi<L', 'lo=0') equal 0 differ at the call 7776 differ later only 324
+ALWAYS ('range', 'back', 'first', 'neg', 'hi<L', 'lo>0') equal 0 differ at the call 15552 differ later only 648
+some   ('range', 'back', 'first', 'neg', 'hi=L', 'lo=0') equal 255 differ at the call 0 differ later only 1689
+some   ('range', 'back', 'first', 'neg', 'hi=L', 'lo>0') equal 279 differ at the call 1620 differ later only 6201
+some   ('range', 'back', 'first', 'neg', 'hi>L', 'lo=0') equal 1065 differ at the call 0 differ later only 2823
+some   ('range', 'back', 'first', 'neg', 'hi>L', 'lo>0') equal 2149 differ at the call 3240 differ later only 10811
+never  ('range', 'back', 'first', 'neg', 'hi>L', 'lo>=L') equal 6804 differ at the call 0 differ later only 0
+ALWAYS ('range', 'back', 'first', 'pos', 'hi<L', 'lo=0') equal 0 differ at the call 8100 differ later only 0
+ALWAYS ('range', 'back', 'first', 'pos', 'hi<L', 'lo>0') equal 0 differ at the call 16200 differ later only 0
+ALWAYS ('range', 'back', 'first', 'pos', 'hi=L', 'lo=0') equal 0 differ at the call 1944 differ later only 0
+ALWAYS ('range', 'back', 'first', 'pos', 'hi=L', 'lo>0') equal 0 differ at the call 8100 differ later only 0
+some   ('range', 'back', 'first', 'pos', 'hi>L', 'lo=0') equal 1299 differ at the call 2268 differ later only 321
+some   ('range', 'back', 'first', 'pos', 'hi>L', 'lo>0') equal 8973 differ at the call 6318 differ later only 909
+never  ('range', 'back', 'first', 'pos', 'hi>L', 'lo>=L') equal 6804 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'after done', 'neg', 'hi<L', 'lo=0') equal 280 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'after done', 'neg', 'hi<L', 'lo>0') equal 1084 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'after done', 'neg', 'hi=L', 'lo=0') equal 4 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'after done', 'neg', 'hi=L', 'lo>0') equal 40 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'after done', 'neg', 'hi=L', 'lo>=L') equal 280 differ at the call 0 differ later only 0
+ALWAYS ('range', 'fwd', 'after done', 'neg', 'hi>L', 'lo=0') equal 0 differ at the call 8 differ later only 0
+ALWAYS ('range', 'fwd', 'after done', 'neg', 'hi>L', 'lo>0') equal 0 differ at the call 80 differ later only 0
+never  ('range', 'fwd', 'after done', 'neg', 'hi>L', 'lo>=L') equal 1400 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'after done', 'pos', 'hi<L', 'lo=0') equal 280 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'after done', 'pos', 'hi<L', 'lo>0') equal 1084 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'after done', 'pos', 'hi=L', 'lo=0') equal 4 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'after done', 'pos', 'hi=L', 'lo>0') equal 40 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'after done', 'pos', 'hi=L', 'lo>=L') equal 280 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'after done', 'pos', 'hi>L', 'lo=0') equal 8 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'after done', 'pos', 'hi>L', 'lo>0') equal 80 differ at the call 0 differ later only 0
+some   ('range', 'fwd', 'after done', 'pos', 'hi>L', 'lo>=L') equal 1376 differ at the call 0 differ later only 24
+never  ('range', 'fwd', 'after first', 'neg', 'hi<L', 'lo=0') equal 960 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'after first', 'neg', 'hi<L', 'lo>0') equal 1916 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'after first', 'neg', 'hi=L', 'lo=0') equal 236 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'after first', 'neg', 'hi=L', 'lo>0') equal 960 differ at the call 0 differ later only 0
+some   ('range', 'fwd', 'after first', 'neg', 'hi>L', 'lo=0') equal 392 differ at the call 80 differ later only 0
+some   ('range', 'fwd', 'after first', 'neg', 'hi>L', 'lo>0') equal 1160 differ at the call 760 differ later only 0
+never  ('range', 'fwd', 'after first', 'pos', 'hi<L', 'lo=0') equal 960 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'after first', 'pos', 'hi<L', 'lo>0') equal 1916 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'after first', 'pos', 'hi=L', 'lo=0') equal 236 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'after first', 'pos', 'hi=L', 'lo>0') equal 960 differ at the call 0 differ later only 0
+some   ('range', 'fwd', 'after first', 'pos', 'hi>L', 'lo=0') equal 416 differ at the call 0 differ later only 56
+some   ('range', 'fwd', 'after first', 'pos', 'hi>L', 'lo>0') equal 1640 differ at the call 0 differ later only 280
+never  ('range', 'fwd', 'first', 'neg', 'hi<L', 'lo=0') equal 10044 differ at the call 0 differ later only 0
+some   ('range', 'fwd', 'first', 'neg', 'hi<L', 'lo>0') equal 8484 differ at the call 15552 differ later only 264
+never  ('range', 'fwd', 'first', 'neg', 'hi=L', 'lo=0') equal 1944 differ at the call 0 differ later only 0
+some   ('range', 'fwd', 'first', 'neg', 'hi=L', 'lo>0') equal 200 differ at the call 7776 differ later only 124
+never  ('range', 'fwd', 'first', 'neg', 'hi=L', 'lo>=L') equal 2268 differ at the call 0 differ later only 0
+some   ('range', 'fwd', 'first', 'neg', 'hi>L', 'lo=0') equal 3312 differ at the call 0 differ later only 576
+some   ('range', 'fwd', 'first', 'neg', 'hi>L', 'lo>0') equal 384 differ at the call 15552 differ later only 264
+never  ('range', 'fwd', 'first', 'neg', 'hi>L', 'lo>=L') equal 11340 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'first', 'pos', 'hi<L', 'lo=0') equal 10044 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'first', 'pos', 'hi<L', 'lo>0') equal 24300 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'first', 'pos', 'hi=L', 'lo=0') equal 1944 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'first', 'pos', 'hi=L', 'lo>0') equal 8100 differ at the call 0 differ later only 0
+never  ('range', 'fwd', 'first', 'pos', 'hi=L', 'lo>=L') equal 2268 differ at the call 0 differ later only 0
+some   ('range', 'fwd', 'first', 'pos', 'hi>L', 'lo=0') equal 3072 differ at the call 0 differ later only 816
+some   ('range', 'fwd', 'first', 'pos', 'hi>L', 'lo>0') equal 12176 differ at the call 0 differ later only 4024
+some   ('range', 'fwd', 'first', 'pos', 'hi>L', 'lo>=L') equal 11100 differ at the call 0 differ later only 240
