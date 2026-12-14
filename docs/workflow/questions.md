@@ -1,6 +1,6 @@
 # Open questions about the method
 
-Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M83). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
+Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M84). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
 
 ## M82. A continuation's card restates a stopped run's results from its report
 - **Found.** IQ2's card (`docs/parity/ferrum-state/cards/implementer.md` at 7fa03e3, "Where the first run stopped") summarized what IQ's runs show from IQ's report, and listed "a range wholly at or past the document's end" as equal on every case; IQ's report gave that clause under reverse cursors only, and `docs/parity/ferrum-state/conformance/delta/iq/table2.txt` shows forward sequences of that kind that differ later (`abc iterRange(3,5) next(1) next(-2)`: plain "" done then "c", patched "" done twice). IQ2 read the table and wrote the line from it (c7a83af); the ledger's escape names this question.
@@ -8,4 +8,11 @@ Questions for the consultant about how the work runs (`docs/workflow/README.md` 
 - **Bears on it.** A continuation's card is where a stopped run's partial results reach the next run; a summary in the orchestrator's words can move a clause to a wider kind, as here. A card that names the committed output and quotes its lines, as `card_check base` does for failing tests, would carry no restatement (a deduction, not tried).
 - **Blocks.** Nothing; the next continuation card.
 - **Raised by.** The orchestrator, 2026-12-14.
+
+## M83. Workers leave waiting loops that never end, and they run beside timed gates
+- **Found.** On 2026-12-14 the maintainer saw eight shells running and two finished workers listed as waiting on them. Seven were loops left by two workers that had reported and been merged: two by the `spec-auditor` of batch B's references (RB2), started about 20 hours before, and five by the `implementer` of batch B (IB), about 15 hours before. Their forms were `until ! pgrep -f "tools/spec_check.py ferrum-state" … ; do sleep 5; done` and `while pgrep -f "conf_check.py ferrum-state panics|impl_check.py ferrum-state tree" … ; do sleep 10; done`. Each pattern is in its own shell's command line, so `pgrep -f` matches the loop itself and it never ends. The orchestrator stopped them by process id. The harness counted them in the workers' durations: IB 55,389,755 ms, RB2 74,560,073 ms.
+- **Open because.** `.claude/skills/ferrum-run/notes.md` holds this practice ("never … waited on with `pgrep -f` and a pattern typed in the same command", 2026-11-26) for the orchestrator only. No agent definition under `.claude/agents/`, rule under `.claude/rules/`, or card says it to a worker, and no hook or tool stops such a loop.
+- **Bears on it.** Each loop ran `pgrep` every 5 or 10 seconds through the step 4 gates, whose G8 runs "alone on the machine" (`docs/parity/ferrum-state/plan.md` "Improvement delta" step 4, step 5 item 1). Whether they moved any time is not known: their cost per call was not measured. A worker sees a background command of its own end only if the command ends. Nothing tells the orchestrator that a worker that has reported still holds a live shell; the maintainer saw it in the interface.
+- **Blocks.** Nothing; every later worker.
+- **Raised by.** The orchestrator, 2026-12-14, from the maintainer's observation.
 
