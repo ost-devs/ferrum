@@ -2535,3 +2535,23 @@ I wrote and tried the tool changes at ddcdd32, out of `.scratch` through a copy 
 **Reopens.** M78: a public item showing a row's difference outside the tool's list (E165), or an edge from a build that makes a list no reader can judge. M79: a mismatch at a code commit that is the replayer's (E167).
 
 **Binding text.** `tools/mir_graph.py`, `tools/conf_check.py` (`impl_types`, `g6_reach`, `panic_reach`), `tools/oracle_patch.py` (`throws`), their rows in `tools/README.md`; `docs/workflow/README.md` §1; `docs/parity/ferrum-state/plan.md` step 3's closing call; `conformance/delta/imp012/unmarked.txt`, `conformance/panics-unreached.txt`; `docs/workflow/questions.md` (M78, M79 removed).
+
+## 2026-12-14 · M78's last part: `panics --reach` counts the entries, with a key of their own
+
+**Question.** M78 (2026-12-13, item 6) left one part to the closing call of `ferrum-state`'s step 3: `conf_check panics --reach` still counted only `pub` functions as public and refused any panic site inside an impl of a trait the crate does not define, while `g6 --row` already counted `mir_graph`'s entries (a method of a foreign trait's impl on a public type) as public. Tried at 8f168f6, counting them gave six keys shared by several impls (`From`, `Display`, `Debug` on one type) and one open pair.
+
+**Decision** [high].
+- *Entries are public in `panics --reach`*, as in `g6 --row`. `==`, `format!`, a `for` and serde call them on any value a caller holds, so a panic reached through one is reached from the API.
+- *Their key is `<Type>::<Trait with its arguments>::<name>`* (`Text::PartialEq::eq`, `Text::From<&str>::from`), for every method of a foreign trait's impl, entry or not. It is keyed by names, as M44 asks, and two impls of one trait on one type differ by their arguments.
+- *The refusal of a site inside such an impl goes.* A site there is reached through its entry (a public type) or from the bodies that build its private type (M78's edges), so it is checked like any other.
+- *One line of `conformance/panics-unreached.txt` is renamed* (the inner gate `Text::eq` is now the public pair `Text::PartialEq::eq`, same reason), and *one is added*: `assert_char_boundary` through `TextIntoIter::Iterator::next`. That function moves its cursor with `next(0)` only, on a cursor whose bounds are boundaries and whose earlier calls returned. I probed it: 2,164,544 cursors of `iter`, `iter_range` and `iter_lines` over 342 documents of "a", "é", "😀" and breaks, each after two `next(skip)` calls of -3 to 5 that returned, then collected by a `for` loop. There were 0 panics.
+
+**Why.** A function counted as public only in one of two tools that walk the same graph is a gap: `panics --reach` would never ask whether `Display for Text` or `==` states a panic it reaches. The key by trait and arguments is the smallest form that is unique and readable without a line number. The listed pair is a judgment on code, but determined by a probe that runs; an implementer run for one line would have read the same code to write the same reason.
+
+**Lost.** *Keeping `Type::name` and adding `#k` for duplicates*: the number would depend on the order of impls in a file, so an edit above it would change which impl a line names, which M44 removed. *Stating the pair under `# Panics` of `TextIntoIter::next`*: the text would state a condition no input meets.
+
+**Tried.** At 6cfc71a with the change: every key distinct; the old line keyed `Text::eq` fails as "no fn has this name", and passes renamed; the run ends with "checks passed" once the pair is listed (12 s).
+
+**Confidence.** High. **Reopens.** A site in a foreign impl that a test raises and the graph does not reach (`panics`' `sites.jsonl` comparison prints it); a key that is still shared.
+
+**Binding text.** `tools/conf_check.py` (`panic_reach`), `tools/README.md` (row of `tools/mir_graph.py`), `docs/parity/ferrum-state/conformance/panics-unreached.txt`.

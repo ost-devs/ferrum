@@ -3028,7 +3028,9 @@ def panic_reach(c, crate, args):
     overturn of raw/recheck*.jsonl) is `UNREACHABLE`; `stated` when the function's `# Panics` quotes the site's message
     template or hands the caller to a function whose text does (panic_links); `discharged` when every path from the function to the site passes
     through a gate, else `open`. A line of conformance/panics-unreached.txt is
-    `src/<file> <holder>[#k] <Type::name> - <reason>` (site, function; keys by name, M44). Its function is a gate for
+    `src/<file> <holder>[#k] <Type::name> - <reason>` (site, function; keys by name, M44; a method of an impl of a trait
+    defined outside the crate is `<Type>::<Trait with its arguments>::<name>`, `Text::From<&str>::from`, M78). The public
+    functions are the `pub` ones and mir_graph's entries (such a method on a public type). Its function is a gate for
     its site: a public function (the line lists that pair) or any other fn of the crate by its qualified name (an inner
     gate: no input its types allow makes the site fire through it, judged once for every pair whose paths it closes;
     docs/decisions/method.md 2026-12-03 "I3a and the 3-in-4 rule"). Fails on a listed public pair that the other
@@ -3037,7 +3039,7 @@ def panic_reach(c, crate, args):
     its id carried to the current source by its `at` (record_line): a line changed since has no standing line. Fails
     on a line of the listed file in another form, on two sites or functions with one key, on an `open` pair not listed,
     a listed pair that is not `open`, a public function or a site with no MIR body (a site found only in the build with
-    `__test` is printed), and a site inside an impl of a trait the crate does not define. Writes
+    `__test` is printed). Writes
     .scratch/conformance/<crate>/panics/reach.jsonl, its copy reach-<commit of src/>.jsonl (a later round's base, M54),
     and reach-open.txt (each `open` pair with one shortest call path and the public functions on it)."""
     import mir_graph as mg
@@ -3051,7 +3053,32 @@ def panic_reach(c, crate, args):
                 re.findall(r'Error::(\w+)\b[^=\n]*=>\s*(?:\{\s*)?(?:f\.write_str|write!\(f,)\s*\(?\s*"((?:[^"\\]|\\.)*)"', err, re.S)}
     rx = re.compile(LISTS["panics (G9)"])
     sites = [(f, l) for f in sorted(files) if not f.startswith("__test") for l, s in code_lines(files[f]) if rx.search(s)]
-    public = [fn for fn in fns if fn["public"]]
+    traits = {t for text in files.values() for t in re.findall(r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:unsafe\s+)?trait\s+(\w+)", text, re.M)}
+    def trait_of(fn):
+        """The trait of the impl holding fn, with its arguments (`From<&str>`), when the crate does not define it."""
+        if not fn.get("impl") or not fn["impl"][3] or fn["impl"][3] in traits: return None
+        lines = files[fn["file"]].split("\n")
+        head, e = lines[fn["impl"][0] - 1], fn["impl"][0] - 1
+        while "{" not in head and e + 1 < len(lines): e += 1; head += " " + lines[e]
+        head = re.sub(r"^\s*impl\s*", "", head.split("{", 1)[0])
+        if head.startswith("<"):  # the impl's own parameters
+            d = 0
+            for i, ch in enumerate(head):
+                d += ch == "<"; d -= ch == ">"
+                if d == 0: head = head[i + 1:]; break
+        tr, d = head, 0
+        for i in range(len(head)):
+            d += head[i] == "<"; d -= head[i] == ">"
+            if d == 0 and re.match(r"\s+for\s", head[i:]): tr = head[:i]; break
+        tr = re.sub(r"'\w+\s*", "", tr.strip()); tr = re.sub(r"\b(?:\w+::)+", "", tr)
+        return re.sub(r"\s+", "", tr)
+    # M78: a method of a foreign trait's impl is keyed `<Type>::<Trait with its arguments>::<name>`, so that impls of one
+    # trait on one type (`From<&str>`, `From<String>`) and methods of one name in two traits (`Display`, `Debug`) differ
+    for fn in fns: fn["pqual"] = f"{fn['impl'][2]}::{trait_of(fn)}::{fn['name']}" if trait_of(fn) else fn.get("qual")
+    pq = {fn["key"]: fn["pqual"] for fn in fns if fn.get("key")}
+    # an `entry` (mir_graph, M78: a method of a foreign trait's impl on a public type, which any caller holding a value
+    # calls through an operator, formatting, a `for` or serde) is public here
+    public = [fn for fn in fns if fn["public"] or fn.get("entry")]
     c.need(all(fn["key"] in by_src for fn in public), f"every public function maps to a MIR body ({len(public)} public, {len(by_src)} of {len(nodes)} bodies mapped to a source fn)",
            [fn["key"] for fn in public if fn["key"] not in by_src])
     site_node = {(f, l): g["site_node"](f, l) for f, l in sites}
@@ -3062,13 +3089,9 @@ def panic_reach(c, crate, args):
         c.say(f"sites with no body in the build without `__test`, present in the build with it: {', '.join(only_test) or 'none'}")
         c.need(len(only_test) == len(absent), f"every site maps to a MIR body in one of the two builds: {len(absent) - len(only_test)} do not",
                [f"src/{f}:{l}" for f, l in absent if f"src/{f}:{l}" not in only_test])
-    traits = {t for text in files.values() for t in re.findall(r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:unsafe\s+)?trait\s+(\w+)", text, re.M)}
     def holder(f, l):
         inside = [fn for fn in by_file.get(f, []) if fn["line"] <= l <= fn["end"]]
         return max(inside, key=lambda fn: fn["line"]) if inside else None
-    foreign = [f"src/{f}:{l} in impl {h['impl'][3]} for {h['impl'][2]}" for f, l in sites for h in [holder(f, l)]
-               if h and h["impl"] and h["impl"][3] and h["impl"][3] not in traits]
-    c.need(not foreign, f"no site inside an impl of a trait defined outside the crate (the standard library may call it where the MIR shows no call): {len(foreign)}", foreign)
     standing, lost = {}, []  # by the site's current line (record_line): a site whose line changed since has none
     def stand(r, verdict):
         at = record_line(crate, r)
@@ -3089,14 +3112,14 @@ def panic_reach(c, crate, args):
     site_key, fn_of_key = {}, {}
     for f, l in sites:
         h = holder(f, l)
-        q = h["qual"] if h else "-"
+        q = h["pqual"] if h else "-"
         peers = [l2 for f2, l2 in sites if f2 == f and holder(f2, l2) is h]
         site_key[f"src/{f}:{l}"] = f"src/{f} {q}" + (f"#{peers.index(l) + 1}" if len(peers) > 1 else "")
     dup_sites = [k for k, n in collections.Counter(site_key.values()).items() if n > 1]
-    for fn in public: fn_of_key.setdefault(fn["qual"], []).append(fn["key"])
+    for fn in public: fn_of_key.setdefault(fn["pqual"], []).append(fn["key"])
     inner_of_key = {}  # an inner gate's key: the qualified name of a fn that is not public
     for fn in fns:
-        if not fn["public"] and fn.get("qual"): inner_of_key.setdefault(fn["qual"], []).append(fn["key"])
+        if fn not in public and fn.get("pqual"): inner_of_key.setdefault(fn["pqual"], []).append(fn["key"])
     for n in nodes.values():  # a static is a gate too: its read runs its initializer (M78), keyed `static <NAME>`
         if n.get("static"): inner_of_key.setdefault(n["id"], []).append(f"static {n['id']}")
     gid = lambda k: by_src[k]["id"] if k in by_src else k[7:] if k.startswith("static ") and k[7:] in nodes else None
@@ -3104,7 +3127,7 @@ def panic_reach(c, crate, args):
     c.need(not dup_sites and not dup_fns, f"every site and public function has a key of its own for panics-unreached.txt: {len(dup_sites) + len(dup_fns)} keys are shared",
            dup_sites + dup_fns)
     key_site = {v: k for k, v in site_key.items()}
-    fkey = lambda k: k.split(" ", 1)[1]  # a function's key, `src/<file>:<line> <qual>`, as the listed file names it
+    fkey = lambda k: pq.get(k, k.split(" ", 1)[1])  # a function's key (`src/<file>:<line> <qual>`) as the listed file names it
     listed, inner, unread = {}, {}, []
     if os.path.exists(listed_path):
         for t in ic.read(listed_path).split("\n"):
@@ -3128,7 +3151,7 @@ def panic_reach(c, crate, args):
         verdict = standing.get(site)
         kind = "UNREACHABLE" if verdict == "UNREACHABLE" else "FINDING" if verdict == "FINDING" else "PRECONDITION"
         gates = {gid(k) for (s2, k) in list(listed) + list(inner) if s2 == site and gid(k)}
-        gate_holds += [f"{site_key[site]} {k.split(' ', 1)[1]}" for (s2, k) in inner if s2 == site and gid(k) == sn]
+        gate_holds += [f"{site_key[site]} {fkey(k)}" for (s2, k) in inner if s2 == site and gid(k) == sn]
         for fn in public:
             if fn["key"] not in R or sn not in R[fn["key"]]: continue
             me = by_src[fn["key"]]["id"]
@@ -3182,9 +3205,9 @@ def panic_reach(c, crate, args):
         closes[(s2, k)] = [r for r in rows if n is not None and r["site"] == s2 and r["mark"] == "discharged"
                            and n in R[r["function"]] and site_of.get(s2) in g["reach"](n)]
     if inner: c.say("inner gates, each with the discharged pairs that have a path through it:" + "".join(
-        f"\n        {site_key.get(s2, s2)} {k.split(' ', 1)[1]}: {len(v)}" for (s2, k), v in sorted(closes.items())))
+        f"\n        {site_key.get(s2, s2)} {fkey(k)}: {len(v)}" for (s2, k), v in sorted(closes.items())))
     c.need(not gate_holds, f"no inner gate holds its site (a site no input reaches is a panic line's `UNREACHABLE`): {len(gate_holds)} do", gate_holds)
-    idle = [f"{site_key.get(s2, s2)} {k.split(' ', 1)[1]}" for (s2, k), v in closes.items() if not v]
+    idle = [f"{site_key.get(s2, s2)} {fkey(k)}" for (s2, k), v in closes.items() if not v]
     c.need(not idle, f"every inner gate closes a pair: {len(idle)} close none", idle)
     c.need(not redundant, f"every listed public pair needs its own line (no other gate discharges it): {len(redundant)} are discharged by other lines", redundant)
     # Q175: a message formatted from a value the site does not name (`panic!("{e}")`) can be quoted by no text, so
