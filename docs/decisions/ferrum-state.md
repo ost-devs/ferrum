@@ -3114,3 +3114,24 @@ So `conformance-text.jsonl:66` is right on both counts, and its cause is upstrea
 **Confidence.** High. Both texts were read against the row's `note`, the code and its doc comment. **Reopens.** `.016`'s code commit changing what the walk or the cut slices.
 
 **Binding text.** `docs/parity/ferrum-state/design.md` §5, "Panics of Ferrum's own", the rows "a position of a string that is not on a `char` boundary" and "tab size 0".
+
+## 2026-12-14 · The closing call of step 3: the texts batch B's code made past
+
+**Question.** The plan's paragraph after step 3 item 5 lists what the closing call cleans: the `decisions` rows each patch made false, the text of `design.md` §3 and §5 marked "until … code commit", and the `iter_changed_ranges` example of `.claude/rules/rust-crates.md`. Nobody raised them as questions. They are what a reader of the design would otherwise take as the state of the crate.
+
+**Decision** [high].
+- *Decision rows.* None is left false. The five rows the batch replaced (`state.cm6.016.d1`, `.167.d1`, `.225.d1` to `.d3`) were rewritten before the implementer's card (Q205, Q209, Q213). `state.cm6.216.d1` and `.229.d1` stay true: `count_column` still takes a tab size of 0 as an argument, and `as_json` copies nothing a caller can mutate. I swept every other row whose text names `fromJSON`, `wordChars`, the tab size, `iterRange`, a partial cursor, an initializer or `iterChangedRanges` (`state.cm6.017.d1`, `.017.d2`, `.029.d1`, `.047.d1`, `.073.d1`, `.156.d2`, `.160.d1`, `.216.d2`). Each still states what the code does. `.017.d2` says `from_json` checks a selection beyond the document first. That holds when no field lacks `from_json`; the refusal `.021` adds comes before the selection, which `design.md` §5 states.
+- *`design.md`.*
+  - §1 names the two dependencies the delta added as present facts, each with its row.
+  - §3: the row on subclasses no longer gives `ChangeSet::iter_changed_ranges`, which `.019` removed. It says why the inherited member is now the base's alone.
+  - §5's introduction says that the three unguarded reads of an insertion's text are unreachable in Ferrum since `invert` refuses a document of another length.
+  - The table loses the row of the panic "holds no text". It states `from_json`'s refusal and the `TAB_SIZE` combine's panic as the crate's, with their rows, and no "until" or "from its code commit".
+- *`rust-crates.md`.* The rule on an inherited member stays, since `ferrum-view` may meet one, but it names no `ferrum-state` instance, because none exists.
+
+**Why.** The design is what the restated verdict (step 4) and `ferrum-view`'s authors read as the crate's contract. A row that describes a panic that no longer exists, or a function that no longer exists, would send a reader of step 4 to look for both. These are past-tense facts kept in binding text, which `docs/workflow/README.md` §3 removes.
+
+**Lost.** *Deleting the inherited-member rule from `rust-crates.md`:* it is general. Its tool support (a second counterpart accepted through `Deref`) costs nothing while unused.
+
+**Confidence.** High. The texts were read against the code at 6cfc71a (`crates/ferrum-state/src/state.rs:467-495`, `src/facet.rs:133-138`, `src/change.rs:114`).
+
+**Binding text.** `docs/parity/ferrum-state/design.md` §1, §3, §5; `.claude/rules/rust-crates.md` "Annotations".
