@@ -4,7 +4,7 @@
 # mirrors, G5's kept cases under .scratch/conformance), so that the main tree stays free:
 #   - G1 to G4 and G9's hand-off parts (`impl_check handoff`), G4's patched rows (`oracle_patch against`), G5 under the
 #     patches, G6, G9, G10, `tests`, `items`, `tree`, `src_readme --check`;
-#   - coverage, `panics --reach`;
+#   - coverage, the suite and then the #[ignore]d tests into one report (M54, E178), `panics --reach`;
 #   - `cargo mutants` over the whole crate (the batches' passes mutated only what changed), the five mutants of
 #     `checked_text_length` again in release with the ignored tests (as conformance/gprime/mutation/run1.sh), the
 #     timeouts again at 30 times the unmutated test run and then 10 times that (M26), and `mutants-missed`;
@@ -84,10 +84,12 @@ fi
 run mutants-missed python3 tools/conf_check.py ferrum-state mutants-missed "$G/mutation" "${RE[@]}"
 cp "$R/.scratch/conformance/ferrum-state/mutants-missed.md" "$G/mutants-missed.md"
 
-# G2's coverage (as delta/batch-b/end.sh)
+# G2's coverage: the suite, then the ignored tests, into one report
 V=$G/coverage; mkdir -p "$V"
 (cd "$W" && cargo +$N llvm-cov clean --workspace) >> "$G/summary.txt" 2>&1
 run coverage-suite cargo +$N llvm-cov -p ferrum-state --features __test --no-fail-fast --branch --no-report
+# the #[ignore]d tests into the same report (M54, as conformance/gprime/mutation/cov2.sh; E178: without them `coverage` fails)
+run coverage-ignored timeout 2700 cargo +$N llvm-cov -p ferrum-state --features __test --no-fail-fast --branch --no-report -- --ignored --test-threads=1
 (cd "$W" && cargo +$N llvm-cov report -p ferrum-state --branch --show-missing-lines) > "$V/report.txt" 2>&1
 (cd "$W" && cargo +$N llvm-cov report -p ferrum-state --branch --json) > "$V/report.json" 2> "$V/json.err"
 run coverage python3 tools/conf_check.py ferrum-state coverage "$V"
