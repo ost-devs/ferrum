@@ -4,11 +4,14 @@ with its cm6 mapping line and the first sentence of its doc comment, from rustdo
     RUSTC_BOOTSTRAP=1 cargo rustdoc -p <crate> -- -Z unstable-options --output-format json
     python3 tools/ferrum_pub.py target/doc/<crate_name>.json crates/<crate> > <pub.jsonl>
     python3 tools/src_readme.py <crate> <pub.jsonl>      writes crates/<crate>/src/README.md
+    python3 tools/src_readme.py <crate> <pub.jsonl> --check   writes nothing; fails, printing the diff, when the committed
+                                                         file differs from what the doc comments give (M72: a fact changed
+                                                         in a doc comment stayed stated the old way in the README)
 
 An item whose doc comment the JSON does not hold, or whose first sentence is empty, fails the run: every public item
 has a doc comment (G1)."""
-import json,re,collections,sys
-CRATE=sys.argv[1]; PUB=sys.argv[2]; SNAKE=CRATE.replace('-','_')
+import json,re,collections,sys,difflib
+CRATE=sys.argv[1]; PUB=sys.argv[2]; SNAKE=CRATE.replace('-','_'); CHECK='--check' in sys.argv[3:]
 doc=json.load(open(f'target/doc/{SNAKE}.json'))
 bypos={}
 for it in doc['index'].values():
@@ -44,7 +47,13 @@ for m,v in mods.items():
     if not v['rows']: continue
     out.append(f"\n## `{m}` (`{m}.rs`)\n\n{v['doc']}\n\n| Item | Kind | cm6 | What it does |\n|---|---|---|---|")
     out+=v['rows']
-open(f'crates/{CRATE}/src/README.md','w').write('\n'.join(out)+'\n')
+text='\n'.join(out)+'\n'; path=f'crates/{CRATE}/src/README.md'
+if CHECK:
+    old=open(path,encoding='utf-8').read()
+    diff=list(difflib.unified_diff(old.split('\n'),text.split('\n'),path+' (committed)',path+' (from the doc comments)',lineterm='',n=0))
+    print('\n'.join(diff) if diff else f'{path}: equal to what the doc comments give')
+    if diff: print(f'FAIL  {path} differs from what the doc comments give: run without --check and commit it with the doc comments', file=sys.stderr)
+else: open(path,'w').write(text)
 empty=sum(1 for v in mods.values() for r in v['rows'] if r.endswith('|  |'))
 print('rows',sum(len(v['rows']) for v in mods.values()),'no doc found',skipped,'empty',empty, file=sys.stderr)
-sys.exit(1 if skipped or empty else 0)
+sys.exit(1 if skipped or empty or (CHECK and diff) else 0)

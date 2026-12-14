@@ -2623,3 +2623,27 @@ It fails, before any gate runs, when an input is absent from the main tree, when
 **Measure.** E170.
 
 **Binding text.** `tools/at_commit.py`; `tools/README.md` (its row); `.worktreeinclude` (its header); `docs/workflow/README.md` §5 "Tools before agents".
+
+## 2026-12-14 · M72: a crate's `src/README.md` is generated and checked, never edited by hand
+
+**Question.** A fact changed in a doc comment (the Unicode version of the clusters, 4099bc6) stayed stated the old way in `crates/ferrum-state/src/README.md`, and only a verifier's reading found it.
+
+**Decision.**
+- The file is what `tools/src_readme.py` generates from the doc comments, and nobody edits it by hand.
+- `src_readme.py --check` writes nothing and fails with the diff when the committed file differs.
+- The implementer regenerates the file after any change to a doc comment and commits it with that change (`.claude/agents/implementer.md`, "Done means").
+- `--check` runs at every gate of a crate's code after its hand-off.
+
+**Why.**
+- Every line of the file is derived data: the module paragraph and each row are the first sentence of a doc comment. The drift therefore came from hand edits, not from judgment, and a regenerate-and-compare check finds every case at no agent cost.
+- The trial confirms it. At 7ffb99c, `--check` prints two hand-written passages that differ from their doc comments: the `char` module paragraph and the `find_cluster_break` row, both written in 6c79c13 (`state.imp.001`). Those are M72's class, found where a verifier had not looked.
+
+**Lost.**
+- *A comparison of README lines with doc comments by meaning.* The file is generated, so an exact comparison is complete.
+- *Text in the implementer's card alone.* That is the M46 failure, and the check is what binds.
+
+**Confidence.** High.
+
+**Reopens it.** A fact the README states that no doc comment's first sentence holds.
+
+**Binding text.** `tools/src_readme.py` (`--check`); `tools/README.md` (its row); `.claude/agents/implementer.md` "Done means". Step 4 of `ferrum-state`'s delta regenerates the file, because the two passages above differ now.
