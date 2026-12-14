@@ -535,3 +535,9 @@ Improvement delta step 3, batch B, after its code (IB, up to 859fda0): the error
 - `crates/ferrum-state/tests/replay/facet/values.rs`
 - `crates/ferrum-state/tests/replay/facet/scope.rs`
 - `crates/ferrum-state/tests/replay/rules.rs`
+
+Improvement delta step 3, Q221, run TQ (commit df0103f; `docs/parity/ferrum-state/plan.md` "Improvement delta", step 3, "After the batches", item 1; `docs/decisions/ferrum-state.md` "2026-12-14 · Q221"): the tests batch B's verifier found missing (VB-2 to VB-4). Values from `docs/parity/ferrum-state/written/partial-cursor-extreme-skip.ts` (plain and patched cm6, `partial-cursor-extreme-skip-plain.out` and `partial-cursor-extreme-skip.out`) and `docs/parity/ferrum-state/written/inserted-text-shape.ts` (`inserted-text-shape.out`). The new module `tests/recorder/mod.rs`, shared by the written tests, is a `serde::Serializer` that records each call and checks every length a serializer announces against the items it then writes; no earlier check changed in what it does.
+- `crates/ferrum-state/tests/recorder/mod.rs`
+- `crates/ferrum-state/tests/written_change.rs`
+- `crates/ferrum-state/tests/written_text.rs`
+

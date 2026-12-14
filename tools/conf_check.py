@@ -760,7 +760,7 @@ def g9(c, crate, args):
     direct = ic.run(["cargo", "tree", "-p", crate, "-e", "normal", "--depth", "1", "--prefix", "none", "--format", "{p}"])
     names = sorted({l.split()[0] for l in direct.stdout.split("\n") if l.strip()} - {crate})
     sect = re.search(r"^## 1\. Modules(.*?)^## ", ic.read(ic.spec(crate, "design.md")), re.M | re.S)
-    allowed = set(re.findall(r"`([\w-]+)`\s*\(", sect.group(1))) if sect else set()
+    allowed = set(re.findall(r"`([\w-]+)`(?:\s+\d[\w.]*)?\s*\(", sect.group(1))) if sect else set()  # `name` (license) or `name` <version> (license)
     extra = [n for n in names if n not in allowed]
     c.need(r.returncode == 0 and not extra, f"direct dependencies: {names}; named in design.md §1: {sorted(allowed)}; not named: {len(extra)}", extra)
     copyleft = [d for d in deps if re.search(r"\b(GPL|LGPL|AGPL|MPL|EPL|CDDL|EUPL|OSL|CC-BY-SA)", d)]
