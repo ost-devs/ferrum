@@ -43,11 +43,11 @@ Document changes: cm6's `change.ts` (`mirrors/cm6/state/src/change.ts`).
 
 ## `char` (`char.rs`)
 
-Grapheme clusters and code points: cm6's `char.ts` (`mirrors/cm6/state/src/char.ts`), with the cluster rule of `@marijn/find-cluster-break` 1.0.4 replaced by the extended grapheme clusters of UAX #29 through `unicode-segmentation`'s `GraphemeCursor`, at the Unicode version of the `unicode-segmentation` the build resolves (17.0 for the 1.13 the repository's `Cargo.lock` holds), tailored at a zero-width joiner and with its own rule for `include_extending == false`, as the improvement `state.imp.001` says (D2, D16).
+Grapheme clusters and code points: cm6's `char.ts` (`mirrors/cm6/state/src/char.ts`), with the cluster rule of `@marijn/find-cluster-break` 1.0.4 replaced by the extended grapheme clusters of UAX #29 (`unicode-segmentation`), tailored as the improvement `state.imp.001` says (D2, D16).
 
 | Item | Kind | cm6 | What it does |
 |---|---|---|---|
-| `find_cluster_break` | function | `findClusterBreak` | The next break between UAX #29 extended grapheme clusters after `pos` (forward) or before it (backward), a zero-width joiner kept with what follows unless that is a control, or `pos` itself when the string has no further break in that direction (`state.imp.001`). |
+| `find_cluster_break` | function | `findClusterBreak` | The next grapheme cluster break after `pos` (forward) or before it (backward), or `pos` itself when the string has no further break in that direction. |
 | `code_point_at` | function | `codePointAt` | The character starting at byte `pos` of `s`; `None` at or beyond the end, where cm6 gives `NaN` (`design.md` §2). |
 | `code_point_size` | function | `codePointSize` | The number of positions a character takes in a string: its UTF-8 length (D1, `design.md` §2). |
 
