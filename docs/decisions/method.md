@@ -2675,3 +2675,42 @@ It fails, before any gate runs, when an input is absent from the main tree, when
 **Reopens.** A deviation line written after this commit and found false about cm6.
 
 **Binding text.** `.claude/agents/implementer.md` ("A `cm6 deviation:` line of an improvement"); `docs/workflow/README.md` §1 ("The floor and what goes above it"). Measured by E171.
+
+## 2026-12-14 · M73: a benchmark page beside the report of a stage that ends with G8
+
+**Question.** The maintainer asked, on 2026-12-13, for a benchmark report beside the end-of-delta report (`dev/maintainer/instructions/2026-12-13-relatorio-de-benchmark.md`). It should compare Ferrum with cm6 and show:
+- where Ferrum is faster because of the improvements;
+- where it is faster simply because it is native Rust;
+- where it is about the same, and where it is slower.
+
+They suggested one report from the data before the delta and one at its end, on a page "made to be looked at", with filters or well-divided fields. When the orchestrator observed that the two should be measured in one session and shown side by side, they agreed, and left the how to me. Raised by the orchestrator as M73.
+
+**Decision** [high on the shape; medium on the band].
+- *One page, three columns, one session.* cm6, Ferrum at the floor (619f903, release 0.1.0) and Ferrum at the restated verdict's code are timed back to back, alone on the machine, with G8's own benchmarks. cm6 and Ferrum after run twice each, and Ferrum before runs once. The 2026-12-04 run of step 5 (f) is not used as "before": it was taken on another day, and the difference between days was never measured.
+- *Groups, at 100n, Ferrum after against cm6:*
+  - faster through an improvement: the entry's item is in an adopted row, and its Ferrum time changed against the floor beyond the band, or the entry is new in the delta;
+  - faster as native code;
+  - about the same;
+  - slower.
+
+  A separate column says whether the delta changed Ferrum's time, so that a slowdown an improvement caused shows too.
+- *The band.* Two times differ when their ratio lies outside `max(1.25, 1 + 2s)`, where `s` is the larger relative difference between the two runs of either side at that entry. A difference of less than a quarter is not one a person editing can feel, and it does not survive a change of machine. Twice the measured noise keeps a noisy entry from being classed by chance. E173 measures whether the noise is small enough for the fixed part to decide.
+- *The page.* `tools/bench_report.py` writes a self-contained HTML file in Portuguese to `dev/maintainer/reports/`. It has the counts per group, then a table filterable by group, module, item and row, searchable and sortable, and a closing section on what it does not measure: the items G8 does not time, by cost class, and the conditions of the runs. The orchestrator also publishes it as a private artifact page. The tool is tried on step 5 (f)'s data before it is relied on (`plan.md` "Improvement delta" step 5).
+- *For every later stage that ends with G8* (a conformance verdict, an improvement or release delta), the page is part of the report (`docs/workflow/README.md` §6). The maintainer asked after this delta, and what they asked to see (Ferrum against cm6, on purpose and by being native) is the same question at each such stage. The tool makes it cheap to answer.
+
+**Why.**
+- The maintainer's intent asks that every point where Ferrum is better on purpose be shown with evidence that runs. G8 records growth exponents only, and a reader can see in them neither where Ferrum is faster nor by how much.
+- Measuring before and after in one session removes the day-to-day difference, which nobody has measured, from the comparison the maintainer cares about: what the delta changed. A second run of each side measures the noise that remains, instead of assuming it.
+- The grouping is computed from data (the times, the rows' items), so it is a tool's job. The judgment it cannot make is why an entry is slower, and that is in the report's text and in the decisions already recorded (Q144 for `to_json`).
+- The entries are G8's, so nothing new is benchmarked and the page states what it leaves out. Extending G8 to linear items is a different question, about conformance, and nobody has asked it.
+
+**Lost.**
+- *Two pages, before and after, as first suggested.* They would compare runs from different days. The maintainer agreed with this.
+- *A text table in the report.* The maintainer asked for a page that is easy to look at, and 242 entries do not read well as text.
+- *A band from the noise alone.* A 3% difference between two quiet runs is real but means nothing to a person editing. The floor of 1.25 keeps the page about differences that matter.
+
+**Confidence.** High on the shape; medium on the band's value, which E173 measures.
+
+**Reopens.** The spread between two runs of one side above 0.125 on more than a tenth of the entries; the maintainer finding the page does not show what they wanted.
+
+**Binding text.** `docs/workflow/README.md` §6; `docs/parity/ferrum-state/plan.md` "Improvement delta" step 5. Measured by E173.
