@@ -2647,3 +2647,31 @@ It fails, before any gate runs, when an input is absent from the main tree, when
 **Reopens it.** A fact the README states that no doc comment's first sentence holds.
 
 **Binding text.** `tools/src_readme.py` (`--check`); `tools/README.md` (its row); `.claude/agents/implementer.md` "Done means". Step 4 of `ferrum-state`'s delta regenerates the file, because the two passages above differ now.
+
+## 2026-12-14 · M69 reopened: a deviation line's clauses are read from the run, and an added function's reference names its contracts
+
+**Question.** No one raised it. M69 (2026-12-12) said it reopens on "a deviation line the verifier finds wrong with probes listed", and VB-1 is that case: the `cm6 deviation:` line of `TextIterator::next` (7a8a0e5, `state.imp.016`) says cm6's reverse cursor "ignores a positive skip before the first `next`", which holds only where the range's upper bound is the document's end. The ledger first recorded its cause as "written from cases whose range ended at the document's end". Its expectation, E153, was due at this call.
+
+**What I traced.** I ran the implementer's own probe again on plain cm6 (`python3 tools/oracle_patch.py ferrum-state run state.imp.016 --plain` on IB's `p016.ts`). It holds the case: `Text.of(["abcdef"]).iterRange(5, 2).next(2)` (its label D3) gives "cdef", where the same cursor with skip 0 (S2) gives "cde". So the skip is not ignored, and the cursor returns "f", which lies after `to`. The recorded cause was a supposition, which M63 forbids; I corrected the escape's cause, class and `recurs` in the ledger, with a note saying so. The real cause: M69's rule asked for one input per kind where cm6 and the patched cm6 differ, and the implementer had it, but nothing asked that each clause about cm6 be read from those outputs. The clause was written from cm6's code (`min(skip, to - pos)` with `to - pos` at most 0 looks like "ignored"), against the run beside it. This is the class of the pilot's escape (V1-2 to V1-5), which M69 was meant to close.
+
+**Decision** [medium-high].
+1. *Each clause is read from the outputs.* `.claude/agents/implementer.md` now says: what the line says cm6 does is read from the outputs, clause by clause. A clause about a kind of input holds on every case of that kind the script runs, and the script varies every bound and position the call reads. A clause an output contradicts, or that no output shows, is not written. The line says of cm6 only what a caller needs to tell where Ferrum's result differs; the full account of cm6's arithmetic is the row's `cm6` field. The report puts each clause beside its cases and their two outputs.
+2. *An added function's reference names its contracts.* `docs/workflow/README.md` §1: the reference of an improvement that only adds names every contract its signature promises that the values it must equal cannot show, each held by a written test. VB-3's mutant (a wrong length hint in `as_json`'s `Serialize`) survived because `.018`'s reference, which I wrote at step 2, named JSON text alone, and JSON text ignores the hint.
+3. *E153 is refuted* on its deviation-line clause; its item-list clause held, and its mutant clause held only because VB-2's and VB-3's survivors show contracts outside the rows' `better`. E171 measures this change.
+
+**Why.**
+- A deviation line is what an application developer reads as the contract of a difference. A false clause there passes every gate: no tool reads prose against cm6, and only a verifier's reading found it, twice now.
+- The run existed and contradicted the clause, so a third rule asking for runs would change nothing. The defect is in the step from outputs to prose. Two things act on it: a clause must be checked against the outputs before it is written, and the fewer general claims about cm6 a line makes, the fewer can be false. The line of `TextIterator::next` holds eight claims about cm6's arithmetic, which the row's `cm6` field already states, verified at the reference.
+- The report's clause-by-clause listing makes the verifier's reading a comparison of each clause with two outputs, not a re-derivation.
+- A check by a tool was weighed: no tool can tell whether a sentence matches an output. A hook cannot either. The verifier stays the check, and this change makes its reading cheaper and the producer's error rarer.
+
+**Lost.**
+- *Lines that state only Ferrum's behavior and the row id, nothing of cm6.* A caller porting cm6 code needs to know where results differ. The condition of the difference stays in the line; cm6's detailed arithmetic does not.
+- *Rewriting every line of the delta to the new rule.* VB read all fifteen against probes and found one false clause. Finished work is reopened where a defect is, and the other fourteen are true.
+- *A rule that the test-writer tests D17's bounds on every row's arithmetic (VB-2).* The test-writer writes before the code and cannot know that 7a8a0e5 would make the clip D17's only guard. Mutation at the batch's end found it, which is its purpose. The tests are Q221's.
+
+**Confidence.** Medium-high. The rule acts on the step that failed, but it is text an agent reads, and its previous form was too. E171 is the measure, and the verifier still reads every line.
+
+**Reopens.** A deviation line written after this commit and found false about cm6.
+
+**Binding text.** `.claude/agents/implementer.md` ("A `cm6 deviation:` line of an improvement"); `docs/workflow/README.md` §1 ("The floor and what goes above it"). Measured by E171.
