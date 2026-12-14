@@ -55,16 +55,30 @@ run mutation env TMPDIR="$T" CARGO_PROFILE_TEST_OPT_LEVEL=1 cargo mutants -p fer
 (cd "$W" && cargo mutants -p ferrum-state --features __test --list) | grep -E '(in| replace) checked_text_length( |$)' > "$G/ctl-names.txt"
 tmo "$G/ctl-names.txt" "$G/mutants-ctl.toml"
 run mutation-ctl env TMPDIR="$T" cargo mutants -p ferrum-state --features __test --config "$G/mutants-ctl.toml" -j 1 --profile release --cargo-test-arg=-- --cargo-test-arg=--include-ignored --output "$G/mutation-ctl"
-# the timeouts again: 600 s is 30 times the unmutated test run of batch B's pass (20 s, M26), then 6000 s
+# the timeouts again: 600 s is 30 times the unmutated test run of batch B's pass (20 s, M26); then mutants-missed sorts
+# out the hangs, and only the timeouts it leaves run once more at the limit it names (3000 s at 6b59c9b)
 RE=()
 if [ -s "$G/mutation/mutants.out/timeout.txt" ]; then
   tmo "$G/mutation/mutants.out/timeout.txt" "$G/mutants-timeout.toml"
   run mutation-timeout env TMPDIR="$T" CARGO_PROFILE_TEST_OPT_LEVEL=1 cargo mutants -p ferrum-state --features __test --config "$G/mutants-timeout.toml" -j 2 --timeout 600 --output "$G/mutation-timeout"
   RE+=(--rerun "$G/mutation-timeout")
   if [ -s "$G/mutation-timeout/mutants.out/timeout.txt" ]; then
-    tmo "$G/mutation-timeout/mutants.out/timeout.txt" "$G/mutants-timeout-2.toml"
-    run mutation-timeout-2 env TMPDIR="$T" CARGO_PROFILE_TEST_OPT_LEVEL=1 cargo mutants -p ferrum-state --features __test --config "$G/mutants-timeout-2.toml" -j 2 --timeout 6000 --output "$G/mutation-timeout-2"
-    RE+=(--rerun "$G/mutation-timeout-2")
+    run mutants-sort python3 tools/conf_check.py ferrum-state mutants-missed "$G/mutation" --rerun "$G/mutation-timeout"
+    python3 - "$R/.scratch/conformance/ferrum-state/mutants-missed.md" "$G/mutation-timeout/mutants.out/timeout.txt" "$G/timeout-2.txt" <<'PY'
+import re, sys
+md = open(sys.argv[1]).read().split("\n## timeout (")
+left = md[1].split("\n## ")[0] if len(md) > 1 else ""
+want = {"crates/ferrum-state/" + m.group(1) + ": " + m.group(2).strip() for m in re.finditer(r"^- `(src/[^`]+)` (.+?)\s*$", left, re.M)}
+have = [n for n in open(sys.argv[2]).read().split("\n") if n in want]
+assert len(have) == len(want), (len(have), len(want))
+open(sys.argv[3], "w").write("".join(n + "\n" for n in have))
+PY
+    L=$(grep -oE 'run again at [0-9,]+ s' "$R/.scratch/conformance/ferrum-state/mutants-missed.md" | head -1 | grep -oE '[0-9,]+' | tr -d ,)
+    tmo "$G/timeout-2.txt" "$G/mutants-timeout-2.toml"
+    if [ -s "$G/timeout-2.txt" ]; then
+      run mutation-timeout-2 env TMPDIR="$T" CARGO_PROFILE_TEST_OPT_LEVEL=1 cargo mutants -p ferrum-state --features __test --config "$G/mutants-timeout-2.toml" -j 2 --timeout "${L:-3000}" --output "$G/mutation-timeout-2"
+      RE+=(--rerun "$G/mutation-timeout-2")
+    fi
   fi
 fi
 run mutants-missed python3 tools/conf_check.py ferrum-state mutants-missed "$G/mutation" "${RE[@]}"
