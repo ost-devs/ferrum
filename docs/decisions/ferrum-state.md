@@ -3163,3 +3163,39 @@ So `conformance-text.jsonl:66` is right on both counts, and its cause is upstrea
 **Reopens it.** A citation the check misses, found at step 4 or later.
 
 **Binding text.** `tools/conf_check.py` (`tests`, `panics --reach`, `round`); `tools/README.md`, the `conf_check.py` row; `docs/parity/ferrum-state/plan.md` "Improvement delta" step 4.
+
+## 2026-12-14 · Q221: what batch B's verifier found past the gates, and who fixes it
+
+**Question.** VB (`verification.md`, "Improvement delta: batch B", 001d720) found four low defects that batch B's gates passed:
+- VB-1: a false clause about cm6 in the `cm6 deviation:` line of `TextIterator::next`.
+- VB-2: two mutants of the skip's clip in `PartialCursor::next` survive, and are not equivalent. They overflow on a skip of `isize::MAX`, where Ferrum and patched cm6 return "" and `done`.
+- VB-3: a mutant of the length that `as_json`'s `Serialize` announces for a replacement survives. JSON text ignores that length; binary formats write it.
+- VB-4: the arm of `Text::serialize_lines` for a node of the tree is reached by no check.
+
+The plan named no step after a batch's verifier. Raised by the orchestrator.
+
+**Decision** [high on the fixes; medium on the helper's form].
+- *Each defect goes to the role that owns what is wrong, in two cards, before step 4.* TQ is a `test-writer` card for VB-2, VB-3 and VB-4. IQ is an `implementer` card for VB-1, the doc comment alone. Their content is in `plan.md`, "Improvement delta", after step 3 item 5.
+- *VB-2.* A written test gives a cursor of `iter_range`, in each direction, a skip of `isize::MAX` and of `isize::MIN`, before its first `next` and after it. The values come from a script committed under `written/` and run on patched cm6. cm6 cannot hold `isize::MAX` exactly, so the script gives `Number.MAX_SAFE_INTEGER` and the distance to the far bound plus one. The patch clips every skip at or past that distance to the same value, so these stand for Rust's extremes.
+- *VB-3.* The test does not add `bincode` or `postcard` as a dependency. A small serializer in the tests records what a `Serialize` writes and fails when a sequence announces a length other than the elements it receives. The test compares that record of `as_json` with the record of `to_json`'s `Value`. The helper has tests of its own.
+- *VB-4.* The same test runs on insertions of 100 and 1,100 lines.
+- *VB-1.* The line is written again under the rule M69's reopening gives (`docs/decisions/method.md`, "M69 reopened"). The implementer reruns plain and patched cm6 on VB-1's inputs and on reverse cursors whose larger bound is the document's end and below it.
+- *Gates.* After the two commits, the orchestrator runs `impl_check tree` and `conf_check g6`. Mutation, coverage and a verifier's reading of the rewritten line are part of step 4's whole-crate pass, which runs anyway. E172 and E171 measure them.
+- *`state.imp.018`'s reference* now names the contract its signature promises beyond the text. That is the cause of VB-3, in a row I wrote at step 2.
+
+**Why.**
+- *Fix now, not at step 4.* VB-2 and VB-3 are inputs where a regression would pass every gate. VB-3's regression would be silent: an application persisting changes with a binary format would read the wrong number of lines back. The restated verdict reads these tests and this line, so they must be right before it.
+- *Separate cards.* The tests are a test-writer's and the doc comment is an implementer's. A test-writer does not see the code, and these tests need none: the expected values come from `to_json` and from patched cm6. The two cards run in sequence, because the second card's base block must hold the first card's tests (`card_check base`).
+- *No new dependency for VB-3.* `bincode` 1.3.3 is unmaintained (RUSTSEC-2025-0141). Neither it nor `postcard` 1.2.0 checks the length it is given against the elements written; each would only show the defect as different bytes, against a `Value` whose integers it may encode differently. `serde_test` compares announced lengths, but its expected tokens are written by hand, which `.claude/rules/rust-crates.md` Tests 2 forbids, and it cannot capture a stream (`.claude/agent-memory/rust-researcher/MEMORY.md`, 2026-12-14). A recording serializer checks serde's contract itself, for every format, at once, and its record compares with `to_json`'s.
+- *Gates at step 4.* The fixes change tests and one doc comment, and no code. A mutation and coverage pass now would repeat what step 4's whole-crate pass does in a few days.
+
+**Lost.**
+- *Leaving VB-2 and VB-3 to the record as known survivors.* A known gap carried into a verdict is debt the maintainer's intent excludes.
+- *A dev-dependency on a binary format.* It would test one format's bytes, depend on an unmaintained crate or on a format whose integers differ from `Value`'s, and not state the contract.
+- *A verifier run now for one line.* Step 4 has verifiers reading the diff; one line more is cheap there.
+
+**Confidence.** High that these are the right fixes and owners. Medium on the helper's size: a `Serializer` has about thirty methods, most of which the test can refuse, and TQ may find it larger than its figure.
+
+**Reopens.** At step 4, a mutant of VB-2 or VB-3 still missed, or the node arm still uncovered (E172).
+
+**Binding text.** `docs/parity/ferrum-state/plan.md`, "Improvement delta", the paragraph after step 3 item 5 and step 4; `raw/improvements.jsonl`, `state.imp.018`'s `reference`. Corrected in the ledger: the two escapes of VB-1 to VB-4 had their causes stated as supposed; each now has the cause traced (M69 reopened).
