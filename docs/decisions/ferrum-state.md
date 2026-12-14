@@ -3178,7 +3178,7 @@ The plan named no step after a batch's verifier. Raised by the orchestrator.
 - *Each defect goes to the role that owns what is wrong, in two cards, before step 4.* TQ is a `test-writer` card for VB-2, VB-3 and VB-4. IQ is an `implementer` card for VB-1, the doc comment alone. Their content is in `plan.md`, "Improvement delta", after step 3 item 5.
 - *VB-2.* A written test gives a cursor of `iter_range`, in each direction, a skip of `isize::MAX` and of `isize::MIN`, before its first `next` and after it. The values come from a script committed under `written/` and run on patched cm6. cm6 cannot hold `isize::MAX` exactly, so the script gives `Number.MAX_SAFE_INTEGER` and the distance to the far bound plus one. The patch clips every skip at or past that distance to the same value, so these stand for Rust's extremes.
 - *VB-3.* The test does not add `bincode` or `postcard` as a dependency. A small serializer in the tests records what a `Serialize` writes and fails when a sequence announces a length other than the elements it receives. The test compares that record of `as_json` with the record of `to_json`'s `Value`. The helper has tests of its own.
-- *VB-4.* The same test runs on insertions of 100 and 1,100 lines.
+- *VB-4.* The same test runs on insertions of 100 and 1,100 lines. (1,100 lines builds one node of leaves, not a node of nodes; the tests run 2,048 lines as well: "Q223 and Q224".)
 - *VB-1.* The line is written again under the rule M69's reopening gives (`docs/decisions/method.md`, "M69 reopened"). The implementer reruns plain and patched cm6 on VB-1's inputs and on reverse cursors whose larger bound is the document's end and below it.
 - *Gates.* After the two commits, the orchestrator runs `impl_check tree` and `conf_check g6`. Mutation, coverage and a verifier's reading of the rewritten line are part of step 4's whole-crate pass, which runs anyway. E172 and E171 measure them.
 - *`state.imp.018`'s reference* now names the contract its signature promises beyond the text. That is the cause of VB-3, in a row I wrote at step 2.
@@ -3199,3 +3199,35 @@ The plan named no step after a batch's verifier. Raised by the orchestrator.
 **Reopens.** At step 4, a mutant of VB-2 or VB-3 still missed, or the node arm still uncovered (E172).
 
 **Binding text.** `docs/parity/ferrum-state/plan.md`, "Improvement delta", the paragraph after step 3 item 5 and step 4; `raw/improvements.jsonl`, `state.imp.018`'s `reference`. Corrected in the ledger: the two escapes of VB-1 to VB-4 had their causes stated as supposed; each now has the cause traced (M69 reopened).
+
+## 2026-12-14 · Q223 and Q224: two facts written without the run that shows them
+
+**Questions.**
+- *Q223.* Q221's decision and `plan.md` step 3 item 1 (VB-4) name an inserted text of 1,100 lines as "a node of nodes". cm6's `TextNode.from` (`mirrors/cm6/state/src/text.ts:333-368`) builds 1,100 lines as one node of 35 leaves. A node with a node child starts at 2,048 lines. The test-writer TQ showed it (`docs/parity/ferrum-state/written/inserted-text-shape.out`, df0103f), kept the 1,100-line case and added a 2,048-line one. Raised by TQ.
+- *Q224.* VB's record (`verification.md`, the bullet on `src/text.rs:1246`) says a reverse cursor whose start is the document's end gives equal results on plain and patched cm6 for a first skip of either sign. It cites `p016d` S5, whose outputs differ. Raised by IQ.
+
+**What I verified.**
+- *Q223.* The plan and the record cite neither a run nor a line of cm6 for the size. TQ's output gives the shapes, and `Text::of` gives the same (`crates/ferrum-state/tests/written_change.rs:1149`). VB-4's arm is reached either way, 74 hits under `written_change` in TQ's coverage run. Only the 2,048-line case reaches it through another node.
+- *Q224.* VB's outputs are still under `.scratch/delta/step3/batch-b/vb/`. `p016d-plain.out:10` gives S5 (`aa` `iterRange(2, 0)` `next(1)`) as `[[1,"aa",false]]`, and `p016d.out:10` and `p016d-ferrum.out:10` give `[[1,"a",false]]`. `p016e` N2 and N5 ran one call each. IQ's table (`conformance/delta/iq/table2.txt`) counts every sequence with a positive first skip of that kind as differing at the call, and some with a negative one. So the sentence contradicts its own outputs, and it states a whole kind from two one-call cases.
+- *What the false sentence carried.* It supported VB's agreement with the old line of `TextIterator::next`. That line is being written again (IQ2), and step 4's verifier reads the new one. The bullets of VB's §4 on `iter_range` and `iter_lines` rest on other probes (no-skip cases, `p016c`'s counts) and stand.
+
+**Decision** [high].
+1. *Q223.* The tests stay as TQ wrote them: 100, 1,100 and 2,048 lines. `plan.md` step 3 item 1, E172's `change` and the VB-4 line of the Q221 record now say that 1,100 lines builds a node of leaves and 2,048 a node of nodes, citing TQ's output. Nothing else waits on it. E172's measure, the coverage of the `Tree::Node` arm, holds as written.
+2. *Q224.* VB's sentence is corrected in place in `verification.md`. The correction is marked, gives both outputs of S5 and points to `table2.txt`. Step 4 may cite VB's section, and for `TextIterator::next` it cites the step 4 verifier's own reading of IQ2's line.
+3. *The cause of Q224, in the verifier.* `.claude/agents/verifier.md` gains a rule: a sentence saying two references give equal or different results cites the command that compared their outputs and the cases it covered, and says nothing of a kind of input those cases do not vary. This is VB-1's defect (M69 reopened) in the role that checks it: a clause written beside outputs that contradict it.
+4. *The cause of Q223, in me.* It is the sixth fact of its class I wrote without a run (Q161, Q165, Q176, Q180, Q181). Its earlier fix was a line in my memory, which speaks of predicted check outcomes and did not reach "an input with a property". That fix is reopened. `.claude/agents/consultant.md` "Evidence" now says: a fact about what cm6, Ferrum or a check gives on an input is a run's output cited beside it; where a step needs an input with a property, I write the property and the producer chooses the input and shows it with a run. TQ did exactly that, and its run caught my error.
+
+**Why.**
+- A known false sentence in a record that a verdict cites is debt (the maintainer's intent, "The result"). Rewriting VB's section from scratch would cost a verifier run for one sentence whose truth is a committed table. A marked correction keeps what VB said visible, and git keeps the original.
+- Asking for the property instead of the input moves the fact to the role that runs things. My definition is read at each spawn. My memory is too, but its line was scoped to the wrong class, which is how the fix failed.
+
+**Lost.**
+- *A fresh verifier run to rewrite VB's section.* It costs a run, and step 4's verifier reads the line again anyway.
+- *Dropping the 1,100-line case.* It is a second node-of-leaves shape and costs nothing.
+- *Committing every verifier probe.* VB's outputs were on disk and showed the error. A committed copy would not have changed what VB wrote. The rule acts on the step from outputs to prose.
+
+**Confidence.** High on the corrections. Medium on both rules, which are text an agent reads. E175 and E176 measure them.
+
+**Reopens it.** A verifier sentence after this commit that its own outputs contradict (E175). A fact about an input that I write after this commit without its run (E176).
+
+**Binding text.** `docs/parity/ferrum-state/plan.md` "Improvement delta" step 3 items 1 to 3 and step 4; `docs/parity/ferrum-state/verification.md` (VB's §4); `.claude/agents/verifier.md`; `.claude/agents/consultant.md` "Evidence"; E172 in `docs/progress/ledger.jsonl`.

@@ -98,6 +98,7 @@ An example of the reasoning, not a case to match: cm6 parses in time slices so t
   - from a measurement, when performance is the reason.
 - Say what you read, what you verified and what you deduced.
 - Never invent a reason. A difference without a verifiable reason is a finding; then decide what to do about it.
+- A fact you write in a plan, a card or a record about what cm6, Ferrum or a check gives on an input (an outcome, a count, a tree's shape, a branch reached) is a run's output, cited beside it. Where a step needs an input with a property, write the property and let the producer choose the input and show the property with its run. Six escapes wrote such a fact from memory (Q161, Q165, Q176, Q180, Q181, Q223: "1,100 lines, a node of nodes", which is one node of leaves).
 - A precedent in your memory is a reason to re-check, not a rule.
 
 ## What you decide, and what goes to the maintainer

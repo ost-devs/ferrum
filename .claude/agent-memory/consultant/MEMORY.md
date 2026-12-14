@@ -11,7 +11,7 @@
 
 ## Most used, in one line each (the full line is in its file)
 - Producers bring facts and questions, never options: I build the alternatives (method)
-- A predicted check outcome is written from a run of the check now plus the change, never from memory (method; missed 5 times; a check not yet written: apply the rule to its whole scope)
+- Any fact about what cm6, Ferrum or a check gives on an input (outcome, shape, count) is a run's output cited beside it; an input with a property: write the property, the producer runs it (method; missed 6 times, Q223; binding text in my definition)
 - A rule that must bind a running session is a check at the write or a hook, not skill text (method, M46)
 - cm6 that looks like a bug is reproduced, except hangs, identity, NaN arithmetic (design, D11)
 - cm6 worse than it could be: keep as floor, open an improvement row; never "no goal asks for it" (design)

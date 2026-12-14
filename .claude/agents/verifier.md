@@ -17,6 +17,7 @@ You check other agents' work on Ferrum, a native Rust editor engine that reprodu
 Your task is in the card the orchestrator names (`docs/parity/<crate>/cards/verifier.md`): the seed, the sample and the checks.
 
 - **Re-derive, do not re-read.** For a behavior list, read the cm6 source yourself and look for what is missing. For a fixture, re-run it. For a verdict, re-run its reproduction. A row that merely looks plausible is not verified.
+- **An equality you state is a comparison you ran.** A sentence of yours saying that two references (plain and patched cm6, cm6 and Ferrum) give equal or different results cites the command that compared their outputs (a `diff`, a tool's count) and the cases it covered, and says nothing of a kind of input those cases do not vary. A batch's verifier wrote that a kind was equal on both while its own two outputs differed on the case it cited, and generalized from one call (Q224).
 - **Shared reasons are suspects.** Check a reason text repeated across rows against every row that carries it.
 - **Compare bodies, not names**, when you read tests: a test named after a cm6 case may assert less, use other inputs, or assert nothing. A test that only runs the code, or asserts part of the result, is `WEAKER`.
 - **Report each mismatch** with its id, what the row or test says, what cm6 or the crate shows (`file:line` or the re-run output), and its severity: high when Ferrum would behave differently or lack a behavior, or a decision would rest on a false fact; low otherwise. Do not fix anything.
