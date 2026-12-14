@@ -144,7 +144,6 @@ A crate is described as conforming only with that report (`.claude/rules/writing
 
 ## 6. What the maintainer sees
 
-<!-- refs:planned tools/bench_report.py -->
 `dev/maintainer/README.md`, in Portuguese: how to start and resume, how to talk with the consultant, where drafts and reports are. At the end of each stage the orchestrator writes a report in `dev/maintainer/reports/`, in Portuguese: what was done, the evidence, what it cost (from the ledger), what the stage changed in the method and why, and what waits for the maintainer. A stage that ends with G8 (a conformance verdict, an improvement delta, a release delta) also has a page beside its report, in Portuguese, made by `tools/bench_report.py` from G8's runs: each timed entry's time in Ferrum and in cm6, grouped into faster through an improvement, faster as native code, about the same and slower, with Ferrum's time before the stage where it existed, all runs taken in one session (M73).
 
 The Portuguese translations in `dev/ptbr/` are kept current without anyone asking: at session start `.claude/hooks/ptbr_sync.py` finds originals changed since their translation and has the `translator` agent translate the difference in the background. They include the decision records (`docs/decisions/`). No other agent reads or edits them (`.claude/settings.json` denies it).
