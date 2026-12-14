@@ -31,7 +31,9 @@
                                                          up as ~/.claude/projects/*/*/subagents/agent-<id>.jsonl
 
 Kinds and their keys (date defaults to today; numbers are parsed):
-  step     crate stage step role model effort tokens [consumed] [attempts] [note]   one finished worker run or orchestrator step;
+  step     crate stage step role model effort tokens redoes [consumed] [attempts] [note]   one finished worker run or orchestrator step;
+                                                                     redoes: none, or the step of the run whose output this
+                                                                     run redoes (its card's **Redoes:** line; M76);
                                                                      model: the id of the model the run was served by
                                                                      (claude-opus-5-5, claude-fable-5-2), never an alias:
                                                                      the session's model for the orchestrator, the model of
@@ -110,6 +112,12 @@ def add(kind, pairs):
         sys.exit(f"expectation {row['id']} exists; the next id is one above the highest in the ledger")
     if kind == "step" and not str(row["model"]).startswith("claude-"):
         sys.exit(f"model must be a model id (claude-...), not an alias: {row['model']}")
+    if kind == "step":
+        # M76: a run that redoes an earlier run's output names it, so that tools/card_check.py counts the rounds of one
+        # output and holds the third to the stop-loss of docs/workflow/README.md §5
+        if "redoes" not in row: sys.exit("step needs redoes=none, or redoes=<the step of the run whose output this run redoes> (its card's **Redoes:** line)")
+        if row["redoes"] != "none" and not any(r["kind"] == "step" and r.get("crate") == row["crate"] and r["step"] == row["redoes"] for r in load()):
+            sys.exit(f"redoes={row['redoes']!r} is no step of {row['crate']} in the ledger")
     with open(PATH, "a", encoding="utf-8") as f:
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
 

@@ -2555,3 +2555,41 @@ I wrote and tried the tool changes at ddcdd32, out of `.scratch` through a copy 
 **Confidence.** High. **Reopens.** A site in a foreign impl that a test raises and the graph does not reach (`panics`' `sites.jsonl` comparison prints it); a key that is still shared.
 
 **Binding text.** `tools/conf_check.py` (`panic_reach`), `tools/README.md` (row of `tools/mir_graph.py`), `docs/parity/ferrum-state/conformance/panics-unreached.txt`.
+
+## 2026-12-14 · M76: rounds of one output counted from data
+
+**Question.** In batch B, the stop-loss of a third round was passed twice without stopping. Four spec-auditor runs (RB to RB4) redid one output, with no method question raised at the third. `handoff` failed six times in a row at one commit in `run4.sh`. The rule is text in the workflow and the orchestrator's skill, and nothing marks a round.
+
+**Decision.**
+1. *Rounds of a run's output.*
+   - Every `## ` section of a card holds `**Redoes:** none`, or `**Redoes:** <the ledger step of the run whose output this run redoes>`.
+   - Every `step` row of the ledger carries `redoes=` with the same value. `ledger.py add step` refuses a row without it, or one naming no step of the crate.
+   - `card_check` follows the `redoes` chain through the ledger. It fails a section that is the third run of one output (or later) unless the section names its method question, `**Stop-loss:** M<n>`, and that question exists.
+2. *The third failure of a check on one unit.* No check is added. The six failures were a tree built at an old commit, and M75 removes that cause. A hook cannot count them: the gates ran from background scripts, whose exit reaches the session as a notice that no hook event carries. The rule stays the orchestrator's (`docs/workflow/README.md` §5).
+
+**Why.**
+- M46's precedent: a rule that must bind a running session is a check at the write, not text. The orchestrator recognizes a redo without effort, since it writes the card *because* an output was wrong. What it failed at was counting, across four consultant calls and a compaction.
+- A required line moves the count to a tool the orchestrator already runs before every spawn. The orchestrator cannot forget the line: the check fails without it. "none" written falsely would be a deliberate act.
+- The chain lives in the ledger, not in cards, because a merged run's card section leaves the card (M64). The ledger is the one file that keeps every run.
+- For the failures, I checked `mirrors/claude-code-docs/en/hooks.md` "PostToolUseFailure". It fires for a foreground Bash call that exits non-zero, with `Exit code N`. A background command returns at its launch. So a hook would count the cheap foreground failures and miss the long gate runs, where the waste was. I did not build a hook that misses the case it is for.
+
+**Lost.**
+- *Inferring rounds from card history* (same role, overlapping write paths). Different rows written by successive runs of one role overlap in their paths (`raw/improvements.jsonl`), so it would fire on runs that redo nothing.
+- *A skill sentence.* It is the M46 failure.
+- *A foreground-failure hook.* Explained above.
+
+**Tried.** 2026-12-14, on RB4's card at 615df32, with RB2 → RB and RB3 → RB2 set in a copy of the ledger rows:
+- without the line, `card_check` fails;
+- with `**Redoes:** <RB3's step>`, it counts run 4 and fails without `**Stop-loss:**`;
+- with `**Stop-loss:** M76`, it passes;
+- with no chain in the ledger, it counts run 2 and passes.
+
+`ledger.py add step` refused a row without `redoes` and one naming no step, and the ledger was left unchanged.
+
+**Confidence.** High for rounds of a card. Medium that it covers every loop of check and fix: a loop that the orchestrator runs itself, with no worker, has no card.
+
+**Reopens it.** A third round of one output reached without a `Stop-loss:` line (a false `none`, or a chain broken by a `redoes` missing from an old row), or a loop with no card that passes three rounds.
+
+**Measure.** E169.
+
+**Binding text.** `tools/card_check.py` (`redo`), `tools/ledger.py` (`add step`), `tools/README.md` (their rows), `docs/workflow/README.md` §5 "Stop-loss".

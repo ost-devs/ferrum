@@ -38,6 +38,11 @@ What it checks, each a failure when it does not hold:
             says which tests fail at the base (`at your base ... fail...`, `fail...`/`passes except` with `at the base`,
             `not written yet` or `before your code`); the line ending in `:`
             that leads into the block is part of it.
+  redo      (M76) every `## ` section (a run) holds `**Redoes:** none`, or `**Redoes:** <step>` naming the ledger step
+            (docs/progress/ledger.jsonl) of the run whose output it redoes; following the `redoes` field of each ledger
+            row from that step, the section's run is the n-th of one output, and at n >= 3 it holds `**Stop-loss:**
+            M<n>`, a method question of docs/workflow/questions.md or docs/decisions/method.md (docs/workflow/README.md
+            §5 "Stop-loss").
 It reads, and decides nothing: what a card should ask is the plan's; a finding is fixed in the card before the spawn.
 """
 import ast, importlib.util, json, os, re, subprocess, sys
@@ -291,6 +296,29 @@ def main():
         prose = re.compile(r"(?i)\bat (?:your|its|the) base\b(?:[^.\n]|\.(?=\S))*\bfail|\b(?:fail\w*|pass(?:es)? except)\b(?:[^.\n]|\.(?=\S))*(?:\bat (?:your|its|the) base\b|\bnot (?:written|made) yet\b|\bbefore (?:your|the) (?:code|change)\b)")
         for k, l in enumerate(lines):
             if k not in inside and prose.search(l): fail("base", f"line {k + 1}: states which tests fail at the base outside row-gate's block: {l.strip()[:120]}")
+
+    # redo (M76): each run's section says whether the run redoes the output of an earlier run (`**Redoes:** none`, or
+    # `**Redoes:** <that run's step in the ledger>`), and the ledger row of a redo carries `redoes=<that step>`; the
+    # third run of one output is the stop-loss of docs/workflow/README.md §5, whose method question the section names
+    steps = {r["step"]: r for r in tree.rows("docs/progress/ledger.jsonl") if r.get("kind") == "step" and r.get("crate") == crate}
+    for sec in text.split("\n## ")[1:]:
+        title = sec.split("\n", 1)[0].strip()[:70]
+        rm = re.search(r"(?m)^\*\*Redoes:\*\*\s*`?([^`\n]+?)`?\.?\s*$", sec)
+        if not rm: fail("redo", f"section {title!r}: no `**Redoes:** none` or `**Redoes:** <the ledger step of the run whose output this run redoes>` line"); continue
+        name = rm.group(1).strip()
+        if name == "none": continue
+        if name not in steps: fail("redo", f"section {title!r}: Redoes {name!r}, no step of {crate} in docs/progress/ledger.jsonl"); continue
+        run, cur, seen_names = 2, steps[name], {name}
+        while cur.get("redoes") and cur["redoes"] not in seen_names:
+            seen_names.add(cur["redoes"]); run += 1
+            if cur["redoes"] not in steps: fail("redo", f"the ledger step {cur['step']!r} redoes {cur['redoes']!r}, no step of {crate}"); break
+            cur = steps[cur["redoes"]]
+        print(f"redo: section {title!r} is run {run} of one output")
+        if run >= 3:
+            sm = re.search(r"(?m)^\*\*Stop-loss:\*\*\s*(M\d+)", sec)
+            known = (tree.text("docs/workflow/questions.md") or "") + (tree.text("docs/decisions/method.md") or "")
+            if not sm: fail("redo", f"section {title!r}: run {run} of one output is the stop-loss (docs/workflow/README.md §5): name its method question as `**Stop-loss:** M<n>`")
+            elif not re.search(r"\b" + sm.group(1) + r"\b", known): fail("redo", f"section {title!r}: Stop-loss {sm.group(1)} is in neither docs/workflow/questions.md nor docs/decisions/method.md")
 
     where = f"{card_path}{' ' + repr(opt('--section')) if opt('--section') else ''}{' at ' + tree.rev if tree.rev else ''}"
     print(f"{where}: {len(seen)} paths, {len(set(wp))} write paths, role {role}")
