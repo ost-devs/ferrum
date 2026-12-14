@@ -1,0 +1,37 @@
+ok    --as names the round in one word: 'delta' is none
+<scratch dir>/mutation: 2561 mutants, caught 2066, missed 82, timeout 78, unviable 335; 2026-12-14T05:20:36.897884939Z to 2026-12-14T10:43:07.254634967Z
+ok    <scratch dir>/mutation: the baseline log gives each test's binary time (482 tests)
+<scratch dir>/mutation-ctl (rerun): 19 mutants, caught 18, missed 1, timeout 0, unviable 0; 2026-12-14T10:43:08.366200297Z to 2026-12-14T10:56:19.438473209Z
+ok    <scratch dir>/mutation-ctl: the baseline log gives each test's binary time (482 tests)
+<scratch dir>/mutation-timeout (rerun): 92 mutants, caught 14, missed 1, timeout 77, unviable 0; 2026-12-14T10:56:19.951311957Z to 2026-12-14T17:34:56.778642753Z
+ok    <scratch dir>/mutation-timeout: the baseline log gives each test's binary time (482 tests)
+ok    --coverage is the output of a coverage check that passed: 0 FAIL line(s)
+conformance-facet.jsonl:268 src/facet.rs:1290:9: CLOSED by the committed probe docs/parity/ferrum-state/conformance/g/race/run.sh, which no coverage run reaches
+conformance-facet.jsonl:269 src/facet.rs:1292: CLOSED by the committed probe docs/parity/ferrum-state/conformance/g/race/run.sh, which no coverage run reaches
+lines a removed test leaves (Q227), each a row of its T run at its ref: 4 `test` lines, 2 citing lines
+ok    every id of --also names a line that is no panic line: 0 do not
+ok    every CLOSED mutant line names a mutant a run given caught, or one cargo mutants no longer lists with its repro: 0 do not
+ok    every ref of --reopen is a CLOSED mutant line the runs given do not catch: 0 are not
+CLOSED lines a run given or the coverage no longer closes, each a row of its run to judge again: 0
+ok    the last panics --reach wrote each row's site key: run it again with this tool
+ok    every line of panics-unreached.txt keys a site of the last panics --reach: 0 do not
+ok    every site has a module of a run: 0 have not
+pairs at 619f903 (src/ at 8b108ea): .scratch/conformance/ferrum-state/panics/reach-8b108ea.jsonl, 469 carried to the current source
+sites with nothing changed since 619f903 and no open line, not listed: 20; gate lines standing as read, not listed: 52
+fns whose `# Panics` text changed since 619f903: 26; marked `stated` for no site: 1: src/change.rs compose_sets
+ok    every row has a run: 0 have not
+ok    every run of --write is a run round lists: 0 are not
+delta/C1: 18 rows, about 175,064 by the figures of (g); new:branch:branch 1, new:line:line 4, new:mutant:mutant 13
+delta/C2: 9 rows, about 122,479 by the figures of (g); new:branch:branch 2, new:mutant:mutant 7
+delta/C4: 6 rows, about 107,843 by the figures of (g); new:mutant:mutant 6
+delta/P1: 11 rows, about 194,367 by the figures of (g); site 11
+delta/P2: 9 rows, about 152,626 by the figures of (g); panic:moved 1, site 8
+delta/P3: 4 rows, about 148,338 by the figures of (g); site 4
+delta/P4: 7 rows, about 150,482 by the figures of (g); panic:moved 1, site 6
+delta/R: 59 rows, about 233,901 by the figures of (g); new:mutant:mutant 3, replayer:added 34, replayer:changed 22
+delta/T1: 90 rows, about 310,848 by the figures of (g); cites-removed:hazard 1, removed-test:test 2, test:added 87
+delta/T3: 8 rows, about 67,000 by the figures of (g); test:added 8
+delta/T4: 9 rows, about 141,445 by the figures of (g); cites-removed:hazard 1, removed-test:test 2, test:added 5, test:changed 1
+in all: about 1,804,393; no file written (give --write <run>[,<run>] to write those runs' rows and meta.json)
+
+checks passed

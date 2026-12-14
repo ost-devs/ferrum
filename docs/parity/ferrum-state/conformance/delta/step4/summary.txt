@@ -1,0 +1,193 @@
+## at 6b59c9b (2026-12-14)
+== handoff: python3 tools/impl_check.py ferrum-state handoff --since text=c0ba180,change=ea896a1,rangeset=126dad7,state=efdebd2
+exit 1 in 443s
+ok    cargo build: exit 0, 0 warning(s) or error(s)
+ok    cargo clippy: exit 0, 0 warning(s) or error(s)
+ok    cargo test (build): exit 0, 0 warning(s) or error(s)
+ok    cargo test: exit 0, 0 failed
+ok    ignored tests: 3, 0 without a reason (`#[ignore = "<what it needs>"]`)
+ok    the ignored tests in a release build, one at a time: exit 0, 3 of 3 pass, 63 s with the build
+ok    every public item carries exactly one mapping line: 0 do not
+ok    every `cm6 impl:` line names its decision (`, see <decision>`): 0 do not
+ok    every CORE item has exactly one counterpart: 0 do not
+ok    every `cm6:` line names a CORE item: 0 do not
+ok    cm6 cases with exactly one test under their name: 172 of 172
+ok    tests named test_cm6_ that are no cm6 case: 0
+ok    each ported case is in the file of its cm6 test file: 0 are not
+ok    every `// literal` comment gives a cause that starts with a decision id (D<n>, N<n> or a row id): 0 do not
+ok    literals of ported cases against cm6's: 172 compared, 138 hold the same, 34 differ with a cause written for each of 45 literal(s), 0 with a difference that has no cause (write `// literal <value>: <cause>` in the t
+ok    `// covers:` ids that exist: 97 of 97
+ok    no todo!() in src/: 0 left
+ok    no crate-level allow in src/lib.rs
+ok    no target-level allow in a test target of tests/
+ok    no file of the crate names a .scratch/ path, which no clone holds: cite the committed script (docs/parity/<crate>/written/) or record (a conformance line, a decision) instead (M68)
+ok    replay: 5120 of 5120 fixtures reported, exit 0, 0 mismatch or pending
+ok    state.imp.001: 101 shown (list of 0fe762b, 101), 32 left out whole for type or char, of 133
+ok    state.imp.002: 12 shown (list of cc9c145, 12), 0 left out whole for type or char, of 12
+ok    state.imp.003: 4 shown (list of 9a37101, 4), 0 left out whole for type or char, of 4
+ok    state.imp.012: 1 shown (list of cc9c145, 1), 0 left out whole for type or char, of 1
+ok    state.imp.013: 8 shown (list of 9a37101, 8), 1 left out whole for type or char, of 9
+ok    state.imp.015: its improved file holds no fixture
+ok    state.imp.016: 9 shown (list of cc9c145, 9), 1 left out whole for type or char, of 10
+ok    state.imp.018: its improved file holds no fixture
+ok    state.imp.019: 7 shown (list of 9a37101, 7), 1 left out whole for type or char, of 8
+ok    state.imp.021: 4 shown (list of cc9c145, 4), 1 left out whole for type or char, of 5
+ok    fixtures compared with the output of a row not adopted: none
+ok    ops of the language registered: 28 of 28 in tools/cm6/program.ts
+ok    ops registered for chunk text: 77 of 77
+ok    ops registered for chunk change: 40 of 40
+ok    ops registered for chunk rangeset: 52 of 52
+ok    ops registered for chunk facet: 37 of 37
+ok    ops registered for chunk state: 87 of 87
+ok    language cases equal: 48 of 48
+ok    control run (seed 1) on text, change, rangeset, facet, state: 4345 compared fixtures altered ({'lang': 48, 'text': 1410, 'change': 1105, 'rangeset': 399, 'facet': 427, 'state': 956}), 0 still pass
+ok    fixtures left out with the reason `error` whose cm6 throw is at an evaluation Ferrum did not make: 146 of 146 hold, 0 do not
+ok    fixtures/no-counterpart.jsonl is committed
+ok    what the replayer leaves out equals no-counterpart.jsonl: 1910 entries, 0 differ
+ok    decision rows that state a condition: 10, the fixtures in which the replayer met each equal its list: 10
+ok    every behavior is named by a check that runs: 0 are not
+ok    checks of text: 9 file(s) under tests/ changed since c0ba180, 0 not listed in implementation.md "Changes to checks after their code"
+ok    checks of change: 7 file(s) under tests/ changed since ea896a1, 0 not listed in implementation.md "Changes to checks after their code"
+ok    checks of rangeset: 6 file(s) under tests/ changed since 126dad7, 0 not listed in implementation.md "Changes to checks after their code"
+ok    checks of state: 10 file(s) under tests/ changed since efdebd2, 0 not listed in implementation.md "Changes to checks after their code"
+FAIL  the replayer's core and shared test files (since the first unit's checks commit): 8 file(s) under tests/ changed since c0ba180, 1 not listed in implementation.md "Changes to checks after their code"
+ok    THIRD-PARTY-NOTICES.md holds the notice of @marijn/find-cluster-break
+ok    cargo fmt --check: exit 0, 0 file(s) differ
+ok    tools/check_refs.py clean
+1 check(s) failed:
+== against: python3 tools/oracle_patch.py ferrum-state against
+exit 0 in 128s
+ok    state.cm6.040.d1: 3 listed fixtures against the patched cm6: {'equal': 3}
+ok    state.cm6.073.d2: 2 listed fixtures against the patched cm6: {'part': 2}
+ok    state.cm6.100.d2: 2 listed fixtures against the patched cm6: {'equal': 2}
+ok    state.cm6.126.d1: 2 listed fixtures against the patched cm6: {'part': 2}
+ok    state.cm6.126.d2: 4 listed fixtures against the patched cm6: {'equal': 3, 'part': 1}
+ok    state.cm6.134.d2: 8 listed fixtures against the patched cm6: {'equal': 8}
+checks passed
+== g5: python3 tools/oracle_fresh.py ferrum-state --replay-only
+exit 0 in 1216s
+checks passed
+== g6: python3 tools/conf_check.py ferrum-state g6
+exit 0 in 0s
+ok    every `cm6 deviation:` names a row of raw/decisions.jsonl, a decision of ['D17'] (Q168) or an adopted improvement row: 0 do not
+ok    every `cm6 deviation:` citing ['D17'] sits in a doc comment with a `cm6:` line, which ties it to its item: 0 do not
+ok    every row of a deviation class is cited by a `cm6 deviation:` line: 0 of 24 are not
+ok    no `cm6 deviation:` names an improvement row not adopted: 0
+ok    every adopted improvement row of kind `replaces` is named by a `cm6 deviation:` line (from its code commit on): 0 of 9 are not
+checks passed
+== g9: python3 tools/conf_check.py ferrum-state g9
+exit 1 in 1s
+FAIL  direct dependencies: ['serde', 'serde_json', 'unicode-segmentation']; named in design.md §1: ['serde_json', 'unicode-segmentation']; not named: 1
+ok    no copyleft license in the tree, every package with a license: 0 copyleft, 0 without
+ok    ferrum-state declares license MIT (D9): MIT
+1 check(s) failed:
+== g10: python3 tools/conf_check.py ferrum-state g10
+exit 0 in 0s
+ok    G10: 1017 capabilities offered, 1017 pass; capabilities needed from another crate: 0
+checks passed
+== tests: python3 tools/conf_check.py ferrum-state tests
+exit 1 in 1s
+ok    every ported test a `test` line names exists: 0 do not
+FAIL  every other test a `test` line names (a written one) exists in its file: 4 do not
+FAIL  no verdict line's evidence names a function the crate's tests once defined and define no more: 4 do
+ok    each label is the one its `// literal` comments give: 0 differ
+2 check(s) failed:
+== items: python3 tools/conf_check.py ferrum-state items
+exit 0 in 4s
+ok    the full replay (handoff at 6b59c9b) is of the current inputs, all committed: 0 differ
+ok    a replay report to read (target/replay/ferrum-state/full.jsonl: 5168 fixtures)
+ok    the report holds one run: 0 fixtures repeat
+ok    the report holds every chunk's fixtures (a full replay): 0 chunks have none
+ok    every sampled item has a recorded item line: 0 have none
+ok    no finding about the proof (an id `replayer:...`) is open: 0 are; each blocks the verdict, whatever the items derive (Q147)
+ok    every finding or UNVERIFIED line about a code line has that line unchanged since its `at`: 0 do not; each is judged again on the current code and its line replaced by one with the current line and `at` (M44)
+ok    every finding or UNVERIFIED line is tied to an item (by its behavior, its test's covers, the `cm6:` line of the function that holds it or of every annotated function whose calls reach that helper, or its `items` ke
+checks passed
+== tree: python3 tools/impl_check.py ferrum-state tree
+exit 0 in 3s
+ok    every public item carries exactly one mapping line: 0 do not
+ok    every `cm6 impl:` line names its decision (`, see <decision>`): 0 do not
+ok    every CORE item has exactly one counterpart: 0 do not
+ok    every `cm6:` line names a CORE item: 0 do not
+ok    cm6 cases with exactly one test under their name: 172 of 172
+ok    tests named test_cm6_ that are no cm6 case: 0
+ok    each ported case is in the file of its cm6 test file: 0 are not
+ok    every `// literal` comment gives a cause that starts with a decision id (D<n>, N<n> or a row id): 0 do not
+ok    literals of ported cases against cm6's: 172 compared, 138 hold the same, 34 differ with a cause written for each of 45 literal(s), 0 with a difference that has no cause (write `// literal <value>: <cause>` in the t
+ok    `// covers:` ids that exist: 97 of 97
+ok    no todo!() in src/: 0 left
+ok    no crate-level allow in src/lib.rs
+ok    no target-level allow in a test target of tests/
+ok    no file of the crate names a .scratch/ path, which no clone holds: cite the committed script (docs/parity/<crate>/written/) or record (a conformance line, a decision) instead (M68)
+ok    fixtures/no-counterpart.jsonl exists
+ok    every behavior is named by a check that runs, what the replay compares read from fixtures/no-counterpart.jsonl: 0 are not
+ok    cargo fmt --check: exit 0, 0 file(s) differ
+checks passed
+== rustdoc: env RUSTC_BOOTSTRAP=1 cargo rustdoc -p ferrum-state -- -Z unstable-options --output-format json
+exit 0 in 1s
+== src-readme: python3 tools/src_readme.py ferrum-state <scratch dir>/pub.jsonl --check
+exit 0 in 0s
+== mutation: env TMPDIR=<TMPDIR> CARGO_PROFILE_TEST_OPT_LEVEL=1 cargo mutants -p ferrum-state --features __test -j 2 --output <scratch dir>/mutation
+exit 3 in 19351s
+ok       Unmutated baseline in 43s build + 15s test
+2561 mutants tested in 5h: 82 missed, 2066 caught, 335 unviable, 78 timeouts
+== mutation-ctl: env TMPDIR=<TMPDIR> cargo mutants -p ferrum-state --features __test --config <scratch dir>/mutants-ctl.toml -j 1 --profile release --cargo-test-arg=-- --cargo-test-arg=--include-ignored --output <scratch dir>/mutation-ctl
+exit 2 in 792s
+ok       Unmutated baseline in 33s build + 41s test
+19 mutants tested in 13m: 1 missed, 18 caught
+== mutation-timeout: env TMPDIR=<TMPDIR> CARGO_PROFILE_TEST_OPT_LEVEL=1 cargo mutants -p ferrum-state --features __test --config <scratch dir>/mutants-timeout.toml -j 2 --timeout 600 --output <scratch dir>/mutation-timeout
+exit 3 in 23917s
+ok       Unmutated baseline in 42s build + 15s test
+92 mutants tested in 7h: 1 missed, 14 caught, 77 timeouts
+== mutation-timeout-2: env TMPDIR=<TMPDIR> CARGO_PROFILE_TEST_OPT_LEVEL=1 cargo mutants -p ferrum-state --features __test --config <scratch dir>/mutants-timeout-2.toml -j 2 --timeout 6000 --output <scratch dir>/mutation-timeout-2
+exit 1 in 9s
+== mutants-missed: python3 tools/conf_check.py ferrum-state mutants-missed <scratch dir>/mutation --rerun <scratch dir>/mutation-timeout --rerun <scratch dir>/mutation-timeout-2
+exit 1 in 1s
+ok    ../mutation: the baseline log gives each test's binary time (482 tests)
+ok    ../mutation-timeout: the baseline log gives each test's binary time (482 tests)
+== coverage-suite: cargo +nightly-2026-11-23 llvm-cov -p ferrum-state --features __test --no-fail-fast --branch --no-report
+exit 0 in 107s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 51 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 105 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 35.44s
+test result: ok. 55 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 40.82s
+test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.02s
+test result: ok. 37 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 10.36s
+== coverage: python3 tools/conf_check.py ferrum-state coverage <scratch dir>/coverage
+exit 0 in 1s
+checks passed
+== panics-reach: python3 tools/conf_check.py ferrum-state panics --reach
+exit 0 in 12s
+ok    every public function maps to a MIR body (233 public, 476 of 775 bodies mapped to a source fn)
+ok    every site maps to a MIR body in one of the two builds: 0 do not
+ok    every site and public function has a key of its own for panics-unreached.txt: 0 keys are shared
+ok    every line of panics-unreached.txt is a comment or `<site key> <function> - <reason>`, its function one fn's name: 0 are not
+ok    every pair panics-unreached.txt lists is an `open` pair: 0 are not
+ok    no inner gate holds its site (a site no input reaches is a panic line's `UNREACHABLE`): 0 do
+ok    every inner gate closes a pair: 0 close none
+ok    every listed public pair needs its own line (no other gate discharges it): 0 are discharged by other lines
+ok    every reached panic site's message holds literal text (a template of only `<x>` can be quoted by no `# Panics`): 0 do not
+ok    every `open` pair is listed in docs/parity/ferrum-state/conformance/panics-unreached.txt with its reason (61 listed): 0 are not
+checks passed
+== g8-rust: cargo bench -q -p ferrum-state --bench g8
+exit 0 in 180s
+== g8-cm6: npx --yes tsx --tsconfig .harness/state/tsconfig.json docs/parity/ferrum-state/bench/g8.ts
+exit 0 in 207s
+== g8: python3 tools/conf_check.py ferrum-state g8 --sizes n,10n,100n --growth
+exit 1 in 0s
+ok    behaviors no pattern settles, sorted in bench/sort.jsonl (class local, logarithmic, linear or more, or none, with a reason): 173 of 173
+ok    bench/rust.jsonl: 735 lines, each with entry, item_id, size, n, median_ns: 0 do not
+ok    bench/cm6.jsonl: 732 lines, each with entry, item_id, size, n, median_ns: 0 do not
+ok    items with a local or logarithmic behavior (237) timed by bench/rust.jsonl at n,10n,100n: 0 missing
+ok    items with a local or logarithmic behavior (237) timed by bench/cm6.jsonl at n,10n,100n: 0 missing
+FAIL  every entry and size timed on both sides: 3 on one side only
+1 check(s) failed:
+done

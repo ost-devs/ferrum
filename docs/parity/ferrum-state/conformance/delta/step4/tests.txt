@@ -1,0 +1,22 @@
+ok    every ported test a `test` line names exists: 0 do not
+FAIL  every other test a `test` line names (a written one) exists in its file: 4 do not
+        conformance-change.jsonl:283 crates/ferrum-state/tests/written_change.rs::iter_changed_ranges_on_a_set_that_holds_no_text_for_an_insertion_panics
+        conformance-change.jsonl:284 crates/ferrum-state/tests/written_change.rs::of_given_a_set_that_holds_no_text_for_an_insertion_panics_where_cm6_reads_the_text
+        conformance-state.jsonl:442 crates/ferrum-state/tests/written_state.rs::from_json_s_initializer_of_a_field_without_from_json_panics_at_tr_state_when_a_reconfiguration_removes_a_higher_init
+        conformance-state.jsonl:443 crates/ferrum-state/tests/written_state.rs::from_json_s_initializer_of_a_field_without_from_json_panics_when_another_field_s_create_reads_the_field
+FAIL  no verdict line's evidence names a function the crate's tests once defined and define no more: 4 do
+        conformance-change.jsonl:78 hazard state.ChangeDesc.iterChangedRanges.B4:h1: b3_set, iter_changed_ranges_on_a_set_that_holds_no_text_for_an_insertion_panics
+        conformance-change.jsonl:283 test crates/ferrum-state/tests/written_change.rs::iter_changed_ranges_on_a_set_that_holds_no_text_for_an_insertion_panics: of_given_a_set_that_holds_no_text_for_an_insertion_panics_where_cm6_reads_the_text
+        conformance-change.jsonl:284 test crates/ferrum-state/tests/written_change.rs::of_given_a_set_that_holds_no_text_for_an_insertion_panics_where_cm6_reads_the_text: iter_changed_ranges_on_a_set_that_holds_no_text_for_an_insertion_panics
+        conformance-state.jsonl:172 hazard state.EditorState^fromJSON.B3:h3: from_json_s_initializer_of_a_field_without_from_json_panics_when_another_field_s_create_reads_the_field
+ported test lines: 169 labelled EQUIVALENT or CHANGED compared; findings not compared: {}
+ok    each label is the one its `// literal` comments give: 0 differ
+`// literal` comments that mark only a D14 default (no difference, the test EQUIVALENT; kept as G3's cause, Q146): 19
+`// literal` comments citing D14 alone that do not say the caller writes a default (a decided difference, counted CHANGED): 3
+    cm6_facet.rs::test_cm6_facet_18_creates_newly_added_fields_when_reconfiguring: // literal 1: D14: cm6's `val + 1` reads the field's value through the reference `update` is given (`*val + 1`)
+    cm6_state.rs::test_cm6_state_08_stores_and_updates_fields: // literal 1: D14: cm6's `val + 1` reads the field's value through the reference `update` is given (`*val + 1`)
+    cm6_state.rs::test_cm6_state_10_can_be_serialized_to_json: // literal 1: D14: cm6's `{n: n + 1}` reads the field's value through the reference `update` is given
+
+2 check(s) failed:
+  every other test a `test` line names (a written one) exists in its file: 4 do not
+  no verdict line's evidence names a function the crate's tests once defined and define no more: 4 do

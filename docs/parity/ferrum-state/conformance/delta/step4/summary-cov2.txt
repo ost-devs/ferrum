@@ -1,0 +1,11 @@
+## coverage again in the main tree at 0ab37bb (crate as 6b59c9b), 2026-12-14
+suite: exit 0 in 112s
+ignored: exit 0 in 79s
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:18.93
+	Maximum resident set size (kbytes): 6534292
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 55 filtered out; finished in 36.39s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 42.12s
+coverage: exit 0
+uncovered lines: 35; sorted in implementation.md "Lines no check reaches" (same file and text): 29; not sorted: 6 (each to its unit's verifier)
+checks passed
+done

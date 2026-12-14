@@ -1,0 +1,5 @@
+Found 19 mutants to test
+ok       Unmutated baseline in 33s build + 41s test
+ INFO Auto-set test timeout to 209s
+MISSED   crates/ferrum-state/src/facet.rs:111:72: delete field is_static from struct FacetConfig expression in 32s build + 41s test
+19 mutants tested in 13m: 1 missed, 18 caught

@@ -1,0 +1,16 @@
+cargo tree -p ferrum-state -e normal (each package once, with its license):
+        ferrum-state v0.1.0 (<scratch dir>/wt/crates/ferrum-state) MIT
+        itoa v1.0.19 MIT OR Apache-2.0
+        memchr v2.8.3 Unlicense OR MIT
+        serde v1.0.229 MIT OR Apache-2.0
+        serde_core v1.0.229 MIT OR Apache-2.0
+        serde_json v1.0.154 MIT OR Apache-2.0
+        unicode-segmentation v1.13.3 MIT OR Apache-2.0
+        zmij v1.0.23 MIT
+FAIL  direct dependencies: ['serde', 'serde_json', 'unicode-segmentation']; named in design.md §1: ['serde_json', 'unicode-segmentation']; not named: 1
+        serde
+ok    no copyleft license in the tree, every package with a license: 0 copyleft, 0 without
+ok    ferrum-state declares license MIT (D9): MIT
+
+1 check(s) failed:
+  direct dependencies: ['serde', 'serde_json', 'unicode-segmentation']; named in design.md §1: ['serde_json', 'unicode-segmentation']; not named: 1
