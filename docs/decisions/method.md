@@ -2593,3 +2593,33 @@ I wrote and tried the tool changes at ddcdd32, out of `.scratch` through a copy 
 **Measure.** E169.
 
 **Binding text.** `tools/card_check.py` (`redo`), `tools/ledger.py` (`add step`), `tools/README.md` (their rows), `docs/workflow/README.md` §5 "Stop-loss".
+
+## 2026-12-14 · M75: a gate at an older commit runs in a tree one tool makes
+
+**Question.** A gate run again at an old commit runs in a worktree of that commit holding HEAD's tools. `run4.sh` failed six times in a row. Four of the failures came from what the tree lacked: `.harness/`, `mirrors/<source>/`, and a newer record the tool read. Each lack was found by a failed run of eleven minutes. Batch B's `run.sh` copied the same arrangement as a shell function.
+
+**Decision.** `tools/at_commit.py <commit> <dir> [--carry <path> ...]` makes the tree. It is that commit, with:
+- HEAD's `tools/`;
+- each gitignored input of `.worktreeinclude`, linked to the main tree's copy;
+- each newer record the gate reads, given by `--carry`.
+
+It fails, before any gate runs, when an input is absent from the main tree, when a carried path is absent, or when `<dir>` is a tree of another commit. `docs/workflow/README.md` §5 "Tools before agents" names it for every gate run at a commit other than HEAD. Batch A's and batch B's scripts stay as they ran: they are records.
+
+**Why.**
+- The four lacks are data. Every one is either in the list Claude Code already copies into the worktrees it creates (`.worktreeinclude`, M59) or a record the gate's own command reads. A tool that reads that one list and checks it before the run turns eleven-minute failures into a refusal in a second.
+- Each later delta will run gates at its code commits (Q207's `row-gate`), so the arrangement would otherwise be rewritten by every script.
+- The two other failures were tool defects (`oracle_patch patched`, `check_refs`), fixed on 2026-12-13. No tree would have avoided them.
+
+**Lost.**
+- *An option of each tool naming the commit to check out in place of the root.* It changes every tool's root handling, and every tool's tests, for one arrangement that lives better in one place.
+- *Leaving the shell function in scripts.* That is the copy that drifted between `run3.sh`, `run4.sh` and `run.sh`.
+
+**Tried.** 2026-12-14, at e4d8261 (batch B's last code commit), with `--carry` of the conformance README. The tree linked `.harness`, `mirrors/cm6`, `mirrors/lezer` and `mirrors/marijn`, and HEAD's `conf_check tests` ran there and found the same stale lines as at HEAD. A reuse of the directory at 6cfc71a, and a `--carry` of an absent path, each failed before anything ran.
+
+**Confidence.** High that it removes the four lacks. Medium on records: which newer record a gate reads at an old commit is still the script writer's to name. A missing `--carry` shows as a failed gate, not before it.
+
+**Reopens it.** A gate at an old commit failing on something the tree lacks that neither `.worktreeinclude` nor `--carry` could name.
+
+**Measure.** E170.
+
+**Binding text.** `tools/at_commit.py`; `tools/README.md` (its row); `.worktreeinclude` (its header); `docs/workflow/README.md` §5 "Tools before agents".

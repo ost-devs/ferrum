@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""A tree of an earlier commit in which the current tools run a gate (M75, docs/decisions/method.md).
+
+    python3 tools/at_commit.py <commit> <dir> [--carry <path> ...]
+
+The tools take the repository root from their own path, so a gate run at a commit that is not HEAD needs a tree of
+that commit holding the current tools. This makes it, or makes an existing one current, and prints its path on the
+last line:
+  - `git worktree add --detach <dir> <commit>`, when <dir> is not already a worktree of <commit>;
+  - HEAD's `tools/`, copied over the commit's;
+  - each gitignored input of `.worktreeinclude` (the list Claude Code copies into the worktrees it creates, M59: the
+    harness and the mirrors), linked to the main tree's copy, read-only by convention;
+  - each `--carry` path (a file or a directory, from the repository root): the working tree's copy, over the commit's
+    (a record the old commit lacks and a current tool reads, such as a shown list or a conformance README row).
+It fails, before printing the path, when a `.worktreeinclude` entry matches nothing in the main tree (the session
+has not fetched the mirrors or built the harness), when a `--carry` path does not exist, or when the tree's HEAD is
+not <commit>. A gate script calls it once per commit, `w=$(python3 tools/at_commit.py <c> <dir> ... | tail -1)`,
+and removes the tree with `git worktree remove --force <dir>` at its end.
+"""
+import glob, os, shutil, subprocess, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def git(*a, cwd=ROOT):
+    return subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True)
+
+
+def includes():
+    """The top-level paths `.worktreeinclude` names (`.harness/**` gives `.harness`; `mirrors/cm6/**` gives
+    `mirrors/cm6`), in order."""
+    out = []
+    for l in open(os.path.join(ROOT, ".worktreeinclude"), encoding="utf-8").read().split("\n"):
+        l = l.strip()
+        if not l or l.startswith("#"): continue
+        p = l.split("*", 1)[0].rstrip("/")
+        if p and p not in out: out.append(p)
+    return out
+
+
+def main():
+    a = sys.argv[1:]
+    if len(a) < 2 or a[0] in ("-h", "--help"): print(__doc__); return 0 if a and a[0] in ("-h", "--help") else 2
+    commit, d = a[0], os.path.abspath(a[1])
+    carry = a[a.index("--carry") + 1:] if "--carry" in a else []
+    fails = []
+    full = git("rev-parse", "--verify", commit + "^{commit}")
+    if full.returncode: sys.exit(f"{commit}: no commit")
+    full = full.stdout.strip()
+    inc = includes()
+    for p in inc:
+        if not glob.glob(os.path.join(ROOT, p)): fails.append(f"{p}: in .worktreeinclude and absent from the main tree (fetch the mirrors, build the harness)")
+    for p in carry:
+        if not os.path.exists(os.path.join(ROOT, p)): fails.append(f"--carry {p}: absent from the working tree")
+    if fails:
+        for f in fails: print("FAIL  " + f)
+        return 1
+    if os.path.isdir(d):
+        head = git("rev-parse", "HEAD", cwd=d)
+        if head.returncode or head.stdout.strip() != full:
+            print(f"FAIL  {d}: exists and is not a worktree at {commit}"); return 1
+    else:
+        r = git("worktree", "add", "-q", "--detach", d, full)
+        if r.returncode: print(f"FAIL  git worktree add: {r.stderr.strip()}"); return 1
+    shutil.rmtree(os.path.join(d, "tools"), ignore_errors=True)
+    shutil.copytree(os.path.join(ROOT, "tools"), os.path.join(d, "tools"), ignore=shutil.ignore_patterns("__pycache__"))
+    linked = []
+    for p in inc:
+        for src in glob.glob(os.path.join(ROOT, p)):
+            rel = os.path.relpath(src, ROOT); dst = os.path.join(d, rel)
+            if os.path.lexists(dst): continue
+            os.makedirs(os.path.dirname(dst), exist_ok=True); os.symlink(src, dst); linked.append(rel)
+    for p in carry:
+        src, dst = os.path.join(ROOT, p), os.path.join(d, p)
+        if os.path.isdir(src): shutil.rmtree(dst, ignore_errors=True); shutil.copytree(src, dst)
+        else: os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copy2(src, dst)
+    print(f"{commit} in {d}: HEAD's tools/; linked {', '.join(linked) or 'nothing new'}; carried {len(carry)} path(s)")
+    print(d)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

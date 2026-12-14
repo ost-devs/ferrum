@@ -1409,11 +1409,11 @@ def tests(c, crate, args):
             if r["kind"] == "test":
                 path, _, name = r["id"].partition("::")
                 rel = os.path.relpath(os.path.join(REPO, path), ic.crate_dir(crate, "tests"))
-                if name not in fns.get(rel, {}): stale.append(f"{f}:{n} {r['id']}")
+                if name not in fns.get(rel, {}) and f"{f}:{n} {r['id']}" not in missing: stale.append(f"{f}:{n} {r['id']}")
             # a round's line (`<part>:round:<commit>`) judges that commit's diff, whose functions it names as they were
             names = [] if re.search(r":round:[0-9a-f]{7,40}$", r["id"]) else sorted(set(re.findall(r"\b[a-z]\w*_\w+\b", r.get("evidence") or "")) & gone)
             if names: cited.append(f"{f}:{n} {r['kind']} {r['id']}: {', '.join(names)}")
-    c.need(not stale, f"every test a `test` line names exists in its file: {len(stale)} do not", stale)
+    c.need(not stale, f"every other test a `test` line names (a written one) exists in its file: {len(stale)} do not", stale)
     c.need(not cited, f"no verdict line's evidence names a function the crate's tests once defined and define no more: {len(cited)} do", cited)
     c.say(f"ported test lines: {n_cmp} labelled EQUIVALENT or CHANGED compared; findings not compared: {dict(findings)}")
     c.need(not bad, f"each label is the one its `// literal` comments give: {len(bad)} differ", bad)

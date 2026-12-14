@@ -1,4 +1,5 @@
-# Gitignored inputs a worker's checks and readings need, copied by Claude Code into every worktree it creates (M59,
+# Gitignored inputs a worker's checks and readings need, copied by Claude Code into every worktree it creates and linked
+# by tools/at_commit.py into the tree of a gate run at an older commit (M59, M75;
 # docs/decisions/method.md). Read-only there: pinned by mirrors/mirrors.json and tools/cm6/setup_harness.py.
 .harness/**
 mirrors/cm6/**
