@@ -921,3 +921,181 @@ The lines were checked on the probes of point 1:
   - No row names `state.cm6.188.d2`, `state.cm6.034.d1` or the panic "holds no text".
   - The rows of `RangeSet::compare`, `EditorState::update`, `EditorState::TRANSACTION_FILTER` and `EditorState::TRANSACTION_EXTENDER` state nothing the rows changed.
 - **VA-3 (low): the `char` section of `src/README.md` (line 44) says the clusters are "the extended grapheme clusters of UAX #29 at Unicode 17.0 through `unicode-segmentation`'s `GraphemeCursor`".** 4099bc6 changed the module doc (`src/char.rs:1-5`) and `find_cluster_break`'s doc (`:142-146`): the version is that of the `unicode-segmentation` the build resolves, 17.0 for the 1.13 that `Cargo.lock` holds, and a build resolving a later 1.x gets that version's Unicode. `design.md` §1 says the same (Q200). The README sentence is true for this repository's lock, and states as fixed what the doc comments, `design.md` and Q200 make conditional.
+
+## Improvement delta: batch B (state.imp.016, state.imp.002, state.imp.012, state.imp.021, state.imp.018)
+
+Run VB of `docs/parity/ferrum-state/plan.md` "Improvement delta", step 3 item 5 (verifier, 2026-12-14). It reads the references 9ab3cc3 (`.012`), cc68d5d (`.018`), d9ca2da, 7b21fb4 and 91a9b6f (`.016`), 6a61b30 and d6c8bc3 (`.002`) and 72ea403 (`.021`); the tests 4b4a00a, dc57b7a, e399457, c10b097, 3f62b02, ca9da3a and e4d8261; and the code f3bda1e, 888f2ee, 7a8a0e5 (`.016`), e4125e3 (`.002`), 69033f2 (`.012`), 6b91075 (`.021`), 2abe0a3 and 275b88a (`.018`). Each is read against its row of `raw/improvements.jsonl` and against `mirrors/cm6/state/src/`. `.017` is declined and made by `.016` (Q209). Crate line numbers refer to e4d8261; HEAD's `crates/` equals it (`git diff --stat e4d8261 HEAD -- crates/` is empty). Probes and outputs are in `.scratch/delta/step3/batch-b/vb/`:
+- `p<row>[b-f].ts`, run by `python3 tools/oracle_patch.py ferrum-state run <row id> [--plain] <script>`, writes `p<…>.out` (patched cm6) and `p<…>-plain.out` (plain cm6).
+- `rprobe/`, a crate that depends on `ferrum-state` by path (`cargo run --release --bin p<…>`), writes `p<…>-ferrum.out`.
+- `mprobe/` runs the inputs of the mutant findings on `mut/ferrum-state`, a copy of the crate that `mutate.py` mutates one mutant at a time (debug build, overflow checks on, as the test profile). The outputs are `mprobe-original.out` and `mprobe-mutants.out`.
+
+Offsets of cm6 are UTF-16 units and Ferrum's are bytes (D1). Ferrum's probes convert each position through the text it lies in. A position inside a character has no Ferrum input. Where cm6's value is not well-formed UTF-16, the probe expects Ferrum's panic.
+
+**Result.** 413 items checked:
+- point 1: 5 patches, 5 `throws` runs, 94 hand-written probe cases and 4 exhaustive probes on plain and patched cm6;
+- point 2: 5 `improve` runs, the test diff (7 removed tests or assertions, 3 groups of removed replayer code), 4 lines of `no-counterpart.jsonl` and 1 bench change;
+- point 3: 6 code commits, 88 of the hand-written cases and 3 exhaustive probes on Ferrum;
+- point 4: 15 `cm6 deviation:` and `ferrum-only:` lines, 64 `unmarked.txt` entries and 6 lines of `panics-unreached.txt`;
+- point 5: 5 `row-gate`, 5 `g6` and 6 `panics --reach` records, the `.016` model probe, 4 summaries and hand-offs, 15 G8 entries, 9 unsorted uncovered lines, 24 missed mutants and 20 hangs;
+- point 6: 14 texts.
+
+There are 5 mismatches, all low (1.2%), and none high. Each patch writes its row's `better` and nothing else. No fixture or test outside a row's behaviors moved. On every case tried, Ferrum gives what the patched cm6 gives. That includes non-ASCII and astral text, ranges beyond the document, documents of two leaves, every skip in -3..3 over two steps, tab sizes of 0 from static, computed and `fromJSON` inputs, and 20,011 change sets serialized both ways.
+- VB-1 is a clause of `TextIterator::next`'s `cm6 deviation:` line that is false about cm6.
+- VB-2 and VB-3 are missed mutants in functions the rows changed that are not equivalent: no check holds the input that tells them from the code.
+- VB-4 is a line `.018` added that no check reaches.
+- VB-5 is two records of the accepted verdict that name tests TB2 removed.
+
+### 1. The patch writes what `better` says, and nothing else: agree
+
+Each patch was read against the cm6 code it replaces:
+- **`.016`** (`oracle/improvements/state.imp.016/patch`) changes `PartialTextCursor` (`mirrors/cm6/state/src/text.ts:482-486`, `:507-509`) and the flat model `FlatPartial` of `oracle/cm6/text/interp.ts` in the same way.
+  - In the constructor, when `start` and `end` are both non-negative integers, `from` and `to` are lowered to `text.length` after cm6 computes them. The direction and `pos` stay cm6's.
+  - In `next`, when `skip`, `pos`, `from` and `to` are integers and `from >= 0`, a negative skip is raised to `Math.min(0, dir < 0 ? pos - to : from - pos)` and a positive one lowered to `dir < 0 ? pos - from : to - pos`. Otherwise cm6's clip runs.
+  - This is the row's `reference` as narrowed by RB4 (91a9b6f). RB3 (7b21fb4) added the clip of the range (Q213).
+- **`.002`** changes `makeCategorizer` (`mirrors/cm6/state/src/charcategory.ts:32`). When `wordChars` and `char` are strings and both are well-formed, it loops `for (const ch of wordChars)` over code points. Otherwise cm6's loop over `wordChars.length` runs (d6c8bc3 narrowed the test to the domain).
+- **`.012`** makes the `tabSize` facet's combine (`mirrors/cm6/state/src/state.ts:267-268`) throw `RangeError("Invalid tab size 0")` when `values.length && values[0] === 0`.
+- **`.021`** adds ``if (!field.spec.fromJSON) throw new RangeError(`Field "${prop}" has no from_json function`)`` in `EditorState.fromJSON` (`state.ts:225-229`), before the field's initializer is pushed.
+- **`.018`**'s patch and improved file are empty, as its `reference` says ("None needed").
+
+`python3 tools/oracle_patch.py ferrum-state throws <row>` for each row:
+- `.016`, `.002` and `.018` add, remove or change no throw.
+- `.012` adds 1: `state:F0210`, none to `RangeError("Invalid tab size 0")`.
+- `.021` changes 5:
+  - `facet:F0186`, `state:F1408`, `state:F1409` and `state:F1412` go from `TypeError("field.spec.fromJSON is not a function")` to the row's `RangeError`.
+  - `state:F1411` goes from none (a higher `init` hid the field) to the row's `RangeError`.
+
+Probes on clauses no fixture holds (patched cm6 / plain cm6):
+- **`.016`**:
+  - `p016.ts` builds documents of up to 3 tokens of "a", "é", "😀" and a line break, with every pair of bounds 0..len+2, every two-step skip sequence in -3..3 and every three-step one in {-2,0,1,3}, plus 40-line documents (two leaves). That is 314,001 cases, 193,560 of 398,412 output lines differing between the two.
+  - `p016b.ts` checks `better` on the same cases, at each step, from cm6's `pos`. Patched: 228,290 steps, 0 values outside the range, 0 wrong text, 0 at the wrong place. Plain: 279,541 steps, 85,697 outside, 8,774 wrong text, 130,228 at the wrong place.
+  - `p016c.ts` runs every `iterLines` range of documents of up to 4 tokens: 137,494 cases.
+  - `p016d.ts` runs the `for` loops of `imp016/unmarked.txt` (L1 to L5, equal on both) and the reverse positive skips of VB-1.
+  - `p016e.ts` runs reverse negative first skips: "ab" 1..0 `next(-1)` gives "a" / "ab", and "ab" 2..0 `next(-1)` gives "ab" / "ab".
+  - `p016f.ts` runs VB-2's inputs.
+- **`.002`** (`p002.ts`, 50 lines): `charCategorizer(0)` on a grid of `wordChars` (empty, astral, astral sharing a surrogate, mixed, BMP only) and of strings, and `wordAt` on documents mixing them; 18 lines differ. For example, with `wordChars` "😀", "😃" and U+1FA00 are Other / Word, and `wordAt` at 0 in "ab😃cd 😀x" gives "ab" / "ab😃cd".
+- **`.012`** (`p012.ts`, 16 cases; 11 differ):
+  - E1, E4, E5: a first input of 0, dynamic or static, at any precedence, throws / gives 0.
+  - E2, E3, E6: a 0 below another input is ignored on both.
+  - F1, F2, F4: a field reading the tab size while the state is built throws / reads 0. F3, a field that catches that read, gets `Cyclic dependency between fields and/or facets` / "read 0".
+  - J1, J2: `fromJSON` with a 0 throws / gives 0.
+  - R1: `reconfigured` of a reconfiguration to 0 throws / true; R2 to 4 gives true on both.
+  - D0: a computed 0 at create throws / gives 0. D1: a static 2 above a computed input that becomes 0 gives 2 on both.
+- **`.021`** (`p021.ts`, 11 cases; 6 differ):
+  - A1, A2: the field without `fromJSON` is refused before a malformed selection and before one beyond the document (patched); plain gives the selection's error.
+  - A3, A4, A5, A9: two fields, either order; a JSON value `null`; a field outside `config` that the JSON names. Patched gives the row's message; plain gives a `TypeError`.
+  - A6, A7, A8, A10, A11 are equal on both: a field the JSON does not name, a field with `fromJSON` hidden by a higher `init`, a `doc` that is not a string, a `null` read by `fromJSON`, and a field under two names of which one is named.
+
+### 2. No fixture or test outside the row's behaviors moved: agree
+
+- **`improve`.** `python3 tools/oracle_patch.py ferrum-state improve <row> --out .scratch/delta/step3/batch-b/vb/<row>.jsonl` exits 0 and ends with "checks passed" for each row (`improve-<row>.txt`, `improve-exit.txt`). Its output equals the committed `fixtures/improved/<row>.jsonl` (`cmp`: identical, `.018` both empty).
+  - `.016`: 10, all `text`. By behavior: `TextIterator.next.B8` 9, `.B7` 6, `.B6` 5, `Text.iterRange.B1` and `.B2` 5 each, `value.B1`, `done.B1` and `lineBreak.B1` 5 each.
+  - `.002`: 12, 11 `text` and 1 `state` (`CharCategory.Word.B6` 11, `.B5` 10, `EditorState.charCategorizer.B3` 1).
+  - `.012`: 1, `state:F0210` (`EditorState^tabSize.B1`).
+  - `.021`: 5, `facet:F0186` (`StateFieldSpec.fromJSON.B2`) and `state:F1408`, `F1409`, `F1411`, `F1412` (`EditorState^fromJSON.B9`; F1411 and F1412 also carry `.B8`, which is not the row's, beside `.B9`, which is).
+  - `.018`: 0.
+  - In every row, 0 of the 172 cm6 tests change, and no fixture is listed by a row of `raw/decisions.jsonl`.
+  - Every committed script of `written/` gives "0 change" under each patch, except the row's own script and, under `.021`, `state.ts` (2 labels) and `values.ts` (4 labels of W6).
+    - `state.ts`'s labels `fromJSON noFrom highest init` and `fromJSON noFrom init` are the cases of `from_json_with_a_field_that_has_no_from_json_panics_with_ferrum_s_message` (`crates/ferrum-state/tests/written_state.rs:221`), which c10b097 changed.
+    - `values.ts`'s W6 labels (`reconfigure: fromJSON, f`, `: update`, `: tr.state`, `field read in a create`) are the cases of the two tests c10b097 removed. Each is a field without `fromJSON` in `fields`, the row's case.
+- **Tests.** `git diff 4b4a00a^ e4d8261 -- crates/ferrum-state/tests` removes, each accounted for:
+  - `written_state.rs`: `from_json_s_initializer_of_a_field_without_from_json_panics_at_tr_state_when_a_reconfiguration_removes_a_higher_init` and `from_json_s_initializer_of_a_field_without_from_json_panics_when_another_field_s_create_reads_the_field` (c10b097). Both assert the panic of the initializer that `.021` replaces by the refusal at `from_json`. Both are replaced by `from_json_refuses_at_once_a_field_without_from_json_that_a_higher_init_hides`.
+  - `written_state.rs`: `assert_eq!(*st.field(&f), 99)` in `from_json_with_a_field_that_has_no_from_json_panics_with_ferrum_s_message`. Its case (a higher `init`) is `state.ts`'s `fromJSON noFrom highest init`, which now throws under `.021`.
+  - `replay/rules.rs`: `rule_the_condition_of_state_cm6_225_d2_is_its_sentence`, `rule_the_condition_of_state_cm6_225_d3_is_its_sentence`, `rule_a_model_check_leaves_a_case_out_under_the_row_its_step_meets` and `rule_a_negative_skip_to_a_line_cursor_over_a_partial_cursor_meets_state_cm6_225_d2`. With them go `cursor_row`, `ROW_D2`/`ROW_D3`, `run_text` (`rules.rs`), the step check in `replay/text/checks.rs` and `replay/text/host.rs` (e4d8261, TB3). They test the left-out rule of `state.cm6.225.d2` and `.d3`, whose condition `.016` removes. The flat model `Partial` (`replay/text/cursor.rs:132-183` at e4d8261) follows the patch's two hunks.
+  - `replay/change/set_ops.rs` and `values.rs`: `NO_TEXT`, `unguarded`, `produced` and `Ch::set_in` (dc57b7a). They handled the panic "holds no text" that `.019` removed (batch A).
+  - The added tests are TB1 to TB3's: `written_text.rs` (`a_partial_cursor_*`, `helper_doc_byte_of_utf16_*`), `written_state.rs` (`word_chars_matches_an_astral_character_by_character`, `a_tab_size_of_zero_is_refused_where_the_state_is_built`, the `.021` test), `written_change.rs` (`as_json_writes_the_text_of_to_json`, `helper_lists_the_inputs_of_every_fixture_of_to_json`), and rule tests for adopted rows' throws.
+  - No other existing assertion changed.
+- **Fixtures and benches.** `git diff 888f2ee 275b88a -- crates/ferrum-state/tests crates/ferrum-state/benches docs/parity/ferrum-state/fixtures` touches:
+  - `no-counterpart.jsonl`:
+    - `text:F6034` loses its reason `state.cm6.225.d2` (7a8a0e5). It is in `.016`'s improved file.
+    - `facet:F0186`, `state:F1408` and `state:F1412` (each `engine`, `the message`) are removed (6b91075). All three are in `.021`'s improved file. `state:F1409` keeps its `type` line: its JSON field is `undefined`.
+  - Tests and the bench only at ca9da3a (TB2, Q220): `written_change.rs` and `benches/g8.rs`, the entry `change_desc.as_json.stringify` that `.018`'s `reference` names ("measured by G8's pair"). The card names tests only; the bench is that row's measure.
+
+### 3. The code does what the patch does: agree
+
+- **`.016`.** `PartialCursor::new` (`src/text.rs:1098`) lowers `from` and `to` to `text.len()` after `min`/`max`, keeping the direction and `pos` from the bounds as given. `PartialCursor::next` (`:1144`) applies the patch's two clips. `pos`, `from` and `to` became `isize`, and the clamp of the skip to `isize::MAX` in `next_inner` was removed: the clip in `next` keeps every sum inside the type (VB-2).
+- **`.002`.** `make_categorizer` (`src/charcategory.rs`) returns Word when `word_chars.chars().any(|c| s.contains(c))`, which is the patch's code-point loop. A `&str` is always well-formed, so the other branch has no Ferrum input.
+- **`.012`.** The `TAB_SIZE` combine in `BUILTINS` (`src/facet.rs:133-138`) panics with `Invalid tab size 0` when `values.first() == Some(&0)`, and gives the first value or 4 otherwise.
+- **`.021`.** `EditorState::from_json` (`src/state.rs`, from `:481`) returns `Err` for a `doc` that is not a string. Then, for each field whose name the JSON holds, it panics with `Field "<prop>" has no from_json function` when the spec has none, before the selection is read. The initializer holds the `Arc` of the `from_json` it checked.
+- **`.018`.** `ChangeDesc::as_json` and `ChangeSet::as_json` (`src/change.rs:283`, `:564`) return the views `ChangeDescJson` and `ChangeSetJson` (`:689-736`). They write each section's numbers, and for a replacement its lines through `Text::serialize_lines` (`src/text.rs:741`), in `to_json`'s order and branches (`change.ts:301-305`).
+
+**What the replay and the tests cannot show.** The probes of point 1, run on the crate (`p<…>-ferrum.out`), give what the patched cm6 gives, after unit conversion:
+- `.016`: `p016` has 314,001 cases (84,411 with a bound inside a character, no Ferrum input) and 765,999 equal steps. 16,123 cases end with a skip inside a character, where cm6 gives a lone surrogate and Ferrum panics. 0 mismatches. `p016c` has 137,494 cases, 267,788 equal steps, 4,155 such panics and 0 mismatches. `diff p016d.out p016d-ferrum.out` is empty.
+- `.002`: `diff p002.out p002-ferrum.out` is empty (50 lines).
+- `.012`: `diff p012.out p012-ferrum.out` is empty (16 cases, F3 included: the read caught with `catch_unwind` panics with the cycle's message).
+- `.021`: `diff p021.out p021-ferrum.out` is empty (11 cases).
+- `.018`: `p018` compares `as_json` with `to_json` through `serde_json::to_string`, `to_string_pretty` and `to_value` on 20,011 sets and their descriptions. Those include sets of length 0 and 5, JSON escapes (quote, backslash, control characters, U+2028, an astral character), a custom line separator, an inserted text of 100 lines (a tree), composed and mapped sets, and random sets on non-ASCII documents. 0 mismatches. Through `bincode` the two serialize alike too (`mprobe-original.out`).
+
+### 4. The `cm6 deviation:` lines and the `unmarked.txt` entries: agree, with VB-1
+
+`g6` (`delta/batch-b/<row>-g6.txt`) lists the public functions reaching each change:
+- `.016`: `Text::iter_range`, `Text::iter_lines` and `TextIterator::next` (line), `TextIntoIter::next` (listed).
+- `.002`: `EditorState::char_categorizer` and `EditorState::word_at` (line).
+- `.012`: 28 functions; 6 carry a line (`facet`, `from_json`, `create`, `tab_size`, `Transaction::state`, `Transaction::reconfigured`; `TAB_SIZE` too), and 22 are listed.
+- `.021`: 23; `EditorState::from_json` carries the line.
+- `.018`: `ChangeDesc::as_json` and `ChangeSet::as_json`, listed. Each carries `ferrum-only: …, see state.imp.018` (`src/change.rs:281`, `:562`).
+
+The lines were checked on the probes of point 1:
+- **`src/text.rs:395` (`Text::iter_range`).** It holds: no text outside the range (`p016b`); a bound beyond the document read as its end (L3, L4); and, given no skip, cm6's result (L1 to L4, S2, S4, S6 of `p016d`, equal on both).
+- **`src/text.rs:416` (`Text::iter_lines`).** It holds: only a negative first skip with a range from a line after the first differs (`p016c`: 5,880 of 137,494 output lines differ, all such).
+- **`src/text.rs:1246` (`TextIterator::next`).** Every clause holds but one (VB-1). Its list of cases equal to cm6 leaves out a reverse cursor whose start is the document's end: there a negative or positive first skip is equal on both (`p016e` N2, N5; `p016d` S5 for a positive one). That is an omission, not a false claim.
+- **`src/state.rs:729`, `:746` (`.002`).** They hold on `p002`: only characters sharing a surrogate with a listed astral character, and that are no letter or digit, change; the listed character itself and BMP `wordChars` give cm6's category.
+- **`src/state.rs:418`, `:480`, `:539`, `:593`, `:603`, `src/transaction.rs:448`, `:477` (`.012`).** They hold on E1 to E6, F1 to F4, J1, J2, R1, R2, D0 and D1.
+- **`src/state.rs:477` (`.021`).** It holds on A1 to A11 and on the W6 labels of `values.ts`: the refusal at once and before the selection; the case where cm6 builds the state because a higher `init` comes first, and throws later at `tr.state`; `Err` first for a `doc` that is not a string; a field that is not named, or has `from_json`, read as in cm6.
+- **`conformance/delta/imp016/unmarked.txt`** (4). The three field types are private. `TextIntoIter::next` moves only with `next(0)`, and its five loops give the stated values on both (`p016d` L1 to L5, and Ferrum equal).
+- **`imp012/unmarked.txt`** (22).
+  - `Facet::define` calls the combine on no values (`src/facet.rs:410`).
+  - `new_id` forces `BUILTINS` (`:60-62`), whose built-in combines run on no values.
+  - `update` builds no state: R1 throws at `reconfigured`, not at `update`.
+  - The reads of `LINE_SEPARATOR` compute no slot.
+  - The six lines `69033f2` added to `panics-unreached.txt` give the same reasons. `6b91075` removed the six lines of the initializer's old panic site, which `.021` moved into `from_json`.
+- **`imp021/unmarked.txt`** (23). Each rests on `from_json` refusing the field before it builds the state, so no initializer without `from_json` exists in a built state: A3 to A5 and A9 panic at `from_json`. The `Transaction::state` entry is the case of the W6 labels.
+- **`imp018/unmarked.txt`** (15). The two `as_json` entries rest on `as_json_writes_the_text_of_to_json` and `p018`. The 13 lines of the private view types: what a caller sees is their output, equal to `to_json`'s through serde_json and bincode on the unmutated code.
+- **VB-1 (low): `src/text.rs:1246` says that cm6's reverse cursor "ignores a positive skip before the first `next`". That holds only when the range's upper bound is the document's end.** When it is below the end, cm6's clip by `to - pos` (`mirrors/cm6/state/src/text.ts:509`) makes the skip `to - length`, which `nextInner` (`:496`) cancels with `pos - to`. So the cursor reads from the document's end, and returns text after `to`, which differs from what `next(0)` returns.
+  - Input `Text.of(["aa"]).iterRange(1, 0).next(1)`: plain cm6 gives "aa" (and `next(0)` gives "a"); patched cm6 gives "" with `done`; Ferrum gives "" with `done` (`p016d` S3, S4).
+  - F0870's document `one|two||three|four`, `iterRange(12, 2).next(2)`: plain gives "four" (and `next(0)` gives "thr"); patched gives "t"; Ferrum gives "t" (S1, S2).
+  - In `p016`'s plain output, of the 1,150 reverse cases with a start below the document's end and a first skip above 0, 967 differ from that start's skip 0. Of the 857 with a start at the end, none does.
+  - The code is right. The sentence describes cm6 falsely for most reverse ranges, and the row's `better` ("gets text of the range") is the true account.
+
+### 5. The gates, read: agree, with VB-2, VB-3 and VB-4
+
+- **Per row** (`delta/batch-b/<row>-row-gate.txt`, `-g6.txt`, `-panics-reach.txt`, floor 5e7e822):
+  - `row-gate` passes at 7a8a0e5, e4125e3, 69033f2, 6b91075 and 275b88a. The failing tests at each (4, 3, 2, 0, 0) each name a `--later` row; the replay has 5,168 fixtures with 0 mismatch or pending.
+  - Shown: `.016` 9 of 10, 1 left out whole for type or char; `.002` 12 of 12; `.012` 1 of 1; `.021` 4 of 5, 1 left out whole; `.018` none. These are `shown.jsonl`'s lists of cc9c145.
+  - `g6 --row --changed --later` passes at each; its reach lists are point 4's. `panics --reach` passes at the base 888f2ee and at each commit: 59 listed pairs, 65 at `.012`, back to 59 at `.021` (point 4).
+- **The `.016` model** (`016-probe.txt`, `g3prime/text-next/probe.out` at 7a8a0e5): 341 texts, 4,570,587 runs, 0 mismatches; 0 panics on ASCII text or with every skip 0.
+- **At e4d8261** (`end/summary.txt`, `end/summary2.txt`):
+  - `handoff` and `handoff2` fail only on `check_refs` clean: `{'RECORD': 5}` and `{'RECORD': 1}` (`end/handoff.txt:316-319`, `end/handoff2.txt:316-319`). Their `cargo test` has 0 failed, and every other check passes.
+  - `g6`, `tree`, `tests`, `items` and `mutant-functions` pass. G5 under the patches compares 653 (`.001`), 80 (`.002`) and 787 (`.013`) changed new cases, 0 mismatch, and none for the other rows.
+  - Coverage: 38 uncovered lines, 29 sorted. 8 of the 9 unsorted lines are batch A's eight (`delta/batch-a/coverage.txt`), moved. The 36 missed branch outcomes are batch A's set, by text. The ninth unsorted line is VB-4.
+  - G8 (`end/g8-growth.txt`, 15 entries): `text.iter_range`, `charcategory.*`, `editor_state.char_categorizer` and `.word_at` grow by 0.04 or less on both sides. `change_desc.as_json.stringify` grows 1.00, at 2.38e7 ns at 100n against `to_json.stringify`'s 6.89e7 (Rust) and 3.70e7 (cm6). `change_desc.to_json`'s 1.42 against cm6's -0.10 is the verdict's (`g8-growth.txt:3`, +1.49): cm6 returns its own array.
+- **Missed mutants** (`end/mutants-missed.md`, 24).
+  - 17 are in functions no row changed, each already in `delta/batch-a/mutants-missed.md`, `conformance/mutants-missed.md` or `conformance/g2prime/mutants-missed.md`, at shifted lines: `Text::scan_identical` (2), `PartialEq for Text` (4), `RawCursor::next_inner` (2), `RawCursor::next`, `SectionIter::forward`, `Configuration::resolve` (3), `ensure_addr`, and the three below.
+  - In functions a row changed, equivalent:
+    - `src/facet.rs:111:72`, `is_static` deleted from `init_field` in `BUILTINS`, whose closure `.012` changed. It is in the earlier records too. The static flag only forbids `compute` on the facet. `init_field` is crate-private and never computed, and a facet whose inputs are all static gets a static slot whatever its flag.
+    - `src/text.rs:1123:17`, `>` to `>=` in `PartialCursor::next_inner`: at `skip == limit` both set `skip = limit`.
+    - `src/text.rs:1130:34`, `*` to `/`: the factor is ±1. Both are in `g2prime/mutants-missed.md:38`, `:40`; `.016` changed only the types of that function.
+    - `src/text.rs:1147:17`, `<` to `<=` in `PartialCursor::next`: at 0 the clip gives `max(0, min(0, x)) = 0`.
+    - `src/text.rs:1149:24`, `>` to `>=`: at 0 it gives `min(0, l)`. `l` is negative only where `next_inner` returns done before reading the skip.
+    - `src/text.rs:1150:53` and `:82`, `-` to `+`: `next_inner` clips the skip again to `limit`, `pos - from` or `to - pos` after adding the distance to the range (`:1121-1124`), and `min(min(s, a) + e, l) = min(s + e, l)` for every `a >= l`, `e >= 0`. The sums stay below 3 times the document's length. This is a deduction; it holds for documents up to `isize::MAX / 3` bytes. The probe gives the original's output for both (`mprobe-mutants.out`).
+  - **VB-2 (low): `src/text.rs:1149:24`, `>` to `<` and `>` to `==` in `PartialCursor::next`, are missed and not equivalent.** Either removes the clip of a positive skip, and `next_inner` then adds the distance to the range to a skip that can be `isize::MAX` (`:1121`).
+    - Input `Text::of(&["abc"]).iter_range(1, 3)` then `next(isize::MAX)`, and `iter_range(2, 0)` then `next(isize::MAX)`.
+    - Ferrum gives "" with `done` for both. Patched cm6 gives "" with `done` for `next(2^53-1)` and `next(5)`. Plain cm6 gives "" / `done` forward and "abc" backward (`p016f`).
+    - Each mutant panics with `attempt to add with overflow` in the test profile (`mprobe-mutants.out`).
+    - The clip is what keeps D17's rule ("no step of it leaves its type's range") since 7a8a0e5 removed the `i128` and the clamp. No test gives a partial cursor a skip near `isize::MAX` with the range's start ahead of the cursor.
+  - **VB-3 (low): `src/change.rs:729:63`, `1 + text.lines()` to `1 * text.lines()` in `SetPartJson::serialize`, is missed and not equivalent.** The value is the length hint of `serialize_seq`, which serde_json ignores unless it is 0; `text.lines()` is at least 1.
+    - A serializer that writes the length (bincode, MessagePack) writes it. For `ChangeSet::of(Change { from: 1, to: Some(2), insert: "x\ny" }, 3)`, `bincode::serialize(&set.as_json())` writes the replacement's length prefix as 3. It equals the bytes of `set.to_json()`'s `Value`, and the mutant writes 2 (`mprobe-original.out`, `mprobe-mutants.out`).
+    - `as_json` returns `impl serde::Serialize + '_`, so any serializer can be given it. `as_json_writes_the_text_of_to_json` checks serde_json's text only. The sibling `+` to `-` is caught only because a one-line insertion makes the hint 0.
+- **Hangs** (20): 5 in `text.rs` (`RawCursor::next_inner`, `RawCursor::next`, `step`) and 15 in `change.rs` (`ChangeSet::filter` 7, `split_lines`, `SectionIter::next`, `done`, `forward`). Each is in an earlier record (`delta/batch-a/mutants-missed.md`; `split_lines` in `gprime/mutants-missed.md:116`, `f/mutants-missed.md:229`). None is in a function a row changed. All are caught by a hang (M26).
+- **VB-4 (low): `src/text.rs:744`, the `Tree::Node` arm of `Text::serialize_lines`, which `.018` added, is reached by no check** (`end/coverage.txt`, unsorted). No test serializes `as_json` of a replacement whose inserted text has more than 32 lines (a node, not a leaf). The code is right: `p018`'s inserted text of 100 lines gives `to_json`'s text. But a defect in that arm (a child skipped, or children in the wrong order) would pass every gate.
+
+### 6. The texts beside the code: agree
+
+- **`src/README.md`.**
+  - The rows of `ChangeDesc::as_json` and `ChangeSet::as_json` (lines 26, 39) describe the views; they serialize as `to_json`'s value does.
+  - `TextIterator::next` (line 308) cites `state.imp.016` ("within its range on a cursor that has one"). `Text::iter_range`, `Text::iter_lines`, `TextIterator` and `TextIntoIter` (292, 293, 307, 312) state nothing `.016` made false. `TextIntoIter`'s `next(0)` is unchanged.
+  - `EditorState::TAB_SIZE`, `tab_size`, `create` and `from_json` (259, 260, 257, 256), `CharCategory`, `char_categorizer` and `word_at` (60, 269, 270) state nothing the rows made false.
+- **The Unicode sentence (f3bda1e, M72; line 46)** now reads "at the Unicode version of the `unicode-segmentation` the build resolves (17.0 for the 1.13 the repository's `Cargo.lock` holds)", as the doc comments and `design.md` say (VA-3). `Cargo.lock` holds `unicode-segmentation` 1.13.3, whose `UNICODE_VERSION` is `(17, 0, 0)` (`src/tables.rs:17` of that crate).
+
+### VB-5 (low): two records of the accepted verdict name tests that c10b097 removed
+
+`raw/conformance-state.jsonl:442` and `:443` are `test` rows with `EQUIVALENT` verdicts for `from_json_s_initializer_of_a_field_without_from_json_panics_at_tr_state_when_a_reconfiguration_removes_a_higher_init` and `…_panics_when_another_field_s_create_reads_the_field`. `:172` (`state.EditorState^fromJSON.B3:h3`, `EXERCISED`) cites the second as its evidence. Both tests were removed with `.021`, and the initializer panic they assert no longer exists. `conf_check tests` passed at e4d8261 (`end/tests.txt`), so no tool sees it. Step 4's restated verdict reads these rows.
