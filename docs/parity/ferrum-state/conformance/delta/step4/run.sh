@@ -63,6 +63,7 @@ if [ -s "$G/mutation/mutants.out/timeout.txt" ]; then
   run mutation-timeout env TMPDIR="$T" CARGO_PROFILE_TEST_OPT_LEVEL=1 cargo mutants -p ferrum-state --features __test --config "$G/mutants-timeout.toml" -j 2 --timeout 600 --output "$G/mutation-timeout"
   RE+=(--rerun "$G/mutation-timeout")
   if [ -s "$G/mutation-timeout/mutants.out/timeout.txt" ]; then
+    rm -f "$R/.scratch/conformance/ferrum-state/mutants-missed.md"  # a failed run then leaves nothing for what follows to read
     run mutants-sort python3 tools/conf_check.py ferrum-state mutants-missed "$G/mutation" --rerun "$G/mutation-timeout"
     python3 - "$R/.scratch/conformance/ferrum-state/mutants-missed.md" "$G/mutation-timeout/mutants.out/timeout.txt" "$G/timeout-2.txt" <<'PY'
 import re, sys
@@ -81,6 +82,8 @@ PY
     fi
   fi
 fi
+# the summary is removed first, so that a run that fails leaves no earlier summary to copy (the copy committed at c218e4d was one)
+rm -f "$R/.scratch/conformance/ferrum-state/mutants-missed.md"
 run mutants-missed python3 tools/conf_check.py ferrum-state mutants-missed "$G/mutation" "${RE[@]}"
 cp "$R/.scratch/conformance/ferrum-state/mutants-missed.md" "$G/mutants-missed.md"
 
