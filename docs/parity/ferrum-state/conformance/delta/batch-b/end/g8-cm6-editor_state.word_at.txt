@@ -1,0 +1,3 @@
+{"entry": "editor_state.word_at", "item_id": "state.cm6.031", "size": "n", "n": 10000, "median_ns": 910.6, "runs": 799, "batch": 256}
+{"entry": "editor_state.word_at", "item_id": "state.cm6.031", "size": "10n", "n": 100000, "median_ns": 1317.7, "runs": 142, "batch": 1024}
+{"entry": "editor_state.word_at", "item_id": "state.cm6.031", "size": "100n", "n": 1000000, "median_ns": 819.8, "runs": 231, "batch": 1024}

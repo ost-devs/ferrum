@@ -1,0 +1,10 @@
+.scratch/delta/step3/batch-b/end/mutation: 591 mutants, caught 462, missed 24, timeout 20, unviable 85; 2026-12-13T23:18:43.235406362Z to 2026-12-14T00:39:33.889355963Z
+ok    .scratch/delta/step3/batch-b/end/mutation: the baseline log gives each test's binary time (466 tests)
+.scratch/delta/step3/batch-b/end/mutation-timeout (rerun): 34 mutants, caught 13, missed 1, timeout 20, unviable 0; 2026-12-14T00:47:43.070996121Z to 2026-12-14T02:39:49.736786763Z
+ok    .scratch/delta/step3/batch-b/end/mutation-timeout: the baseline log gives each test's binary time (466 tests)
+missed: 24 by unit: U1 text 17, U2 change 2, U4 state 5
+hang: 20 by unit: U1 text 5, U2 change 15
+timeout: 0 by unit: 
+written: .scratch/conformance/ferrum-state/mutants-missed.md
+
+checks passed

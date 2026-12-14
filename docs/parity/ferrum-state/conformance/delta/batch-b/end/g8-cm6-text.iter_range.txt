@@ -1,0 +1,3 @@
+{"entry": "text.iter_range", "item_id": "state.cm6.240", "size": "n", "n": 10000, "median_ns": 38.6, "runs": 8131, "batch": 512}
+{"entry": "text.iter_range", "item_id": "state.cm6.240", "size": "10n", "n": 100000, "median_ns": 38.3, "runs": 283, "batch": 16384}
+{"entry": "text.iter_range", "item_id": "state.cm6.240", "size": "100n", "n": 1000000, "median_ns": 40.7, "runs": 3530, "batch": 1024}

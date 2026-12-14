@@ -1,0 +1,99 @@
+## all rows at e4d8261 (base 3f62b02)
+== handoff: python3 tools/impl_check.py ferrum-state handoff --since text=c0ba180,change=ea896a1,rangeset=126dad7,state=efdebd2
+exit 1 in 443s
+fixtures compared with an improved output, per adopted row: {'state.imp.001': 101, 'state.imp.002': 12, 'state.imp.016': 9, 'state.imp.019': 7, 'state.imp.013': 8, 'state.imp.021': 4, 'state.imp.012': 1, 'state.imp.003':
+ok    state.imp.015: its improved file holds no fixture
+ok    state.imp.018: its improved file holds no fixture
+FAIL  tools/check_refs.py clean
+1 check(s) failed:
+== g6: python3 tools/conf_check.py ferrum-state g6
+exit 0 in 0s
+checks passed
+== tree: python3 tools/impl_check.py ferrum-state tree
+exit 0 in 3s
+checks passed
+== tests: python3 tools/conf_check.py ferrum-state tests
+exit 0 in 0s
+checks passed
+== items: python3 tools/conf_check.py ferrum-state items
+exit 0 in 5s
+checks passed
+== g5: python3 tools/oracle_fresh.py ferrum-state --replay-only
+exit 0 in 1269s
+improvement state.imp.001: 653 new cases change under its patch, 653 compared with the improved output
+improvement state.imp.002: 80 new cases change under its patch, 80 compared with the improved output
+improvement state.imp.003: 0 new cases change under its patch, 0 compared with the improved output
+improvement state.imp.012: 0 new cases change under its patch, 0 compared with the improved output
+improvement state.imp.013: 787 new cases change under its patch, 787 compared with the improved output
+improvement state.imp.015: 0 new cases change under its patch, 0 compared with the improved output
+improvement state.imp.016: 0 new cases change under its patch, 0 compared with the improved output
+improvement state.imp.018: 0 new cases change under its patch, 0 compared with the improved output
+improvement state.imp.019: 0 new cases change under its patch, 0 compared with the improved output
+improvement state.imp.021: 0 new cases change under its patch, 0 compared with the improved output
+checks passed
+== coverage-suite: cargo +nightly-2026-11-23 llvm-cov -p ferrum-state --features __test --no-fail-fast --branch --no-report
+exit 0 in 126s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 51 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test replay::rules::rule_a_file_of_improved_naming_no_row_fails_the_run ... ok
+test replay::rules::rule_an_improved_output_of_a_row_not_adopted_is_ignored ... ok
+test replay::rules::rule_an_improved_output_of_an_adopted_row_replaces_the_recorded_one ... ok
+test replay::rules::rule_the_rules_of_a_fixture_apply_to_its_improved_output ... ok
+test result: ok. 105 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 39.03s
+test result: ok. 40 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 50.10s
+test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.40s
+test result: ok. 36 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 11.41s
+== coverage: python3 tools/conf_check.py ferrum-state coverage /ferrum/.scratch/delta/step3/batch-b/end/coverage
+exit 0 in 0s
+checks passed
+== mutant-functions: python3 tools/conf_check.py ferrum-state mutants - --changed 3f62b02
+exit 0 in 7s
+checks passed
+== mutation: env TMPDIR=/tmp/dev-home/.cache/claude-tmp/claude-1000/s/317288420364/scratchpad/mutants-tmp CARGO_PROFILE_TEST_OPT_LEVEL=1 cargo mutants -p ferrum-state --features __test --config /ferrum/.scratch/delta/step3/batch-b/end/mutants.toml -j 2 --output /ferrum/.scratch/delta/step3/batch-b/end/mutation
+exit 3 in 4851s
+591 mutants tested in 81m: 24 missed, 462 caught, 85 unviable, 20 timeouts
+== g8-rust-text.iter_range: cargo bench -q -p ferrum-state --bench g8 -- --entry text.iter_range
+exit 0 in 6s
+== g8-cm6-text.iter_range: npx --yes tsx --tsconfig .harness/state/tsconfig.json docs/parity/ferrum-state/bench/g8.ts --entry text.iter_range
+exit 0 in 2s
+== g8-rust-charcategory: cargo bench -q -p ferrum-state --bench g8 -- --entry charcategory
+exit 0 in 3s
+== g8-cm6-charcategory: npx --yes tsx --tsconfig .harness/state/tsconfig.json docs/parity/ferrum-state/bench/g8.ts --entry charcategory
+exit 0 in 4s
+== g8-rust-editor_state.char_categorizer: cargo bench -q -p ferrum-state --bench g8 -- --entry editor_state.char_categorizer
+exit 0 in 1s
+== g8-cm6-editor_state.char_categorizer: npx --yes tsx --tsconfig .harness/state/tsconfig.json docs/parity/ferrum-state/bench/g8.ts --entry editor_state.char_categorizer
+exit 0 in 2s
+== g8-rust-editor_state.word_at: cargo bench -q -p ferrum-state --bench g8 -- --entry editor_state.word_at
+exit 0 in 1s
+== g8-cm6-editor_state.word_at: npx --yes tsx --tsconfig .harness/state/tsconfig.json docs/parity/ferrum-state/bench/g8.ts --entry editor_state.word_at
+exit 0 in 1s
+== g8-rust-change_desc: cargo bench -q -p ferrum-state --bench g8 -- --entry change_desc
+exit 0 in 9s
+== g8-cm6-change_desc: npx --yes tsx --tsconfig .harness/state/tsconfig.json docs/parity/ferrum-state/bench/g8.ts --entry change_desc
+exit 0 in 10s
+# entry	k_rust	k_cm6	rust_ns_at_100n	cm6_ns_at_100n
+change_desc	1.19	1.07	2.13851e+06	2.37336e+06
+change_desc.as_json.stringify	1.00	-	2.37526e+07	-
+change_desc.compose_desc	1.04	1.05	2.40022e+07	9.11969e+07
+change_desc.empty	0.00	0.03	0.7	8.6
+change_desc.map_desc	1.05	1.05	1.97488e+07	9.41696e+07
+change_desc.map_pos	0.00	0.03	7.7	19.6
+change_desc.to_json	1.42	-0.10	6.74467e+07	7.5
+change_desc.to_json.stringify	1.06	1.03	6.88997e+07	3.7005e+07
+charcategory	0.00	0.02	5.5	53.5
+charcategory.other	0.00	0.00	5.9	48.5
+charcategory.space	0.00	0.01	3.6	24.7
+charcategory.word	0.00	0.02	5	55.1
+editor_state.char_categorizer	0.04	0.05	90	80.3
+editor_state.word_at	-0.02	-0.02	342	819.8
+text.iter_range	-0.01	0.01	129.7	40.7
+done

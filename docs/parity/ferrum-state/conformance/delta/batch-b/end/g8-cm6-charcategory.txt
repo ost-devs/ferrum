@@ -1,0 +1,12 @@
+{"entry": "charcategory", "item_id": "state.cm6.166", "size": "n", "n": 10000, "median_ns": 48.0, "runs": 243, "batch": 16384}
+{"entry": "charcategory.word", "item_id": "state.cm6.167", "size": "n", "n": 10000, "median_ns": 50.4, "runs": 233, "batch": 16384}
+{"entry": "charcategory.space", "item_id": "state.cm6.168", "size": "n", "n": 10000, "median_ns": 24.0, "runs": 244, "batch": 32768}
+{"entry": "charcategory.other", "item_id": "state.cm6.169", "size": "n", "n": 10000, "median_ns": 48.1, "runs": 244, "batch": 16384}
+{"entry": "charcategory", "item_id": "state.cm6.166", "size": "10n", "n": 100000, "median_ns": 51.4, "runs": 218, "batch": 16384}
+{"entry": "charcategory.word", "item_id": "state.cm6.167", "size": "10n", "n": 100000, "median_ns": 50.7, "runs": 117, "batch": 32768}
+{"entry": "charcategory.space", "item_id": "state.cm6.168", "size": "10n", "n": 100000, "median_ns": 23.2, "runs": 127, "batch": 65536}
+{"entry": "charcategory.other", "item_id": "state.cm6.169", "size": "10n", "n": 100000, "median_ns": 48.7, "runs": 121, "batch": 32768}
+{"entry": "charcategory", "item_id": "state.cm6.166", "size": "100n", "n": 1000000, "median_ns": 53.5, "runs": 222, "batch": 16384}
+{"entry": "charcategory.word", "item_id": "state.cm6.167", "size": "100n", "n": 1000000, "median_ns": 55.1, "runs": 429, "batch": 8192}
+{"entry": "charcategory.space", "item_id": "state.cm6.168", "size": "100n", "n": 1000000, "median_ns": 24.7, "runs": 743, "batch": 8192}
+{"entry": "charcategory.other", "item_id": "state.cm6.169", "size": "100n", "n": 1000000, "median_ns": 48.5, "runs": 122, "batch": 32768}

@@ -1,0 +1,24 @@
+crates/ferrum-state/src/change.rs:729:63: replace + with * in <impl serde::Serialize for SetPartJson<'_>>::serialize
+crates/ferrum-state/src/change.rs:1294:22: replace += with -= in SectionIter<'a>::forward
+crates/ferrum-state/src/facet.rs:111:72: delete field is_static from struct FacetConfig expression
+crates/ferrum-state/src/facet.rs:1127:69: replace | with ^ in Configuration::resolve
+crates/ferrum-state/src/facet.rs:1154:25: delete match arm ProviderValue::Static(value) in Configuration::resolve
+crates/ferrum-state/src/facet.rs:1155:77: replace | with ^ in Configuration::resolve
+crates/ferrum-state/src/facet.rs:1311:27: replace | with ^ in ensure_addr
+crates/ferrum-state/src/text.rs:751:9: replace Text::scan_identical -> usize with 0
+crates/ferrum-state/src/text.rs:762:20: replace += with *= in Text::scan_identical
+crates/ferrum-state/src/text.rs:781:18: replace > with == in <impl PartialEq for Text>::eq
+crates/ferrum-state/src/text.rs:781:18: replace > with >= in <impl PartialEq for Text>::eq
+crates/ferrum-state/src/text.rs:794:45: replace || with && in <impl PartialEq for Text>::eq
+crates/ferrum-state/src/text.rs:798:23: replace || with && in <impl PartialEq for Text>::eq
+crates/ferrum-state/src/text.rs:1037:33: replace > with == in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1037:33: replace > with >= in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1057:17: replace < with <= in RawCursor::next
+crates/ferrum-state/src/text.rs:1123:17: replace > with >= in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1130:34: replace * with / in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1147:17: replace < with <= in PartialCursor::next
+crates/ferrum-state/src/text.rs:1149:24: replace > with == in PartialCursor::next
+crates/ferrum-state/src/text.rs:1149:24: replace > with < in PartialCursor::next
+crates/ferrum-state/src/text.rs:1149:24: replace > with >= in PartialCursor::next
+crates/ferrum-state/src/text.rs:1150:53: replace - with + in PartialCursor::next
+crates/ferrum-state/src/text.rs:1150:82: replace - with + in PartialCursor::next

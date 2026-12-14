@@ -1,0 +1,23 @@
+# the timeouts of end.sh's pass, at --timeout 600 (30 times its 20 s unmutated test run; M26)
+examine_re = [
+  "^crates/ferrum\\-state/src/change\\.rs:778:34:\\ replace\\ \\|\\|\\ with\\ \\&\\&\\ in\\ ChangeSet::filter$",
+  "^crates/ferrum\\-state/src/change\\.rs:778:27:\\ replace\\ <\\ with\\ ==\\ in\\ ChangeSet::filter$",
+  "^crates/ferrum\\-state/src/change\\.rs:778:27:\\ replace\\ <\\ with\\ >\\ in\\ ChangeSet::filter$",
+  "^crates/ferrum\\-state/src/change\\.rs:778:27:\\ replace\\ <\\ with\\ <=\\ in\\ ChangeSet::filter$",
+  "^crates/ferrum\\-state/src/change\\.rs:778:49:\\ replace\\ \\&\\&\\ with\\ \\|\\|\\ in\\ ChangeSet::filter$",
+  "^crates/ferrum\\-state/src/change\\.rs:778:61:\\ replace\\ ==\\ with\\ !=\\ in\\ ChangeSet::filter$",
+  "^crates/ferrum\\-state/src/change\\.rs:801:27:\\ replace\\ <\\ with\\ <=\\ in\\ ChangeSet::filter$",
+  "^crates/ferrum\\-state/src/change\\.rs:922:20:\\ replace\\ \\+=\\ with\\ \\*=\\ in\\ split_lines$",
+  "^crates/ferrum\\-state/src/change\\.rs:1234:9:\\ replace\\ SectionIter<'a>::next\\ with\\ \\(\\)$",
+  "^crates/ferrum\\-state/src/change\\.rs:1237:20:\\ replace\\ \\+=\\ with\\ \\*=\\ in\\ SectionIter<'a>::next$",
+  "^crates/ferrum\\-state/src/change\\.rs:1240:24:\\ delete\\ \\-\\ in\\ SectionIter<'a>::next$",
+  "^crates/ferrum\\-state/src/change\\.rs:1246:9:\\ replace\\ SectionIter<'a>::done\\ \\->\\ bool\\ with\\ false$",
+  "^crates/ferrum\\-state/src/change\\.rs:1246:21:\\ delete\\ \\-\\ in\\ SectionIter<'a>::done$",
+  "^crates/ferrum\\-state/src/change\\.rs:1290:9:\\ replace\\ SectionIter<'a>::forward\\ with\\ \\(\\)$",
+  "^crates/ferrum\\-state/src/change\\.rs:1290:16:\\ replace\\ ==\\ with\\ !=\\ in\\ SectionIter<'a>::forward$",
+  "^crates/ferrum\\-state/src/text\\.rs:988:9:\\ replace\\ RawCursor::next_inner\\ with\\ \\(\\)$",
+  "^crates/ferrum\\-state/src/text\\.rs:1042:52:\\ replace\\ \\-=\\ with\\ \\+=\\ in\\ RawCursor::next_inner$",
+  "^crates/ferrum\\-state/src/text\\.rs:1042:52:\\ replace\\ \\-=\\ with\\ /=\\ in\\ RawCursor::next_inner$",
+  "^crates/ferrum\\-state/src/text\\.rs:1056:9:\\ replace\\ RawCursor::next\\ with\\ \\(\\)$",
+  "^crates/ferrum\\-state/src/text\\.rs:1077:17:\\ replace\\ \\-=\\ with\\ /=\\ in\\ step$",
+]

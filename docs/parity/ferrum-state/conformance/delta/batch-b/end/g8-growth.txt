@@ -1,0 +1,16 @@
+# entry	k_rust	k_cm6	rust_ns_at_100n	cm6_ns_at_100n
+change_desc	1.19	1.07	2.13851e+06	2.37336e+06
+change_desc.as_json.stringify	1.00	-	2.37526e+07	-
+change_desc.compose_desc	1.04	1.05	2.40022e+07	9.11969e+07
+change_desc.empty	0.00	0.03	0.7	8.6
+change_desc.map_desc	1.05	1.05	1.97488e+07	9.41696e+07
+change_desc.map_pos	0.00	0.03	7.7	19.6
+change_desc.to_json	1.42	-0.10	6.74467e+07	7.5
+change_desc.to_json.stringify	1.06	1.03	6.88997e+07	3.7005e+07
+charcategory	0.00	0.02	5.5	53.5
+charcategory.other	0.00	0.00	5.9	48.5
+charcategory.space	0.00	0.01	3.6	24.7
+charcategory.word	0.00	0.02	5	55.1
+editor_state.char_categorizer	0.04	0.05	90	80.3
+editor_state.word_at	-0.02	-0.02	342	819.8
+text.iter_range	-0.01	0.01	129.7	40.7

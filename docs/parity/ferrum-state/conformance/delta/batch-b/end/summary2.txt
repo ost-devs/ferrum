@@ -1,0 +1,7 @@
+== handoff2: python3 tools/impl_check.py ferrum-state handoff --since text=c0ba180,change=ea896a1,rangeset=126dad7,state=efdebd2
+exit 1 in 408s
+== mutation-timeout: env TMPDIR=/tmp/dev-home/.cache/claude-tmp/claude-1000/s/317288420364/scratchpad/mutants-tmp CARGO_PROFILE_TEST_OPT_LEVEL=1 cargo mutants -p ferrum-state --features __test --config .scratch/delta/step3/batch-b/end/mutants-timeout.toml -j 2 --timeout 600 --output .scratch/delta/step3/batch-b/end/mutation-timeout
+exit 3 in 6727s
+== sort-1: python3 tools/conf_check.py ferrum-state mutants-missed .scratch/delta/step3/batch-b/end/mutation --rerun .scratch/delta/step3/batch-b/end/mutation-timeout
+exit 0 in 0s
+done
