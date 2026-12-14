@@ -42,7 +42,10 @@ What it checks, each a failure when it does not hold:
             (docs/progress/ledger.jsonl) of the run whose output it redoes; following the `redoes` field of each ledger
             row from that step, the section's run is the n-th of one output, and at n >= 3 it holds `**Stop-loss:**
             M<n>`, a method question of docs/workflow/questions.md or docs/decisions/method.md (docs/workflow/README.md
-            §5 "Stop-loss").
+            §5 "Stop-loss"). (M81) A section that does the items a stopped run left, written from its account, also
+            holds `**Continues:** <the stopped run's step>`: it is no new round, so its `Redoes` is the stopped run's
+            own `redoes`; and when the stopped run itself continued another (a fresh run that stopped too), it holds
+            `**Stop-loss:** M<n>`.
 It reads, and decides nothing: what a card should ask is the plan's; a finding is fixed in the card before the spawn.
 """
 import ast, importlib.util, json, os, re, subprocess, sys
@@ -301,11 +304,25 @@ def main():
     # `**Redoes:** <that run's step in the ledger>`), and the ledger row of a redo carries `redoes=<that step>`; the
     # third run of one output is the stop-loss of docs/workflow/README.md §5, whose method question the section names
     steps = {r["step"]: r for r in tree.rows("docs/progress/ledger.jsonl") if r.get("kind") == "step" and r.get("crate") == crate}
+    known = (tree.text("docs/workflow/questions.md") or "") + (tree.text("docs/decisions/method.md") or "")
+    def stop_loss(sec, title, why):
+        sm = re.search(r"(?m)^\*\*Stop-loss:\*\*\s*(M\d+)", sec)
+        if not sm: fail("redo", f"section {title!r}: {why} is the stop-loss (docs/workflow/README.md §5): name its method question as `**Stop-loss:** M<n>`")
+        elif not re.search(r"\b" + sm.group(1) + r"\b", known): fail("redo", f"section {title!r}: Stop-loss {sm.group(1)} is in neither docs/workflow/questions.md nor docs/decisions/method.md")
     for sec in text.split("\n## ")[1:]:
         title = sec.split("\n", 1)[0].strip()[:70]
         rm = re.search(r"(?m)^\*\*Redoes:\*\*\s*`?([^`\n]+?)`?\.?\s*$", sec)
         if not rm: fail("redo", f"section {title!r}: no `**Redoes:** none` or `**Redoes:** <the ledger step of the run whose output this run redoes>` line"); continue
         name = rm.group(1).strip()
+        # M81: a run that does the items a stopped run left (written from its account) continues that run's round
+        cm = re.search(r"(?m)^\*\*Continues:\*\*\s*`?([^`\n]+?)`?\.?\s*$", sec)
+        if cm:
+            cont = cm.group(1).strip()
+            if cont not in steps: fail("redo", f"section {title!r}: Continues {cont!r}, no step of {crate} in docs/progress/ledger.jsonl"); continue
+            if steps[cont].get("redoes") and steps[cont]["redoes"] != name:
+                fail("redo", f"section {title!r}: it continues {cont!r}, whose ledger row has redoes={steps[cont]['redoes']!r}: a run that does the items a stopped run left replaces the same output, so write `**Redoes:** {steps[cont]['redoes']}`"); continue
+            print(f"redo: section {title!r} continues {cont!r}" + (", itself a continuation" if steps[cont].get("continues") else ""))
+            if steps[cont].get("continues"): stop_loss(sec, title, f"a second stopped run on the same items ({cont!r} continued {steps[cont]['continues']!r})")
         if name == "none": continue
         if name not in steps: fail("redo", f"section {title!r}: Redoes {name!r}, no step of {crate} in docs/progress/ledger.jsonl"); continue
         run, cur, seen_names = 2, steps[name], {name}
@@ -315,10 +332,7 @@ def main():
             cur = steps[cur["redoes"]]
         print(f"redo: section {title!r} is run {run} of one output")
         if run >= 3:
-            sm = re.search(r"(?m)^\*\*Stop-loss:\*\*\s*(M\d+)", sec)
-            known = (tree.text("docs/workflow/questions.md") or "") + (tree.text("docs/decisions/method.md") or "")
-            if not sm: fail("redo", f"section {title!r}: run {run} of one output is the stop-loss (docs/workflow/README.md §5): name its method question as `**Stop-loss:** M<n>`")
-            elif not re.search(r"\b" + sm.group(1) + r"\b", known): fail("redo", f"section {title!r}: Stop-loss {sm.group(1)} is in neither docs/workflow/questions.md nor docs/decisions/method.md")
+            stop_loss(sec, title, f"run {run} of one output (if this run only does the items a stopped run left, from its account, it is no new round: write `**Continues:** <that step>` and that run's own `Redoes`, M81)")
 
     where = f"{card_path}{' ' + repr(opt('--section')) if opt('--section') else ''}{' at ' + tree.rev if tree.rev else ''}"
     print(f"{where}: {len(seen)} paths, {len(set(wp))} write paths, role {role}")

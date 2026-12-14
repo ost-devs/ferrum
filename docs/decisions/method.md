@@ -2714,3 +2714,50 @@ They suggested one report from the data before the delta and one at its end, on 
 **Reopens.** The spread between two runs of one side above 0.125 on more than a tenth of the entries; the maintainer finding the page does not show what they wanted.
 
 **Binding text.** `docs/workflow/README.md` §6; `docs/parity/ferrum-state/plan.md` "Improvement delta" step 5. Measured by E173.
+
+## 2026-12-14 · M81: a run written from a stopped run's account continues its round
+
+**Question.** IQ (`ferrum-state`'s improvement delta, step 3, Q221 item 2) was to rewrite the `cm6 deviation:` line of `TextIterator::next`, which IB wrote and the verifier VB found false in one clause (VB-1). IQ stopped at its report line with the line not started. Its script and table are kept in `docs/parity/ferrum-state/conformance/delta/iq/`. The orchestrator wrote IQ2's card from IQ's account with `**Redoes:**` IQ, as §5 asks. `tools/card_check.py` counted IB, IQ, IQ2 as three runs of one output and failed the card as the stop-loss of a third round. Should IQ2 run, and how should a fresh run after a report-line stop be counted?
+
+**What I checked.**
+- *What the two stop-losses are for.* The third round (M76, from W33) catches a loop of check and fix that does not converge: an output is written, a check finds it wrong, it is redone, and again. The repeated report line (M62) catches a run whose work, not its price, is in doubt: a run priced again from an account that overruns again.
+- *What happened here.* IB wrote the line. VB checked it and found VB-1. IQ is the fix: round 2. IQ wrote no line, and nothing checked anything between IQ and IQ2. IQ2 does IQ's items with IQ's script and table as data. It is round 2 still. Counting IQ as a round made the tool fire a stop-loss for a loop that has turned once. This call is the cost of that count, with nothing in the run's work in doubt.
+- *IQ itself.* It went past its estimate because the card asked for every bound and position varied (M69 reopened), and IQ enumerated 379,109 sequences on both references before writing. That is the work M69 asks for, priced low. The report line did what M62 built it for: an account, and the work kept. One run over its estimate reopens no figure (M62).
+- *The second stop-loss had no data.* "The second fresh run of one card reaches its report line" was text in §5 and in the orchestrator's skill, and nothing could count it. M46 says a rule that must bind a running session is a check where the session writes.
+
+**Decision** [high].
+1. *IQ2 runs as written, with no `Stop-loss:` line.* Its section names `**Redoes:**` IB's step (the line in the tree is still IB's) and `**Continues:**` IQ's step. `card_check` passes it as run 2. I changed those two lines of the card myself in this commit.
+2. *A run that does the items a stopped run left, from its account, continues that run's round.*
+   - Its card section holds `**Continues:** <the stopped run's step>` and the stopped run's own `Redoes`.
+   - Its ledger row carries `continues=`. `ledger.py add step` refuses a `continues` that names no step, or whose `redoes` differs from the stopped run's.
+   - `card_check` fails a section whose `Redoes` differs from the continued run's `redoes`.
+3. *The repeated report line is counted from the same data.* A section that continues a run which itself continued another fails without `**Stop-loss:** M<n>`. The wording of §5 becomes "a run written from a stopped run's account reaches its report line too". That is the reading of M62's reason: the first stop says the price was wrong, and a run priced again from the account that stops again puts the work in doubt.
+4. *`card_check`'s finding on a third run now says what a continuation writes instead.* A finding teaches at the write (M46). The orchestrator wrote `Redoes: IQ` because nothing told it there was another form.
+
+**Why.**
+- A round is a check between two outputs. A run that wrote none of the output gave no check anything to read. So a "round" counted through it measures stops, not non-convergence, and stops have their own trigger.
+- Making `Continues` a line beside `Redoes` keeps both counts as data in the two places the tools already read: the card before the spawn, and the ledger, which keeps every run after its card section leaves (M64).
+- Requiring the continued run's `Redoes` makes the two lines agree by construction. The rounds count stays M76's code, unchanged.
+
+**Lost.**
+- *Writing only `Redoes:` IB and nothing else.* The round count would be right. But the repeated-stop trigger would stay text no tool reads, which is how M76's third round was passed twice.
+- *Skipping, in the round count, every run whose ledger note says it stopped at its line.* A stopped run can have written part of the output, and a note is free text, so the tool would be parsing prose.
+- *Naming `M81` as IQ2's `Stop-loss:` to get past the check.* That would record a stop-loss for a loop that turned once, and the next card after a stop would meet the same false count.
+- *Writing the line myself and having the orchestrator apply it (M61).* M61's line was a decision taken from rows. This line states facts read from runs. That is the implementer's work under M69, and its clause-by-clause report is what the step 4 verifier compares.
+
+**Tried.** 2026-12-14, in a worktree at c432262 with the changed tools:
+- IQ2's card as written (`Redoes:` IQ): run 3, fails, and the finding names `Continues:`;
+- `Redoes:` IB with `Continues:` IQ: run 2, passes;
+- `Redoes: none` with `Continues:` IQ: fails;
+- `ledger.py add step` accepted a row with IQ2's two values, and refused `continues=` IQ with `redoes=none`, and a `continues` naming no step;
+- a card continuing that trial row (a continuation of a continuation): fails without `Stop-loss:`, passes with `**Stop-loss:** M81`.
+
+The other cards of `ferrum-state` give the same `card_check` output before and after the change.
+
+**Confidence.** High that the count is right. Medium that the orchestrator writes `Continues:` unprompted. The finding on a third run now tells it, which is why a missed `Continues:` costs a card edit, not a call.
+
+**Reopens it.** A stop-loss call on a third round where one link of the chain wrote no output; or a second stop of a continuation that reaches no stop-loss.
+
+**Measure.** E174.
+
+**Binding text.** `tools/card_check.py` (`redo`), `tools/ledger.py` (`add step`), `tools/README.md` (their rows), `docs/workflow/README.md` §5 "Stop-loss" and "The account, acted on with no consultant call", `.claude/skills/ferrum-run/SKILL.md` item 7.

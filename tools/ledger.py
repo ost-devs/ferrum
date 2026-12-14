@@ -34,6 +34,9 @@ Kinds and their keys (date defaults to today; numbers are parsed):
   step     crate stage step role model effort tokens redoes [consumed] [attempts] [note]   one finished worker run or orchestrator step;
                                                                      redoes: none, or the step of the run whose output this
                                                                      run redoes (its card's **Redoes:** line; M76);
+                                                                     [continues]: the step of the stopped run whose items
+                                                                     this run does from its account (its card's
+                                                                     **Continues:** line; its redoes is that run's: M81);
                                                                      model: the id of the model the run was served by
                                                                      (claude-opus-5-5, claude-fable-5-2), never an alias:
                                                                      the session's model for the orchestrator, the model of
@@ -118,6 +121,11 @@ def add(kind, pairs):
         if "redoes" not in row: sys.exit("step needs redoes=none, or redoes=<the step of the run whose output this run redoes> (its card's **Redoes:** line)")
         if row["redoes"] != "none" and not any(r["kind"] == "step" and r.get("crate") == row["crate"] and r["step"] == row["redoes"] for r in load()):
             sys.exit(f"redoes={row['redoes']!r} is no step of {row['crate']} in the ledger")
+        if "continues" in row:  # M81: a run written from a stopped run's account is in that run's round
+            prev = [r for r in load() if r["kind"] == "step" and r.get("crate") == row["crate"] and r["step"] == row["continues"]]
+            if not prev: sys.exit(f"continues={row['continues']!r} is no step of {row['crate']} in the ledger")
+            if prev[-1].get("redoes") and prev[-1]["redoes"] != row["redoes"]:
+                sys.exit(f"continues={row['continues']!r}, whose redoes is {prev[-1]['redoes']!r}: a run that does the items a stopped run left gives the same redoes")
     with open(PATH, "a", encoding="utf-8") as f:
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
 

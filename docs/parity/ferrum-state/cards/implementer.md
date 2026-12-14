@@ -6,7 +6,9 @@ The sections of the runs of this role not yet merged, and what every run of the 
 
 **The step** is `docs/parity/ferrum-state/plan.md` "Improvement delta", the paragraph "After the batches", item 2, as `docs/decisions/ferrum-state.md` "2026-12-14 · Q221" decides it. Batch B's verifier found a clause of the `cm6 deviation:` line of `TextIterator::next` (`crates/ferrum-state/src/text.rs:1246`, row `state.imp.016`) false about cm6 (`docs/parity/ferrum-state/verification.md`, VB-1). Callers read this line to know where Ferrum's result differs from cm6's; the restated verdict (step 4) cites it.
 
-**Redoes:** step 3 Q221 IQ, the deviation line of TextIterator::next
+**Redoes:** step 3 batch B IB, the code of batch B
+
+**Continues:** step 3 Q221 IQ, the deviation line of TextIterator::next
 
 **Where the first run stopped.** Run IQ ran the cases and stopped at its line before writing: its script and analysis are committed in `docs/parity/ferrum-state/conformance/delta/iq/` (their row in `docs/parity/ferrum-state/conformance/README.md` gives the commands). Do not run a new enumeration: read `docs/parity/ferrum-state/conformance/delta/iq/table2.txt`, which counts, per kind of first nonzero skip, the sequences equal on plain and patched cm6, differing at the call, and differing only later; patched cm6 is what Ferrum gives (VB). What its runs show:
 - *Equal on every case:* no skip at all (506 sequences); `iter` and `iterLines()` without a range; reverse cursors after `done`; a range wholly at or past the document's end.
