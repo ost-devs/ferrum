@@ -3,7 +3,7 @@
 Portuguese, with no network request, from G8's timed runs.
 
     python3 tools/bench_report.py <crate> --cm6 <cm6.jsonl>[,<cm6.jsonl>] --after <rust.jsonl>[,<rust.jsonl>]
-        [--before <rust.jsonl>] [--pair <ferrum entry>=<cm6 entry>,...] [--label before=..,after=..,cm6=..]
+        [--before <rust.jsonl>] [--label before=..,after=..,cm6=..]
         [--note <text>]... [--json <file>] --out <page.html>
 
 Each run is a G8 file (lines with entry, item_id, size, n, median_ns: bench/rust.jsonl, bench/cm6.jsonl). A side
@@ -19,7 +19,9 @@ after against cm6 at the last size:
   - `nativo`: any other entry faster beyond the band;
   - `parecido`: within the band;
   - `lento`: slower beyond the band;
-  - `sem-par`: no cm6 entry of its name or of its --pair.
+  - `sem-par`: no cm6 entry of its name or of its pair.
+An entry of Ferrum with no cm6 entry of its name is read against the cm6 entry an adopted row of
+raw/improvements.jsonl names for it in `g8_pairs`, as `conf_check g8` reads it (Q225).
 The page also gives, from conformance/costs.jsonl and bench/sort.jsonl, the items G8 does not time, by cost class.
 --json writes the computed entries, for checks."""
 import html
@@ -391,7 +393,8 @@ def main(argv):
     opt = lambda k: argv[argv.index(k) + 1] if k in argv else None
     cm6, after, out_path = runs(opt("--cm6")), runs(opt("--after")), opt("--out")
     before = runs(opt("--before")) if opt("--before") else None
-    pair = dict(p.split("=", 1) for p in (opt("--pair") or "").split(",") if p)
+    pair = {e: k for r in rows(os.path.join(ROOT, "docs", "parity", crate, "raw", "improvements.jsonl"))
+            if r.get("status") == "adopted" for e, k in (r.get("g8_pairs") or {}).items()}
     labels = {"before": "Ferrum antes", "after": "Ferrum depois", "cm6": "cm6"}
     labels.update(dict(p.split("=", 1) for p in (opt("--label") or "").split(",") if p))
     notes = [argv[i + 1] for i, a in enumerate(argv) if a == "--note"]

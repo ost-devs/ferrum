@@ -155,7 +155,7 @@
                                                                 EQUIVALENT) against its `test` line; fails on a comment that
                                                                 marks only a D14 default (conformance.md §0); lists the
                                                                 D14 comments that name no default
-    python3 tools/conf_check.py <crate> round <base> --coverage <coverage.txt> [--also <id>,...] [--write <run>,...] [--close <run>] [--as <name>] [--join A+B,...] <dir> ... [--rerun <dir>]
+    python3 tools/conf_check.py <crate> round <base> --coverage <coverage.txt> [--also <id>,...] [--reopen <ref>,...] [--write <run>,...] [--close <run>] [--as <name>] [--join A+B,...] <dir> ... [--rerun <dir>]
                                                                 plan step 5 (g)'s rows by run (T, C, P, R), with each
                                                                 run's estimate (times ROUND_LATER_LOOP with --as, a loop
                                                                 after the first: its runs read rows a fix moved); writes round/<run>.jsonl only for the
@@ -1078,10 +1078,30 @@ def mutants(c, crate, args):
 def coverage(c, crate, args):
     """Reads the output of `cargo +<nightly> llvm-cov -p <crate> --features __test --no-fail-fast --branch` (its
     `report --branch --show-missing-lines` text and `report --branch --json`, in the directory given): lists every
-    uncovered line not sorted in implementation.md "Lines no check reaches" and every missed branch outcome, by unit."""
+    uncovered line not sorted in implementation.md "Lines no check reaches" and every missed branch outcome, by unit.
+    Fails unless every `#[ignore]`d test of the crate's tests/ ran into the report (G2, M54: the run with
+    `-- --ignored --test-threads=1` merged before `report`): a report without them lists as uncovered the lines only
+    they reach, which once sent three CLOSED lines to a verifier as code no check reached (step 4, 2026-12-14)."""
     d = args[0] if args else os.path.join(REPO, ".scratch", "conformance", crate, "coverage")
     text, data = ic.read(os.path.join(d, "report.txt")), json.load(open(os.path.join(d, "report.json")))
     src = ic.crate_dir(crate, "src")
+    # the #[ignore]d tests, by file and name, and their execution count in the report: the function itself, whose
+    # v0 symbol ends with `<len><name>` (closures and instances of generics inside it end otherwise)
+    ignored = []
+    tdir = ic.crate_dir(crate, "tests")
+    for root, _, files in os.walk(tdir):
+        for f in sorted(files):
+            if not f.endswith(".rs"): continue
+            body = ic.read(os.path.join(root, f))
+            for m in re.finditer(r"#\[ignore\b[^\]]*\]\s*(?:#\[[^\]]*\]\s*)*(?:pub\s+)?fn\s+(\w+)", body):
+                ignored.append((os.path.relpath(os.path.join(root, f), tdir), m.group(1)))
+    counts = collections.defaultdict(int)
+    for fn in data["data"][0]["functions"]:
+        for rel, name in ignored:
+            if fn["name"].endswith(f"{len(name)}{name}") and fn["filenames"] and fn["filenames"][0].endswith("tests/" + rel):
+                counts[(rel, name)] = max(counts[(rel, name)], fn.get("count", 0))
+    not_run = [f"tests/{rel}::{name}" + ("" if (rel, name) in counts else " (not in the report)") for rel, name in ignored if not counts.get((rel, name))]
+    c.need(not not_run, f"every #[ignore]d test ran into the report (M54: the run with `-- --ignored --test-threads=1`, merged): {len(ignored) - len(not_run)} of {len(ignored)}", not_run)
     us = ic.units(crate)
     unit_of = lambda f: next((f"{u['id']} {n}" for n, u in us.items() if os.path.basename(f)[:-3] in u["modules"]), "crate-wide")
     # lines: the "Uncovered Lines" of the text report
@@ -1166,7 +1186,10 @@ def costs(c, crate, args):
 def g8(c, crate, args):
     """The G8 benchmarks against the items they must cover: every item with a behavior whose cost class is local or
     logarithmic (costs.jsonl, with the worker's sort of the unsorted ones in bench/sort.jsonl) has an entry on both
-    sides (bench/rust.jsonl, bench/cm6.jsonl), each at the sizes asked (--sizes n,10n,100n; default n)."""
+    sides (bench/rust.jsonl, bench/cm6.jsonl), each at the sizes asked (--sizes n,10n,100n; default n). An entry of
+    Ferrum with no cm6 entry of its name (a function an improvement adds) is timed against the cm6 entry its adopted
+    row's `g8_pairs` names, which times what that entry's caller waits for in cm6 (Q225): the pair's item must be one
+    of the row's `items`, both entries of that item, and the cm6 entry timed at every size the Ferrum one is."""
     sizes = (args[args.index("--sizes") + 1] if "--sizes" in args else "n").split(",")
     bench = ic.spec(crate, "bench")
     cost = {r["id"]: r for r in ic.rows(ic.spec(crate, "conformance", "costs.jsonl"))}
@@ -1188,32 +1211,56 @@ def g8(c, crate, args):
     for side in sides:
         miss = [f"{i} at {z}" for i in items for z in sizes if (i, z) not in have[side]]
         c.need(not miss, f"items with a local or logarithmic behavior ({len(items)}) timed by bench/{side}.jsonl at {','.join(sizes)}: {len(miss)} missing", miss)
+    pairs, bad_pairs = g8_pairs(crate, sides)
+    c.need(not bad_pairs, f"every pair of an adopted row's g8_pairs: a Ferrum entry with no cm6 entry of its name, a cm6 entry, both of one of the row's items: {len(bad_pairs)} are not", bad_pairs)
     ent = {side: {(r.get("entry"), r.get("size")) for r in rs} for side, rs in sides.items()}
-    only = sorted(ent["rust"] ^ ent["cm6"])
-    c.need(not only, f"every entry and size timed on both sides: {len(only)} on one side only", [f"{e} {z}" for e, z in only])
+    paired = {(pairs[e], z) for e, z in ent["rust"] if e in pairs}
+    only = sorted((ent["rust"] - ent["cm6"] - {(e, z) for e, z in ent["rust"] if (pairs.get(e), z) in ent["cm6"]})
+                  | (ent["cm6"] - ent["rust"] - paired))
+    c.need(not only, f"every entry and size timed on both sides, an entry of g8_pairs against its cm6 entry ({len(pairs)} paired): {len(only)} on one side only", [f"{e} {z}" for e, z in only])
     longs = [r for r in sides["rust"] if str(r.get("entry", "")).startswith("long.")]
     c.say(f"long-line entries (state.imp.010) on the Rust side: {len(longs)}")
-    if "--growth" in args: g8_growth(c, crate, sides, sizes)
+    if "--growth" in args: g8_growth(c, crate, sides, sizes, pairs)
 
 
-def g8_growth(c, crate, sides, sizes):
+def g8_pairs(crate, sides):
+    """{Ferrum entry: cm6 entry} from the `g8_pairs` of the adopted rows of raw/improvements.jsonl (Q225), and why
+    each pair that is not one is not: its Ferrum entry has a cm6 entry of its own name or is not timed, its cm6 entry
+    is not timed, or either entry's item is not one of the row's `items` or not the other's."""
+    item = {side: {r.get("entry"): r.get("item_id") for r in rs} for side, rs in sides.items()}
+    pairs, bad = {}, []
+    for row in ic.rows(ic.spec(crate, "raw", "improvements.jsonl")):
+        if row.get("status") != "adopted": continue
+        for e, k in (row.get("g8_pairs") or {}).items():
+            why = ("it has a cm6 entry of its own name" if e in item["cm6"] else "Ferrum does not time it" if e not in item["rust"]
+                   else "cm6 does not time its pair" if k not in item["cm6"]
+                   else f"items {item['rust'][e]} and {item['cm6'][k]} differ" if item["rust"][e] != item["cm6"][k]
+                   else f"its item {item['rust'][e]} is none of the row's" if item["rust"][e] not in (row.get("items") or []) else None)
+            if why: bad.append(f"{row['id']}: {e}={k}: {why}")
+            else: pairs[e] = k
+    return pairs, bad
+
+
+def g8_growth(c, crate, sides, sizes, pairs=None):
     """The growth of each entry read from its times, never from the code (plan.md step 2): the exponent k of
     t ~ n^k between the first and the last size asked, on each side, from the medians and the recorded n. Writes
     conformance/g8-growth.txt, every entry sorted by k(rust) - k(cm6), largest first; it sets no threshold, the
     class is the consultant's to read. A median below 1 ns at either end is marked: it is near the timer's floor."""
     lo, hi = sizes[0], sizes[-1]
     t = {side: {(r["entry"], r["size"]): r for r in rs} for side, rs in sides.items()}
+    pairs = pairs or {}
+    name = {"rust": lambda e: e, "cm6": lambda e: pairs.get(e, e)}  # a paired entry read against its cm6 entry (Q225)
     rows = []
-    for e in sorted({e for e, _ in t["rust"]} & {e for e, _ in t["cm6"]}):
-        if not all((e, z) in t[s] for s in t for z in (lo, hi)): continue
+    for e in sorted({e for e, _ in t["rust"]} & ({e for e, _ in t["cm6"]} | set(pairs))):
+        if not all((name[s](e), z) in t[s] for s in t for z in (lo, hi)): continue
         k, floor = {}, False
         for s in t:
-            a, b = t[s][(e, lo)], t[s][(e, hi)]
+            a, b = t[s][(name[s](e), lo)], t[s][(name[s](e), hi)]
             ta, tb = max(a["median_ns"], 1e-3), max(b["median_ns"], 1e-3)
             floor |= a["median_ns"] < 1 or b["median_ns"] < 1
             k[s] = math.log(tb / ta) / math.log(b["n"] / a["n"]) if b["n"] != a["n"] else float("nan")
         r = t["rust"][(e, lo)]
-        rows.append((k["rust"] - k["cm6"], e, r["item_id"], k["rust"], k["cm6"], t["rust"][(e, hi)]["median_ns"], t["cm6"][(e, hi)]["median_ns"], floor))
+        rows.append((k["rust"] - k["cm6"], e + (f" (cm6: {pairs[e]})" if e in pairs else ""), r["item_id"], k["rust"], k["cm6"], t["rust"][(e, hi)]["median_ns"], t["cm6"][(name["cm6"](e), hi)]["median_ns"], floor))
     rows.sort(key=lambda x: -x[0])
     path = ic.spec(crate, "conformance", "g8-growth.txt")
     with open(path, "w", encoding="utf8") as f:
@@ -2321,6 +2368,9 @@ ROUND_C = {"text": "C1", "char": "C1", "column": "C1", "charcategory": "C1", "ch
            "rangeset": "C3", "facet": "C4", "config": "C4", "state": "C4", "transaction": "C4", "extension": "C4"}
 ROUND_P = {"text": "P1", "char": "P1", "column": "P1", "charcategory": "P1", "change": "P2", "selection": "P2",
            "rangeset": "C3", "facet": "P3", "config": "P3", "state": "P4", "transaction": "P4", "extension": "P4"}
+# src/__test.rs (D15) is the proof's access to internals and identities: what survives there is a comparison of the
+# replayer or a test that never meets its other answer, which R judges, its lines in R's file (Q226)
+ROUND_C["__test"] = "R"
 ROUND_C_UNIT = {"text": "C1", "change": "C2", "rangeset": "C3", "facet": "C4", "state": "C4"}
 # the figures of plan step 5 (g) (M30): fixed a run, then per row of each part
 ROUND_FIXED = 50000
@@ -2467,7 +2517,18 @@ def round_status(crate, run):
 
 # the conformance file of a module, for a line `line` appends (plan step 5 (g): each line to its unit's file)
 ROUND_UNIT = {"text": "text", "char": "text", "column": "text", "charcategory": "text", "change": "change", "selection": "change",
-              "rangeset": "rangeset", "facet": "facet", "config": "facet", "state": "state", "transaction": "state", "extension": "state"}
+              "rangeset": "rangeset", "facet": "facet", "config": "facet", "state": "state", "transaction": "state", "extension": "state",
+              "__test": "state"}
+
+
+def declaring_targets(crate, rel):
+    """The test targets (files directly under tests/) that declare the helper module of `rel`, a path under tests/
+    in a directory other than replay/ (`mod <dir>;`): its tests and helpers are read with theirs (Q226)."""
+    top = rel.split("/")[0]
+    if "/" not in rel or top == "replay": return []
+    tdir = ic.crate_dir(crate, "tests")
+    return sorted(f for f in os.listdir(tdir) if f.endswith(".rs")
+                  and re.search(rf"^\s*(?:pub\s+)?mod\s+{re.escape(top)}\s*;", ic.read(os.path.join(tdir, f)), re.M))
 
 
 def round_line(c, crate, args):
@@ -2499,7 +2560,10 @@ def round_line(c, crate, args):
         if not why and ref is None and (x["kind"], x["id"]) not in keyed and not (reads_replayer and x["id"].startswith("replayer:round:")):
             why = f"no row of {run} without a ref is ({x['kind']}, {x['id'][:80]}): give the ref of the row it judges"
         if not why and ref is None and not f:
-            m = re.match(r"src/(\w+)\.rs:", x["id"]) or re.match(r"crates/[\w-]+/tests/(?:cm6|written)_(\w+)\.rs::", x["id"])
+            h = re.match(r"crates/[\w-]+/tests/(\w+/\S+\.rs)::", x["id"])
+            owners = declaring_targets(crate, h.group(1)) if h else []
+            tid = f"crates/{crate}/tests/{owners[0]}::" if len(owners) == 1 else x["id"]
+            m = re.match(r"src/(\w+)\.rs:", x["id"]) or re.match(r"crates/[\w-]+/tests/(?:cm6|written)_(\w+)\.rs::", tid)
             f = f"conformance-{ROUND_UNIT.get(m.group(1), m.group(1))}.jsonl" if m else None
             if not f: why = "no unit file from its id: name it with `file`"
         if why: bad.append(f"input line {n} ({x.get('kind')} {str(x.get('id'))[:80]}): {why}"); continue
@@ -2563,6 +2627,9 @@ def round_lines(c, crate, args):
         if c.failures: return
     if "--join" in mut_args:
         i = mut_args.index("--join"); joins = [j.split("+") for j in mut_args[i + 1].split(",")]; mut_args = mut_args[:i] + mut_args[i + 2:]
+    reopen = set()
+    if "--reopen" in mut_args:
+        i = mut_args.index("--reopen"); reopen = set(mut_args[i + 1].split(",")); mut_args = mut_args[:i] + mut_args[i + 2:]
     close = None
     if "--close" in mut_args:
         i = mut_args.index("--close"); close = mut_args[i + 1] if i + 1 < len(mut_args) else ""
@@ -2586,6 +2653,10 @@ def round_lines(c, crate, args):
         if m: run_names[(m.group(1), int(m.group(2)), int(m.group(3)), m.group(4))] = summary
     alive = {r: k for k in ("missed", "timeout") for r in kinds[k]}
     missed_out = {}
+    # the coverage output must be of a passing `conf_check coverage`: one whose #[ignore]d tests did not run lists
+    # as uncovered the lines only they reach (M54; step 4 of ferrum-state's delta, 2026-12-14)
+    cov_fail = [l for l in ic.read(cov_path).split("\n") if l.startswith("FAIL")]
+    c.need(not cov_fail, f"--coverage is the output of a coverage check that passed: {len(cov_fail)} FAIL line(s)", cov_fail)
     for l in ic.read(cov_path).split("\n"):
         m = re.match(r"\s+\S+ \S+: src/(\S+?):(\d+):(\d+) (never (?:true|false)): `(.*)`$", l)
         if m: missed_out[(m.group(1), int(m.group(2)), int(m.group(3)))] = m.group(4); continue
@@ -2603,7 +2674,7 @@ def round_lines(c, crate, args):
         col = int(m.group(1)) if m and m.group(1) else None
         judged.add((x["kind"], at[0], at[1], col, (m.group(2) or "") if m else ""))
     open_v = RECHECK_FINDINGS - {"NONCONFORMANT"}
-    to_close, bad_closed, bad_closed_cov = [], [], []
+    to_close, bad_closed = [], []
     # M53: a CLOSED mutant line stands on a run given that generates and catches its mutant; a repro stands in only
     # for a mutant cargo mutants no longer lists at the current code. A repro the line kept from its FINDING does not.
     listed = None
@@ -2613,7 +2684,11 @@ def round_lines(c, crate, args):
         if x["verdict"] == "CLOSED" and x["kind"] == "mutant":
             at = record_line(crate, x); m = re.match(r"src/\S+?:\d+:(\d+) (.*)$", x["id"])
             key = (at[0], at[1], int(m.group(1)), m.group(2)) if at and at[1] is not None and m else None
-            if key in alive: bad_closed.append(f"{ref} {x['id']}: the run did not catch it ({alive[key]})")
+            # a CLOSED line whose mutant a run given generates and does not catch fails, since a run left out of the
+            # dirs gives the same (checked_text_length's, caught only in release with the #[ignore]d tests); named by
+            # --reopen once the dirs are known complete, it is a row of its run at its ref, judged again (Q226)
+            if key in alive and ref in reopen: add(run_of_line(x), "closed:reopened", ref=ref, kind=x["kind"], id=x["id"], verdict=x["verdict"], at=x.get("at"), outcome=alive[key]); reopen.discard(ref)
+            elif key in alive: bad_closed.append(f"{ref} {x['id']}: the runs given do not catch it ({alive[key]}); a run left out of the dirs, or give its ref to --reopen")
             elif key not in run_names:
                 if listed is None: listed = {mm["name"] for mm in (listed_mutants(c, crate) or [])}
                 if closed_mutant_name(crate, x) in listed:
@@ -2628,7 +2703,7 @@ def round_lines(c, crate, args):
             if probe and subprocess.run(["git", "-C", REPO, "ls-files", "--error-unmatch", probe.group(0)], capture_output=True).returncode == 0:
                 c.say(f"{ref} {x['id']}: CLOSED by the committed probe {probe.group(0)}, which no coverage run reaches")
             elif at and at[1] is not None and (at[0], at[1], col) in missed_out:
-                bad_closed_cov.append(f"{ref} {x['id']}: the coverage lists it ({missed_out[(at[0], at[1], col)]})")
+                add(run_of_line(x), "closed:reopened", ref=ref, kind=x["kind"], id=x["id"], verdict=x["verdict"], at=x.get("at"), outcome=missed_out[(at[0], at[1], col)])
         if x["id"].startswith("replayer:"):
             if x["verdict"] in open_v: add("R", "proof", ref=ref, kind=x["kind"], id=x["id"], verdict=x["verdict"])
             continue
@@ -2658,7 +2733,10 @@ def round_lines(c, crate, args):
         add(run_of_line(x), "finding:" + status, ref=ref, kind=x["kind"], id=x["id"], verdict=x["verdict"], at=x.get("at"))
     c.need(not also, f"every id of --also names a line that is no panic line: {len(also)} do not", sorted(also))
     c.need(not bad_closed, f"every CLOSED mutant line names a mutant a run given caught, or one cargo mutants no longer lists with its repro: {len(bad_closed)} do not", bad_closed)
-    c.need(not bad_closed_cov, f"every CLOSED branch or line at its unchanged line is one the coverage reaches: {len(bad_closed_cov)} are not", bad_closed_cov)
+    c.need(not reopen, f"every ref of --reopen is a CLOSED mutant line the runs given do not catch: {len(reopen)} are not", sorted(reopen))
+    reopened = [x for xs in out.values() for x in xs if x["part"] == "closed:reopened"]
+    c.say(f"CLOSED lines a run given or the coverage no longer closes, each a row of its run to judge again: {len(reopened)}")
+    for x in reopened: c.say(f"        {x['ref']} {x['id'][:100]} ({x['outcome']})")
     if close and not c.failures:
         import fcntl
         by_file = collections.defaultdict(list)
@@ -2697,6 +2775,10 @@ def round_lines(c, crate, args):
     us = ic.units(crate)
     def test_run(f):
         if f.startswith("replay"): return "R"
+        owners = declaring_targets(crate, f)
+        if owners:
+            runs = {test_run(o) for o in owners}
+            return runs.pop() if len(runs) == 1 else "?"
         m = re.match(r"(?:written|cm6)_(\w+)\.rs$", os.path.basename(f))
         if m and m.group(1) in ROUND_T: return ROUND_T[m.group(1)]
         if m:
