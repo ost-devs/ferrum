@@ -3256,3 +3256,53 @@ The plan named no step after a batch's verifier. Raised by the orchestrator.
 - *Confidence.* High on the trace. On the prediction that the corrected coverage reaches the three lines: medium, since only the run can show it (E178).
 
 **What I changed and who writes the rest.** I changed `tools/conf_check.py`, `tools/bench_report.py` and `tools/README.md`, the row and the plan. The orchestrator changes `step4/run.sh`, runs it, and updates `docs/progress/ferrum-state.md` "Next", which still names the C run on the three lines.
+
+## 2026-12-14 · Q227: a verdict line's number names it for good; a removed test's line stays, `REMOVED`
+
+*Decided by the consultant (Q227, raised by the orchestrator at step 4 of the improvement delta). Binding text: `docs/parity/ferrum-state/plan.md` "Improvement delta" step 4; `docs/workflow/conformance.md` "Test verdicts"; `tools/conf_check.py` (`removed_line_bad`, `removed_test_lines`, `line_positions`, `tests`, `line`, `round`, `ROUND_VERDICTS`), `tools/README.md`, the `conf_check.py` row. It replaces item 2 of "Q222" where that item said the four `test` lines leave the files.*
+
+**Question.** Q222 item 2 had step 4 delete four `test` lines. Deleting them moves every later line of `raw/conformance-change.jsonl` and `raw/conformance-state.jsonl` up by one or two, and records cite those lines by number. `round` also gave no run the two hazard lines that cite the removed tests. What does step 4 do with the four lines, and who rewrites the two?
+
+**What I found** (grep of `conformance-(change|state).jsonl:<n>` past the removed lines, at c6a5cd0, first number of each citation only):
+- The citations are wider than the question lists. They include the crate's own code and tests: `crates/ferrum-state/src/transaction.rs` cites `conformance-state.jsonl:468`, `tests/replay/rules.rs` cites `:471`, `tests/written_change.rs` cites `conformance-change.jsonl:285` to `:291`, and `tests/written_state.rs` cites `conformance-state.jsonl:448`, `:451`, `:453`, `:465` and `:469`.
+- The committed cm6 scripts `written/values.ts`, `g2prime.ts` and `g2prime-patched.ts` cite these lines too. So do the conformance files' own lines (`conformance-change.jsonl:294`, `:295`, `conformance-state.jsonl`, `conformance-rangeset.jsonl`), `implementation.md`, `conformance/README.md`, this file and nine ledger rows.
+- Short forms such as "`:444`" after a first citation escape the grep, so the list is a floor.
+- Since M49 (`conf_check line`) a line is only ever replaced at its ref, one for one. The files' whole history (`git log -p -U0`) has never deleted, inserted or reordered a line. Two commits, ef1c4d2 and 8eeba59, replaced a file's last lines and appended more. In practice, the number has been the line's identifier.
+
+**Decision.**
+1. *A line of `raw/conformance-*.jsonl` is never deleted, inserted or moved.* Its number names it for good. `conf_check tests` now checks every commit of the files' history, and the working tree against HEAD. Each hunk must replace lines in place or append at the end. Tried at c6a5cd0: the whole history passes. On a copy, deleting `conformance-change.jsonl:283` fails and an appended line passes.
+2. *The line of a test an adopted row removed stays at its number, with the test verdict `REMOVED`.* Its evidence names the row (and the commit) that removed the test, and the tests that hold the row's behavior now. `conf_check tests` accepts such a line only when:
+   - its test is gone;
+   - its evidence names an `adopted` row of `raw/improvements.jsonl`;
+   - its evidence names at least one test the crate defines now.
+
+   `line` checks the same before it writes. A citing line no longer fails for naming the test, since the test is named by its own id. On a copy: a `REMOVED` line naming `state.imp.021` and a test of `written_state.rs` passes `line` and `tests`, and one naming `state.imp.099` is refused by both. Here: `conformance-change.jsonl:283` and `:284` were removed by `state.imp.019` (987e789), and `conformance-state.jsonl:442` and `:443` by `state.imp.021` (c10b097).
+3. *`round` makes these lines rows from data, with no `--also` list (M71).* A `test` line whose test is gone and which is not `REMOVED` becomes a `removed-test` row of its T run at its ref. It is grouped by the behaviors its evidence covered, so it lands with the hazard lines about the same item. A line whose evidence cites a removed test becomes a `cites-removed` row at its ref, with the names it cites. The verifier writes both through `line` at those refs, so no line moves. On step 4's outputs, with the `round` command the orchestrator previewed:
+   - T1 gains `:283`, `:284` and the citing `conformance-change.jsonl:78`;
+   - T4 gains `conformance-state.jsonl:442`, `:443` and the citing `:172`;
+   - the estimate goes from about 1,752,305 to about 1,804,393.
+4. *Nothing is renumbered,* in living text or in records, since no line moves.
+5. *What the orchestrator does:*
+   - run `round` with this tool, `--write` and the same arguments as its preview;
+   - put in the T1 and T4 cards that a `removed-test` row is written `REMOVED` as item 2 says, and that a `cites-removed` row is written again from the tests that hold the behavior now;
+   - after the runs, run `conf_check round-check delta/T1` and `delta/T4`. At the step's end, `conf_check tests` must pass with "REMOVED `test` lines … 4" and "deleted, inserted or moved … 0 hunks".
+
+**Why.**
+- Q222 rejected a marking verdict because "every reader of verdicts would have to learn a value that says 'no subject'". Q222 did not know the premise that changes this: the number is an identifier that the crate's code, its tests, cm6 scripts and records cite. Deleting the line breaks 44 distinct citations that a grep finds, and more in short forms it misses. A citation left one or two lines off names another verdict with no error. That is the hidden error this work weighs highest.
+- The reader cost Q222 weighed is small. One tool reads these files (`conf_check`). Its `items` skips a verdict that is no finding, and its recheck draw reads a fixed commit that predates any `REMOVED` line. The line also does have a subject: the removed test, with what holds its behavior now.
+- The invariant held only by habit until now. Q222's text broke it on the first occasion. A check at the gate the producer already runs is what makes it hold for the next crate (M46).
+
+**Lost.**
+- *Deleting and renumbering every citation.* It means editing the crate's code and tests after the restated verdict's code commit, the cm6 scripts and dated records. The citations a grep cannot see would stay wrong, silently.
+- *Deleting and leaving the citations.* They silently name the wrong verdicts.
+- *An empty line in the slot.* `impl_check.rows` skips empty lines, so every tool that numbers lines through it would number them one off from the file.
+- *Reusing the slot for a successor test's line.* A number would then name a different subject, which is the defect itself.
+- *`--also` with the six ids.* That is a hand list (M71), and the next delta would need it again.
+
+**Confidence.** High on keeping the numbers: the citations are counted and the history check is exact. Medium-high on the `REMOVED` check's text conditions: snake_case names, and a row id of the form `<crate>.imp.<n>`.
+
+**Reopens it.**
+- A test removed by something other than an adopted row (a decision row rewritten) whose line cannot name one.
+- A file that needs a line moved for another reason.
+
+*Escape* (ledger, 2026-12-14): Q222 item 2 prescribed deleting lines whose numbers are identifiers, without reading `round_line`, which writes at those numbers. This is the class of the M67 escape of 2026-12-12.

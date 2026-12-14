@@ -154,7 +154,12 @@
                                                                 comments (CHANGED when one marks a decided difference, else
                                                                 EQUIVALENT) against its `test` line; fails on a comment that
                                                                 marks only a D14 default (conformance.md §0); lists the
-                                                                D14 comments that name no default
+                                                                D14 comments that name no default; fails on a `test` line
+                                                                whose test is gone unless REMOVED (with its adopted row and
+                                                                a test that holds the behavior now), on a line citing a
+                                                                removed test (Q222), and on any commit or working tree that
+                                                                deletes, inserts or moves a line of raw/conformance-*.jsonl
+                                                                (Q227: their numbers are cited)
     python3 tools/conf_check.py <crate> round <base> --coverage <coverage.txt> [--also <id>,...] [--reopen <ref>,...] [--write <run>,...] [--close <run>] [--as <name>] [--join A+B,...] <dir> ... [--rerun <dir>]
                                                                 plan step 5 (g)'s rows by run (T, C, P, R), with each
                                                                 run's estimate (times ROUND_LATER_LOOP with --as, a loop
@@ -1407,6 +1412,91 @@ def recheck_round_sources(c, crate, xs):
         c.need(mine, f"{ref}: the round rows of {x['kind']} {x['id'][:60]} found in {os.path.relpath(path, REPO)}")
 
 
+def removed_line_bad(x, exists, now, adopted):
+    """Why a REMOVED `test` line is wrong, or None (Q227): its test must be gone, and its evidence must name the
+    `adopted` row that removed it and at least one test the crate defines now, which holds the row's behavior."""
+    ev = x.get("evidence") or ""
+    if exists: return "its test exists"
+    if not set(re.findall(r"\b[\w-]+\.imp\.\d+\b", ev)) & adopted: return "names no adopted row of raw/improvements.jsonl"
+    if not set(re.findall(r"\b[a-z]\w*_\w+\b", ev)) & now: return "names no test the crate defines now"
+    return None
+
+
+def removed_test_lines(crate, fns=None):
+    """Q222, Q227: the verdict lines that a test removed from crates/<crate>/tests/ leaves behind, each with its `file`
+    and `line`. `stale`: a `test` line whose test its file no longer defines and whose verdict is not REMOVED. `cited`:
+    a line whose evidence names a function the crate's tests once defined (git log -p of tests/) and define no more,
+    except a round's line (`<part>:round:<commit>`, which judges that commit's diff and names its functions as they
+    were) and a REMOVED line (which names the removed test by its id). `removed`: the REMOVED `test` lines, and
+    `bad_removed` those whose test still exists, whose evidence names no `adopted` row of raw/improvements.jsonl, or
+    names no test the crate defines now (the tests that hold the row's behavior now). A REMOVED line keeps the number
+    of the line it replaces: no line of these files is ever deleted or moved (Q227, `line_positions`)."""
+    if fns is None: fns = {f: {fn["name"]: fn for fn in ic.functions(t)} for f, t in ic.test_sources(crate).items()}
+    now = {n for t in fns.values() for n in t}
+    hist = subprocess.run(["git", "-C", REPO, "log", "--format=", "-p", "--", os.path.relpath(ic.crate_dir(crate, "tests"), REPO)],
+                          capture_output=True, text=True, check=True).stdout
+    gone = {m.group(1) for m in re.finditer(r"(?m)^[-+]\s*(?:pub\s+)?fn\s+(\w+)", hist)} - now
+    adopted = {r["id"] for r in ic.rows(ic.spec(crate, "raw", "improvements.jsonl")) if r.get("status") == "adopted"}
+    out = {"stale": [], "cited": [], "removed": [], "bad_removed": [], "stale_lines": [], "cited_lines": []}
+    for f in sorted(os.listdir(ic.spec(crate, "raw"))):
+        if not re.fullmatch(r"conformance-[\w-]+\.jsonl", f): continue
+        for n, r in enumerate(ic.rows(ic.spec(crate, "raw", f)), 1):
+            ev = r.get("evidence") or ""
+            snake = set(re.findall(r"\b[a-z]\w*_\w+\b", ev))
+            if r["kind"] == "test":
+                path, _, name = r["id"].partition("::")
+                rel = os.path.relpath(os.path.join(REPO, path), ic.crate_dir(crate, "tests"))
+                exists = name in fns.get(rel, {})
+                if r.get("verdict") == "REMOVED":
+                    out["removed"].append(f"{f}:{n} {r['id']}")
+                    why = removed_line_bad(r, exists, now, adopted)
+                    if why: out["bad_removed"].append(f"{f}:{n} {r['id']}: {why}")
+                    continue
+                if not exists:
+                    out["stale"].append(f"{f}:{n} {r['id']}"); out["stale_lines"].append({**r, "file": f, "line": n}); continue
+            names = [] if re.search(r":round:[0-9a-f]{7,40}$", r["id"]) else sorted(snake & gone)
+            if names:
+                out["cited"].append(f"{f}:{n} {r['kind']} {r['id']}: {', '.join(names)}")
+                out["cited_lines"].append({**r, "file": f, "line": n, "names": names})
+    return out
+
+
+def line_positions(c, crate):
+    """Q227: a verdict line's number names it for good. Records, comments of the crate's code and tests, and scripts
+    cite `conformance-<unit>.jsonl:<n>`, and `round` gives each row the ref of its line; `line` replaces a line at its
+    ref, one for one (M49). So no commit, and not the working tree against HEAD, deletes, inserts or reorders a line of
+    raw/conformance-*.jsonl: each hunk of their history replaces lines in place, or appends at the file's end."""
+    rel = os.path.relpath(ic.spec(crate, "raw"), REPO)
+    git = lambda *a: subprocess.run(["git", "-C", REPO, *a], capture_output=True, text=True, check=True).stdout
+    files = sorted(f for f in os.listdir(ic.spec(crate, "raw")) if re.fullmatch(r"conformance-[\w-]+\.jsonl", f))
+    paths = [f"{rel}/{f}" for f in files]
+    bad = []
+    def hunks(text, where, old_len):
+        path = None
+        for l in text.split("\n"):
+            m = re.match(r"\+\+\+ b/(\S+)", l)
+            if m: path = m.group(1); continue
+            m = re.match(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", l)
+            if not m or path is None: continue
+            a, b, cc, d = int(m[1]), int(m[2] or 1), int(m[3]), int(m[4] or 1)
+            if b == d and a == cc: continue
+            n = old_len(path)
+            if n == 0: continue  # the file's first commit
+            if b == 0 and cc == a + 1 and a == n: continue  # appended
+            if a == cc and d > b and a + b - 1 == n: continue  # its last lines replaced, more appended
+            bad.append(f"{where} {os.path.basename(path)}: @@ -{a},{b} +{cc},{d} @@ (the file had {n} lines)")
+    for h in git("log", "--format=%h", "--no-merges", "--", *paths).split():
+        def old_len(path, h=h):
+            r = subprocess.run(["git", "-C", REPO, "show", f"{h}~1:{path}"], capture_output=True, text=True)
+            return r.stdout.count("\n") if r.returncode == 0 else 0
+        hunks(git("show", "--format=", "-U0", "--no-color", "--no-ext-diff", h, "--", *paths), h, old_len)
+    def head_len(path):
+        r = subprocess.run(["git", "-C", REPO, "show", f"HEAD:{path}"], capture_output=True, text=True)
+        return r.stdout.count("\n") if r.returncode == 0 else 0
+    hunks(git("diff", "-U0", "--no-color", "--no-ext-diff", "HEAD", "--", *paths), "the working tree", head_len)
+    c.need(not bad, f"no line of raw/conformance-*.jsonl was deleted, inserted or moved, in any commit or in the working tree (Q227): {len(bad)} hunks did", bad)
+
+
 def tests(c, crate, args):
     """Each ported test's label derived from its comments (conformance.md §0, M31, 2026-11-27): `CHANGED` when it holds
     a `// literal` comment that marks a decided difference, `EQUIVALENT` otherwise, against its `test` line; a comment
@@ -1426,7 +1516,7 @@ def tests(c, crate, args):
         for n, r in enumerate(ic.rows(ic.spec(crate, "raw", f)), 1):
             if r["kind"] != "test": continue
             path, _, name = r["id"].partition("::")
-            if not os.path.basename(path).startswith("cm6_"): continue
+            if not os.path.basename(path).startswith("cm6_") or r["verdict"] == "REMOVED": continue
             rel = os.path.relpath(os.path.join(REPO, path), ic.crate_dir(crate, "tests"))
             fn = fns.get(rel, {}).get(name)
             if fn is None: missing.append(f"{f}:{n} {r['id']}"); continue
@@ -1442,26 +1532,12 @@ def tests(c, crate, args):
             n_cmp += 1
             if derived != r["verdict"]: bad.append(f"{f}:{n} {name}: recorded {r['verdict']}, its comments give {derived}")
     c.need(not missing, f"every ported test a `test` line names exists: {len(missing)} do not", missing)
-    # Q222 (2026-12-14): a verdict line that names a test a later change removed (a row's code under an improvement, a
-    # rename) still reads as evidence; every `test` line's test exists, and no line's evidence names a function that
-    # the crate's tests once defined and define no more (from the history of crates/<crate>/tests/)
-    now = {n for t in fns.values() for n in t}
-    hist = subprocess.run(["git", "-C", REPO, "log", "--format=", "-p", "--", os.path.relpath(ic.crate_dir(crate, "tests"), REPO)],
-                          capture_output=True, text=True, check=True).stdout
-    gone = {m.group(1) for m in re.finditer(r"(?m)^[-+]\s*(?:pub\s+)?fn\s+(\w+)", hist)} - now
-    stale, cited = [], []
-    for f in sorted(os.listdir(ic.spec(crate, "raw"))):
-        if not re.fullmatch(r"conformance-[\w-]+\.jsonl", f): continue
-        for n, r in enumerate(ic.rows(ic.spec(crate, "raw", f)), 1):
-            if r["kind"] == "test":
-                path, _, name = r["id"].partition("::")
-                rel = os.path.relpath(os.path.join(REPO, path), ic.crate_dir(crate, "tests"))
-                if name not in fns.get(rel, {}) and f"{f}:{n} {r['id']}" not in missing: stale.append(f"{f}:{n} {r['id']}")
-            # a round's line (`<part>:round:<commit>`) judges that commit's diff, whose functions it names as they were
-            names = [] if re.search(r":round:[0-9a-f]{7,40}$", r["id"]) else sorted(set(re.findall(r"\b[a-z]\w*_\w+\b", r.get("evidence") or "")) & gone)
-            if names: cited.append(f"{f}:{n} {r['kind']} {r['id']}: {', '.join(names)}")
-    c.need(not stale, f"every other test a `test` line names (a written one) exists in its file: {len(stale)} do not", stale)
-    c.need(not cited, f"no verdict line's evidence names a function the crate's tests once defined and define no more: {len(cited)} do", cited)
+    rm = removed_test_lines(crate, fns)
+    c.need(not rm["stale"], f"every test a `test` line names exists in its file, or its line is REMOVED (Q227): {len(rm['stale'])} do not", rm["stale"])
+    c.need(not rm["cited"], f"no verdict line's evidence names a function the crate's tests once defined and define no more: {len(rm['cited'])} do", rm["cited"])
+    c.need(not rm["bad_removed"], f"every REMOVED `test` line names a test now absent, the adopted row that removed it and a test that holds its behavior now: {len(rm['bad_removed'])} do not", rm["bad_removed"])
+    c.say(f"REMOVED `test` lines (a test an adopted row removed, its line kept at its number, Q227): {len(rm['removed'])}")
+    line_positions(c, crate)
     c.say(f"ported test lines: {n_cmp} labelled EQUIVALENT or CHANGED compared; findings not compared: {dict(findings)}")
     c.need(not bad, f"each label is the one its `// literal` comments give: {len(bad)} differ", bad)
     c.say(f"`// literal` comments that mark only a D14 default (no difference, the test EQUIVALENT; kept as G3's cause, Q146): {len(default)}")
@@ -2440,7 +2516,8 @@ def src_commit(crate):
     return subprocess.run(["git", "-C", REPO, "log", "-1", "--format=%h", "--", f"crates/{crate}/src"], capture_output=True, text=True).stdout.strip()
 
 
-ROUND_VERDICTS = {"test": {"EQUIVALENT", "CHANGED", "WEAKER", "DIFFERENT", "MISSING"},
+# REMOVED (Q227): the line of a test an adopted row removed, kept at its number (`removed_test_lines`)
+ROUND_VERDICTS = {"test": {"EQUIVALENT", "CHANGED", "WEAKER", "DIFFERENT", "MISSING", "REMOVED"},
                   "hazard": {"EXERCISED", "EXCLUDED", "UNOBSERVABLE", "FINDING"},
                   "behavior": {"CONFORMANT", "DECIDED DEVIATION", "FINDING"},
                   # CLOSED (M48): a finding a check of the round now closes, the check named in its evidence
@@ -2548,7 +2625,7 @@ def round_line(c, crate, args):
     refs = {r["ref"] for r in rows if r.get("ref")} | {r["line"]["ref"] for r in rows if isinstance(r.get("line"), dict) and r["line"].get("ref")}
     keyed = {(("panic" if r["part"] == "site" else r["kind"]), r["id"]) for r in rows if not r.get("ref")
              and (r["part"] == "site" or r["part"].startswith("new:") or (r["part"].startswith("test:") and not r.get("helper")))}
-    todo, bad = [], []
+    todo, bad, tfns, adopted = [], [], None, set()
     for n, t in enumerate(sys.stdin.read().split("\n"), 1):
         if not t.strip(): continue
         try: x = json.loads(t)
@@ -2557,6 +2634,13 @@ def round_line(c, crate, args):
         ref, f = x.pop("ref", None), x.pop("file", None)
         why = round_line_bad(x, run, meta)
         if not why and ref is not None and ref not in refs: why = f"ref {ref} is no row's of {run}"
+        if not why and x["kind"] == "test" and x["verdict"] == "REMOVED":
+            if tfns is None:
+                tfns = {tf: {fn["name"] for fn in ic.functions(t)} for tf, t in ic.test_sources(crate).items()}
+                adopted = {r["id"] for r in ic.rows(ic.spec(crate, "raw", "improvements.jsonl")) if r.get("status") == "adopted"}
+            path, _, name = x["id"].partition("::")
+            why = removed_line_bad(x, name in tfns.get(os.path.relpath(os.path.join(REPO, path), ic.crate_dir(crate, "tests")), set()),
+                                   {n for t in tfns.values() for n in t}, adopted)
         if not why and ref is None and (x["kind"], x["id"]) not in keyed and not (reads_replayer and x["id"].startswith("replayer:round:")):
             why = f"no row of {run} without a ref is ({x['kind']}, {x['id'][:80]}): give the ref of the row it judges"
         if not why and ref is None and not f:
@@ -2731,6 +2815,21 @@ def round_lines(c, crate, args):
                                  "at": src_commit(crate), "round": rn}))
             continue
         add(run_of_line(x), "finding:" + status, ref=ref, kind=x["kind"], id=x["id"], verdict=x["verdict"], at=x.get("at"))
+    # Q222, Q227: a `test` line whose test is gone, and a line whose evidence cites a removed test, are rows of their
+    # T run at their refs: the first is written again as REMOVED (or under its test's new name), the second from the
+    # tests that hold the behavior now; each in place, so no line moves
+    rm = removed_test_lines(crate)
+    have = {r.get("ref") for rs in out.values() for r in rs}
+    for part, xs in (("removed-test", rm["stale_lines"]), ("cites-removed", rm["cited_lines"])):
+        for x in xs:
+            ref = f"{x['file']}:{x['line']}"
+            if ref in have: continue
+            extra = {"names": x["names"]} if "names" in x else {}
+            if part == "removed-test":  # its group is that of the behaviors its line covered, which its test no longer shows
+                extra["covered"] = re.findall(r"\b[a-z]+(?:\.[\w^]+)+?\.B\d+\b", x.get("evidence") or "")
+            add(run_of_line(x), part, ref=ref, kind=x["kind"], id=x["id"], verdict=x["verdict"], **extra)
+            have.add(ref)
+    c.say(f"lines a removed test leaves (Q227), each a row of its T run at its ref: {len(rm['stale_lines'])} `test` lines, {len(rm['cited_lines'])} citing lines")
     c.need(not also, f"every id of --also names a line that is no panic line: {len(also)} do not", sorted(also))
     c.need(not bad_closed, f"every CLOSED mutant line names a mutant a run given caught, or one cargo mutants no longer lists with its repro: {len(bad_closed)} do not", bad_closed)
     c.need(not reopen, f"every ref of --reopen is a CLOSED mutant line the runs given do not catch: {len(reopen)} are not", sorted(reopen))
@@ -2920,6 +3019,7 @@ def round_lines(c, crate, args):
     def group_of_row(x):
         """A behavior's group; a test's from its first covered behavior, else its first decision row's item, else
         (a ported case) its first behavior in raw/tests.jsonl; a fn that is none of these, `helpers of <file>`."""
+        if x.get("covered"): return group_of(x["covered"][0])
         if x.get("kind") != "test":
             b = x["id"].split(":")[0]
             return group_of(b) if b.count(".") >= 2 else "G5 cases" if b == "g5" else b
