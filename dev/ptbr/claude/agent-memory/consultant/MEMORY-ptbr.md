@@ -1,4 +1,4 @@
-> Tradução para leitura de `.claude/agent-memory/consultant/MEMORY.md` (commit `0a2827b`). O original em inglês é o que vale.
+> Tradução para leitura de `.claude/agent-memory/consultant/MEMORY.md` (commit `baf7610`). O original em inglês é o que vale.
 
 # Memória do consultor
 
@@ -13,11 +13,12 @@
 
 ## Os mais usados, numa linha cada (a linha completa está no seu arquivo)
 - Os produtores trazem fatos e perguntas, nunca opções: eu construo as alternativas (method)
-- Um resultado previsto de verificação se escreve a partir de uma execução da verificação agora mais a mudança, nunca de memória (method; errei 5 vezes; uma verificação ainda não escrita: aplicar a regra a todo o seu escopo)
+- Qualquer fato sobre o que o cm6, o Ferrum ou uma verificação dá numa entrada (resultado, forma, contagem) é a saída de uma execução citada ao lado; uma entrada com uma propriedade: escrever a propriedade, o produtor a executa (method; errei 6 vezes, Q223; texto que obriga na minha definição)
 - Uma regra que precisa obrigar uma sessão em execução é uma verificação na escrita ou um hook, não texto de skill (method, M46)
 - O cm6 que parece um bug é reproduzido, exceto travas, identidade, aritmética com NaN (design, D11)
 - O cm6 pior do que poderia ser: manter como piso, abrir uma linha de melhoria; nunca "nenhum objetivo pede isso" (design)
 - O alcance de uma regra é o do seu motivo, não o do seu predicado (design, D1)
+- Registrar cada decisão e fazer o commit antes da seguinte; ler a ferramenta de porta antes de prescrever um passo que ela guarda (method, M67)
 - A causa de um defeito é rastreada ou marcada como não rastreada, nunca suposta; corrigir a causa, uma proteção sozinha precisa de uma pergunta (method, M63)
 
 ## Calibração

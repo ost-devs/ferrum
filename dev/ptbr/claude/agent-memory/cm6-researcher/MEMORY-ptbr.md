@@ -1,4 +1,4 @@
-> Tradução para leitura de `.claude/agent-memory/cm6-researcher/MEMORY.md` (commit `d45b86c`). O original em inglês é o que vale.
+> Tradução para leitura de `.claude/agent-memory/cm6-researcher/MEMORY.md` (commit `baf7610`). O original em inglês é o que vale.
 
 # Fatos verificados do cm6
 
@@ -26,3 +26,10 @@
 - Um intervalo que não é ponto e termina exatamente em 1e9 (C.Far) -> TypeError "Cannot read properties of undefined (reading 'endSide')" em findMinIndex :917 via addActive (spans com minPointSize -1, compare); um ponto que termina em 1e9 com >=2 camadas -> TypeError "...of null (reading 'endSide')" em HeapCursor.forward :705. Fins em 1e9+1 ou 1e9-1 não lançam. `mirrors/cm6/state/src/rangeset.ts:705,798,917`, 2026-12-03, state 651084c.
 - RangeSet.eq compara só intervalos de ponto: SpanCursor minPoint 0 descarta camadas com maxPoint < 0 e LayerCursor.next pula os que não são pontos (sonda: eq(v(0,5)) contra (v(0,6)) é true). `mirrors/cm6/state/src/rangeset.ts:398,641,688`, 2026-12-03, state 651084c.
 - spans com to >= 1e9 e compare com um vão terminando em >= 1e9 não terminam, a menos que algum intervalo termine além do limite (cursor.to fica preso em C.Far, sem callback); eq com to >= 1e9 idem. `mirrors/cm6/state/src/rangeset.ts:400,438,891`, 2026-12-03, state 651084c.
+- find-cluster-break 1.0.4 contra o Intl.Segmenter do ICU 78.3/Unicode 17.0: o ICU divide dentro de um cluster da 1.0.4 só depois de um ZWJ (exceto GB11) e depois de CR/LF/Control antes de Extend/SpacingMark/ZWJ (exaustivo, 1 a 4 pontos de código sobre 22 representantes de classe); as fronteiras para frente e para trás concordam; a tabela de distâncias do harness == o src do mirror. `mirrors/marijn/find-cluster-break/src/index.js:45-75`, 2026-12-12, fcb 0989616.
+- includeExtending=false é passado só por deleteByChar (para trás): `mirrors/cm6/commands/src/commands.ts:581,585` (585 = segundo passo de FE00-FE0F, commands 6.3.1). 2026-12-12, commands 5d2ddbb.
+- n transactionFilters distintos que retornam specs -> os extenders rodam n+1 vezes, effects/annotations duplicados; nenhum consumidor mirrored define um transactionExtender. `mirrors/cm6/state/src/transaction.ts:352,387,393-399`, 2026-12-12, state 651084c.
+- tr._state é definido antes de os slots serem calculados: depois que uma atualização de campo lança, um segundo tr.state retorna o state pela metade e a leitura do campo lança "Cyclic dependency". `mirrors/cm6/state/src/state.ts:56-60`, `transaction.ts:219-222`, 2026-12-12, state 651084c.
+- SelectionRange.map sobre uma substituição que o cobre dá from > to ([2,4] sobre 1..5->"xyz" = from 4, to 1). `mirrors/cm6/state/src/selection.ts:73-82`, 2026-12-12, state 651084c.
+- Todo next(skip) mirrored está num cursor doc.iter() para frente (isolate.ts:107, language.ts:267, buildtile.ts:267, lint.ts:138, regexp.ts:50); cursores iterRange/iterLines recebem só next(). 2026-12-12, language 21a3806, view da63d53.
+- A combine da facet indentUnit lança "Invalid indent unit" (precedente de uma combine que valida). `mirrors/cm6/language/src/indent.ts:17-25`, 2026-12-12, language 21a3806.
