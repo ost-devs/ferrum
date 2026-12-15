@@ -2924,3 +2924,19 @@ The other cards of `ferrum-state` give the same `card_check` output before and a
 **Confidence.** Medium-high: the cause is clear and the remedy is the method's standard one; the cost of writing the runner (an orchestrator run of perhaps 150,000 to 250,000 tokens) is estimated, not measured.
 
 **Reopens it.** A gates run the runner cannot express without a script of its own.
+
+## 2026-12-15 · M82: a continuation's card carries the stopped run's results as pasted output
+
+*Decided by the consultant at the method review of 2026-12-15 (M82, raised by the orchestrator, 2026-12-14). Binding text: `docs/workflow/README.md` §5 "Stop-loss", *The account, acted on with no consultant call*; `tools/card_check.py` `quotes`, with its row in `tools/README.md`.*
+
+**Question.** IQ2's card restated what IQ's runs showed from IQ's report and widened a clause ("a range wholly at or past the document's end" equal on every case, which `conformance/delta/iq/table2.txt` refutes for forward cursors). §5 "Context" already says a card states a run's result only as its output, never from a report; the account rule said a fresh run's card is "written from the account and the diff", and only the failing-tests block was checked (M71).
+
+**Decision.** The account says which items remain; what the stopped run found reaches the continuation's card only as its committed output, pasted under a line `From `<path>`:`. `card_check` `quotes` checks that each such block is adjacent lines of its file, and that a section with `**Continues:**` holds at least one.
+
+**Why.** Three of the delta's nine card escapes stated a run's result from a report or memory (M87: TA3, IA, IQ2). The text rule existed and was not enough, so it becomes a check at the card (M46), of the same form as M71's for failing tests. The check cannot see a restatement written beside a pasted block; it makes the output present and quoted, which is what IQ2's card lacked, and leaves the rest to §5's rule. Tried on IQ2's card (see `tools/README.md`).
+
+**Lost.** *Asking the worker to read the stopped run's output itself, with no quote in the card*: IQ2 did that and got it right, but the card's summary was still there to mislead; a card that quotes makes the summary unneeded. *Checking every sentence of a card against outputs*: no data say which sentence is a result.
+
+**Confidence.** Medium: it closes the path the escape took; a restatement beside a quote is still possible and only a reading finds it.
+
+**Reopens it.** A card escape of the same kind in a section that passes `quotes`.

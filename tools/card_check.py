@@ -46,6 +46,9 @@ What it checks, each a failure when it does not hold:
             holds `**Continues:** <the stopped run's step>`: it is no new round, so its `Redoes` is the stopped run's
             own `redoes`; and when the stopped run itself continued another (a fresh run that stopped too), it holds
             `**Stop-loss:** M<n>`.
+  quotes    (M82) a fenced block led by a line `From `<path>`:` (or `From `<path>` at <commit>:`) is adjacent lines
+            of that file, trailing spaces aside; a section with `**Continues:**` holds at least one such block, since a
+            stopped run's results reach the next run only as its output (docs/workflow/README.md §5 "Context").
 It reads, and decides nothing: what a card should ask is the plan's; a finding is fixed in the card before the spawn.
 """
 import ast, importlib.util, json, os, re, subprocess, sys
@@ -300,6 +303,28 @@ def main():
         for k, l in enumerate(lines):
             if k not in inside and prose.search(l): fail("base", f"line {k + 1}: states which tests fail at the base outside row-gate's block: {l.strip()[:120]}")
 
+    # quotes (M82): a fenced block led by a line `From `<path>`:` or `From `<path>` at <commit>:` is that output pasted:
+    # its lines are adjacent lines of the file (trailing spaces aside), so that a card states a run's results only as
+    # the run's output, never in its own words (docs/workflow/README.md §5 "Context")
+    lines = text.split("\n")
+    for i, l in enumerate(lines):
+        m = re.match(r"\s*From `([^`]+)`(?: at ([0-9a-f]{7,40}))?:\s*$", l)
+        if not m: continue
+        j = i + 1
+        while j < len(lines) and not lines[j].strip(): j += 1
+        if j >= len(lines) or not lines[j].strip().startswith("```"): fail("quotes", f"line {i + 1}: `From ...:` leads into no fenced block"); continue
+        k, block = j + 1, []
+        while k < len(lines) and not lines[k].strip().startswith("```"): block.append(lines[k].rstrip()); k += 1
+        path, rev = m.group(1), m.group(2)
+        if rev:
+            r = subprocess.run(["git", "show", f"{rev}:{path}"], cwd=ROOT, capture_output=True, text=True)
+            src = r.stdout if r.returncode == 0 else None
+        else: src = tree.text(path)
+        if src is None: fail("quotes", f"line {i + 1}: {path}{' at ' + rev if rev else ''} is no file"); continue
+        have = [x.rstrip() for x in src.split("\n")]
+        if not block or not any(have[a:a + len(block)] == block for a in range(len(have) - len(block) + 1)):
+            fail("quotes", f"line {i + 1}: the block's {len(block)} lines are not adjacent lines of {path}{' at ' + rev if rev else ''}")
+
     # redo (M76): each run's section says whether the run redoes the output of an earlier run (`**Redoes:** none`, or
     # `**Redoes:** <that run's step in the ledger>`), and the ledger row of a redo carries `redoes=<that step>`; the
     # third run of one output is the stop-loss of docs/workflow/README.md §5, whose method question the section names
@@ -322,6 +347,8 @@ def main():
             if steps[cont].get("redoes") and steps[cont]["redoes"] != name:
                 fail("redo", f"section {title!r}: it continues {cont!r}, whose ledger row has redoes={steps[cont]['redoes']!r}: a run that does the items a stopped run left replaces the same output, so write `**Redoes:** {steps[cont]['redoes']}`"); continue
             print(f"redo: section {title!r} continues {cont!r}" + (", itself a continuation" if steps[cont].get("continues") else ""))
+            if not re.search(r"(?m)^\s*From `[^`]+`(?: at [0-9a-f]{7,40})?:\s*$", sec):
+                fail("quotes", f"section {title!r}: it continues a stopped run, and states that run's results in no block pasted from its output (`From `<path>`:` and a fenced block, M82)")
             if steps[cont].get("continues"): stop_loss(sec, title, f"a second stopped run on the same items ({cont!r} continued {steps[cont]['continues']!r})")
         if name == "none": continue
         if name not in steps: fail("redo", f"section {title!r}: Redoes {name!r}, no step of {crate} in docs/progress/ledger.jsonl"); continue
