@@ -25,7 +25,8 @@ run() { n=$1; shift; echo "== $n: $*" >> "$G/summary.txt"; s=$(date +%s); (cd "$
 echo "## at $C ($(date -u +%F))" >> "$G/summary.txt"
 
 run handoff python3 tools/impl_check.py ferrum-state handoff --since text=c0ba180,change=ea896a1,rangeset=126dad7,state=efdebd2
-cp "$W/target/replay/ferrum-state/report.jsonl" "$G/report.jsonl"
+# handoff's full replay is full.jsonl; report.jsonl is the last replay, of one chunk (changed after the run of 2026-12-14)
+cp "$W/target/replay/ferrum-state/full.jsonl" "$G/report.jsonl"
 run against python3 tools/oracle_patch.py ferrum-state against
 run g5 python3 tools/oracle_fresh.py ferrum-state --replay-only
 cp "$R/.scratch/conformance/ferrum-state/fresh/decisions.jsonl" "$G/g5-decisions.jsonl"

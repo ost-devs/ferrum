@@ -1,0 +1,24 @@
+fixtures: 5168 before, 5168 after, 5168 in both
+entries added: 1
+        change:F6090 {"op": null, "part": "the uncaught error", "reason": "error", "value": null}
+entries removed: 7
+        change:F8018 {"op": "set.invertMapCompose", "part": "the message", "reason": "engine", "value": "The change set holds no text for one of its insertions"}
+        change:F8018 {"op": "set.invertMapCompose", "part": "the message", "reason": "engine", "value": "The change set holds no text for one of its insertions"}
+        facet:F0186 {"op": "scenario", "part": "the message", "reason": "engine", "value": "Field \"f\" has no from_json function"}
+        rangeset:F5046 {"op": "", "part": "the fixture", "reason": "state.cm6.188.d2", "value": null}
+        state:F1408 {"op": "state.fromJSON", "part": "the message", "reason": "engine", "value": "Field \"f\" has no from_json function"}
+        state:F1412 {"op": "state.fromJSON", "part": "the message", "reason": "engine", "value": "Field \"f\" has no from_json function"}
+        text:F6034 {"argument": "skip", "op": "iter.steps", "reason": "state.cm6.225.d2", "value": -1}
+results changed: 5
+        change:F8018: part to equal
+        facet:F0186: part to equal
+        rangeset:F5046: none to equal
+        state:F1408: part to equal
+        state:F1412: part to equal
+apart, result before mismatch or pending (entries not comparable): 0
+fixtures before only: 0, 0 group(s) by reason, chunk and op
+fixtures after only: 0, 0 group(s) by reason, chunk and op
+ops the replayer registers before only: 0
+ops the replayer registers after only: 0
+
+checks passed
