@@ -27,6 +27,8 @@ A crate is `CONFORMANT` when every gate of §2 passes. There is no percentage th
 - `WEAKER`, `DIFFERENT`, `MISSING`: fail;
 - `REMOVED`: the test was removed by an adopted improvement row (D16). Its line stays at its number, with this verdict, and its evidence names that row and the tests that hold the row's behavior now. `conf_check tests` checks that the test is gone and that both are named. Its number stays because records, code comments and scripts cite verdict lines as `conformance-<unit>.jsonl:<n>`: no line of those files is deleted, inserted or moved (`conf_check tests`, Q227).
 
+**A finding's items.** An item's verdict is derived from the lines (`conf_check items`), so a `FINDING` line names the items it bears on: through its behavior, its test's `covers`, or the `cm6:` line of the function that holds it or of the public functions whose calls reach it. A finding in code no public call reaches, the test support a crate exposes under D15 (`src/__test.rs`), carries as `items` the items whose checks call that function, and where no check calls it, the item whose internal it exposes. Its item is `NONCONFORMANT` while the finding is open: the behavior may well hold, but its proof has a hole a reader cannot see (Q228 of `ferrum-state`).
+
 **Every verdict lists the cm6 items that are not ported** (`DROP`, or excluded by a decision), with the decision that covers each, **and every row of the improvement register** with its status, and for an adopted one the number of fixtures and tests it changes: "conforming to `@codemirror/<package>@<version>`; N items not ported, listed; M improvements adopted, K scheduled or under evaluation, listed".
 
 ## 1. Inputs and outputs

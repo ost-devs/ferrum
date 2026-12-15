@@ -3330,3 +3330,39 @@ The plan named no step after a batch's verifier. Raised by the orchestrator.
 - *Stating the later panics under `# Panics`.* They depend on where the earlier panic stopped, which no caller can test first, so the text could not serve D13's purpose (Q151).
 
 **Confidence.** High. **Reopens it.** A consumer that must reuse a value after a caught panic (a surface that cannot rebuild a cursor), which would make that type's exception safety a decision of its own.
+
+## 2026-12-15 · Q232 and Q228: a round of findings before the restated verdict, and the items of a finding in test support
+
+*Decided by the consultant (Q232 and Q228, raised by the orchestrator from the reports of runs `delta/C2`, `delta/C4`, `delta/P3` and `delta/R` at step 4 of the improvement delta). Binding text: `docs/parity/ferrum-state/plan.md` "Improvement delta" step 4, items 1 to 4; `docs/workflow/conformance.md` "A finding's items".*
+
+**Question.** Step 4's round wrote `FINDING` lines, and the plan's step 4 went from the round straight to the restated `conformance.md`, with no step that acts on a finding (Q232). Two of them sit in `src/__test.rs`, which no public call reaches, so the rule that a finding names "the items whose public calls reach it" names nothing, and the verifier tied them to the items whose proof rests on them (Q228).
+
+**What I found.**
+- `conf_check items` lists ten `FINDING` lines with a `round` of `delta/…`, not the eight of Q232's text and Q228's two. Q232's list, written by hand, left out `conformance-text.jsonl:370` and `:371` (C1's mutants `src/text.rs:1150:53` and `:1150:82`, `-` to `+` in `PartialCursor::next`, which differ only on a document longer than `isize::MAX / 2`; C1's repro builds one by sharing, about 6.5 GB in a release build). That is the escape M71 names: a list a tool gives, written by hand.
+- The ten: five mutants no test kills (`change:322`, `state:493`, `:494`, `:495`, `text:370`, `:371`: six with C1's), the two of `src/__test.rs` (`state:484`, `:485`), the panic text gap of `src/facet.rs:135` (`facet:280`), and Q230's (`text:66`).
+- On `state:495` (`check_boundaries` removed): the conformance stage's second mutation run (`.scratch/conformance/ferrum-state/mutation-2/mutants.out`, the mutant at `src/state.rs:590:5` then) was caught by `a_position_inside_a_character_panics_in_each_function_of_editor_state_that_takes_one`, which still exists (`tests/written_state.rs:355`). Today's mutant survives because, as C4 found, no test gives `update` a selection inside a character; why the old catch no longer applies (the function moved from `create`'s path to `update`'s, or the test reaches the condition through another panic now) I did not trace. The first whole mutation run (1,329 mutants) holds none of the mutants of `change_by_range`, `char_categorizer` or `SelectionRange::extend`; so the four survive in step 4's whole-crate pass, the first run that generated them since the conformance stage's tests were written for them, or the first in which they survive (the ledger rows of 2026-12-15 say "not traced", and stay so).
+- `conformance.md` §3 asks for the rechecker on at least 10% of the verdicts that close a question (minimum 20), and the conformance stage's step 5 (h) re-checked its round so (`raw/recheck-round.jsonl`, 41 agree, 2 overturn). The round of step 4 wrote 101 closing lines by verifier runs (10% of each run, rounded up, gives 13, so the draw is the minimum, 20); the plan had no re-check for them.
+
+**Decision.**
+1. *A round of findings, 4a, before the restated verdict* (plan step 4 item 1). A test-writer run TF writes the tests the six surviving mutants and Q228 call for, with every expected value from a run of plain cm6 or of cm6 patched by the adopted row; an implementer run ID writes the doc comments `facet:280` and Q230 call for, the functions taken from `panics --reach`; the orchestrator runs mutation on the open mutants and `round --close`; a verifier run V judges `text:66` and `facet:280` again. The findings are taken from `conf_check items`, never listed by hand.
+2. *A re-check, 4b, of the round's closing lines*, as step 5 (h) of the conformance stage did, through a class of `conf_check recheck` for the delta's round.
+3. *The items of a finding in test support* (Q228): the items whose checks call the function, or, where no check does, the item whose internal it exposes (D15). `same_config` is called by the replayer for `state:F0473`'s B2 (`state.cm6.100`); `Chunk::is_empty` by no check (`state.cm6.181`). The item is `NONCONFORMANT` while the finding is open. 4a closes both.
+4. A low finding holds the restated verdict back like any other: `conformance.md` §4 makes a verdict `NOT CONFORMANT` only where a finding stays open at the stage's end, and 4a is the round that closes them.
+
+**Why.**
+- A missing test is a hidden error of the kind this work weighs highest: today's code is right on each probe, and the next change that breaks it would pass every check. Each test costs one run, and the six mutants are exact witnesses of what is missing.
+- The texts are a contract callers read (`design.md` §5, D13's purpose: a caller can test first what the text states). A text that omits a panic a public call raises is a defect in the API, not a note.
+- Tying Q228's findings to no item would let the items pass with a hole in their proof, and a reader of `conformance.md` would see nothing; tying them to the item whose proof rests on the function says exactly where the hole is. "NONCONFORMANT by test-support code" is accurate while the hole is open: what is not shown is the item's behavior.
+- The re-check is what finds a wrong pass: "a finding is not in that sample, because the consultant reads every finding before the verdict, and a wrong one shows there; a wrong pass shows nowhere else" (`conformance.md` §3). The precedent's rate (2 of 43 overturned) says a round of this size likely holds one or two.
+
+**Lost.**
+- *Restating the verdict with the findings listed as open.* §4 then makes it `NOT CONFORMANT`, which sends the crate back to implementation for gaps a single round closes.
+- *Accepting the low ones as known gaps.* No decision allows a known gap in a `CONFORMANT` verdict, and the gaps are cheap to close.
+- *Untying Q228's findings.* Hidden: the items would pass.
+- *Skipping the re-check because the round is a delta.* The round's verdicts are as new as any; the brief draws no line by stage.
+
+**Confidence.** High on 4a and the items rule; high on 4b, which the brief requires. The figure (about 900,000 tokens) is medium: TF's size depends on how many cm6 scripts the six cases need.
+
+**Reopens it.** A finding 4a cannot close in one round (a second survival is a stop-loss); an overturn in 4b.
+
+*Escape* (ledger, 2026-12-15): Q232's list of findings was written by hand and left out two of them.
