@@ -2784,3 +2784,17 @@ The other cards of `ferrum-state` give the same `card_check` output before and a
 **Reopens it.** A watcher that wakes the session for a worker that did start (the five minutes too short), or a run found unwatched with the watcher still running.
 
 **Binding text.** `tools/ledger.py` (`watch`, its docstring), `tools/README.md` (its row), `docs/workflow/README.md` §5 "Stop-loss".
+
+## 2026-12-15 · M90: `mutant-probe` builds in a work directory of its own per call
+
+*Decided by the consultant (M90, raised by the orchestrator from verifier `delta/C1`'s report). Binding text: `tools/conf_check.py` (`mutant_probe`, `mutant_probe_in`); its row in `tools/README.md`. The line of `.claude/skills/ferrum-run/notes.md` that ran the calls one at a time is removed.*
+
+**Question.** `mutant_probe` deleted and rebuilt one shared directory at every call, so two verifiers calling it at once could delete each other's copy of the crate mid-build, and a verdict could rest on a broken run. C1 saw it in the process list and copied the tool's procedure into a private script.
+
+**Decision.** Each call builds in a directory of its own (`tempfile.mkdtemp` under `.scratch/conformance/<crate>/`), removed when the call ends. Tried 2026-12-15: two calls at once on module `__test` with R's probe (`.scratch/delta/step4/R/probe`) over step 4's mutation run gave identical outputs (3 survivors, `same_config -> true` and `Chunk::is_empty -> true` differ, as R found), in 27 s.
+
+**Why.** The defect is in the tool and has one cause, the shared path; a lock would serialize runs the workflow means to run four at a time, and a rule in the notes holds only while someone remembers it (M46). The cost of a directory per call is a cold build each time, which the old code paid too, since it deleted the target at every call.
+
+**Lost.** *A lock* (as `conf_check line` has, M49): it would make the calls wait for each other, for no shared state left to protect. *The notes' rule*: it binds only the orchestrator, and only while it reads it.
+
+**Confidence.** High. **Reopens it.** Disk filling under several concurrent builds.

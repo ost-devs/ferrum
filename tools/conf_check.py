@@ -180,7 +180,7 @@
 
 Output files go to .scratch/conformance/<crate>/ (never committed: regenerated from the recorded commit).
 """
-import shutil, collections, hashlib, json, math, os, re, subprocess, sys
+import shutil, collections, hashlib, json, math, os, re, subprocess, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import impl_check as ic  # noqa: E402
@@ -3545,8 +3545,16 @@ def mutant_probe(c, crate, args):
             if m: final[m["name"]] = (x["summary"], os.path.join(d, "mutants.out", x["diff_path"]), m["file"])
     todo = sorted((n, dp) for n, (s_, dp, f) in final.items() if s_ == "MissedMutant" and os.path.basename(f)[:-3] in modules)
     c.say(f"modules {modules}: {len(todo)} surviving mutants")
-    work = os.path.join(out_dir(crate), "mutant-probe")
-    shutil.rmtree(work, ignore_errors=True)
+    # M90: a work directory of its own per call, removed when it ends, so that calls of verifiers running at once
+    # never delete each other's copy (one shared directory did, at the delta's step 4)
+    os.makedirs(out_dir(crate), exist_ok=True)
+    work = tempfile.mkdtemp(prefix="mutant-probe-", dir=out_dir(crate))
+    try: mutant_probe_in(c, crate, work, probe, todo, timeout)
+    finally: shutil.rmtree(work, ignore_errors=True)
+
+
+def mutant_probe_in(c, crate, work, probe, todo, timeout):
+    """mutant_probe's run in its own work directory."""
     copy = standalone_copy(crate, work)
     pr = os.path.join(work, "probe")
     shutil.copytree(probe, pr, ignore=shutil.ignore_patterns("target"))
