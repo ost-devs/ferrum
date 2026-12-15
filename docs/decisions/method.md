@@ -2901,3 +2901,26 @@ The other cards of `ferrum-state` give the same `card_check` output before and a
 **Lost.** *A line in each agent definition*: it binds only while read, and grows every definition. *A watchdog that kills leftover shells*: it acts after the hours are lost and cannot tell a leftover from a live wait. Not covered: a loop whose body, not its condition, runs `pgrep -f`; no such loop was seen.
 
 **Confidence.** High. **Reopens it.** A leftover loop of another form.
+
+## 2026-12-15 · M84 and M85: one gates runner that commits each output as its gate ends
+
+*Decided by the consultant at the method review of 2026-12-15 (M84 and M85, raised by the orchestrator from the maintainer's questions). Binding text: `docs/workflow/README.md` §5 "Gates runs"; `docs/parity/ferrum-state/plan.md` "Improvement delta" step 4 item 1 ("The runner first") and step 5 item 1. The tool, `tools/gates.py`, is the orchestrator's to write before step 4a's mutation run.*
+
+**Question.** Each gates run was a new shell script (25 scripts, 803 lines under `docs/parity/ferrum-state/conformance/`), and the same defects came back in the next one: every timeout rerun at ten times the limit before sorting hangs, a summary copied after the command that writes it failed, worktrees set up again by hand. And a 13-hour run kept its outputs in a session's scratch directory until the orchestrator copied them; the maintainer asked that an exit or a new session lose nothing.
+
+**Escapes this answers** (ledger, 2026-12-14 and 2026-12-15): `delta/step4/run.sh`'s rerun of every timeout (class `tool`); the stale `mutants-missed.md` of c218e4d and the partial `report.jsonl` kept as the step's replay (class `stale copy`); the coverage that never ran the `#[ignore]`d tests (class `check gap`, a stage script's line copied into the next). Four in one step, each made where a script wrote again what the last one had.
+
+**Decision.** One tool, `tools/gates.py`, runs a list of named gates, each the command its `conformance/README.md` row names, at HEAD or at a commit through `tools/at_commit.py`. It writes each gate's output under `conformance/<run>/` with its README row and commits both as that gate ends; skips a gate committed at the same commit; resumes a mutation pass from its outcomes; takes reruns from `conf_check mutants-missed --timeouts` (M86); and keeps only mutation logs under `.scratch/`, with their outcomes and summaries committed. It is tried before step 4a relies on it: its `--print` for step 4's gates diffed against `delta/step4/run.sh`'s commands, and a gate made to fail on purpose, which must stop the run with its failure written and no earlier summary in its place.
+
+**Why.**
+- The defects were in the parts each script rewrote: the order, the reruns, where outputs go. A fix in one script never reached the next. A tool is where a fix stays fixed, which is what the maintainer asked for (2026-12-14) and what their intent says of a defect that comes back.
+- Committing each output as its gate ends is "record as it happens" (§5) applied to a run that is neither a worker nor a merge. A lost session then costs the gate that was running, and the next session finds everything else in the repository, not in a scratch path it would have to search for.
+
+**Lost.**
+- *A template script copied per step.* Copies drift; the defects came from exactly that.
+- *Keeping per-step scripts and a checklist.* A checklist binds the reader who reads it (M46).
+- *Committing the mutation logs* (296 MB for step 4): they are read by verifiers through `mutants-missed` and `mutant-probe`, whose inputs are the outcomes, and a clone that needs the logs can rerun the pass.
+
+**Confidence.** Medium-high: the cause is clear and the remedy is the method's standard one; the cost of writing the runner (an orchestrator run of perhaps 150,000 to 250,000 tokens) is estimated, not measured.
+
+**Reopens it.** A gates run the runner cannot express without a script of its own.
