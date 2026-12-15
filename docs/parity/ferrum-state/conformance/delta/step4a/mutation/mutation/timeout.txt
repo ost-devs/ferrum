@@ -1,0 +1,5 @@
+crates/ferrum-state/src/text.rs:988:9: replace RawCursor::next_inner with ()
+crates/ferrum-state/src/text.rs:1042:52: replace -= with += in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1042:52: replace -= with /= in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1056:9: replace RawCursor::next with ()
+crates/ferrum-state/src/text.rs:1077:17: replace -= with /= in step

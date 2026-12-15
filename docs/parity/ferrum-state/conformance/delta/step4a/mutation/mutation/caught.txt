@@ -1,0 +1,138 @@
+crates/ferrum-state/src/char.rs:33:5: replace assert_char_boundary with ()
+crates/ferrum-state/src/char.rs:33:8: delete ! in assert_char_boundary
+crates/ferrum-state/src/charcategory.rs:26:5: replace is_js_space -> bool with true
+crates/ferrum-state/src/charcategory.rs:26:5: replace is_js_space -> bool with false
+crates/ferrum-state/src/charcategory.rs:26:21: replace || with && in is_js_space
+crates/ferrum-state/src/charcategory.rs:26:7: replace == with != in is_js_space
+crates/ferrum-state/src/charcategory.rs:26:38: replace && with || in is_js_space
+crates/ferrum-state/src/charcategory.rs:26:26: replace != with == in is_js_space
+crates/ferrum-state/src/charcategory.rs:33:5: replace has_word_char -> bool with true
+crates/ferrum-state/src/charcategory.rs:33:5: replace has_word_char -> bool with false
+crates/ferrum-state/src/charcategory.rs:33:53: replace || with && in has_word_char
+crates/ferrum-state/src/charcategory.rs:33:32: replace || with && in has_word_char
+crates/ferrum-state/src/charcategory.rs:33:25: replace == with != in has_word_char
+crates/ferrum-state/src/facet.rs:115:23: delete field is_static from struct FacetConfig expression
+crates/ferrum-state/src/facet.rs:119:23: delete field is_static from struct FacetConfig expression
+crates/ferrum-state/src/selection.rs:133:27: replace && with || in SelectionRange::extend
+crates/ferrum-state/src/selection.rs:133:17: replace <= with > in SelectionRange::extend
+crates/ferrum-state/src/selection.rs:133:33: replace >= with < in SelectionRange::extend
+crates/ferrum-state/src/selection.rs:136:45: replace > with == in SelectionRange::extend
+crates/ferrum-state/src/selection.rs:136:45: replace > with < in SelectionRange::extend
+crates/ferrum-state/src/selection.rs:136:45: replace > with >= in SelectionRange::extend
+crates/ferrum-state/src/state.rs:158:13: delete field changes from struct TransactionSpec expression in <impl From<ChangeByRange> for TransactionSpec>::from
+crates/ferrum-state/src/state.rs:159:13: delete field selection from struct TransactionSpec expression in <impl From<ChangeByRange> for TransactionSpec>::from
+crates/ferrum-state/src/state.rs:160:13: delete field effects from struct TransactionSpec expression in <impl From<ChangeByRange> for TransactionSpec>::from
+crates/ferrum-state/src/state.rs:303:13: delete field changes from struct RangeChange expression in EditorState::replace_selection
+crates/ferrum-state/src/state.rs:349:49: delete - in EditorState::change_by_range
+crates/ferrum-state/src/state.rs:352:51: delete - in EditorState::change_by_range
+crates/ferrum-state/src/state.rs:747:70: delete - in EditorState::char_categorizer
+crates/ferrum-state/src/state.rs:833:5: replace check_boundaries with ()
+crates/ferrum-state/src/state.rs:835:20: replace <= with > in check_boundaries
+crates/ferrum-state/src/text.rs:53:5: replace cut -> &str with ""
+crates/ferrum-state/src/text.rs:53:5: replace cut -> &str with "xyzzy"
+crates/ferrum-state/src/text.rs:523:9: replace Text::size -> usize with 0
+crates/ferrum-state/src/text.rs:523:9: replace Text::size -> usize with 1
+crates/ferrum-state/src/text.rs:531:9: replace Text::assert_boundary with ()
+crates/ferrum-state/src/text.rs:531:12: delete ! in Text::assert_boundary
+crates/ferrum-state/src/text.rs:938:9: replace Value::as_str -> &str with ""
+crates/ferrum-state/src/text.rs:938:9: replace Value::as_str -> &str with "xyzzy"
+crates/ferrum-state/src/text.rs:951:30: replace && with || in Value::slice
+crates/ferrum-state/src/text.rs:951:25: replace == with != in Value::slice
+crates/ferrum-state/src/text.rs:951:36: replace >= with < in Value::slice
+crates/ferrum-state/src/text.rs:962:25: replace == with != in Value::slice
+crates/ferrum-state/src/text.rs:962:87: replace + with - in Value::slice
+crates/ferrum-state/src/text.rs:962:87: replace + with * in Value::slice
+crates/ferrum-state/src/text.rs:962:101: replace + with - in Value::slice
+crates/ferrum-state/src/text.rs:962:101: replace + with * in Value::slice
+crates/ferrum-state/src/text.rs:988:27: replace == with != in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:992:41: replace - with + in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:992:41: replace - with / in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:994:39: replace >> with << in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:997:23: replace == with != in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:998:25: replace == with != in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1004:44: replace += with -= in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1004:44: replace += with *= in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1004:39: replace - with + in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1004:39: replace - with / in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1008:42: replace == with != in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1008:37: replace & with | in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1008:37: replace & with ^ in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1010:25: replace == with != in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1015:22: replace -= with += in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1015:22: replace -= with /= in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1020:83: replace - with + in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1020:83: replace - with / in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1022:39: replace > with == in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1022:39: replace > with < in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1022:39: replace > with >= in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1024:50: replace == with != in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1029:59: replace - with + in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1029:59: replace - with / in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1033:30: replace -= with += in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1033:30: replace -= with /= in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1036:86: replace - with + in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1036:86: replace - with / in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1037:33: replace > with < in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1038:34: replace -= with += in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1038:34: replace -= with /= in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1041:32: delete ! in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1044:83: replace << with >> in RawCursor::next_inner
+crates/ferrum-state/src/text.rs:1057:17: replace < with == in RawCursor::next
+crates/ferrum-state/src/text.rs:1057:17: replace < with > in RawCursor::next
+crates/ferrum-state/src/text.rs:1074:5: replace step with ()
+crates/ferrum-state/src/text.rs:1075:17: replace += with -= in step
+crates/ferrum-state/src/text.rs:1075:17: replace += with *= in step
+crates/ferrum-state/src/text.rs:1077:17: replace -= with += in step
+crates/ferrum-state/src/text.rs:1115:9: replace PartialCursor::next_inner with ()
+crates/ferrum-state/src/text.rs:1115:28: replace == with != in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1116:35: replace <= with > in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1116:66: replace >= with < in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1121:14: replace += with -= in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1121:14: replace += with *= in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1121:47: replace - with + in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1121:47: replace - with / in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1121:76: replace - with + in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1121:76: replace - with / in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1122:48: replace - with + in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1122:48: replace - with / in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1122:77: replace - with + in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1122:77: replace - with / in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1123:17: replace > with == in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1123:17: replace > with < in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1126:15: replace -= with += in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1126:15: replace -= with /= in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1130:18: replace += with -= in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1130:18: replace += with *= in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1130:34: replace * with + in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1130:26: replace + with - in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1130:26: replace + with * in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1130:50: delete - in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1131:29: replace <= with > in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1134:30: replace - with + in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1134:30: replace - with / in PartialCursor::next_inner
+crates/ferrum-state/src/text.rs:1145:9: replace PartialCursor::next with ()
+crates/ferrum-state/src/text.rs:1145:40: replace == with != in PartialCursor::next
+crates/ferrum-state/src/text.rs:1147:17: replace < with == in PartialCursor::next
+crates/ferrum-state/src/text.rs:1147:17: replace < with > in PartialCursor::next
+crates/ferrum-state/src/text.rs:1148:60: replace - with + in PartialCursor::next
+crates/ferrum-state/src/text.rs:1148:60: replace - with / in PartialCursor::next
+crates/ferrum-state/src/text.rs:1148:89: replace - with + in PartialCursor::next
+crates/ferrum-state/src/text.rs:1148:89: replace - with / in PartialCursor::next
+crates/ferrum-state/src/text.rs:1149:24: replace > with == in PartialCursor::next
+crates/ferrum-state/src/text.rs:1149:24: replace > with < in PartialCursor::next
+crates/ferrum-state/src/text.rs:1150:53: replace - with / in PartialCursor::next
+crates/ferrum-state/src/text.rs:1150:82: replace - with / in PartialCursor::next
+crates/ferrum-state/src/text.rs:1167:9: replace LineCursor::next with ()
+crates/ferrum-state/src/text.rs:1169:17: replace && with || in LineCursor::next
+crates/ferrum-state/src/text.rs:1324:9: replace <impl Iterator for TextIntoIter>::next -> Option<String> with None
+crates/ferrum-state/src/text.rs:1324:9: replace <impl Iterator for TextIntoIter>::next -> Option<String> with Some(String::new())
+crates/ferrum-state/src/text.rs:1324:9: replace <impl Iterator for TextIntoIter>::next -> Option<String> with Some("xyzzy".into())
+crates/ferrum-state/src/transaction.rs:307:13: delete field changes from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from
+crates/ferrum-state/src/transaction.rs:308:13: delete field selection from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from
+crates/ferrum-state/src/transaction.rs:309:13: delete field effects from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from
+crates/ferrum-state/src/transaction.rs:310:13: delete field annotations from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from
+crates/ferrum-state/src/transaction.rs:311:13: delete field scroll_into_view from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from
+crates/ferrum-state/src/transaction.rs:949:17: delete field effects from struct TransactionSpec expression in extend_transaction
+crates/ferrum-state/src/transaction.rs:950:17: delete field annotations from struct TransactionSpec expression in extend_transaction
+crates/ferrum-state/src/__test.rs:48:5: replace same_config -> bool with true
+crates/ferrum-state/src/__test.rs:136:9: replace Chunk<T>::is_empty -> bool with true

@@ -1,0 +1,29 @@
+# tools/gates.py ferrum-state delta/step4a mutation, at 1684bfc, exit 1
+## cargo mutants -p ferrum-state --features __test -j 2 --config .scratch/conformance/ferrum-state/gates/delta/step4a/open.toml --output .scratch/conformance/ferrum-state/gates/delta/step4a/mutation
+Found 167 mutants to test
+ok       Unmutated baseline in 53s build + 15s test
+ INFO Auto-set test timeout to 79s
+MISSED   crates/ferrum-state/src/facet.rs:111:72: delete field is_static from struct FacetConfig expression in 5s build + 16s test
+TIMEOUT  crates/ferrum-state/src/text.rs:988:9: replace RawCursor::next_inner with () in 22s build + 79s test
+MISSED   crates/ferrum-state/src/text.rs:1037:33: replace > with == in RawCursor::next_inner in 3s build + 17s test
+MISSED   crates/ferrum-state/src/text.rs:1037:33: replace > with >= in RawCursor::next_inner in 3s build + 16s test
+TIMEOUT  crates/ferrum-state/src/text.rs:1042:52: replace -= with += in RawCursor::next_inner in 4s build + 79s test
+TIMEOUT  crates/ferrum-state/src/text.rs:1042:52: replace -= with /= in RawCursor::next_inner in 4s build + 79s test
+TIMEOUT  crates/ferrum-state/src/text.rs:1056:9: replace RawCursor::next with () in 23s build + 79s test
+MISSED   crates/ferrum-state/src/text.rs:1057:17: replace < with <= in RawCursor::next in 2s build + 17s test
+TIMEOUT  crates/ferrum-state/src/text.rs:1077:17: replace -= with /= in step in 3s build + 79s test
+MISSED   crates/ferrum-state/src/text.rs:1123:17: replace > with >= in PartialCursor::next_inner in 2s build + 16s test
+MISSED   crates/ferrum-state/src/text.rs:1130:34: replace * with / in PartialCursor::next_inner in 2s build + 16s test
+MISSED   crates/ferrum-state/src/text.rs:1147:17: replace < with <= in PartialCursor::next in 2s build + 15s test
+MISSED   crates/ferrum-state/src/text.rs:1149:24: replace > with >= in PartialCursor::next in 2s build + 15s test
+MISSED   crates/ferrum-state/src/text.rs:1150:53: replace - with + in PartialCursor::next in 2s build + 15s test
+MISSED   crates/ferrum-state/src/text.rs:1150:82: replace - with + in PartialCursor::next in 2s build + 15s test
+ERROR Worker thread failed: Failed to create directory "$TMPDIR/gates-ferrum-state/cargo-mutants-ferrum-xEP7Da.tmp/.scratch/delta/step3/batch-b/state.imp.016/rb3/modelcheck/target"
+
+Caused by:
+    No space left on device (os error 28)
+Error: Failed to create directory "$TMPDIR/gates-ferrum-state/cargo-mutants-ferrum-xEP7Da.tmp/.scratch/delta/step3/batch-b/state.imp.016/rb3/modelcheck/target"
+
+Caused by:
+    No space left on device (os error 28)
+## mutation exited 1: the gate stops here
