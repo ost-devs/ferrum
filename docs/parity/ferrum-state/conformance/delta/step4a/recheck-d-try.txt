@@ -1,0 +1,28 @@
+# The tries of `conf_check recheck --class D` and of its hiding in .claude/hooks/guard.py, by the orchestrator, 2026-12-15,
+# with tools/conf_check.py and .claude/hooks/guard.py as committed with this file (plan.md "Improvement delta" step 4, item 2).
+
+## 1. --class H at e33b9fe draws what it drew before (the sample written at ced47b6's run, kept in .scratch)
+$ python3 tools/conf_check.py ferrum-state recheck --seed 20261209 --class H
+(h): 43 of 281 (seed 20261209); ...; checks passed
+$ cmp .scratch/conformance/ferrum-state/recheck-class-H.jsonl <the sample before the change>
+(no output: the same bytes)
+$ python3 tools/conf_check.py ferrum-state recheck --seed 20261209 --class H --results docs/parity/ferrum-state/raw/recheck-round.jsonl
+checks passed
+
+## 2. --class D with RECHECK_DELTA_AT unset refuses; set to ba30b5b for the try only, it draws
+$ python3 tools/conf_check.py ferrum-state recheck --seed 1 --class D
+  class D: RECHECK_DELTA_AT names no commit yet (set it when step 4a's lines are committed)
+(RECHECK_DELTA_AT = "ba30b5b", then back to None)
+(D): pool 101 lines of 10 runs at ba30b5b (findings and the lines of `round --close` left out); by kind {'hazard': 2, 'panic': 28, 'test': 37, 'mutant': 21, 'branch': 3, 'behavior': 6, 'line': 4}
+(D): 20 of 101 (seed 1); by run {'delta/T1': 4, 'delta/P2': 2, 'delta/C2': 1, 'delta/P3': 1, 'delta/P4': 1, 'delta/T4': 2, 'delta/R': 2, 'delta/C4': 2, 'delta/P1': 2, 'delta/C1': 3}
+The first draw failed `every cited fixture and test exists` on conformance-state.jsonl:442, a REMOVED line (Q227) whose
+own id names the removed test; a REMOVED line's own test is now exempt, and a defect made on purpose still fails it:
+  lines {REMOVED, evidence citing written_state.rs::other_missing_y}, {EQUIVALENT, id a missing test}, {REMOVED, own test gone}
+  -> FAIL ... 2 do not ['f:1: test written_state.rs::other_missing_y', 'f:2: test written_state.rs::gone_test_x']
+
+## 3. a rechecker cannot read raw/recheck-delta.jsonl (guard.py blind=recheck, agent_type rechecker)
+Read docs/parity/ferrum-state/raw/recheck-delta.jsonl   -> exit 2, Blocked (M32): ... holds verdicts or outcomes a re-check derives blind.
+Bash head docs/parity/ferrum-state/raw/recheck-delta.jsonl -> exit 2, Blocked (M32): the command reaches what a re-check derives blind ('recheck-delta.jsonl')
+Read docs/parity/ferrum-state/raw/inventory.jsonl        -> exit 0
+
+`round --close` now takes a run name with a `/` (`delta/step4a`), whose outputs are in conformance/<run>/.

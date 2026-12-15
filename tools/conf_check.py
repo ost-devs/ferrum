@@ -123,7 +123,10 @@
                                                                 run rounded up, at least 20 (the lines `round --close`
                                                                 wrote not drawn), with the run's rows of `round` beside
                                                                 each; sample recheck-class-H.jsonl, rows
-                                                                raw/recheck-round.jsonl
+                                                                raw/recheck-round.jsonl; --class D, the improvement
+                                                                delta's (4b): the same draw of the lines of its runs
+                                                                (round delta/<run>) at RECHECK_DELTA_AT; sample
+                                                                recheck-class-D.jsonl, rows raw/recheck-delta.jsonl
                                                                 --class I is step 5 (i)'s re-read: every EQUIVALENT test
                                                                 line of (g) and (g'), the last per test, one of whose
                                                                 `// covers:` behaviors no fixture compares whole and no
@@ -1343,10 +1346,16 @@ RECHECK_UNITS = {"text": "U1", "change": "U2", "rangeset": "U3", "facet": "U4a",
 RECHECK_ROUND_AT = "e33b9fe"
 RECHECK_ROUND_CLOSE = {"f", "gprime", "g2prime", "g3prime"}
 RECHECK_ROUND_MIN = 20
+# The improvement delta's re-check (plan.md "Improvement delta" step 4, item 2, 4b), taken as `--class D`: drawn as
+# (h) drew, from the lines whose `round` starts with `delta/` as committed at RECHECK_DELTA_AT (every run of steps 4
+# and 4a merged and `round --close` run), the lines `round --close` wrote (RECHECK_DELTA_CLOSE) left out; rows in
+# raw/recheck-delta.jsonl. None until that commit exists: the draw refuses to run.
+RECHECK_DELTA_AT = None
+RECHECK_DELTA_CLOSE = {"delta/step4a"}
 
 
 def recheck_rows_file(name):
-    return {"H": "recheck-round.jsonl", "I": "recheck-i.jsonl"}.get(name, "recheck-class.jsonl" if name else "recheck.jsonl")
+    return {"H": "recheck-round.jsonl", "D": "recheck-delta.jsonl", "I": "recheck-i.jsonl"}.get(name, "recheck-class.jsonl" if name else "recheck.jsonl")
 
 
 def recheck_i_lines(c, crate):
@@ -1385,11 +1394,16 @@ def recheck_i_lines(c, crate):
     return out
 
 
-def recheck_round_draw(c, crate, seed):
-    """Step 5 (h)'s draw: (pool, drawn), the lines of (g) and (g') at RECHECK_ROUND_AT drawn per run with the seed."""
+def recheck_round_draw(c, crate, seed, name="H"):
+    """Step 5 (h)'s draw (class H): (pool, drawn), the lines of (g) and (g') at RECHECK_ROUND_AT drawn per run with the
+    seed; class D, the improvement delta's, the same from the lines of its runs (`delta/<run>`) at RECHECK_DELTA_AT."""
     import math, random
-    _, lines, title = recheck_lines(c, crate, RECHECK_ROUND_AT)
-    pool = [x for x in lines if x["row"].get("round") and x["row"]["round"] not in RECHECK_ROUND_CLOSE
+    if name == "D":
+        at, kept = RECHECK_DELTA_AT, lambda r: r.startswith("delta/") and r not in RECHECK_DELTA_CLOSE
+    else:
+        at, kept = RECHECK_ROUND_AT, lambda r: r not in RECHECK_ROUND_CLOSE
+    _, lines, title = recheck_lines(c, crate, at)
+    pool = [x for x in lines if x["row"].get("round") and kept(x["row"]["round"])
             and x["row"]["verdict"] not in RECHECK_FINDINGS]
     for x in pool: x["run"] = x["row"]["round"]
     by = collections.defaultdict(list)
@@ -1646,6 +1660,7 @@ def recheck_citations(c, crate, lines):
         for file, fn in set(re.findall(r"(\w+\.rs)::(\w+)", text)):
             if not file.startswith(("cm6_", "written_")): continue
             nt += 1
+            if x["row"]["verdict"] == "REMOVED" and x["id"].endswith(f"{file}::{fn}"): continue  # its own test, gone (Q227)
             if fn not in fns.get(file, set()): bad.append(f"{x['file']}:{x['line']}: test {file}::{fn}")
     c.need(not bad, f"every cited fixture and test exists ({nf} fixture and {nt} test citations): {len(bad)} do not", bad)
 
@@ -1765,19 +1780,22 @@ def recheck(c, crate, args):
         _, now, _ = recheck_lines(c, crate)
         recheck_results(c, rows, {(x["file"], x["line"]): x for x in ic.rows(recheck_sample_path(crate, "I"))}, now, {}, {}, strata=False)
         return
-    if "--class" in args and args[args.index("--class") + 1] == "H":
-        pool, xs, by, title = recheck_round_draw(c, crate, seed)
+    if "--class" in args and args[args.index("--class") + 1] in ("H", "D"):
+        name = args[args.index("--class") + 1]
+        at, tag = (RECHECK_ROUND_AT, "(h)") if name == "H" else (RECHECK_DELTA_AT, "(D)")
+        if at is None: c.need(False, "class D: RECHECK_DELTA_AT names no commit yet (set it when step 4a's lines are committed)"); return
+        pool, xs, by, title = recheck_round_draw(c, crate, seed, name)
         recheck_citations(c, crate, xs)
-        c.say(f"(h): pool {len(pool)} lines of {len(by)} runs at {RECHECK_ROUND_AT} (findings and the lines of `round --close` left out); "
+        c.say(f"{tag}: pool {len(pool)} lines of {len(by)} runs at {at} (findings and the lines of `round --close` left out); "
               f"by kind {dict(collections.Counter(x['kind'] for x in pool))}")
         if "--results" not in args:
             recheck_round_sources(c, crate, xs)
-            out = recheck_sample_path(crate, "H")
+            out = recheck_sample_path(crate, name)
             with open(out, "w", encoding="utf8") as fh:
                 for x in xs:
                     fh.write(json.dumps({"file": x["file"], "line": x["line"], "unit": unit_of(x["file"]), "kind": x["kind"], "id": x["id"],
                                          "run": x["run"], "run_title": x["run"], "sources": x["sources"]}, ensure_ascii=False) + "\n")
-            c.say(f"(h): {len(xs)} of {len(pool)} (seed {seed}); by run {dict(collections.Counter(x['run'] for x in xs))}; "
+            c.say(f"{tag}: {len(xs)} of {len(pool)} (seed {seed}); by run {dict(collections.Counter(x['run'] for x in xs))}; "
                   f"by kind {dict(collections.Counter(x['kind'] for x in xs))}; written {os.path.relpath(out, REPO)}")
             return
         path = args[args.index("--results") + 1]
@@ -2785,7 +2803,7 @@ def round_lines(c, crate, args):
     if "--close" in mut_args:
         i = mut_args.index("--close"); close = mut_args[i + 1] if i + 1 < len(mut_args) else ""
         mut_args = mut_args[:i] + mut_args[i + 2:]
-        ok = re.fullmatch(r"[a-z][\w-]*", close or "") is not None and os.path.isdir(os.path.join(ic.ROOT, "docs", "parity", crate, "conformance", close))
+        ok = re.fullmatch(r"[a-z][\w-]*(/[a-z][\w-]*)*", close or "") is not None and os.path.isdir(os.path.join(ic.ROOT, "docs", "parity", crate, "conformance", close))
         c.need(ok, f"--close names the run whose outputs are in conformance/<run>/: {close!r} is none")
         if not ok: return
     t_ = item_tie(crate); lines = t_["lines"]
@@ -3365,7 +3383,7 @@ def panic_reach(c, crate, args):
         elif at: lost.append(f"{r['id']} at {r['at']} ({verdict})")
     for x in item_tie(crate)["lines"]:
         if x["kind"] == "panic": stand(x, x["verdict"])
-    for f in ("recheck.jsonl", "recheck-class.jsonl", "recheck-round.jsonl", "recheck-i.jsonl"):
+    for f in ("recheck.jsonl", "recheck-class.jsonl", "recheck-round.jsonl", "recheck-delta.jsonl", "recheck-i.jsonl"):
         path = ic.spec(crate, "raw", f)
         for r in (ic.rows(path) if os.path.exists(path) else []):
             if r.get("kind") == "panic" and r.get("outcome") == "overturn": stand(r, r["derived"])
