@@ -43,6 +43,9 @@ Findings:
   HELP     a Python file of tools/ that reads sys.argv and has no docstring, or neither answers --help nor uses
            argparse: tools/README.md makes each tool's docstring, which --help prints, the reference of its usage, and
            tools/card_check.py reads it; seven tools crashed or printed nothing on --help (2026-12-15 review)
+  TRIAL    a row of tools/README.md that holds a trial record ("tried …", "seen to fail"): a row states what the
+           tool does now; the trial is in the adopting decision's **Checked against.**, and a replaced behavior
+           leaves the row (docs/decisions/method.md, part (c) of ferrum-state's delta review, R12)
   CHECKED  (M87) an entry of docs/decisions/*.md dated CHECKED_FROM or later whose "Binding text" names a plan.md
            (a step a worker or the orchestrator will run) and holds no paragraph `**Checked against.**` naming, in
            backticks, at least one existing repository path (a tool's function as `tools/<t>.py:<n>`, a run's
@@ -311,10 +314,19 @@ def check_record(md, text, out):
             out.append(('RECORD', md, i, f'{e} was written again at {last[:7]}, after its row ({row_commit[:7]})'))
 
 
+TRIAL_RE = re.compile(r"\b[Tt]ried\b|\bseen to fail\b")
+
+
 def check_state(md, out):
-    """COUNTER, PROGRESS, RECORD, MEMORY, PLAN, CARD: drift of the living files every session loads or a verdict cites
+    """COUNTER, PROGRESS, RECORD, MEMORY, PLAN, CARD, TRIAL: drift of the living files every session loads or a verdict cites
     (docs/decisions/method.md, M34 to M38 and M46)."""
     text = md.read_text(errors='replace')
+    if md == ROOT / 'tools/README.md':
+        for i, l in enumerate(text.split('\n'), 1):
+            if l.startswith('| `') and TRIAL_RE.search(l):
+                out.append(('TRIAL', md, i, 'a row of tools/README.md holds a trial record ("tried …", "seen to fail"): '
+                                            'the row states what the tool does now; the trial goes in the adopting '
+                                            'decision\'s **Checked against.**, and a replaced behavior leaves the row'))
     if md.name == 'questions.md':
         m = NEXT.search(text)
         if m:

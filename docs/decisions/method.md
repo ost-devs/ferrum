@@ -3192,3 +3192,19 @@ Two classes repeat:
 - `python3 tools/<tool>.py --help` on each of the thirteen tools after the change: exit 0, the docstring printed.
 - `python3 tools/check_refs.py tools`: `HELP` 12 before the fix, 0 after.
 - `python3 tools/release.py plan` and `python3 tools/release.py check ferrum-state` (the release mark).
+
+## 2026-12-15 · `check_refs` `TRIAL`: a row of `tools/README.md` states what the tool does now
+
+*Decided by the consultant, in part (c) of the end-of-stage review of `ferrum-state`'s improvement delta (R12 of the roles-and-tools review; the previous entry). Binding text: `tools/check_refs.py` `TRIAL` and its docstring. Ledger: E194.*
+
+**Decision.** `check_refs` fails on a row of `tools/README.md` that holds "tried" or "seen to fail". Fourteen rows fail it at this commit, so the commit hook blocks the next commit of the file until they are swept. The sweep is the orchestrator's, before `ferrum-view`'s S0: in each row, every trial record and every clause about a behavior a change replaced goes (each is already in the record its decision wrote, or in git), and what the tool does now stays, checked against its docstring where the two differ (the docstring is the reference). A row whose only statement of a behavior is inside a trial record keeps the behavior, rewritten as what the tool does.
+
+**Why a check.** The rule "a living file holds current state" was already written (`.claude/rules/writing.md`, M64 for plans and cards) and did not hold for this file: every tool change appended its trial to its row, the cheapest edit, and nothing showed the growth (the precedent of M34 to M38). A form check at the write is what held for plans (`PLAN`) and decision records (`CHECKED`).
+
+**Lost.** *A size limit per row,* as `PLAN` has per line: the `conf_check` row is long because the tool has many subcommands, and a limit would split it without removing what drifts.
+
+**Confidence.** High that the check names the clauses meant (its fourteen rows were read for them); medium that the sweep brings the file under 70,000 bytes (E194).
+
+**Reopens it.** A row that needs "tried" to state what the tool does.
+
+**Checked against.** `python3 tools/check_refs.py tools/README.md`: 14 `TRIAL` findings at this commit, on rows 16, 19, 24 to 34 and 36; `tools/check_refs.py` `check_state` (where the check runs) and `main` (the hook passes the committed file by name).
