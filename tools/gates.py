@@ -22,7 +22,7 @@ adds arguments to the main command of the gate of that label. --print lists ever
 Gates: handoff (its full replay kept as report.jsonl), against, g5 (with g5-decisions.jsonl), g6, g9, g10, tests,
 items, tree, src-readme (rustdoc, ferrum_pub, src_readme --check), panics-reach, coverage (the suite, then the
 #[ignore]d tests into the same report, M54; coverage-report.txt), g8 (cargo bench, cm6, conf_check g8 --growth; alone
-on the machine), mutation (cargo mutants -j 2, opt-level 1), mutation-release (-j 1, release, with the #[ignore]d
+on the machine; the raw times kept as <label>-rust.jsonl and <label>-cm6.jsonl), mutation (cargo mutants -j 2, opt-level 1), mutation-release (-j 1, release, with the #[ignore]d
 tests; give it a --config by --args), timeouts (the mutants `mutants-missed --timeouts` leaves `timeout`, run again,
 first at 600 s, then at the limit mutants-missed.md names: M26, M86), mutants-missed (over every mutation directory
 of the run and its reruns; mutants-missed.md).
@@ -300,7 +300,9 @@ class Run:
         files, cmds, code = [txt], [], 0
         keep = {"handoff": [(f"target/replay/{self.crate}/full.jsonl", "report.jsonl")],
                 "g5": [(f".scratch/conformance/{self.crate}/fresh/decisions.jsonl", "g5-decisions.jsonl")],
-                "mutants-missed": [(f".scratch/conformance/{self.crate}/mutants-missed.md", "mutants-missed.md")]}.get(name, [])
+                "mutants-missed": [(f".scratch/conformance/{self.crate}/mutants-missed.md", "mutants-missed.md")],
+                # the raw times, for a page or a later growth check (plan "Improvement delta" step 5 item 1)
+                "g8": [(f"docs/parity/{self.crate}/bench/{side}.jsonl", f"{label}-{side}.jsonl") for side in ("rust", "cm6")]}.get(name, [])
         for src, dst in keep:  # nothing of an earlier run stands for this one
             for p in (os.path.join(self.tree, src), os.path.join(self.out, dst)):
                 if os.path.exists(p): os.remove(p)
