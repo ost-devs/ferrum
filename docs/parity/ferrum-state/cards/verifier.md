@@ -43,12 +43,6 @@ A `FINDING` also needs the cases that make it one: D17 bounds the values (a leng
 
 **Report:** counts by kind and verdict; every `FINDING`, every `UNVERIFIED` and every gate overturned, one line each; the rows you could not judge and why; the questions; then the two lines of `CLAUDE.md` "Reporting from a card". Do not commit: the orchestrator merges your lines.
 
-## Improvement delta step 4, run `delta/T3`: tests of `written_state.rs`
-
-**Redoes:** none
-
-Your rows: 8 tests added to `crates/ferrum-state/tests/written_state.rs`, of the groups your rows name.
-
 ## Improvement delta step 4, run `delta/C2`: survivors and missed outcomes of `selection.rs` and `change.rs`
 
 **Redoes:** none
