@@ -2370,13 +2370,28 @@ def hang_of(log, times):
 def mutants_missed(c, crate, args):
     """The survivors of one or more cargo-mutants runs, by unit (step 3's verifiers read their unit's part), and the
     timeouts sorted by M26 from the logs of the runs given with --rerun (in order, the last outcome counting; a timeout
-    in the second or a later rerun, the one at ten times the limit, counts as a hang)."""
+    in the second or a later rerun, the one at ten times the limit, counts as a hang). A timeout whose log, in any
+    run, shows a test running over 60 s whose binary took under 1 s unmutated is a hang from that run (M86: at the
+    delta's step 4, 63 of the first pass's 78 timeouts showed it, and their 600 s rerun bought nothing). With
+    --timeouts <path>, writes the mutants left `timeout`, one exact name each, as a cargo mutants config: the next
+    rerun's list, never one taken from cargo mutants' timeout.txt."""
+    tpath = None
+    if "--timeouts" in args: j = args.index("--timeouts"); tpath = args[j + 1]; args = args[:j] + args[j + 2:]
     if not [a for i, a in enumerate(args) if a != "--rerun" and (i == 0 or args[i - 1] != "--rerun")]:
         c.need(False, "give the --output directories of the cargo mutants runs"); return
     us = ic.units(crate)
     unit_of = lambda f: next((f"{u['id']} {n}" for n, u in us.items() if os.path.basename(f)[:-3] in u["modules"]), "crate-wide")
     src = ic.crate_dir(crate, "src")
-    kinds, reasons, _ = survivors(c, args)
+    kinds, reasons, final = survivors(c, args)
+    if tpath:
+        left = {r for r in kinds["timeout"]}
+        names = sorted(n for n in final if (lambda m: m and (m.group(1), int(m.group(2)), int(m.group(3)), m.group(4)) in left)(
+            re.match(r"^crates/[\w-]+/src/(\S+?):(\d+):(\d+): (.*)$", n)))
+        with open(tpath, "w", encoding="utf8") as fh:
+            fh.write("# written by tools/conf_check.py mutants-missed --timeouts: the timeouts not sorted as hangs (M26, M86)\nexamine_re = [\n")
+            for n in names: fh.write("  " + json.dumps("^" + re.escape(n) + "$") + ",\n")
+            fh.write("]\n")
+        c.say(f"timeouts left to run again: {len(names)}, written to {tpath}")
     out = [f"# Mutants no check killed, {crate} (tools/conf_check.py mutants-missed)", "",
            "Each `missed` mutant goes to its unit's verifier: a behavior no check forbids (a finding, with the input that shows the",
            "difference) or a mutant equivalent to the code (with the reason).",
@@ -2432,7 +2447,7 @@ def survivors(c, args):
             fast, running = hang_of(log, times)
             last = log.startswith(tuple(os.path.join(d, "") for d in reruns))
             longer = log.startswith(tuple(os.path.join(d, "") for d in reruns[1:]))
-            if fast and last: kinds["hang"].append(r); reasons[r] = f"running over 60 s: {', '.join(fast)} (binary under 1 s unmutated)"
+            if fast: kinds["hang"].append(r); reasons[r] = f"running over 60 s: {', '.join(fast)} (binary under 1 s unmutated)" + ("" if last else ", at the first pass (M86)")
             elif longer:
                 kinds["hang"].append(r)
                 reasons[r] = f"a timeout again at the longer limit, counted as a hang (M26); running over 60 s: {', '.join(running) or 'none named'}"

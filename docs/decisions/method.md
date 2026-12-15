@@ -2839,3 +2839,19 @@ The other cards of `ferrum-state` give the same `card_check` output before and a
 **Confidence.** Medium: the tool part is certain to hold; whether the re-check reading finds what T4 found is measured at step 4b (E180).
 
 **Reopens it.** Step 4b and `ferrum-view`'s re-check finding no `agree, evidence wrong` while a later step finds a wrong citation in a drawn line.
+
+## 2026-12-15 · M86: a hang the first pass's log shows is not run again
+
+*Decided by the consultant at the method review of 2026-12-15 (M86, raised by the orchestrator from the maintainer's question). Binding text: `docs/workflow/conformance.md` §2 "Mutation"; `tools/conf_check.py` (`survivors`, `mutants_missed --timeouts`); its row in `tools/README.md`.*
+
+**Question.** Step 4's rerun of 92 timeouts at 600 s took 6 h 38 min, and 63 of them were then sorted as hangs from libtest's "running for over 60 seconds" line. Was the wait needed?
+
+**What I measured** (`.scratch/conformance/ferrum-state/delta/step4/`, `hang_of` on the logs): the first pass ran with cargo mutants' own limit (77 s of test), past the 60 s line. All 78 of its timeouts carry the line, and 63 of them name a test whose binary ran under 1 s unmutated, M26's hang. The 600 s rerun left every one of those 63 a hang: none was caught or missed there. So the rerun of the 63, about 5 h of the machine held alone, changed no outcome.
+
+**Decision.** A timeout whose log, in any run, shows M26's hang is a hang from that run, and is not run again. `mutants-missed --timeouts <path>` writes the rest as the next rerun's config, so a gates script takes its rerun list from the tool, not from cargo mutants' `timeout.txt` (which is how step 4's script reran all of them).
+
+**Why.** M26's rule is about what the log shows, not about the limit it was shown at: a test that takes under a second and is still running after a minute is in a loop the mutant made. The rerun's purpose, giving a slow test time, does not apply to it. The measurement shows the shortcut loses nothing here.
+
+**Lost.** *Keeping the rerun for all timeouts.* Hours of machine time for no outcome. *Stopping each rerun at the 60 s line* (M86's own suggestion): cargo mutants has no such hook, and sorting before the rerun gives the same saving without one.
+
+**Confidence.** High. **Reopens it.** A first-pass hang that a longer limit would have seen caught or missed.
