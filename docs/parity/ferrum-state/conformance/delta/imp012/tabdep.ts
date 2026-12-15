@@ -4,7 +4,8 @@
 //   python3 tools/oracle_patch.py ferrum-state run state.imp.012 docs/parity/ferrum-state/conformance/delta/imp012/tabdep.ts > docs/parity/ferrum-state/conformance/delta/imp012/tabdep-patched.out
 //   python3 tools/oracle_patch.py ferrum-state run state.imp.012 --plain docs/parity/ferrum-state/conformance/delta/imp012/tabdep.ts > docs/parity/ferrum-state/conformance/delta/imp012/tabdep-plain.out
 //
-// Every case has a first input of `tabSize` of 0 reached while a state is built, and reads `x`, one of:
+// Every case but those of zero=later has a first input of `tabSize` of 0 reached while a state is built, and every
+// case reads `x`, one of:
 //   tab       EditorState.tabSize
 //   F[deps]   a facet whose one input is `F.compute(deps, () => 1)` (output [1]); deps among
 //             tab (EditorState.tabSize), doc, sel ("selection"), H (a facet given `H.of(1)` in compartment hc),
@@ -23,7 +24,9 @@
 //          effect `setZero`; static = `tabSize.of(0)` alone; static-prec = `Prec.highest(tabSize.of(0))` beside a
 //          dynamic input 4; reconf = the transaction puts `Prec.highest(tabSize.compute([], () => 0))` in compartment
 //          zc, beside a dynamic input 4 in the base; reconf-static = it puts `Prec.highest(tabSize.of(0))` there,
-//          beside the dynamic 4; reconf-static-only = it puts `tabSize.of(0)` there, with no other tabSize input
+//          beside the dynamic 4; reconf-static-only = it puts `tabSize.of(0)` there, with no other tabSize input;
+//          later (added by run IQ233b, the limit "first input") = `Prec.highest(tabSize.compute(["doc"], () => 4))`
+//          beside `tabSize.of(0)`: an input of 0 that is not the first, the first a dynamic 4
 //   dc     the transaction changes the document (inserts "0" for zero=doc, "x" otherwise at 0)
 //   sel    the transaction sets the selection (anchor 1)
 //   reconf none, deps (hc reconfigured to `H.of(2)` and kc to `K.init(() => 2)`), zero (zc as `zero` says),
@@ -122,6 +125,7 @@ function zeroCreate(zero: string): Extension {
   if (zero == "static") return tab.of(0)
   if (zero == "static-prec") return [Prec.highest(tab.of(0)), tab.compute([], () => 4)]
   if (zero == "reconf" || zero == "reconf-static") return tab.compute([], () => 4)
+  if (zero == "later") return [Prec.highest(tab.compute(["doc"], () => 4)), tab.of(0)]
   return []
 }
 
@@ -193,3 +197,7 @@ for (const reconf of ["zero", "zero+deps"]) for (const place of ["base", "new", 
   each("tx", "reconf", dc, false, reconf, place)
 for (const zero of ["reconf-static", "reconf-static-only"]) for (const place of ["base", "new", "new+x"])
   each("tx", zero, false, false, "zero", place)
+// An input of 0 that is not the first (the limit of "first input"), on a state `create` builds and on one a
+// transaction that changes the document builds
+each("create", "later", false, false, "none", "base")
+each("tx", "later", true, false, "none", "base")
