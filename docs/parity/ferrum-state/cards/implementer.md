@@ -26,3 +26,46 @@ tests that fail at 815d455, with the improvement rows each names: 0
 
 **Report:** the line as it was and as you wrote it, and for each clause the case names of `tabdep.ts` it rests on, with the two outputs.
 
+## Improvement delta step 4 item 4 (b), run `delta/IQ233b`: the line and the README of run `delta/IQ233`
+
+**Continues:** 4 item 4 (b) implementer delta/IQ233, facet's deviation line for state.imp.012
+
+**Redoes:** step 3 batch B IB, the code of batch B
+
+**Why.** Run `delta/IQ233` (the section above: read its **Why** and **What to write**) stopped at its report line after item 1. Its script and both outputs are committed: `docs/parity/ferrum-state/conformance/delta/imp012/tabdep.ts` (its header comment says what each case name means), `tabdep-patched.out` and `tabdep-plain.out`, 1,440 cases each, run again by the orchestrator byte-equal. Items 2 and 3 of that section remain, with its commit and its checks.
+
+The two outputs are about 250 KB each: read them through their join, `docs/parity/ferrum-state/conformance/delta/imp012/tabdep-join.tsv` (`join.py` beside it says how it is made), one tab-separated line per read and per state: class (`same`, `differ`, or `unreached`, a read made only in plain cm6 because the patched build threw first), the case name, `read <state> <where>` or `state`, the patched outcome, the plain outcome. Select with `grep -P`, never read it whole.
+
+From `docs/parity/ferrum-state/conformance/delta/imp012/tabdep-join.tsv`:
+```
+# 1440 cases; reads and states by class: differ on built state: 1440, differ on create: 6, differ on intermediate: 144, differ on new: 236, same on create: 84, same on intermediate: 156, same on new: 64, unreached on create: 90, unreached on intermediate: 240, unreached on new: 960
+```
+
+From `docs/parity/ferrum-state/conformance/delta/imp012/tabdep-join.tsv`:
+```
+differ	tx zero=doc dc=true sel=false reconf=none reader=base read=F[tab] site=field	read new update	{"err":["RangeError","Invalid tab size 0"]}	{"ok":[1]}
+differ	tx zero=doc dc=true sel=false reconf=none reader=base read=F[tab] site=field	state	{"err":["RangeError","Invalid tab size 0"]}	{"ok":{"tab":0,"x":[1]}}
+```
+
+From `docs/parity/ferrum-state/conformance/delta/imp012/tabdep-join.tsv`:
+```
+same	tx zero=doc dc=true sel=false reconf=none reader=base read=F[doc,tab] site=field	read new update	{"ok":[1]}	{"ok":[1]}
+differ	tx zero=doc dc=true sel=false reconf=none reader=base read=F[doc,tab] site=field	state	{"err":["RangeError","Invalid tab size 0"]}	{"ok":{"tab":0,"x":[1]}}
+```
+
+**Your base.** HEAD of `main`; the crate's code is c7a83af's, with the doc comments of de659b8 and 62bdabc. The tests that fail at your base:
+
+```
+Run at 815d455: python3 tools/impl_check.py ferrum-state row-gate
+tests that fail at 815d455, with the improvement rows each names: 0
+```
+
+**What to write.**
+1. Item 2 of run `delta/IQ233`'s section: the `cm6 deviation:` line under `cm6: EditorState.facet` in `crates/ferrum-state/src/state.rs`, written again from the join under `.claude/agents/implementer.md`'s rule for a `cm6 deviation:` line of an improvement. The line states only what the committed outputs show. The outputs have no case where a reconfiguration puts some inputs of a path in the new configuration and leaves others in the base. A limit that rests on such placements is either left out of the line, or added to `tabdep.ts` first: in that case both runs are written again into the two outputs, `join.py` is run again into `tabdep-join.tsv`, and all four are committed before the line.
+2. Item 3: `crates/ferrum-state/src/README.md` regenerated as that section says.
+
+**Write:** `crates/ferrum-state/src/state.rs` (doc comments only); `docs/parity/ferrum-state/conformance/delta/imp012/tabdep.ts`, `tabdep-patched.out`, `tabdep-plain.out` and `tabdep-join.tsv`, only if you add cases. Commit your work: `git commit -m 'docs(ferrum-state): improvement delta step 4 IQ233b, facet'"'"'s deviation line for state.imp.012 from tabdep.ts' -- crates/ferrum-state/src/state.rs` (and, if you added cases, the four files of `docs/parity/ferrum-state/conformance/delta/imp012/` by name, after `git add` of each). Build with your own `CARGO_TARGET_DIR` under `.scratch/delta/IQ233b/` for anything beyond `cargo doc`.
+
+**Your check before you report:** `git diff c7a83af -- crates/ferrum-state/src` shows doc comment lines only; `RUSTDOCFLAGS="-D warnings" cargo doc -p ferrum-state --no-deps`; `python3 tools/conf_check.py ferrum-state g6`; `python3 tools/src_readme.py ferrum-state .scratch/delta/IQ233b/pub.jsonl --check`.
+
+**Report:** the line as it was and as you wrote it; for each clause, and for each limit, the case names of the join it rests on with the two outcomes.
