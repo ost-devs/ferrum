@@ -231,8 +231,10 @@ class Run:
         return ds + self.mutation_dirs("timeouts")
 
     def run_timeouts(self, label, log):
-        base, reruns = self.all_mutation_dirs(), self.rerun_dirs()
-        done = len(self.mutation_dirs("timeouts"))
+        # timeouts.dirs holds only the passes this gate runs: rerun_dirs() adds them after the release passes, and a
+        # release pass written there too went twice to mutants-missed, the second as the longer limit's (M26)
+        base, reruns, mine = self.all_mutation_dirs(), self.rerun_dirs(), self.mutation_dirs("timeouts")
+        done = len(mine)
         md = os.path.join(self.tree, ".scratch", "conformance", self.crate, "mutants-missed.md")
         for k in range(done, 2):
             cfg = os.path.join(self.scratch, f"timeouts-{k + 1}.toml")
@@ -242,7 +244,7 @@ class Run:
             log.write(show(f"## {' '.join(args)}\n")); log.flush()
             if os.path.exists(md): os.remove(md)
             code = sh(args, self.tree, None, log).returncode
-            if code: return code, reruns
+            if code: return code, mine
             names = [l for l in open(cfg).read().split("\n") if l.startswith("  \"")]
             if not names: log.write("## no timeout left to run again\n"); break
             limit = "600"
@@ -254,9 +256,9 @@ class Run:
             cmd = ["cargo", "mutants", "-p", self.crate, "--features", "__test", *NO_IGNORED, "--config", cfg, "-j", "2", "--timeout", limit, "--output", d]
             log.write(show(f"## {' '.join(cmd)}\n")); log.flush()
             code = sh(cmd, self.tree, {"TMPDIR": self.tmp, "CARGO_PROFILE_TEST_OPT_LEVEL": "1"}, log).returncode
-            if code not in (0, 2, 3): return code, reruns
-            reruns = reruns + [self.rel(d)]
-        return 0, reruns
+            if code not in (0, 2, 3): return code, mine
+            reruns, mine = reruns + [self.rel(d)], mine + [self.rel(d)]
+        return 0, mine
 
     def gate(self, label, name):
         steps = self.steps(label, name)
