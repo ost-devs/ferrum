@@ -49,12 +49,6 @@ A `FINDING` also needs the cases that make it one: D17 bounds the values (a leng
 
 Your rows: five mutants of `crates/ferrum-state/src/state.rs` and one of `src/transaction.rs`. The unit for `mutant-probe` is `state`.
 
-## Improvement delta step 4, run `delta/P3`: the panic sites of `facet.rs`
-
-**Redoes:** none
-
-Your rows: four sites of `crates/ferrum-state/src/facet.rs`.
-
 ## Improvement delta step 4, run `delta/P4`: the panic sites of `state.rs`
 
 **Redoes:** none
