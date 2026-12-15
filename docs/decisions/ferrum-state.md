@@ -3471,3 +3471,30 @@ All four are items of `state.imp.001` (UAX #29 clusters). `count_column` calls `
 **Reopens it.** `ferrum-view` putting a column or cluster function on a per-line path of the keystroke. That moves the row's point forward.
 
 **Checked against.** `docs/parity/ferrum-state/conformance/delta/bench/entries.json` (the four entries, read with `python3 -c` over `sizes`); `tools/bench_report.py` output at the corrected grouping ("changed in the delta: faster 1, slower 4"); `crates/ferrum-state/src/column.rs:28` (`count_column`); `tools/conf_check.py:662` (the candidates and their `when`, which a verdict prints and which must be a point not yet past).
+
+## 2026-12-15 · The end-of-stage review of the improvement delta, part (c): the crate's files
+
+*Decided by the consultant, in part (c) of the end-of-stage review (kind `coherence`), on `docs/workflow/reviews/ferrum-state-improvement-delta-crate.md` (13 findings, line numbers at 1a88cc9). Binding text: `plan.md` (its header, the section "Improvement delta (closed 2026-12-15)", the specification's summary); `design.md` lines 3, 132, 161, 163; `cards/verifier.md`. The rest goes to the orchestrator, named below.*
+
+**Question.** Which of the reviewer's findings on the crate's files are defects, and who fixes each.
+
+**Classified.**
+
+| Finding | Defect? | Why, and what was done |
+|---|---|---|
+| R1, R2, R4, R5, R6, R7 | yes | Each is text of the plan's delta section that the delta's end made past: a definition part (a) replaced, "Nine" rows where ten were made, a one-time push instruction, "what remains" lists with every item done, run outcomes inside the procedure, three `.scratch/` inputs no command rebuilds. A plan holds the procedure in force and a summary of each closed stage (M64); the section was the procedure of a stage that has ended, so it became its summary, and the procedure as it ran is `git show 3242df0:docs/parity/ferrum-state/plan.md`. The plan's header now names both commits and says that a "plan step" cited by a tool or record is read at its stage's commit (the roles-and-tools part's R16). The `.scratch/` inputs were legitimate while the step ran, for the session that had them; no check is added for them. |
+| R3 | no, with a note | The verdict's register counts (25 rows, 5 candidates) are its record at its commit, and `state.imp.026` came after it. G6 passes either way (a candidate with a point not past). But README §1 now asks the restated verdict to list each entry the delta made slower with the acceptance's reason, and `.026` is that reason: the orchestrator adds to `conformance.md` a note that names the four slower entries, the entry "What the improvement delta cost in time" and `state.imp.026`, and, beside G5, the seven rows of Q234. |
+| R8 | yes | The design sent the replayer's rules and "Positions" to the plan's "Implementation" section, now a summary; both are under "Standing rules". Repointed. |
+| R9 | yes | The design cited plan "Conformance" step 5 (a) for `panics --reach`, which the summary does not hold. It now cites the tool and its row. |
+| R10 | yes | "N1–N17" beside N18 in force. It now says every N entry, so the next entry does not make it stale. |
+| R11 | yes | The verifier card kept the shared section of step 4's round, which has ended (M64: a finished stage's sections leave the card). Reduced to its header, which now names the commit holding the delta's card. |
+| R12 | yes | The nightly of coverage had two homes on paper; `tools/gates.py` `NIGHTLY` is its one home (`docs/decisions/method.md`, part (c), the method). The progress file's set-up line is the orchestrator's: it names `tools/gates.py` `NIGHTLY`. |
+| R13 | yes, low | The specification's summary stated its counts in the present tense; it now says they are those at the approval and that `spec_check` gives the current ones. |
+
+**Lost.** *Keeping the delta's section until `ferrum-view`'s delta* as the model for the next one. A plan is written from the crate and the ledger, not copied (`.claude/agents/consultant.md`), and the model is in git at a named commit.
+
+**Confidence.** High.
+
+**Reopens it.** A tool or record whose "plan step" a reader cannot resolve from the header's two commits.
+
+**Checked against.** `git tag --points-at be5b6a3` and `619f903` (the two release tags); `raw/improvements.jsonl` counted by status (10 adopted, 4 scheduled, 6 declined, 6 candidate); `git show 3242df0:docs/parity/ferrum-state/cards/verifier.md` (the shared section); `plan.md` "Standing rules", "The replayer" and "Positions" headings; `python3 tools/check_refs.py docs`.
