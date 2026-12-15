@@ -344,7 +344,7 @@ def main():
         if cm:
             cont = cm.group(1).strip()
             if cont not in steps: fail("redo", f"section {title!r}: Continues {cont!r}, no step of {crate} in docs/progress/ledger.jsonl"); continue
-            if steps[cont].get("redoes") and steps[cont]["redoes"] != name:
+            if steps[cont].get("redoes") not in (None, "", "none") and steps[cont]["redoes"] != name:
                 fail("redo", f"section {title!r}: it continues {cont!r}, whose ledger row has redoes={steps[cont]['redoes']!r}: a run that does the items a stopped run left replaces the same output, so write `**Redoes:** {steps[cont]['redoes']}`"); continue
             print(f"redo: section {title!r} continues {cont!r}" + (", itself a continuation" if steps[cont].get("continues") else ""))
             if not re.search(r"(?m)^\s*From `[^`]+`(?: at [0-9a-f]{7,40})?:\s*$", sec):
@@ -353,7 +353,7 @@ def main():
         if name == "none": continue
         if name not in steps: fail("redo", f"section {title!r}: Redoes {name!r}, no step of {crate} in docs/progress/ledger.jsonl"); continue
         run, cur, seen_names = 2, steps[name], {name}
-        while cur.get("redoes") and cur["redoes"] not in seen_names:
+        while cur.get("redoes") not in (None, "", "none") and cur["redoes"] not in seen_names:  # `none`: the ledger's no redo (tools/ledger.py)
             seen_names.add(cur["redoes"]); run += 1
             if cur["redoes"] not in steps: fail("redo", f"the ledger step {cur['step']!r} redoes {cur['redoes']!r}, no step of {crate}"); break
             cur = steps[cur["redoes"]]
