@@ -168,7 +168,11 @@ class Run:
     # -- running
     def mutation_dirs(self, label):
         p = os.path.join(self.out, label + ".dirs")
-        return [l for l in open(p).read().split("\n") if l] if os.path.exists(p) else []
+        return [l for l in open(p).read().split("\n") if l and not l.startswith("#")] if os.path.exists(p) else []
+
+    def is_rerun(self, label):
+        p = os.path.join(self.out, label + ".dirs")
+        return os.path.exists(p) and open(p).read().startswith("# rerun")
 
     def names_done(self, dirs):
         got = set()
@@ -213,16 +217,21 @@ class Run:
     def all_mutation_dirs(self):
         ds = []
         for f in sorted(os.listdir(self.out)) if os.path.isdir(self.out) else []:
-            if f.endswith(".dirs") and not f.startswith("timeouts"): ds += self.mutation_dirs(f[:-5])
+            if f.endswith(".dirs") and not f.startswith("timeouts") and not self.is_rerun(f[:-5]): ds += self.mutation_dirs(f[:-5])
         return ds
 
     def rerun_dirs(self):
-        return self.mutation_dirs("timeouts")
+        """A release pass first (it runs its mutants again with the #[ignore]d tests, as run.sh's mutation-ctl), then the timeouts."""
+        ds = []
+        for f in sorted(os.listdir(self.out)) if os.path.isdir(self.out) else []:
+            if f.endswith(".dirs") and self.is_rerun(f[:-5]): ds += self.mutation_dirs(f[:-5])
+        return ds + self.mutation_dirs("timeouts")
 
     def run_timeouts(self, label, log):
         base, reruns = self.all_mutation_dirs(), self.rerun_dirs()
+        done = len(self.mutation_dirs("timeouts"))
         md = os.path.join(self.tree, ".scratch", "conformance", self.crate, "mutants-missed.md")
-        for k in range(len(reruns), 2):
+        for k in range(done, 2):
             cfg = os.path.join(self.scratch, f"timeouts-{k + 1}.toml")
             args = ["python3", "tools/conf_check.py", self.crate, "mutants-missed", *map(self.abs, base)]
             for r in reruns: args += ["--rerun", self.abs(r)]
@@ -271,7 +280,8 @@ class Run:
                 if name in ("mutation", "mutation-release"):
                     cmds.append(show(" ".join(cmd)))
                     code, dirs = self.run_mutation(label, cmd, env, ok, log)
-                    open(os.path.join(self.out, label + ".dirs"), "w").write("".join(d + "\n" for d in dirs))
+                    mark = "# rerun: given to mutants-missed and round as --rerun\n" if name == "mutation-release" else ""
+                    open(os.path.join(self.out, label + ".dirs"), "w").write(mark + "".join(d + "\n" for d in dirs))
                     files.append(os.path.join(self.out, label + ".dirs"))
                     for d in dirs:
                         for o in OUTCOMES:
