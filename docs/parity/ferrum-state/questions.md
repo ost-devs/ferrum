@@ -2,7 +2,7 @@
 
 Open questions only (`docs/workflow/README.md` §3): a decided entry is removed in the commit that records the decision. Ids are stable and never reused.
 
-The next id is Q232.
+The next id is Q233.
 
 ## Q228. A finding in `src/__test.rs` must name items, and the items it names become nonconforming through test-support code
 - **Found.** Verifier `delta/R` (plan step 4, the round's R run) judged the survivors of `crates/ferrum-state/src/__test.rs` as Q226 gives them to R, and wrote two `FINDING` lines (`raw/conformance-state.jsonl:484`, `:485`, uncommitted until this question's commit, `round` `delta/R`). `src/__test.rs:48:5` `same_config -> true`: a probe `s0.update` with `c.reconfigure(f.of("B"))` gives `same_config(&s0, r.state())` false on the code and true under the mutant; `state:F0473` is the only fixture that reads a configuration and it expects `sameConfig: true`; no test calls `same_config`. `src/__test.rs:136:9` `Chunk::is_empty -> true`: the one chunk of `RangeSet::of` with one range gives false, true under the mutant; no caller under `tests/`. The verifier card (`docs/parity/ferrum-state/cards/verifier.md`, "What you write") asks a `FINDING` in a function with no `cm6:` line to carry `items`, "the inventory items whose public calls reach it", and the tool requires the key. No public call reaches either function. The verifier tied `same_config` to `state.cm6.100` (`Transaction.state`, whose B2 proof rests on it) and `Chunk::is_empty` to `state.cm6.181`, and noted that each tie makes that item `NONCONFORMANT` by test-support code.
@@ -31,3 +31,14 @@ The next id is Q232.
 - **Bears on it.** The line is the only record of what became of the panic: its message is in `design.md` §5's history, not in the code. With the id `:552`, a reader of `conformance-change.jsonl` finds an `UNREACHABLE` panic at a line of `to_json` with no panic message there; with the old id, the line names code that no longer exists. The same case may come back in run `delta/P4`, which holds one `panic:moved` row of `src/state.rs`.
 - **Blocks.** Nothing now: the line is merged as written; the restated `conformance.md` counts it.
 - **Raised by.** The orchestrator, from verifier `delta/P2`'s report, 2026-12-15.
+
+## Q232. Step 4's round writes FINDING lines, and the plan's step 4 has no step that acts on them before the restated verdict
+- **Found.** The round of `docs/parity/ferrum-state/plan.md` "Improvement delta" step 4 (code c7a83af) wrote, so far, these `FINDING` lines, each where Ferrum behaves as cm6 or the patched reference does today:
+  - `raw/conformance-change.jsonl:322`, mutant `src/selection.rs:136:45` (`SelectionRange::extend`, a tie with `from > to`), low: no test or fixture holds the tie (run `delta/C2`).
+  - `raw/conformance-state.jsonl:493`, `:494`, `:495`, mutants `src/state.rs:352:51` (`change_by_range`, a later cursor where an earlier range inserts; `state.cm6.011`), `:731:70` (`char_categorizer`, a `wordChars` provider that reads its side; `state.cm6.030`, `.031`) and `:817:5` (`check_boundaries` removed: no test gives `update` a selection inside a character; `state.cm6.100`), low: no test forbids the mutant (run `delta/C4`, probe `.scratch/delta/step4/C4/probe`, plain and patched cm6 `.scratch/delta/step4/C4/cm6/c4.ts`).
+  - `raw/conformance-facet.jsonl:280`, panic `src/facet.rs:135` (`Invalid tab size 0`, `state.imp.012`), low: `EditorState::facet`'s `# Panics` (`src/state.rs:414`) names it only for `TAB_SIZE`, while a computed input that depends on `TAB_SIZE` makes `facet` of any facet panic on a state under reconfiguration, and so `update`, `char_categorizer`, `word_at`, `read_only`, `phrase` and `language_data_at` (run `delta/P3`, probe `.scratch/delta/step4/P3/probe`, cases A, A2).
+  - The high one of run `delta/P1` is Q230.
+- **Open because.** Step 4 of the plan names the round and its verifiers, `conf_check tests`, `src_readme --check` and the restated `conformance.md`; it names no step that writes tests or texts for a `FINDING` (the conformance stage's step 5 had (d), (e) and the loops (g) to (g‴)), and no decision says whether a low test gap or a `# Panics` text gap holds the restated verdict back.
+- **Bears on it.** A `FINDING` line stands in the record the restated verdict reads; `conformance.md`'s counts would show it. The four mutant findings name tests that are missing, not behavior that differs; the facet text gap is a contract a caller reads (`design.md` §5: a panic of a called function belongs to the call). Run `delta/P4` is still running and may add lines.
+- **Blocks.** The restated `conformance.md` (plan step 4) and the consultant call that accepts it.
+- **Raised by.** The orchestrator, from the reports of runs `delta/C2`, `delta/C4` and `delta/P3`, 2026-12-15.

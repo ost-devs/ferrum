@@ -43,12 +43,6 @@ A `FINDING` also needs the cases that make it one: D17 bounds the values (a leng
 
 **Report:** counts by kind and verdict; every `FINDING`, every `UNVERIFIED` and every gate overturned, one line each; the rows you could not judge and why; the questions; then the two lines of `CLAUDE.md` "Reporting from a card". Do not commit: the orchestrator merges your lines.
 
-## Improvement delta step 4, run `delta/C4`: survivors of `state.rs` and `transaction.rs`
-
-**Redoes:** none
-
-Your rows: five mutants of `crates/ferrum-state/src/state.rs` and one of `src/transaction.rs`. The unit for `mutant-probe` is `state`.
-
 ## Improvement delta step 4, run `delta/P4`: the panic sites of `state.rs`
 
 **Redoes:** none
