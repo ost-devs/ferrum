@@ -1,0 +1,21 @@
+# python3 tools/conf_check.py ferrum-state recheck --seed 20261215 --class D --results docs/parity/ferrum-state/raw/recheck-delta.jsonl
+ok    every cited fixture and test exists (9 fixture and 5 test citations): 0 do not
+(D): pool 103 lines of 12 runs at 83a3b89 (findings and the lines of `round --close` left out); by kind {'hazard': 2, 'panic': 30, 'test': 37, 'mutant': 21, 'branch': 3, 'behavior': 6, 'line': 4}
+ok    every drawn line has a row: 0 have none
+ok    no row for a line not drawn: 0
+ok    one row per line: 0 repeated
+ok    each row has the twelve keys, an outcome of M30, a severity exactly on an overturn, and its line's kind and id: 0 do not
+ok    each row's `recorded` is its line's verdict
+ok    each row's derivation is the one `recheck-reveal` froze (its `derived` and `evidence` unchanged since)
+ok    no `agree` without a shown order
+ok    a `settled` text on every row but a plain agreement (what was re-run after the reveal, and what it showed)
+order shown: tool 20; derivations the reveal corrected (derived differs, outcome agree): 0
+all: 20 rows; behavior agree 1, branch agree 2, mutant agree 3, panic agree 8, test agree 6
+
+checks passed
+
+# python3 tools/conf_check.py ferrum-state recheck-audit --class D <the transcript of run delta/RD>
+agent-a01a2b48fe6ee2af8.jsonl: 20 rows; recorded line first seen through its reveal: 20; seen before its reveal: 0; never revealed: 0
+ok    every row's recorded line reached the run only through its reveal (M32)
+
+checks passed

@@ -43,6 +43,8 @@ RECHECK_BASH_DENY = re.compile(
     r"conformance-[\w*?\[\]-]*\.jsonl|recheck(-not-blind|-class|-round|-delta|-i)?\.jsonl|verification\.md|docs/progress|learnings\.md|decisions/method\.md"
     r"|\bcd\s+\S*/raw/?(\s|$|;|&)"
     r"|\bgit\s+(show|log\b[^\n|;&]*\s(-p|--patch|-L)|diff\b[^\n|;&]*docs)"
+    # a git diff with no pathspec, or with `.`, shows the verdict files' changes too (ferrum-state delta step 4b, its escape row)
+    r"|\bgit\s+diff\b(?![^\n|;&]*\s--(\s|$))|\bgit\s+diff\b[^\n|;&]*\s--\s[^\n|;&]*(?<!\S)\./?(\s|$)"
     r"|\b(e?grep)\b[^\n|;&]*\s-[a-zA-Z]*[rR][a-zA-Z]*\b[^\n|;&]*\s(\.|docs(/parity(/[\w-]+(/raw)?)?)?)/?(\s|$)"
     r"|\brg\b[^\n|;&]*\s(\.|docs(/parity(/[\w-]+(/raw)?)?)?)/?(\s|$)")
 RECHECK_BASH_ALLOW = re.compile(
