@@ -411,8 +411,24 @@ impl EditorState {
     /// made, directly or through other fields and facets, by a function computing it, or that function panicked
     /// earlier in the state's build (`state.Facet.B10`); with `Field is not present in this state` when an input
     /// made by [`Facet::from`] is computed for a field the state does not have (a state whose build panics with it);
-    /// and with `Invalid tab size 0` when the facet is [`EditorState::TAB_SIZE`] and its first input is 0
-    /// (`state.imp.012`, a state whose build panics with it).
+    /// and with `Invalid tab size 0` when the output of [`EditorState::TAB_SIZE`] is computed for the read and its
+    /// first input is 0 (`state.imp.012`, a state whose build panics with it). That output is computed for a read of
+    /// `TAB_SIZE`; on a state a transaction builds ([`Transaction::state`]), also for a read of a facet with an input
+    /// made by [`Facet::compute`] or [`Facet::compute_n`] that lists `TAB_SIZE` among its dependencies, or lists a
+    /// facet with such an input, at any depth, when the build computes the dependencies of each input on that path,
+    /// which it does:
+    /// - for the transaction's new state, unless the input depends on the document and the transaction changes it,
+    ///   or on the selection and the transaction changes the document or sets a selection, whatever the order of its
+    ///   dependencies;
+    /// - for the intermediate state a transaction that reconfigures builds in the new configuration, when the input
+    ///   is in the configuration of the state the transaction starts from and each facet or field it lists before
+    ///   the dependency on the path is equal there, by the facet's or the field's comparison (a field absent from
+    ///   both is equal; the document and the selection do not stop it).
+    ///
+    /// Otherwise the build calls the input's function without computing its dependencies, and a read of `TAB_SIZE`
+    /// by that function is the function's own call.
+    ///
+    /// [`Transaction::state`]: crate::Transaction::state
     ///
     /// cm6: EditorState.facet
     /// cm6 deviation: `TAB_SIZE` read on a state whose construction has not finished, before its output is computed, panics with `Invalid tab size 0` when its first input is 0, where cm6 returns 0; on a built state its output is never 0, see state.imp.012

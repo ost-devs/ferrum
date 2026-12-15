@@ -418,26 +418,30 @@ impl Transaction {
     ///
     /// # Panics
     ///
-    /// First, with Ferrum's message `A transaction cannot start from a state whose construction has not finished`
-    /// when the start state's construction has not finished: a state a field's or facet's function was given while
-    /// it was built, kept during that build or after it panicked (`state.cm6.100.d2`, `design.md` §6). Otherwise:
-    /// when the effects reconfigure the state ([`StateEffect::RECONFIGURE`], [`StateEffect::APPEND_CONFIG`], a
-    /// compartment's `reconfigure`), with `Duplicate use of compartment in extensions` when the new configuration
-    /// holds two instances of one compartment (two calls of its `of`), before any field or facet is computed, and with
-    /// `Invalid tab size 0` when the first input of [`EditorState::TAB_SIZE`] in the new configuration is 0 and every
-    /// input of it is static (`state.imp.012`); where
-    /// [`new_selection`](Transaction::new_selection) panics, and then where [`new_doc`](Transaction::new_doc) panics,
-    /// among them with `Applying change set to a document with the wrong length` when the length of the changes is
-    /// not that of the start document, which [`EditorState::update`] does not check for a [`ChangeSet`] given as a
-    /// spec's changes;
-    /// with `Position <pos> is not on a character boundary of the document` for a selection position within the new
-    /// document that is inside a character of it (D1); and, as the fields and facets are computed, with `Invalid tab
-    /// size 0` when the first input of [`EditorState::TAB_SIZE`] is 0 and one of its inputs is dynamic, computed anew
-    /// for the new state (`state.imp.012`), with `Field is not present in this state` when an input made by
-    /// [`Facet::from`] is computed for a field the new configuration does not hold, and with `Cyclic dependency
-    /// between fields and/or facets` when a field's or facet's function reads, directly or through others, the value
-    /// it computes, or when the construction reaches a field or facet whose function panicked earlier in the build,
-    /// read by another field's or facet's function that caught the panic (`state.Facet.B10`).
+    /// First, with Ferrum's message `A transaction cannot start from a state whose construction has not finished` when
+    /// the start state's construction has not finished: a state a field's or facet's function was given while it was
+    /// built, kept during that build or after it panicked (`state.cm6.100.d2`, `design.md` §6). Otherwise: when the
+    /// effects reconfigure the state ([`StateEffect::RECONFIGURE`], [`StateEffect::APPEND_CONFIG`], a compartment's
+    /// `reconfigure`), with `Duplicate use of compartment in extensions` when the new configuration holds two instances
+    /// of one compartment (two calls of its `of`), before any field or facet is computed, and with `Invalid tab size 0`
+    /// when the first input of [`EditorState::TAB_SIZE`] in the new configuration is 0 and every input of it is static
+    /// (`state.imp.012`); then, still only when they reconfigure it, as the fields and facets of an intermediate state
+    /// in the new configuration, with the start state's document and selection, are computed, with the three messages
+    /// of that computation listed last below, `Invalid tab size 0` among them when the first input of
+    /// [`EditorState::TAB_SIZE`] there is 0 and one of its inputs is dynamic: these fire before the panics of
+    /// [`new_selection`](Transaction::new_selection) and [`new_doc`](Transaction::new_doc) and the check of the
+    /// selection against the new document. Then where [`new_selection`](Transaction::new_selection) panics, and then
+    /// where [`new_doc`](Transaction::new_doc) panics, among them with `Applying change set to a document with the
+    /// wrong length` when the length of the changes is not that of the start document, which [`EditorState::update`]
+    /// does not check for a [`ChangeSet`] given as a spec's changes; with `Position <pos> is not on a character
+    /// boundary of the document` for a selection position within the new document that is inside a character of it
+    /// (D1); and, as the fields and facets of the new state are computed, with `Invalid tab size 0` when the first
+    /// input of [`EditorState::TAB_SIZE`] is 0 and one of its inputs is dynamic, computed anew for the new state
+    /// (`state.imp.012`), with `Field is not present in this state` when an input made by [`Facet::from`] is computed
+    /// for a field the new configuration does not hold, and with `Cyclic dependency between fields and/or facets` when
+    /// a field's or facet's function reads, directly or through others, the value it computes, or when the construction
+    /// reaches a field or facet whose function panicked earlier in the build, read by another field's or facet's
+    /// function that caught the panic (`state.Facet.B10`).
     ///
     /// [`Facet::from`]: crate::Facet::from
     ///

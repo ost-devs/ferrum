@@ -3,6 +3,10 @@
 //! One module per cm6 source file (`design.md` §1); every public item is also re-exported here, as cm6's package
 //! exports them from one entry point (`mirrors/cm6/state/src/index.ts`). Positions, lengths and offsets are UTF-8
 //! byte offsets in which every line break counts one (D1).
+//!
+//! A value that a call was mutating when it panicked (a cursor, a builder) is not to be used again once the panic is
+//! caught: it is left in no specified state, and no `# Panics` text describes what a later call on it does (Q230,
+//! `design.md` §5).
 
 pub mod change;
 pub mod char;
