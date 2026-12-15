@@ -1352,8 +1352,8 @@ RECHECK_ROUND_MIN = 20
 # The improvement delta's re-check (plan.md "Improvement delta" step 4, item 2, 4b), taken as `--class D`: drawn as
 # (h) drew, from the lines whose `round` starts with `delta/` as committed at RECHECK_DELTA_AT (every run of steps 4
 # and 4a merged and `round --close` run), the lines `round --close` wrote (RECHECK_DELTA_CLOSE) left out; rows in
-# raw/recheck-delta.jsonl. None until that commit exists: the draw refuses to run.
-RECHECK_DELTA_AT = None
+# raw/recheck-delta.jsonl. 83a3b89: `round --close delta/step4a`, the last of 4a's lines.
+RECHECK_DELTA_AT = "83a3b89"
 RECHECK_DELTA_CLOSE = {"delta/step4a"}
 
 

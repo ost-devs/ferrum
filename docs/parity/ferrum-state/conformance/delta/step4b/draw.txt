@@ -1,0 +1,24 @@
+ok    every cited fixture and test exists (9 fixture and 5 test citations): 0 do not
+(D): pool 103 lines of 12 runs at 83a3b89 (findings and the lines of `round --close` left out); by kind {'hazard': 2, 'panic': 30, 'test': 37, 'mutant': 21, 'branch': 3, 'behavior': 6, 'line': 4}
+ok    conformance-change.jsonl:115: the round rows of panic src/change.rs:1206 found in .scratch/conformance/ferrum-state/round/delta/P2.jsonl
+ok    conformance-change.jsonl:303: the round rows of test crates/ferrum-state/tests/written_change.rs::invert_against_ found in .scratch/conformance/ferrum-state/round/delta/T1.jsonl
+ok    conformance-change.jsonl:304: the round rows of test crates/ferrum-state/tests/written_change.rs::invert_compares found in .scratch/conformance/ferrum-state/round/delta/T1.jsonl
+ok    conformance-change.jsonl:320: the round rows of test crates/ferrum-state/tests/recorder/mod.rs::recorder_fails_on found in .scratch/conformance/ferrum-state/round/delta/T1.jsonl
+ok    conformance-change.jsonl:326: the round rows of mutant src/selection.rs:400:31 replace < with <= in EditorSelection found in .scratch/conformance/ferrum-state/round/delta/C2.jsonl
+ok    conformance-change.jsonl:330: the round rows of branch src/change.rs:1282:23 found in .scratch/conformance/ferrum-state/round/delta/C2.jsonl
+ok    conformance-change.jsonl:331: the round rows of panic src/change.rs:446 found in .scratch/conformance/ferrum-state/round/delta/P2.jsonl
+ok    conformance-facet.jsonl:189: the round rows of panic src/facet.rs:1240 found in .scratch/conformance/ferrum-state/round/delta/P3.jsonl
+ok    conformance-facet.jsonl:190: the round rows of panic src/facet.rs:1307 found in .scratch/conformance/ferrum-state/round/delta/P3.jsonl
+ok    conformance-facet.jsonl:280: the round rows of panic src/facet.rs:135 found in .scratch/conformance/ferrum-state/round/delta/V2.jsonl
+ok    conformance-state.jsonl:331: the round rows of panic src/state.rs:703 found in .scratch/conformance/ferrum-state/round/delta/P4.jsonl
+ok    conformance-state.jsonl:487: the round rows of test crates/ferrum-state/tests/written_state.rs::update_maps_a_se found in .scratch/conformance/ferrum-state/round/delta/T4.jsonl
+ok    conformance-state.jsonl:497: the round rows of mutant src/state.rs:759:19 replace < with <= in EditorState::word_a found in .scratch/conformance/ferrum-state/round/delta/C4.jsonl
+ok    conformance-text.jsonl:66: the round rows of panic src/char.rs:34 found in .scratch/conformance/ferrum-state/round/delta/V.jsonl
+ok    conformance-text.jsonl:354: the round rows of test crates/ferrum-state/tests/written_text.rs::helper_doc_byte_o found in .scratch/conformance/ferrum-state/round/delta/T1.jsonl
+ok    conformance-text.jsonl:358: the round rows of test crates/ferrum-state/tests/written_text.rs::a_partial_cursor_ found in .scratch/conformance/ferrum-state/round/delta/T1.jsonl
+ok    conformance-text.jsonl:360: the round rows of mutant src/text.rs:699:40 replace > with >= in Text::slice_string_i found in .scratch/conformance/ferrum-state/round/delta/C1.jsonl
+ok    conformance-text.jsonl:373: the round rows of panic src/char.rs:58 found in .scratch/conformance/ferrum-state/round/delta/P1.jsonl
+ok    conformance-text.jsonl:375: the round rows of branch src/char.rs:47:9 found in .scratch/conformance/ferrum-state/round/delta/C1.jsonl
+(D): 20 of 103 (seed 20261215); by run {'delta/P2': 2, 'delta/T1': 5, 'delta/C2': 2, 'delta/P3': 2, 'delta/V2': 1, 'delta/P4': 1, 'delta/R': 1, 'delta/T4': 1, 'delta/C4': 1, 'delta/V': 1, 'delta/C1': 2, 'delta/P1': 1}; by kind {'panic': 8, 'test': 6, 'mutant': 3, 'branch': 2, 'behavior': 1}; written .scratch/conformance/ferrum-state/recheck-class-D.jsonl
+
+checks passed
