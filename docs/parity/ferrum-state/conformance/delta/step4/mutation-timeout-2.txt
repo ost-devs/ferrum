@@ -1,0 +1,9 @@
+Found 28 mutants to test
+ok       Unmutated baseline in 50s build + 16s test
+TIMEOUT  crates/ferrum-state/src/change.rs:1070:35: replace || with && in map_set in 5s build + 3000s test
+TIMEOUT  crates/ferrum-state/src/char.rs:88:5: replace cluster_break -> usize with 0 in 64s build + 3000s test
+ERROR interrupted
+ERROR scenario execution internal error err=interrupted phase=Test
+ERROR interrupted
+ERROR scenario execution internal error err=interrupted phase=Test
+Error: interrupted

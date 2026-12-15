@@ -190,7 +190,32 @@ here is run once more at ten times that limit (the second --rerun), and one that
 - `src/__test.rs:136:9` replace Chunk<T>::is_empty -> bool with true  
   `self.chunk.value.is_empty()`
 
-## hang (63)
+## hang (77)
+
+### U1 text: `crates/ferrum-state/src/char.rs` (5)
+- `src/char.rs:88:5` replace cluster_break -> usize with 0  
+  `if !include_extending {`  
+  a timeout again at the longer limit, counted as a hang (M26); running over 60 s: replay_fixtures
+- `src/char.rs:88:5` replace cluster_break -> usize with 1  
+  `if !include_extending {`  
+  a timeout again at the longer limit, counted as a hang (M26); running over 60 s: replay_fixtures
+- `src/char.rs:96:28` delete ! in cluster_break  
+  `Ok(Some(b)) if !removed_by_tailoring(s, b) => return b,`  
+  a timeout again at the longer limit, counted as a hang (M26); running over 60 s: replay_fixtures
+- `src/char.rs:96:28` replace match guard !removed_by_tailoring(s, b) with false in cluster_break  
+  `Ok(Some(b)) if !removed_by_tailoring(s, b) => return b,`  
+  a timeout again at the longer limit, counted as a hang (M26); running over 60 s: replay_fixtures
+- `src/char.rs:107:5` replace removed_by_tailoring -> bool with true  
+  `b < s.len() && char_before(s, b).is_some_and(|prev| zwj_joins(prev, char_at(s, b)))`  
+  a timeout again at the longer limit, counted as a hang (M26); running over 60 s: replay_fixtures
+
+### U1 text: `crates/ferrum-state/src/column.rs` (2)
+- `src/column.rs:39:15` replace += with *= in count_column  
+  `i += 1;`  
+  a timeout again at the longer limit, counted as a hang (M26); running over 60 s: replay_fixtures
+- `src/column.rs:39:15` replace += with -= in count_column  
+  `i += 1;`  
+  a timeout again at the longer limit, counted as a hang (M26); running over 60 s: replay_fixtures
 
 ### U1 text: `crates/ferrum-state/src/text.rs` (6)
 - `src/text.rs:988:9` replace RawCursor::next_inner with ()  
@@ -212,7 +237,7 @@ here is run once more at ten times that limit (the second --rerun), and one that
   `match &self.cursor {`  
   running over 60 s: test_cm6_text_17_is_iterable, test_cm6_text_18_is_iterable_in_reverse, test_cm6_text_20_is_partially_iterable, test_cm6_text_21_is_partially_iterable_in_reverse (binary under 1 s unmutated)
 
-### U2 change: `crates/ferrum-state/src/change.rs` (35)
+### U2 change: `crates/ferrum-state/src/change.rs` (36)
 - `src/change.rs:778:27` replace < with <= in ChangeSet::filter  
   `while pos < next || pos == next && iter.len == 0 {`  
   running over 60 s: test_cm6_state_21_can_split_changes, test_cm6_state_22_combines_filter_masks (binary under 1 s unmutated)
@@ -243,6 +268,9 @@ here is run once more at ten times that limit (the second --rerun), and one that
 - `src/change.rs:1040:19` replace += with -= in iter_changes  
   `i += 2;`  
   running over 60 s: test_cm6_change_32_can_apply_mapped_sets (binary under 1 s unmutated)
+- `src/change.rs:1070:35` replace || with && in map_set  
+  `if a.done() && b.len != 0 || b.done() && a.len != 0 {`  
+  a timeout again at the longer limit, counted as a hang (M26); running over 60 s: replay_fixtures
 - `src/change.rs:1077:25` replace >= with < in map_set  
   `} else if b.ins >= 0`  
   running over 60 s: test_cm6_change_12_can_map_a_deletion_over_an_overlapping_replace, test_cm6_change_14_joins_deletions, test_cm6_change_18_drops_duplicate_deletion, test_cm6_change_19_handles_overlapping_replaces (binary under 1 s unmutated)
@@ -319,7 +347,7 @@ here is run once more at ten times that limit (the second --rerun), and one that
   `if len == self.len {`  
   running over 60 s: test_cm6_change_09_can_map_over_an_insertion, test_cm6_change_10_can_map_over_a_deletion, test_cm6_change_11_orders_insertions, test_cm6_change_12_can_map_a_deletion_over_an_overlapping_replace (binary under 1 s unmutated)
 
-### U3 rangeset: `crates/ferrum-state/src/rangeset.rs` (18)
+### U3 rangeset: `crates/ferrum-state/src/rangeset.rs` (22)
 - `src/rangeset.rs:412:26` replace + with - in Chunk<T>::find_index  
   `lo = mid + 1;`  
   running over 60 s: helper_mk_and_check_set, test_cm6_rangeset_01_divides_a_set_into_chunks_and_layers, test_cm6_rangeset_04_can_add_a_large_amount_of_ranges, test_cm6_rangeset_05_can_filter_ranges (binary under 1 s unmutated)
@@ -329,12 +357,24 @@ here is run once more at ten times that limit (the second --rerun), and one that
 - `src/rangeset.rs:507:27` replace -= with /= in Chunk<T>::map  
   `j -= 1;`  
   running over 60 s: test_cm6_rangeset_19_rearranges_points_that_change_order, test_cm6_rangeset_21_spills_ranges_that_mapping_puts_out_of_order, test_cm6_rangeset_22_rearranges_a_point_that_moves_before_several_others, test_cm6_rangeset_23_keeps_chunk_offsets_relative_when_reordering_points (binary under 1 s unmutated)
+- `src/rangeset.rs:943:26` replace > with < in RangeSet<T>::eq  
+  `if side_a.to > to as i128 {`  
+  a timeout again at the longer limit, counted as a hang (M26); running over 60 s: replay_fixtures
+- `src/rangeset.rs:943:26` replace > with == in RangeSet<T>::eq  
+  `if side_a.to > to as i128 {`  
+  a timeout again at the longer limit, counted as a hang (M26); running over 60 s: replay_fixtures
 - `src/rangeset.rs:996:26` replace > with == in RangeSet<T>::spans  
   `if cursor.to > to {`  
   running over 60 s: test_cm6_rangeset_35_separates_the_range_in_covering_spans, test_cm6_rangeset_39_doesn_t_get_confused_by_same_place_points, test_cm6_rangeset_42_omits_points_that_are_covered_by_the_previous_point (binary under 1 s unmutated)
 - `src/rangeset.rs:1368:30` replace += with *= in LayerCursor<T>::goto_inner  
   `self.chunk_index += 1;`  
   running over 60 s: test_cm6_rangeset_29_ignores_identical_sub_nodes, test_cm6_rangeset_30_ignores_changes_in_points, test_cm6_rangeset_33_can_handle_multiple_changes, test_cm6_rangeset_34_reports_point_decorations_with_different_cover (binary under 1 s unmutated)
+- `src/rangeset.rs:1418:38` replace += with *= in LayerCursor<T>::set_range_index  
+  `self.chunk_index += 1;`  
+  a timeout again at the longer limit, counted as a hang (M26); running over 60 s: replay_fixtures
+- `src/rangeset.rs:1418:38` replace += with -= in LayerCursor<T>::set_range_index  
+  `self.chunk_index += 1;`  
+  a timeout again at the longer limit, counted as a hang (M26); running over 60 s: replay_fixtures
 - `src/rangeset.rs:1509:38` replace << with >> in heap_bubble  
   `let mut child_index = (index << 1) + 1;`  
   running over 60 s: test_cm6_rangeset_16_shrinks_ranges, test_cm6_rangeset_19_rearranges_points_that_change_order, test_cm6_rangeset_21_spills_ranges_that_mapping_puts_out_of_order, test_cm6_rangeset_24_keeps_a_point_after_a_range_that_starts_before_it (binary under 1 s unmutated)
@@ -375,7 +415,13 @@ here is run once more at ten times that limit (the second --rerun), and one that
   `if end > end_b {`  
   running over 60 s: test_cm6_rangeset_25_notices_added_ranges, test_cm6_rangeset_26_notices_deleted_ranges, test_cm6_rangeset_27_recognizes_identical_ranges, test_cm6_rangeset_28_skips_changes (binary under 1 s unmutated)
 
-### U4 state: `crates/ferrum-state/src/transaction.rs` (4)
+### U4 state: `crates/ferrum-state/src/transaction.rs` (6)
+- `src/transaction.rs:644:9` replace StateCells::builder -> Option<ThreadId> with None  
+  `*self.builder.lock().unwrap_or_else(PoisonError::into_inner)`  
+  a timeout again at the longer limit, counted as a hang (M26); running over 60 s: replay_fixtures
+- `src/transaction.rs:648:9` replace StateCells::set_builder -> Option<ThreadId> with None  
+  `std::mem::replace(&mut *self.builder.lock().unwrap_or_else(PoisonError::into_inner), builder)`  
+  a timeout again at the longer limit, counted as a hang (M26); running over 60 s: replay_fixtures
 - `src/transaction.rs:740:5` replace join_ranges -> Vec<usize> with vec![0]  
   `let mut result: Vec<usize> = Vec::new();`  
   running over 60 s: test_cm6_state_22_combines_filter_masks (binary under 1 s unmutated)
@@ -389,56 +435,4 @@ here is run once more at ten times that limit (the second --rerun), and one that
   `ib += 2;`  
   running over 60 s: test_cm6_state_22_combines_filter_masks (binary under 1 s unmutated)
 
-## timeout (14)
-
-### U1 text: `crates/ferrum-state/src/char.rs` (5)
-- `src/char.rs:88:5` replace cluster_break -> usize with 0  
-  `if !include_extending {`  
-  running over 60 s: replay_fixtures; no test of a binary under 1 s: run again at 3,000 s
-- `src/char.rs:88:5` replace cluster_break -> usize with 1  
-  `if !include_extending {`  
-  running over 60 s: replay_fixtures; no test of a binary under 1 s: run again at 3,000 s
-- `src/char.rs:96:28` delete ! in cluster_break  
-  `Ok(Some(b)) if !removed_by_tailoring(s, b) => return b,`  
-  running over 60 s: replay_fixtures; no test of a binary under 1 s: run again at 3,000 s
-- `src/char.rs:96:28` replace match guard !removed_by_tailoring(s, b) with false in cluster_break  
-  `Ok(Some(b)) if !removed_by_tailoring(s, b) => return b,`  
-  running over 60 s: replay_fixtures; no test of a binary under 1 s: run again at 3,000 s
-- `src/char.rs:107:5` replace removed_by_tailoring -> bool with true  
-  `b < s.len() && char_before(s, b).is_some_and(|prev| zwj_joins(prev, char_at(s, b)))`  
-  running over 60 s: replay_fixtures; no test of a binary under 1 s: run again at 3,000 s
-
-### U1 text: `crates/ferrum-state/src/column.rs` (2)
-- `src/column.rs:39:15` replace += with *= in count_column  
-  `i += 1;`  
-  running over 60 s: replay_fixtures; no test of a binary under 1 s: run again at 3,000 s
-- `src/column.rs:39:15` replace += with -= in count_column  
-  `i += 1;`  
-  running over 60 s: replay_fixtures; no test of a binary under 1 s: run again at 3,000 s
-
-### U2 change: `crates/ferrum-state/src/change.rs` (1)
-- `src/change.rs:1070:35` replace || with && in map_set  
-  `if a.done() && b.len != 0 || b.done() && a.len != 0 {`  
-  running over 60 s: replay_fixtures; no test of a binary under 1 s: run again at 3,000 s
-
-### U3 rangeset: `crates/ferrum-state/src/rangeset.rs` (4)
-- `src/rangeset.rs:943:26` replace > with < in RangeSet<T>::eq  
-  `if side_a.to > to as i128 {`  
-  running over 60 s: replay_fixtures; no test of a binary under 1 s: run again at 3,000 s
-- `src/rangeset.rs:943:26` replace > with == in RangeSet<T>::eq  
-  `if side_a.to > to as i128 {`  
-  running over 60 s: replay_fixtures; no test of a binary under 1 s: run again at 3,000 s
-- `src/rangeset.rs:1418:38` replace += with *= in LayerCursor<T>::set_range_index  
-  `self.chunk_index += 1;`  
-  running over 60 s: replay_fixtures; no test of a binary under 1 s: run again at 3,000 s
-- `src/rangeset.rs:1418:38` replace += with -= in LayerCursor<T>::set_range_index  
-  `self.chunk_index += 1;`  
-  running over 60 s: replay_fixtures; no test of a binary under 1 s: run again at 3,000 s
-
-### U4 state: `crates/ferrum-state/src/transaction.rs` (2)
-- `src/transaction.rs:644:9` replace StateCells::builder -> Option<ThreadId> with None  
-  `*self.builder.lock().unwrap_or_else(PoisonError::into_inner)`  
-  running over 60 s: replay_fixtures; no test of a binary under 1 s: run again at 3,000 s
-- `src/transaction.rs:648:9` replace StateCells::set_builder -> Option<ThreadId> with None  
-  `std::mem::replace(&mut *self.builder.lock().unwrap_or_else(PoisonError::into_inner), builder)`  
-  running over 60 s: replay_fixtures; no test of a binary under 1 s: run again at 3,000 s
+## timeout (0)

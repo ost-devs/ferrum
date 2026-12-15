@@ -1,0 +1,17 @@
+Found 26 mutants to test
+ok       Unmutated baseline in 44s build + 15s test
+TIMEOUT  crates/ferrum-state/src/char.rs:88:5: replace cluster_break -> usize with 1 in 45s build + 3000s test
+TIMEOUT  crates/ferrum-state/src/char.rs:96:28: replace match guard !removed_by_tailoring(s, b) with false in cluster_break in 71s build + 3000s test
+TIMEOUT  crates/ferrum-state/src/char.rs:96:28: delete ! in cluster_break in 25s build + 3000s test
+TIMEOUT  crates/ferrum-state/src/char.rs:107:5: replace removed_by_tailoring -> bool with true in 2s build + 3000s test
+TIMEOUT  crates/ferrum-state/src/column.rs:39:15: replace += with -= in count_column in 2s build + 3000s test
+TIMEOUT  crates/ferrum-state/src/column.rs:39:15: replace += with *= in count_column in 2s build + 3000s test
+MISSED   crates/ferrum-state/src/facet.rs:111:72: delete field is_static from struct FacetConfig expression in 3s build + 19s test
+TIMEOUT  crates/ferrum-state/src/rangeset.rs:943:26: replace > with == in RangeSet<T>::eq in 14s build + 3000s test
+TIMEOUT  crates/ferrum-state/src/rangeset.rs:943:26: replace > with < in RangeSet<T>::eq in 12s build + 3000s test
+TIMEOUT  crates/ferrum-state/src/rangeset.rs:1418:38: replace += with -= in LayerCursor<T>::set_range_index in 11s build + 3000s test
+TIMEOUT  crates/ferrum-state/src/rangeset.rs:1418:38: replace += with *= in LayerCursor<T>::set_range_index in 12s build + 3000s test
+TIMEOUT  crates/ferrum-state/src/transaction.rs:644:9: replace StateCells::builder -> Option<ThreadId> with None in 3s build + 3000s test
+TIMEOUT  crates/ferrum-state/src/transaction.rs:648:9: replace StateCells::set_builder -> Option<ThreadId> with None in 3s build + 3000s test
+26 mutants tested in 5h: 1 missed, 13 caught, 12 timeouts
+exit 3 in 18267s
