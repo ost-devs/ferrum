@@ -29,6 +29,8 @@ A crate is `CONFORMANT` when every gate of §2 passes. There is no percentage th
 
 **A finding's items.** An item's verdict is derived from the lines (`conf_check items`), so a `FINDING` line names the items it bears on: through its behavior, its test's `covers`, or the `cm6:` line of the function that holds it or of the public functions whose calls reach it. A finding in code no public call reaches, the test support a crate exposes under D15 (`src/__test.rs`), carries as `items` the items whose checks call that function, and where no check calls it, the item whose internal it exposes. Its item is `NONCONFORMANT` while the finding is open: the behavior may well hold, but its proof has a hole a reader cannot see (Q228 of `ferrum-state`).
 
+**What a line's citations refer to.** A line's `file:line` citations of Ferrum's code and tests refer to the tree of its `at`, or, for a line without one, of the commit its id names (`replayer:round:<commit>`). A later commit that removes what an earlier line cites does not make that line wrong; the later commit's own line reads the removal, and a verdict restated at a later code rests on the latest line of each subject (Q229 of `ferrum-state`).
+
 **Every verdict lists the cm6 items that are not ported** (`DROP`, or excluded by a decision), with the decision that covers each, **and every row of the improvement register** with its status, and for an adopted one the number of fixtures and tests it changes: "conforming to `@codemirror/<package>@<version>`; N items not ported, listed; M improvements adopted, K scheduled or under evaluation, listed".
 
 ## 1. Inputs and outputs

@@ -3366,3 +3366,19 @@ The plan named no step after a batch's verifier. Raised by the orchestrator.
 **Reopens it.** A finding 4a cannot close in one round (a second survival is a stop-loss); an overturn in 4b.
 
 *Escape* (ledger, 2026-12-15): Q232's list of findings was written by hand and left out two of them.
+
+## 2026-12-15 · Q229: a line's citations refer to the tree of its commit
+
+*Decided by the consultant (Q229, raised by the orchestrator from verifier `delta/R`'s report). Binding text: `docs/workflow/conformance.md` "What a line's citations refer to"; `docs/parity/ferrum-state/plan.md` "Improvement delta" step 4 item 3.*
+
+**Question.** `raw/conformance-state.jsonl:457` (`replayer:round:bce703d`) cites rule tests of `tests/replay/rules.rs` that e4d8261 removed with `state.imp.016`'s replayer code. `round` gives no run such a line, since Q227's `cites-removed` rows come only from removed `test` lines. Is the line wrong, and who rewrites it?
+
+**Decision.** The line is not rewritten. A line's `file:line` citations refer to the tree of its `at`, or, for a line without one, of the commit its id names; at bce703d the cited tests exist, and the line is true of that tree. The later commit's own line, `:483` (`replayer:round:e4d8261`), reads the removal: the conditions of `state.cm6.225.d2` and `.d3` left the replayer because the rows now state no condition ("that is the floor. The adopted improvement state.imp.016 replaces it"). The restated verdict rests on `:483` for the replayer, and says so.
+
+**Why.** A replayer line is a reading of one commit's diff, named by that commit: its subject is that diff, not the replayer at HEAD. Rewriting it to cite HEAD would make it a reading of something its verifier never read. What a reader of the restated verdict needs is the latest line for each subject, and it has one.
+
+**Lost.**
+- *A `cites-removed` row for replayer lines.* It would send a verifier to rewrite a historical reading for no change in what is shown.
+- *Rewriting `:457` by hand.* The line would then claim a reading at HEAD that nobody made.
+
+**Confidence.** Medium-high: it rests on reading a replayer line as a reading of its commit, which its id says. **Reopens it.** A restated verdict that must rest on a cited test that no later line reads.
