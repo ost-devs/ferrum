@@ -546,3 +546,6 @@ Improvement delta step 4a, run TF (`docs/parity/ferrum-state/plan.md` "Improveme
 - `crates/ferrum-state/tests/written_state.rs`
 - `crates/ferrum-state/tests/written_text.rs`
 
+
+Improvement delta step 4 item 4 (c), RD's fact (`docs/parity/ferrum-state/plan.md` "Improvement delta", step 4 item 4 (c); `docs/decisions/ferrum-state.md` "The restated verdict accepted, with Q233 and the label `IMPROVED`"; `docs/workflow/implementation.md` §2 item 5), written by the orchestrator from the decided text, no worker. No cm6 script: no value changed. The doc comment of `rule_a_throw_an_adopted_row_adds_is_a_range_error_and_keeps_its_floor_class_otherwise` listed `state.imp.021`'s improved outputs as F0186, F1408, F1411 and F1412, which read as the row's whole improved file; `fixtures/improved/state.imp.021.jsonl` also holds F1409, which the replay leaves out whole for `type`. Its first sentence's parenthesis now names the outputs the replay compares and F1409 left out, the paragraph rewrapped. No assertion changed; the gates of item 4 (d) run on it.
+- `crates/ferrum-state/tests/replay/rules.rs`

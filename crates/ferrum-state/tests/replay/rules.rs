@@ -677,11 +677,11 @@ fn rule_an_engine_error_compares_its_name_and_leaves_its_message_out() {
     }
 }
 
-/// A throw an adopted row's reference adds is a `RangeError` with its message compared (D16; the improved outputs of
-/// `state.imp.012`, F0210, and of `state.imp.021`, F0186, F1408, F1411, F1412). Where `state.imp.012` is not adopted in
-/// the improvements file the run reads (`row-gate`'s floor copy), the tab size's message keeps its class on the floor,
-/// `Error`, which `thrown` gives a message of no class of its own. `to_json`'s message is the engine error of
-/// `state.cm6.016.d1` whatever is adopted.
+/// A throw an adopted row's reference adds is a `RangeError` with its message compared (D16; the improved outputs the
+/// replay compares: of `state.imp.012`, F0210, and of `state.imp.021`, F0186, F1408, F1411, F1412; F1409 is left out
+/// whole for `type`). Where `state.imp.012` is not adopted in the improvements file the run reads (`row-gate`'s floor
+/// copy), the tab size's message keeps its class on the floor, `Error`, which `thrown` gives a message of no class of
+/// its own. `to_json`'s message is the engine error of `state.cm6.016.d1` whatever is adopted.
 #[test]
 fn rule_a_throw_an_adopted_row_adds_is_a_range_error_and_keeps_its_floor_class_otherwise() {
     use super::change::form::Form;
