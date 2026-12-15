@@ -422,8 +422,11 @@ impl EditorState {
     ///   dependencies;
     /// - for the intermediate state a transaction that reconfigures builds in the new configuration, when the input
     ///   is in the configuration of the state the transaction starts from and each facet or field it lists before
-    ///   the dependency on the path is equal there, by the facet's or the field's comparison (a field absent from
-    ///   both is equal; the document and the selection do not stop it).
+    ///   the dependency on the path holds there the value it holds in that state (the same address) or one its
+    ///   type's `==` finds equal to it (the facet's output type, the field's value type; for a facet whose
+    ///   `combine` is the one of `FacetConfig::default()`, only the same address), whatever the `compare` the
+    ///   facet or the field was given (a field absent from both is equal; the document and the selection do not
+    ///   stop it).
     ///
     /// Otherwise the build calls the input's function without computing its dependencies, and a read of `TAB_SIZE`
     /// by that function is the function's own call.
