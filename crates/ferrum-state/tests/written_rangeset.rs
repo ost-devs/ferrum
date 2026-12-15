@@ -5,7 +5,7 @@
 //! which take every `usize` and give cm6's result for that number (D17, `state.cm6.187.d1`), with `RangeSet::eq` and
 //! `RangeSet::spans` returning where cm6 does not (`state.cm6.189.d2`, `state.cm6.190.d2`), and `RangeSet::update` and
 //! `RangeSet::compare` above 1e9 (`state.cm6.183.d2`, `state.cm6.188.d3`); a set of 20,000 layers on a small stack
-//! (`state.cm6.181.d1`).
+//! (`state.cm6.181.d1`). Improvement delta step 4a, run TF: the helper test of `__test::Chunk::is_empty` (Q228).
 //!
 //! Expected values come from the committed cm6 scripts of `docs/parity/ferrum-state/written/` (`values.ts`, `layers.ts`
 //! and, for the rows of cm6 patched, `patched.ts`, `update.ts` and `compare.ts`), each named with the label of its
@@ -17,7 +17,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::mpsc;
 use std::time::Duration;
 
-use ferrum_state::__test::{range_set_max_point, same_range_set};
+use ferrum_state::__test::{range_set_chunks, range_set_max_point, same_range_set};
 use ferrum_state::{
     ChangeSet, ChangeSpec, Range, RangeComparator, RangeCursor, RangeSet, RangeSetBuilder, RangeSetUpdate, RangeValue,
     SpanIterator,
@@ -835,4 +835,21 @@ fn compare_and_eq_over_a_range_ending_at_1e9_give_cm6_s_result_for_an_end_above_
         assert!(RangeSet::eq(&old, &new, 0, 4), "values.out \"W11 eq {label} Q for P 0 4\"");
         assert!(!RangeSet::eq(&old, &new, 0, 10), "values.out \"W11 eq {label} Q for P 0 10\"");
     }
+}
+
+// ---- improvement delta step 4a, run TF: the tests the round's findings lack ------------------------------------------
+
+// covers: state.RangeSet.B2, state.RangeSet.B4
+// Q228 (`docs/decisions/ferrum-state.md` "2026-12-15 · Q232 and Q228"): the helper test of `__test::Chunk::is_empty`
+// (`.claude/rules/rust-crates.md`, Tests 4), whose companion `len` is cm6's `chunk.value.length`. A set holding one
+// empty range has one chunk, which holds that range: it is not empty. Values: `docs/parity/ferrum-state/written/
+// round-findings.ts` on plain cm6, `round-findings.out`, "RangeSet.of one range 0-0 chunks" 1 and "RangeSet.of one
+// range 0-0 chunk 0 ranges" 1
+#[test]
+fn a_chunk_holding_one_empty_range_is_not_empty() {
+    let set = RangeSet::of(&[mark("a").range(0, 0)], false);
+    let chunks = range_set_chunks(&set);
+    assert_eq!(chunks.len(), 1);
+    assert_eq!(chunks[0].len(), 1);
+    assert!(!chunks[0].is_empty());
 }

@@ -8,7 +8,8 @@
 //! tests of the improvement `state.imp.001` (`docs/parity/ferrum-state/raw/improvements.jsonl`): the standard's
 //! `GraphemeBreakTest` and the columns around a tab, with the values of its reference; the clauses of the improvement
 //! `state.imp.016` no fixture holds (a partial cursor's skip and a range beyond the document), with the values of its
-//! reference.
+//! reference. Improvement delta step 4a, run TF: a partial cursor at the end of a document longer than `isize::MAX / 2`,
+//! with the values of `state.imp.016`'s reference.
 //!
 //! Positions are bytes (D1); every expected position is computed from the text beside it. A panic is asserted with a
 //! message other than the one of `todo!()`, so that no test passes while its function is unwritten.
@@ -652,6 +653,62 @@ fn text_append_past_isize_max_panics_needs_7_gb() {
     // one byte past it, and far past it
     assert_eq!(panics(|| drop(at_bound.append(&Text::of(&["8"])))), TEXT_TOO_LONG);
     assert_eq!(panics(|| drop(t.append(&t))), TEXT_TOO_LONG);
+}
+
+/// What each `next(skip)` of a cursor gives, as `(value, done, line_break)`.
+fn stepped(mut it: ferrum_state::TextIterator, skips: &[isize]) -> Vec<(String, bool, bool)> {
+    skips
+        .iter()
+        .map(|&skip| {
+            it.next(skip);
+            (it.value().to_string(), it.done(), it.line_break())
+        })
+        .collect()
+}
+
+// covers: state.imp.016, D17, state.TextIterator.next.B7, state.TextIterator.next.B8, state.Text.iterRange.B2
+// Improvement delta step 4a, run TF: a partial cursor over a range at the end of a document longer than
+// `isize::MAX / 2`, where two steps of its arithmetic would leave their type's range. The document is the one of
+// `text_append_past_isize_max_panics_needs_7_gb`, built by sharing: it ends in a line of "x", a line break and an
+// empty last line. Values: `docs/parity/ferrum-state/written/partial-cursor-long.ts`, cm6 patched by `state.imp.016`
+// (the row changes the partial cursor), `partial-cursor-long.out`, on a short document built the same way whose last
+// three positions hold the same text, every range measured from the document's end (the document is ASCII, so the
+// positions are the same in both units, D1):
+// (a) a reverse range from the end, or from beyond it (clipped to the document, `state.imp.016`), to `len - 3`;
+// (b) the whole document forward, skipped to `len - 3`, then past its end.
+#[test]
+#[ignore = "needs about 7 GB of memory; run in a release build"]
+fn a_partial_cursor_at_the_end_of_a_document_longer_than_half_isize_max_needs_7_gb() {
+    let mut t = Text::of(&["", &"x".repeat(1 << 31), ""]);
+    while t.len() <= isize::MAX as usize / 2 + 1 {
+        t = t.append(&t);
+    }
+    let len = t.len();
+    // partial-cursor-long.out "document": the last three positions are "xx\n", and the last line is empty
+    assert_eq!(t.slice_string(len - 3, len, "\n"), "xx\n");
+    assert_eq!(t.line(t.lines()).text(), "");
+    let s = |v: &str, done: bool, line_break: bool| (v.to_string(), done, line_break);
+    // "iterRange(len, len - 3) next(1) next(0) next(0)": [[1,"xx",false,false],[0,"",true,false],[0,"",true,false]]
+    assert_eq!(
+        stepped(t.iter_range(len, len - 3), &[1, 0, 0]),
+        [s("xx", false, false), s("", true, false), s("", true, false)]
+    );
+    // "iterRange(len + 1, len - 3) next(2) next(0) next(0)", "iterRange(2^63, …)", "iterRange(2^64, …)":
+    // [[2,"x",false,false],[0,"",true,false],[0,"",true,false]]; `isize::MAX as usize + 1` is 2^63 and `usize::MAX`
+    // stands for cm6's 2^64 (D17)
+    for beyond in [len + 1, isize::MAX as usize + 1, usize::MAX] {
+        assert_eq!(
+            stepped(t.iter_range(beyond, len - 3), &[2, 0, 0]),
+            [s("x", false, false), s("", true, false), s("", true, false)],
+            "from {beyond}"
+        );
+    }
+    // "iterRange(0, len) next(len - 3) next(1) next(1)": [[9,"xx",false,false],[1,"",true,false],[1,"",true,false]],
+    // the first skip `len - 3` of the short document (9) and of this one
+    assert_eq!(
+        stepped(t.iter_range(0, len), &[(len - 3) as isize, 1, 1]),
+        [s("xx", false, false), s("", true, false), s("", true, false)]
+    );
 }
 
 // ---- the improvement `state.imp.001`: extended grapheme clusters of UAX #29 -----------------------------------------

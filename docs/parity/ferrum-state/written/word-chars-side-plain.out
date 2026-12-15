@@ -1,0 +1,10 @@
+charCategorizer(0) {"result":[["~","Word"],["%","Other"],["^","Other"],["a","Word"]],"calls":[[0,-1]]}
+charCategorizer(3) {"result":[["~","Word"],["%","Other"],["^","Other"],["a","Word"]],"calls":[[3,-1]]}
+charCategorizer(7) {"result":[["~","Word"],["%","Other"],["^","Other"],["a","Word"]],"calls":[[7,-1]]}
+wordAt(0) {"result":[0,3],"calls":[[0,-1]]}
+wordAt(2) {"result":[0,3],"calls":[[2,-1]]}
+wordAt(3) {"result":[0,3],"calls":[[3,-1]]}
+wordAt(4) {"result":[4,5],"calls":[[4,-1]]}
+wordAt(5) {"result":[4,5],"calls":[[5,-1]]}
+wordAt(6) {"result":[6,7],"calls":[[6,-1]]}
+wordAt(7) {"result":[6,7],"calls":[[7,-1]]}

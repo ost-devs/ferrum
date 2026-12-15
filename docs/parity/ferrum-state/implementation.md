@@ -541,3 +541,8 @@ Improvement delta step 3, Q221, run TQ (commit df0103f; `docs/parity/ferrum-stat
 - `crates/ferrum-state/tests/written_change.rs`
 - `crates/ferrum-state/tests/written_text.rs`
 
+Improvement delta step 4a, run TF (`docs/parity/ferrum-state/plan.md` "Improvement delta", step 4; `cards/test-writer.md` "Improvement delta step 4a, run `delta/TF`"; `docs/decisions/ferrum-state.md` "2026-12-15 · Q232 and Q228"): the tests the round's surviving mutants and Q228 call for, seven new tests and one shared helper (`stepped`, `written_text.rs`). Values from `docs/parity/ferrum-state/written/round-findings.ts` (plain cm6, `round-findings.out`), `word-chars-side.ts` (cm6 patched by `state.imp.002`, `word-chars-side.out`; by `state.imp.001`, `word-chars-side-imp001.out`; plain, `word-chars-side-plain.out`) and `partial-cursor-long.ts` (cm6 patched by `state.imp.016`, `partial-cursor-long.out`; plain, `partial-cursor-long-plain.out`). No earlier test changed in what it does.
+- `crates/ferrum-state/tests/written_rangeset.rs`
+- `crates/ferrum-state/tests/written_state.rs`
+- `crates/ferrum-state/tests/written_text.rs`
+

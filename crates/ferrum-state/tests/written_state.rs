@@ -11,7 +11,9 @@
 //! sequential spec's own effects) and `state.imp.003` (extenders after every filter): the clauses no fixture holds.
 //! The improvements `state.imp.002` (`wordChars` matched by character), `state.imp.012` (a tab size of 0 refused where
 //! it is configured) and `state.imp.021` (`from_json` refuses at once a field without `from_json`): the clauses no
-//! fixture holds.
+//! fixture holds. Improvement delta step 4a, run TF: the behaviors the round's surviving mutants and Q228 showed no test
+//! held (`SelectionRange::extend` on a tie, `change_by_range` at an earlier insertion, the side of `wordChars`, a
+//! transaction's selection inside a character, `__test::same_config`).
 //!
 //! Positions are bytes (D1); every expected position is computed from the text beside it. A panic is asserted with a
 //! message other than the one of `todo!()`, so that no test passes while its function is unwritten.
@@ -21,7 +23,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use ferrum_state::__test::same_extension;
+use ferrum_state::__test::{same_config, same_extension};
 use ferrum_state::{
     Annotation, AnnotationType, ByAddress, ChangeByRange, ChangeFilter, ChangeFilterOutput, ChangeSet, ChangeSpec,
     CharCategory, Compartment, EditorSelection, EditorState, EditorStateConfig, Error, Extension, Facet, FacetConfig,
@@ -1815,4 +1817,156 @@ fn from_json_refuses_at_once_a_field_without_from_json_that_a_higher_init_hides(
     let config = EditorStateConfig { extensions, ..EditorStateConfig::default() };
     let message = panics(|| drop(EditorState::from_json(&json_with_f(), config, &[("f", (&f).into())])));
     assert_eq!(message, r#"Field "f" has no from_json function"#);
+}
+
+// ---- improvement delta step 4a, run TF: the tests the round's findings lack ------------------------------------------
+//
+// Values from `docs/parity/ferrum-state/written/round-findings.ts` (`round-findings.out`, plain cm6: no adopted row
+// changes these items) and `word-chars-side.ts` (`word-chars-side.out`, cm6 patched by `state.imp.002`; the outputs
+// of plain cm6 and of `state.imp.001`'s patch are the same), each named by the label of its output line. Every
+// document here is ASCII, so cm6's positions are the bytes (D1).
+
+// covers: state.SelectionRange.extend.B2
+// `from` and `to` equally far from the anchor, with `from > to`: the head is `to`. round-findings.out "extend cursor 5
+// by (6, 4)": anchor 5, head 4, from 4, to 5, not empty, assoc 1 (cm6's `assoc` getter of a non-empty range whose head
+// is before its anchor, the inward side), no goal column, no bidi level
+#[test]
+fn extend_on_a_tie_with_from_after_to_moves_the_head_to_to() {
+    let r = EditorSelection::cursor(5, 0, None, None).extend(6, 4, 0);
+    assert_eq!((r.anchor(), r.head(), r.from(), r.to(), r.is_empty()), (5, 4, 4, 5, false));
+    assert_eq!((r.assoc(), r.goal_column(), r.bidi_level()), (1, None, None));
+}
+
+// covers: state.EditorState.changeByRange.B2, state.EditorState.changeByRange.B6
+// Several ranges: cursors at 0, 1 and 2 of "ab"; the first range inserts "X" at 1 and keeps its range, the others
+// return their range with no change. The cursor at 1, where the first range's change inserts, is mapped before the
+// insertion. round-findings.out "changeByRange calls" [[0,0],[1,1],[2,2]], "changeByRange selection" and
+// "changeByRange new selection" {"ranges":[[0,0],[1,1],[3,3]],"main":0}, "changeByRange new doc" "aXb"
+#[test]
+fn change_by_range_maps_a_later_cursor_at_an_earlier_insertion_before_it() {
+    let cursor = |pos: usize| EditorSelection::cursor(pos, 0, None, None);
+    let state = EditorState::create(EditorStateConfig {
+        doc: "ab".into(),
+        selection: SelectionSpec::Selection(EditorSelection::create(&[cursor(0), cursor(1), cursor(2)], 0)),
+        extensions: EditorState::ALLOW_MULTIPLE_SELECTIONS.of(true),
+    });
+    let mut seen = Vec::new();
+    let changed = state.change_by_range(|r| {
+        seen.push((r.from(), r.to()));
+        if r.from() == 0 {
+            RangeChange {
+                changes: ChangeSpec::Change { from: "a".len(), to: None, insert: Some("X".into()) },
+                ..RangeChange::new(r)
+            }
+        } else {
+            RangeChange::new(r)
+        }
+    });
+    assert_eq!(seen, [(0, 0), (1, 1), (2, 2)]);
+    let anchors_heads = |sel: &EditorSelection| -> Vec<(usize, usize)> {
+        sel.ranges().iter().map(|r| (r.anchor(), r.head())).collect()
+    };
+    let expected = [(0, 0), ("a".len(), "a".len()), ("aXb".len(), "aXb".len())];
+    assert_eq!(anchors_heads(&changed.selection), expected);
+    assert_eq!(changed.selection.main_index(), 0);
+    let next = state.update(&[changed.into()]).state().clone();
+    assert_eq!(next.doc().to_string(), "aXb");
+    assert_eq!(anchors_heads(next.selection()), expected);
+    assert_eq!(next.selection().main_index(), 0);
+
+    // a second case (state.EditorState.changeByRange.B6): cursors at 0 and 1; the first range inserts "X" at 1, the
+    // second inserts "Y" at 1 and returns a cursor after its own insertion, 2 in "aYb". round-findings.out "changeByRange
+    // both insert at 1 selection" and "… new selection" {"ranges":[[0,0],[3,3]],"main":0}, "changeByRange both insert at
+    // 1 new doc" "aXYb": the earlier insertion goes first, and the later cursor after it
+    let state = EditorState::create(EditorStateConfig {
+        doc: "ab".into(),
+        selection: SelectionSpec::Selection(EditorSelection::create(&[cursor(0), cursor(1)], 0)),
+        extensions: EditorState::ALLOW_MULTIPLE_SELECTIONS.of(true),
+    });
+    let changed = state.change_by_range(|r| {
+        let (insert, range) = if r.from() == 0 { ("X", r) } else { ("Y", cursor("aY".len())) };
+        RangeChange {
+            changes: ChangeSpec::Change { from: "a".len(), to: None, insert: Some(insert.into()) },
+            ..RangeChange::new(range)
+        }
+    });
+    let expected = [(0, 0), ("aXY".len(), "aXY".len())];
+    assert_eq!(anchors_heads(&changed.selection), expected);
+    assert_eq!(changed.selection.main_index(), 0);
+    let next = state.update(&[changed.into()]).state().clone();
+    assert_eq!(next.doc().to_string(), "aXYb");
+    assert_eq!(anchors_heads(next.selection()), expected);
+    assert_eq!(next.selection().main_index(), 0);
+}
+
+// covers: state.EditorState.charCategorizer.B1, state.EditorState.wordAt.B5
+// The `wordChars` both read is the language data at the position with side -1 (`charCategorizer` calls
+// `languageDataAt("wordChars", at)`, whose `side` defaults to -1). The provider gives "~" for side -1, "%" for 0 and
+// "^" for 1, on "a~b^c%d"; each call of `char_categorizer` or `word_at` calls it once, at the position, with side -1.
+// word-chars-side.out "charCategorizer(0)", "(3)", "(7)": "~" Word, "%" Other, "^" Other, "a" Word; "wordAt(0)",
+// "(2)", "(3)": [0,3]; "wordAt(4)", "(5)": [4,5]; "wordAt(6)", "(7)": [6,7]
+#[test]
+fn word_chars_is_read_at_the_position_with_side_minus_one() {
+    let calls: Arc<Mutex<Vec<(usize, i8)>>> = Arc::new(Mutex::new(Vec::new()));
+    let log = calls.clone();
+    let provider: LanguageDataProvider = ByAddress::new(Arc::new(move |_: &EditorState, pos: usize, side: i8| {
+        log.lock().unwrap().push((pos, side));
+        let word_chars = match side.signum() {
+            -1 => "~",
+            1 => "^",
+            _ => "%",
+        };
+        let mut data = LanguageData::new();
+        data.insert("wordChars".to_string(), Arc::new(word_chars.to_string()) as Arc<dyn std::any::Any + Send + Sync>);
+        vec![data]
+    }));
+    let st = state_of("a~b^c%d", vec![EditorState::LANGUAGE_DATA.of(provider)]);
+    let take = || std::mem::take(&mut *calls.lock().unwrap());
+    for at in [0, 3, 7] {
+        let cat = st.char_categorizer(at);
+        let got: Vec<CharCategory> = ["~", "%", "^", "a"].into_iter().map(&cat).collect();
+        assert_eq!(got, [CharCategory::Word, CharCategory::Other, CharCategory::Other, CharCategory::Word], "at {at}");
+        assert_eq!(take(), [(at, -1)], "charCategorizer({at})");
+    }
+    for (pos, word) in [(0, (0, 3)), (2, (0, 3)), (3, (0, 3)), (4, (4, 5)), (5, (4, 5)), (6, (6, 7)), (7, (6, 7))] {
+        let r = st.word_at(pos).expect("a word");
+        assert_eq!((r.anchor(), r.head()), word, "wordAt({pos})");
+        assert_eq!(take(), [(pos, -1)], "wordAt({pos})");
+    }
+}
+
+// covers: D1
+// A transaction whose new selection lies inside a character of its new document panics with D1's message when its
+// state is built (`design.md` section 5: a transaction's selection is checked in `Transaction::state`, not by
+// `update`). "aé": "é" is the bytes 1 to 3, so 2 is inside it. cm6 has no such position (its unit is the UTF-16 code
+// unit), so the message is D1's
+#[test]
+fn a_transaction_whose_selection_is_inside_a_character_panics_when_its_state_is_built() {
+    let st = state_of("aé", vec![]);
+    let inside = "a".len() + 1;
+    let selection = EditorSelection::create(&[EditorSelection::cursor(inside, 0, None, None)], 0);
+    let tr = st.update(&[TransactionSpec {
+        selection: Some(SelectionSpec::Selection(selection)),
+        ..TransactionSpec::default()
+    }]);
+    assert_eq!(panics(|| drop(tr.state().clone())), in_document(inside));
+}
+
+// covers: state.Transaction.state.B2, state.Transaction.state.B3
+// `__test::same_config` against cm6's `s0.config === s1.config` on the same scenario: a state whose extensions are a
+// compartment holding `f.of(1)`, a transaction reconfiguring the compartment to `f.of(2)` gives a state of another
+// configuration, and an empty update one of the same. round-findings.out "config same after compartment reconfigure"
+// false, "facet after compartment reconfigure" [2], "config same after empty update" true, "facet after empty update"
+// [1]
+#[test]
+fn same_config_after_a_compartment_reconfiguration_and_after_an_empty_update() {
+    let f: Facet<i64, Vec<i64>> = Facet::define(FacetConfig::default());
+    let c = Compartment::new();
+    let s0 = EditorState::create(EditorStateConfig { extensions: c.of(f.of(1)), ..EditorStateConfig::default() });
+    let s1 = s0.update(&[with_effects(vec![c.reconfigure(f.of(2))])]).state().clone();
+    let s2 = s0.update(&[TransactionSpec::default()]).state().clone();
+    assert!(!same_config(&s0, &s1));
+    assert_eq!(s1.facet(&f), &vec![2]);
+    assert!(same_config(&s0, &s2));
+    assert_eq!(s2.facet(&f), &vec![1]);
 }
