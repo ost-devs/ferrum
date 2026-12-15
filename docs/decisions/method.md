@@ -2812,3 +2812,30 @@ The other cards of `ferrum-state` give the same `card_check` output before and a
 **Lost.** *A sentence in the verifier card.* It covers the case met and not the next; the card's rule was already the reason the check exists.
 
 **Confidence.** High. **Reopens it.** A check of `tests` that cannot be computed from one run's lines (a whole-file history check is one: it stays at the step's end, where the lines of all runs are written).
+
+## 2026-12-15 · M91: a cited fixture names its chunk, and a re-check reads what each citation is cited for
+
+*Decided by the consultant (M91, raised by the orchestrator from verifier `delta/T4`'s report). Binding text: `tools/conf_check.py` (`fixture_citation_bad`, called by `round_line`); its row in `tools/README.md`; `.claude/agents/rechecker.md`, item 3.*
+
+**Question.** `raw/conformance-state.jsonl:172` (`EXERCISED`) credited `state:F0136` with comparing what only `state:F0134` compares, and stood through the conformance verdict and its release. Nothing reads whether a fixture a line cites shows what the line says.
+
+**What I measured** (the 1,860 lines committed at 76a3dbc, against `target/replay/ferrum-state/full.jsonl`):
+- Fixture ids repeat across chunks: 1,320 of the 3,017 ids name a fixture in more than one chunk, and 873 lines cite fixtures by a bare id. A reader, or a tool, cannot tell which fixture such a citation names without guessing the chunk.
+- No line cites an id that its chunk lacks, where the chunk is written.
+- Of the bare citations, 162 resolve only to fixtures the replay leaves without a counterpart (`none`) in every chunk; most sit in `EXCLUDED` lines, where citing a fixture with no counterpart is the point. A tool that flags citations of uncompared fixtures would mostly flag correct lines.
+- T4's case is outside any join: `F0134` and `F0136` share the behavior `state.EditorState^fromJSON.B3`, so a behavior join would not have caught it. Whether a fixture compares the sub-case the line claims is read in its ops.
+- The re-check's outcome `agree, evidence wrong` exists (`RECHECK_OUTCOMES`) and no row of any re-check file has it (`recheck.jsonl`, `recheck-class.jsonl`, `recheck-round.jsonl`): the rechecker compared verdicts, not what the recorded evidence cites.
+
+**Decision.**
+1. *What data decide goes to a tool, at the write* (M92). `conf_check line` refuses a line that cites a fixture without its chunk (`state:F0134`) or one its chunk does not hold. The 873 lines with bare ids stay as written (Q227: no line is rewritten for form) until a run rewrites them for a reason of its own.
+2. *What needs judgment goes to the re-check.* When the rechecker's verdict agrees with the recorded one, it reads each check the recorded evidence cites for what it is cited for; one that does not show it makes the outcome `agree, evidence wrong`, and none showing it makes it `overturn`.
+
+**Why.** The tool part makes a citation resolvable, which is the precondition for anyone to read it, and costs the writer a prefix. The judgment part is where T4's defect lives, and the re-check is the step that already re-derives a sample blind; it only lacked the instruction to read the recorded evidence, which its zero count of `agree, evidence wrong` shows.
+
+**Lost.**
+- *A tool that checks each cited fixture is compared (`equal` or `part`) in the replay.* Measured: it would flag correct `EXCLUDED` lines and would not have caught T4's case.
+- *Rewriting the 873 lines with prefixes.* A mechanical rewrite of verdict lines whose numbers are cited (Q227) for a form a reader can resolve by reading the line's unit, at the cost of a run.
+
+**Confidence.** Medium: the tool part is certain to hold; whether the re-check reading finds what T4 found is measured at step 4b (E180).
+
+**Reopens it.** Step 4b and `ferrum-view`'s re-check finding no `agree, evidence wrong` while a later step finds a wrong citation in a drawn line.

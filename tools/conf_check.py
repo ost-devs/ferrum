@@ -2627,6 +2627,21 @@ def declaring_targets(crate, rel):
                   and re.search(rf"^\s*(?:pub\s+)?mod\s+{re.escape(top)}\s*;", ic.read(os.path.join(tdir, f)), re.M))
 
 
+def fixture_citation_bad(crate, ev, fx_ids):
+    """Why a line's citations of fixtures are wrong, or None (M91): each names its chunk (`state:F0134`; fixture ids
+    repeat across chunks, 1,320 of 3,017 at ferrum-state's delta) and is a fixture of that chunk. A scenario-qualified id
+    (`rangeset:S57.F5063`) and the second id of a range (`F0025-F0030`) are left as written. `fx_ids` caches the ids."""
+    bare = sorted({m.group(1) for m in re.finditer(r"(?<![\w:.-])(F\d{4,5})\b", ev)})
+    if bare: return f"cites fixtures without their chunk ({', '.join(bare[:6])}): write <chunk>:F<n>, as `state:F0134` (M91)"
+    unknown = []
+    for ch, i in sorted(set(re.findall(r"\b(\w+):(F\d{4,5})\b", ev))):
+        if ch not in fx_ids:
+            path = ic.spec(crate, "fixtures", f"{ch}.jsonl")
+            fx_ids[ch] = {r["id"] for r in ic.rows(path)} if os.path.exists(path) else set()
+        if i not in fx_ids[ch]: unknown.append(f"{ch}:{i}")
+    return f"cites fixtures its chunk does not hold ({', '.join(unknown[:6])}) (M91)" if unknown else None
+
+
 def round_line(c, crate, args):
     """`line <run>` (M49): writes the lines on stdin (JSON, one a line) of a run of plan step 5 (g), each the moment
     its row is judged. A line with `ref` (`conformance-<unit>.jsonl:<n>`, one of the run's rows' refs) replaces the
@@ -2644,7 +2659,7 @@ def round_line(c, crate, args):
     refs = {r["ref"] for r in rows if r.get("ref")} | {r["line"]["ref"] for r in rows if isinstance(r.get("line"), dict) and r["line"].get("ref")}
     keyed = {(("panic" if r["part"] == "site" else r["kind"]), r["id"]) for r in rows if not r.get("ref")
              and (r["part"] == "site" or r["part"].startswith("new:") or (r["part"].startswith("test:") and not r.get("helper")))}
-    todo, bad, tfns, adopted, gone = [], [], None, set(), None
+    todo, bad, tfns, adopted, gone, fx_ids = [], [], None, set(), None, {}
     for n, t in enumerate(sys.stdin.read().split("\n"), 1):
         if not t.strip(): continue
         try: x = json.loads(t)
@@ -2667,6 +2682,7 @@ def round_line(c, crate, args):
             if gone is None: gone = removed_test_names(crate)[1]
             names = sorted(set(re.findall(r"\b[a-z]\w*_\w+\b", x.get("evidence") or "")) & gone)
             if names: why = f"its evidence names tests the crate no longer defines ({', '.join(names)}): name a removed test by its row and commit, and cite the tests that hold its behavior now (Q227)"
+        if not why: why = fixture_citation_bad(crate, x.get("evidence") or "", fx_ids)  # M91
         if not why and ref is None and (x["kind"], x["id"]) not in keyed and not (reads_replayer and x["id"].startswith("replayer:round:")):
             why = f"no row of {run} without a ref is ({x['kind']}, {x['id'][:80]}): give the ref of the row it judges"
         if not why and ref is None and not f:
