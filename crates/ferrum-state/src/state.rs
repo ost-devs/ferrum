@@ -434,7 +434,7 @@ impl EditorState {
     /// [`Transaction::state`]: crate::Transaction::state
     ///
     /// cm6: EditorState.facet
-    /// cm6 deviation: `TAB_SIZE` read on a state whose construction has not finished, before its output is computed, panics with `Invalid tab size 0` when its first input is 0, where cm6 returns 0; on a built state its output is never 0, see state.imp.012
+    /// cm6 deviation: on a state whose construction has not finished and whose `TAB_SIZE` has a first input of 0, a read of `TAB_SIZE` panics with `Invalid tab size 0` where cm6 returns 0, and on a state a transaction builds so does a read of a facet with an input made by `Facet::compute` or `Facet::compute_n` that lists `TAB_SIZE`, or lists a facet with such an input, where cm6 returns the facet's output: on the transaction's new state, unless an input on that path lists the document and the transaction changes it, or lists the selection and the transaction changes the document or sets a selection; on the intermediate state a reconfiguring transaction builds, when every input on that path is in the configuration the transaction starts from and no facet or field an input lists before the next step of the path holds another value there than in that configuration's state; on a state `create` builds, or when every input on that path is only in the new configuration, such a read gives cm6's output, and with an input of 0 that is not the first every read gives cm6's; on a built state the output of `TAB_SIZE` is never 0, where cm6's is, see state.imp.012
     pub fn facet<O: Send + Sync + 'static>(&self, facet: &FacetReader<O>) -> &O {
         down::<O>(&**self.facet_value(&facet.inner))
     }
