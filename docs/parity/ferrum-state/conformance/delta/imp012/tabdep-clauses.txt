@@ -1,0 +1,40 @@
+# The `cm6 deviation:` line under `cm6: EditorState.facet` (crates/ferrum-state/src/state.rs, as committed at
+# 5682447), one clause per line, checked against tabdep-join.tsv (M95):
+#   python3 tools/oracle_patch.py ferrum-state clauses docs/parity/ferrum-state/conformance/delta/imp012/tabdep-join.tsv docs/parity/ferrum-state/conformance/delta/imp012/tabdep-clauses.txt
+# Dimensions are tabdep.ts's case names (its header says what each means); `_0` is `create` or `tx`. A read is an
+# observation whose label starts with `read`; `state` is the build's outcome. `unreached`: a read plain cm6 made and
+# patched cm6 did not, its build having thrown first; Ferrum, equal to patched cm6, does not make it either.
+# Written by the consultant from the line's text, not by the line's author (the reading of M95).
+
+# "on a state whose construction has not finished and whose `TAB_SIZE` has a first input of 0, a read of `TAB_SIZE`
+# panics with `Invalid tab size 0` where cm6 returns 0"
+tab differ,unreached obs.startswith('read') and read == 'tab' and zero != 'later' => (patched == '-' or 'Invalid tab size 0' in patched) and plain == '{"ok":0}'
+
+# "and on a state a transaction builds so does a read of a facet with an input made by `Facet::compute` or
+# `Facet::compute_n` that lists `TAB_SIZE`, or lists a facet with such an input, where cm6 returns the facet's
+# output: on the transaction's new state, unless an input on that path lists the document and the transaction
+# changes it, or lists the selection and the transaction changes the document or sets a selection;"
+new differ,unreached _0 == 'tx' and obs.startswith('read new') and read != 'tab' and zero != 'later' and reader != 'new+x' and not (('doc' in read and dc == 'true') or ('sel' in read and (dc == 'true' or sel == 'true'))) => (patched == '-' or 'Invalid tab size 0' in patched) and plain.startswith('{"ok":[')
+new-unless-doc same,unreached _0 == 'tx' and obs.startswith('read new') and read != 'tab' and zero != 'later' and reader != 'new+x' and 'doc' in read and dc == 'true'
+new-unless-sel same,unreached _0 == 'tx' and obs.startswith('read new') and read != 'tab' and zero != 'later' and reader != 'new+x' and 'sel' in read and (dc == 'true' or sel == 'true')
+
+# "on the intermediate state a reconfiguring transaction builds, when every input on that path is in the
+# configuration the transaction starts from and no facet or field an input lists before the next step of the path
+# holds another value there than in that configuration's state;" (the tab size of 0 on the intermediate state is
+# the one a reconfiguration brings: zero=reconf...; `H` and `K` are the facet and field that reconf=deps changes; an
+# input that lists them before `tab`, F[H,tab] or G(F[K,tab]), meets the changed value before the next step)
+mid differ,unreached obs.startswith('read intermediate') and read != 'tab' and zero.startswith('reconf') and reader != 'new+x' and not ((match(r'[\[,][HK],.*tab', read)) and 'deps' in reconf) => (patched == '-' or 'Invalid tab size 0' in patched) and plain.startswith('{"ok":[')
+mid-unless-changed same,unreached obs.startswith('read intermediate') and read != 'tab' and zero.startswith('reconf') and reader != 'new+x' and match(r'[\[,][HK],.*tab', read) and 'deps' in reconf
+
+# "on a state `create` builds, or when every input on that path is only in the new configuration, such a read gives
+# cm6's output,"
+create same,unreached obs.startswith('read') and read != 'tab' and _0 == 'create' and zero != 'later'
+only-new same,unreached obs.startswith('read') and read != 'tab' and reader == 'new+x' and zero != 'later'
+
+# "and with an input of 0 that is not the first every read gives cm6's;"
+later same obs.startswith('read') and zero == 'later'
+
+# "on a built state the output of `TAB_SIZE` is never 0, where cm6's is" (a build whose first input of `TAB_SIZE`
+# is 0 panics in Ferrum and in patched cm6; plain cm6 completes it with a tab size of 0)
+built differ obs == 'state' and zero != 'later' => 'Invalid tab size 0' in patched and '"tab":0' in plain
+built-later same obs == 'state' and zero == 'later'

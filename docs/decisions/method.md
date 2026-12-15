@@ -3013,3 +3013,30 @@ The other cards of `ferrum-state` give the same `card_check` output before and a
 **Expectations.** Settled: E135 revised, E180 refuted, E181 partial. Opened: E188 (the cited-checks check), E189 (M94).
 
 **Checked against.** `tools/gates.py:76` (`Run.__init__`, `self.tree` the repository root without `--at`) and `tools/gates.py:332` (`main`, the dirty check and the worktree set-up only under `--at`); `tools/at_commit.py` (its docstring: HEAD's `tools/` copied in, `.worktreeinclude` linked); `tools/impl_check.py:142` (`target`, under the tree's own root) and `:295` (`full_report`, the stamp); `tools/conf_check.py:1730` (`recheck_results`, run with `--class D --results` on `raw/recheck-delta.jsonl`: passes by its name, and on a copy under another name fails on `conformance-state.jsonl:482`, `conformance-facet.jsonl:189`, `conformance-change.jsonl:331`); `docs/parity/ferrum-state/conformance/delta/step4a/timeouts.txt` (E181); the ledger's `step` rows since 2026-12-15's review (the method review's count).
+
+## 2026-12-15 · M95: a continuation that ends with every item committed is merged; a deviation line's clauses are checked by a tool
+
+*Decided by the consultant, in the stop-loss call on M95 (raised by the orchestrator; `docs/workflow/learnings.md` W86). Binding text: `docs/workflow/README.md` §5 "Stop-loss"; `.claude/agents/implementer.md` (the rule for a `cm6 deviation:` line of an improvement); `tools/oracle_patch.py` `join` and `clauses`, and their row in `tools/README.md`.*
+
+**Question.** Implementer `delta/IQ233b`, which continued the stopped `delta/IQ233`, passed its report line too (120,011 against 70,000) but ended with every item committed and its checks passing. The same pair happened on `TextIterator::next`'s line (IQ, IQ2). Is this a stop-loss, what does such a line cost, and does `EditorState::facet`'s new line need a reading by another context before plan step 4 item 4 (e)?
+
+**What I read.** The two runs' transcripts (`tools/ledger.py usage --timeline`): IQ233 spent about 20,000 tokens reading `facet.ts`, 15,000 reading `oracle_patch.py`, and about 30,000 on analysis scripts of its own (`an2.py`, `model.py` in its scratch); IQ233b wrote `an.py` and a `model.py` of about 10,000 tokens to check its clauses against the join, and read `facet.ts` again. IQ left `analyze2.py`, `hyp.py` and `h4.py` (`conformance/delta/iq/`). Four runs, the same analysis scripted four times.
+
+**Decision.**
+1. *The stop-loss.* A continuation that passes its report line and ends with every item committed and its checks passing is merged as any other; its overrun is in its row. The stop-loss fires when a continuation's account leaves items not committed, which `card_check` already counts at the card of the run that would continue it (M81). §5 says so.
+2. *A tool for the part determined by data.* `oracle_patch.py join` pairs a script's two outputs (one line per case, `{"n", "obs"}`, dimensions in the name); `clauses` checks a file holding the line's clauses as expressions over those dimensions: every clause holds on every case it selects, with its outcomes where it states them, and every differing observation is named by a clause. The implementer writes the clauses file, runs the check until it passes, and commits it with the line; it writes no analysis script of its own. A reader then reads only whether the prose says what the clauses say.
+3. *The facet line needs no further reading before (e).* I wrote its clauses from its text, as another context, into `conformance/delta/imp012/tabdep-clauses.txt`, and `clauses` passes on `tabdep-join.tsv`: eleven clauses, each holding, and none of the 1,826 differing observations unnamed. My first reading of "an input lists before the next step of the path" was wrong (I counted `F[tab,H]` as excepted); the check failed on four lines, and the line's own wording was the right one.
+4. *What such a line costs.* Two lines of this kind, measured: 220,538 and 255,030 tokens in two runs each, against a plan figure of 80,000 that no run had measured. A plan that asks for one prices it from these (two cards when above 140,000: the script and its outputs, then the line from the join), until runs with the tool give a new figure.
+
+**Why.** The report line catches a price, not a fault (M62); a continuation that commits everything has nothing in doubt, so calling the consultant for it is the call M81 already removed for rounds. The analysis each run scripted is a join and a predicate check: determined by data, and done four times (W35). Writing the clauses as data moves the fact to the moment the author knows it (`docs/workflow/evolution.md` §4, question 3), and lets a second reader check the prose against a file instead of re-deriving the cases. A deviation line is the only record a caller has that a difference is intended; a false clause would pass every gate silently, which is why the facet line got a reading and why the reading is now a check.
+
+**Lost.**
+- *A verifier run on the facet line* (about 150,000 tokens). The clause check gives the same reading with an output that runs again.
+- *Leaving the stop-loss text and raising the figure only.* The next continuation that commits everything would still call me.
+- *A predicate language with its own syntax.* Python expressions over the dimensions are enough, and a misspelled name fails.
+
+**Confidence.** High on 1 and 3; medium that the tool lowers a line's cost (E190 measures it).
+
+**Reopens it.** A deviation line whose clauses pass the check and whose prose a reader finds false; a script whose cases cannot be named by dimensions.
+
+**Checked against.** `tools/card_check.py` `redo` (a continuation of a continuation fails without `Stop-loss:`, M81); `tools/oracle_patch.py` `join` and `clauses`, run on `docs/parity/ferrum-state/conformance/delta/imp012/tabdep-join.tsv` with `tabdep-clauses.txt` ("checks passed"); the ledger's `step` rows of IQ, IQ2, IQ233 and IQ233b.

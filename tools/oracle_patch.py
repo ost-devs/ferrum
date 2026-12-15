@@ -9,6 +9,8 @@
     python3 tools/oracle_patch.py <crate> improve <improvement row id> [--patch <file> --out <file>]
     python3 tools/oracle_patch.py <crate> scripts <improvement row id> [--patch <file>] [--tests-rev <rev>]
     python3 tools/oracle_patch.py <crate> throws <improvement row id> ...
+    python3 tools/oracle_patch.py <crate> join <patched.out> <plain.out>
+    python3 tools/oracle_patch.py <crate> clauses <join.tsv> <clauses file>
 
 A row's patch is docs/parity/<crate>/oracle/patches/<row id>.patch, a unified diff of the harness's copy of cm6
 (paths `cm6/<package>/src/<file>.ts`; also `oracle/cm6/<chunk>/<file>.ts`, the crate's model of cm6's arithmetic
@@ -57,8 +59,26 @@ of the committed file (--notes: the replayer's notes of a first fresh replay, th
 With --notes it prints each mismatch of the notes that nothing took, with the deviation rows of its case's item
 (`item_id`) that have no patch (Q179). Patches are written for the rows G5 meets: such a row is written as a patch,
 passes `check` and `against`, and attribute runs again, before the case is raised as a question.
+
+`join` and `clauses` (M95): what a `cm6 deviation:` line of an improvement may say, checked against runs. A script
+run with `run` and `run --plain` prints one JSON line per case, `{"n": <name>, "obs": [[<label>, <outcome>], ...]}`,
+the case's name its dimensions as `key=value` tokens (a bare token is the dimension `_0`, `_1`, ... by its place
+among the bare ones), each observation a label and what was observed, in the order made. `join` pairs the two
+outputs' observations by label, the n-th of a label on one side with the n-th on the other, and prints one tab-separated line per observation: class
+(`same`, `differ`, `patched-only`, `plain-only`: made by one side only, the other having stopped or gone another way), in the plain output's order, the patched-only ones last,
+name, label, patched outcome, plain outcome (`-` for none); its first line counts the classes by label. `clauses`
+reads such a join (or one of the same five columns made another way) and a file of the line's clauses, one per
+line, `<id> <classes> <expression>` (`#` starts a comment): the expression is Python over the case's dimensions
+(a dimension a case lacks is ''), `obs` (the label) and `match(<regex>, <string>)`; a name that no case has as a
+dimension is an error, so that a misspelled one cannot read as ''. An expression may end with ` => <claim>`, a
+second expression that may also read `patched` and `plain` (the two outcomes as the join writes them). A clause
+holds when every observation its expression selects has one of its comma-separated classes, at least one has the
+first, and its claim, if any, is true of every one. Every `differ` line
+must be selected by a clause whose first class is `differ`: the line names every kind of observation that differs.
+It prints per clause its counts by class and the first observation of each class, and fails on a clause that does
+not hold and on each `differ` line no clause names.
 """
-import glob, json, os, re, shutil, subprocess, sys
+import ast, glob, json, os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -533,6 +553,77 @@ def run_script(crate, row, script, args, plain=False):
     return subprocess.run(["npx", "--yes", "tsx", "--tsconfig", ts, script, *args], cwd=ROOT).returncode
 
 
+def join(patched_out, plain_out):
+    load = lambda f: [json.loads(l) for l in open(f, encoding="utf-8") if l.strip()]
+    pat, pla = load(patched_out), load(plain_out)
+    if [c["n"] for c in pat] != [c["n"] for c in pla]: sys.exit("join: the two outputs name different cases, or in another order")
+    o = lambda x: json.dumps(x, separators=(",", ":"), ensure_ascii=False)
+    rows, count = [], {}
+    for p, q in zip(pat, pla):
+        a, b = p["obs"], q["obs"]
+        key = lambda obs: [(lab, sum(1 for l, _ in obs[:i] if l == lab)) for i, (lab, _) in enumerate(obs)]
+        pa = dict(zip(key(a), (x for _, x in a)))
+        out = []
+        for (lab, i), y in zip(key(b), (x for _, x in b)):
+            if (lab, i) in pa: x = pa.pop((lab, i)); out.append(("same" if x == y else "differ", lab, o(x), o(y)))
+            else: out.append(("plain-only", lab, "-", o(y)))
+        out += [("patched-only", lab, o(x), "-") for (lab, i), x in pa.items()]
+        for c, lab, x, y in out:
+            rows.append(f"{c}\t{p['n']}\t{lab}\t{x}\t{y}")
+            count[(c, lab)] = count.get((c, lab), 0) + 1
+    print(f"# {len(pla)} cases; observations by class and label: " + ", ".join(f"{c} {l}: {v}" for (c, l), v in sorted(count.items())))
+    print("\n".join(rows))
+
+
+def dims(name):
+    d, bare = {}, 0
+    for t in name.split():
+        if "=" in t: k, v = t.split("=", 1); d[k] = v
+        else: d[f"_{bare}"] = t; bare += 1
+    return d
+
+
+def clauses(join_tsv, clause_file):
+    obs = []
+    for line in open(join_tsv, encoding="utf-8"):
+        if line.startswith("#") or not line.strip(): continue
+        c, n, lab, x, y = line.rstrip("\n").split("\t")
+        obs.append((c, n, lab, x, y, dims(n)))
+    known = {k for o in obs for k in o[5]}
+    cls = []
+    for i, line in enumerate(open(clause_file, encoding="utf-8"), 1):
+        t = line.split("#", 1)[0].strip()
+        if not t: continue
+        cid, classes, expr = t.split(None, 2)
+        sel, _, claim = expr.partition(" => ")
+        code = compile(sel, f"{clause_file}:{i}", "eval")
+        must = claim and compile(claim, f"{clause_file}:{i}", "eval")
+        names = {x.id for e in (sel, claim) if e for x in ast.walk(ast.parse(e, mode="eval")) if isinstance(x, ast.Name)}
+        bad = sorted(names - known - {"obs", "match"} - ({"patched", "plain"} if must else set()))
+        if bad: sys.exit(f"{clause_file}:{i} ({cid}): {', '.join(bad)} is no dimension of any case")
+        cls.append((cid, classes.split(","), code, must, i))
+    fails, named = [], set()
+    for cid, want, code, must, i in cls:
+        got, first, broke = {}, {}, []
+        for j, (c, n, lab, x, y, d) in enumerate(obs):
+            env = {k: d.get(k, "") for k in known}
+            env.update(obs=lab, match=lambda r, s: re.search(r, s) is not None)
+            if not eval(code, {"__builtins__": {}}, env): continue
+            if must and not eval(must, {"__builtins__": {}}, dict(env, patched=x, plain=y)): broke.append((n, lab, x, y))
+            got[c] = got.get(c, 0) + 1
+            first.setdefault(c, (n, lab, x, y))
+            if want[0] == "differ": named.add(j)
+        ok = all(c in want for c in got) and got.get(want[0], 0) > 0 and not broke
+        print(f"{'holds' if ok else 'FAILS'}  {cid} ({'|'.join(want)}): " + (", ".join(f"{c} {v}" for c, v in sorted(got.items())) or "selects nothing"))
+        for c, (n, lab, x, y) in sorted(first.items()): print(f"         {c}: {n} | {lab} | {x} | {y}")
+        if broke: print(f"         its claim fails on {len(broke)}, the first: {' | '.join(broke[0])}")
+        if not ok: fails.append(cid)
+    loose = [o for j, o in enumerate(obs) if o[0] == "differ" and j not in named]
+    for c, n, lab, x, y, _ in loose[:20]: print(f"NAMED BY NO CLAUSE  {n} | {lab} | {x} | {y}")
+    if loose: print(f"{len(loose)} differ line(s) named by no differ clause"); fails.append("unnamed differ lines")
+    return fails
+
+
 def attribute(crate, fresh, notes):
     order = json.load(open(os.path.join(ROOT, "docs", "parity", crate, "oracle", "cm6", "order.json")))
     present = [c for c in order["chunks"] if os.path.exists(os.path.join(fresh, c + ".jsonl"))]
@@ -595,6 +686,11 @@ def main():
         scripts(crate, a[2], opt("--patch") and os.path.abspath(opt("--patch")), opt("--tests-rev")); return 0
     if cmd == "throws" and len(a) >= 3:
         throws(crate, a[2:]); return 0
+    if cmd == "join" and len(a) == 4:
+        join(a[2], a[3]); return 0
+    if cmd == "clauses" and len(a) == 4:
+        f = clauses(a[2], a[3])
+        print("\nchecks passed" if not f else f"\n{len(f)} check(s) failed"); return 1 if f else 0
     if cmd == "attribute":
         attribute(crate, os.path.abspath(a[a.index("--fresh") + 1]), a[a.index("--notes") + 1] if "--notes" in a else None); return 0
     print(__doc__); return 2

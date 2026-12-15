@@ -1,11 +1,3 @@
 # Open questions about the method
 
 Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M96). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
-
-## M95. A run that continues a stopped run passed its report line too, on a `cm6 deviation:` line from a run on cm6
-- **Found.** `ferrum-state`'s improvement delta step 4 item 4 (b): implementer `delta/IQ233` stopped at its report line (135,019 tokens, estimate 80,000) with `tabdep.ts` and its outputs written; `delta/IQ233b`, its continuation, priced at 70,000 from the account, ended at 120,011 (report line 105,000) with every item committed and its checks passing (eef39ce, 5682447; the ledger's two `step` rows). The same pair happened on `TextIterator::next`'s line (IQ, IQ2, 2026-12-14). `docs/workflow/learnings.md` W86.
-- **Open because.** `docs/workflow/README.md` §5 "Stop-loss" makes a continuation that reaches its report line a stop-loss, and says nothing of one that ends there with every item committed; the plan's figures for such a line (80,000 for IQ233, 80,000 for IQ) come from no measured run of the kind.
-- **Bears on it.** Both stopped runs spent their tokens working out from `mirrors/cm6/state/src/facet.ts` (`dynamicSlot`, `ensureAddr`) or the text iterator which cases a line needs, a reading the card did not give them; both continuations added or regrouped cases (IQ233b: 90 cases `zero=later`, because the line's limit "first input" had no case at it). The orchestrator ran the outputs and the join again (byte-equal) and the card's checks (pass); no reading by another context has read the line against the join, as V and P1 did for earlier lines (E171). The next crate's improvements will meet the same rule (`ferrum-view`'s rows). Two of four runs of the kind were cut by their line, without loss of work.
-- **Blocks.** Nothing now: the line is committed and the gates of item 4 (d) read it (`g6`); whether the line wants a reading before (e) is the consultant's.
-- **Raised by.** The orchestrator, 2026-12-15.
-
