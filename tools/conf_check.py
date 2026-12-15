@@ -66,6 +66,9 @@
                                                                 limit (--rerun, in order): `hang` when the log shows a test
                                                                 over 60 s whose binary took under 1 s unmutated (M26), else
                                                                 `timeout`; writes .scratch/conformance/<crate>/mutants-missed.md
+                                                                a <dir>@<rev> (in round too, and --coverage <path>@<rev>):
+                                                                a run of the crate's code at commit <rev>, its mutant
+                                                                names and lines carried to the current source (line_now)
     python3 tools/conf_check.py <crate> hazards <chunk> [--groups <g>,...] [--members <m>,...] [--sampled] [--verdicts <file>]
                                                                 for step 3's hazards runs (M25, M27): each hazard of the
                                                                 behaviors of the chunk's items (of the named item groups,
@@ -2442,15 +2445,43 @@ def mutants_missed(c, crate, args):
     c.say(f"written: {os.path.relpath(path, REPO)}")
 
 
+def at_rev(a):
+    """(path, rev) of `<path>@<rev>`, an output of the crate's code at commit <rev>; (path, None) for one of the
+    working tree's code."""
+    p, _, rev = a.rpartition("@")
+    return (p, rev) if p and re.fullmatch(r"[0-9a-f]{7,40}", rev) else (a, None)
+
+
+def carry_names(o, rev):
+    """Rewrites in place each mutant name of a cargo-mutants outcomes.json run at commit <rev> to the line its code has
+    now (line_now, M44: a doc comment added above it moves it; a change of the line itself sends it out of the run),
+    and drops the outcomes whose line changed since. Returns (names carried, names dropped)."""
+    if not rev: return 0, []
+    keep, gone, n = [], [], 0
+    for x in o["outcomes"]:
+        m = x["scenario"].get("Mutant") if isinstance(x["scenario"], dict) else None
+        mm = m and re.match(r"^crates/([\w-]+)/src/(\S+?):(\d+):(\d+): (.*)$", m["name"])
+        if not mm: keep.append(x); continue
+        now = line_now(mm.group(1), rev, mm.group(2), int(mm.group(3)))
+        if now is None: gone.append(m["name"]); continue
+        m["name"] = f"crates/{mm.group(1)}/src/{mm.group(2)}:{now}:{mm.group(4)}: {mm.group(5)}"; keep.append(x); n += 1
+    o["outcomes"] = keep
+    return n, gone
+
+
 def survivors(c, args):
     """The outcomes of cargo-mutants runs given as `<dir> ... [--rerun <dir>] ...`: (kinds, reasons, final), kinds the
     `missed`, `hang` and `timeout` mutants as (file, line, column, description), final every mutant name run with its
     last (summary, log, baseline times)."""
     reruns = [args[i + 1] for i, a in enumerate(args) if a == "--rerun"]
     firsts = [a for i, a in enumerate(args) if a != "--rerun" and (i == 0 or args[i - 1] != "--rerun")]
+    revs = dict(at_rev(a) for a in firsts + reruns)  # <dir>@<rev>: a run of the crate's code at <rev>
+    reruns = [at_rev(a)[0] for a in reruns]; firsts = [at_rev(a)[0] for a in firsts]
     final = {}  # name -> (summary, log, baseline times)
     for d in firsts + reruns:
         o = json.load(open(os.path.join(d, "mutants.out", "outcomes.json")))
+        carried, gone = carry_names(o, revs[d])
+        if revs[d]: c.say(f"{os.path.relpath(d, REPO)}: run at {revs[d]}, {carried} mutant names carried to the current source, {len(gone)} on a line changed since, left out")
         c.say(f"{os.path.relpath(d, REPO)}{' (rerun)' if d in reruns else ''}: {o['total_mutants']} mutants, caught {o['caught']}, missed {o['missed']}, "
               f"timeout {o['timeout']}, unviable {o['unviable']}; {o['start_time']} to {o['end_time']}")
         times = baseline_times(os.path.join(d, "mutants.out", "log", "baseline.log"))
@@ -2783,7 +2814,7 @@ def round_lines(c, crate, args):
     if not args or args[0].startswith("--"): c.need(False, "give the base commit of the round"); return
     base, rest = args[0], args[1:]
     if "--coverage" not in rest: c.need(False, "give --coverage <the coverage.txt of the round>"); return
-    i = rest.index("--coverage"); cov_path = rest[i + 1]; mut_args = rest[:i] + rest[i + 2:]
+    i = rest.index("--coverage"); cov_path, cov_rev = at_rev(rest[i + 1]); mut_args = rest[:i] + rest[i + 2:]
     also, write = set(), set()
     if "--also" in mut_args:
         i = mut_args.index("--also"); also = set(mut_args[i + 1].split(",")); mut_args = mut_args[:i] + mut_args[i + 2:]
@@ -2826,11 +2857,13 @@ def round_lines(c, crate, args):
     # as uncovered the lines only they reach (M54; step 4 of ferrum-state's delta, 2026-12-14)
     cov_fail = [l for l in ic.read(cov_path).split("\n") if l.startswith("FAIL")]
     c.need(not cov_fail, f"--coverage is the output of a coverage check that passed: {len(cov_fail)} FAIL line(s)", cov_fail)
+    # --coverage <path>@<rev>: a coverage run of the crate's code at <rev>, its lines carried as the runs' names are
+    cov_line = (lambda f, n: line_now(crate, cov_rev, f, n)) if cov_rev else (lambda f, n: n)
     for l in ic.read(cov_path).split("\n"):
         m = re.match(r"\s+\S+ \S+: src/(\S+?):(\d+):(\d+) (never (?:true|false)): `(.*)`$", l)
-        if m: missed_out[(m.group(1), int(m.group(2)), int(m.group(3)))] = m.group(4); continue
+        if m: missed_out[(m.group(1), cov_line(m.group(1), int(m.group(2))), int(m.group(3)))] = m.group(4); continue
         m = re.match(r"\s+\S+ \S+: src/(\S+?):(\d+) `(.*)`$", l)
-        if m: missed_out[(m.group(1), int(m.group(2)), None)] = "uncovered"
+        if m: missed_out[(m.group(1), cov_line(m.group(1), int(m.group(2))), None)] = "uncovered"
     judged = set()  # current (kind, file, line, col, description) of every code line the files judge, unchanged since its at
     standing, moved_panic = {}, collections.defaultdict(list)
     for x in lines:

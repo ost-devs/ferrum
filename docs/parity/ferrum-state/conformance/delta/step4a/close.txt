@@ -1,0 +1,53 @@
+ok    --as names the round in one word: 'delta' is none
+ok    --close names the run whose outputs are in conformance/<run>/: 'delta/step4a' is none
+.scratch/conformance/ferrum-state/delta/step4/mutation: run at c7a83af, 2561 mutant names carried to the current source, 0 on a line changed since, left out
+.scratch/conformance/ferrum-state/delta/step4/mutation: 2561 mutants, caught 2066, missed 82, timeout 78, unviable 335; 2026-12-14T05:20:36.897884939Z to 2026-12-14T10:43:07.254634967Z
+ok    .scratch/conformance/ferrum-state/delta/step4/mutation: the baseline log gives each test's binary time (482 tests)
+.scratch/conformance/ferrum-state/delta/step4/mutation-ctl: run at c7a83af, 19 mutant names carried to the current source, 0 on a line changed since, left out
+.scratch/conformance/ferrum-state/delta/step4/mutation-ctl (rerun): 19 mutants, caught 18, missed 1, timeout 0, unviable 0; 2026-12-14T10:43:08.366200297Z to 2026-12-14T10:56:19.438473209Z
+ok    .scratch/conformance/ferrum-state/delta/step4/mutation-ctl: the baseline log gives each test's binary time (482 tests)
+.scratch/conformance/ferrum-state/delta/step4/mutation-timeout: run at c7a83af, 92 mutant names carried to the current source, 0 on a line changed since, left out
+.scratch/conformance/ferrum-state/delta/step4/mutation-timeout (rerun): 92 mutants, caught 14, missed 1, timeout 77, unviable 0; 2026-12-14T10:56:19.951311957Z to 2026-12-14T17:34:56.778642753Z
+ok    .scratch/conformance/ferrum-state/delta/step4/mutation-timeout: the baseline log gives each test's binary time (482 tests)
+.scratch/conformance/ferrum-state/delta/step4/mutation-timeout-2: run at c7a83af, 2 mutant names carried to the current source, 0 on a line changed since, left out
+.scratch/conformance/ferrum-state/delta/step4/mutation-timeout-2 (rerun): 2 mutants, caught 0, missed 0, timeout 2, unviable 0; 2026-12-14T17:44:58.313888347Z to None
+ok    .scratch/conformance/ferrum-state/delta/step4/mutation-timeout-2: the baseline log gives each test's binary time (482 tests)
+.scratch/conformance/ferrum-state/delta/step4/t3/mutation-timeout-3: run at c7a83af, 26 mutant names carried to the current source, 0 on a line changed since, left out
+.scratch/conformance/ferrum-state/delta/step4/t3/mutation-timeout-3 (rerun): 26 mutants, caught 13, missed 1, timeout 12, unviable 0; 2026-12-14T19:56:35.076226319Z to 2026-12-15T01:01:01.887425947Z
+ok    .scratch/conformance/ferrum-state/delta/step4/t3/mutation-timeout-3: the baseline log gives each test's binary time (482 tests)
+.scratch/conformance/ferrum-state/gates/delta/step4a/mutation: run at 1684bfc, 167 mutant names carried to the current source, 0 on a line changed since, left out
+.scratch/conformance/ferrum-state/gates/delta/step4a/mutation (rerun): 167 mutants, caught 138, missed 10, timeout 5, unviable 14; 2026-12-15T11:09:04.460839852Z to None
+ok    .scratch/conformance/ferrum-state/gates/delta/step4a/mutation: the baseline log gives each test's binary time (489 tests)
+.scratch/conformance/ferrum-state/gates/delta/step4a/mutation-pc (rerun): 29 mutants, caught 26, missed 3, timeout 0, unviable 0; 2026-12-15T11:55:31.599260174Z to 2026-12-15T12:19:13.192507963Z
+ok    .scratch/conformance/ferrum-state/gates/delta/step4a/mutation-pc: the baseline log gives each test's binary time (489 tests)
+ok    --coverage is the output of a coverage check that passed: 0 FAIL line(s)
+conformance-facet.jsonl:268 src/facet.rs:1290:9: CLOSED by the committed probe docs/parity/ferrum-state/conformance/g/race/run.sh, which no coverage run reaches
+conformance-facet.jsonl:269 src/facet.rs:1292: CLOSED by the committed probe docs/parity/ferrum-state/conformance/g/race/run.sh, which no coverage run reaches
+lines a removed test leaves (Q227), each a row of its T run at its ref: 0 `test` lines, 0 citing lines
+ok    every id of --also names a line that is no panic line: 0 do not
+ok    every CLOSED mutant line names a mutant a run given caught, or one cargo mutants no longer lists with its repro: 0 do not
+ok    every ref of --reopen is a CLOSED mutant line the runs given do not catch: 0 are not
+CLOSED lines a run given or the coverage no longer closes, each a row of its run to judge again: 0
+closed: 1 line(s) of raw/conformance-change.jsonl, verdict CLOSED, round delta/step4a
+closed: 5 line(s) of raw/conformance-state.jsonl, verdict CLOSED, round delta/step4a
+closed: 2 line(s) of raw/conformance-text.jsonl, verdict CLOSED, round delta/step4a
+ok    the last panics --reach wrote each row's site key: run it again with this tool
+ok    every line of panics-unreached.txt keys a site of the last panics --reach: 0 do not
+ok    every site has a module of a run: 0 have not
+pairs at 619f903 (src/ at 8b108ea): .scratch/conformance/ferrum-state/panics/reach-8b108ea.jsonl, 469 carried to the current source
+sites with nothing changed since 619f903 and no open line, not listed: 21; gate lines standing as read, not listed: 52
+fns whose `# Panics` text changed since 619f903: 26; marked `stated` for no site: 9: src/change.rs compose_sets, src/state.rs EditorState::char_categorizer, src/state.rs EditorState::create, src/state.rs EditorState::facet, src/state.rs EditorState::from_json, src/state.rs EditorState::tab_size, src/state.rs EditorState::word_at, src/transaction.rs Transaction::reconfigured, src/transaction.rs Transaction::state
+ok    every row has a run: 0 have not
+ok    every run of --write is a run round lists: 0 are not
+delta/P1: 10 rows, about 191,754 by the figures of (g); site 10
+delta/P2: 8 rows, about 149,544 by the figures of (g); site 8
+delta/P3: 3 rows, about 121,069 by the figures of (g); site 3
+delta/P4: 7 rows, about 137,685 by the figures of (g); site 7
+delta/R: 56 rows, about 217,821 by the figures of (g); closed, not listed: 2; replayer:added 34, replayer:changed 22
+delta/T1: 89 rows, about 292,870 by the figures of (g); test:added 89
+delta/T2: 1 rows, about 75,067 by the figures of (g); test:added 1
+delta/T3: 10 rows, about 83,134 by the figures of (g); test:added 10
+delta/T4: 9 rows, about 139,601 by the figures of (g); test:added 8, test:changed 1
+in all: about 1,408,545; no file written (give --write <run>[,<run>] to write those runs' rows and meta.json)
+
+checks passed

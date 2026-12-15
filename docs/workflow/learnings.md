@@ -138,3 +138,7 @@ Measured by the consultant on the `ferrum-state` specification at commit `30d512
 
 `ferrum-state`'s improvement delta, step 4: the round's runs `delta/C1` and `delta/R`, spawned together from one card, both had surviving mutants to run. `mutant-probe` copies the crate into `.scratch/conformance/<crate>/mutant-probe` after deleting it (`tools/conf_check.py:3539-3541`). C1 found R's call running there and rebuilt the procedure in a private directory. Nothing was lost, by C1's care rather than by the tool. Question: M90.
 
+
+## W85. A gates run at HEAD in the main tree tests the tree as cargo mutants copies it, while merges go on (2026-12-15)
+
+`ferrum-state`'s improvement delta, step 4a: `tools/gates.py ferrum-state delta/step4a … mutation` started at 1684bfc in the main tree (`self.tree` is the repository root unless `--at` is given). cargo mutants copies the tree once per job, the second copy four minutes in; ID2's doc comment (62bdabc) was merged into the same tree twenty minutes later, and a third copy, at 41 minutes, failed for lack of space. Every outcome came from the copies of 1684bfc, by their times in `debug.log`; had the third copy been taken, its mutants would have run on later code under a header naming 1684bfc. Only the doc comment changed, so no outcome would differ here. Question: M94.
