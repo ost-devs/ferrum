@@ -4,8 +4,12 @@
     python3 tools/gates.py <crate> <run> [--at <commit>] [--print] [--args <gate> "<more args>"] ... <gate> ...
 
 <run> is the directory of the outputs under docs/parity/<crate>/conformance/ (`delta/step4a`). The gates run in the
-order given, at HEAD in this tree, or with --at in a tree of that commit (`tools/at_commit.py`, under the run's scratch
-directory .scratch/conformance/<crate>/gates/<run>/, removed at the end). As each gate ends, its output
+order given, always in a tree of `tools/at_commit.py` at the commit the outputs name (M94): --at's, or else HEAD's
+without this run's own `gates(...)` commits, under the run's scratch directory .scratch/conformance/<crate>/gates/<run>/wt,
+removed at the end; so a merge into the main tree while a gate runs never reaches what it reads. When the run has no
+handoff, target/replay/<crate>/full.jsonl and its stamp full.json are copied in from the main tree, for `items` to read
+under the stamp's check. At each gate's end the tree's HEAD must still be that commit, its crates/ clean and its tools/
+as at_commit left them, or the gate fails. As each gate ends, its output
 `<run>/<gate>.txt` (first line: the gate, the commit and the exit) and its row of conformance/README.md are written and
 committed, with nothing else; so an exit or a lost session loses at most the gate that was running. A gate whose
 output at HEAD already names the same commit with exit 0 is skipped. A gate that fails is committed with its failure
@@ -30,7 +34,7 @@ mutants cargo mutants lists that the outcomes lack, into a new directory named i
 lists, beside the names an `examine_re` config of exact names gives, every `delete field` mutant of the crate (14 at
 c7a83af): a resumed pass may run those again.)
 """
-import datetime, json, os, re, shlex, shutil, subprocess, sys, tempfile
+import datetime, hashlib, json, os, re, shlex, shutil, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NIGHTLY = "nightly-2026-11-23"  # the dated nightly of coverage (docs/parity/ferrum-state/plan.md)
@@ -86,8 +90,29 @@ class Run:
         self.tmp = os.path.join(tempfile.gettempdir(), f"gates-{crate}")
         self.out = os.path.join(ROOT, "docs", "parity", crate, "conformance", run)
         self.readme = os.path.join(ROOT, "docs", "parity", crate, "conformance", "README.md")
-        self.tree = os.path.join(self.scratch, "wt") if at else ROOT
+        self.tree = os.path.join(self.scratch, "wt")  # always a tree of its own (M94)
         self.at = at
+        self.full = git("rev-parse", self.commit).stdout.strip()
+        self.tools_sum = None
+
+    def tools_digest(self):
+        h = hashlib.sha256()
+        base = os.path.join(self.tree, "tools")
+        for d, ds, fs in os.walk(base):  # not sorted(os.walk()): that walks whole before the pruning, __pycache__ included
+            ds[:] = sorted(x for x in ds if x != "__pycache__")
+            for f in sorted(fs):
+                p = os.path.join(d, f); h.update(os.path.relpath(p, base).encode() + b"\0" + open(p, "rb").read() + b"\0")
+        return h.hexdigest()
+
+    def tree_moved(self):
+        """What moved in the run's tree since at_commit made it: its HEAD, a change under crates/, its tools/ (M94)."""
+        why = []
+        head = git("rev-parse", "HEAD", cwd=self.tree).stdout.strip()
+        if head != self.full: why.append(f"the tree's HEAD is {head[:7] or 'unreadable'}, not {self.commit}")
+        st = git("status", "--porcelain", "--", "crates", cwd=self.tree).stdout.strip()
+        if st: why.append("crates/ changed in the tree:\n" + st)
+        if self.tools_sum and self.tools_digest() != self.tools_sum: why.append("tools/ changed in the tree since at_commit copied it")
+        return why
 
     def rel(self, p):
         return os.path.relpath(p, ROOT)
@@ -283,6 +308,7 @@ class Run:
         part = os.path.join(self.scratch, label + ".log")  # the gate's output while it runs, outside the record (check_refs RECORD)
         os.makedirs(self.scratch, exist_ok=True)
         with open(part, "w", encoding="utf8") as log:
+            log.write(f"## the run's own tree (M94): HEAD {git('rev-parse', 'HEAD', cwd=self.tree).stdout.strip()}\n")
             for s, cmd, env, ok in steps:
                 if name in ("mutation", "mutation-release"):
                     cmds.append(show(" ".join(cmd)))
@@ -312,6 +338,8 @@ class Run:
                     code = sh(cmd, self.tree, env, log).returncode
                     code = 0 if code in ok else code
                 if code: log.write(f"## {s} exited {code}: the gate stops here\n"); break
+            moved = self.tree_moved()
+            if moved: code = code or 1; log.write("## the run's tree moved, the gate fails (M94): " + "; ".join(moved) + "\n")
         if not code:
             for src, dst in keep:
                 p = os.path.join(self.tree, src)
@@ -344,17 +372,26 @@ def main(argv):
     if not printing:
         dirty = git("status", "--porcelain", "--", f"crates/{crate}", "tools", ".harness").stdout.strip()
         if dirty and not at: sys.exit(f"gates.py: the crate or tools differ from HEAD; commit first, or give --at:\n{dirty}")
-        if at:
-            os.makedirs(r.scratch, exist_ok=True)
-            out = subprocess.run(["python3", "tools/at_commit.py", at, r.tree], cwd=ROOT, capture_output=True, text=True)
-            if out.returncode: sys.exit(out.stdout + out.stderr)
-            s = os.path.join(r.tree, ".scratch", "conformance")  # G5's kept cases and the tools' scratch, as run.sh linked them
-            if not os.path.exists(s): os.makedirs(os.path.dirname(s), exist_ok=True); os.symlink(os.path.join(ROOT, ".scratch", "conformance"), s)
+        os.makedirs(r.scratch, exist_ok=True)
+        if os.path.isdir(r.tree) and git("rev-parse", "HEAD", cwd=r.tree).stdout.strip() != r.full:  # a cut run's tree of another commit
+            git("worktree", "remove", "--force", r.tree)
+        t0 = time.time()
+        out = subprocess.run(["python3", "tools/at_commit.py", r.commit, r.tree], cwd=ROOT, capture_output=True, text=True)
+        if out.returncode: sys.exit(out.stdout + out.stderr)
+        s = os.path.join(r.tree, ".scratch", "conformance")  # G5's kept cases and the tools' scratch, as run.sh linked them
+        if not os.path.exists(s): os.makedirs(os.path.dirname(s), exist_ok=True); os.symlink(os.path.join(ROOT, ".scratch", "conformance"), s)
+        if "handoff" not in (n for _, n in gates):  # items reads the main tree's full replay, under its stamp's check
+            for f in ("full.jsonl", "full.json"):
+                src = os.path.join(ROOT, "target", "replay", crate, f)
+                if os.path.exists(src):
+                    dst = os.path.join(r.tree, "target", "replay", crate, f); os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copy2(src, dst)
+        r.tools_sum = r.tools_digest()
+        print(f"tree: {r.tree} at {r.commit} ({time.time() - t0:.0f} s)", flush=True)
     try:
         for label, name in gates:
             if r.gate(label, name): return 1
     finally:
-        if at and not printing: git("worktree", "remove", "--force", r.tree)
+        if not printing: git("worktree", "remove", "--force", r.tree)
     return 0
 
 
