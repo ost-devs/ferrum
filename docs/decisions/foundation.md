@@ -564,3 +564,17 @@ mechanical conversion settles anyway) or misses cases implementers hit.
 **Decision.** D2 now says what holds: clusters are the extended grapheme clusters of UAX #29 (`unicode-segmentation` at the version the committed `Cargo.lock` holds, Unicode 17.0), with `state.imp.001`'s tailoring and `include_extending == false` rule, behind one function; cm6's rule is the floor that row's reference patches. Decided by the consultant. It is the second state the confirmed decision of 2026-11-13 planned (cm6's rule first, then the Unicode rule as an improvement), so no draft. Record: `docs/decisions/ferrum-state.md`, "The pilot of `state.imp.001`".
 
 **Confidence.** High. **Reopens.** A move past Unicode 17.0 (`state.imp.024`), which rewrites the version.
+
+## 2026-12-15 · D13: a value left by a caught panic is used again by no place that catches (Q230 of `ferrum-state`)
+
+*Decided by the consultant (Q230 of `ferrum-state`, raised by verifier `delta/P1`). Binding text: `.claude/rules/decisions.md` D13, its last sentence; for `ferrum-state`, `docs/parity/ferrum-state/design.md` §5. The crate's entry, `docs/decisions/ferrum-state.md` "Q230", holds the reasoning.*
+
+**Question.** D13 has `ferrum-view` and the surfaces catch a panic and go on. Q230 showed that a `TextIterator` whose `next` panicked inside a character, once the panic is caught, is left with its offset moved and its position stale, and that later calls on it panic where no text says they can. What may a place that catches use after the catch?
+
+**Decision.** A place that catches uses again no value the panicking call was mutating (a cursor, a builder, a structure the call was updating). It goes on from values the call did not reach, the state before the call among them (D6).
+
+**Why.** Rust gives such a value no specified state, only memory safety: `&mut T` is not `UnwindSafe`, and reaching it after the catch takes `AssertUnwindSafe`, the catcher's own assertion. cm6's equivalent is a JavaScript object left mid-update by an exception, which cm6 does not promise anything about either. D6's immutable states are untouched by a panic, so the state before the call is always a sound place to go on from. The rule matters most for `ferrum-view`, whose view structures (viewport, height map, caches) are updated in place: its design must say which of them a catch rebuilds or discards.
+
+**Lost.** *Exception safety for every `&mut` type of the foundation.* Every in-place step would have to be ordered so that a panic leaves a consistent value, for no caller cm6 has and with a cost on every cursor and builder; the guarantee would also have to be proved, by a check that reads every mutating path.
+
+**Confidence.** High. **Reopens.** A consumer that must reuse a value after a caught panic, which would make that value's exception safety a decision of its own.

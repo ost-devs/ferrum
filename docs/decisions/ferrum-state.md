@@ -3306,3 +3306,27 @@ The plan named no step after a batch's verifier. Raised by the orchestrator.
 - A file that needs a line moved for another reason.
 
 *Escape* (ledger, 2026-12-14): Q222 item 2 prescribed deleting lines whose numbers are identifiers, without reading `round_line`, which writes at those numbers. This is the class of the M67 escape of 2026-12-12.
+
+## 2026-12-15 · Q230: a cursor left by a caught panic is no input
+
+*Decided by the consultant (Q230, raised by verifier `delta/P1` at step 4 of the improvement delta). Binding text: `docs/parity/ferrum-state/design.md` §5 ("Which functions document a panic"); `.claude/rules/decisions.md` D13, its last sentence, with its record in `docs/decisions/foundation.md`; the crate doc of `crates/ferrum-state/src/lib.rs` gains one sentence in step 4a of `plan.md` "Improvement delta".*
+
+**Question.** `PartialCursor::next_inner` moves the raw cursor's offset before the cut that can panic inside a character, and sets `pos` only after it (`crates/ferrum-state/src/text.rs:1127`, `:1130`). A caller that catches that panic and calls `next` again gets `"\n"`, then a panic at a position no text names; a `for` loop over the cursor panics through `TextIntoIter::next`, whose gate says it does not. `design.md` §5 counts "every value its types allow" as a function's input. Is a cursor left by a caught panic such an input?
+
+**Decision.**
+1. *No.* A value that a call was mutating when it panicked is not among a function's inputs once the panic is caught. No `# Panics` text describes what a later call on it does, and no check takes it as input.
+2. The crate doc of `lib.rs` says so in one sentence, so that an application reads it where it reads the crate's contract (an implementer card of step 4a, doc only).
+3. `raw/conformance-text.jsonl:66` is judged again on the inputs that remain, by the verifier run of step 4a; P1's own evidence shows every text and gate holding on cursors whose earlier calls returned (4,570,587 runs of the `text-next` model, 0 mismatch; 511,140 sequences against patched cm6, 0 difference). The gate line of `TextIntoIter::Iterator::next` (`conformance/panics-unreached.txt:27`) already says this and stands.
+4. No improvement row: the panic is Ferrum's (D1's byte positions and `state.imp.016`'s cut), not a behavior of cm6 to do better than.
+
+**Why.**
+- Reaching the value takes `AssertUnwindSafe` (or a poisoned lock's `into_inner`), since `&mut TextIterator` is not `UnwindSafe`: the caller asserts that it will not observe a broken invariant. Rust's convention, which std's `UnwindSafe` documentation states, is that such a value may be in any logically inconsistent state and stays memory safe; Ferrum's cursor is memory safe here.
+- cm6 has no counterpart: it never throws at this place. A JavaScript object left by an exception mid-update is in whatever state the code reached, so even by analogy cm6 promises nothing more.
+- D13's catching places are `ferrum-view`'s and the surfaces'. They go on from the state before the call (D6), which a panic never touches; D13 now says they use no value the panicking call was mutating, so no consumer is left relying on the cursor.
+- The opposite rule would bind every `&mut` type of the crate (cursors, builders, `RangeSetBuilder`, `RangeCursor`) to exception safety, a property cm6 never had and no check of the method could prove, for no caller.
+
+**Lost.**
+- *Ordering `next_inner` so that a panic leaves the cursor unchanged, and stating it.* Cheap for this one function, but it makes a promise for one type that the rule would then owe for every mutating type, and the method has no check that reads every mutating path.
+- *Stating the later panics under `# Panics`.* They depend on where the earlier panic stopped, which no caller can test first, so the text could not serve D13's purpose (Q151).
+
+**Confidence.** High. **Reopens it.** A consumer that must reuse a value after a caught panic (a surface that cannot rebuild a cursor), which would make that type's exception safety a decision of its own.
