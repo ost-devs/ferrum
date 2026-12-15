@@ -20,8 +20,8 @@ Written by the orchestrator from `docs/parity/ferrum-state/plan.md` "Improvement
 The tests that fail at your base (the tests and code are c7a83af's at that commit):
 
 ```
-Run at 457d83a: python3 tools/impl_check.py ferrum-state row-gate
-tests that fail at 457d83a, with the improvement rows each names: 0
+Run at 4796420: python3 tools/impl_check.py ferrum-state row-gate
+tests that fail at 4796420, with the improvement rows each names: 0
 ```
 
 **Your rows,** by `part`:
