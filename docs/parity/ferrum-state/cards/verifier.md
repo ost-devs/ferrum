@@ -98,18 +98,3 @@ Your rows: four sites of `crates/ferrum-state/src/facet.rs`.
 **Redoes:** none
 
 Your rows: six sites of `crates/ferrum-state/src/state.rs` and one `panic:moved` row.
-
-## Improvement delta step 4, run `delta/R`: the replayer's changes and the survivors of `src/__test.rs`
-
-**Redoes:** none
-
-G2's reading of the replayer, for its changes since 619f903 (`docs/workflow/conformance.md` G2: a change to the replayer after its reading is read again). Your `replayer:added` and `replayer:changed` rows are your index of the functions those commits add or change in `crates/ferrum-state/tests/replay/`, not lines: you write one line per commit, kind `behavior`, `id` `replayer:round:<commit>`, with `"file": "conformance-state.jsonl"`, verdict `CONFORMANT` or `FINDING`. The six commits, each read with `git show <commit>` against the card section of the run that wrote it, as that run read it (`git show <card commit>:docs/parity/ferrum-state/cards/test-writer.md`, the run's section), and the decisions that section names:
-- 9ab0190, W12, the replayer compares improved fixtures (card 1dc009b);
-- 68bc46e, TA1, the replayer for `state.imp.015` and `state.imp.019` (card 59f06ae);
-- 4b4a00a and dc57b7a, TB1, the partial cursor's shadow follows `state.imp.016`, and the branches for the panic "holds no text" (card 4ebf82a);
-- 3f62b02, the error classes of the throws `state.imp.012` and `state.imp.021` add (`docs/decisions/method.md` "M78 and M79"; its record, 730c9fc);
-- e4d8261, TB3, the replayer code the batch B rows ended (card 008b382).
-
-What changed in what the replayer leaves out is data, not to run again: `docs/parity/ferrum-state/conformance/delta/step4/left-out-diff.txt` (its row in `conformance/README.md`: replays at 619f903 and at the code, on the same floor fixtures): 1 entry added, 7 removed, 5 results now `equal`. Check each entry against the rule, the adopted row or the commit that explains it: an entry none explains is a `FINDING`. Read every conversion the commits add or change, and every exclusion they add, which must be recorded in `left_out`, never skipped silently; read the literal tests of `tests/replay/rules.rs` as each rule's statement (`design.md` §10). A trace of one fixture: `FERRUM_REPLAY_TRACE=<chunk>:<id>` writes `target/replay/ferrum-state/trace/`. A commit left open names the case that shows the defect, run.
-
-The three mutants of `crates/ferrum-state/src/__test.rs` (D15: how the replayer and tests read internals and identities) are yours as `new:mutant` rows, judged as the shared part says (the unit for `mutant-probe` is `state`; their lines go to `conformance-state.jsonl`). A survivor there is a comparison that never gets its other answer: `same_config -> true` survives because no compared fixture needs two configurations to differ through `crates/ferrum-state/tests/replay/state/values.rs:683`, a question about the proof (`docs/decisions/ferrum-state.md` "Q225 and Q226"). `Chunk::is_empty` has no caller under `tests/` (searched then).
