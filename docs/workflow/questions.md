@@ -1,6 +1,6 @@
 # Open questions about the method
 
-Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M90). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
+Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M91). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
 
 ## M82. A continuation's card restates a stopped run's results from its report
 - **Found.** IQ2's card (`docs/parity/ferrum-state/cards/implementer.md` at 7fa03e3, "Where the first run stopped") summarized what IQ's runs show from IQ's report, and listed "a range wholly at or past the document's end" as equal on every case; IQ's report gave that clause under reverse cursors only, and `docs/parity/ferrum-state/conformance/delta/iq/table2.txt` shows forward sequences of that kind that differ later (`abc iterRange(3,5) next(1) next(-2)`: plain "" done then "c", patched "" done twice). IQ2 read the table and wrote the line from it (c7a83af); the ledger's escape names this question.
@@ -57,3 +57,10 @@ Questions for the consultant about how the work runs (`docs/workflow/README.md` 
 - **Bears on it.** Every session's last message carries the lines; the orchestrator stops writing them from this message on, on the maintainer's word, so the text and the practice now differ until the consultant integrates it.
 - **Blocks.** Nothing.
 - **Raised by.** The orchestrator, 2026-12-14, from the maintainer's words.
+
+## M90. `mutant-probe` deletes a work directory every run of it shares
+- **Found.** `tools/conf_check.py:3539-3541` (`mutant_probe`): `work = os.path.join(out_dir(crate), "mutant-probe")`, then `shutil.rmtree(work, ignore_errors=True)` and `standalone_copy(crate, work)`: one directory, `.scratch/conformance/ferrum-state/mutant-probe`, for every call. In `ferrum-state`'s improvement delta, step 4, the round's verifiers `delta/C1` and `delta/R` ran at once (card `docs/parity/ferrum-state/cards/verifier.md` at bfaf506, which names the tool for every `new:mutant` row). C1 saw R's call running in that directory and, so as not to delete it, ran the tool's procedure by hand in a private directory (`.scratch/delta/step4/C1/runmut.py`, calling `standalone_copy`). The plan runs four verifiers at a time; three of the round's runs (C1, C2, C4) and R have mutant rows.
+- **Open because.** `tools/README.md`'s row of `mutant-probe` says nothing of concurrency; `conf_check line` takes a lock for the same reason (M49), `mutant-probe` none. The workflow runs up to four workers at once (`docs/workflow/README.md` §2) and no card or tool says that two must not call it together.
+- **Bears on it.** Two calls at once delete each other's copy of the crate mid-build: a mutant then reads as failing to build, or a probe runs against the other's mutant, and the verdict rests on that output. C1 caught it by reading the process list; a run that does not would write a verdict from a broken run. The workaround (a copy of the procedure in a worker's script) is what `tools/` exists to avoid (M85). Until it is settled, the orchestrator runs the round's mutant runs one at a time (`.claude/skills/ferrum-run/notes.md`).
+- **Blocks.** Nothing now: C2 and C4 run one at a time. The next stage that runs verifiers with mutant rows in parallel.
+- **Raised by.** The orchestrator, from verifier `delta/C1`'s report, 2026-12-15.
