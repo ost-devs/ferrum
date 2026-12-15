@@ -43,12 +43,6 @@ A `FINDING` also needs the cases that make it one: D17 bounds the values (a leng
 
 **Report:** counts by kind and verdict; every `FINDING`, every `UNVERIFIED` and every gate overturned, one line each; the rows you could not judge and why; the questions; then the two lines of `CLAUDE.md` "Reporting from a card". Do not commit: the orchestrator merges your lines.
 
-## Improvement delta step 4, run `delta/T1`: the tests of `written_change.rs`, `written_text.rs` and `tests/recorder/`
-
-**Redoes:** none
-
-Your rows: 14 tests added to `crates/ferrum-state/tests/written_change.rs`, 18 to `written_text.rs`, and the 55 rows of `tests/recorder/mod.rs` (its tests, and its helpers marked `helper`). The recorder is the serializer the test of `as_json` (`state.imp.018`, written by TQ for Q221) records through, checking each length `serde` is told in advance: that test proves nothing if the recorder accepts a wrong announced length, so its tests are judged for whether they show it refuses one (`docs/decisions/ferrum-state.md` "Q225 and Q226"). Two `removed-test` rows, `conformance-change.jsonl:283` and `:284`, whose tests `state.imp.019` removed at 987e789, and one `cites-removed` row, `conformance-change.jsonl:78`, the hazard `state.ChangeDesc.iterChangedRanges.B4:h1`, which cites one of them (Q227).
-
 ## Improvement delta step 4, run `delta/T3`: tests of `written_state.rs`
 
 **Redoes:** none
