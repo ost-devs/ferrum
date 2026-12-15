@@ -107,5 +107,6 @@ The output of the tools of step 1 of `docs/parity/ferrum-state/plan.md` "Conform
 | `delta/accepted/src-diff.txt` | By the orchestrator at 0a569cd, 2026-12-15: `git diff c7a83af -- crates/ferrum-state/src`, then its changed lines that are not `///` or `//!` lines counted | Plan step 4 item 4 (d): after IQ233b, the crate's code differs from c7a83af in doc comment lines only (0 other lines; predicted 0) |
 | `delta/accepted/handoff.txt`, and `delta/accepted/report.jsonl` | By `python3 tools/gates.py ferrum-state delta/accepted … handoff` at 38b7d9b, 2026-12-15: `python3 tools/impl_check.py ferrum-state handoff --since text=c0ba180,change=ea896a1,rangeset=126dad7,state=efdebd2` | The parts of G1 to G4 and G9 that the hand-off runs; report.jsonl is its full replay |
 | `delta/accepted/g6.txt` | By `python3 tools/gates.py ferrum-state delta/accepted … g6` at 38b7d9b, 2026-12-15: `python3 tools/conf_check.py ferrum-state g6` | G6 as a join |
+| `delta/accepted/tree.txt` | By `python3 tools/gates.py ferrum-state delta/accepted … tree` at 38b7d9b, 2026-12-15: `python3 tools/impl_check.py ferrum-state tree` | The crate's tree checks |
 
 <!-- refs:planned dev/maintainer/reports/ferrum-state-desempenho.html -->
