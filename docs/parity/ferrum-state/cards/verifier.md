@@ -49,12 +49,6 @@ A `FINDING` also needs the cases that make it one: D17 bounds the values (a leng
 
 Your rows: 8 tests added to `crates/ferrum-state/tests/written_state.rs`, of the groups your rows name.
 
-## Improvement delta step 4, run `delta/T4`: tests of `written_state.rs` and two removed tests
-
-**Redoes:** none
-
-Your rows: 5 tests added to `crates/ferrum-state/tests/written_state.rs` and 1 changed (its `change` says what), of the groups your rows name. Two `removed-test` rows, `conformance-state.jsonl:442` and `:443`, whose tests `state.imp.021` removed at c10b097, and one `cites-removed` row, `conformance-state.jsonl:172`, the hazard `state.EditorState^fromJSON.B3:h3` (Q227).
-
 ## Improvement delta step 4, run `delta/C2`: survivors and missed outcomes of `selection.rs` and `change.rs`
 
 **Redoes:** none
