@@ -35,6 +35,9 @@ import datetime, json, os, re, shlex, shutil, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NIGHTLY = "nightly-2026-11-23"  # the dated nightly of coverage (docs/parity/ferrum-state/plan.md)
 OUTCOMES = ("caught", "missed", "timeout", "unviable")
+# cargo mutants copies the source tree once per job, and by default copies what .gitignore names: .scratch/ (24 GB,
+# 74,184 files at delta/step4a) filled $TMPDIR at the second copy and cut the mutation gate with exit 1
+NO_IGNORED = ("--gitignore", "true")
 WHAT = {
     "handoff": "The parts of G1 to G4 and G9 that the hand-off runs; report.jsonl is its full replay",
     "against": "G4's patched rows: the improved fixtures against the patched cm6",
@@ -125,7 +128,7 @@ class Run:
                                       f"docs/parity/{c}/bench/g8.ts"], {}, {0}),
                     (label, py("tools/conf_check.py", c, "g8", "--sizes", "n,10n,100n", "--growth") + x, {}, {0})]
         if name in ("mutation", "mutation-release"):
-            base = ["cargo", "mutants", "-p", c, "--features", "__test"]
+            base = ["cargo", "mutants", "-p", c, "--features", "__test", *NO_IGNORED]
             if name == "mutation": return [(label, base + ["-j", "2"] + x, {"CARGO_PROFILE_TEST_OPT_LEVEL": "1"}, {0, 2, 3})]
             return [(label, base + ["-j", "1", "--profile", "release", "--cargo-test-arg=--", "--cargo-test-arg=--include-ignored"] + x,
                      {}, {0, 2, 3})]
@@ -248,7 +251,7 @@ class Run:
                 limit = m.group(1).replace(",", "") if m else "3000"
             d = os.path.join(self.scratch, f"timeouts-{k + 1}"); shutil.rmtree(d, ignore_errors=True)
             os.makedirs(self.tmp, exist_ok=True)
-            cmd = ["cargo", "mutants", "-p", self.crate, "--features", "__test", "--config", cfg, "-j", "2", "--timeout", limit, "--output", d]
+            cmd = ["cargo", "mutants", "-p", self.crate, "--features", "__test", *NO_IGNORED, "--config", cfg, "-j", "2", "--timeout", limit, "--output", d]
             log.write(show(f"## {' '.join(cmd)}\n")); log.flush()
             code = sh(cmd, self.tree, {"TMPDIR": self.tmp, "CARGO_PROFILE_TEST_OPT_LEVEL": "1"}, log).returncode
             if code not in (0, 2, 3): return code, reruns
