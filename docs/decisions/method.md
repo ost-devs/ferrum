@@ -2855,3 +2855,21 @@ The other cards of `ferrum-state` give the same `card_check` output before and a
 **Lost.** *Keeping the rerun for all timeouts.* Hours of machine time for no outcome. *Stopping each rerun at the 60 s line* (M86's own suggestion): cargo mutants has no such hook, and sorting before the rerun gives the same saving without one.
 
 **Confidence.** High. **Reopens it.** A first-pass hang that a longer limit would have seen caught or missed.
+
+## 2026-12-15 · M93: the mutation pass a verdict rests on covers the whole crate
+
+*Decided by the consultant at the method review of 2026-12-15 (M93, raised by the consultant: nobody asked). Binding text: `docs/workflow/conformance.md` §2 "Mutation".*
+
+**Question.** Step 4's whole-crate pass found six surviving mutants that are real test gaps (`SelectionRange::extend`'s tie, `change_by_range`'s later cursor, `char_categorizer`'s side, `update`'s boundary check, two of `PartialCursor::next` past `isize::MAX / 2`). The ledger's four escapes of 2026-12-15 say "what the conformance round's mutants of these lines were is not traced". Why did the conformance stage not find them?
+
+**What I traced** (`.scratch/conformance/ferrum-state/`, the outcomes of every mutation run): the conformance stage mutated the functions `conf_check mutants <cm6 names>` chose from the plan's items, as §2 said ("on the functions the crate's plan names"). No run of that stage (`mutation/`, 1,328 mutants; `mutation-2/`, 121; `gprime/`, `g2prime/`) generated a single mutant of `SelectionRange::extend`, `EditorState::change_by_range` or `EditorState::char_categorizer`: they were never mutated. Of `src/state.rs` and `src/selection.rs`, those runs generated 49 and 39 mutants; the delta's whole pass generated 111 and 155. `check_boundaries` was mutated once (`mutation-2/`, then at `src/state.rs:590`) and caught by `a_position_inside_a_character_panics_in_each_function_of_editor_state_that_takes_one`, which still exists; why today's mutant at `:817` survives it is C4's finding (no test gives `update` such a selection), not traced further. The mutants of `PartialCursor::next` were generated (`gprime/`, 2 missed) and judged then.
+
+**Decision.** The mutation pass a verdict rests on covers the whole crate, the D15 test-support module included. A plan narrows mutation only for a later pass over what changed (a batch, a round of findings), never for the verdict's pass.
+
+**Why.** A function no mutant reaches has no evidence that its tests forbid anything, and the gap passes every gate silently: the worst kind of error here. The whole pass costs machine hours, not reading, except for its survivors; on `ferrum-state` it was about 5 h 22 min (2,561 mutants), with M86 now cutting its reruns. The selection by items saved those hours at the cost of four tested-by-nobody functions in a crate that was called conforming.
+
+**Lost.** *Mutating the sampled items' functions only* (the old text): the measured gap. *Sampling functions at random*: still leaves functions unproven, for no saving that matters against machine time.
+
+**Confidence.** High. **Reopens it.** A crate whose whole pass does not fit in a day of the machine, which would need its own plan, not a sample.
+
+*Escapes* (ledger, 2026-12-15, the four check gaps of Q232): their cause is this selection; the rows stay as written (the ledger is append-only).

@@ -1,6 +1,6 @@
 # Open questions about the method
 
-Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M93). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
+Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M94). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
 
 ## M82. A continuation's card restates a stopped run's results from its report
 - **Found.** IQ2's card (`docs/parity/ferrum-state/cards/implementer.md` at 7fa03e3, "Where the first run stopped") summarized what IQ's runs show from IQ's report, and listed "a range wholly at or past the document's end" as equal on every case; IQ's report gave that clause under reverse cursors only, and `docs/parity/ferrum-state/conformance/delta/iq/table2.txt` shows forward sequences of that kind that differ later (`abc iterRange(3,5) next(1) next(-2)`: plain "" done then "c", patched "" done twice). IQ2 read the table and wrote the line from it (c7a83af); the ledger's escape names this question.
