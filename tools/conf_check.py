@@ -40,7 +40,8 @@
     python3 tools/conf_check.py <crate> mutants <cm6 name>,...|- [--changed <rev>] [--open-mutants] [--closed-mutants]  the functions whose `cm6:` line names
                                                                 one of these (with --changed, also every function whose
                                                                 body changed since <rev>; with --open-mutants, every
-                                                                function holding an open `mutant` line's current line), and the
+                                                                function holding an open `mutant` line's current line, and an
+                                                                open line of src/__test*.rs by its exact name, M93), and the
                                                                 private functions of src/ they call, transitively; with
                                                                 --closed-mutants, also the mutant of every CLOSED `mutant`
                                                                 line that cargo mutants still lists, by its exact name
@@ -1023,7 +1024,7 @@ def mutants(c, crate, args):
         seeds = seeds + new
     if "--open-mutants" in args:
         # plan step 5 (g′) item 3: every function an open `mutant` line names, found at the line's current place
-        open_v = RECHECK_FINDINGS - {"NONCONFORMANT"}; held, lost = [], []
+        open_v = RECHECK_FINDINGS - {"NONCONFORMANT"}; held, lost, support = [], [], []
         for x in item_tie(crate)["lines"]:
             if x["kind"] != "mutant" or x["verdict"] not in open_v: continue
             at = record_line(crate, x)
@@ -1032,6 +1033,8 @@ def mutants(c, crate, args):
                 m = re.search(r" in (?:<impl .*?>::)?(?:\S*::)?(\w+)$", x["id"])
                 cand = [fn for fn in fns if m and fn["file"] == at[0] and fn["name"] == m.group(1)]
                 fn = cand[0] if len(cand) == 1 else None
+            if not fn and at and at[0].startswith("__test"):  # M93: test support (D15) has no entry in crate_fns; its mutant by name
+                support.append((x, closed_mutant_name(crate, x))); continue
             (held if fn else lost).append((x, fn))
         c.need(not lost, f"every open mutant line is placed in a function at its current line: {len(lost)} are not", [f"{x['file']}:{x['line']} {x['id']}" for x, _ in lost])
         new = [fn for _, fn in held if fn not in seeds]
@@ -1053,6 +1056,13 @@ def mutants(c, crate, args):
         sp = fl.get("span", {})
         if any(k[0] == f and sp.get("start", {}).get("line", 0) <= fn["line"] <= sp.get("end", {}).get("line", -1) for k, fn in chosen.items()):
             pick.append(m["name"])
+    if "--open-mutants" in args and support:
+        # an open mutant line of src/__test*.rs (M93) runs by its exact name; one cargo mutants no longer lists fails
+        listed = {m["name"] for m in ms}
+        gone = [f"{x['file']}:{x['line']} {x['id']}" for x, n in support if n not in listed]
+        pick += [n for _, n in support if n in listed and n not in pick]
+        c.say(f"open mutant lines of test support (src/__test*.rs, M93), added by name: {len(support) - len(gone)}")
+        c.need(not gone, f"every open mutant line of test support names a mutant cargo mutants lists: {len(gone)} do not", gone)
     if "--closed-mutants" in args:
         # M53: a CLOSED mutant line stands on a run of the round's last checks that generates and catches its mutant;
         # a repro stands in only for a mutant cargo mutants no longer generates (its code changed)
