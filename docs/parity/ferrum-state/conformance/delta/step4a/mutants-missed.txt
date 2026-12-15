@@ -1,0 +1,12 @@
+# tools/gates.py ferrum-state delta/step4a mutants-missed, at c7431dc, exit 0
+## python3 tools/conf_check.py ferrum-state mutants-missed .scratch/conformance/ferrum-state/gates/delta/step4a/mutation --rerun .scratch/conformance/ferrum-state/gates/delta/step4a/mutation-pc
+.scratch/conformance/ferrum-state/gates/delta/step4a/mutation: 167 mutants, caught 138, missed 10, timeout 5, unviable 14; 2026-12-15T11:09:04.460839852Z to None
+ok    .scratch/conformance/ferrum-state/gates/delta/step4a/mutation: the baseline log gives each test's binary time (489 tests)
+.scratch/conformance/ferrum-state/gates/delta/step4a/mutation-pc (rerun): 29 mutants, caught 26, missed 3, timeout 0, unviable 0; 2026-12-15T11:55:31.599260174Z to 2026-12-15T12:19:13.192507963Z
+ok    .scratch/conformance/ferrum-state/gates/delta/step4a/mutation-pc: the baseline log gives each test's binary time (489 tests)
+missed: 8 by unit: U1 text 7, U4 state 1
+hang: 5 by unit: U1 text 5
+timeout: 0 by unit: 
+written: .scratch/conformance/ferrum-state/mutants-missed.md
+
+checks passed
