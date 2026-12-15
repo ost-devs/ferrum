@@ -1,0 +1,17 @@
+# tools/gates.py ferrum-state delta/restated tests, at 424348b, exit 0
+## python3 tools/conf_check.py ferrum-state tests
+ok    every ported test a `test` line names exists: 0 do not
+ok    every test a `test` line names exists in its file, or its line is REMOVED (Q227): 0 do not
+ok    no verdict line's evidence names a function the crate's tests once defined and define no more: 0 do
+ok    every REMOVED `test` line names a test now absent, the adopted row that removed it and a test that holds its behavior now: 0 do not
+REMOVED `test` lines (a test an adopted row removed, its line kept at its number, Q227): 4
+ok    no line of raw/conformance-*.jsonl was deleted, inserted or moved, in any commit or in the working tree (Q227): 0 hunks did
+ported test lines: 169 labelled EQUIVALENT or CHANGED compared; findings not compared: {}
+ok    each label is the one its `// literal` comments give: 0 differ
+`// literal` comments that mark only a D14 default (no difference, the test EQUIVALENT; kept as G3's cause, Q146): 19
+`// literal` comments citing D14 alone that do not say the caller writes a default (a decided difference, counted CHANGED): 3
+    cm6_facet.rs::test_cm6_facet_18_creates_newly_added_fields_when_reconfiguring: // literal 1: D14: cm6's `val + 1` reads the field's value through the reference `update` is given (`*val + 1`)
+    cm6_state.rs::test_cm6_state_08_stores_and_updates_fields: // literal 1: D14: cm6's `val + 1` reads the field's value through the reference `update` is given (`*val + 1`)
+    cm6_state.rs::test_cm6_state_10_can_be_serialized_to_json: // literal 1: D14: cm6's `{n: n + 1}` reads the field's value through the reference `update` is given
+
+checks passed
