@@ -40,6 +40,11 @@ Findings:
            defines one top-level function or class name twice, or assigns a top-level name it also defines: Python
            keeps the later one silently, and a check that calls the earlier one breaks or, with the same signature,
            runs other code (M74); a file that does not parse is a PYDUP finding too
+  CHECKED  (M87) an entry of docs/decisions/*.md dated CHECKED_FROM or later whose "Binding text" names a plan.md
+           (a step a worker or the orchestrator will run) and holds no paragraph `**Checked against.**` naming, in
+           backticks, at least one existing repository path (a tool's function as `tools/<t>.py:<n>`, a run's
+           committed output, cm6 code): what each step it writes runs through, and what each fact it states rests on,
+           read before the step was written (.claude/agents/consultant.md "What to read for the call")
 A line containing "refs:ignore" is skipped. A line that starts with "<!-- refs:planned " and lists repository paths declares
 paths the work will create: a missing path equal to one of them or under it is not MISSING in that file, and is
 counted as planned. Paths with placeholders (<, *, {, …) are skipped, and so are
@@ -382,6 +387,30 @@ def py_files(p):
                   if '__pycache__' not in str(x))
 
 
+CHECKED_FROM = '2026-12-16'
+
+
+def check_decisions(out):
+    """CHECKED: a decision that writes a plan step names what it was checked against (M87)."""
+    for md in sorted((ROOT / 'docs/decisions').glob('*.md')):
+        text = md.read_text()
+        starts = [m.start() for m in re.finditer(r'(?m)^## (\d{4}-\d{2}-\d{2})\b', text)]
+        for k, a in enumerate(starts):
+            entry = text[a:starts[k + 1] if k + 1 < len(starts) else len(text)]
+            if entry[3:13] < CHECKED_FROM:
+                continue
+            bind = re.search(r'Binding text[^\n]*', entry)
+            if not bind or 'plan.md' not in bind.group(0):
+                continue
+            line = text.count('\n', 0, a) + 1
+            chk = re.search(r'\*\*Checked against\.\*\*([^\n]*(?:\n(?!\n)[^\n]*)*)', entry)
+            ok = chk and any((ROOT / t.split(':')[0]).exists() for t in re.findall(r'`([^`\s]+)`', chk.group(1)))
+            if not ok:
+                out.append(('CHECKED', md, line, 'the entry writes a plan step and names, under `**Checked against.**`, '
+                            'no existing path it was checked against: the tool function each step runs through, '
+                            'the run output each fact rests on'))
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     files = []
@@ -398,6 +427,8 @@ def main():
     for f in files:
         check(f.resolve(), out)
         check_state(f.resolve(), out)
+    if any(pathlib.Path(a).resolve() in (ROOT / 'docs', ROOT / 'docs/decisions') for a in args):
+        check_decisions(out)
     pys = sorted({x for a in args for x in py_files(pathlib.Path(a))})
     for f in pys:
         check_py(f, out)

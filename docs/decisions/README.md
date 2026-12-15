@@ -1,6 +1,6 @@
 # Decision records
 
-Every decision taken for Ferrum by the consultant or the maintainer has one entry here (`docs/workflow/README.md` §3). An entry is the record: the question, the decision, the reasons, each alternative and why it lost, the confidence, what evidence would reopen it, who decided, and where the binding text is. The binding text itself is not here: it is where the agent that acts on it reads it (a specification row, `design.md`, `plan.md`, a rule, a workflow document).
+Every decision taken for Ferrum by the consultant or the maintainer has one entry here (`docs/workflow/README.md` §3). An entry is the record: the question, the decision, the reasons, each alternative and why it lost, the confidence, what evidence would reopen it, who decided, and where the binding text is; an entry dated from 2026-12-16 whose binding text writes a plan step also names, under `**Checked against.**`, the tool functions and run outputs it was checked against (`tools/check_refs.py` `CHECKED`, M87). The binding text itself is not here: it is where the agent that acts on it reads it (a specification row, `design.md`, `plan.md`, a rule, a workflow document).
 
 | File | Scope |
 |---|---|

@@ -2940,3 +2940,32 @@ The other cards of `ferrum-state` give the same `card_check` output before and a
 **Confidence.** Medium: it closes the path the escape took; a restatement beside a quote is still possible and only a reading finds it.
 
 **Reopens it.** A card escape of the same kind in a section that passes `quotes`.
+
+## 2026-12-15 · M87 and M88: why the delta's cards and decisions failed more, and what the planned review is for
+
+*Decided by the consultant at the method review of 2026-12-15 (M87, M88, raised by the orchestrator from the maintainer's questions of 2026-12-14). Binding text: `docs/workflow/README.md` §7 item 2 (the purpose of the review within a stage, M88); `.claude/agents/consultant.md` "Recording" and `docs/decisions/README.md` (a `**Checked against.**` paragraph); `tools/check_refs.py` `CHECKED` (M87).*
+
+**Question (M87).** Card escapes rose from 15 in 184 conformance runs to 9 in 56 delta runs, decision escapes from 9 to 5. The maintainer asked whether the cause is the delta itself or the cards no longer keeping their history (M64), and observed that the consultant also erred more.
+
+**What the escapes show** (the ledger's rows, their causes read):
+- *Cards.* Of the delta's 9: 3 stated a run's result from a report or memory (TA3, IA, IQ2); 4 met a kind of work no earlier step had (TA2, TB2, TB1, I1); 2 were mechanical. Step 4 added 3 more: a unit written from `ROUND_UNIT` without running `mutant-probe`, a list of findings written from reports instead of `conf_check items` (Q232), and a run check that did not hold the removed-name check (M92). No cause names a missing earlier section: the delta's kinds of card had no earlier section of their kind to keep. So M64 is not the cause, and restoring the history would not have prevented one of them.
+- *Decisions.* After the reading rule of M67 was written in my definition (2026-12-12, 16:01), four decisions still wrote a step from the case in hand: Q202 (4bb39a4), Q215 to Q217 (98f68ed), Q221's 1,100 lines (cf912e9), and Q222, which prescribed a removal without reading `conf_check line` and `round`. The rule was text read at every call, and did not hold: the defect is mine, repeated.
+
+**Decision.**
+- *Cards from a report or memory* are now checked at the card: M71 (failing tests) and M82 (a continuation's results, `card_check` `quotes`). Step 4's list of findings is answered by Q232 (the list is `conf_check items`' output).
+- *Cards for a new kind of work* stay with the pilot and the next run, which found all four; no check knows in advance what a new kind needs.
+- *M64 stands*; no history goes back into the cards.
+- *My decisions.* An entry whose binding text writes a plan step carries a `**Checked against.**` paragraph naming the tool functions each step runs through and the run outputs each fact rests on, and `check_refs` fails an entry from 2026-12-16 without one that names an existing path. A line cannot prove I read the function; it forces the act at the moment of writing, the same way M71 forces the paste, and makes an unchecked step visible to whoever reads the entry. Tried: on a seeded file, an entry citing `tools/conf_check.py:120` and an output passes, one citing "the code of round" fails, one whose binding text names no plan passes unchecked; with the date set to 2026-12-13, all 25 entries since then that write a plan step fail, none of them holding the paragraph.
+
+**Question (M88).** The two planned reviews opened with where the tokens went and revised step figures, which the ledger already holds; one named my own defect of writing from the case in view and changed only my memory, and the defect came back (above).
+
+**Decision (M88).** `docs/workflow/README.md` §7 item 2 now says what the review within a stage is for: what the stop-loss calls gave by accident, by reading the runs. It takes each escape since the last review, reads the run or step that made it, names the producing step and changes it, by a tool or a check where data show the defect; a kind left unchanged is a question with its id; costs enter only where a change is about cost. This review did so: the M93 trace (no conformance mutation pass had generated mutants of the functions the delta's findings name), the M86 measurement (63 of 78 timeouts were hangs at the first pass), M82, M90 to M92 and the `CHECKED` check above.
+
+**Lost.**
+- *Restoring merged sections to the cards.* No escape's cause is their absence, and they made the cards logs (M64).
+- *A second reader of every decision before it binds.* It would catch more than the line, at a call per decision; the escapes above were all found by the next run, visibly, at one round each. Weighed again if `CHECKED` does not stop the kind.
+- *Keeping the review's account of tokens.* The ledger is that account.
+
+**Confidence.** M88 high. M87: high that M64 is not the cause; medium that `CHECKED` stops my repeated defect, since it checks a form.
+
+**Reopens it.** A decision escape of the same kind in an entry that holds a `**Checked against.**` paragraph (then a second reader is the next step); a card escape whose cause is a missing earlier section.
