@@ -42,9 +42,3 @@ A `FINDING` also needs the cases that make it one: D17 bounds the values (a leng
 **Check, run by you before you report:** `python3 tools/conf_check.py ferrum-state round-check delta/<run>`. It must pass: every row has its line, every site line names its texts, linkers and gates, and every line has its keys, a verdict of its kind and `at`.
 
 **Report:** counts by kind and verdict; every `FINDING`, every `UNVERIFIED` and every gate overturned, one line each; the rows you could not judge and why; the questions; then the two lines of `CLAUDE.md` "Reporting from a card". Do not commit: the orchestrator merges your lines.
-
-## Improvement delta step 4, run `delta/P4`: the panic sites of `state.rs`
-
-**Redoes:** none
-
-Your rows: six sites of `crates/ferrum-state/src/state.rs` and one `panic:moved` row.
