@@ -2873,3 +2873,17 @@ The other cards of `ferrum-state` give the same `card_check` output before and a
 **Confidence.** High. **Reopens it.** A crate whose whole pass does not fit in a day of the machine, which would need its own plan, not a sample.
 
 *Escapes* (ledger, 2026-12-15, the four check gaps of Q232): their cause is this selection; the rows stay as written (the ledger is append-only).
+
+## 2026-12-15 · M89: no push commands in a session's last message
+
+*Decided by the consultant, on the maintainer's word of 2026-12-14 (M89). Binding text: `docs/workflow/README.md` §5 "Commits"; `.claude/skills/ferrum-run/SKILL.md` item 9.*
+
+**Question.** The rule that a session without credentials ends with `git push origin <branch>` and one-time commands came from the tag of 0.1.0, whose commands the maintainer lacked (M70). The release workflow now makes tags, and the maintainer pushes without being told. Does the rule still serve anything?
+
+**Decision.** It goes. The last message names a command only when it is one the maintainer would not run on their own: the `--force-with-lease` push after a rewrite that could not be avoided, which `.claude/skills/ferrum-run/notes.md` keeps.
+
+**Why.** The reason it was written (a tag the session could not push and whose commands the maintainer lacked) is gone; the release workflow makes the tag from the pushed commit. Lines nobody needs in every final message are noise the maintainer reads each time, and they told us so.
+
+**Lost.** Nothing: the case that still needs a command keeps it.
+
+**Confidence.** High. **Reopens it.** A release step the workflow cannot make.
