@@ -78,6 +78,9 @@ def first_difference(cm6, ferrum):
 
 
 def main():
+    if sys.argv[1:2] in (['-h'], ['--help']):  # the docstring is the usage (tools/README.md)
+        print(__doc__)
+        sys.exit(0)
     if len(sys.argv) != 5:
         print(__doc__); return 2
     crate, chunk, fid, path = sys.argv[1:]

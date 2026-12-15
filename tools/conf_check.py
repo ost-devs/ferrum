@@ -52,20 +52,25 @@
                                                                 `cargo mutants -p <crate> --features __test --config <it>`
     python3 tools/conf_check.py <crate> coverage [<dir>]         G2's coverage, from the llvm-cov reports in <dir> (default
                                                                 .scratch/conformance/<crate>/coverage): the uncovered lines
-                                                                not sorted in implementation.md, the missed branch outcomes
+                                                                not sorted in implementation.md, the missed branch outcomes;
+                                                                fails unless every #[ignore]d test ran into the report (M54)
     python3 tools/conf_check.py <crate> costs                    G8's input: every behavior with the class its cost text
                                                                 gives by pattern, or `unsorted`; conformance/costs.jsonl
     python3 tools/conf_check.py <crate> g8 [--sizes n,10n,100n] [--growth]  the G8 benchmarks cover every item with a local or
                                                                 logarithmic behavior, on both sides, at those sizes
     python3 tools/conf_check.py <crate> coverage-fresh [<report.json>]   Q134: G2's missed branch outcomes that G5's new
                                                                 cases reach, and the outcomes only G2's run reaches
-    python3 tools/conf_check.py <crate> mutants-missed <dir> ... [--rerun <dir>] ...   the mutants no check killed, by
+    python3 tools/conf_check.py <crate> mutants-missed <dir> ... [--rerun <dir>] ... [--timeouts <path>]   the mutants no check killed, by
                                                                 unit and module, with their source line, from cargo
                                                                 mutants' --output dirs (each <dir>/mutants.out); the
                                                                 timeouts of those runs sorted by the runs again at a longer
                                                                 limit (--rerun, in order): `hang` when the log shows a test
                                                                 over 60 s whose binary took under 1 s unmutated (M26), else
-                                                                `timeout`; writes .scratch/conformance/<crate>/mutants-missed.md
+                                                                `timeout`, and a timeout whose log in any run shows that
+                                                                is a hang from that run (M86); writes
+                                                                .scratch/conformance/<crate>/mutants-missed.md; with
+                                                                --timeouts <path>, the mutants left `timeout` as a cargo
+                                                                mutants config, the next rerun's list (M86)
                                                                 a <dir>@<rev> (in round too, and --coverage <path>@<rev>):
                                                                 a run of the crate's code at commit <rev>, its mutant
                                                                 names and lines carried to the current source (line_now)
@@ -119,7 +124,9 @@
                                                                 what step 3's verifier had beside each; writes
                                                                 .scratch/conformance/<crate>/recheck-sample.jsonl; with
                                                                 --results, the re-check rows checked against the draw and
-                                                                counted (M32: each `agree` with its order shown); the draw
+                                                                counted (M32: each `agree` with its order shown; each
+                                                                agreement names in `settled` every check its line cites,
+                                                                M91, E180); the draw
                                                                 is of the lines at RECHECK_AT; with --class, step 5 (b)'s
                                                                 class read <C> (RECHECK_CLASSES), drawn whole: sample
                                                                 recheck-class-<C>.jsonl, rows raw/recheck-class.jsonl; the
@@ -179,10 +186,12 @@
                                                                 --close <run> rewrites in place every line it sorts
                                                                 `closed` as CLOSED, round <run>, its evidence naming
                                                                 conformance/<run>/ (M48: only once every run has merged);
-                                                                fails on a CLOSED mutant line the runs did not catch,
-                                                                one cargo mutants lists that no run given generates, or
-                                                                one it no longer lists with no repro, and on a CLOSED
-                                                                branch or line the coverage lists as missed (M53)
+                                                                fails on a CLOSED mutant line the runs did not catch
+                                                                (unless --reopen names it), one cargo mutants lists that
+                                                                no run given generates, or one it no longer lists with no
+                                                                repro (M53); a CLOSED branch or line the coverage (of a
+                                                                passing `coverage`) lists as missed, and a --reopen line,
+                                                                is a row `closed:reopened` of its run to judge again (Q226)
     python3 tools/conf_check.py <crate> round-check <run>        a run of (g) wrote a line for every row it was given
     python3 tools/conf_check.py <crate> line <run> < lines       writes a run's lines of (g) as it judges them, checked,
                                                                 under a lock (M49)
@@ -1974,12 +1983,12 @@ def recheck_settle(c, crate, args):
 
 def recheck_audit(c, crate, args):
     """M32: for each row a re-check run wrote, whether its recorded line reached the run's context only through the
-    `recheck-reveal` call that named it. Reads the run's transcript: an agent id (~/.claude/projects/*/*/subagents/
-    agent-<id>.jsonl) or a path; --lines <part> keeps the rows of that part."""
+    `recheck-reveal` call that named it. Reads the run's transcript: an agent id (its `subagents/agent-<id>.jsonl` under Claude
+    Code's projects directory, docs/workflow/README.md §8) or a path; --lines <part> keeps the rows of that part."""
     import glob
     name = recheck_class_arg(args)
     if not args: c.need(False, "give the agent id or transcript of a re-check run"); return
-    t = args[0] if os.path.exists(args[0]) else next(iter(glob.glob(os.path.expanduser(f"~/.claude/projects/*/*/subagents/agent-{args[0]}.jsonl"))), None)
+    t = args[0] if os.path.exists(args[0]) else next(iter(glob.glob(os.path.expanduser(f"~/.claude/projects/*/*/subagents/agent-{args[0]}.jsonl"))), None)  # refs:ignore: Claude Code's location, outside the repository
     if not t: c.need(False, f"a transcript for {args[0]}"); return
     events, seen_ids = [], set()  # (position, "use" | "result", text); a transcript can log one call twice
     for n, l in enumerate(ic.read(t).split("\n")):

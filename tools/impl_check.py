@@ -10,7 +10,8 @@
                                                  mapping lines, ported cases, literals, `// covers:`, todo!(), allows,
                                                  and every behavior named by a check that runs, what the replay
                                                  compares read from fixtures/no-counterpart.jsonl, M52;
-                                                 no test run and no replay. Every worker run that changes
+                                                 no file of the crate naming a .scratch/ path, which no clone
+                                                 holds, M68; no test run and no replay. Every worker run that changes
                                                  crates/<crate>/ runs it before it reports, and the orchestrator
                                                  before each merge: M45)
     python3 tools/impl_check.py <crate> control [<seed> | all]   (the control run alone, on every unit's chunks;
@@ -24,9 +25,10 @@
                                     one fixture. Prints and fails nothing but an unreadable report)
     python3 tools/impl_check.py <crate> no-counterpart-row <improvement row id> [--base <rev>] [--floor <rev>] [--restore]
                                     (an improvement row's code commit's rewrite of fixtures/no-counterpart.jsonl, Q205)
-    python3 tools/impl_check.py <crate> row-gate [<row>[,<row>]] --later <row>,... --floor <rev>
+    python3 tools/impl_check.py <crate> row-gate [<row>[,<row>]] [--later <row>,... --floor <rev>]
                                     (an improvement row's gates at its code commit with the later rows of its batch
-                                    unmade, Q207; with no row, the base's failing tests and the rows they name)
+                                    unmade, Q207: a row given, or --later, needs --floor; with no row, the base's
+                                    failing tests and the rows they name, the block a card pastes, M71)
     python3 tools/impl_check.py <crate> shown <batch dir> <row>,<row>,...
                                     (the fixtures each row shows, from the replay of its rows adopted and their code not
                                     in, to conformance/delta/<batch dir>/shown.jsonl, which row-gate and handoff read: Q208)
@@ -41,7 +43,8 @@ case, a `// covers:`), and accept, printing each: a behavior a row of class `for
 fixture is `none` for input the signatures exclude (a left-out entry of reason `type` in each, and no reason but
 `type`, `flow` and `error`); `code` also lets pass a behavior with a fixture still `pending`. `tree` makes the same
 check with what the replay compares read from fixtures/no-counterpart.jsonl, listing the accepted ones by count only.
-`handoff` fails on an ignored test without a reason (`#[ignore = "..."]`), and runs every ignored test in a release
+`code` and `handoff` accept an ignored test that gives its reason (`#[ignore = "..."]`) and fail on one without, and
+`handoff` runs every ignored test in a release
 build, one at a time (M52). It prints, per row of raw/improvements.jsonl marked `adopted`, the fixtures the replay
 compared with the row's improved output (the report's `improved`, with a result other than `none` and `pending`: a
 fixture left out whole is listed, not counted), and fails when that count is not the number of lines of
@@ -1339,6 +1342,9 @@ def handoff(c, crate, args):
 
 def main():
     global ROOT
+    if sys.argv[1:2] in (['-h'], ['--help']):  # the docstring is the usage (tools/README.md)
+        print(__doc__)
+        sys.exit(0)
     argv = sys.argv[1:]
     if "--root" in argv:
         i = argv.index("--root"); ROOT = os.path.abspath(argv[i + 1]); del argv[i:i + 2]

@@ -53,6 +53,9 @@ def key(r): return json.dumps(r["input"], sort_keys=True, ensure_ascii=False)
 
 
 def main():
+    if sys.argv[1:2] in (['-h'], ['--help']):  # the docstring is the usage (tools/README.md)
+        print(__doc__)
+        sys.exit(0)
     a = sys.argv[1:]
     if not a: print(__doc__); return 2
     crate = a[0]

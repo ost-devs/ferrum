@@ -28,7 +28,8 @@
                                                          is woken once, only if the line is reached (a Monitor is cut at
                                                          30 minutes and wakes the session at each line it prints); stop
                                                          it with TaskStop when the worker returns. An agent id is looked
-                                                         up as ~/.claude/projects/*/*/subagents/agent-<id>.jsonl; when
+                                                         up as its subagents/agent-<id>.jsonl under Claude Code's
+                                                         projects directory (docs/workflow/README.md §8); when
                                                          nothing matches after --find seconds (300), it prints one line
                                                          and exits 2, which wakes the session (M80)
 
@@ -346,7 +347,7 @@ def watch(target, args):
     # its spawn
     find = float(args[args.index("--find") + 1]) if "--find" in args else 300
     started = time.monotonic()
-    pattern = target if target.endswith(".jsonl") else os.path.expanduser(f"~/.claude/projects/*/*/subagents/agent-{target}.jsonl")
+    pattern = target if target.endswith(".jsonl") else os.path.expanduser(f"~/.claude/projects/*/*/subagents/agent-{target}.jsonl")  # refs:ignore: Claude Code's location, outside the repository
     agent = re.sub(r"^agent-|\.jsonl$", "", os.path.basename(target))
     flag = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".scratch", "stop-line", agent)
     try:
@@ -371,6 +372,9 @@ def watch(target, args):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] in (['-h'], ['--help']):  # the docstring is the usage (tools/README.md)
+        print(__doc__)
+        sys.exit(0)
     a = sys.argv[1:]
     if a[:1] == ["add"] and len(a) >= 2: add(a[1], a[2:])
     elif a[:1] == ["report"]:

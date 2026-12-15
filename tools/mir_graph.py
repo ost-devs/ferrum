@@ -1,6 +1,6 @@
 """The call graph of a crate's library as the compiler resolves it (Q151, docs/decisions/ferrum-state.md "Q151"): the
 MIR the pinned toolchain emits (`cargo rustc -p <crate> --lib -- --emit=mir`), in which each call names the function the
-types select. Used by `tools/conf_check.py <crate> panics --reach`; not run on its own.
+types select. Used by `tools/conf_check.py <crate> panics --reach` and `g6 --row`; not run on its own.
 
     graph = build(crate, fns, files, features=None)
 
@@ -14,7 +14,10 @@ types select. Used by `tools/conf_check.py <crate> panics --reach`; not run on i
     function of the crate used as a value whose argument types match the call's, a type parameter matching any type;
   - a call of a trait method on a type parameter reaches every impl of that method in the crate, and so does a call of
     a trait object's own method (`<dyn FacetOps as FacetOps>::combine`, M77);
-  - code outside the crate is not walked;
+  - code outside the crate is not walked, but the calls it makes are edges from what makes them happen (M78): a read of
+    a static (`const {allocN}`) is an edge to the static, whose body names its initializer; a method of an impl of a
+    trait defined outside the crate is an `entry` when its self type is public (a holder of a value calls it through an
+    operator, formatting, a `for`, serde), and on a private type is reached from every body that builds a value of it;
   - a closure's body runs from its head, which the MIR gives, to the end of its body, read from the source.
 The returned graph: `nodes` (MIR body id -> node), `edges` (id -> set of ids), `by_src` (fn key -> node), `site_node(file,
 line)` (the innermost body holding a source line, or None), `reach(id)` and `path(a, b)` (one shortest path of ids).

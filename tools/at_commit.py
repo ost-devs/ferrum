@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""A tree of an earlier commit in which the current tools run a gate (M75, docs/decisions/method.md).
+"""A tree of a commit in which the current tools run a gate (M75, M94, docs/decisions/method.md).
 
     python3 tools/at_commit.py <commit> <dir> [--carry <path> ...]
 
-The tools take the repository root from their own path, so a gate run at a commit that is not HEAD needs a tree of
-that commit holding the current tools. This makes it, or makes an existing one current, and prints its path on the
-last line:
+The tools take the repository root from their own path, so a gate reads the tree its tool sits in. Every gates run
+is a call of `tools/gates.py`, which calls this for each run, at the commit its outputs name (--at's, or HEAD's), so
+that merges into the main tree while a gate runs never reach what it reads (M94). This makes the tree, or makes an
+existing one current, and prints its path on the last line:
   - `git worktree add --detach <dir> <commit>`, when <dir> is not already a worktree of <commit>;
   - HEAD's `tools/`, copied over the commit's;
   - each gitignored input of `.worktreeinclude` (the list Claude Code copies into the worktrees it creates, M59: the
@@ -14,8 +15,8 @@ last line:
     (a record the old commit lacks and a current tool reads, such as a shown list or a conformance README row).
 It fails, before printing the path, when a `.worktreeinclude` entry matches nothing in the main tree (the session
 has not fetched the mirrors or built the harness), when a `--carry` path does not exist, or when the tree's HEAD is
-not <commit>. A gate script calls it once per commit, `w=$(python3 tools/at_commit.py <c> <dir> ... | tail -1)`,
-and removes the tree with `git worktree remove --force <dir>` at its end.
+not <commit>. `tools/gates.py` keeps the tree in its run's `.scratch/` directory (`wt`), so that a cut run resumes
+in it, and removes a tree there of another commit before making it again (`git worktree remove --force <dir>`).
 """
 import glob, os, shutil, subprocess, sys
 

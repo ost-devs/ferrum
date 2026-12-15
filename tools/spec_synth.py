@@ -9,6 +9,9 @@ Reads docs/parity/<crate>/raw/{inventory,behaviors,tests,throws}.jsonl; writes, 
 """
 import json,subprocess,collections,sys,os
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if sys.argv[1:2] in (['-h'], ['--help']):  # the docstring is the usage (tools/README.md)
+    print(__doc__)
+    sys.exit(0)
 CRATE,SHORT,PKG,VER,MC=sys.argv[1:6]
 os.chdir(os.path.join(ROOT,'docs','parity',CRATE))
 OUT=os.path.join(ROOT,'.scratch','views',CRATE); os.makedirs(OUT,exist_ok=True)

@@ -663,6 +663,9 @@ def unpatched(crate, fresh, notes, dec, added, present):
 
 
 def main():
+    if sys.argv[1:2] in (['-h'], ['--help']):  # the docstring is the usage (tools/README.md)
+        print(__doc__)
+        sys.exit(0)
     a = sys.argv[1:]
     if len(a) < 2: print(__doc__); return 2
     crate, cmd = a[0], a[1]

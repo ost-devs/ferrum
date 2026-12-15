@@ -1,14 +1,18 @@
-# Public items of a Ferrum crate from rustdoc JSON, as JSON Lines (docs/workflow/conformance.md G1).
-#   RUSTC_BOOTSTRAP=1 cargo rustdoc -p <crate> -- -Z unstable-options --output-format json
-#   python3 tools/ferrum_pub.py target/doc/<crate_name>.json <crate dir, e.g. crates/ferrum-view> > pub.jsonl
-# Each row carries `mapping`: the mapping lines of the item's doc comment (.claude/rules/rust-crates.md "Annotations"),
-# which tools/impl_check.py joins with raw/inventory.jsonl. A row of kind `cm6 impl` is an impl block or a trait whose
-# doc comment holds `cm6 impl:` lines (in `mapping`): each is the counterpart of the cm6 item it names.
-# Enumerate every public item of a crate from rustdoc JSON (written for format 61; it also reads format 57, rustc 1.97):
-# modules, structs (+pub fields), enums (+variants), traits (+methods), functions,
-# consts, statics, type aliases, inherent impl methods/assoc items, crate-trait impls,
-# and record std-trait impls (non-derived and derived) per type.
+"""Public items of a Ferrum crate from rustdoc JSON, as JSON Lines (docs/workflow/conformance.md G1).
+  RUSTC_BOOTSTRAP=1 cargo rustdoc -p <crate> -- -Z unstable-options --output-format json
+  python3 tools/ferrum_pub.py target/doc/<crate_name>.json crates/<crate> > pub.jsonl
+Each row carries `mapping`: the mapping lines of the item's doc comment (.claude/rules/rust-crates.md "Annotations"),
+which tools/impl_check.py joins with raw/inventory.jsonl. A row of kind `cm6 impl` is an impl block or a trait whose
+doc comment holds `cm6 impl:` lines (in `mapping`): each is the counterpart of the cm6 item it names.
+Enumerate every public item of a crate from rustdoc JSON (written for format 61; it also reads format 57, rustc 1.97):
+modules, structs (+pub fields), enums (+variants), traits (+methods), functions,
+consts, statics, type aliases, inherent impl methods/assoc items, crate-trait impls,
+and record std-trait impls (non-derived and derived) per type.
+"""
 import json, sys
+if sys.argv[1:2] in (['-h'], ['--help']):  # the docstring is the usage (tools/README.md)
+    print(__doc__)
+    sys.exit(0)
 CRATE = sys.argv[2].rstrip('/')
 d = json.load(open(sys.argv[1])); idx = d['index']; root = idx[str(d['root'])]
 rows = []; seen = set(); impls_by_type = {}

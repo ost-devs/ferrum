@@ -235,6 +235,9 @@ def rows(path):
 
 
 def main():
+    if sys.argv[1:2] in (['-h'], ['--help']):  # the docstring is the usage (tools/README.md)
+        print(__doc__)
+        sys.exit(0)
     args = sys.argv[1:]
     if not args or args[0].startswith("-"):
         print(__doc__); return 2

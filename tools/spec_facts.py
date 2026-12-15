@@ -36,6 +36,9 @@ def keys(v, into):
 
 
 def main():
+    if sys.argv[1:2] in (['-h'], ['--help']):  # the docstring is the usage (tools/README.md)
+        print(__doc__)
+        sys.exit(0)
     if len(sys.argv) != 2: print(__doc__); return 2
     crate = sys.argv[1]; base = os.path.join(ROOT, "docs", "parity", crate)
     out = os.path.join(ROOT, ".scratch", "s5", crate); os.makedirs(out, exist_ok=True)

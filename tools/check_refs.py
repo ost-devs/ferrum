@@ -40,6 +40,9 @@ Findings:
            defines one top-level function or class name twice, or assigns a top-level name it also defines: Python
            keeps the later one silently, and a check that calls the earlier one breaks or, with the same signature,
            runs other code (M74); a file that does not parse is a PYDUP finding too
+  HELP     a Python file of tools/ that reads sys.argv and has no docstring, or neither answers --help nor uses
+           argparse: tools/README.md makes each tool's docstring, which --help prints, the reference of its usage, and
+           tools/card_check.py reads it; seven tools crashed or printed nothing on --help (2026-12-15 review)
   CHECKED  (M87) an entry of docs/decisions/*.md dated CHECKED_FROM or later whose "Binding text" names a plan.md
            (a step a worker or the orchestrator will run) and holds no paragraph `**Checked against.**` naming, in
            backticks, at least one existing repository path (a tool's function as `tools/<t>.py:<n>`, a run's
@@ -60,7 +63,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PATH = re.compile(r'(?<![\w/.@:-])((?:mirrors|crates|docs|tools|dev|\.claude)/[\w./-]*[\w])(?::(\d+))?')
-SCRATCH = re.compile(r'/tmp/\S|scratchpad/|/home/\w|~/\.')
+SCRATCH = re.compile(r'/tmp/\S|scratchpad/|/home/\w|~/\.')  # refs:ignore: the pattern itself
 SEC = re.compile(r'(?:`?([\w./-]*[\w-]+\.md)`?\s+)?§\s?(\d+(?:\.\d+)?)')
 MIRRORS = json.loads((ROOT / 'mirrors/mirrors.json').read_text())['mirrors']
 FETCHED = ('.mirror-commit', '.mirror-pages.json')  # markers a fetch leaves: git mirrors, pages mirrors
@@ -351,7 +354,7 @@ def check_state(md, out):
 
 
 def check_py(py, out):
-    """PYDUP: a top-level name a tool or hook defines twice (M74; pyflakes' F811, which the sandbox lacks)."""
+    """PYDUP: a top-level name a tool or hook defines twice (M74; pyflakes' F811, which the sandbox lacks); HELP."""
     import ast
     try:
         tree = ast.parse(py.read_text(errors='replace'), str(py))
@@ -370,6 +373,14 @@ def check_py(py, out):
             for t in (node.targets if isinstance(node, ast.Assign) else [node.target]):
                 if isinstance(t, ast.Name):
                     assigned.setdefault(t.id, node.lineno)
+    text = py.read_text(errors='replace')
+    if (ROOT / 'tools') in py.parents and 'sys.argv' in text:
+        if ast.get_docstring(tree) is None:
+            out.append(('HELP', py, 1, 'a tool with no docstring: its usage goes in the module docstring, which '
+                                       '--help prints (tools/README.md)'))
+        elif "'--help'" not in text and '"--help"' not in text and 'argparse' not in text:
+            out.append(('HELP', py, 1, "the tool does not answer --help: print __doc__ and exit 0 when sys.argv[1] is "
+                                       "-h or --help, before any other use of sys.argv (tools/README.md)"))
     for name, line in assigned.items():
         if name in defs:
             out.append(('PYDUP', py, max(line, defs[name]), f'{name} is both assigned (line {line}) and defined '
@@ -412,6 +423,9 @@ def check_decisions(out):
 
 
 def main():
+    if sys.argv[1:2] in (['-h'], ['--help']):
+        print(__doc__)
+        return 0
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     files = []
     for a in args:

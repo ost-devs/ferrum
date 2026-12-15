@@ -3145,3 +3145,50 @@ Two classes repeat:
 - `tools/check_refs.py` `main` (decision records checked only through `docs` or `docs/decisions`, which the hook passes).
 - `tools/gates.py:150` (the g8 gate runs `cargo bench` and cm6's `g8.ts` in one gate, the fact behind step 5 item 1).
 - `python3 tools/ledger.py report ferrum-state` and the escape rows after E187's.
+
+## 2026-12-15 · The end-of-stage review of `ferrum-state`'s improvement delta, part (c): roles and tools
+
+*Decided by the consultant, in part (c) of the end-of-stage review (kind `coherence`), on `docs/workflow/reviews/method-improvement-delta-roles-and-tools.md` (18 findings, line numbers at 1a88cc9). Binding text: `.claude/skills/ferrum-run/SKILL.md` items 7 and 10 and "What the work cost and missed"; `.claude/skills/ferrum-run/notes.md`; the docstrings of `tools/at_commit.py`, `tools/conf_check.py`, `tools/impl_check.py`, `tools/mir_graph.py` and `tools/ferrum_pub.py`; the `--help` of every tool of `tools/` that reads `sys.argv`; `tools/check_refs.py` `HELP`; `tools/README.md` (its header and the rows of `at_commit`, `bench_report`, `conf_check`, `oracle_patch`, `src_readme`, and the line on probes).*
+
+**Question.** Which of the reviewer's findings are defects, who fixes each, and what keeps each kind from coming back.
+
+**Classified.**
+
+| Finding | Defect? | Why, and what was done |
+|---|---|---|
+| R1 | yes | The skill's item 7 kept the stop-loss M95 replaced (a continuation that passes its line with every item committed is merged). Rewritten from §5. |
+| R2 | yes | The skill put the release mark after part (c); `conformance.md` §4 and README §7 item 2 (c) have it made at acceptance, before the next step, and (c) only checks it. Rewritten. The mark is set: `python3 tools/release.py plan` gives `ferrum-state-v0.2.0` at be5b6a3, remote tag at its commit, and `release.py check ferrum-state` passes. |
+| R3 | yes | A size figure (60,000) that grew to 95,012. The sentence now states the limit that matters (above the 30,000 a skill prints inline), not a figure. |
+| R4 | yes | A practice M84 made method (README §5 "Gates runs", `tools/gates.py`) stayed in the notes, which say such a practice leaves them. Removed. |
+| R5, R6 | yes | `at_commit`'s docstring and row described one call per gate script, which M94 replaced by `gates.py` at every run. Both rewritten; the docstring now says what `gates.py` does with the tree (keeps it in its run's `.scratch/` `wt`, removes one of another commit), read from `tools/gates.py:93` and `:378`. |
+| R7 | yes | The row kept M78's refusal of a site inside a foreign trait's impl, which M78's last part removed. Removed from the row. |
+| R8 | yes | The `items` row lacked `IMPROVED`, which Q233's acceptance made the tool derive. Added. |
+| R9 | yes | The docstring of `round --close` said it fails on a CLOSED branch or line the coverage lists; since Q226 that is a `closed:reopened` row (`tools/conf_check.py:2942`). The docstring is the reference, so its error was the binding one. Rewritten. |
+| R10 | yes, six | `mutants-missed --timeouts` (M86), `coverage`'s rule on ignored tests, `recheck --results`'s `settled` (M91, E180), `tree`'s `.scratch/` check (M68), `code`'s ignored tests (M69), `row-gate`'s optional options: each added to its docstring from the code. |
+| R11 | yes | `mir_graph`'s docstring lacked M78's edges and its second user, `g6 --row`. Added. |
+| R12 | yes | Fourteen rows of `tools/README.md` hold trial records and replaced behavior ("no longer fails", "before the fixes"): a log in a table the orchestrator reads at every stage (the file is 88,657 bytes, the `conf_check` row alone 39,275). A trial belongs to the record of the decision that adopted the tool (its `**Checked against.**`), where it is history; in the row it is a second copy that drifts. The header now says so. The sweep of the fourteen rows is the orchestrator's, before `ferrum-view`'s S0 (it wrote most of them, from the decisions that cite them), and the check `TRIAL` (next entry) holds it from then. |
+| R13 | no | A run's outcome given as the reason for a rule ("four of five lines … stated cases it does not make (M69)") is a reason with its record's id, true as stated, and README §5 "Context" asks that a rule give its reason (W28). What would be a defect is a figure stated as present state that drifts; none of the quoted lines is one. |
+| R14 | yes | Seven tools crashed or printed nothing on `--help` while the README makes `--help` the reference. Every tool of `tools/` that reads `sys.argv` now prints its docstring and exits 0 on `-h` or `--help` (`ferrum_pub` got a docstring from its comment block). `mir_graph` is a module, not a command; its row says so. So the class does not come back, `check_refs` gains `HELP`: a Python file of `tools/` that reads `sys.argv` and has no docstring, or names neither `--help` nor `argparse`. Tried: before the fix it named twelve tools: five of the reviewer's seven that crashed (the sixth, `check_refs`, named `--help` in no code then and was fixed with them; the seventh, `mir_graph`, is a module and reads no `sys.argv`), and seven that printed their docstring only through a branch for unknown arguments, five of them with exit 2; after the fix, none, and each of the thirteen exits 0 on `--help`. |
+| R15 | yes | The row's `--label` lacked `cm6`. Added. |
+| R16 | yes | "plan step 5 (g)" in rows, docstrings and comments of tools pointed to the conformance stage's step 5, and since the delta wrote a step 5 of its own it reads as the delta's. One sentence in the tools' header now says that a cited step of a closed stage is the plan as that stage ran, at the commit the plan's header names (step 5 (a) to (i) being the conformance stage's), and the plan's header names both commits (the crate's entry of the same day). Rewriting some forty comments would fix the same thing at forty places that drift again. |
+| R17 | yes | The "Used in" of `conf_check` and `oracle_patch` named the orchestrator only; workers run `line`, `round-check`, `mutant-probe`, the recheck commands, `g6 --row`, `run`, `join`, `clauses`. Rewritten from the definitions. |
+| R18 | no | Two kinds of probe: a specification chunk's committed ones and a researcher's throwaway runs. The line now says which is which, and how a researcher's run reaches a decision (the input and output its report quotes). |
+
+**Why the sweep is the orchestrator's and the check comes after it.** The commit hook runs `check_refs` on every committed `tools/README.md`, so a `TRIAL` check committed before the sweep blocks every edit of the file until the sweep is done. That is the order wanted: the sweep is the next edit of the file. Doing it in this call would mean reading 88 KB of rows to remove clauses whose replacement needs the decisions each cites, which the orchestrator, who wrote them, reads at a lower cost.
+
+**Lost.**
+- *Leaving the trial records* as evidence that each tool was tried. The evidence is the decision's `**Checked against.**`, which `check_refs` `CHECKED` already requires; the row's copy is what drifted (R5, R7, R9 were each a row or docstring that kept an earlier behavior).
+- *A dynamic `--help` check* that runs every tool at commit. It would run a tool whose argument handling is broken with `--help` as its argument: on the reviewer's run, `spec_facts` and `oracle_fresh` took it for a crate name and failed reading its directory, and a tool that writes before it fails would write there. The static check names the form, and the fix is the same three lines everywhere.
+
+**Confidence.** High on every classification (each read against the code or the decision it cites). Medium that `HELP`'s static form never misses a tool that names `--help` without answering it; a reader's run of `--help` would show it.
+
+**Reopens it.** A tool whose `--help` fails while `HELP` passes; a row of `tools/README.md` that keeps a trial after the sweep.
+
+**Checked against.**
+- `tools/gates.py:93`, `:378` to `:381` (the run's tree).
+- `tools/conf_check.py:2926` to `:2942` (`closed:reopened`), `:2436` to `:2460` (`--timeouts`), `:1102` (`coverage`).
+- `tools/impl_check.py:1055` to `:1067` (`row_gate`'s options), `:1023` (the `.scratch/` check), `:975` (`code`'s ignored tests).
+- `tools/mir_graph.py:170` to `:182`, `:232` to `:240` (M78's edges).
+- `python3 tools/<tool>.py --help` on each of the thirteen tools after the change: exit 0, the docstring printed.
+- `python3 tools/check_refs.py tools`: `HELP` 12 before the fix, 0 after.
+- `python3 tools/release.py plan` and `python3 tools/release.py check ferrum-state` (the release mark).

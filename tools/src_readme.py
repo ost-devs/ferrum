@@ -13,6 +13,9 @@ has a doc comment (G1). The doc comments are read from target/doc/<crate_name>.j
 whatever JSON <pub.jsonl> was made from: build the JSON there (a JSON built under another CARGO_TARGET_DIR leaves an
 older one read, and the run fails with empty rows)."""
 import json,re,collections,sys,difflib
+if sys.argv[1:2] in (['-h'], ['--help']):  # the docstring is the usage (tools/README.md)
+    print(__doc__)
+    sys.exit(0)
 CRATE=sys.argv[1]; PUB=sys.argv[2]; SNAKE=CRATE.replace('-','_'); CHECK='--check' in sys.argv[3:]
 doc=json.load(open(f'target/doc/{SNAKE}.json'))
 bypos={}
