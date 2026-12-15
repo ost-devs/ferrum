@@ -2887,3 +2887,17 @@ The other cards of `ferrum-state` give the same `card_check` output before and a
 **Lost.** Nothing: the case that still needs a command keeps it.
 
 **Confidence.** High. **Reopens it.** A release step the workflow cannot make.
+
+## 2026-12-15 · M83: a hook blocks the self-matching `pgrep -f` wait loop
+
+*Decided by the consultant at the method review of 2026-12-15 (M83, raised by the orchestrator from the maintainer's observation). Binding text: `.claude/hooks/no_wait_loop.py`, registered for Bash in `.claude/settings.json` (PreToolUse); the line of `.claude/skills/ferrum-run/notes.md` on stopping background commands.*
+
+**Question.** Two workers that had reported left seven loops waiting on `pgrep -f "…"` in their condition running for 15 to 20 hours beside timed gates: the pattern is in the loop's own command line, so it never ends. The practice was written only in the orchestrator's notes.
+
+**Decision.** A PreToolUse hook on Bash, in the project settings, blocks a `while` or `until` whose condition, before its `do`, runs `pgrep -f`, with a message that says to run the awaited command with `run_in_background`. Settings hooks fire inside subagents too (`mirrors/claude-code-docs/en/hooks.md`: hooks from settings files "also run inside subagents"), so it binds every worker without a line in any definition. Tried on the two observed forms (blocked), a plain `pgrep -f`, a `while read` loop followed by `pgrep -fl`, and a heredoc that only names the form (allowed). Its first version matched any mention of the form and blocked this very record's commit; the `do` it now requires is what tells a loop from text.
+
+**Why.** A rule that must bind a running worker is a check at the write, not text (M46); the notes reached the orchestrator only, and the workers were the ones who wrote the loops. The hook costs nothing when the form is absent.
+
+**Lost.** *A line in each agent definition*: it binds only while read, and grows every definition. *A watchdog that kills leftover shells*: it acts after the hours are lost and cannot tell a leftover from a live wait. Not covered: a loop whose body, not its condition, runs `pgrep -f`; no such loop was seen.
+
+**Confidence.** High. **Reopens it.** A leftover loop of another form.
