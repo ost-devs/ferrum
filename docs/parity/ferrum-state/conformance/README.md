@@ -110,5 +110,6 @@ The output of the tools of step 1 of `docs/parity/ferrum-state/plan.md` "Conform
 | `delta/accepted/tree.txt` | By `python3 tools/gates.py ferrum-state delta/accepted … tree` at 38b7d9b, 2026-12-15: `python3 tools/impl_check.py ferrum-state tree` | The crate's tree checks |
 | `delta/accepted/tests.txt` | By `python3 tools/gates.py ferrum-state delta/accepted … tests` at 38b7d9b, 2026-12-15: `python3 tools/conf_check.py ferrum-state tests` | The tests' labels, the removed tests and the lines that cite them (Q222, Q227) |
 | `delta/accepted/src-readme.txt` | By `python3 tools/gates.py ferrum-state delta/accepted … src-readme` at 38b7d9b, 2026-12-15: `cargo rustdoc -p ferrum-state -- -Z unstable-options --output-format json`; `python3 tools/ferrum_pub.py target/doc/ferrum_state.json crates/ferrum-state > .scratch/conformance/ferrum-state/gates/delta/accepted/pub.jsonl`; `python3 tools/src_readme.py ferrum-state .scratch/conformance/ferrum-state/gates/delta/accepted/pub.jsonl --check` | crates/<crate>/src/README.md against the doc comments (M72) |
+| `delta/accepted/items.txt` | By `python3 tools/gates.py ferrum-state delta/accepted … items` at 38b7d9b, 2026-12-15: `python3 tools/conf_check.py ferrum-state items` | Each item's verdict as derived from its lines |
 
 <!-- refs:planned dev/maintainer/reports/ferrum-state-desempenho.html -->
