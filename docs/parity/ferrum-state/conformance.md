@@ -1,23 +1,44 @@
 # ferrum-state: conformance report
 
-The conformance of `crates/ferrum-state` to `@codemirror/state` (`docs/workflow/conformance.md`), at f918b73 (crate code of 48e7422; the tests of f918b73). **Verdict: CONFORMANT**, accepted by the consultant on 2026-12-09 (`docs/decisions/ferrum-state.md`, "Step 5 (i), second call: Q194, and the verdict accepted"): of the 220 sampled items, 166 are `CONFORMANT` and 54 `DECIDED DEVIATION`, each of them tied to a row of `raw/decisions.jsonl`; none is `NONCONFORMANT` or `UNVERIFIED`. No improvement is made yet: the improvement delta follows (`plan.md` "Improvement delta"), and restates this verdict with the improvements listed.
+The conformance of `crates/ferrum-state` to `@codemirror/state` 6.7.6 (`mirrors/cm6/state/`, `docs/workflow/conformance.md`), restated by the improvement delta (`plan.md` "Improvement delta" step 4) at 424348b. The crate's code is c7a83af's with the doc comments of de659b8 and 62bdabc (`conformance/delta/step4a/src-diff.txt`: `///` and `//!` lines only), and the tests are 05804c8's. **Derived verdict: CONFORMANT**, with the ten adopted improvements below. It waits on the consultant's acceptance (plan step 4 item 4). Of the 220 sampled items, 159 derive `CONFORMANT` and 61 `DECIDED DEVIATION`, each tied to a row of `raw/decisions.jsonl` or to an adopted row. None derives `NONCONFORMANT` or `UNVERIFIED` (`conformance/delta/restated/items.txt`). The floor this restates is the verdict accepted on 2026-12-09 at f918b73 (`docs/decisions/ferrum-state.md`, "Step 5 (i), second call: Q194, and the verdict accepted"), released as 0.1.0 at 619f903.
 
-Every output named here is in `conformance/` with its command and commit in `conformance/README.md`.
+Every output named here is in `conformance/`, with its command and commit in `conformance/README.md`. Each command runs either from committed inputs or from the output of an earlier command of this record, and that row names the output.
 
 ## Gates
 
 | Gate | Result | Counts | Evidence |
 |---|---|---|---|
-| G1 Public surface | pass | 261 CORE items, each with one counterpart; 3 not ported, with no stand-in; 219 qualifier lines (114 `ferrum-only`, 77 `cm6 deviation`, the rest `placement`, `name`, `cm6 impl`), each citing an id that exists; 47 public types `Send + Sync` or named in `design.md` §6 | `i/gates/g1.txt`, `i/gates/tree.txt` |
-| G2 Behaviors | pass | 968 behaviors, each named by a check that runs: a fixture compared whole for 734, in part for 152, a ported cm6 case for 323, a `// covers:` line for 57. Coverage with the ignored tests: lines 4434/4476, branches 1356/1398, functions 666/668; every line no check reaches sorted in `implementation.md` or read by a verifier. Mutation: the plan's functions (1,328 and 120 mutants), the round's code (1,914), (g′) (973 and 287); every mutant no check killed has a verdict line. The exhaustive control run: 547,423 paths altered in 4,344 fixtures, none still passing | `i/gates/handoff.txt`, `g3prime/gates/coverage.txt`, `mutation.txt`, `f/mutation.txt`, `gprime/mutation.txt`, `g2prime/mutation.txt`, `g2prime/summary.txt` |
-| G3 Ported cm6 tests | pass | 172 of 172 cm6 cases with exactly one test under their name; 169 test lines with literals compared, 0 labels differing; 3 `#[ignore]`d tests, each with a reason, passing in a release build | `i/gates/tests.txt`, `i/gates/tree.txt`, `i/gates/handoff.txt` |
-| G4 Golden fixtures | pass | 5,120 of 5,120 fixtures replayed, 0 mismatch, 0 pending; the patched rows replayed against the patched cm6 | `i/gates/handoff.txt`, `f/against-2.txt` |
-| G5 Differential oracle | pass | 25,830 new cases on fresh salts 63 to 124 and 48 language cases, replayed on the final code: 0 mismatch, 0 pending, no left-out kind outside the approved file; sensitivity: each of the five deliberate deviations reported | `i/g5-replay.txt`, `g5/fresh-run.txt`, `f/g5/`, `g5/sensitivity.txt` |
-| G6 Deviations | pass | every `cm6 deviation:` line names a row of `raw/decisions.jsonl` or D17; every one of the 24 rows of a deviation class cited by a line; no line names an improvement | `i/gates/g6.txt` |
-| G7 Hazards | pass | every hazard of a behavior with a verdict line (step 3, each unit's hazards runs); every panic site stated, discharged or listed (`panics`, `panics --reach`) | `i/gates/panics.txt`, `i/gates/panics-reach.txt`, `hazards-<chunk>.md`, `g/race/` |
-| G8 Cost | pass | 237 items with a local or logarithmic behavior timed at n, 10n and 100n on both sides (726 lines each); 2 of 242 entries grow faster than cm6's: `change_desc.to_json` (cm6's call is flat because the engine defers the work to the caller's next step, Q144; the pair with that step, `change_desc.to_json.stringify`, is +0.15) and `long.replace` (lines of a million characters, `state.imp.010`, evaluated at `ferrum-view`'s G8) | `f/g8.txt`, `f/g8-growth.txt` |
-| G9 Rules | pass | dependencies and licenses (MIT and Apache-2.0 only, no UI, shaping or GPU crate); zero warnings; every `unwrap`, `expect` and `panic!` read by a verifier (`lists.md`) | `g9.txt`, `f/g9.txt`, `i/gates/panics.txt` |
-| G10 Cross-crate | pass | 1,017 capabilities offered, 1,017 pass; 0 needed from another crate | `g10.txt` |
+| G1 Public surface | pass | 261 CORE items, each with exactly one counterpart; 350 public items; 3 not ported, with no stand-in; 1,910 left-out replay entries equal to `fixtures/no-counterpart.jsonl` | `delta/step4a/handoff.txt`, `delta/step4a/tree.txt` |
+| G2 Behaviors | pass | 968 behaviors, each named by a check that runs: a fixture compared whole for 735, in part for 151, a ported cm6 case for 323, a `// covers:` line for 72. Coverage with the ignored tests: lines 4431/4467, branches 1349/1388, functions 674/676. Mutation over the whole crate: 2,561 mutants (2,066 caught, 82 missed, 78 timeouts, 335 unviable), the timeouts sorted by M26 and M86. Then the open mutants of the round of findings: 167, with 29 again in release with the `#[ignore]`d tests. Every mutant no check killed has a line: `FINDING` lines a test now closes are `CLOSED`, and none is open | `delta/step4/coverage2.txt`, `delta/step4/mutation.txt`, `delta/step4/mutants-missed.md`, `delta/step4a/mutation.txt`, `delta/step4a/mutation-pc.txt`, `delta/step4a/mutants-missed.md`, `delta/step4a/close.txt` |
+| G3 Ported cm6 tests | pass | 172 of 172 cm6 cases with exactly one test under their name; 4 `#[ignore]`d tests, each with a reason, 4 of 4 passing in a release build | `delta/restated/tests.txt`, `delta/step4a/handoff.txt` |
+| G4 Golden fixtures | pass | 5,168 fixtures replayed, 0 mismatch, 0 pending. A fixture an adopted row changes is compared with that row's improved output (below), and no fixture with the output of a row not adopted | `delta/step4a/handoff.txt`, `delta/step4/against.txt` |
+| G5 Differential oracle | pass | 25,830 new cases on salts 63 to 124 and 48 language cases, generated by the run of `f/g5/fresh-run.txt` and `i/g5-replay.txt`, replayed on the delta's code: 0 mismatch, 0 pending, no left-out kind outside the approved file and the 3 accepted kinds; for each adopted row, the new cases its patch changes compared with its improved output | `delta/step4/g5.txt` |
+| G6 Deviations | pass | 91 `cm6 deviation:` lines, each checked against the row it names; improvement rows: 10 adopted, each with code; 4 scheduled; 6 declined; 5 candidates, each with a point of evaluation not yet past | `delta/step4a/g6.txt` |
+| G7 Hazards | pass | every panic site of `panics --reach` on the delta's code with one `panic` line, none `FINDING`: `conformance-text.jsonl:66` and `conformance-facet.jsonl:280` are `PRECONDITION` on the texts of Q230 and of `EditorState::facet`, and the line of `state.imp.019`'s removed panic is `REMOVED` (Q231) | `delta/step4/panics-reach.txt`, `delta/step4a/close.txt` |
+| G8 Cost | pass | 245 entries timed at n, 10n and 100n on both sides. 2 grow faster than cm6's by more than 0.25 in the exponent, and the same 2 by more than 0.5: `change_desc.to_json`, which is flat in cm6 because cm6 leaves the work to the caller's next step (Q144), and `long.replace`, lines of a million characters (`state.imp.010`, evaluated at `ferrum-view`'s G8). `change_desc.to_json` is read through its pair: `change_desc.as_json.stringify` against cm6's `change_desc.to_json.stringify` (`state.imp.018`'s `g8_pairs`, Q225), at −0.03. 8 of 245 entries are above 0.1 | `delta/step4/g8-2.txt`, `delta/step4/g8-growth-2.txt` |
+| G9 Rules | pass | dependencies and licenses (MIT and Apache-2.0 only, no UI, shaping or GPU crate); zero warnings | `delta/step4a/g9.txt` |
+| G10 Cross-crate | pass | 1,017 capabilities offered, 1,017 pass; 0 needed from another crate | `delta/step4/g10.txt` |
+
+The replayer's line this verdict rests on is `conformance-state.jsonl:483` (`replayer:round:e4d8261`). It reads the removal of the rule tests that `:457` cites at bce703d (Q229). The crate's `src/README.md` equals what its doc comments give (`delta/restated/src-readme.txt`).
+
+## Adopted improvements
+
+Ten rows of `raw/improvements.jsonl` are `adopted`. In each row, `better` says what Ferrum does instead of cm6, and `reference` names the patched cm6 it is checked against (`python3 tools/oracle_patch.py ferrum-state run <row>`). The improved fixtures are in `fixtures/improved/<row>.jsonl`. They are compared with the improved output, either whole or in part; a fixture left out whole is left out for the reason the replayer gives (`delta/step4a/handoff.txt` and its `report.jsonl`).
+
+| Row | What changes | Improved fixtures | Tests changed or removed |
+|---|---|---|---|
+| `state.imp.001` | grapheme clusters follow UAX #29 extended grapheme clusters | 133: 36 whole, 65 in part; 32 left out whole, all for `type` (a string of UTF-16 code units a Rust string cannot hold, at `codePointAt`, `findClusterBreak` and `countColumn` with `findColumn`), 30 of them with `flow` after a `map` | added only |
+| `state.imp.002` | `wordChars` matched by character, not by UTF-16 code unit | 12: 3 whole, 9 in part | added only |
+| `state.imp.003` | transaction extenders contribute once when a filter returns specs | 4 whole | added only |
+| `state.imp.012` | a tab size of 0 refused where it is configured | 1 whole | added only |
+| `state.imp.013` | `compare` reports a changed split between ranges after an edit, in one coordinate space | 9: 8 whole; F5078 left out whole, `type` at `set.of` | added only |
+| `state.imp.015` | a sequential spec's own effects mapped through the identity of their own document | none: written tests | added only |
+| `state.imp.016` | a partial cursor reads only its range | 10: 4 whole, 5 in part; F1500 left out whole, `char` at `text.iterRange` | added only |
+| `state.imp.018` | a change description serialized without building a JSON value of every section | none: written tests and G8's pair | added only |
+| `state.imp.019` | `invert` refuses a document whose length is not the set's | 8: 7 whole; F6090 left out whole, `char` at `set.invert` | removed: `written_change.rs::iter_changed_ranges_on_a_set_that_holds_no_text_for_an_insertion_…`, `written_change.rs::of_given_a_set_that_holds_no_text_for_an_insertion_panics_where_c…` (Q222). The panic `The change set holds no text for one of its insertions` (`src/change.rs:942` at 3b642bf) is removed: `conformance-change.jsonl:271`, `REMOVED` (Q231) |
+| `state.imp.021` | `from_json` refuses at once a field of `fields` that has no `from_json` | 5: 4 whole; F1409 left out whole, `type` at `state.fromJSON` with the uncaught error | changed: `written_state.rs::from_json_with_a_field_that_has_no_from_json_panics_with_ferrum_s_message` (its body); removed: `written_state.rs::from_json_s_initializer_of_a_field_without_from_json_panics_at_tr…`, `written_state.rs::from_json_s_initializer_of_a_field_without_from_json_panics_when_a…` (Q222) |
+
+The removed tests keep their lines, `REMOVED`, at their numbers (`conformance-change.jsonl`, `conformance-state.jsonl`). Each line names the row, the commit and the tests that hold the row's behavior now (Q227). "Added only": since 619f903 the round lists one test changed (`delta/step4a/close.txt`, `delta/T4`'s `test:changed`) and the `REMOVED` test lines list four removed, all of `state.imp.019` and `.021`; every other test of the rows was added.
 
 ## Items not ported
 
@@ -25,31 +46,37 @@ Three items of 264, each without a runtime counterpart in cm6 or in Rust (`raw/i
 
 ## NONCONFORMANT and UNVERIFIED rows
 
-None derived (`i/gates/items.txt`). The 52 recorded item lines that differ from the derived verdict are of kinds the consultant settled at the first call of step 5 (i): lines written before their rows or `cm6 deviation:` lines existed, and findings a round later closed.
+None derived (`delta/restated/items.txt`). 57 recorded item lines differ from the derived verdict, each listed by the tool for the consultant: 34 recorded `NONCONFORMANT` or `UNVERIFIED` that derive `CONFORMANT` (18) or `DECIDED DEVIATION` (16), and 23 recorded `CONFORMANT` or `DECIDED DEVIATION` that derive the other (19 and 4).
 
 ## Improvement register
 
-23 rows in `raw/improvements.jsonl`: none adopted, so no fixture or test differs from cm6 for an improvement.
-- *Scheduled for the improvement delta:* `state.imp.001` (grapheme clusters by UAX #29), `state.imp.013` (`compare` and a split moved by an edit).
-- *Candidates evaluated in the improvement delta:* `state.imp.002` to `.008`, `.012`, `.015` to `.021`.
-- *Candidates evaluated later:* `state.imp.009` (calls that take an outside position fail without a panic: `ferrum-view`'s specification), `.010` (very long lines: `ferrum-view`'s G8), `.011` (short forms of calls with defaults: `ferrum-commands`'s specification).
-- *Declined:* `state.imp.014` (a mapped chunk's `maxPoint`: not evaluated again unless G8 shows its cost), `.022` and `.023` (no failure for a length above `isize::MAX` built on the way to a result: Q184, Q187, D17).
+25 rows in `raw/improvements.jsonl`.
+- *Adopted* (10, above): `state.imp.001`, `.002`, `.003`, `.012`, `.013`, `.015`, `.016`, `.018`, `.019`, `.021`.
+- *Scheduled* (4): `state.imp.004`, `.005`, `.006`, `.020`.
+- *Declined* (6): `state.imp.007`, `.008`, `.014`, `.017`, `.022`, `.023`.
+- *Candidates* (5), each evaluated at the point its row names: `state.imp.009`, `.010`, `.011`, `.024`, `.025`.
 
 ## Verification
 
-- Step 4 re-checked 203 closing lines blind and overturned 9 (1 high); each kind that showed an overturn was then read whole (step 5 (b)).
-- The round's re-check (h) drew 43 lines of (g) and (g′) and overturned 2, both claims that hid no gap.
-- `i/R` read the ten test lines where a wrong claim could hide an unchecked behavior: 10 agree.
+- **Each batch of rows:** each batch of step 3 was checked by a verifier against the rows and cm6 (V1, VA, VB).
+- **Step 4's round:** the round of the restated verdict ran 11 verifier runs on the lines the delta changed (`delta/step4/round.txt`).
+- **The round of findings (4a):**
+  - its ten findings were closed: 8 mutants by tests (`delta/step4a/close.txt`), and 2 panic lines (V, V2) by doc comments, now `PRECONDITION`;
+  - one finding of the round's account was removed: Q231's panic.
+- **The re-check (4b)** drew 20 of the 103 closing lines of the delta's runs: 20 agree, no overturn. Every recorded line reached the rechecker only through its reveal (`delta/step4b/draw.txt`, `delta/step4b/results.txt`).
 
 ## What the verdict does not claim
 
-From the consultant's record:
+From the consultant's record of the floor, each still holding:
 - the contracts left to `ferrum-view` (`docs/parity/ferrum-view/questions.md` Q3);
-- mutation beyond the functions the plan named and those the round changed;
 - a residual error rate of about 4 to 5% in the lines no reading drew, of kinds where each error found was a claim or a text, not a behavior;
 - the hazard lines labelled `EXERCISED` under a decision (about 5%), not relabelled;
 - two windows no test repeats, shown by the delayed probes of `conformance/g/race/`, run again by hand after a change to `StateCells::find` or `ensure_addr`.
 
+Open for the consultant's acceptance:
+- **Q233:** the `cm6 deviation:` line of `EditorState::facet` for `state.imp.012` names a read of `TAB_SIZE` only (`docs/parity/ferrum-state/questions.md`).
+- **M94:** a gates run in the main tree while merges go on (`docs/workflow/questions.md`).
+
 ## Cost
 
-The ledger's unit is a run's last request (`docs/workflow/README.md` §6): 183 runs of the conformance stage, from 2026-11-24 to 2026-12-09, summing 25,791,849 (verifiers 8,446,880; the consultant 9,291,150 in 48 calls; test-writers 2,815,463; implementers 2,346,423; rechecker 2,089,543; spec-auditors 747,390). `python3 tools/ledger.py report ferrum-state` gives each step.
+The ledger's unit is a run's last request (`docs/workflow/README.md` §6). The improvement delta so far: 76 runs, summing 11,709,357. `python3 tools/ledger.py report ferrum-state` gives each step.
