@@ -3437,3 +3437,37 @@ The plan named no step after a batch's verifier. Raised by the orchestrator.
 **Reopens it.** An outcome of item 4 (d) other than predicted; IQ233's run showing a read that differs on a built state (the line says it never does there).
 
 **Checked against.** `tools/conf_check.py:2154` (`items`, changed and run on the saved full replay, `target/replay/ferrum-state/full.jsonl`, stamped by `handoff` at 8d01ccd); `docs/parity/ferrum-state/conformance/delta/restated/items.txt` and `docs/parity/ferrum-state/conformance/i/gates/items.txt` (the disagreements compared line by line); `docs/parity/ferrum-state/conformance/delta/step4a/close.txt`; `docs/parity/ferrum-state/conformance/delta/step4b/results.txt`; `tools/gates.py:332` (`main`, the gates of (d) and their order); `tools/impl_check.py:295` (`full_report`, which `items` reads after `handoff` in the same run); `docs/parity/ferrum-state/fixtures/improved/state.imp.019.jsonl` and `docs/parity/ferrum-state/fixtures/facet.jsonl` (the citations of RD's two rows).
+
+## 2026-12-15 · What the improvement delta cost in time: four entries slower, accepted until `state.imp.026`'s point
+
+*Binding text: `docs/parity/ferrum-state/raw/improvements.jsonl` row `state.imp.026`; the rule for later deltas is `docs/workflow/README.md` §1 (method record of the same day, "The end-of-stage review of `ferrum-state`'s improvement delta").*
+
+**Question.** Raised by me at part (a) of the end-of-delta review, reading `docs/parity/ferrum-state/conformance/delta/bench/entries.json`: the delta made four G8 entries slower beyond the band, and nobody weighed it. The restated verdict's G8 row named only `change_desc.to_json` and `long.replace`, because G8 judges growth class, not constant factors.
+
+**What the runs give** (entries.json at 100n, the means of g8-1 and g8-2 against `floor-rust.jsonl` at 619f903, one session):
+
+| Entry | cm6 | 0.1.0 | 0.2.0 |
+|---|---|---|---|
+| `char.find_cluster_break` | 102 ns | 8.9 ns | 43.9 ns |
+| `editor_state.word_at` | 853 ns | 184 ns | 322 ns |
+| `column.count_column` | 1830 ns | 590 ns | 2453 ns |
+| `column.find_column` | 1383 ns | 405 ns | 1743 ns |
+
+All four are items of `state.imp.001` (UAX #29 clusters). `count_column` calls `cluster_break` for every character that is not a tab (`crates/ferrum-state/src/column.rs:42`), so the segmentation's cost multiplies by the line's length. The growth exponents did not change.
+
+**Decision** [high].
+- *The cost is accepted for now.* The two column entries are 1.3 times slower than cm6 on a 64-character string, a few microseconds per line. The keystroke target of `ferrum-foundation.md` §1 is a millisecond, so a person editing cannot feel it. The improvement's gain (clusters as the Unicode standard defines them, for every script) is the reason the delta exists.
+- *It is not left as it is.* Being slower than cm6 is below the floor the native-performance goal sets, so the recovery is a register row, `state.imp.026` (`candidate`). Text that needs no segmentation can step one byte at a time, with the same results. Its point is the next delta that changes `ferrum-state`'s code, or `ferrum-view`'s G8 if a column or cluster entry there is slower than cm6, whichever comes first.
+- *Nothing else changes now.* The verdict stands. G8 passes on growth class, and none of the four entries changed its class. The page and the report count three entries faster through an improvement, not five; the method record of the same day corrects the page.
+
+**Why.** The maintainer wants every improvement visible with its evidence, and its cost is part of that evidence. Re-optimizing now would mean a code change after the restated verdict and the release. That needs a new delta with its gates, for a cost nobody can feel. The row keeps the recovery from being forgotten. `conf_check` lists each candidate's `when` at every verdict.
+
+**Lost.**
+- *A fast path now.* It needs a new delta after release 0.2.0, for microseconds.
+- *Saying nothing.* The page shows "mais lento" on these entries, and the maintainer would ask why. A slowdown below cm6 with no record of whether it was weighed is the silent kind of cost the intent rules out.
+
+**Confidence.** High. The times come from one session with two runs on each side, and all four slowdowns are far outside their bands.
+
+**Reopens it.** `ferrum-view` putting a column or cluster function on a per-line path of the keystroke. That moves the row's point forward.
+
+**Checked against.** `docs/parity/ferrum-state/conformance/delta/bench/entries.json` (the four entries, read with `python3 -c` over `sizes`); `tools/bench_report.py` output at the corrected grouping ("changed in the delta: faster 1, slower 4"); `crates/ferrum-state/src/column.rs:28` (`count_column`); `tools/conf_check.py:662` (the candidates and their `when`, which a verdict prints and which must be a point not yet past).
