@@ -6,7 +6,7 @@ A native, embeddable text editor engine in Rust whose core reproduces the archit
 
 | Crate | Ports | State | Evidence |
 |---|---|---|---|
-| `ferrum-state` | `@codemirror/state` 6.7.6 | implemented; conformance verdict `CONFORMANT`, accepted 2026-12-09; its improvement delta runs | `docs/parity/ferrum-state/conformance.md` |
+| `ferrum-state` | `@codemirror/state` 6.7.6 | implemented; conformance verdict `CONFORMANT` with ten adopted improvements, accepted 2026-12-15 (0.2.0) | `docs/parity/ferrum-state/conformance.md` |
 | `ferrum-view`, `ferrum-language`, `ferrum-commands` | `@codemirror/view`, `@codemirror/language`, `@codemirror/commands` | not started | |
 
 This table is brought up to date at each accepted or restated verdict (`docs/workflow/conformance.md` §4). No crate is published.

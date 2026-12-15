@@ -1,6 +1,6 @@
 # ferrum-state: relatório de conformidade
 
-Etapa de conformidade da crate `ferrum-state` (o porte de `@codemirror/state` 6.7.6), de 2026-11-24 a 2026-12-09. Veredicto: **CONFORMANT**, aceito pelo consultor em 2026-12-09, no commit f918b73. O relatório técnico completo, em inglês, está em `docs/parity/ferrum-state/conformance.md`.
+Etapa de conformidade da crate `ferrum-state` (o porte de `@codemirror/state` 6.7.6), de 2026-11-24 a 2026-12-09. Veredicto: **CONFORMANT**, aceito pelo consultor em 2026-12-09, no commit f918b73 (versão 0.1.0). Depois, o delta de melhorias (2026-12-10 a 2026-12-15) aplicou dez melhorias sobre o cm6 e reafirmou o veredicto: **CONFORMANT com dez melhorias adotadas**, aceito em 2026-12-15, no commit 99e3e90 (versão 0.2.0). O relatório técnico completo, em inglês, está em `docs/parity/ferrum-state/conformance.md`; a página de desempenho, em `dev/maintainer/reports/ferrum-state-desempenho.html`, publicada como artefato privado em https://claude.ai/artifact/URfG5xFfCzvaQqcMj4wFVi.
 
 ## O que a crate faz agora
 
@@ -23,7 +23,27 @@ O comportamento é o do cm6, com diferenças só onde uma decisão registrada pe
 
 ## A evidência
 
-Os dez gates passam. Os números de cada um:
+**No veredicto reafirmado (0.2.0, código do delta).** Os dez gates passam de novo:
+- **G4:** 5.168 fixtures (as 5.120 gravadas e 48 de linguagem) reexecutadas sem divergência. Uma fixture que uma melhoria muda é comparada com a saída do cm6 com o patch dessa melhoria.
+- **G5:** os mesmos 25.830 casos novos, sem divergência.
+- **G6:** 91 linhas `cm6 deviation:`, cada uma conferida com a linha que cita.
+- **G8:** 245 entradas medidas, com os mesmos dois casos explicados.
+
+Dos 220 itens da amostra:
+- 159 se comportam como o cm6;
+- 44 diferem só por uma decisão;
+- 10 diferem só por uma melhoria adotada;
+- 7 diferem pelas duas.
+
+Os tempos, operação por operação, estão na página de desempenho. Ela compara cada uma das 245 operações medidas com o cm6, no maior tamanho de entrada:
+- **5 mais rápidas por causa de uma melhoria adotada.**
+- **159 mais rápidas por serem código nativo.**
+- **38 parecidas**, dentro da margem que as duas execuções de cada lado permitem.
+- **43 mais lentas.**
+
+Para cada operação, a página mostra também o tempo do Ferrum 0.1.0, para ver o que o delta mudou. Ela tem filtros, busca e ordenação, e diz o que não mede.
+
+**No veredicto do piso (0.1.0), os números de cada gate:**
 - **G1:** os 261 itens têm contraparte, e cada item público tem sua linha de mapeamento.
 - **G2:** cada um dos 968 comportamentos é verificado por algo que roda:
   - 734 por uma fixture comparada por inteiro;
@@ -73,22 +93,36 @@ Três itens, nenhum com efeito em tempo de execução:
 
 ## Onde o Ferrum é ou será melhor que o cm6
 
-Ainda nenhuma melhoria foi aplicada: a crate primeiro mostrou que alcança o piso. As melhorias vêm agora, no delta de melhorias, que roda antes do `ferrum-view` e ao fim reafirma o veredicto com elas listadas. O registro tem 23 linhas (`docs/parity/ferrum-state/raw/improvements.jsonl`):
-- **Agendadas para o delta:**
-  - `state.imp.001`: os grafemas passam a seguir o padrão Unicode (UAX #29), em vez da regra própria do cm6.
-  - `state.imp.013`: `compare` passa a relatar uma divisão entre intervalos que uma edição moveu.
-- **Candidatas avaliadas no delta:** 15. Entre elas:
-  - `wordChars` comparado por caractere;
-  - entradas tipadas validadas de forma uniforme;
-  - conjuntos de intervalos além de um bilhão de posições;
-  - `count_column` e `find_column` inversos um do outro.
-- **Candidatas avaliadas depois:**
-  - `state.imp.009`: chamadas que recebem posições de fora do programa podem falhar sem pânico. Avaliada na especificação do `ferrum-view`.
-  - `state.imp.010`: linhas muito longas baratas. Avaliada no G8 do `ferrum-view`.
-  - `state.imp.011`: formas curtas das chamadas cujos padrões do cm6 são o caso comum. Avaliada na especificação do `ferrum-commands`.
-- **Recusadas:**
-  - `state.imp.014`: o `maxPoint` de um bloco mapeado. Só volta se o G8 mostrar o custo.
-  - `state.imp.022` e `.023`: não falhar num comprimento acima de `isize::MAX` construído no meio do caminho. Recusadas pela D17 (perguntas Q184 e Q187), porque nenhum documento real chega lá e o cm6 nem consegue representar esses valores com exatidão.
+**Já é melhor (versão 0.2.0).** Dez melhorias foram adotadas no delta de melhorias. Cada uma é conferida contra o cm6 com um patch que faz o mesmo, e cada diferença está marcada no código com `/// cm6 deviation:` e a linha que a adotou (`docs/parity/ferrum-state/raw/improvements.jsonl`):
+- **Para quem edita:**
+  - `state.imp.001`: o cursor, o apagar, as colunas e a busca de palavra nunca param no meio do que se lê como um caractere; os grafemas seguem o padrão Unicode (UAX #29).
+  - `state.imp.002`: selecionar por palavra reconhece um caractere fora do plano básico (um emoji, por exemplo) listado em `wordChars`.
+  - `state.imp.013`: a view fica sabendo de todo lugar onde a divisão das decorações mudou depois de uma edição, e de nenhum outro, sem redesenho a mais nem resto velho na tela.
+- **Para o código que chama a crate:**
+  - `state.imp.003`: uma extensão que acrescenta efeitos a uma transação o faz uma vez só, mesmo quando um filtro devolve novas especificações.
+  - `state.imp.015`: os efeitos de uma especificação sequencial são mapeados pelo documento deles mesmos.
+  - `state.imp.016`: um cursor parcial lê só o seu trecho.
+  - `state.imp.018`: uma descrição de mudanças vira texto JSON numa passada só.
+  - Três erros passam a aparecer na própria chamada que os comete, com uma mensagem que diz qual é:
+    - `state.imp.012`: tamanho de tabulação 0;
+    - `state.imp.019`: `invert` com um documento de outro tamanho;
+    - `state.imp.021`: `from_json` com um field sem `from_json`.
+
+Na amostra de 220 itens, 10 diferem do cm6 só por uma melhoria adotada e 7 por uma melhoria e uma decisão juntas. Na página de desempenho, 5 operações aparecem no grupo "melhoria", mais rápidas que o cm6 por causa de uma melhoria.
+
+**Vai ser melhor, e quando:**
+- **No `ferrum-view`:**
+  - **Na especificação:** `state.imp.004` (entradas tipadas validadas de forma uniforme), `.005` (`RangeSet::map` mais preciso num bloco que a mudança cobre), `.006` (conjuntos de intervalos além de um bilhão de posições) e `.020` (uma falha durante a construção relatada como ela mesma, e não como ciclo) estão agendadas.
+  - **Candidatas:** `state.imp.009` (posições vindas de fora podem falhar sem pânico) será avaliada na especificação e `.010` (linhas muito longas baratas) no G8.
+- **No `ferrum-commands`:** `state.imp.011` (formas curtas das chamadas mais comuns) e `.025` (o backspace apaga um seletor de variação junto com a sua base) são candidatas.
+- **Ao passar do Unicode 17.0:** `state.imp.024` (um ZWJ separado do que vem depois quando nada precisa da junção) é candidata.
+
+**Recusadas, e por quê** (o raciocínio está em `docs/decisions/ferrum-state.md`):
+- `state.imp.007`: `count_column` e `find_column` inversos depois de uma tabulação seguida de caractere combinante. Recusada no passo 2 do delta.
+- `state.imp.008`: um estado com o separador dentro das linhas sobreviver à ida e volta por JSON. Recusada no passo 2 e reaberta se algum consumidor salvar um estado assim.
+- `state.imp.014`: o `maxPoint` de um bloco mapeado. Só volta se o G8 mostrar o custo.
+- `state.imp.017`: o salto de um cursor parcial reverso contado de onde ele está. Recusada na Q210.
+- `state.imp.022` e `.023`: não falhar num comprimento acima de `isize::MAX` construído no meio do caminho. Recusadas pela D17 (Q184 e Q187), porque nenhum documento real chega lá.
 
 ## O que o consultor decidiu no caminho
 
@@ -128,4 +162,4 @@ A rodada de correções do passo 5 sozinha custou cerca de 4,35 milhões em work
 
 Nada. Em 2026-12-09 você confirmou a frase do rascunho `erro-que-se-repete.md`, agora em `docs/foundation/maintainer-intent.md` "The result". Confirmou também o hook `.claude/hooks/stop_line.py` e o `.worktreeinclude` do consultor (registro: `docs/decisions/method.md`, "The maintainer confirms the sentence on a defect that comes back").
 
-A revisão de fim de etapa pelo consultor foi feita em 2026-12-09 (`docs/decisions/method.md`, "The end-of-stage review of `ferrum-state`'s conformance"). A seguir vem o delta de melhorias e, numa nova sessão, o S0 do `ferrum-view`.
+A revisão de fim de etapa pelo consultor foi feita em 2026-12-09 (`docs/decisions/method.md`, "The end-of-stage review of `ferrum-state`'s conformance"). O veredicto do delta de melhorias foi reafirmado em 2026-12-15 (versão 0.2.0). Falta a revisão de fim do delta; depois vem, numa nova sessão, o S0 do `ferrum-view`.
