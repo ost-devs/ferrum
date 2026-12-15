@@ -1329,6 +1329,17 @@ RECHECK_FINDINGS = {"FINDING", "NONCONFORMANT", "UNVERIFIED", "WEAKER", "DIFFERE
 RECHECK_LISTED = {"hazard", "panic", "shared", "sentinel"}
 RECHECK_OUTCOMES = {"agree", "agree, evidence wrong", "overturn", "later decision"}
 RECHECK_KEYS = ["file", "line", "kind", "id", "derived", "evidence", "repro", "recorded", "outcome", "severity", "settled", "revealed"]
+# M91 measured (E180): an agreement on a line that cites checks names in `settled` each cited check it read, by its id
+# (a fixture's Fnnnn, a test's function name). The re-check files written before the check are exempt: in
+# recheck-delta.jsonl two of three such rows named none, and the consultant read their citations (docs/decisions/method.md,
+# "M94, E180 and the acceptance of ferrum-state's restated verdict")
+RECHECK_CITED_EXEMPT = {"recheck.jsonl", "recheck-class.jsonl", "recheck-round.jsonl", "recheck-delta.jsonl"}
+
+
+def recheck_cited(row):
+    """The checks a verdict line cites: fixture ids and test function names, in its evidence and repro."""
+    t = (row.get("evidence") or "") + " " + (row.get("repro") or "")
+    return sorted(set(re.findall(r"(?<![\w.])F\d{4}(?!\d)", t)) | {fn for _, fn in re.findall(r"(\w+\.rs)::(\w+)", t)})
 # M32: a row's `revealed` is the digest of its `derived` and `evidence` when `recheck-reveal` first showed it the
 # recorded line, so the derivation is shown to precede the reading; two other values only the consultant writes:
 # `transcript <agent id>: ...` (the order read from a run's transcript before the tool existed) and `not shown`
@@ -1716,7 +1727,7 @@ def recheck_class_lines(c, crate, name, drawn):
     return out, now
 
 
-def recheck_results(c, rows, want, lines, run_of, title, strata):
+def recheck_results(c, rows, want, lines, run_of, title, strata, path=None):
     """A re-check file's rows checked against the lines they answer (want: (file, line) -> line), and counted."""
     got = collections.Counter((r.get("file"), r.get("line")) for r in rows)
     c.need(all(k in got for k in want), f"every drawn line has a row: {sum(1 for k in want if k not in got)} have none",
@@ -1738,6 +1749,12 @@ def recheck_results(c, rows, want, lines, run_of, title, strata):
     c.need(all(r.get("settled") or (r.get("outcome") == "agree" and r.get("derived") == r.get("recorded")) for r in rows),
            "a `settled` text on every row but a plain agreement (what was re-run after the reveal, and what it showed)",
            [f"{r['file']}:{r['line']}" for r in rows if not (r.get("settled") or (r.get("outcome") == "agree" and r.get("derived") == r.get("recorded")))])
+    if path and os.path.basename(path) not in RECHECK_CITED_EXEMPT:
+        row_of = {(x["file"], x["line"]): x["row"] for x in lines}
+        unread = [f"{r['file']}:{r['line']} " + ", ".join(i for i in recheck_cited(row_of.get((r["file"], r["line"]), {})) if i not in (r.get("settled") or ""))
+                  for r in rows if r.get("outcome") in ("agree", "agree, evidence wrong")
+                  and any(i not in (r.get("settled") or "") for i in recheck_cited(row_of.get((r["file"], r["line"]), {})))]
+        c.need(not unread, f"each agreement names in `settled` every check its line cites, read for what it is cited for (M91, E180): {len(unread)} do not", unread)
     c.say("order shown: " + ", ".join(f"{k} {n}" for k, n in sorted(collections.Counter(order(r) for r in rows).items()))
           + f"; derivations the reveal corrected (derived differs, outcome agree): {sum(1 for r in rows if r.get('outcome') == 'agree' and r.get('derived') != r.get('recorded'))}")
     def count(name, sel):
@@ -1784,7 +1801,7 @@ def recheck(c, crate, args):
         path = args[args.index("--results") + 1]
         rows = ic.rows(path) if os.path.exists(path) else []
         _, now, _ = recheck_lines(c, crate)
-        recheck_results(c, rows, {(x["file"], x["line"]): x for x in ic.rows(recheck_sample_path(crate, "I"))}, now, {}, {}, strata=False)
+        recheck_results(c, rows, {(x["file"], x["line"]): x for x in ic.rows(recheck_sample_path(crate, "I"))}, now, {}, {}, strata=False, path=path)
         return
     if "--class" in args and args[args.index("--class") + 1] in ("H", "D"):
         name = args[args.index("--class") + 1]
@@ -1807,7 +1824,7 @@ def recheck(c, crate, args):
         path = args[args.index("--results") + 1]
         rows = ic.rows(path) if os.path.exists(path) else []
         _, now, _ = recheck_lines(c, crate)
-        recheck_results(c, rows, {(x["file"], x["line"]): x for x in xs}, now, {(x["file"], x["line"]): x["run"] for x in xs}, {}, strata=False)
+        recheck_results(c, rows, {(x["file"], x["line"]): x for x in xs}, now, {(x["file"], x["line"]): x["run"] for x in xs}, {}, strata=False, path=path)
         return
     if "--class" in args:
         name = args[args.index("--class") + 1]
@@ -1825,7 +1842,7 @@ def recheck(c, crate, args):
         quiet = ic.Check(); quiet.say = quiet.need = lambda *a, **k: None
         others = {(y["file"], y["line"]) for k in RECHECK_CLASSES if k != name for y in recheck_class_lines(quiet, crate, k, drawn)[0]}
         rows = [r for r in (ic.rows(path) if os.path.exists(path) else []) if (r.get("file"), r.get("line")) not in others]
-        recheck_results(c, rows, want, now, {}, title, strata=False)
+        recheck_results(c, rows, want, now, {}, title, strata=False, path=path)
         return
     recheck_citations(c, crate, lines)
     c.say(f"lines {len(lines)} (at {RECHECK_AT}); pool {len(pool)} (findings, item lines and replayer:core left out); by kind {dict(collections.Counter(x['kind'] for x in pool))}")
@@ -1849,7 +1866,7 @@ def recheck(c, crate, args):
     rows = [json.loads(l) for l in ic.read(path).split("\n") if l.strip()] if os.path.exists(path) else []
     if unit: rows = [r for r in rows if unit_of(r.get("file", "")) == unit]
     if "--lines" in args: rows = [r for r in rows if (r.get("file"), r.get("line")) in want or (r.get("file"), r.get("line")) not in {(x["file"], x["line"]) for x in drawn}]
-    recheck_results(c, rows, want, lines, {(x["file"], x["line"]): x["run"] for x in drawn}, title, strata=True)
+    recheck_results(c, rows, want, lines, {(x["file"], x["line"]): x["run"] for x in drawn}, title, strata=True, path=path)
 
 
 def recheck_sample_path(crate, name):

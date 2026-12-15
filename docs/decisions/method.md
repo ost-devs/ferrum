@@ -2985,3 +2985,31 @@ The other cards of `ferrum-state` give the same `card_check` output before and a
 **Expectations settled:** E171 partial, E172 confirmed, E175 partial, E178 confirmed, E179 confirmed. **Opened:** E180 to E187.
 
 **Not changed, and why.** The four card escapes of new kinds of work (M87) are found by the pilot or the next run; no check knows a new kind in advance. No question is left open by this review: M82 to M93 are decided.
+
+## 2026-12-15 · M94, E180 and the acceptance of ferrum-state's restated verdict
+
+*Decided by the consultant, in the call of `ferrum-state`'s improvement delta step 4 item 4 (`docs/decisions/ferrum-state.md`, "The restated verdict accepted, with Q233 and the label `IMPROVED`"). M94 raised by the orchestrator (`docs/workflow/learnings.md` W85); E180's measurement reached at step 4b. Binding text: `docs/workflow/README.md` §5 "Gates runs" (M94), and `docs/parity/ferrum-state/plan.md` "Improvement delta" step 4 item 4 (a), the change of `tools/gates.py` to make; `tools/conf_check.py` `recheck_results` and `RECHECK_CITED_EXEMPT`, `tools/README.md` the row of `conf_check.py`, `.claude/agents/rechecker.md` item 3 (E180).*
+
+**Question.** (M94) A gates run with no `--at` runs in the main tree and names in its header the commit it started at; cargo mutants copies the tree once per job, minutes to hours apart, and the orchestrator merges workers' runs into that tree meanwhile. (E180) M91 asked the rechecker, where it agrees, to read each check the recorded evidence cites for what it is cited for: did it?
+
+**Decision.**
+1. *M94.* Every gates run runs in a tree of `tools/at_commit.py` at the commit its header names (HEAD's, without this run's own `gates(...)` commits, when no `--at` is given), under the run's scratch directory, removed at the end. When the run has no `handoff`, `target/replay/<crate>/full.jsonl` and its stamp are copied in from the main tree, so that `items` reads them under the stamp's check. At each gate's end the tool checks that the tree's HEAD is still the named commit and that its `crates/` and `tools/` are as `at_commit` left them, and fails the gate otherwise. The check of a dirty `crates/<crate>` or `tools/` in the main tree stays (`at_commit` copies the main tree's `tools/`). The orchestrator makes the change (`tools/gates.py` `Run.__init__`'s `self.tree`, `main`'s worktree set-up and removal, the docstring) and tries it before the acceptance gates: a commit made in the main tree while `handoff` runs does not reach the worktree, and the header names the worktree's HEAD.
+2. *E180.* Refuted: three drawn rows of `raw/recheck-delta.jsonl` cite fixtures, and none of their `settled` fields names them; the transcript shows two of them only in the reveal. I read those citations and both hold, so no verdict moves. The instruction is replaced by a check at the write (M46): `recheck --results` fails an agreement (`agree`, or `agree, evidence wrong`) whose `settled` does not name every fixture id and test function its line cites. The four re-check files written before the check are exempt by name (`RECHECK_CITED_EXEMPT`); `rechecker.md` item 3 tells the rechecker to complete such a row with `recheck-settle`.
+3. *The review of the method.* This call does not hold it: worker runs since the last review (2026-12-15's, at step 4a's start) come to about 910,000 tokens by the ledger's `step` rows, under the 1,000,000 of `docs/workflow/README.md` §7; the end-of-stage review of step 5 comes first.
+
+**Why.**
+- *M94.* A gate's output is evidence only for the commit it names (Q229's rule for citations, and `round`'s `<dir>@<rev>`). In the main tree that holds only if nobody merges for the length of the run, which is hours for a mutation pass, while the orchestrator's merges are the work's normal rhythm. A tree per run makes the header true by construction, so no rule asks the orchestrator to stop merging. `at_commit` exists and was tried (M75); the cost is a build per run in a fresh target directory, minutes against passes of hours.
+- *E180.* An instruction the rechecker did not follow, in a step whose use is to catch what the producer missed, is what M46 says a check at the write replaces. The check uses `recheck_citations`'s own patterns, so it reads the citations that tool already counts.
+
+**Lost.**
+- *(M94) A rule that the orchestrator does not merge while a gate runs.* It holds only while remembered, and stalls the work for hours.
+- *(M94) `--at` only for older commits, and a check that HEAD did not move.* It finds the defect after the run, a pass of hours lost.
+- *(E180) Re-running the rechecker on the two rows.* The citations were read and hold; the gap is the instruction's, for the next re-check.
+
+**Confidence.** High on both; M94's cost per run is medium (the fresh build's time is not measured: E189 reads it).
+
+**Reopens it.** (M94) A gate that cannot run in a worktree (a path outside the tree that a gate writes and another reads); a build per run that costs more than a tenth of the run. (E180) A test function cited by a form the patterns miss (`file.rs:line` alone), which the check then does not ask about.
+
+**Expectations.** Settled: E135 revised, E180 refuted, E181 partial. Opened: E188 (the cited-checks check), E189 (M94).
+
+**Checked against.** `tools/gates.py:76` (`Run.__init__`, `self.tree` the repository root without `--at`) and `tools/gates.py:332` (`main`, the dirty check and the worktree set-up only under `--at`); `tools/at_commit.py` (its docstring: HEAD's `tools/` copied in, `.worktreeinclude` linked); `tools/impl_check.py:142` (`target`, under the tree's own root) and `:295` (`full_report`, the stamp); `tools/conf_check.py:1730` (`recheck_results`, run with `--class D --results` on `raw/recheck-delta.jsonl`: passes by its name, and on a copy under another name fails on `conformance-state.jsonl:482`, `conformance-facet.jsonl:189`, `conformance-change.jsonl:331`); `docs/parity/ferrum-state/conformance/delta/step4a/timeouts.txt` (E181); the ledger's `step` rows since 2026-12-15's review (the method review's count).
