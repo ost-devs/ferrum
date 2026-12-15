@@ -37,7 +37,7 @@ c7a83af): a resumed pass may run those again.)
 import datetime, hashlib, json, os, re, shlex, shutil, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-NIGHTLY = "nightly-2026-11-23"  # the dated nightly of coverage (docs/parity/ferrum-state/plan.md)
+NIGHTLY = "nightly-2026-11-23"  # the dated nightly of coverage, its one home (docs/workflow/README.md §5 "Versions")
 OUTCOMES = ("caught", "missed", "timeout", "unviable")
 # cargo mutants copies the source tree once per job, and by default copies what .gitignore names: .scratch/ (24 GB,
 # 74,184 files at delta/step4a) filled $TMPDIR at the second copy and cut the mutation gate with exit 1
