@@ -26,4 +26,3 @@ tests that fail at 815d455, with the improvement rows each names: 0
 
 **Report:** the line as it was and as you wrote it, and for each clause the case names of `tabdep.ts` it rests on, with the two outputs.
 
-<!-- refs:planned docs/parity/ferrum-state/conformance/delta/imp012/tabdep.ts docs/parity/ferrum-state/conformance/delta/imp012/tabdep-patched.out -->
