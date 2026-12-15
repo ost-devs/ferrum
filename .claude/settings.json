@@ -60,6 +60,11 @@
             "type": "command",
             "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 .claude/hooks/no_wait_loop.py",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 .claude/hooks/commit_refs.py",
+            "timeout": 60
           }
         ]
       }

@@ -5,6 +5,7 @@
     python3 tools/release.py plan                      what publish would make, and what exists; makes nothing
     python3 tools/release.py notes <crate> <version>   the release notes of one entry
     python3 tools/release.py publish                   make each absent tag and release (the workflow's, with GH_TOKEN)
+    python3 tools/release.py check <crate>             the newest entry, on the working tree, before its release commit
     (--root <dir>: another clone than the repository, for trying the tool)
 
 Each `## <version> · <date>` heading of a `crates/<crate>/CHANGELOG.md` is one release. Its commit is the first that
@@ -15,6 +16,13 @@ a pre-release while the version is `0.x` (the API is provisional until the facad
 docs/workflow/README.md §4). A tag that exists with another commit or another message is never moved: `plan` prints it
 as differing and `publish` fails on it. `plan` reads the local tags and, where `git ls-remote` reaches the remote, the
 remote's; `publish` fetches the tags first, pushes each tag it makes to `origin`, and calls `gh` for the releases.
+
+Since a tag is made from the first commit that adds the heading and is never moved, an entry must be whole at that
+commit. `check` reads the crate's newest entry as the files stand and fails unless its version is the one in
+`Cargo.toml` and it names, by id, every row of docs/parity/<crate>/raw/improvements.jsonl that is not a `candidate` and
+is new or of another status than at the previous entry's commit (`.NNN` after a full id is read with that id's
+prefix). The orchestrator runs it before the release commit (docs/workflow/conformance.md §4); it is the case of
+ferrum-state 0.2.0, whose first release commit lacked the declined and scheduled rows the plan named.
 """
 import glob, os, re, subprocess, sys
 
@@ -95,13 +103,63 @@ def state(found, rev, msg):
     return "equal"
 
 
+IMP_ID = re.compile(r"\b([a-z]+\.imp\.)(\d{3})\b|(?<![\w.])\.(\d{3})\b")
+
+
+def named_rows(body):
+    """The register ids an entry names, short forms `.NNN` read with the prefix of the last full id before them."""
+    out, prefix = set(), None
+    for m in IMP_ID.finditer(body):
+        if m.group(1):
+            prefix = m.group(1); out.add(prefix + m.group(2))
+        elif prefix:
+            out.add(prefix + m.group(3))
+    return out
+
+
+def register(text):
+    import json
+    return {r["id"]: r.get("status") for r in (json.loads(l) for l in text.split("\n") if l.strip())}
+
+
+def check(root, crate):
+    mine = [e for e in entries(root) if e[0] == crate]
+    if not mine:
+        sys.exit(f"no entry in crates/{crate}/CHANGELOG.md")
+    _, version, date, heading, body = mine[0]
+    fails = []
+    toml = open(os.path.join(root, "crates", crate, "Cargo.toml"), encoding="utf-8").read()
+    if not re.search(r'(?m)^version\s*=\s*"' + re.escape(version) + '"', toml):
+        fails.append(f"crates/{crate}/Cargo.toml does not hold version = \"{version}\"")
+    rel = f"docs/parity/{crate}/raw/improvements.jsonl"
+    now = register(open(os.path.join(root, rel), encoding="utf-8").read()) if os.path.exists(os.path.join(root, rel)) else {}
+    before = {}
+    if len(mine) > 1:
+        rev = commit_of(root, crate, mine[1][1], mine[1][3])
+        r = git(root, "show", f"{rev}:{rel}", check=False)
+        before = register(r.stdout) if r.returncode == 0 else {}
+    want = sorted(i for i, st in now.items() if st != "candidate" and before.get(i) != st)
+    missing = [i for i in want if i not in named_rows(body)]
+    if missing:
+        fails.append(f"rows new or changed since the previous entry, not named: {', '.join(missing)}")
+    print(f"{crate} {version} · {date}: {len(want)} rows new or changed since the previous entry, "
+          f"{len(want) - len(missing)} named")
+    for f in fails:
+        print(f"FAIL  {f}")
+    return 1 if fails else 0
+
+
 def main(argv):
     root = ROOT
     if "--root" in argv:
         i = argv.index("--root"); root = os.path.abspath(argv[i + 1]); del argv[i:i + 2]
-    if not argv or argv[0] not in ("plan", "notes", "publish"):
+    if not argv or argv[0] not in ("plan", "notes", "publish", "check"):
         sys.exit(__doc__)
     cmd = argv[0]
+    if cmd == "check":
+        if len(argv) != 2:
+            sys.exit(__doc__)
+        return check(root, argv[1])
     if cmd == "notes":
         if len(argv) != 3:
             sys.exit(__doc__)

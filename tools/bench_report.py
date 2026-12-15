@@ -15,7 +15,9 @@ Two times differ when their ratio at the last size (100n) lies outside b = max(1
 difference between the two runs of either side at that entry and size (0 for a side run once). Groups, from Ferrum
 after against cm6 at the last size:
   - `melhoria`: faster beyond the band, the entry's item_id listed by an adopted row of raw/improvements.jsonl, and
-    Ferrum's time changed beyond the band against the before run, or the entry new in the delta (no before);
+    Ferrum's time faster beyond the band than the before run, or the entry new in the delta (no before); an entry an
+    improvement made slower is never `melhoria` (the first page counted two such, M73's wording "changed": the
+    end-of-delta review of ferrum-state, docs/decisions/method.md);
   - `nativo`: any other entry faster beyond the band;
   - `parecido`: within the band;
   - `lento`: slower beyond the band;
@@ -98,7 +100,7 @@ def compute(crate, cm6, after, before, pair):
         else: change = "igual"
         if last["ratio"] is None: group = "sem-par"
         elif last["ratio"] > last["band"]:
-            group = "melhoria" if item in imp and change in ("novo", "mais rápido", "mais lento") else "nativo"
+            group = "melhoria" if item in imp and change in ("novo", "mais rápido") else "nativo"
         elif last["ratio"] < 1 / last["band"]: group = "lento"
         else: group = "parecido"
         floor = any(v is not None and v < 1 for z in (per[0], last) for v in (z["cm6"], z["after"], z["before"]))
@@ -202,7 +204,7 @@ footer{color:var(--text-secondary);font-size:12.5px}
 <div class="how">
 <p><b>cm6 / Ferrum</b> é quantas vezes o Ferrum é mais rápido que o cm6 na mesma operação, no maior tamanho medido (100n). 2× quer dizer metade do tempo; 0,5× quer dizer o dobro.</p>
 <p><b>Faixa de ruído.</b> Duas medidas só contam como diferentes quando a razão passa de max(1,25; 1 + 2s), onde s é quanto as duas execuções do mesmo lado variaram entre si. Dentro dela, o resultado é <i>parecido</i>.</p>
-<p><b>Melhoria</b>: mais rápido que o cm6, numa operação que uma melhoria adotada toca, e cujo tempo mudou no delta (ou que é nova). <b>Nativo</b>: mais rápido sem depender de uma melhoria.</p>
+<p><b>Melhoria</b>: mais rápido que o cm6, numa operação que uma melhoria adotada toca, e que o delta deixou mais rápida (ou que é nova). <b>Nativo</b>: mais rápido sem depender de uma melhoria. A coluna <i>No delta</i> diz se o delta deixou a operação mais rápida ou mais lenta, seja qual for o grupo.</p>
 <p><b>Crescimento k</b>: o tempo cresce como n<sup>k</sup> entre n e 100n. k perto de 0 é constante; perto de 1, linear. Um k do Ferrum maior que o do cm6 indica que a diferença aumenta com o tamanho do documento.</p>
 </div>
 </section>
@@ -402,12 +404,17 @@ def main(argv):
     entries, untimed, items = compute(crate, cm6, after, before, pair)
     counts = {}
     for e in entries: counts[e["group"]] = counts.get(e["group"], 0) + 1
+    moved = {c: sum(e["change"] == c for e in entries) for c in ("mais rápido", "mais lento")}
     data = {"entries": entries, "labels": labels, "untimed": untimed, "items": items,
             "timed_items": len({e["item"] for e in entries}), "notes": notes,
             "footer": f"Gerada por tools/bench_report.py a partir das execuções do G8 de {crate}."}
     title = f"{crate}: desempenho do Ferrum contra o cm6"
     sub = (f"{len(entries)} operações medidas em n, 10n e 100n dos dois lados. "
-           + ("Colunas: cm6, " + labels["before"] + " e " + labels["after"] + "." if before is not None else "Colunas: cm6 e " + labels["after"] + "."))
+           + ("Colunas: cm6, " + labels["before"] + " e " + labels["after"] + "." if before is not None else "Colunas: cm6 e " + labels["after"] + ".")
+           + (" O delta deixou " + ("1 operação mais rápida" if moved["mais rápido"] == 1 else f"{moved['mais rápido']} operações mais rápidas")
+              + " e " + ("1 mais lenta" if moved["mais lento"] == 1 else f"{moved['mais lento']} mais lentas")
+              + (" (" + ", ".join(e["entry"] for e in entries if e["change"] == "mais lento") + ")" if moved["mais lento"] else "")
+              + "." if before is not None else ""))
     page = (PAGE.replace("__TITLE__", html.escape(title)).replace("__SUB__", html.escape(sub))
             .replace("__BEFORE__", html.escape(labels["before"])).replace("__AFTER__", html.escape(labels["after"]))
             .replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/")))
@@ -416,6 +423,9 @@ def main(argv):
     if opt("--json"):
         json.dump(entries, open(opt("--json"), "w", encoding="utf8"), ensure_ascii=False, indent=0)
     print(f"entries {len(entries)}; " + ", ".join(f"{g} {counts.get(g, 0)}" for g in ("melhoria", "nativo", "parecido", "lento", "sem-par")))
+    if before is not None:
+        print(f"changed in the delta: faster {moved['mais rápido']}, slower {moved['mais lento']}"
+              + "".join(f"\n  slower: {e['entry']} ({e['group']})" for e in entries if e["change"] == "mais lento"))
     print(f"items timed {data['timed_items']} of {items}; written {out_path}")
     return 0
 

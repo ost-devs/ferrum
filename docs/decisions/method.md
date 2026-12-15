@@ -3040,3 +3040,108 @@ The other cards of `ferrum-state` give the same `card_check` output before and a
 **Reopens it.** A deviation line whose clauses pass the check and whose prose a reader finds false; a script whose cases cannot be named by dimensions.
 
 **Checked against.** `tools/card_check.py` `redo` (a continuation of a continuation fails without `Stop-loss:`, M81); `tools/oracle_patch.py` `join` and `clauses`, run on `docs/parity/ferrum-state/conformance/delta/imp012/tabdep-join.tsv` with `tabdep-clauses.txt` ("checks passed"); the ledger's `step` rows of IQ, IQ2, IQ233 and IQ233b.
+
+## 2026-12-15 · The end-of-stage review of `ferrum-state`'s improvement delta, part (a)
+
+*Decided by the consultant, in part (a) of the end-of-stage review of the improvement delta, from 619f903 (release 0.1.0) to be5b6a3 (release 0.2.0). Binding text: `tools/bench_report.py` (the group `melhoria`) and the page and `entries.json` it wrote again; `docs/workflow/README.md` §1 (an improvement's cost in time is weighed at the restated verdict) and §5 "Commits" (the commit hook); `.claude/hooks/commit_refs.py` and `.claude/settings.json`; `tools/release.py` `check` and `docs/workflow/conformance.md` §4; `docs/parity/ferrum-state/plan.md` "Improvement delta" step 5 item 1; `.claude/agents/consultant.md` "What to read for the call"; `docs/workflow/questions.md` M96; `docs/workflow/evolution.md` §2; the crate's part in `docs/decisions/ferrum-state.md`, "What the improvement delta cost in time".*
+
+**Question.** What the delta cost and where, which step made the defects a later step found, what each step was for and whether it did it at the least cost, and which expectations came in.
+
+**Where the tokens went.** The delta cost 12,455,158 tokens in 85 runs, more than the implementation stage (8.79M), for ten adopted rows and fifteen evaluated.
+
+By step:
+
+| Step | Tokens |
+|---|---|
+| step 3 batch B | 3.45M |
+| step 4 verifiers | 2.22M |
+| step 3 batch A | 1.89M |
+| step 4a, 4b, item 4 | 1.66M |
+| the closing and Q221 | 1.18M |
+| the pilot | 0.83M |
+| step 2 | 0.73M |
+| step 1 | 0.39M |
+
+By role:
+
+| Role | Tokens | Runs |
+|---|---|---|
+| consultant | 4.95M (40%) | 23 calls |
+| verifier | 2.82M | 17 |
+| implementer | 1.53M | 11 |
+| test-writer | 1.44M | 12 |
+| spec-auditor | 1.08M | 7 |
+
+My share is the largest. Most of it went to Q208–Q219, calls that answered ten row escapes, all made by step 2's reference prose: a reference written from a reading of part of the row's domain. That cause was removed on 2026-12-13 (README §1, the domain rule). E161 confirms it held: no later row escape had that cause. The rest of the consultant cost is the pilot review, the stop-loss calls (M81, M95) and the verdict's acceptance, which are judgment.
+
+**The escapes.** 65 in the delta: about 18 made by me (step 2's rows and references, decisions, the plan), 17 by tools, 16 by the orchestrator (cards, records, scripts, stale copies), 6 by implementers, 1 each by a verifier and a test-writer, and 5 carried from the conformance stage.
+
+Since the third 1M review (E187 asks that each be named with its producing step and its change):
+
+| Defect | Made by | Change |
+|---|---|---|
+| `EditorState::facet`'s deviation line | IB | Q233, then IQ233 and M95's clause check |
+| open mutants of the `__test` instrument | my M93 decision | fixed at the cause |
+| `recheck_citations` and `REMOVED` | my Q227 decision | fixed at the cause |
+| `card_check` and `redoes=none` | the tool | fixed |
+| `facet`'s `# Panics` comparison (de659b8) | ID | ID2 fixed it; the verifier V caught it; M96 raised |
+| `gates.py` copied `.scratch` | the tool | `NO_IGNORED` |
+| `gates.py` `run_timeouts` | the tool | fixed |
+| survivor and round file names | the tool | `@rev` |
+| `guard.py` and `git diff` | the hook | fixed |
+| items never derived `IMPROVED` | the tool | fixed |
+| plan step 5 item 1's cm6 count | my M85 decision | the step's text written again (this entry) |
+| the page's group `melhoria` | my M73 definition | `bench_report.py` fixed at the cause (this entry) |
+
+Two classes repeat:
+- *A decision changes what a tool or a state means without reading every step and tool that reads it.* Q222, M93, Q227 and M85 all did this. `CHECKED` answers it from 2026-12-16 (M87), and E188 measures it. Nothing new is needed until that measurement comes in.
+- *A `# Panics` text written from probes that cover part of its condition.* Eight such escapes in the crate, two on one site in the delta. Every one was caught by a planned reader, so none reached a release, but each costs a verifier finding and a fix run. It needs a trial before a rule, so it is M96, decided before `ferrum-view`'s first `# Panics` text.
+
+**What I found that no step had.** Reading `delta/bench/entries.json` for E173:
+- The page counted 5 entries as faster through an improvement. Two of them, `char.find_cluster_break` and `editor_state.word_at`, were made *slower* by `state.imp.001`: 8.9 to 43.9 ns and 184 to 322 ns at 100n, both still faster than cm6. My M73 definition said "changed against the floor" under a name that says "faster", and the tool took `mais lento` into the group.
+- Two more entries of the same row, `column.count_column` (590 to 2,453 ns, cm6 1,830) and `column.find_column` (405 to 1,743 ns, cm6 1,383), are now slower than cm6.
+- G8 judges growth class only, so it passed all four, and the restated verdict did not mention them.
+
+**Decision** [high].
+1. *The group.* `melhoria` takes an adopted row's entry only when the delta made it faster beyond the band, or it is new. The page's subtitle and the tool's output now name the entries the delta made faster and slower. The page and `entries.json` were written again from the same runs and notes (89a74ef's): `melhoria` 3, `nativo` 161, `parecido` 38, `lento` 43; faster in the delta 1, slower 4. The page loads in headless Chromium with its rows and the new sentence. The record row in `conformance/README.md` says so.
+2. *An improvement's cost in time is weighed.* README §1: the restated verdict lists every G8 entry the delta made slower beyond the band, and the consultant's acceptance says for each why the cost is accepted or when it is recovered. For this delta I did that in the crate's record: accepted, a few microseconds per line against a millisecond target, with the recovery as the register row `state.imp.026`.
+3. *A release entry is whole at its first commit.* The first 0.2.0 commit (98e49c2) lacked the seven declined and scheduled rows the plan named. The orchestrator remade it before push. After a push it could not have been remade: the tag is made from the first commit that adds the heading and is never moved. `tools/release.py check <crate>` fails on a version other than `Cargo.toml`'s and on a row adopted, declined or scheduled since the previous entry that the entry does not name. Tried: it fails on 98e49c2 naming those seven, and passes on be5b6a3. The orchestrator runs it before the release commit (`conformance.md` §4).
+4. *`check_refs` at every commit.* A plan line of 6,069 bytes stayed through five commits of two roles (E143). The rule "run it on what you wrote" binds no one at the moment of writing. The PreToolUse hook `commit_refs.py` runs it on the `.md` and `.py` files a `git commit` records under `docs/`, `.claude/`, `tools/` and the root's READMEs, and blocks the commit on findings. Tried:
+   - it blocks a seeded plan through a `-m` holding `;` and `&&`, a heredoc message, `git -C` and `VAR=… git commit`;
+   - it passes `git log --grep commit`, `echo git commit` and commits of `crates/` only;
+   - a commit of four files and a decision record runs in about 0.1 s.
+5. *The plan's count.* Step 5 item 1 now says that every Ferrum run times cm6 beside it, so cm6 ran three times and the page reads two.
+6. *My reading lists.* `guard.py paths` for a step's write paths (the `plan` kind), and `ledger.py`'s fields (the `method` kind), each read outside a list in five or more calls (E147).
+
+**Judged by purpose.**
+- *Step 2* (the rows and their references) made the most costly defects, through prose references. The domain rule fixed that.
+- *Step 3* (the code per row, under row gates) did what it is for: every row's change stayed inside its behaviors (E10), and the gates named every failing test (E155).
+- *Step 4's verifiers* (2.22M) caught the two `# Panics` errors and the deviation lines no tool checked. M95 already moved the deviation lines to a tool; M96 asks the same of the panics texts.
+- *Step 5* (the page and the release) gave the maintainer the comparison asked for, but no step read it for regressions. Item 2 gives that reading to the acceptance, where the judgment is.
+
+**Why.**
+- The maintainer judges a page by what it shows, so one that counts a slowdown as an improvement misleads them. That is a hidden error of the worst kind: no gate fails on it.
+- A cost below cm6 is below the floor of native performance. Weighing it belongs where the improvement is accepted, because that is where the trade is made.
+- The hook and the release check put a rule that binds every session where the writing happens (M46), and each was seen to fail on the real defect.
+
+**Lost.**
+- *A G8 criterion on constant factors.* A per-entry threshold would fail on noise and on trades the maintainer wants, such as correctness for microseconds. The weighing is judgment, and the tool gives it its list.
+- *The hook in the orchestrator's skill only.* That is the rule that already failed in E143.
+- *Requiring every register row in every changelog entry.* It repeats old rows in every version. The rows that changed since the previous entry are what a reader of that version needs.
+
+**Confidence.** High on 1, 3, 4 and 5 (each tried on the real case). Medium on 2's cost to later acceptances, which E193 measures.
+
+**Reopens it.** A hook block judged a false positive (E191); a release whose entry still needed a second commit (E192); an entry made slower that a restated verdict leaves unnamed (E193).
+
+**Expectations.**
+- Settled: E10, E95, E132, E157, E161, E173, E183, E187 confirmed; E130 refuted; E143, E147, E155, E184 revised; E150, E189 partial.
+- Opened: E191 (the hook), E192 (the release check), E193 (the cost in time).
+- E162, E165, E171, E175 and E181 wait on `ferrum-view`; E144 is part (c)'s.
+
+**Checked against.**
+- `tools/bench_report.py:101` (the group, changed) and the run of it with the page's own arguments ("changed in the delta: faster 1, slower 4").
+- `docs/parity/ferrum-state/conformance/delta/bench/entries.json` (the four entries).
+- `tools/release.py` `commit_of` (the tag's commit is the first that adds the heading) and `check`, run in a worktree of 98e49c2 (exit 1, seven rows) and on the tree (exit 0, 17 of 17).
+- `tools/check_refs.py` `main` (decision records checked only through `docs` or `docs/decisions`, which the hook passes).
+- `tools/gates.py:150` (the g8 gate runs `cargo bench` and cm6's `g8.ts` in one gate, the fact behind step 5 item 1).
+- `python3 tools/ledger.py report ferrum-state` and the escape rows after E187's.

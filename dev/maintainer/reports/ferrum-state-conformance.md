@@ -36,12 +36,12 @@ Dos 220 itens da amostra:
 - 7 diferem pelas duas.
 
 Os tempos, operação por operação, estão na página de desempenho. Ela compara cada uma das 245 operações medidas com o cm6, no maior tamanho de entrada:
-- **5 mais rápidas por causa de uma melhoria adotada.**
-- **159 mais rápidas por serem código nativo.**
+- **3 mais rápidas por causa de uma melhoria adotada.**
+- **161 mais rápidas por serem código nativo.**
 - **38 parecidas**, dentro da margem que as duas execuções de cada lado permitem.
 - **43 mais lentas.**
 
-Para cada operação, a página mostra também o tempo do Ferrum 0.1.0, para ver o que o delta mudou. Ela tem filtros, busca e ordenação, e diz o que não mede.
+Para cada operação, a página mostra também o tempo do Ferrum 0.1.0, para ver o que o delta mudou. O delta deixou 1 operação mais rápida e 4 mais lentas, todas pela melhoria dos grupos de caracteres (`state.imp.001`): `find_cluster_break` e `word_at` continuam mais rápidas que o cm6; `count_column` e `find_column` ficaram cerca de 1,3 vez mais lentas que ele, alguns microssegundos por linha. O consultor aceitou esse custo e abriu a melhoria `state.imp.026` para recuperá-lo (`docs/decisions/ferrum-state.md`, 15/12). A primeira versão da página contava 2 dessas operações como mais rápidas pela melhoria; foi corrigida. Ela tem filtros, busca e ordenação, e diz o que não mede.
 
 **No veredicto do piso (0.1.0), os números de cada gate:**
 - **G1:** os 261 itens têm contraparte, e cada item público tem sua linha de mapeamento.
@@ -108,7 +108,7 @@ Três itens, nenhum com efeito em tempo de execução:
     - `state.imp.019`: `invert` com um documento de outro tamanho;
     - `state.imp.021`: `from_json` com um field sem `from_json`.
 
-Na amostra de 220 itens, 10 diferem do cm6 só por uma melhoria adotada e 7 por uma melhoria e uma decisão juntas. Na página de desempenho, 5 operações aparecem no grupo "melhoria", mais rápidas que o cm6 por causa de uma melhoria.
+Na amostra de 220 itens, 10 diferem do cm6 só por uma melhoria adotada e 7 por uma melhoria e uma decisão juntas. Na página de desempenho, 3 operações aparecem no grupo "melhoria", mais rápidas que o cm6 por causa de uma melhoria.
 
 **Vai ser melhor, e quando:**
 - **No `ferrum-view`:**
