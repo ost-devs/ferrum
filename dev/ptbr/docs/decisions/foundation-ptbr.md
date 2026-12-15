@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/decisions/foundation.md` (commit `31d667c`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/decisions/foundation.md` (commit `88facf6`). O original em inglês é o que vale.
 
 # Decisões: foundation
 
@@ -560,3 +560,33 @@ os implementadores esbarram.
 - *Ignorar builds de debug.* Isso deixa um panic no build em que toda aplicação embarcadora roda seus testes.
 
 **Confiança.** Alta. **Reabre.** Um passo cujo valor precise existir além do limite para ser lido. Ele então precisaria de um tipo mais largo, e de decisão própria.
+
+## 2026-12-12 · O texto de D9 depois da mudança do mantenedor
+
+**Pergunta.** O mantenedor removeu "; os crates de fundação são MIT" de D9 em `.claude/rules/decisions.md` (7a1313c); `docs/foundation/ferrum-foundation.md` §6 D9 e `.claude/rules/rust-crates.md` Code 6 ainda diziam que os crates de fundação são MIT (Q199 do `ferrum-state`).
+
+**Decisão.** Os dois textos agora dizem o que o D9 do mantenedor diz: um crate de fundação é MIT a menos que porte ou incorpore código Apache-2.0. O D9 de `ferrum-foundation.md` diz também que `THIRD-PARTY-NOTICES.md` guarda o aviso de toda obra que o repositório porta ou copia, o que agora inclui os dados Unicode (a Unicode License V3, acrescentada para a tabela derivada da UCD do `ferrum-state` e para o arquivo de teste de `state.imp.001`). Decidido pelo mantenedor (D9); integrado pelo consultor. Registro do resto de Q199: `docs/decisions/ferrum-state.md`, "The improvement delta's step 2".
+
+**Confiança.** Alta: o texto segue a mudança do mantenedor palavra por palavra. **Reabre.** Uma nova mudança do mantenedor.
+
+## 2026-12-12 · D2: a regra de clusters depois de `state.imp.001`
+
+**Pergunta.** D2 dizia que os grapheme clusters seguem `@marijn/find-cluster-break`, portado, "até que a melhoria `state.imp.001` … substitua essa regra". Seu commit de código entrou (6c79c13), com os portões do piloto passando.
+
+**Decisão.** D2 agora diz o que vale: os clusters são os extended grapheme clusters da UAX #29 (`unicode-segmentation` na versão que o `Cargo.lock` commitado guarda, Unicode 17.0), com o ajuste e a regra de `include_extending == false` de `state.imp.001`, atrás de uma só função; a regra do cm6 é o piso que a referência dessa linha altera com um patch. Decidido pelo consultor. É o segundo estado que a decisão confirmada de 2026-11-13 planejou (primeiro a regra do cm6, depois a regra Unicode como melhoria), então não há rascunho. Registro: `docs/decisions/ferrum-state.md`, "The pilot of `state.imp.001`".
+
+**Confiança.** Alta. **Reabre.** Uma passagem além do Unicode 17.0 (`state.imp.024`), que reescreve a versão.
+
+## 2026-12-15 · D13: um valor deixado por um panic capturado não é usado de novo por nenhum lugar que captura (Q230 do `ferrum-state`)
+
+*Decidido pelo consultor (Q230 do `ferrum-state`, levantada pelo verifier `delta/P1`). Texto que obriga: `.claude/rules/decisions.md` D13, sua última frase; para o `ferrum-state`, `docs/parity/ferrum-state/design.md` §5. A entrada do crate, `docs/decisions/ferrum-state.md` "Q230", guarda o raciocínio.*
+
+**Pergunta.** D13 faz o `ferrum-view` e as superfícies capturarem um panic e seguirem em frente. Q230 mostrou que um `TextIterator` cujo `next` deu panic dentro de um caractere, uma vez capturado o panic, fica com seu offset movido e sua posição desatualizada, e que chamadas posteriores sobre ele dão panic onde nenhum texto diz que podem dar. O que um lugar que captura pode usar depois da captura?
+
+**Decisão.** Um lugar que captura não usa de novo nenhum valor que a chamada que deu panic estava mutando (um cursor, um builder, uma estrutura que a chamada estava atualizando). Ele segue a partir de valores que a chamada não alcançou, entre eles o estado antes da chamada (D6).
+
+**Por quê.** O Rust não dá a esse valor nenhum estado especificado, só segurança de memória: `&mut T` não é `UnwindSafe`, e alcançá-lo depois da captura exige `AssertUnwindSafe`, a asserção do próprio capturador. O equivalente no cm6 é um objeto JavaScript deixado no meio de uma atualização por uma exceção, sobre o qual o cm6 também não promete nada. Os estados imutáveis de D6 não são tocados por um panic, então o estado antes da chamada é sempre um lugar sólido de onde seguir. A regra importa mais para o `ferrum-view`, cujas estruturas de view (viewport, height map, caches) são atualizadas no lugar: seu design deve dizer quais delas uma captura reconstrói ou descarta.
+
+**Perdido.** *Segurança diante de exceções para todo tipo `&mut` da fundação.* Todo passo no lugar teria de ser ordenado para que um panic deixe um valor consistente, para nenhum chamador que o cm6 tenha e com custo em todo cursor e builder; a garantia também teria de ser provada, por uma checagem que leia todo caminho de mutação.
+
+**Confiança.** Alta. **Reabre.** Um consumidor que precise reusar um valor depois de um panic capturado, o que tornaria a segurança diante de exceções desse valor uma decisão própria.

@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/decisions/ferrum-state.md` (commit `cdce3f8`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/decisions/ferrum-state.md` (commit `88facf6`). O original em inglês é o que vale.
 
 # Decisões: ferrum-state
 
@@ -2596,3 +2596,907 @@ Então `conformance-text.jsonl:66` está certa nas duas contas, e a sua causa es
 **Confiança.** Alta na forma, que é a §1 aplicada. Média no custo do passo 0: a ferramenta é nova, e o piloto a mede (E10).
 
 **Reabre.** A ferramenta do passo 0 incapaz de rodar os testes do cm6 no harness. Uma linha cuja referência não possa ser escrita como patch: ela então precisa só dos dados de um padrão, e eu decido isso.
+
+## 2026-12-12 · O passo 2 do delta de melhorias: toda linha resolvida, Q195 a Q199
+
+**Pergunta.** O passo 2 de `plan.md` "Improvement delta": resolver cada linha de `raw/improvements.jsonl` cujo `when` nomeava o delta (adotada com sua ordem, agendada para um ponto nomeado, ou recusada por um motivo que não seja fidelidade ao cm6), responder Q195 a Q199 do passo 1 e escrever o valor do passo 3.
+
+**Quem decidiu, e como foi escrito.** O consultor, em três chamadas. A primeira decidiu tudo e parou na sua linha de relatório antes de escrever; a segunda, uma chamada nova para registrar, conferiu as ferramentas que leem o que o registro escreve, achou três decisões que não podiam ficar como redigidas (A, B e C abaixo) e parou antes de escrever; a terceira, a chamada de método sobre M67 (`docs/decisions/method.md`, mesma data), registrou ambas como a segunda as corrigiu. O texto que obriga: cada linha de `raw/improvements.jsonl` (`status`, `when`, `better`, `reference`, `note`, `behaviors`); `plan.md` "Improvement delta" passos 2 e 3; `design.md` §1, §4, §5 e §9; N18 em `.claude/rules/rust-naming-decisions.md`; o texto de D9 em `docs/foundation/ferrum-foundation.md` e `.claude/rules/rust-crates.md` Code 6; `THIRD-PARTY-NOTICES.md`; o contrato do replayer em `tools/impl_check.py`.
+
+**Decisão.**
+- *Feitas no passo 3, nesta ordem:* `state.imp.001` (o piloto); lote A: `.013`, `.019`, `.015`, `.003`; lote B: `.016` com `.017`, `.002`, `.012`, `.021`, `.018`. Cada uma guarda seu próprio patch, arquivo melhorado, teste e commits de código e portões; um lote compartilha uma execução de cada papel.
+- *`state.imp.001`* [alta]: extended grapheme clusters da UAX #29 no Unicode 17.0 a partir de `unicode-segmentation` 1.13.3 (MIT OR Apache-2.0, sem dependências), com um ajuste (um ZWJ junta o que vem depois, a menos que seja Control, CR ou LF) e uma regra para `include_extending == false` (junto só em CR LF, ao lado de um ZWJ, ou entre indicadores regionais). O `better` e o `reference` da linha declaram ambos por inteiro.
+- *`.013`, `.015`, `.002`* [alta]; *`.019`* [alta]: `invert` recusa um documento de outro tamanho, com a mensagem `Change set of length <len> cannot be inverted against a document of length <doc_len>`; *`.003`, `.016`+`.017`, `.012`, `.021`, `.018`* [média-alta]. O que cada uma faz é a nota da sua linha.
+- *Agendadas para a especificação do `ferrum-view`:* `.004`, `.005`, `.006`, `.020` [média-alta]: cada uma depende de valores que a view passa, que ficam registrados lá.
+- *Recusadas:* `.007` [alta], porque `.001` a faz (GB4 termina um cluster depois de um tab); `.008` [média], porque cada cura (uma nova forma JSON, um panic em `Text::of`) custa mais que um caso que nenhum consumidor encontra.
+- *Novas candidatas:* `.024` (um ZWJ separado onde nada precisa do join, no delta de versão além do Unicode 17.0) e `.025` (backspace sobre um variation selector ou sequência de tags, na especificação do `ferrum-commands`).
+- *Q195* [alta]: `impl_check handoff` já falha para uma linha adotada sem arquivo melhorado (`improved_counts`); só o contrato do replayer ganha essa linha, e o replayer fica como está (um arquivo ausente sob `FERRUM_REPLAY_FIXTURES` significa que nada foi melhorado). *Q196, Q197* [alta]: incorporadas em `.001` (o ajuste; as entradas do G8 para uma busca para trás num cluster longo e numa sequência longa de indicadores regionais). *Q198* [média, deduzida, não executada]: o n do G8 conta mudanças (cerca de 4·10^6 números) e sua cronometragem deixa o `Value` fora da região cronometrada (`crates/ferrum-state/benches/g8.rs:35-43`); `.018` se apoia no par de ponta a ponta do G8 contra o cm6, não nesse valor. *Q199* [alta]: o texto de D9 alinhado com a mudança do mantenedor de 7a1313c; a Unicode License V3 é acrescentada a `THIRD-PARTY-NOTICES.md`.
+- *Valor do passo 3:* 2,55 milhões de tokens, orçado a partir das execuções terminadas dos mesmos papéis neste crate (`plan.md` passo 3).
+
+**As três correções da segunda chamada, que valem.**
+- *A. Uma linha é escrita `scheduled` agora e vira `adopted` no commit do seu spec-auditor,* que acrescenta seu patch e arquivo melhorado. Escrever dez linhas `adopted` agora falharia o `handoff` do piloto para as nove cujos arquivos ainda não existem; e D16 adota uma linha só quando sua referência roda. `.018`, que não muda nenhuma saída, recebe seu arquivo de `oracle_patch improve` com um patch vazio.
+- *B. `conf_check g6` muda antes dos portões do piloto* (`tools/conf_check.py` `g6` hoje recusa qualquer linha `cm6 deviation:` que nomeie uma melhoria): uma linha só pode nomear uma linha de melhoria quando ela é adotada, e toda linha adotada do tipo `replaces` precisa ser nomeada por uma assim que seu commit de código entra. O orquestrador escreve e testa isso (`plan.md` passo 3 item 4).
+- *C. O aviso de `@marijn/find-cluster-break` fica, reescrito no commit de código de `.001` para nomear o patch,* que é um diff do código MIT desse pacote.
+
+**Por quê.**
+- *O ajuste de `.001`.* A UAX #29 no 17.0 divide os conjuntos ZWJ do cingalês e do canarês (ශ්‍රී) que o cm6 junta; dividi-los seria pior para quem edita essas escritas, então o piso mantém o join ali. Suas outras divisões (um controle ou um tab seguido de uma marca) são o que a UAX #29 e os shapers nativos fazem, e melhores. `unicode-segmentation` 1.13.3 é a versão na versão Unicode da tabela do cm6, passa as 766 linhas do arquivo de teste do 17.0, é linear onde o cm6 e o port são quadráticos (Q197), e não acrescenta licença além de MIT OR Apache-2.0; `icu_segmenter` traz 28 pacotes sob a licença Unicode.
+- *A ordem.* O piloto primeiro mede o mecanismo; o lote A tem as linhas cujo patch é uma linha ou uma condição; o lote B as linhas que precisam de um modelo (`.016`/`.017`, M58), do combine de uma facet, ou de uma função nova.
+- *As linhas agendadas* precisam dos valores que o `ferrum-view` passa, que só a sua especificação registra; decidi-las agora seria um palpite.
+
+**Perdido.**
+- *Marcar as dez linhas `adopted` agora:* falha o portão do piloto e antecipa a condição de D16 (A).
+- *`.007` por conta própria:* um segundo patch para o que `.001` já dá.
+- *`.008` por uma nova forma JSON:* quebra a troca de dados armazenados com o cm6 para um caso que nenhum consumidor encontra.
+- *Remover o aviso de find-cluster-break junto com o port:* o patch mantém seu código no repositório (C).
+
+**Para o mantenedor (Q199).** A tag `ferrum-state-v0.1.0` contém a tabela derivada dos dados Unicode sem o aviso Unicode, que é acrescentado daqui em diante. Se uma tag já publicada precisa de algo é um ponto jurídico, deles para pesar; nada no trabalho espera por isso.
+
+**Confiança.** Como marcada por linha. **Reabre.** Uma execução do spec-auditor de um patch que muda um comportamento fora dos `behaviors` da sua linha; `GraphemeBreakTest.txt` discordando do cm6 com patch fora do ajuste; um consumidor que dependa da leniência de `invert` ou das chamadas espúrias a `boundChange`; para `.008`, um consumidor que salve um state construído de linhas que contenham um separador.
+
+## 2026-12-12 · Q200 e Q201: o que mantém a versão de `unicode-segmentation`, e de quem é o aviso dela
+
+**Pergunta.** Q200: `design.md` §1 contava com um lock para manter `unicode-segmentation` em 1.13.3 (Unicode 17.0, a versão da referência de `state.imp.001`), mas `Cargo.lock` estava no gitignore, então um clone novo resolvia 1.14.0 (Unicode 18.0), e a cópia do crate que `conf_check panics` constrói também, onde o replay e o teste de `GraphemeBreakTest-17.0.0.txt` falharam. Q201: as licenças da dependência pedem seu aviso nas cópias, e o implementer leu `THIRD-PARTY-NOTICES.md` como se não listasse nenhuma dependência.
+
+**Decisão.**
+- *Q200* [alta]: `Cargo.lock` é commitado (sua linha sai do `.gitignore`), e `tools/conf_check.py` o copia para toda cópia do crate que constrói (`standalone_copy`, e a sonda de `mutant-probe` quando não tem lock próprio). O requisito em `Cargo.toml` continua um caret (`"1.13.3"`), sem limite superior. `design.md` §1 diz isso, e o que significa para uma aplicação.
+- *Q201* [alta]: nenhuma seção para `unicode-segmentation`. `THIRD-PARTY-NOTICES.md` "Dependencies" já guarda a regra: os crates que o Cargo busca mantêm suas licenças, e uma aplicação que distribui um binário leva os avisos deles (gerados do seu lock). As outras seções do arquivo são para o que o próprio repositório porta ou copia; o repositório não carrega nenhuma linha de `unicode-segmentation`. A pergunta leu três seções do arquivo, não a quarta.
+
+**Por quê.**
+- *O lock é o único lugar onde uma versão pode ser mantida sem restringir aplicações.* O Cargo ignora o lock de uma biblioteca quando ela é dependência, então commitá-lo não muda nada para uma aplicação e faz todo checkout, execução de worker e cópia de ferramenta construir aquilo com que a evidência foi produzida. O carimbo de replay do ledger (`tools/impl_check.py` `replay_inputs`) já lista `Cargo.lock` entre as entradas de um replay completo; sem rastreamento, seu objeto era vazio, então uma mudança de versão não conseguia tornar o carimbo obsoleto. Testado: uma cópia construída por `standalone_copy` resolve 1.13.3 e `serde_json` 1.0.154 com o lock, 1.14.0 sem ele.
+- *Sem limite superior* (`>=1.13.3, <1.14`): o Cargo permite uma versão 1.x de um crate num build, então o limite faria do Ferrum o motivo de uma aplicação não poder tomar outra dependência que precise de `unicode-segmentation` 1.14 (comum em crates de texto). Uma versão posterior dá os clusters de uma versão Unicode posterior, que é para onde os shapers das superfícies se movem e o que o `basis` de `state.imp.001` mira; a evidência deste crate cobre só o 17.0, e uma passagem é o delta de versão de `state.imp.024`. O teste do arquivo do padrão escolhe seu arquivo por `UNICODE_VERSION` e falha sob qualquer outra versão, então neste repositório uma deriva é visível no primeiro `cargo test`, nunca silenciosa.
+- *Q201.* As condições de MIT e Apache-2.0 obrigam quem distribui a obra; o Ferrum distribui código-fonte que nomeia o crate, não o crate. Listar o aviso de toda dependência duplicaria o que cada aplicação precisa gerar de qualquer modo a partir do seu próprio lock, onde as versões diferem das nossas.
+
+**Perdido.** *Um requisito `=1.13.3` ou `<1.14`:* restringe toda aplicação embarcadora por uma garantia que o lock commitado dá ao repositório sem custo para elas. *Manter o lock ignorado e fixar por um comando documentado:* todo clone e toda cópia de ferramenta precisaria lembrar dele; uma cópia esqueceu no primeiro portão. *Uma seção de aviso por dependência:* duplicada, obsoleta na próxima versão, e não o que as licenças pedem de um repositório de código-fonte.
+
+**Confiança.** Alta para ambos. **Reabre.** Q200: um consumidor que precise de clusters exatamente no 17.0 seja o que suas outras dependências resolvam; uma segunda dependência de cuja versão a evidência dependa. Q201: um crate que copie código ou dados de uma dependência para o repositório (ele então ganha sua seção).
+
+**Texto que obriga.** `.gitignore`; `Cargo.lock`; `tools/conf_check.py` (`standalone_copy`, `mutant_probe`); `design.md` §1; a `note` de `state.imp.001` em `raw/improvements.jsonl`; `plan.md` "Improvement delta" passo 3 item 3, onde o implementer do lote A faz o comentário de documentação de `find_cluster_break` dizer de qual versão depende o seu "Unicode 17.0" (acrescentado no commit M69).
+
+## 2026-12-12 · O piloto de `state.imp.001`: V1-1, as duas linhas de decisão que ele tornou falsas, D2 e `design.md` §4
+
+**Pergunta.** Depois do piloto do delta de melhorias (`plan.md` "Improvement delta" passo 3, "After the pilot"): o fato V1-1 do verifier (`verification.md` "Improvement delta: state.imp.001"), de que o `reference` da linha mantém o caminho do cm6 para `pos > length` enquanto o patch o mantém para todo `pos` que não é um inteiro em `0..=length`; as duas linhas de `raw/decisions.jsonl` que a referência torna falsas (`state.cm6.212.d1`, `state.cm6.216.d1`, do relatório de R1); e D2 e `design.md` §4, que o plano entrega a esta chamada para reescrever para a regra agora incorporada.
+
+**Decisão** [alta].
+- *V1-1.* O patch está certo e o texto da linha era estreito demais: o `reference` de `state.imp.001` agora diz que o caminho do cm6 é mantido para todo `pos` que não é um inteiro em `0..=length`, além do tamanho (`state.cm6.212.d1`, o Ferrum dá panic) e negativo ou fracionário (excluído pelo tipo, D12). Nenhuma fixture, teste ou código muda.
+- *`state.cm6.212.d1`* mantém sua condição e seu panic; seu texto não diz mais que as regras de `@marijn/find-cluster-break` são reproduzidas, e nomeia `state.imp.001` como o que as substitui.
+- *`state.cm6.216.d1`* mantém sua condição (`tab_size` 0) e seu panic; sua frase de que as duas funções não são inversas em torno de um tab, "e isso é reproduzido", vira o fato sob `state.imp.001`: elas são inversas ali, como afirma o teste escrito `count_column_and_find_column_are_inverse_around_a_tab`.
+- *D2* (`.claude/rules/decisions.md`): os clusters são os extended grapheme clusters da UAX #29 na versão que o lock commitado guarda, com o ajuste e a regra `include_extending == false` de `state.imp.001`, atrás de uma só função; a regra do cm6 é o piso que a referência da linha altera com um patch. *`design.md` §4* declara a regra como incorporada, nomeia todo chamador (com `try_find_column`, que o texto anterior deixou de fora, como o cartão de I1 fez) e a única função privada `cluster_break`; §1 perde seus textos "até o commit de código de `state.imp.001`".
+- *Duas palavras obsoletas* das linhas do lote B: `.015` e `.016` diziam que seu patch é feito "se adotada"; ambas estão agendadas para o passo 3 e viram adotadas no commit do seu spec-auditor, então as palavras são removidas.
+
+**Por quê.**
+- *V1-1.* O que os tipos do Ferrum não conseguem expressar não tem resultado do Ferrum para melhorar (D12), e a linha promete que nada fora dos seus comportamentos se move. A leitura mais estreita mudaria resultados do cm6 em -1 e em frações, que 116 fixtures registram e das quais 18 nomeiam comportamentos fora da linha; o autor do patch leu a linha como o piso pede, e o texto que escrevi no passo 2 declarou o domínio a partir do único caso que seu teste quebrou (B15). A classe se mostra: um patch escrito para um texto mais estreito move fixtures fora da linha, o que `oracle_patch improve` falha. Li o `reference` das nove linhas dos lotes A e B em busca de um domínio declarado a partir de um caso: nenhuma mantém o caminho do cm6 para um domínio declarado, e cada uma está sob a mesma verificação.
+- *As linhas de decisão.* O texto de uma linha obriga todo leitor posterior (o verifier, a especificação do próximo crate lendo as linhas de `state`); uma frase que ela guarda e que é falsa sob uma melhoria adotada é o tipo de deriva que o mantenedor pediu que se corrigisse quando achada. O plano pôs essas reescritas na chamada de fechamento das linhas do lote B; as duas do piloto são falsas agora, e os leitores do lote A as leriam, então são feitas agora. A chamada de fechamento fica com as do lote A e B.
+- *D2.* Seu texto dizia "até que `state.imp.001` substitua essa regra"; o commit de código entrou, então a regra em vigor é a Unicode. Sua primeira iteração foi confirmada pelo mantenedor com este caminho (primeiro a regra do cm6, depois a regra Unicode como melhoria), então este é o segundo estado planejado da mesma decisão, não uma nova iteração, e não precisa de rascunho.
+
+**Perdido.** *Reconstruir a referência para o texto estreito da linha:* move resultados que o Ferrum não consegue expressar e 18 fixtures fora da linha. *Deixar as linhas de decisão para a chamada de fechamento:* o spec-auditor e o verifier do lote A leriam duas frases falsas em linhas que podem citar.
+
+**Confiança.** Alta. **Reabre.** Uma fixture cujo `pos` é um inteiro em `0..=length` e cujo resultado o patch deixa como o do cm6 simples.
+
+**Texto que obriga.** `raw/improvements.jsonl` (`state.imp.001` `reference`; `.015`, `.016` `reference`); `raw/decisions.jsonl` (`state.cm6.212.d1`, `state.cm6.216.d1`); `.claude/rules/decisions.md` D2; `design.md` §1 e §4. Registro da mudança de D2: `docs/decisions/foundation.md`, mesma data.
+
+## 2026-12-12 · Q202: a referência de `state.imp.003` move três fixtures que sua linha não nomeou
+
+**Pergunta.** O patch de `state.imp.003` (a chamada de `resolveTransaction` a partir de `filterTransaction` não roda mais os extenders, então eles rodam uma vez, na transação externa) muda quatro fixtures do chunk `state`, e `oracle_patch improve` falhou em três cujos comportamentos a linha não listou: `state:F0450` (`state.Transaction.B4`), `state:F0454` (`state.Transaction.startState.B1`, `state.Transaction.changes.B2`), `state:F0754` (`state.EditorState^transactionExtender.B7`). Levantada pelo spec-auditor do lote A.
+
+**Decisão** [alta].
+- *O patch está certo e a lista da linha estava curta.* Os três comportamentos, com `state.EditorState^transactionFilter.B4`, são os `behaviors` da linha. Cada fixture movida é um filtro que devolve `[tr, {spec}]` com um extender, e cada uma se move só pela repetição que o texto `cm6` da linha nomeia (uma anotação ou um efeito uma vez em vez de duas, `extenderCalls` 2 para 1); todo outro campo é igual.
+- *Uma segunda cláusula, achada aqui, é escrita na linha.* Sob o patch, um filtro de transação que roda depois de um que devolveu specs não vê mais o que os extenders acrescentaram na passada interna. Rodei em 2026-12-12, no cm6 simples e sob o patch: o filtro posterior vê efeitos `[1]` no simples e `[]` com patch. É o que a documentação do cm6 de `transactionExtender` diz ("Extenders run _after_ filters", `mirrors/cm6/state/src/state.ts:443`), então pertence à melhoria e não a um defeito do patch. O `better` da linha agora a declara. Nenhuma fixture guarda o caso, então seu teste vem de um script sob o patch (`plan.md` passo 3 item 2).
+- *`state.cm6.034.d1` é reescrita agora.* Ela declara a repetição do cm6 como o piso e `state.imp.003` como o que a substitui, como o piloto fez para suas duas linhas. O test-writer e o implementer do lote A a leem antes que a chamada de fechamento o faria.
+- *Uma citação é corrigida no caminho.* `design.md` §3 e quatro linhas de `src/extension.rs` (com uma linha de `src/README.md`) citavam `.d1` para a forma de `TransactionExtenderOutput`, que `.d2` decide. Uma vez que `.d1` fale só da repetição, essas citações apontariam um leitor para a linha errada. Corrigi `design.md`. O implementer do lote A corrige o código e seu README (`plan.md` passo 3 item 3).
+- *Os textos de comportamento ficam.* `state.Transaction.B4` e `state.EditorState^transactionFilter.B4` registram o que o cm6 faz, que é o piso, e continuam verdadeiros sobre o cm6. Os valores esperados do Ferrum são os do arquivo melhorado. Isso vale para toda linha do delta.
+- *Lote B: uma classe deste erro é resolvida sem chamada.* Uma fixture mudada que uma linha das `decisions` da melhoria lista em suas `fixtures` é o caso que essa decisão manteve e que a melhoria substitui. Seus comportamentos se juntam aos `behaviors` da linha no commit do spec-auditor, e o relatório do spec-auditor os nomeia. Qualquer outra mudança fora da linha continua sendo uma pergunta, e o relatório dá os campos que cada fixture muda (`plan.md` passo 3 item 1). Para o lote B isso provavelmente ocorrerá: `state.cm6.225.d2`, que `state.imp.016` substitui, lista uma fixture cujos comportamentos (`state.Text.iterRange.B1`, `.B2`, `state.TextIterator.done.B1`, `.lineBreak.B1`, `.value.B1`) a linha não nomeia.
+
+**Por quê.**
+- `behaviors` é "os comportamentos que uma adoção pode mudar; a ferramenta falha numa mudança fora deles" (`docs/workflow/specification.md` §2, `raw/improvements.jsonl`). `oracle_patch improve` e `oracle_fresh` (G5 sob o patch) o aplicam por fixture, por meio dos comportamentos que uma fixture nomeia. Uma fixture cuja saída a linha move precisa portanto nomear um comportamento da lista, mesmo quando o texto desse comportamento é sobre outra coisa (`startState`) e a fixture registra a repetição só de passagem.
+- *Por que uma lista mais larga não esconde nada.* A lista cresce só por fixtures que se movem do jeito que a linha diz. Conferi toda fixture que tem um filtro de transação e um extender: as que não estão na lista (F0403, F0733, F0742 a F0745, F7250 a F7254) têm filtros que devolvem `tr`, e não se moveram. Os casos novos do G5 vêm dos mesmos modelos, então um caso novo fora dos quatro comportamentos que se movesse ainda falharia o portão.
+- *Por que a regra do lote B é segura.* O `fixtures` de uma linha de decisão são por definição os casos em que o resultado do cm6 é mantido contra o natural do Ferrum, e uma melhoria que nomeia essa linha em `decisions` existe para substituir exatamente esses casos. Que tal fixture se mova é o efeito esperado, não uma surpresa. O verifier do passo 3 item 5 ainda lê o patch contra `better`.
+- *A causa (escape de 2026-12-12, classe `row`).* No passo 2 listei os comportamentos a partir da linha de decisão, antes de existir qualquer patch. O portão da ferramenta é a verificação desenhada para isso, e pegou o erro antes de qualquer commit. Escrever a lista por palpite antes de uma execução só moveria o erro. O custo de um erro agora é uma chamada do consultor, e a nova regra remove a chamada para a sua classe mais provável.
+
+**Perdido.**
+- *Estreitar o patch para que só F0732 se mova:* a repetição nas outras três é o mesmo defeito, então um patch que a mantivesse ali não faria o que a linha diz.
+- *Editar os textos de comportamento para o resultado do Ferrum:* eles são o registro do piso. O arquivo melhorado é onde vivem os valores do Ferrum, e dois lugares para um valor derivariam.
+- *Re-etiquetar F0454 para um comportamento sobre extenders:* as etiquetas de uma fixture são fatos registrados da especificação, e o portão lê a linha, não uma re-etiqueta.
+
+**Confiança.** Alta. As quatro fixtures movidas e a sonda do filtro posterior foram executadas. **Reabre.** Uma fixture ou um caso novo fora dos cinco comportamentos que se mova sob o patch; um consumidor que dependa de um filtro ver a saída de um extender (nenhum pacote espelhado define ao mesmo tempo um filtro de transação que devolve specs e um extender, `indent.ts:394` define só o filtro).
+
+**Texto que obriga.** `raw/improvements.jsonl` (`state.imp.003`: `behaviors`, `cm6`, `better`, `note`); `raw/decisions.jsonl` (`state.cm6.034.d1`); `design.md` §3 (`TransactionExtenderOutput`); `plan.md` "Improvement delta" passo 3 itens 1 e 3.
+
+## 2026-12-12 · Q204: a referência de `state.imp.015` dá throw depois de um spec sequencial que deleta
+
+**Pergunta.** Sob o patch de `state.imp.015` (`mergeTransaction` mapeia os efeitos próprios de um spec sequencial por `ChangeSet.empty(b.changes.newLength)`), um spec sequencial que deleta e leva um efeito próprio além do documento que produz faz `update` dar throw. O cm6 simples o aceita: doc "abcd", `[{}, {sequential: true, changes: {from: 0, to: 2}, effects: eff.of(4)}]` dá efeitos [4] em "cd". O texto da linha descrevia só o throw que ela remove. Levantada pelo spec-auditor do lote A.
+
+**Decisão** [alta]. *O throw faz parte da melhoria, e a linha agora diz isso.*
+- O `better` da linha o declara como consequência da sua segunda cláusula: uma função `map` recebe um mapeamento do documento em que seu valor está, então um efeito próprio além desse documento dá throw `Position <pos> is out of range for changeset of length <len>`.
+- O texto `cm6` da linha declara o caso e sua execução.
+- Os documentos do replayer para esse mapeamento seguem o patch (`plan.md` "Positions", regra 14). A mudança é um cartão de `test-writer` próprio, antes do cartão de testes do lote A (passo 3 item 2).
+- O test-writer escreve o teste da cláusula a partir de um script sob o patch, como para toda cláusula que nenhuma fixture guarda. O script `sequential.ts` do spec-auditor nomeia os casos.
+
+**Por quê.**
+- *A documentação do cm6 põe o efeito no documento atualizado.* As posições dos efeitos de um spec "should refer to positions in the updated document" (`mirrors/cm6/state/src/transaction.ts:128-131`). Depois da deleção esse documento é "cd", então 4 é uma posição que ele não tem. O cm6 simples a passa para a transação sem conferir, e um field ou plugin que leia o efeito então guarda uma posição inválida.
+- *O cm6 já dá throw para este erro no outro caminho.* Rodei o mesmo spec sem `sequential` em 2026-12-12: o cm6 simples dá throw `Position 4 is out of range for changeset of length 2`, porque o mapeamento dos efeitos próprios de um spec não sequencial posterior começa no documento que suas mudanças produzem (`a.changes.mapDesc(b.changes, true)`, `transaction.ts:318`). O patch só faz o caminho sequencial medir contra o documento certo, como o não sequencial já faz. É a mesma regra para a qual a linha foi adotada, vista do lado que deleta, e não um comportamento novo a pesar à parte.
+- *Hoje ninguém é afetado.* Nenhum pacote espelhado dá efeitos a um spec sequencial: `indent.ts:394`, o único chamador de `sequential`, lhe dá só mudanças. Uma aplicação que passasse tal efeito dependia de uma posição que seu documento não tem.
+- *O que isso faz a D1.* A nota da linha já diz que o patch remove o caso em que a fronteira do throw cai noutro lugar sob D1. Com o patch, a posição é comparada com o tamanho do seu próprio documento, e a conversão mantém essa comparação nas duas unidades.
+
+**Perdido.**
+- *Manter o tamanho do cm6 só para deleções* (`max(length, newLength)`): aceita uma posição que o documento não tem, contradiz a documentação do cm6, e é um terceiro comportamento que nenhum caminho do cm6 tem.
+- *Deixar o texto da linha como estava:* as cláusulas do test-writer vêm de `better`, e um throw que o texto não nomeasse não teria teste.
+
+**Confiança.** Alta. Os dois caminhos foram executados no cm6 simples e com patch. **Reabre.** Um chamador espelhado ou embarcador que dê efeitos a um spec sequencial nas posições do documento anterior.
+
+**Texto que obriga.** `raw/improvements.jsonl` (`state.imp.015`: `cm6`, `better`, `note`); `plan.md` "Positions" regra 14 e "Improvement delta" passo 3 item 2.
+
+## 2026-12-12 · Q203: a unidade da checagem de tamanho de `state.imp.019`
+
+**Pergunta.** A referência de `state.imp.019` faz `invert` dar throw quando `doc.length != this.length`, o que no cm6 compara tamanhos UTF-16. A condição do Ferrum compara tamanhos em bytes (D1). Em texto não ASCII os dois podem discordar sobre a mesma chamada. Exemplo: um set construído sobre "é" (2 bytes, 1 unidade) invertido contra "a" passa na checagem do cm6 com patch e faz o Ferrum dar panic; invertido contra "ab", ocorre o inverso. Levantada pelo spec-auditor do lote A.
+
+**Decisão** [alta].
+- *O Ferrum compara bytes, e a condição continua a da linha como escrita.*
+- *Nenhuma fixture precisa de uma regra para o caso.* A conversão do replayer não consegue produzi-lo, pelo motivo dado abaixo.
+- *Um teste escrito mostra a regra de bytes,* e seus valores são a condição aplicada em bytes: um set de tamanho 2 sobre "é" dá panic contra "a" (`Change set of length 2 cannot be inverted against a document of length 1`) e contra "ab" devolve o inverso que insere "ab".
+- *A regra 10 ganha a nova mensagem.* Seus números são convertidos de volta pelo argumento `doc`, para que um caso não ASCII do G5 compare na unidade do cm6. Isso vai no cartão do replayer do lote A junto com a mudança de Q204 na regra 14.
+- *A classe do erro não precisa de nada.* O replay chama todo panic de `RangeError`, que é o que o patch lança.
+
+**Por quê.**
+- *Para que serve a checagem.* Ela pega um documento que não é aquele em que o set foi construído, na chamada que o recebeu. No Ferrum os tamanhos de um set são contagens de bytes do seu próprio documento. Um documento cujo tamanho em bytes difere nunca é esse documento, e o Ferrum não tem tamanho UTF-16 para comparar. A checagem do cm6 com patch, lida na unidade do Ferrum, é esta checagem.
+- *Nenhuma unidade pega mais erros.* Qualquer das checagens deixa passar um documento errado cujo tamanho por acaso coincide (a própria execução do patch inverte um set sobre "abcd" contra "wxyz" sem erro). No caso em que os bytes coincidem mas as unidades diferem, o Ferrum devolve um set, como o cm6 simples, o piso, também faz. Então nenhuma entrada fica pior que o piso, e a melhoria vale na unidade do Ferrum.
+- *Por que o replay não alcança o caso.* O replayer mede o set de `set.invert` e `set.invertMapCompose` sobre o argumento `doc` (`raw/positions.jsonl`; `crates/ferrum-state/tests/replay/change/set_ops.rs`, `invert_map_compose`). Essa conversão mapeia o tamanho do próprio documento para o seu próprio tamanho. Mantém um tamanho menor menor, e um maior maior (a regra 7 acrescenta enchimento além do fim). Uma posição dentro de um caractere não tem contrapartida (`char`). Então o set e o documento têm tamanhos iguais numa unidade exatamente quando têm na outra. O caso que Q203 descreve precisa de um set construído sobre um documento e invertido contra outro, o que só um chamador Rust consegue escrever. Um teste o alcança, o replay não.
+- *Por que um teste.* Sem um, a unidade da checagem não seria mostrada por nada que rode: o replay é igual sob qualquer unidade. Uma implementação que comparasse tamanhos em `char`s ou unidades UTF-16 passaria todo portão. Seria um erro escondido, e erros escondidos são os que o delta não pode deixar.
+
+**Perdido.**
+- *Uma linha de decisão com uma "Condition for the replayer" para o caso,* seguindo o precedente de `state.cm6.225.d3`: sua condição nunca pode ser satisfeita sob a conversão do replayer, então acrescentaria uma regra do replayer e uma atribuição do G5 para nada.
+- *Comparar em unidades UTF-16 no Ferrum:* isso precisa de uma contagem de documento inteiro que os tamanhos do Ferrum não carregam, e contradiz D1.
+
+**Confiança.** Alta. O argumento do replay segue das regras de conversão e do código do replayer como lido. O teste fixa o resto. **Reabre.** Uma operação do replayer que meça um set invertido sobre outro texto que não o seu argumento `doc`; um consumidor que inverta um set contra um documento em que ele não foi construído.
+
+**Texto que obriga.** `raw/improvements.jsonl` (`state.imp.019` `note`); `plan.md` "Positions" regra 10 e "Improvement delta" passo 3 item 2.
+
+## 2026-12-12 · Q205: a fixture que uma linha de decisão substituída lista e que sua melhoria não move
+
+**Pergunta.** `state.cm6.188.d2` lista `rangeset:F5046` sem nenhuma "Condition for the replayer": o replay a deixa de fora e falha se o Ferrum a reproduz (`crates/ferrum-state/tests/replay/driver.rs:639-647`). O patch de `state.imp.013`, que substitui essa linha, não move F5046, e deduz-se que o Ferrum com a correção a reproduz. Então o replay falharia no commit de código de `.013`, e nenhum texto dizia o que acontece com a linha, o arquivo de itens deixados de fora ou os portões nesse caso. Levantada pelo orquestrador.
+
+**Decisão** [alta].
+- *A linha é reescrita agora, e não lista nenhuma fixture.* `state.cm6.188.d2` declara a comparação mista do cm6 como o piso e `state.imp.013` como o que a substitui. F5046 é comparada inteira com seu registro, o que o patch deixa como o do cm6 simples. Nenhum caso do G5 vai sob a linha. Deste commit até o commit de código de `.013` o replay falha em F5046, como já falha nas outras oito fixtures melhoradas da linha; o alvo do implementer é o mesmo: 0 divergência.
+- *O arquivo de itens deixados de fora é escrito de novo no commit de código de cada linha,* pelo orquestrador (`FERRUM_REPLAY_WRITE_NO_COUNTERPART=1`). Toda linha que a escrita muda deve ser de uma fixture do arquivo melhorado da linha, ou de uma que uma linha das suas `decisions` deixou de listar, com um tipo de motivo que o arquivo já tem. Para `.013` essa é a linha de F5046 e mais nada. Qualquer outra linha é uma pergunta. Isso aprova de antemão o que `design.md` §10 faz o consultor aprovar, dentro de um limite que o orquestrador confere no diff. Cobre também a escrita já planejada para `.019`.
+- *O G5 lê as linhas em vigor.* Antes do G5 de cada linha, `oracle_fresh.py` reconstrói a cópia do G5 das linhas a partir do arquivo commitado, com os casos novos que `attributed.json` dá a cada linha. Uma linha que não lista fixture commitada e não declara condição não recebe nenhum. `oracle_patch.py attribute` perde sua regra para `state.cm6.188.d2`. O orquestrador faz as duas e as testa no G5 de `.013`.
+- *A classe é resolvida para o lote B.* Uma linha das `decisions` de uma melhoria só obriga o que a melhoria não substitui. O relatório do spec-auditor dá, para cada linha dessas que lista fixtures ou declara uma condição, quais delas o patch move. Reescrevo a linha antes do cartão do implementer. O lote B tem duas: `state.cm6.225.d2` e `.225.d3`, ambas com condições que `.016` e `.017` substituem.
+- *A linha de código vai junto.* A linha `cm6 deviation:` de `RangeSet::compare` cita `state.cm6.188.d2`. O implementer a substitui pela linha de `.013`.
+
+**Por quê.**
+- *Por que deslistar é a evidência, não só o reparo.* Uma fixture listada sem condição mostra uma só coisa: que o Ferrum *não* dá o seu registro. Uma vez que `.013` entra, a afirmação é a oposta, que o Ferrum o dá. Mantida listada, um erro na correção em F5046 apareceria como `none` e passaria. Comparada, aparece como divergência. O mesmo vale para os 167 casos novos que a cópia do G5 lista sob a linha, então a cópia também precisa mudar. Esse é o erro escondido que esta decisão fecha.
+- *Por que a dedução é segura para se apoiar.* Com a correção, os dois lados da comparação são posições do documento antigo. Converter entre bytes e unidades de código mantém a ordem delas, então toda contagem que `openEnd` faz é a mesma nas duas unidades, e também toda chamada a `boundChange`. Se isso estiver errado para algum caso, o caso falha visivelmente no commit de código, no replay ou no G5.
+- *Por que agora e não no commit de código.* O texto de uma linha obriga quem o lê a seguir, e o cartão do implementer o cita. Q202 reescreveu `state.cm6.034.d1` antes do código de `.003` por esse motivo. Esperar significaria ou o replay falhando no commit de código até alguém que não seja o implementer editar uma linha de decisão, ou essa edição feita no commit de código por um papel que não decide. O intervalo custa uma fixture a mais falhando num replay que já falha nas fixtures melhoradas da linha até o código entrar.
+- *Por que a cópia do G5 é reconstruída e não só editada.* A cópia escrita por `attribute` em 2026-12-04 foi lida por todo G5 desde então, o do piloto incluído. Ela não tem `state.cm6.017.d2` e guarda o texto anterior de dez linhas. Só se um texto declara uma condição muda o replay, e nenhuma condição apareceu ou sumiu nesse tempo, então as execuções anteriores não foram afetadas. O lote B muda isso: remover as condições de `.225.d2` e `.225.d3` das linhas commitadas não alcançaria o G5 enquanto a cópia as mantivesse, e casos que o Ferrum então acerta continuariam deixados de fora. Reconstruir a partir das linhas commitadas remove essa causa. A regra de descarte (nenhuma fixture commitada e nenhuma condição: nenhum caso novo) só pode falhar visivelmente: uma linha que ela esvazia por engano deixa casos comparados, nunca escondidos.
+- *A causa (escape de 2026-12-12, classe `decision`).* A regra de Q202 para o lote B cobria uma fixture de uma linha substituída que o patch *move*. Não cobria os outros caminhos pelos quais uma linha substituída alcança os portões: uma fixture que o patch não move, uma condição, a cópia do G5. Escrevi a regra a partir do caso à minha frente. A correção cobre cada um desses caminhos.
+
+**Perdido.**
+- *Manter F5046 listada com uma condição que nenhuma chamada satisfaz depois de `.013`:* o replayer falha numa condição que nenhuma chamada satisfaz, então isso só moveria a falha, e a linha descreveria uma divergência que não existe mais.
+- *Deixar a linha e o arquivo para a chamada de fechamento depois do lote B:* os portões de `.013` não poderiam passar, e o lote A fecharia com um replay vermelho.
+- *Rodar `attribute` por inteiro em cada G5:* ele recomputa as atribuições sobre o código sob teste. Mas sua regra 188.d2 ainda precisaria ser removida, e acrescenta um primeiro replay a todo portão. Uma reconstrução a partir das linhas commitadas corrige a deriva da cópia na sua causa por menos.
+
+**Confiança.** Alta. A regra do replayer, o conteúdo da cópia e sua diferença das linhas commitadas foram lidos e contados. Que o Ferrum reproduz F5046 é uma dedução, e o replay do commit de código a confere. **Reabre.** F5046 ou um dos 167 casos do G5 divergindo depois do código de `.013`, com a correção como a linha diz. Uma linha cujos casos novos a regra de descarte remove enquanto ela ainda os decide.
+
+**Texto que obriga.** `raw/decisions.jsonl` (`state.cm6.188.d2`); `raw/improvements.jsonl` (`state.imp.013` `note`); `plan.md` "Improvement delta" passo 3 itens 1, 3 e 4.
+
+## 2026-12-12 · Q206: os testes antigos que o código de `state.imp.019` quebra, e os testes que o código de uma linha quebra em geral
+
+**Pergunta.** Dois testes escritos de antes do delta constroem sua entrada com `b3_set` (`crates/ferrum-state/tests/written_change.rs:658`), que inverte um set de tamanho 6 contra um documento de tamanho 2. Sob `state.imp.019`, `invert` dá panic ali. Então os dois testes falham no commit de código de `.019`: `iter_changed_ranges_on_a_set_that_holds_no_text_for_an_insertion_panics` (`:674`, cobre `state.ChangeDesc.iterChangedRanges.B4`) e `of_given_a_set_that_holds_no_text_for_an_insertion_panics_where_cm6_reads_the_text` (`:733`, cobre D13). O implementer não pode editar testes, e nenhum passo os nomeou. O test-writer que os achou perguntou sobre esses dois e sobre qualquer linha cujo código remova um panic ou um método. Levantada pelo test-writer do lote A (TA2); o escape é a linha `card` do ledger de 2026-12-12, que repete a classe do cartão de I1 (M69): um cartão listando à mão o que uma execução determina.
+
+**Decisão** [alta].
+- *Os dois testes saem, com o que só eles usavam.* Uma execução de test-writer TA3, antes do cartão do implementer, remove os dois testes, a constante `NO_TEXT` e o helper `b3_set`. Ela reescreve o doc do módulo e o comentário da seção em `:646` para que falem só de Q167. O teste do compose de Q167 com uma seção não mudada de tamanho 0 fica.
+- *Nada os substitui.* O que eles afirmavam é o panic "holds no text", que `.019` remove, e o set em que ele dispara, que nenhuma entrada consegue construir mais. O novo comportamento na mesma entrada, `invert` recusando um documento de tamanho errado, já é afirmado pela fixture melhorada F8018 e pelos dois testes escritos de TA2 para `.019`.
+- *`state.ChangeDesc.iterChangedRanges.B4` mantém uma verificação.* Suas seis fixtures são comparadas em parte (F0039, F0040, F6119 a F6122, `op` deixado de fora). Então `impl_check tree` ainda acha uma verificação que o nomeia, o que responde à parte que o test-writer não pôde verificar.
+- *O código do replayer para o panic removido sai depois do commit de código de `.019`.* Esse código é o braço sobre `NO_TEXT` em `unguarded` e o ramo de enchimento de `produced` (`crates/ferrum-state/tests/replay/change/set_ops.rs:262-284`). Ele sai num cartão de replayer próprio, ou no cartão de replayer do lote B se houver um, e `impl_check left-out-diff` deve mostrar que nada começa nem para de ser deixado de fora.
+- *Para toda linha: os testes que a referência de uma linha muda viram dados, no passo da referência.* `oracle_patch improve` roda todo script commitado de `written/` sob o patch da linha. Um script cuja linha `// Run:` nomeia um patch de decisão roda sob ambos os patches. Para cada script imprime:
+  - cada rótulo cuja linha de saída muda;
+  - o primeiro rótulo que a execução com patch não alcança;
+  - os testes que citam cada um desses rótulos;
+  - à parte, os testes que citam rótulos depois do primeiro não alcançado.
+
+  O spec-auditor acrescenta os testes que afirmam uma mensagem de panic ou chamam um item público que a `note` da linha diz que sai. O cartão do test-writer os nomeia, com uma regra fixa para cada um:
+  - um valor mudado é afirmado como com patch, com um comentário `// literal:` nomeando a linha;
+  - um teste cuja entrada agora dá throw na checagem própria da linha é removido se as fixtures ou testes melhorados da linha já afirmam esse throw, e senão o afirma;
+  - todo comportamento que um teste removido nomeava deve continuar nomeado por uma verificação que roda.
+
+  O orquestrador escreve essa parte de `improve` antes das referências do lote B, uma vez que suas edições para Q205 estejam feitas, e a testa nos testes de 79850fe.
+- *A contagem da regra permanente sai.* A regra dizia que os throws implícitos de `design.md` §5 são "six since Q152"; `.019` os faz cinco. A regra do plano agora se refere a `design.md` §5 sem uma contagem.
+
+**Por quê.**
+- *Remover é o certo aqui, não reescrever.* Reescrever qualquer dos testes para afirmar o novo panic duplicaria F8018 e os testes de TA2 sobre a mesma entrada. Manter suas outras afirmações (os intervalos da descrição, `of` com um set que guarda seus textos) manteria entradas que não vêm mais de lugar nenhum: elas precisam de `b3_set`, e sua primeira linha agora dá panic. O que uma remoção poderia esconder é um comportamento sem verificação. B4 é o único comportamento que os testes nomeiam que não é o próprio panic removido, e as fixtures ainda o comparam.
+- *Por que TA3 e não o implementer.* `.claude/rules/rust-crates.md` Tests 6 e o guarda de escrita do implementer mantêm os testes fora das mãos de quem escreve o código que eles julgam. Aqui a escolha do que remover é feita nesta entrada e é exata. Mesmo assim, a fronteira é o que faz um teste ser evidência independente, e uma execução pequena (cerca de 70.000 tokens, das execuções de test-writer de 2026-12-09 e 2026-12-12 abaixo de 110.000) é mais barata que enfraquecê-la.
+- *Por que o replayer espera o código.* Antes do código de `.019` o braço ainda roda em F8018, então removê-lo então mudaria a saída do replay no mesmo intervalo que o código. Isso turvaria a leitura de `left-out-diff` que M41 pede para toda mudança do replayer. Depois do código o braço é morto, e o diff deve ser vazio.
+- *Por que uma ferramenta, e por que no passo da referência.* Esta é a segunda vez em dois dias que um cartão listou à mão algo que uma execução determina (M69 foi a primeira). Quais testes escritos uma linha muda é um fato da referência. `improve` já lista as fixtures e os testes do cm6 que um patch move. Os scripts escritos são a terceira fonte de valores esperados, e nada os rodava sob o patch. Medi em 2026-12-12 rodando os dez scripts commitados sob cada patch do lote A (`values`, `facet`, `g2prime` e `gprime` simples; `state` e `layers` com sua pilha; `compare`, `update`, `patched` e `g2prime-patched` sob seu patch de decisão e o da linha juntos):
+  - sob `.019`, `values.ts` dá throw na sua primeira linha `Q166`, que é exatamente de onde vêm os valores dos dois testes;
+  - sob `.013`, `.015` e `.003`, nenhuma linha de nenhum script muda.
+
+  Então a execução teria pegado este caso na referência, e o lote A não tem outro.
+- *O que a ferramenta não consegue ver.* Testes cujos valores vêm de uma decisão sem script por trás (os de Q173, de D17) são cobertos pela regra para uma linha de decisão que uma melhoria substitui (Q205). Um teste que afirma uma mensagem removida é coberto pela busca do spec-auditor por ela. O que ambos perderem falha na execução do implementer, visivelmente, e é relatado como pergunta.
+
+**Perdido.**
+- *Deixar o implementer apagar os dois testes sob esta entrada:* poupa uma execução, mas ao custo da única fronteira que faz os testes serem evidência independente do código.
+- *Reescrever os testes para o novo panic:* isso duplica F8018 e os testes de TA2.
+- *Deixar o caso geral para a execução do implementer, onde ele aparece de qualquer modo:* cada caso custaria uma execução parada, uma pergunta e uma execução retomada, cerca de três vezes o que a ferramenta custa uma vez.
+- *Remover os ramos do replayer em TA3:* isso mistura uma mudança do replayer no intervalo de uma mudança de código, contra M41.
+
+**Confiança.** Alta para os dois testes e o replayer; a medição cobre todo script commitado e toda linha do lote A. Média-alta de que a ferramenta pega os casos do lote B. Um script que dá throw sob um patch esconde tudo depois do throw: essa é a lista "depois do primeiro rótulo não alcançado", que o test-writer lê por julgamento. **Reabre.** Um teste commitado que falha num commit de código e que nenhum cartão nomeou; a ferramenta deixando passar um teste cujo script ela rodou.
+
+**Texto que obriga.** `docs/parity/ferrum-state/plan.md` "Improvement delta" passo 3 itens 1 e 2, e "Ported tests and written tests". Medido por E155.
+
+## 2026-12-13 · Q207: os portões no commit de código de uma linha, quando linhas posteriores do seu lote são adotadas sem seu código
+
+**Pergunta.** Num lote, toda linha vira `adopted` no seu commit de referência, os testes do lote são um commit, e as linhas de decisão que uma melhoria substitui são reescritas antes do cartão do implementer. Tudo isso vem antes do primeiro commit de código. Então no commit de código de `.013`, 4f96503, o replay ainda diverge das fixtures melhoradas de `.019` e `.003`, os testes escritos de `.019`, `.015` e `.003` falham, e `g6` falha porque três linhas `replaces` adotadas ainda não têm linha `cm6 deviation:`. O plano deu a cada linha seus próprios portões, que o piloto (um lote de uma linha) nunca pôs à prova. A primeira execução do orquestrador (`conformance/delta/batch-a/run.sh`) leu essas falhas à mão em cada commit de linha ("toda divergência é uma fixture do arquivo de uma linha posterior") e rodou os portões estritos uma vez, no último commit de código 4a28aa6. Levantada pelo orquestrador.
+
+**Decisão** [alta no princípio; média-alta de que a reconstrução da ferramenta bate com cada commit, o que seu teste no lote A resolve].
+- *Cada commit de código é conferido como o crate seria com as linhas posteriores do seu lote ainda não feitas, por uma ferramenta, sem tolerância.* Um novo subcomando `impl_check row-gate <row>[,<row>] --later <rows> --floor <rev>` constrói esse estado sem tocar a árvore. Copia `fixtures/` sob `.scratch/`. Ao lado da cópia escreve `improvements.jsonl` com cada linha posterior `scheduled`, e `decisions.jsonl` com cada linha de decisão que uma linha posterior substitui dada na sua linha no piso (o pai do primeiro commit de referência do lote). Depois roda a suíte com `FERRUM_REPLAY_FIXTURES` nomeando a cópia, o que o replayer já suporta para ambos os arquivos (`decisions_file`, `improvements_file` em `crates/ferrum-state/tests/replay/driver.rs`). Exige:
+  - um replay sem divergência e nada pendente;
+  - toda fixture melhorada da linha comparada com sua saída melhorada;
+  - todo teste que falha nomeando uma linha posterior (`// covers:` ou `// literal:`) e nenhuma outra linha de melhoria.
+- *`conf_check g6 --row … --later <rows>`* deixa as linhas posteriores fora de "toda linha `replaces` adotada é nomeada", e falha se uma linha de deviation nomeia alguma delas: o código de uma linha posterior dentro do commit de uma anterior.
+- *Os portões que leem o crate inteiro rodam uma vez, estritamente, no último commit de código do lote:* `handoff`, `g6`, G5 sob os patches, cobertura, mutação, G8, `tree`, `tests`, `items`. Cada mutante perdido ou com timeout é lido contra a linha cuja lista `g6 --row` guarda sua função.
+- *Na base do implementer, `row-gate` roda sem linha e com o lote inteiro como posterior.* Isso dá o replay do piso com os testes do lote dentro, e a lista dos testes que falham ali, com suas linhas. Os cartões do implementer e do verifier tomam essa lista da ferramenta.
+- *O lote A* recebe esses portões por linha depois que `run2.sh` termina. O orquestrador escreve as duas opções e as testa nos cinco commits do lote A, com os resultados esperados e dois testes negativos escritos no plano. Suas saídas substituem as contagens por linha de `run.sh` e as linhas de `g6`. O verifier as lê, e não roda os portões de novo.
+- *Não muda:* a adoção continua no commit de referência, os testes continuam um commit por lote, e as linhas de decisão continuam reescritas antes do cartão.
+
+**Por quê.**
+- *Para que serve o portão por linha.* D16 faz uma melhoria ser um delta sobre um piso provado, de modo que ela "mudou o que sua linha diz e nada mais". Num lote, "sua linha" tem de significar essa linha no seu próprio commit. Senão o lote só é provado como um todo. Então o commit de uma linha poderia deixar a fixture de uma linha posterior nem no cm6 nem na melhoria, e o commit posterior poderia cobri-lo; ou poderia quebrar o teste de uma linha anterior que um commit posterior por acaso repara. O estado final ainda passaria, e ninguém notaria. A prova por linha é também o que mantém uma linha removível: se o verifier refuta uma linha posterior e seu commit é revertido, as linhas anteriores devem ficar de pé no piso sem ela. É exatamente o que `row-gate` confere.
+- *Por que a leitura à mão não bastou.* "Toda divergência é de uma linha posterior" aceita uma fixture de uma linha posterior seja qual for o valor que o Ferrum lhe dá. A forma estrita pede o valor do cm6 ali, que é o valor que um commit que não tocou aquela linha deve dar. As falhas de teste e as três linhas faltando de `g6` foram aceitas por leitura, e essa é a classe de defeito que o ledger deste crate continua achando: uma lista que uma execução determina, declarada à mão (M69, Q206, M71).
+- *Por que uma reconstrução e não uma mudança de quando as linhas são adotadas.* Mover a adoção de cada linha para seu commit de código tornaria o replay estrito sem ferramenta. Mas não impediria os testes do lote de falhar, porque são um commit antes de qualquer código. Nem cobriria as linhas de decisão reescritas antes do cartão, que fazem o replay falhar no que elas deixaram de deixar de fora. Faria também o status do registro significar "codificada" em vez de "decidida com uma referência que roda" (D16). A reconstrução não precisa de código novo no replayer, já que `FERRUM_REPLAY_FIXTURES` já lê ambos os arquivos da cópia. E `--restore` já mantém `no-counterpart.jsonl` em cada commit de código como o código das linhas posteriores o mudará, o que torna a comparação estrita consistente.
+- *Por que G5, cobertura e mutação ficam no fim do lote.* Os casos novos do G5 testam valores novos contra o código final, e as fixtures commitadas já atribuem por linha. Uma execução do G5 leva cerca de 15 minutos, e a mutação cerca de 2 horas. Rodá-las por linha multiplicaria o tempo de máquina pelo número de linhas e não acrescentaria evidência que o replay por linha e a execução do fim do lote ainda não deem: todo mutante nomeia sua função, e todo caso novo nomeia sua linha.
+
+**Perdido.**
+- *Manter a leitura à mão de `run.sh`:* nenhuma ferramenta a escrever, mas deixa os dois casos escondidos acima sem verificação, e mais uma lista lida à mão.
+- *Adoção no commit de código:* tratamento mais simples do registro, mas deixa os testes e as linhas de decisão reescritas falhando, e turva o que `adopted` significa.
+- *Uma linha por vez, cada uma com sua própria execução de todo papel:* atribuição exata sem ferramenta, mas cerca de quatro execuções por linha em vez de quatro por lote; a economia do lote é a razão de os lotes existirem (passo 2).
+- *Só os portões do fim do lote, sem portão por linha:* o mais barato, mas um lote não poderia perder uma linha sem ser provado de novo, e a promessa do plano de portões por linha seria falsa.
+
+**Confiança.** Alta de que a prova por linha vale seu custo: o trabalho da ferramenta é uma pequena parte de um lote (cerca de uma execução do orquestrador), e o tempo de máquina é alguns minutos por commit. Média-alta de que a reconstrução é exata em todo commit. Um caso que ela poderia perder é uma linha de decisão compartilhada por uma linha anterior e uma posterior do lote: a ferramenta então falha visivelmente, e isso é uma pergunta. **Reabre.** Um resultado de teste diferente do do plano no lote A; um `row-gate` que passa num commit onde um portão posterior acha um defeito que esse commit fez.
+
+**Texto que obriga.** `docs/parity/ferrum-state/plan.md` "Improvement delta" passo 3: o parágrafo de abertura, o item 4 e o item 5. Medido por E156.
+
+## 2026-12-13 · Q208: o que uma fixture melhorada mostra, e os portões do piloto e do lote A de novo
+
+**Pergunta.** O verifier VA (`verification.md`, VA-1, VA-2) achou que `impl_check` contava como comparada toda fixture do arquivo melhorado de uma linha, fosse o que o replay fizesse com ela. Com a ferramenta corrigida (b00c31a), 34 fixtures que o replay deixa de fora inteiras deixam de contar, e `handoff` falha em `.001` (101 de 133), `.013` (8 de 9) e `.019` (7 de 8). O plano não dizia se tal fixture falha o portão, ou se `oracle_patch improve` deveria escrevê-la. Levantada pelo orquestrador.
+
+**Decisão** [alta].
+- *Uma fixture deixada de fora inteira só é aceita quando uma regra que deixa de fora sua entrada seja qual for a linha o faz.* São o `char` de D1 e o `type` de D12, com o `flow` ou `error` que segue um deles. Qualquer outro motivo (a condição de uma linha de decisão, uma identidade) falha o portão, porque então algo que a linha poderia mostrar fica escondido por uma escolha nossa.
+- *O arquivo melhorado continua inteiro.* Ele registra o que o patch move no cm6, e o replay decide o que o Ferrum consegue expressar, como faz para toda fixture simples.
+- *Uma fixture comparada também precisa mostrar a linha.* Ela só conta quando o crate antes do código da linha lhe dá uma `mismatch` contra sua saída melhorada. A ferramenta escreve essa lista no piso com as linhas do lote adotadas (`conformance/delta/<batch dir>/shown.jsonl`), e `row-gate` e `handoff` a leem.
+- *O piloto e o lote A rodam de novo.* `handoff` na árvore de c152c67 e `row-gate` em 4f96503 e 0d62eec, com as ferramentas do HEAD e as listas escritas a partir de 0fe762b e 9a37101. Esperado: passa, com `.001` 101 mostradas e 32 deixadas de fora por `type`, `.013` 8 e 1 (`type`), `.019` 7 e 1 (`char`, `error`), `.003` 4 e 0.
+- *O veredicto redeclarado* (passo 4) dá por linha as fixtures mostradas e as deixadas de fora inteiras, com seus motivos, em vez de uma contagem.
+
+**Por quê.**
+- *Para que serve a contagem.* É a evidência de que o Ferrum faz o que o cm6 com patch faz onde as duas referências diferem. Uma fixture sem contrapartida do Ferrum não dá nenhuma, faça o que o patch fizer com ela. Sob D1 e D12 isso nada tem a ver com a melhoria: a fixture simples da mesma entrada também é deixada de fora. Então aceitá-la não custa evidência, e falhar nela pediria algo que não pode existir. Tirá-la do arquivo melhorado faria esse arquivo deixar de ser o registro do patch, que o verifier compara byte a byte com a saída de `improve`.
+- *Por que "mostrada", que ninguém pediu.* O mesmo defeito está um nível abaixo. Uma fixture comparada `part` pode deixar de fora exatamente os valores que o patch moveu (um passo depois de um passo `char`, uma chamada excluída por tipo) e ainda contar. Nada conferia isso. Uma fixture só mostra a linha se o código antes da linha falha nela, o que é um teste de mutação cujo mutante é o próprio piso. Rodei em 2026-12-13: o replay em 0fe762b (a base do implementer do piloto) e em 9a37101 (a do lote A), cada um contra as fixtures melhoradas do replay do HEAD. Toda fixture comparada no fim diverge na sua base: 36 iguais e 65 parte de `.001`, 8 de `.013`, 7 de `.019`, 4 de `.003`. Então os portões anteriores não esconderam nada além das 34 que o verifier achou. O lote B é onde isso poderia pesar: as fixtures de cursor de `.016` deixam de fora todo passo depois de um passo `char`.
+- *Por que no piso e não lendo folhas.* O replayer sabe quais valores comparou, mas não quais deles o patch moveu. Comparar os dois exigiria um novo tipo de relatório. Reproduzir o piso usa o que já roda: o `row-gate` da base já constrói o crate ali.
+- *Cláusulas.* O item 1 do relatório pareia cada cláusula de `better` com uma fixture melhorada. Uma cláusula cuja fixture não é mostrada não tem evidência do replay, então ganha um teste escrito, como "none" ganha.
+- *A causa (escape de 2026-12-13, classe `tool`, já registrado pelo orquestrador).* A ferramenta contava a etiqueta que o replayer escreve, não o resultado. As palavras do plano ("comparada com sua saída melhorada") estavam certas, e nenhum teste pôs uma fixture deixada de fora inteira ao lado de uma comparada. O caso `part` é a mesma causa um nível abaixo. É corrigido aqui ao mesmo tempo, para que a correção não precise de um segundo escape para chegar.
+
+**Perdido.**
+- *Falhar o portão em toda fixture deixada de fora inteira:* isso pede evidência que não pode existir, para 34 fixtures cujas gêmeas simples são deixadas de fora pelas mesmas regras.
+- *Remover tais fixtures em `improve`:* o arquivo melhorado deixaria de ser o registro do patch, e `improve` precisaria das regras do replayer de D1 e D12, escritas uma segunda vez em Python.
+- *Contar `part` como comparada sem a execução do piso:* mais barato em um replay por lote. Mas uma linha poderia passar sem nenhum dos seus valores movidos comparado, e ninguém notaria. Esse é o tipo de erro escondido que este delta não pode deixar.
+
+**Confiança.** Alta. Os dois replays do piso foram executados e lidos. Que a ferramenta os reproduz é conferido pelo seu teste. **Reabre.** Uma lista mostrada que discorda entre a execução depois do cartão do replayer e a da base. Uma fixture deixada de fora inteira por `type` ou `char` que é a única fixture de uma cláusula, sem teste escrito. Uma regra que não D1 e D12 que deixe de fora uma entrada seja qual for a linha.
+
+**Texto que obriga.** `plan.md` "Improvement delta" passo 3 item 4 (o requisito de `row-gate` e `handoff`, *What an improved fixture shows*) e passo 4; `docs/workflow/README.md` §1 "The reference of an adopted improvement". Medido por E160.
+
+## 2026-12-13 · Q211, Q212 e a `note` de `.012`: os comportamentos de duas linhas, um patch que alcançou entradas que o Ferrum não consegue expressar
+
+**Pergunta.** O spec-auditor do lote B (execução RB) segurou `.002` e `.021`, porque `oracle_patch improve` falhou em fixtures fora dos `behaviors` de cada linha:
+- Q211: o patch de `.002` move `state:F0299` (`charCategorizer.B3`: 😃, 👨 e um high surrogate solitário passam de Word para Other), e `state:F7223`, `F7225`, `F7226` (`charCategorizer.B5`, listadas por `state.cm6.029.d1`), onde `for…of` sobre um `wordChars` de 5, null ou undefined dá um TypeError próprio.
+- Q212: o patch de `.021` move `facet:F0186` (`StateFieldSpec.fromJSON.B2`): um field sem `fromJSON` em `fields` passa do TypeError do cm6 para o RangeError do patch de uma vez.
+- RB também achou que a `note` de `.012` põe a recusa de um tamanho de tab dinâmico 0 "na sua primeira leitura", enquanto o cm6 computa todo slot dinâmico no construtor de `EditorState` (`mirrors/cm6/state/src/state.ts:56-59`).
+
+**Decisão** [alta].
+- *Q211.* `state.EditorState.charCategorizer.B3` se junta aos behaviors de `.002`: F0299 é exatamente o caso que o texto `cm6` da linha cita. O patch é estreitado: para um `wordChars` que é uma string itera code points, e para qualquer outro valor mantém o laço do cm6. Com isso, F7223, F7225 e F7226 ficam como o cm6 simples as dá. `state.cm6.167.d1` é reescrita: a correspondência por unidade de código é o piso, e `.002` a substitui.
+- *Q212.* `state.StateField^define config StateFieldSpec.fromJSON.B2` se junta aos behaviors de `.021`. F0186 é exatamente o caso que o `reference` da linha nomeia. O `!field.spec.fromJSON` do patch já mantém o caminho do cm6 para um `fromJSON` que seja outro valor ("x"), que D12 exclui. `state.cm6.016.d1` é reescrita: o TypeError adiado é o piso, e o panic imediato de `.021` o substitui. Os testes que a referência muda (`written_state.rs:217` a `:288`, incluindo os dois panics em `:265` e `:288` que se tornam inalcançáveis) e o ramo do replayer em `replay/facet/values.rs:557` seguem as regras do passo 3 item 2 do plano, que já os cobrem. O ramo sai no cartão do replayer depois do último commit de código do lote B (ver a entrada sobre Q209 e Q210).
+- *A `note` de `.012`* diz onde o cm6 computa o slot: fora de `create` ou `Transaction::state`, nunca numa leitura posterior.
+- *Duas regras, no passo 3 item 1 do plano e em `docs/workflow/README.md` §1:*
+  - Um patch de referência muda o cm6 só em entrada que os tipos do Ferrum conseguem expressar (D12) e mantém o caminho do cm6 em qualquer outra.
+  - Uma fixture mudada que o próprio texto da linha cita por id se junta aos seus behaviors no commit do spec-auditor, como as fixtures de Q202.
+
+**Por quê.**
+- *Os behaviors.* Cada fixture movida é o caso para o qual sua linha existe, registrado sob um comportamento vizinho. É a classe que Q202 resolveu, vista de novo. No passo 2 listei os behaviors a partir da linha de decisão, e a execução do patch é o que acha o resto. F0299 não precisava de pergunta nenhuma: o texto `cm6` da linha a cita. Daí a segunda regra.
+- *O estreitamento.* Um `wordChars` que não é string não tem contrapartida no Ferrum: a leitura tipada dá panic (`state.cm6.029.d1`). Faça o que o patch fizer ali, o replay do Ferrum deixa esses passos de fora, então movê-los não é evidência. Só põe `B5` nos behaviors da linha, depois do que qualquer fixture de `B5` poderia se mover sem o portão notar. Manter o caminho do cm6 mantém o portão estreito sem custo.
+- *Por que uma regra permanente, e o escape que ela fecha.* É a terceira vez que uma referência alcançou entradas que o Ferrum não consegue expressar: V1-1 (`.001`, `pos` em -1 e frações), `.002` aqui, e os skips fracionários de `.016` (Q209). A correção de V1-1 foi corrigir o texto de uma linha e ler o `reference` das outras linhas em busca de um domínio declarado a partir de um caso. Essa verificação perdeu o caso oposto, uma referência que não declara domínio nenhum, então o autor do patch a escreveu para tudo que o JavaScript aceita. A regra agora obriga quem escreve um patch, pelo plano de onde seu cartão é escrito e pela descrição do workflow das referências de todo crate. O escape é registrado como recorrente a partir do de V1-1.
+- *`.012`.* O construtor do cm6 preenche todo slot dinâmico antes de retornar (`ensureAddr` para cada slot, `state.ts:58`), então uma entrada dinâmica 0 dá throw enquanto o state é construído. A "primeira leitura" da nota teria mandado o implementer para o lugar errado. A referência adotada está certa: sua única fixture melhorada se move em `create`.
+
+**Perdido.**
+- *Aceitar `B5` nos behaviors de `.002`:* isso alarga o portão para três fixtures que nada mostram no Ferrum.
+- *Estreitar a checagem de `.021` para "não é uma função":* cobriria também "x", que o Ferrum não consegue expressar, e então moveria uma fixture à toa.
+
+**Confiança.** Alta. As fixtures movidas, os patches e o construtor do cm6 foram lidos. Que o patch estreitado de `.002` move só F0299 e as fixtures Word é a execução do spec-auditor para mostrar. **Reabre.** O patch estreitado de `.002` movendo uma fixture cujo `wordChars` não é string, ou o de `.021` movendo uma que não seja F0186 e suas quatro fixtures `B9`.
+
+**Texto que obriga.** `raw/improvements.jsonl` (`state.imp.002` `behaviors`, `reference`, `note`; `.021` `behaviors`, `note`; `.012` `note`); `raw/decisions.jsonl` (`state.cm6.167.d1`, `state.cm6.016.d1`); `plan.md` "Improvement delta" passo 3 item 1; `docs/workflow/README.md` §1 "The reference of an adopted improvement".
+
+## 2026-12-13 · Q209 e Q210: `.017` é feita por `.016`, uma referência recortada ao domínio do Ferrum, o modelo do oráculo com patch junto
+
+**Pergunta.** O spec-auditor do lote B (execução RB) segurou `.016` e `.017`.
+- Q209: o patch de `.016` de `text.ts:508` move `text:F7168` (`check.partialCursor`, `TextIterator.next.B12`), que a linha não nomeia. O valor de F7168 é a concordância do cm6 com `FlatPartial`, a reafirmação do oráculo da aritmética do cm6 simples (`oracle/cm6/text/interp.ts:250-274`): 3200 de 3200 no simples, 2644 sob o patch. Entre os casos movidos há casos para frente com skips fracionários.
+- Q210: o patch de `.017` guarda a linha de `.016` e muda `:509`. Ele move `text:F0869` (`B7`, uma fixture que `.016` também move), e 1870 de 3200 em F7168.
+- As linhas `state.cm6.225.d1`, `.d2` e `.d3` deviam ser reescritas nesta chamada (plano passo 3 item 1).
+
+**Decisão** [alta].
+- *Uma linha.* `.017` é recusada como feita por `.016`, como `.007` foi por `.001`. `.016` toma as decisions de `.017` (`state.cm6.225.d1`, `.d3`), seus casos e seu `better`. É um patch de `text.ts:508-509` (o `trial.patch` de RB) com um commit de código, que é o que o plano já agendava ("uma unidade").
+- *O patch mantém as linhas do cm6, a menos que `skip`, `pos`, `from` e `to` sejam todos inteiros* (a regra da entrada sobre Q211, D12).
+- *O mesmo hunk altera `FlatPartial.next` no `interp.ts` do oráculo,* para que `check.partialCursor` compare o cm6 com patch com um modelo do cm6 com patch. O orquestrador estende `oracle_patch` para que uma referência possa escrever `oracle/cm6/<chunk>/` do crate, e o testa antes da execução do spec-auditor (plano passo 3 item 1).
+- *Os behaviors de `.016`* são `next.B6`, `B7` e `B8`, com os behaviors de F6034 se juntando por Q202 (`state.cm6.225.d2` a lista). `B12` não está entre eles: com o modelo com patch, nenhuma fixture dele se move.
+- *As linhas.*
+  - `state.cm6.225.d1` mantém tudo menos seu recorte, que agora declara a melhoria e nomeia o do cm6 como o piso.
+  - `.225.d2` e `.d3` declaram a aritmética do cm6 como o piso e `.016` como o que a substitui. Não listam fixture nenhuma e não declaram condição (Q205).
+- *O replayer.* O cartão do replayer do lote B, antes dos testes, faz a sombra `Partial` (`tests/replay/text/cursor.rs`) seguir a aritmética de `.016` quando a linha é adotada no arquivo de melhorias que o replayer lê. É o arquivo que `row-gate` escreve com `.016` agendada para seu piso, então o replay do piso mantém a sombra simples. O código que existe só para as condições das duas linhas (`ROW_DOUBLE_SKIP`, `ROW_REVERSE_SKIP`, `double_skip`, `reverse_skip`, `cursor_row` e seus usos em `rules.rs:716`, `:743`, `:794`, `:819` e `checks.rs:120`) fica até lá: aplica-se só a fixtures que uma linha lista, e depois da reescrita nenhuma linha lista alguma. Sai no cartão do replayer depois do último commit de código do lote B, com o caminho simples da sombra, o ramo de `.021` em `replay/facet/values.rs:557` (Q212), e `impl_check left-out-diff` vazio.
+
+**Por quê.**
+- *Uma linha.* Os dois `better` são uma mudança num par de linhas. `.016` sozinha, lida como escrita ("e seu espelho para um cursor para trás"), move F0870, um caso de `.017`. `.017` não pode ser escrita sem a linha de `.016`. O replayer recusa uma fixture que os arquivos melhorados de duas linhas adotadas nomeiam (`driver.rs`, `Improved::load`), e F0869 seria uma. Duas linhas significariam dois patches cortados ao longo de uma linha que o código não tem, e um portão por linha que não consegue distingui-las. O precedente `.007`/`.001` serve: o caso da linha recusada é contado sob a linha que o faz.
+- *Por que F7168 se moveu, e por que patchar o modelo é a correção e não acrescentar B12.* F7168 não é um valor do comportamento do editor. É uma medida de quanto o cm6 concorda com a reafirmação do cm6 pelo oráculo. Um patch que muda o cm6 e não sua reafirmação produz discordância, que é uma afirmação sobre o oráculo, não sobre a melhoria. O replay do Ferrum de F7168 compara o cursor do Ferrum com sua própria sombra da aritmética, e essa sombra precisa seguir a melhoria de qualquer modo, porque é também o que converte as posições de skip de toda outra fixture (regra 9). Então, uma vez que o código entra, o Ferrum concordaria 3200 de 3200 com sua sombra, enquanto uma F7168 melhorada exigiria 2644. Acrescentar B12 aos behaviors faria o portão exigir uma discordância que um crate correto não tem. M58 já aplicou esse raciocínio ao `Model` de `probe.rs`. O modelo do oráculo é o mesmo tipo de arquivo, e foi perdido pelo mesmo motivo: a regra nomeava o único modelo que conhecia. A regra agora cobre todo modelo do oráculo (plano passo 3 item 1).
+- *O domínio.* Os casos de teste que RB listou incluem `{from: 3.4, to: 5.2, skips: [-9.8, -6.2]}`. O Ferrum não consegue expressá-los, então o patch não deve tocá-los (a entrada sobre Q211).
+- *O teste.* Rodei em 2026-12-13, no HEAD num worktree, com o patch estreitado e `FlatPartial` alterado no lugar. `improve` mudou 10 fixtures, todas do chunk `text`: F0869 (`B7`), F0870, F0872, F0873 e F1500 (`B8`), e F6004, F6014, F6024, F6034 e F6044 (`B6` a `B8` e os behaviors de F6034). F7168 e os casos fracionários não mudam. 0 de 172 testes do cm6 mudam, e 0 linhas dos 15 scripts de `written/`. O portão passa. O patch, o hunk de `interp.ts` e a saída estão em `.scratch/delta/step3/batch-b/state.imp.016/narrow.patch`, `narrow-interp.diff` e `narrow.improve.txt`. Sob o modelo sem patch, F7168 se move (as execuções de RB, e uma minha que tinha lido o cm6 sem patch por engano contra o modelo com patch).
+- *Reescrever `.225.d2` e `.d3` agora* segue Q205. Deste commit até o commit de código, o replay falha no passo de F6034, que a linha deixa de deixar de fora, como falha nas fixtures melhoradas. O `row-gate` mantém as linhas da cópia do piso no piso.
+- *O panic que fica.* Um skip que termina dentro de um caractere ainda dá panic, por D1: nenhuma melhoria da aritmética muda o fato de que um offset de byte dentro de uma sequência UTF-8 não é uma posição.
+
+**Perdido.**
+- *Duas linhas, `.016` e depois `.017`, cada uma com seu patch:* o patch de `.016` teria de ser a leitura só para frente (`m1`), que RB mostrou mover também F7168. E o arquivo melhorado da segunda linha nomearia fixtures da primeira, o que o replayer recusa.
+- *Acrescentar B12 aos behaviors e manter o modelo simples:* isso faz o portão exigir uma discordância que um crate correto não tem (ver acima).
+- *Deixar F7168 fora de `improve`:* uma checagem do modelo é evidência de que a sombra e a aritmética concordam, e a melhoria muda exatamente essa aritmética.
+
+**Confiança.** Alta na fusão e em patchar o modelo. Média-alta de que o patch estreitado não move nada fora dos behaviors: o teste mostra isso nas fixtures do HEAD, e a execução commitada do spec-auditor o mostra de novo. **Reabre.** Uma fixture fora de `B6` a `B8` e dos behaviors de F6034 movendo-se sob a referência commitada. F7168 movendo-se com o modelo com patch. O `Model` de `probe.rs` diferindo do cm6 com patch num caso inteiro.
+
+**Texto que obriga.** `raw/improvements.jsonl` (`state.imp.016`: `title`, `decisions`, `behaviors`, `cm6`, `better`, `basis`, `when`, `reference`, `note`; `state.imp.017`: `status`, `when`, `note`); `raw/decisions.jsonl` (`state.cm6.225.d1`, `.d2`, `.d3`); `plan.md` "Improvement delta" passo 2 e passo 3 itens 1, 2 e 4; `docs/workflow/README.md` §1.
+
+## 2026-12-13 · Q213: a referência de `.016` recorta o intervalo ao documento
+
+**Pergunta.** O spec-auditor do lote B (execução RB2) commitou a referência de `.016` (d9ca2da) e depois achou uma lacuna. Um cursor de intervalo reverso cujo `to` fica além do documento ainda anda um skip negativo além do fim do documento sob o patch. O patch eleva um skip negativo a `min(0, pos - to)`, que é `len - to` antes do primeiro `next`, abaixo de 0 quando `to > len`. Em "aéb", `iterRange(6, 1).next(-2)` dá "aéb", cujo "a" fica antes de 1; o cm6 simples dá o mesmo. Em bytes, o `Model` com patch de `probe.rs` dá panic dentro de um caractere em tais chamadas: 62.614 cortes e 67.935 caminhadas sobre o domínio da sonda, todos com um limite além do documento. O `better` da linha e as `state.cm6.225.d2` e `.d3` reescritas diziam que esses panics desaparecem.
+
+**Decisão** [alta]. A referência de `.016` também recorta o intervalo ao documento. No construtor de `PartialTextCursor`, quando ambos os limites são inteiros, `from` e `to` são rebaixados ao tamanho do documento; a direção e o `pos` inicial continuam os do cm6. O mesmo recorte vai no construtor de `FlatPartial` no `interp.ts` do oráculo. O `title`, `cm6`, `better`, `basis`, `reference` e `note` da linha dizem isso. `state.cm6.225.d1` é reescrita para declarar a caminhada além do fim do documento como o piso e o recorte como o que a substitui. `.d2` e `.d3` nomeiam o recorte. Uma execução do spec-auditor, antes do cartão do replayer TB1, commita o patch no lugar do de d9ca2da, roda `improve` de novo, e commita o `Model` de `probe.rs` com o recorte. A sombra de TB1 segue ambos os recortes.
+
+**Por quê.**
+- *A causa é o mecanismo de d1, não o recorte do skip.* O cm6 mantém um limite além do documento (`mirrors/cm6/state/src/text.ts:482-486`). O cursor cru para no fim do documento, enquanto `pos` se move pelo skip inteiro (`text.ts:500`). Então `pos` e o texto lido se separam assim que um skip cruza o fim, em qualquer direção. Um recorte só do skip não consegue fechar isso, porque o limite do skip é o do intervalo, não o do documento. Meu teste mostra a mesma falha para frente: em "é", `iterRange(1, 6)` com `next(1)` e `next(-2)` devolve "é", fora de [1, 6), sob o patch commitado.
+- *Quem vê isso.* Um chamador Rust que escreve `usize::MAX` para "até o fim" (D17 nomeia esse idioma) e depois dá um skip. O cm6 devolve texto fora do intervalo ali; no Ferrum as unidades se separam, e o Ferrum dá panic onde o cm6 devolve um valor ou lê outro texto. O primeiro é pior que a própria documentação do cm6 ("Iterate over a range of the text"). O segundo é pior que o piso. Nenhum consumidor espelhado passa um skip a um cursor de `iterRange`, então o custo para qualquer um hoje é pequeno. Mas é um custo escondido, e a linha existe para remover exatamente isso.
+- *Por que o construtor e não `next`.* Com from > len, o próprio `from - pos` de `nextInner` (`text.ts:496`) leva `pos` além do fim sem nenhum skip do chamador em `next`. Um recorte no construtor não deixa nenhum estado onde `pos` possa passar do documento. Então o resultado de RB2 para limites dentro do documento vale para todo cursor: os únicos panics que restam são skips que terminam dentro de um caractere.
+- *O que muda.* Rodei um teste em cece619 (`.scratch/delta/step3/batch-b/state.imp.016/q213/`: `clip.patch`, `diff.ts`, `analyze.py`, `d1ex.out`, `clip.improve.txt`).
+  - `oracle_patch improve --patch` move as mesmas 10 fixtures com saídas iguais a `fixtures/improved/state.imp.016.jsonl` commitado. Muda 0 de 172 testes do cm6 e 0 linhas dos 15 scripts, e F7168 não se move.
+  - Em 60.000 cursores aleatórios (documentos com é, 中 e 😀, limites até 5 além do fim, até quatro skips):
+    - onde nenhum skip é dado, o cursor recortado é igual ao cm6 simples (18.819 casos);
+    - onde ambos os limites ficam no documento, é igual ao primeiro patch, `pos` incluído (21.281);
+    - nunca devolve texto fora do seu intervalo, o que o cm6 simples faz em 3.805 casos e o primeiro patch em 1.022.
+  - O exemplo de d1 muda: em "ab", `iterRange(0, 6)` com 0, 2, -2 dá "ab", o fim, o fim, como `iterRange(0, 2)` faz no próprio cm6. O "ab" de novo era só a separação de `pos` do leitor.
+
+**Perdido.**
+- *Estreitar as afirmações em vez disso.* O `better` e `.d2`/`.d3` diriam "ambos os limites no documento", e `.d1` manteria a caminhada como piso com uma condição para o replayer. Isso mantém os panics do Ferrum onde o cm6 devolve um valor, mantém o código que `ROW_DOUBLE_SKIP` e `cursor_row` representam, e deixa um delta posterior fazer este mesmo trabalho ao custo de uma passada completa.
+- *Recortar só em `next`, pelo tamanho do documento.* `next` não conhece o tamanho, e o `from - pos` de `nextInner` ainda passa do fim quando `from > len`.
+- *Recusar um limite além do documento (um panic).* O cm6 o aceita e D1 o deixa ao código do cm6. Um panic onde o cm6 dá um valor está abaixo do piso, e quebraria o idioma `usize::MAX`.
+- *Uma linha separada, agendada para depois.* O lote está aberto, sua referência foi commitada há poucas horas, e suas fixtures melhoradas não mudam. Agora custa uma execução do spec-auditor. Depois custa uma passada inteira por referências, testes, código e portões.
+
+**Confiança.** Alta de que o recorte está certo e não move nenhuma fixture commitada: o teste rodou a ferramenta real no HEAD. Média-alta na afirmação de que nenhum panic de caminhada ou corte resta além de um skip dentro de um caractere. Isso é deduzido: um cursor recortado se comporta como um cujos limites ficam no documento, e o modelo de RB2 mostra esses. A checagem do modelo do spec-auditor com o recorte o mostra diretamente. **Reabre.** A execução commitada movendo uma fixture fora das 10, ou com outras saídas. `Model` com o recorte diferindo do cm6 com patch num caso inteiro. Um panic de caminhada ou corte restando em `kinds` com o recorte.
+
+**O escape.** Eu o fiz em Q209, onde estreitei a referência e reescrevi `.d2` e `.d3` lendo a aritmética só para limites dentro do documento. RB2 o achou lendo a afirmação da linha contra posições além do documento, que D1 deixa ao código do cm6. O passo 3 item 1 do plano agora pede isso ao autor de toda referência. Ledger: um escape de classe `row`, 2026-12-13.
+
+**Texto que obriga.** `raw/improvements.jsonl` (`state.imp.016`: `title`, `cm6`, `better`, `basis`, `reference`, `note`); `raw/decisions.jsonl` (`state.cm6.225.d1`, `.d2`, `.d3`); `plan.md` "Improvement delta" passo 3 itens 1 e 2.
+
+## 2026-12-13 · Q214: o que `state.imp.002` muda para quem edita
+
+**Pergunta.** RB2 achou que o `better` de `.002` diz que o movimento e a seleção por palavra "não tratam emoji sem relação ou ideogramas raros como letras", e que a referência não muda nenhum ideograma. Sob o patch e sem ele, U+20000 com `wordChars` "😀" e U+20001 com `wordChars` U+20000 são ambos Word. "😃" com "😀" listado passa de Word para Other, e U+1FA00 também. O passo 5 escreve a entrada do CHANGELOG a partir do texto da linha.
+
+**Decisão** [alta]. O `better` nomeia o que muda e o que não muda. Um emoji ou símbolo que compartilha metade da sua codificação UTF-16 com um caractere astral listado em `wordChars` deixa de ser um caractere de palavra. Todo caractere que o cm6 já conta como letra, dígito ou `_`, ideogramas entre eles, é Word com ou sem a linha. A `note` da linha registra o achado.
+
+**Por quê.** `hasWordChar` faz uma string ser Word quando ela contém `\p{Alphabetic}`, `\p{Number}` ou `_` (`mirrors/cm6/state/src/charcategory.ts:17-19`), antes de o laço de `wordChars` rodar (`:31`). Todo ideograma é Alphabetic, e o node confirma isso para U+20000. Então o laço, que é tudo o que o patch muda, nunca decide um ideograma. RB2 deduziu que o fallback sem suporte a `\p` (`:20-25`) poderia diferir, e essa dedução é irrelevante: o harness, que dá a referência, tem suporte a `\p`, e o design do Ferrum também. Uma entrada de CHANGELOG que prometesse uma mudança para ideogramas declararia um comportamento que o código não tem, e ninguém notaria, já que nenhum teste o afirma.
+
+**Perdido.** Manter "ideogramas raros" e alargar a referência para torná-lo verdadeiro significaria mudar quais caracteres o cm6 conta como letras. Essa não é a pergunta desta linha, e seria pior para quem edita: ideogramas são letras.
+
+**Confiança.** Alta. A execução de RB2 e a expressão regular foram lidas. **Reabre.** Um design do categorizador do Ferrum que não use as propriedades Unicode.
+
+**Texto que obriga.** `raw/improvements.jsonl` (`state.imp.002`: `better`, `note`).
+
+## 2026-12-13 · Q215, Q216 e Q217: o domínio de um patch de referência, lido por chamada e pela lista inteira de D12
+
+**Pergunta.** Três achados sobre a mesma regra do passo 3 item 1 do plano: um patch de referência muda o cm6 só em entrada que os tipos do Ferrum conseguem expressar (D12) e mantém o caminho do cm6 em qualquer outra.
+- Q217 (o orquestrador): a lista mostrada do lote B falha em `state.imp.002`. Oito das suas fixtures melhoradas (`text:F3504`, `F3510`, `F3516`, `F3546`, `F3576`, `F3582`, `F3612`, `F3618`) mudam só numa chamada `categorize` cujo `char` guarda um surrogate solitário. O replay deixa essas chamadas de fora por `type` e compara o resto, que o patch não muda. Então as fixtures são comparadas em parte e nada mostram, e Q208 só aceita uma fixture que nada mostra quando é deixada de fora inteira.
+- Q216 (spec-auditor RB3): o recorte de `.016` no construtor de `PartialTextCursor` muda a saída do cm6 com patch numa chamada que o Ferrum não consegue expressar. Em "abcdef", `iterRange(7, -2)` e depois `next(1.2)` dá "abcdef" com patch e "abcde" simples. O construtor não tem como saber que um skip posterior será fracionário.
+- Q215 (o orquestrador): a linha do item 1 tem 6.069 bytes, acima do limite PLAN de `check_refs`, e a verificação de todo commit falha nela.
+
+**Decisão** [alta].
+- *O domínio é a lista inteira de D12, e todo argumento da chamada.* As linhas mudadas de um patch rodam só numa chamada cujos argumentos são todos expressáveis pelos tipos do Ferrum. Uma chamada com um argumento de outro tipo, um número fracionário, uma posição, tamanho ou contagem negativos, ou uma string que não é UTF-16 bem formada roda as próprias linhas do cm6. O mesmo vale para toda chamada sobre um objeto que tal chamada construiu. A checagem cobre todo argumento da chamada, não só o que o patch muda como lê.
+- *Um objeto com estado é lido por chamada.* Uma chamada fora do domínio, sobre um objeto que chamadas dentro dele construíram ou moveram, roda as próprias linhas do cm6 sobre o estado que essas chamadas deixaram. O que ela devolve pode então diferir do que o cm6 simples devolve para a sequência inteira. Isso é aceito.
+- *Uma fixture que o patch move só em chamadas que o replay deixa de fora* falha a lista mostrada (item 4) e é uma pergunta ao consultor, como agora.
+- *Q217.* O patch de `.002` toma o laço por code point só quando `wordChars` é uma string e tanto `wordChars` quanto `char` são bem formados (`String.prototype.isWellFormed`, Node 22 no harness). As oito fixtures saem do arquivo melhorado.
+- *Q216, e o que ela mostrou além da sua pergunta.* O patch de `.016` recorta e toma sua aritmética só quando ambos os limites são não negativos: `start >= 0 && end >= 0` ao lado dos testes de inteiro do construtor, `this.from >= 0` ao lado dos de `next`, em `text.ts` e em `FlatPartial` igualmente. O caso de Q216 tem um limite negativo (-2), que D12 exclui antes de qualquer skip ser lido.
+- *Uma execução do spec-auditor* antes da lista mostrada do lote B commita ambos os patches com `improve` rodado de novo, e os textos `reference` das linhas dizem o domínio. Depois o orquestrador escreve a lista mostrada de novo.
+- *Q215.* O item 1 é reescrito como um parágrafo curto e subitens, um por regra. As partes que eram instruções de uma vez só, todas feitas, são removidas: o trabalho de ferramenta de `oracle_patch` para `oracle/cm6/` e para os scripts de `written/` com seus testes (que `tools/README.md` guarda), e o `Model` de `.016` e sua nova execução de Q213 (commitado 7b21fb4). Seus registros guardam o porquê.
+- *`.001` não é reaberta.* Seu patch também toma o caminho Unicode numa string com um surrogate solitário (32 fixtures melhoradas, todas deixadas de fora inteiras por `type`, aceitas por Q208). Isso não alcança nem o comportamento do Ferrum nem sua prova, e o piloto é trabalho terminado (`maintainer-intent.md`, "How it is reached").
+
+**Por quê.**
+- *Para que serve a regra.* O Ferrum não tem resultado em tal entrada. Um valor que um patch move ali ou não é comparado por nada, ou deixa uma fixture no arquivo melhorado que nada mostra e falha o portão (Q217), ou alarga os behaviors da linha (Q211). Manter as linhas do cm6 ali custa um teste dos valores ao redor delas.
+- *Por que a lista e não exemplos.* A regra de Q211 nomeou dois exemplos, "um valor de outro tipo, um número fracionário". Os autores de `.002` e `.016` testaram o que os exemplos nomeavam, sobre o argumento que cada patch lia. Um surrogate solitário e uma posição negativa estão na própria lista de D12. Assim como todo argumento de uma chamada: `.002` lê `wordChars` no seu laço, e `char` é o outro lado do mesmo `indexOf`.
+- *Por que por chamada.* Num objeto com estado, nenhum patch consegue manter o resultado do cm6 simples para uma sequência que contém uma chamada fora do domínio. As chamadas anteriores a ela rodaram com o patch antes de essa chamada ser conhecida. Meu teste (`.scratch/delta/step3/batch-b/q216/nonneg.ts`) mostra o mesmo com limites não negativos: em "abcdef", `iterRange(7, 0)` e depois `next(1.2)` dá "abcdef" com patch e "abcde" simples. Então a dedução de RB3 vale, e a regra como escrita não podia ser cumprida. Lida por chamada, pode ser cumprida, e mantém aquilo para que a regra serve: nenhum chamador Ferrum faz essa chamada, e o replay deixa de fora a chamada e as que a seguem.
+- *Os limites negativos.* O exemplo de Q216 é ele próprio fora do domínio no construtor, e minha execução mostra a guarda faltando em `next` também: `iterRange(-3, 9)` e depois `next(2)`, `next(-8)` dá "" com patch e "abcdef" simples. Nenhuma fixture commitada se moveu por isso, porque F7168 compara duas cópias com patch igual. Por isso nada pegou.
+- *O que os testes deram* (executados em 2026-12-13 em 8b24595 com `oracle_patch improve --patch`; patches e saídas em `.scratch/delta/step3/batch-b/q217/` e `q216/`): `.002` muda 12 fixtures, exatamente as 12 que a lista mostrada de dc57b7a mostra. Nove delas mantêm suas mudanças em chamadas bem formadas e perdem as de chamadas cujo `char` não é bem formado. `text:F0642`, que era deixada de fora inteira, e as oito fixtures de Q217 saem do arquivo. `.016` muda as mesmas 10 fixtures, com saídas iguais byte a byte ao arquivo commitado. Para ambos, 0 de 172 testes do cm6 e 0 linhas dos 15 scripts mudam, e `improve` passa. Então a lista mostrada deve dar a `.002` 12 mostradas e 0 deixadas de fora inteiras, de 12, e o resto como em dc57b7a. O `Model` de `probe.rs` e a sombra de TB1 só veem os limites `usize` do Ferrum, então nenhum muda. Só o cabeçalho da sonda, que diz "integers" (`probe.rs:50-53`), é reescrito.
+- *Q215.* O plano guarda o procedimento em vigor (M64). Uma instrução feita é um log do passado, e o motivo pelo qual foi dada está no seu registro.
+
+**Perdido.**
+- *Para Q217, aceitar uma fixture comparada em parte quando todo valor que ela deixa de fora é deixado de fora por `type` ou `char`.* É sólido pelo raciocínio de Q208: sem divergência no piso, os valores movidos estão todos entre os deixados de fora. Mas aceita um patch que a regra diz estar errado, mantém oito fixtures que nada mostram no arquivo melhorado, e acrescenta à ferramenta um ramo de que nenhuma linha precisa então. Continua sendo a resposta esperada se um patch com estado, lido por chamada, mover uma fixture só em chamadas deixadas de fora. O `.002` sem estreitamento em dc57b7a é o dado de teste para isso.
+- *Para Q216, adiar o recorte para o ramo inteiro de `next`.* O `from - pos` de `nextInner` ainda passa do fim do documento quando `from > len` (Q213), e o adiamento não fecharia o caso de qualquer modo depois que um skip inteiro rodou.
+- *Carregar um cursor simples dentro do com patch, para trocar para ele na primeira chamada fora do domínio.* Isso tornaria todo resultado posterior o do cm6 simples, mas dobra a aritmética da referência em `text.ts` e em `FlatPartial` por um valor que nenhum chamador Ferrum consegue ver.
+- *Reescrever só o texto, mantendo os limites negativos.* Isso deixa uma guarda que um leitor da regra tomaria por completa.
+- *Reabrir `.001`.* Seu arquivo melhorado perderia 32 fixtures que já são aceitas. O código, os testes e os portões ficariam iguais, ao custo de uma execução de referência, `improve`, a lista mostrada do piloto e `handoff` de novo.
+
+**Confiança.** Alta. Os dois testes rodaram a ferramenta real. A leitura da regra por chamada segue de uma execução que mostra que a leitura estrita não pode ser cumprida. **Reabre.** As execuções commitadas movendo fixtures que não as dos testes. Uma fixture movida por um patch só em chamadas que o replay deixa de fora. Uma linha cujo `better` nomeia um caso fora de D12.
+
+**O escape.** Ele se repete: V1-1 (2026-12-12) e Q211 (2026-12-13) foram a mesma classe, uma referência alcançando entrada que o Ferrum não consegue expressar. A correção de Q211 escreveu a regra como dois exemplos, e deixou passar os dois seguintes. A causa é que uma regra declarada por exemplo é aplicada ao exemplo. A regra agora cita a lista de D12 e nomeia todo argumento e a chamada que constrói o objeto. A guarda mecânica sobre o que tem consequência para a prova é a lista mostrada (Q208), que pegou `.002`. Os limites negativos não moveram fixture nenhuma, e os achei lendo Q216. Ledger: um escape de classe `row`, recorrente sobre o de Q211. E162 o mede.
+
+**Texto que obriga.** `plan.md` "Improvement delta" passo 3 item 1 (reescrito); `raw/improvements.jsonl` (`state.imp.002`, `state.imp.016`: `reference`, `note`); `docs/workflow/README.md` §1 "The reference of an adopted improvement".
+
+## 2026-12-13 · Q218 e Q219: o domínio de uma referência é lido nos valores que suas linhas mudadas leem, não na chamada que os fez
+
+**Pergunta.** Dois achados do spec-auditor RB4 sobre as referências que ele estreitou (d6c8bc3 para `state.imp.002`, 91a9b6f para `state.imp.016`), contra a regra de "Q215, Q216 e Q217".
+- Q218: o `reference` da linha dava o teste de `.002` como `typeof wordChars == "string" && wordChars.isWellFormed() && char.isWellFormed()`. Num `char` que não é string essa expressão dá um `TypeError`, onde o cm6 devolve uma categoria (`wordChars` "!" e `char` `["!"]` dão Word). O patch que RB4 commitou também testa `typeof char == "string"`. O texto da linha e o patch discordam.
+- Q219: a regra dizia que "toda chamada sobre um objeto que tal chamada construiu" roda as próprias linhas do cm6. Os dois patches testam só os valores que suas linhas mudadas leem. Uma chamada fora do domínio pode construir um objeto cujos valores todos ficam dentro dele, e o patch então roda sobre esse objeto. `charCategorizer(-1)`, `(1.5)` e `(NaN)`, com um provider que ignora a posição e `wordChars` "😀", cada um chamado em "😃", dão 0 simples e 2 com patch. `iterLines(1.5)` e depois `next(-1)`, `next(0)` dá "three", done simples e "two", "three" com patch. `wordAt(1.5)` em "a😃😃b" dá 0.5-6.5 simples e 0.5-1.5 com patch. Nenhuma fixture commitada se move por nenhum desses.
+
+**Decisão** [alta].
+- *Q219.* O domínio é lido nos valores que as linhas mudadas leem: os argumentos da sua função, os campos do seu objeto, as variáveis da sua closure. O teste lê valores, não como foram feitos. Um objeto ou closure cujos valores todos ficam no domínio de D12 é um que o Ferrum consegue construir, e o patch roda sobre ele seja qual for a chamada que o construiu. Uma chamada fora do domínio que alcança as linhas mudadas com valores dentro dele (`wordAt(1.5)`) não tem contrapartida no Ferrum, e o replay a deixa de fora. O resto da regra continua: todo valor, a lista inteira de D12, lida por chamada. d6c8bc3 e 91a9b6f a cumprem como commitados, e nada roda de novo antes da lista mostrada do lote B.
+- *Q218.* O patch está certo e o texto da linha estava errado. O `reference` de `.002` agora diz que tanto `wordChars` quanto `char` devem ser strings e bem formadas, e aponta para o teste do patch em vez de reafirmá-lo como uma expressão.
+- *O teste do autor.* O autor de um patch roda o cm6 simples e o com patch numa chamada por valor lido e por classe de D12 que o tipo desse valor possa encontrar, antes de commitar. É o que o `outside.ts` de RB4 fez.
+- *Plano.* O subitem do item 1 do passo 3 sobre o domínio é reescrito nesses termos. O subitem da execução de uma vez só de RB4, agora feita, é substituído pela lista mostrada esperada.
+
+**Por quê.**
+- *Para que serve a regra do domínio* (Q215 a Q217). Um valor que um patch move em entrada que o Ferrum não consegue expressar ou não é comparado por nada, ou deixa uma fixture no arquivo melhorado que nada mostra, ou alarga os behaviors da linha. Nada disso acontece quando as linhas mudadas rodam sobre valores que o Ferrum consegue guardar. Elas computam o que o código do Ferrum computa sobre os mesmos valores.
+- *Os objetos de Q219 são do Ferrum.* As execuções de RB4 mostram. `charCategorizer(-1)`, `(1.5)` e `(NaN)` dão a mesma closure que `charCategorizer(1)`: os quatro respondem 2 com patch e 0 simples (`built.*.out`), porque `at` só alcança `languageDataAt` (`mirrors/cm6/state/src/state.ts:373-376`). `iterLines(1.5)` e `iterLines(2)` dão as mesmas saídas simples e com patch (`outside.*.out`), porque `line(1.5)` dá os limites inteiros da linha 2 (`text.ts:115-124`). Então a diferença do cm6 simples é a própria melhoria, num objeto que `char_categorizer(1)` e `iter_lines(Some((2, 4)))` constroem no Ferrum.
+- *Por que a leitura por proveniência perde.* Uma guarda na chamada construtora tem de ser carregada para toda função que entrega um valor às linhas mudadas: `charCategorizer`, `wordAt` e `iterLines` aqui, e RB4 não conseguiu listar as outras. Isso é rastreamento de contaminação pelo cm6, não um teste ao redor das linhas mudadas. Acrescenta linhas de patch em mais funções, cada uma uma nova chance de mover uma fixture indevidamente. E não muda nenhuma fixture nem valor que o Ferrum consiga produzir. A regra como a escrevi também não era o que minha própria decisão prescrevia: as guardas de "Q215, Q216 e Q217" (`this.from >= 0` ao lado dos testes inteiros de `next`) leem os campos do objeto, não sua história. A frase "um objeto que tal chamada construiu" queria dizer um objeto que guarda um valor fora do domínio, e um teste dos seus campos cobre isso.
+- *O que ainda guarda a prova.* Uma fixture cuja sequência passa por tal chamada construtora é deixada de fora a partir dessa chamada pelo replay, por `type`. Se um patch a movesse só ali, ela falharia a lista mostrada (portão de Q217). Então a leitura por valores não perde nenhuma verificação. Só deixa de pedir à referência que rastreie uma história que nada compara.
+- *Q218.* `char` é o outro lado do mesmo `indexOf`, e um valor de outro tipo é a primeira classe da lista de D12. Minha expressão de Q217 aplicou `typeof` ao argumento que o teste de RB tinha movido (`wordChars` de 5, `null`) e boa formação a ambos: a classe foi aplicada ao argumento que a mostrou, a mesma causa do escape de Q217, agora no meu próprio texto. RB4 pegou porque rodou cada classe em cada valor. Declarar o teste na linha como uma expressão é uma segunda cópia do patch, então a linha agora nomeia os valores e as classes e deixa a expressão para o patch.
+
+**Perdido.**
+- *Guardas nas chamadas construtoras* (`at` de `charCategorizer`, os limites de `iterLines`, o `pos` de `wordAt`, passadas adiante como flag). Isso perde pelos motivos acima: nunca é completo, toca mais do cm6, e não muda nada que seja comparado.
+- *Uma segunda execução de RB, para reescrever os patches pelo texto antigo.* Custaria cerca de 110.000 tokens sem mudança em nenhuma fixture ou valor.
+- *Manter a expressão na linha e acrescentar `typeof char`.* Está correto hoje, mas mantém duas cópias de um teste.
+
+**Confiança.** Alta. Cada afirmação se apoia nas execuções commitadas de RB4 e no código do cm6 nas linhas citadas. **Reabre.** Uma fixture que a lista mostrada ache movida só em chamadas deixadas de fora depois de uma chamada construtora fora do domínio. Um patch cujas linhas mudadas leiam um valor que nenhum teste cubra.
+
+**Os escapes.** Dois, ambos feitos na minha chamada sobre Q215 a Q217 e achados por RB4.
+- Q218 é de classe `row` e recorre sobre o escape de Q217: uma classe de D12 aplicada ao argumento que a mostrou. A correção alcança a causa dos dois lados: o teste do autor por valor e classe é escrito no item 1, e a linha não reafirma mais o patch.
+- Q219 é de classe `decision`: a redação da regra declarava um critério (como um objeto foi feito) que suas próprias guardas prescritas não testavam. Sua correção é a reescrita.
+
+**Texto que obriga.** `plan.md` "Improvement delta" passo 3 item 1, os subitens "The patch's domain" e "Batch B's shown list"; `raw/improvements.jsonl` `state.imp.002` (`reference`, `note`); `docs/workflow/README.md` §1 "The reference of an adopted improvement".
+
+## 2026-12-13 · Q220: os testes de uma linha que acrescenta funções vêm depois de um esqueleto delas
+
+**Pergunta.** `state.imp.018` acrescenta `ChangeDesc::as_json` e `ChangeSet::as_json`. O passo 3 item 2 do plano põe os testes de um lote antes do seu código, e sua entrada G8 `change_desc.as_json.stringify` no cartão do test-writer. Em c10b097 nenhuma das funções existe, então um teste ou bench que as chama não compila: o alvo `written_change` inteiro e o bench `g8` falham, onde um teste deve compilar e falhar num `todo!()` (`docs/workflow/implementation.md` §2 item 4). TB2 escreveu ambos, os conferiu numa cópia de scratch contra stubs (o teste falha num `todo!()` e passa num stub que devolve `to_json()`), e os guardou em `.scratch/delta/step3/batch-b/tb2/items-3-4.patch`. Nada dizia de onde vem a assinatura de uma função acrescentada antes do seu commit de código.
+
+**Decisão** [alta].
+- Uma linha do tipo `adds` é feita em três commits. (1) O implementer escreve um esqueleto, como o último item do seu cartão: cada função acrescentada com sua assinatura final (da `note` da linha e de N18), seu comentário de documentação, suas linhas `ferrum-only:` e `name:`, sua linha de `src/README.md`, a dependência `serde`, e um corpo que alcança um `todo!()` quando a função é usada. (2) O orquestrador commita o patch guardado de TB2 sem mudança, depois que as verificações do cartão passam nele no esqueleto. (3) O implementer, retomado, escreve os corpos. Os portões da linha rodam em (3), com `g6 --changed` posto no pai de (1).
+- Para um retorno `impl Trait`, o esqueleto é um tipo privado cujo método de trait é `todo!()`. Tentei um corpo `todo!()` simples num crate de scratch sob a edition 2024 e Rust 1.97 (`as_json(&self) -> impl serde::Serialize + '_ { todo!() }`): falha com E0277, porque o tipo escondido é inferido como `!`, que não implementa `Serialize`. Um `View<'a>(&'a D)` privado cujo `serialize` é `todo!()` compila, e o teste falha com "not yet implemented". Um campo não lido dá um aviso `dead_code`, que o implementer deve evitar, já que o clippy não deve relatar nenhum aviso.
+- `docs/workflow/README.md` §1 declara a regra geral numa cláusula, para os deltas dos crates depois deste.
+
+**Por quê.**
+- *Para que serve o test-first.* Um teste escrito sem ver o código, e mostrado falhando no esqueleto, é uma verificação que não pode passar sem nada implementado. Commitar os testes depois do código manteria a escrita cega, porque TB2 os escreveu em c10b097. Mas o commit de código de `.018` passaria seus portões de linha sem teste do seu texto, e o commit de teste viria depois do código, o que `tests_unchanged` de `impl_check` lê como uma mudança nas verificações depois do seu código. O esqueleto mantém toda propriedade para a qual a ordem existe, ao custo de mais um commit de cada lado.
+- *A assinatura já está decidida.* A `note` da linha e N18 a fixam (`as_json(&self) -> impl serde::Serialize + '_`). Então o esqueleto não guarda nenhum julgamento do test-writer, e não dá ao implementer nada além do que ele já escreve. O tipo por trás de `impl` é meio do implementer. Os chamadores não conseguem nomeá-lo, e o teste o usa só por `serde_json::to_string`.
+- *Quem commita os testes guardados.* Aplicar um patch que um test-writer escreveu e conferiu, e depois rodar as verificações do cartão nele, é determinado por dados. A regra para os itens escritos de uma execução parada (`docs/workflow/README.md` §5 "Stop-loss", *The account*) deixa o orquestrador commitar tais itens quando as verificações passam e um contexto que não os escreveu leu toda verificação que eles acrescentam. Li o patch inteiro nesta chamada. Ele acrescenta três coisas:
+  - `as_json_writes_the_text_of_to_json` compara o texto de `as_json` com o texto de `to_json`, nas duas descrições de `state.cm6.159`, nos sete sets de `state.cm6.144`, e na `desc()` de cada set.
+  - Seu teste auxiliar confere essas listas contra `fixtures/change.jsonl` e contra cada `json` registrado. Passa agora.
+  - A entrada G8 cronometra `serde_json::to_string(&d.as_json())` sobre os mesmos `sections(n).desc()` que o par `Value` ao lado dela.
+
+  O `reference` da linha é igualdade byte a byte com `serde_json::to_string(&x.to_json())`, então nenhum valor esperado vem de um script, e nenhum é digitado à mão. Uma execução de test-writer só refaria `git apply`.
+- *O esqueleto vai por último no cartão do implementer.* Os commits de código de `.016`, `.002`, `.012` e `.021` então não guardam nenhum `todo!()`, e seus portões rodam como planejado. `impl_check tree` falha em qualquer `todo!()` sob `src/`, então falha no esqueleto e no commit de testes. O orquestrador lê que sua falha são esses dois lugares apenas. Nenhum portão roda em nenhum dos commits.
+
+**Perdido.**
+- *O código primeiro, depois os testes guardados* (sem esqueleto). Isso não custa nada a mais agora. Mas os portões da linha rodariam num commit sem teste do seu texto, e os testes chegariam depois do código, o que a verificação de entrega lê como mudança depois do código.
+- *O orquestrador escreve o esqueleto.* Um orquestrador não escreve nem lê código de crate (`docs/workflow/README.md` §2), e o esqueleto carrega o comentário de documentação e as linhas de anotação que são do implementer.
+- *Uma execução de test-writer para aplicar o patch.* Custaria cerca de 30.000 a 50.000 tokens para rodar o mesmo `git apply` e as mesmas verificações.
+- *Uma execução nova do implementer para o corpo em vez de uma retomada.* Uma execução nova leria o cartão, `change.rs` e as regras de novo. Fica só para o caso em que uma retomada não é possível.
+
+**Custo.** Uma retomada do implementer, que estimo em cerca de 30.000 a 60.000 tokens a partir das retomadas de I1 (16.551), mais o commit de testes do orquestrador. Isso cabe no valor do passo 3.
+
+**Confiança.** Alta. A falha de compilação e o esqueleto foram ambos executados. O resto segue os portões existentes do plano. **Reabre.** Qualquer um destes: o patch guardado não se aplica mais no esqueleto; qualquer teste além de `as_json_writes_the_text_of_to_json` muda seu resultado em (2); `tree` falhando em (1) em algo que não os `todo!()` do esqueleto.
+
+**O escape.** Já está no ledger como um escape `card` (Q220). Rastreei mais longe. O cartão de TB2 seguiu o plano: o passo 3 item 2 pôs a entrada G8 de `.018` no cartão do test-writer, e nem o item 2 nem o item 3 deram a uma função acrescentada um esqueleto. O plano é meu. Corrigi o `made_in` da linha para nomear o plano primeiro, e seu `fix` para `cause`, porque o plano agora diz como uma linha dessas é feita.
+
+**Texto que obriga.** `plan.md` "Improvement delta" passo 3 item 3, o subitem *A row of kind `adds`*, com a frase sobre G8 do item 2 apontando para ele; `docs/workflow/README.md` §1 "When an improvement is made".
+
+## 2026-12-13 · Dois textos de `design.md` §5 que TB2 achou: a recusa de `.012` e o `<pos>` de um cursor
+
+**Pergunta.** Nenhuma pergunta foi feita. TB2 relatou dois fatos:
+- `design.md` §5 ainda punha a recusa de um tamanho de tab dinâmico 0 "na sua primeira leitura". A `note` de `state.imp.012` tinha corrigido isso em Q211.
+- §5 não diz o que é `<pos>` em `Position <pos> is inside a character of the string` quando o valor de um cursor dá panic. O teste de `.016` de TB2 afirma que, para um cursor para trás, `<pos>` é o offset na string da linha (7 em "𝐀𝐁", `crates/ferrum-state/tests/written_text.rs:1040-1060`).
+
+**Decisão** [alta].
+- *A recusa.* A linha de §5 do tamanho de tab 0 agora diz o que a `note` da linha diz: a recusa sai de `EditorState::create` ou `Transaction::state`, para uma entrada estática e uma dinâmica igualmente, e nunca numa leitura posterior.
+- *O cursor.* A célula "Where" para uma posição de string agora nomeia `TextIterator::next` e diz que seu `<pos>` vale em qualquer direção:
+  - onde uma caminhada cai dentro de um caractere, `<pos>` é o offset desde o início da sua linha;
+  - onde um corte cai dentro de um caractere, `<pos>` é o offset desde o início da string lida.
+
+**Por quê.**
+- *A recusa.* §5 é de onde um teste da mensagem e o texto `# Panics` do panic são escritos. A `note` da linha, fixada em Q211, já dá o lugar, e o cm6 computa todo slot dinâmico no construtor de `EditorState` (`mirrors/cm6/state/src/state.ts:56-59`). Uma segunda redação, mais antiga, em §5 enganaria o implementer de `.012`.
+- *O cursor.* Isso declara o que o código faz e o que seu comentário de documentação já diz:
+  - o `# Panics` de `TextIterator::next` (`crates/ferrum-state/src/text.rs:1199-1201`) define `<pos>` assim.
+  - A checagem é `char::assert_char_boundary` na string que o cursor fatia (`Value::slice`, `text.rs:946-951`; a caminhada crua fatia a linha em `next.len() - skip` para trás, `text.rs:1016-1018`).
+  - Então a direção não muda nada.
+
+  O caso de TB2 é uma caminhada: 9 posições para trás a partir de 23 caem em 14, que é o byte 7 de "𝐀𝐁".
+
+**Perdido.** Uma posição de documento para o `<pos>` do cursor. Seria mais útil a um chamador que lê a mensagem. Mas seria uma mensagem diferente da de toda outra função de string da linha (`find_cluster_break`, `count_column`), e mudaria código e testes já commitados, por um panic que relata um bug do chamador. Se os chamadores de um crate posterior precisarem da posição de documento, isso é uma melhoria a levantar então.
+
+**Confiança.** Alta. Ambos os textos foram lidos contra a `note` da linha, o código e seu comentário de documentação. **Reabre.** O commit de código de `.016` mudando o que a caminhada ou o corte fatia.
+
+**Texto que obriga.** `docs/parity/ferrum-state/design.md` §5, "Panics of Ferrum's own", as linhas "a position of a string that is not on a `char` boundary" e "tab size 0".
+
+## 2026-12-14 · A chamada de fechamento do passo 3: os textos que o código do lote B tornou obsoletos
+
+**Pergunta.** O parágrafo do plano depois do item 5 do passo 3 lista o que a chamada de fechamento limpa: as linhas de `decisions` que cada patch tornou falsas, o texto de `design.md` §3 e §5 marcado "until … code commit", e o exemplo `iter_changed_ranges` de `.claude/rules/rust-crates.md`. Ninguém os levantou como perguntas. São o que um leitor do design tomaria de outro modo como o estado do crate.
+
+**Decisão** [alta].
+- *Linhas de decisão.* Nenhuma ficou falsa. As cinco linhas que o lote substituiu (`state.cm6.016.d1`, `.167.d1`, `.225.d1` a `.d3`) foram reescritas antes do cartão do implementer (Q205, Q209, Q213). `state.cm6.216.d1` e `.229.d1` continuam verdadeiras: `count_column` ainda recebe um tamanho de tab 0 como argumento, e `as_json` não copia nada que um chamador possa mutar. Varri toda outra linha cujo texto nomeia `fromJSON`, `wordChars`, o tamanho de tab, `iterRange`, um cursor parcial, um inicializador ou `iterChangedRanges` (`state.cm6.017.d1`, `.017.d2`, `.029.d1`, `.047.d1`, `.073.d1`, `.156.d2`, `.160.d1`, `.216.d2`). Cada uma ainda declara o que o código faz. `.017.d2` diz que `from_json` confere uma seleção além do documento primeiro. Isso vale quando nenhum field não tem `from_json`; a recusa que `.021` acrescenta vem antes da seleção, o que `design.md` §5 declara.
+- *`design.md`.*
+  - §1 nomeia as duas dependências que o delta acrescentou como fatos presentes, cada uma com sua linha.
+  - §3: a linha sobre subclasses não dá mais `ChangeSet::iter_changed_ranges`, que `.019` removeu. Diz por que o membro herdado agora é só da base.
+  - A introdução de §5 diz que as três leituras sem guarda do texto de uma inserção são inalcançáveis no Ferrum desde que `invert` recusa um documento de outro tamanho.
+  - A tabela perde a linha do panic "holds no text". Declara a recusa de `from_json` e o panic do combine de `TAB_SIZE` como do crate, com suas linhas, e nenhum "until" ou "from its code commit".
+- *`rust-crates.md`.* A regra sobre um membro herdado fica, já que o `ferrum-view` pode encontrar um, mas não nomeia nenhuma instância do `ferrum-state`, porque nenhuma existe.
+
+**Por quê.** O design é o que o veredicto redeclarado (passo 4) e os autores do `ferrum-view` leem como o contrato do crate. Uma linha que descreve um panic que não existe mais, ou uma função que não existe mais, mandaria um leitor do passo 4 procurar ambos. São fatos no passado mantidos em texto que obriga, o que `docs/workflow/README.md` §3 remove.
+
+**Perdido.** *Apagar a regra do membro herdado de `rust-crates.md`:* ela é geral. Seu suporte de ferramenta (uma segunda contrapartida aceita por `Deref`) não custa nada enquanto não usada.
+
+**Confiança.** Alta. Os textos foram lidos contra o código em 6cfc71a (`crates/ferrum-state/src/state.rs:467-495`, `src/facet.rs:133-138`, `src/change.rs:114`).
+
+**Texto que obriga.** `docs/parity/ferrum-state/design.md` §1, §3, §5; `.claude/rules/rust-crates.md` "Annotations".
+
+## 2026-12-14 · Q222: linhas de veredicto que nomeiam testes que uma linha adotada removeu
+
+**Pergunta.** VB-5 achou duas linhas `test` de `raw/conformance-state.jsonl` para testes que `state.imp.021` removeu, e uma linha de hazard citando um deles; `conf_check tests` passou por cima. Como tais linhas são achadas, e o que o veredicto redeclarado faz com elas?
+
+**Decisão.**
+1. `conf_check tests` falha numa linha `test` cujo teste seu arquivo não define mais, e numa linha de veredicto cuja evidência nomeia uma função que os testes do crate já definiram (de `git log -p` de `crates/<crate>/tests/`) e não definem mais. A linha de uma rodada (`<part>:round:<commit>`) é isenta: ela julga o diff desse commit, e nomeia suas funções como eram. Testado em 3bfbc5a: acha as quatro linhas `test` dos testes que `.019` e `.021` removeram (`conformance-change.jsonl:283`, `:284`, `conformance-state.jsonl:442`, `:443`) e duas linhas de hazard que os citam (`conformance-change.jsonl:78`, `conformance-state.jsonl:172`). VB achou um par das quatro linhas de teste; as duas do lote A foram achadas só pela ferramenta.
+2. O passo 4 remove essas linhas `test`, escreve as linhas que citam de novo a partir dos testes que sustentam agora o comportamento da linha, e nomeia os testes removidos sob sua linha no `conformance.md` redeclarado.
+3. O passo 4 toma toda linha que lê de novo ou escreve de `conf_check round 619f903`, numa passada de `cargo mutants` sobre o crate inteiro, sua cobertura e um `panics --reach` novo no código redeclarado. Sua execução T lista os testes que o delta acrescentou ou mudou (16 testes acrescentados ainda não têm linha de veredicto).
+4. Ao testar `round` nas saídas do fim do lote B, achei que ele indexava as linhas de `panics-unreached.txt` pela sua própria computação do dono de um ponto, que `panics --reach` não compartilha mais desde M78. Suas sete linhas do inicializador estático de `BUILTINS` (`state.imp.012`, chave `-`) falharam. `panics --reach` agora escreve o `site_key` de cada linha, `round` o lê e falha quando uma linha não o tem, e as sete passam.
+
+**Por quê.**
+- Uma linha de veredicto nomeia sua evidência para que um leitor possa rodá-la. Uma linha que nomeia um teste que não existe mais afirma evidência que se foi, e passa todo portão, porque nenhum portão lê a evidência para ver se existe. É a classe de erro escondido que este trabalho pesa mais.
+- A checagem pertence ao portão que o produtor já roda (`conf_check tests`), não à leitura de um verifier. VB achou uma das quatro linhas. A ferramenta achou todas as quatro, mais as duas do lote A, que ninguém tinha procurado.
+- Remover a linha, não marcá-la, mantém o registro ao que o crate é. O `conformance.md` redeclarado nomeia os testes removidos sob sua linha, e o git guarda as linhas.
+- A lista da rodada vem de dados (M71). Uma lista à mão de "os novos testes do delta" é o defeito que M71 removeu.
+- A passada de mutação do crate inteiro é necessária porque `round` recusa uma linha de mutante `CLOSED` que nenhuma execução dada gera, o que é a proteção contra um fechamento que ninguém rodou de novo. As passadas dos lotes foram `--changed`, então 42 dessas linhas falharam. É tempo de máquina, não tokens.
+
+**Perdido.**
+- *Marcar as linhas obsoletas com um novo veredicto como `REMOVED`.* Todo leitor de veredictos teria de aprender um valor que diz "sem assunto".
+- *Não isentar nada.* Isso aponta uma linha de rodada por nomear, no seu próprio commit, uma função que um commit posterior removeu: `replayer:round:bce703d` cita `cursor_row`. Tal linha é verdadeira sobre o que julga.
+- *Limitar o passo 4 às saídas dos lotes.* Isso deixa 42 linhas de mutante `CLOSED` sem a execução que `round` exige.
+
+**Confiança.** Alta na checagem e no tratamento. A checagem disparou em seis linhas reais e em nenhuma que esteja certa. Média de que a regex de evidência (uma palavra snake_case no texto) não perde nenhuma citação: um teste citado por um nome sem sublinhado passaria. Todos os nomes de teste do crate têm um.
+
+**Reabre.** Uma citação que a checagem perca, achada no passo 4 ou depois.
+
+**Texto que obriga.** `tools/conf_check.py` (`tests`, `panics --reach`, `round`); `tools/README.md`, a linha de `conf_check.py`; `docs/parity/ferrum-state/plan.md` "Improvement delta" passo 4.
+
+## 2026-12-14 · Q221: o que o verifier do lote B achou além dos portões, e quem corrige
+
+**Pergunta.** VB (`verification.md`, "Improvement delta: batch B", 001d720) achou quatro defeitos baixos que os portões do lote B passaram:
+- VB-1: uma cláusula falsa sobre o cm6 na linha `cm6 deviation:` de `TextIterator::next`.
+- VB-2: dois mutantes do recorte do skip em `PartialCursor::next` sobrevivem, e não são equivalentes. Eles dão overflow num skip de `isize::MAX`, onde o Ferrum e o cm6 com patch devolvem "" e `done`.
+- VB-3: um mutante do tamanho que o `Serialize` de `as_json` anuncia para uma substituição sobrevive. O texto JSON ignora esse tamanho; formatos binários o escrevem.
+- VB-4: o braço de `Text::serialize_lines` para um nó da árvore não é alcançado por nenhuma verificação.
+
+O plano não nomeou passo nenhum depois do verifier de um lote. Levantada pelo orquestrador.
+
+**Decisão** [alta nas correções; média na forma do helper].
+- *Cada defeito vai para o papel dono do que está errado, em dois cartões, antes do passo 4.* TQ é um cartão de `test-writer` para VB-2, VB-3 e VB-4. IQ é um cartão de `implementer` para VB-1, só o comentário de documentação. Seu conteúdo está em `plan.md`, "Improvement delta", depois do passo 3 item 5.
+- *VB-2.* Um teste escrito dá a um cursor de `iter_range`, em cada direção, um skip de `isize::MAX` e de `isize::MIN`, antes do seu primeiro `next` e depois dele. Os valores vêm de um script commitado sob `written/` e rodado no cm6 com patch. O cm6 não consegue guardar `isize::MAX` exatamente, então o script dá `Number.MAX_SAFE_INTEGER` e a distância até o limite distante mais um. O patch recorta todo skip igual ou além dessa distância ao mesmo valor, então esses representam os extremos do Rust.
+- *VB-3.* O teste não acrescenta `bincode` nem `postcard` como dependência. Um pequeno serializer nos testes registra o que um `Serialize` escreve e falha quando uma sequência anuncia um tamanho que não é o dos elementos que recebe. O teste compara esse registro de `as_json` com o registro do `Value` de `to_json`. O helper tem testes próprios.
+- *VB-4.* O mesmo teste roda em inserções de 100 e 1.100 linhas. (1.100 linhas constroem um nó de folhas, não um nó de nós; os testes rodam 2.048 linhas também: "Q223 e Q224".)
+- *VB-1.* A linha é escrita de novo sob a regra que a reabertura de M69 dá (`docs/decisions/method.md`, "M69 reopened"). O implementer roda o cm6 simples e com patch nas entradas de VB-1 e em cursores reversos cujo limite maior é o fim do documento e abaixo dele.
+- *Portões.* Depois dos dois commits, o orquestrador roda `impl_check tree` e `conf_check g6`. Mutação, cobertura e a leitura de um verifier da linha reescrita fazem parte da passada de crate inteiro do passo 4, que roda de qualquer modo. E172 e E171 as medem.
+- *A referência de `state.imp.018`* agora nomeia o contrato que sua assinatura promete além do texto. Essa é a causa de VB-3, numa linha que escrevi no passo 2.
+
+**Por quê.**
+- *Corrigir agora, não no passo 4.* VB-2 e VB-3 são entradas onde uma regressão passaria todo portão. A regressão de VB-3 seria silenciosa: uma aplicação que persiste mudanças com um formato binário leria de volta o número errado de linhas. O veredicto redeclarado lê esses testes e essa linha, então devem estar certos antes dele.
+- *Cartões separados.* Os testes são de um test-writer e o comentário de documentação é de um implementer. Um test-writer não vê o código, e esses testes não precisam dele: os valores esperados vêm de `to_json` e do cm6 com patch. Os dois cartões rodam em sequência, porque o bloco de base do segundo cartão deve conter os testes do primeiro (`card_check base`).
+- *Nenhuma dependência nova para VB-3.* `bincode` 1.3.3 não é mantido (RUSTSEC-2025-0141). Nem ele nem `postcard` 1.2.0 conferem o tamanho que recebem contra os elementos escritos; cada um só mostraria o defeito como bytes diferentes, contra um `Value` cujos inteiros ele pode codificar diferente. `serde_test` compara tamanhos anunciados, mas seus tokens esperados são escritos à mão, o que `.claude/rules/rust-crates.md` Tests 2 proíbe, e não consegue capturar um stream (`.claude/agent-memory/rust-researcher/MEMORY.md`, 2026-12-14). Um serializer que registra confere o próprio contrato do serde, para todo formato, de uma vez, e seu registro se compara com o de `to_json`.
+- *Portões no passo 4.* As correções mudam testes e um comentário de documentação, e nenhum código. Uma passada de mutação e cobertura agora repetiria o que a passada de crate inteiro do passo 4 faz em poucos dias.
+
+**Perdido.**
+- *Deixar VB-2 e VB-3 para o registro como sobreviventes conhecidos.* Uma lacuna conhecida levada para um veredicto é dívida que a intenção do mantenedor exclui.
+- *Uma dev-dependency num formato binário.* Testaria os bytes de um formato, dependeria de um crate não mantido ou de um formato cujos inteiros diferem dos de `Value`, e não declararia o contrato.
+- *Uma execução de verifier agora por uma linha.* O passo 4 tem verifiers lendo o diff; uma linha a mais é barata ali.
+
+**Confiança.** Alta de que essas são as correções e os donos certos. Média no tamanho do helper: um `Serializer` tem cerca de trinta métodos, a maioria dos quais o teste pode recusar, e TQ pode achá-lo maior que seu valor.
+
+**Reabre.** No passo 4, um mutante de VB-2 ou VB-3 ainda perdido, ou o braço de nó ainda descoberto (E172).
+
+**Texto que obriga.** `docs/parity/ferrum-state/plan.md`, "Improvement delta", o parágrafo depois do passo 3 item 5 e o passo 4; `raw/improvements.jsonl`, o `reference` de `state.imp.018`. Corrigido no ledger: os dois escapes de VB-1 a VB-4 tinham suas causas declaradas como supostas; cada um agora tem a causa rastreada (M69 reopened).
+
+## 2026-12-14 · Q223 e Q224: dois fatos escritos sem a execução que os mostra
+
+**Perguntas.**
+- *Q223.* A decisão de Q221 e `plan.md` passo 3 item 1 (VB-4) nomeiam um texto inserido de 1.100 linhas como "um nó de nós". O `TextNode.from` do cm6 (`mirrors/cm6/state/src/text.ts:333-368`) constrói 1.100 linhas como um nó de 35 folhas. Um nó com um filho nó começa em 2.048 linhas. O test-writer TQ o mostrou (`docs/parity/ferrum-state/written/inserted-text-shape.out`, df0103f), manteve o caso de 1.100 linhas e acrescentou um de 2.048. Levantada por TQ.
+- *Q224.* O registro de VB (`verification.md`, o item sobre `src/text.rs:1246`) diz que um cursor reverso cujo início é o fim do documento dá resultados iguais no cm6 simples e com patch para um primeiro skip de qualquer sinal. Ele cita `p016d` S5, cujas saídas diferem. Levantada por IQ.
+
+**O que verifiquei.**
+- *Q223.* O plano e o registro não citam nem uma execução nem uma linha do cm6 para o tamanho. A saída de TQ dá as formas, e `Text::of` dá as mesmas (`crates/ferrum-state/tests/written_change.rs:1149`). O braço de VB-4 é alcançado de qualquer modo, 74 acertos sob `written_change` na execução de cobertura de TQ. Só o caso de 2.048 linhas o alcança por outro nó.
+- *Q224.* As saídas de VB ainda estão sob `.scratch/delta/step3/batch-b/vb/`. `p016d-plain.out:10` dá S5 (`aa` `iterRange(2, 0)` `next(1)`) como `[[1,"aa",false]]`, e `p016d.out:10` e `p016d-ferrum.out:10` dão `[[1,"a",false]]`. `p016e` N2 e N5 rodaram uma chamada cada. A tabela de IQ (`conformance/delta/iq/table2.txt`) conta toda sequência com um primeiro skip positivo desse tipo como diferindo na chamada, e algumas com um negativo. Então a frase contradiz suas próprias saídas, e declara um tipo inteiro a partir de dois casos de uma chamada.
+- *O que a frase falsa carregava.* Ela sustentava a concordância de VB com a linha antiga de `TextIterator::next`. Essa linha está sendo escrita de novo (IQ2), e o verifier do passo 4 lê a nova. Os itens da §4 de VB sobre `iter_range` e `iter_lines` se apoiam em outras sondas (casos sem skip, as contagens de `p016c`) e ficam.
+
+**Decisão** [alta].
+1. *Q223.* Os testes ficam como TQ os escreveu: 100, 1.100 e 2.048 linhas. `plan.md` passo 3 item 1, o `change` de E172 e a linha VB-4 do registro de Q221 agora dizem que 1.100 linhas constroem um nó de folhas e 2.048 um nó de nós, citando a saída de TQ. Nada mais espera por isso. A medida de E172, a cobertura do braço `Tree::Node`, vale como escrita.
+2. *Q224.* A frase de VB é corrigida no lugar em `verification.md`. A correção é marcada, dá ambas as saídas de S5 e aponta para `table2.txt`. O passo 4 pode citar a seção de VB, e para `TextIterator::next` cita a leitura do próprio verifier do passo 4 da linha de IQ2.
+3. *A causa de Q224, no verifier.* `.claude/agents/verifier.md` ganha uma regra: uma frase dizendo que duas referências dão resultados iguais ou diferentes cita o comando que comparou suas saídas e os casos que cobriu, e nada diz sobre um tipo de entrada que esses casos não variam. Esse é o defeito de VB-1 (M69 reopened) no papel que o confere: uma cláusula escrita ao lado de saídas que a contradizem.
+4. *A causa de Q223, em mim.* É o sexto fato da sua classe que escrevi sem uma execução (Q161, Q165, Q176, Q180, Q181). Sua correção anterior foi uma linha na minha memória, que fala de resultados previstos de verificações e não alcançou "uma entrada com uma propriedade". Essa correção é reaberta. `.claude/agents/consultant.md` "Evidence" agora diz: um fato sobre o que o cm6, o Ferrum ou uma verificação dá numa entrada é a saída de uma execução citada ao lado dele; onde um passo precisa de uma entrada com uma propriedade, escrevo a propriedade e o produtor escolhe a entrada e a mostra com uma execução. TQ fez exatamente isso, e sua execução pegou meu erro.
+
+**Por quê.**
+- Uma frase falsa conhecida num registro que um veredicto cita é dívida (a intenção do mantenedor, "The result"). Reescrever a seção de VB do zero custaria uma execução de verifier por uma frase cuja verdade é uma tabela commitada. Uma correção marcada mantém visível o que VB disse, e o git guarda o original.
+- Pedir a propriedade em vez da entrada move o fato para o papel que roda as coisas. Minha definição é lida em cada criação. Minha memória também é, mas sua linha tinha escopo da classe errada, que é como a correção falhou.
+
+**Perdido.**
+- *Uma execução nova de verifier para reescrever a seção de VB.* Custa uma execução, e o verifier do passo 4 lê a linha de novo de qualquer modo.
+- *Largar o caso de 1.100 linhas.* É uma segunda forma de nó de folhas e não custa nada.
+- *Commitar toda sonda de verifier.* As saídas de VB estavam em disco e mostraram o erro. Uma cópia commitada não teria mudado o que VB escreveu. A regra age no passo das saídas para a prosa.
+
+**Confiança.** Alta nas correções. Média nas duas regras, que são texto que um agente lê. E175 e E176 as medem.
+
+**Reabre.** Uma frase de verifier depois deste commit que suas próprias saídas contradigam (E175). Um fato sobre uma entrada que eu escreva depois deste commit sem sua execução (E176).
+
+**Texto que obriga.** `docs/parity/ferrum-state/plan.md` "Improvement delta" passo 3 itens 1 a 3 e passo 4; `docs/parity/ferrum-state/verification.md` (§4 de VB); `.claude/agents/verifier.md`; `.claude/agents/consultant.md` "Evidence"; E172 em `docs/progress/ledger.jsonl`.
+
+## 2026-12-14 · Q225 e Q226: uma entrada para a qual o cm6 não tem contrapartida, código de suporte a testes numa rodada, e três linhas que nenhum verifier deve ler
+
+*Decididas pelo consultor (Q225, Q226; levantadas pelo orquestrador no passo 4 do delta de melhorias). Texto que obriga: `docs/parity/ferrum-state/plan.md` "Improvement delta" passo 4 e passo 5 item 2; `raw/improvements.jsonl` linha `state.imp.018` (`g8_pairs`); `tools/conf_check.py` (`coverage`, `g8`, `g8_pairs`, `g8_growth`, `round`, `line`, `declaring_targets`), `tools/bench_report.py`, `tools/README.md`. Ledger: E178 e o escape de 2026-12-14 sobre a cobertura do delta.*
+
+**Q225. O G8 falha em `change_desc.as_json.stringify`, uma entrada sem entrada do cm6 de mesmo nome.**
+- *Para que serve.* O G8 compara como a espera de um chamador cresce dos dois lados. `as_json` (`state.imp.018`) é uma função que o cm6 não tem; o que seu chamador espera no cm6 é `toJSON` e depois `JSON.stringify`, já cronometrado como `change_desc.to_json.stringify`. A checagem falhou na forma do registro, não num tempo.
+- *Decisão.* O par é dado da linha da melhoria: `state.imp.018` ganha `g8_pairs: {"change_desc.as_json.stringify": "change_desc.to_json.stringify"}`. `conf_check g8` lê os pares das linhas adotadas, recusa um par cuja entrada do Ferrum tem uma entrada do cm6 de seu próprio nome, não é cronometrada, ou cujas duas entradas não são de um mesmo item que a linha lista, conta a entrada pareada como cronometrada nos dois lados, e escreve seu crescimento contra a entrada do cm6, rotulado `(cm6: …)`. `bench_report.py` lê o mesmo campo; sua opção `--pair` é removida, já que duas linhas de comando guardando um par seriam duas fontes.
+- *Execução.* Nas duas execuções do passo 4 (`g8-rust.jsonl`, 735 linhas; `g8-cm6.jsonl`, 732) numa cópia do repositório: passa, 1 pareada, crescimento 1,00 contra 1,03 do cm6 (-0,03), 2,41e7 ns contra 3,65e7 em 100n. Sem o campo: falha nas três linhas, como antes. Com um par para uma entrada do cm6 não cronometrada e um para uma entrada que o cm6 cronometra sob seu próprio nome: ambos recusados. `bench_report` põe a entrada em `melhoria` com o campo e em `sem-par` sem ele.
+- *Perdido.* Uma entrada duplicada do cm6 chamada `as_json.stringify` em `bench/g8.ts`: cronometra uma coisa duas vezes e nomeia no arquivo do cm6 uma função que o cm6 não tem. Largar a entrada: é a única evidência medida da melhoria. Uma opção `--pair` em `conf_check g8`: uma linha `adds` posterior precisaria dela digitada em dois comandos.
+- *Confiança.* Alta. *Reabre.* Uma linha `adds` posterior cuja espera de chamador não tem uma entrada única do cm6.
+
+**Q226. `round` não dá execução a `src/__test.rs` nem a `tests/recorder/`.**
+- *O que são.* `src/__test.rs` (D15) é como o replayer e os testes leem internos e identidades. Um mutante que sobrevive ali é uma comparação que nunca recebe sua outra resposta: `same_config -> true` sobrevive porque nenhuma fixture comparada precisa de duas configurações para diferir por `values.rs:683`. Isso é uma pergunta sobre a prova, então R a julga, e suas linhas vão no arquivo de R (`conformance-state.jsonl`). `Chunk::is_empty` não tem chamador sob `tests/` (buscado); R a julga também. Mutá-la é mantido: afinar a execução esconderia o sobrevivente de `same_config`.
+- *`tests/recorder/`* é o helper pelo qual o teste de VB-3 de `as_json` registra. Esse teste nada prova se o recorder aceita um tamanho anunciado errado. T1 lê esse teste de qualquer modo, então lê os 13 testes do recorder (Tests 4) com ele. A regra na ferramenta: um diretório de módulo de `tests/` que não seja `replay/` vai para a execução T dos alvos de teste que o declaram (`mod <dir>;`), e um módulo declarado por alvos de duas execuções é uma linha de nenhuma execução, o que falha.
+- *Execução.* `round 619f903 … --as delta` nos diretórios do passo 4 com `--rerun` da execução release de `checked_text_length` e da nova execução de 600 s: toda linha tem uma execução; R 59 linhas (3 mutantes de `__test.rs`), T1 87 (55 do recorder).
+- *Perdido.* Deixar `__test.rs` fora da mutação: evidência mais fina. Dar seus mutantes à execução C de cada unidade pelo tipo do interno: uma tabela à mão que fica obsoleta, e o julgamento é sobre o replayer.
+- *Confiança.* Média-alta para R e T1. *Reabre.* Uma linha de R que não consiga julgar um sobrevivente de `__test` sem o código de uma unidade.
+
+**As três linhas `CLOSED` (a mensagem do orquestrador durante esta chamada).** `round` falhou em `conformance-change.jsonl:277`, `conformance-text.jsonl:319` e `:320`. `plan.md` passo 4 as mandava "primeiro para o verifier da execução C", cuja execução não tem arquivo de linhas enquanto `round` falha.
+- *Causa rastreada.* Seus repros são os programas dos testes `#[ignore]`, que precisam de cerca de 7 GB. A cobertura do passo 4 (`run.sh:90`) rodou só a suíte. Seu `report.json` dá contagem 0 às três funções de teste, e `gprime/coverage2`, que teve a segunda execução de M54, dá 1 a cada uma. Os scripts do delta copiaram a cobertura só da suíte de `imp001/run.sh:31`. Meu texto do plano leu "a cobertura não alcança mais" como código a julgar de novo. Essa foi uma causa suposta, e os próprios repros das linhas a refutaram.
+- *Decisão.* Nenhum verifier as lê. O orquestrador acrescenta a segunda execução de M54 a `step4/run.sh` (`-- --ignored --test-threads=1`, mesclada antes de `report`, como `cov2.sh`), a roda, roda `conf_check coverage` com a ferramenta mudada, depois `round`. `conf_check coverage` agora falha a menos que todo teste `#[ignore]` tenha rodado no relatório: no relatório do passo 4 dá 0 de 3, em `gprime/coverage2` 3 de 3. `round` recusa um arquivo `--coverage` com uma linha `FAIL`. Um ramo ou linha `CLOSED` que uma cobertura completa ainda lista é uma linha `closed:reopened` da sua execução no seu ref, então a execução ganha linhas e escreve por `line`. A ferramenta tentou isso na cobertura antiga: as três viraram linhas de C1 e C2, e `round` passou. Um mutante `CLOSED` que as execuções dadas deixam vivo ainda falha, já que uma execução faltando dá o mesmo resultado. Nos diretórios do passo 4 sem a execução release falhou nas duas linhas de `checked_text_length` e em `src/change.rs:1031:35`. `--reopen <ref>` faz de uma linha nomeada uma linha uma vez que os diretórios se saibam completos. Com um ref nomeado, a execução falhou só nas outras duas.
+- *Confiança.* Alta no rastreio. Na previsão de que a cobertura corrigida alcança as três linhas: média, já que só a execução pode mostrar (E178).
+
+**O que mudei e quem escreve o resto.** Mudei `tools/conf_check.py`, `tools/bench_report.py` e `tools/README.md`, a linha e o plano. O orquestrador muda `step4/run.sh`, a roda, e atualiza `docs/progress/ferrum-state.md` "Next", que ainda nomeia a execução C sobre as três linhas.
+
+## 2026-12-14 · Q227: o número de uma linha de veredicto a nomeia para sempre; a linha de um teste removido fica, `REMOVED`
+
+*Decidida pelo consultor (Q227, levantada pelo orquestrador no passo 4 do delta de melhorias). Texto que obriga: `docs/parity/ferrum-state/plan.md` "Improvement delta" passo 4; `docs/workflow/conformance.md` "Test verdicts"; `tools/conf_check.py` (`removed_line_bad`, `removed_test_lines`, `line_positions`, `tests`, `line`, `round`, `ROUND_VERDICTS`), `tools/README.md`, a linha de `conf_check.py`. Substitui o item 2 de "Q222" onde esse item dizia que as quatro linhas `test` saem dos arquivos.*
+
+**Pergunta.** O item 2 de Q222 fazia o passo 4 apagar quatro linhas `test`. Apagá-las move toda linha posterior de `raw/conformance-change.jsonl` e `raw/conformance-state.jsonl` uma ou duas posições para cima, e registros citam essas linhas por número. `round` também não deu a nenhuma execução as duas linhas de hazard que citam os testes removidos. O que o passo 4 faz com as quatro linhas, e quem reescreve as duas?
+
+**O que achei** (grep de `conformance-(change|state).jsonl:<n>` depois das linhas removidas, em c6a5cd0, só o primeiro número de cada citação):
+- As citações são mais amplas que a pergunta lista. Incluem o próprio código e testes do crate: `crates/ferrum-state/src/transaction.rs` cita `conformance-state.jsonl:468`, `tests/replay/rules.rs` cita `:471`, `tests/written_change.rs` cita `conformance-change.jsonl:285` a `:291`, e `tests/written_state.rs` cita `conformance-state.jsonl:448`, `:451`, `:453`, `:465` e `:469`.
+- Os scripts do cm6 commitados `written/values.ts`, `g2prime.ts` e `g2prime-patched.ts` também citam essas linhas. Assim como as próprias linhas dos arquivos de conformidade (`conformance-change.jsonl:294`, `:295`, `conformance-state.jsonl`, `conformance-rangeset.jsonl`), `implementation.md`, `conformance/README.md`, este arquivo e nove linhas do ledger.
+- Formas curtas como "`:444`" depois de uma primeira citação escapam do grep, então a lista é um piso.
+- Desde M49 (`conf_check line`) uma linha só é substituída no seu ref, uma por uma. O histórico inteiro dos arquivos (`git log -p -U0`) nunca apagou, inseriu nem reordenou uma linha. Dois commits, ef1c4d2 e 8eeba59, substituíram as últimas linhas de um arquivo e acrescentaram mais. Na prática, o número tem sido o identificador da linha.
+
+**Decisão.**
+1. *Uma linha de `raw/conformance-*.jsonl` nunca é apagada, inserida nem movida.* Seu número a nomeia para sempre. `conf_check tests` agora confere todo commit do histórico dos arquivos, e a árvore de trabalho contra o HEAD. Cada hunk deve substituir linhas no lugar ou acrescentar no fim. Testado em c6a5cd0: o histórico inteiro passa. Numa cópia, apagar `conformance-change.jsonl:283` falha e uma linha acrescentada passa.
+2. *A linha de um teste que uma linha adotada removeu fica no seu número, com o veredicto de teste `REMOVED`.* Sua evidência nomeia a linha (e o commit) que removeu o teste, e os testes que sustentam agora o comportamento da linha. `conf_check tests` só aceita tal linha quando:
+   - seu teste sumiu;
+   - sua evidência nomeia uma linha `adopted` de `raw/improvements.jsonl`;
+   - sua evidência nomeia pelo menos um teste que o crate define agora.
+
+   `line` confere o mesmo antes de escrever. Uma linha que cita deixa de falhar por nomear o teste, já que o teste é nomeado pelo seu próprio id. Numa cópia: uma linha `REMOVED` nomeando `state.imp.021` e um teste de `written_state.rs` passa `line` e `tests`, e uma nomeando `state.imp.099` é recusada por ambos. Aqui: `conformance-change.jsonl:283` e `:284` foram removidas por `state.imp.019` (987e789), e `conformance-state.jsonl:442` e `:443` por `state.imp.021` (c10b097).
+3. *`round` faz dessas linhas linhas de dados, sem lista `--also` (M71).* Uma linha `test` cujo teste sumiu e que não é `REMOVED` vira uma linha `removed-test` da sua execução T no seu ref. É agrupada pelos comportamentos que sua evidência cobria, então cai com as linhas de hazard sobre o mesmo item. Uma linha cuja evidência cita um teste removido vira uma linha `cites-removed` no seu ref, com os nomes que cita. O verifier escreve ambas por `line` nesses refs, então nenhuma linha se move. Nas saídas do passo 4, com o comando `round` que o orquestrador previu:
+   - T1 ganha `:283`, `:284` e a que cita, `conformance-change.jsonl:78`;
+   - T4 ganha `conformance-state.jsonl:442`, `:443` e a que cita, `:172`;
+   - a estimativa vai de cerca de 1.752.305 a cerca de 1.804.393.
+4. *Nada é renumerado,* nem em texto vivo nem em registros, já que nenhuma linha se move.
+5. *O que o orquestrador faz:*
+   - rodar `round` com esta ferramenta, `--write` e os mesmos argumentos da sua prévia;
+   - pôr nos cartões T1 e T4 que uma linha `removed-test` é escrita `REMOVED` como o item 2 diz, e que uma linha `cites-removed` é escrita de novo a partir dos testes que sustentam o comportamento agora;
+   - depois das execuções, rodar `conf_check round-check delta/T1` e `delta/T4`. No fim do passo, `conf_check tests` deve passar com "REMOVED `test` lines … 4" e "deleted, inserted or moved … 0 hunks".
+
+**Por quê.**
+- Q222 rejeitou um veredicto de marcação porque "todo leitor de veredictos teria de aprender um valor que diz 'sem assunto'". Q222 não conhecia a premissa que muda isso: o número é um identificador que o código do crate, seus testes, scripts do cm6 e registros citam. Apagar a linha quebra 44 citações distintas que um grep acha, e mais em formas curtas que ele perde. Uma citação deixada uma ou duas linhas fora nomeia outro veredicto sem erro. Esse é o erro escondido que este trabalho pesa mais.
+- O custo ao leitor que Q222 pesou é pequeno. Uma ferramenta lê esses arquivos (`conf_check`). Seu `items` pula um veredicto que não é achado, e sua amostragem de reconferência lê um commit fixo anterior a qualquer linha `REMOVED`. A linha também tem um assunto: o teste removido, com o que sustenta seu comportamento agora.
+- A invariante só se sustentava por hábito até agora. O texto de Q222 a quebrou na primeira ocasião. Uma checagem no portão que o produtor já roda é o que a faz valer para o próximo crate (M46).
+
+**Perdido.**
+- *Apagar e renumerar toda citação.* Significa editar o código e os testes do crate depois do commit de código do veredicto redeclarado, os scripts do cm6 e registros datados. As citações que um grep não vê continuariam erradas, em silêncio.
+- *Apagar e deixar as citações.* Elas nomeiam em silêncio os veredictos errados.
+- *Uma linha vazia no lugar.* `impl_check.rows` pula linhas vazias, então toda ferramenta que numera linhas por ele as numeraria uma fora do arquivo.
+- *Reusar o lugar para a linha de um teste sucessor.* Um número então nomearia um assunto diferente, que é o próprio defeito.
+- *`--also` com os seis ids.* É uma lista à mão (M71), e o próximo delta precisaria dela de novo.
+
+**Confiança.** Alta em manter os números: as citações são contadas e a checagem do histórico é exata. Média-alta nas condições de texto da checagem de `REMOVED`: nomes snake_case, e um id de linha da forma `<crate>.imp.<n>`.
+
+**Reabre.**
+- Um teste removido por algo que não seja uma linha adotada (uma linha de decisão reescrita) cuja linha não consiga nomear uma.
+- Um arquivo que precise de uma linha movida por outro motivo.
+
+*Escape* (ledger, 2026-12-14): o item 2 de Q222 prescreveu apagar linhas cujos números são identificadores, sem ler `round_line`, que escreve nesses números. É a classe do escape de M67 de 2026-12-12.
+
+## 2026-12-15 · Q230: um cursor deixado por um panic capturado não é entrada
+
+*Decidida pelo consultor (Q230, levantada pelo verifier `delta/P1` no passo 4 do delta de melhorias). Texto que obriga: `docs/parity/ferrum-state/design.md` §5 ("Which functions document a panic"); `.claude/rules/decisions.md` D13, sua última frase, com seu registro em `docs/decisions/foundation.md`; a documentação do crate de `crates/ferrum-state/src/lib.rs` ganha uma frase no passo 4a de `plan.md` "Improvement delta".*
+
+**Pergunta.** `PartialCursor::next_inner` move o offset do cursor cru antes do corte que pode dar panic dentro de um caractere, e só depois define `pos` (`crates/ferrum-state/src/text.rs:1127`, `:1130`). Um chamador que captura esse panic e chama `next` de novo recebe `"\n"`, depois um panic numa posição que nenhum texto nomeia; um laço `for` sobre o cursor dá panic por `TextIntoIter::next`, cujo portão diz que não dá. `design.md` §5 conta "todo valor que seus tipos permitem" como entrada de uma função. Um cursor deixado por um panic capturado é tal entrada?
+
+**Decisão.**
+1. *Não.* Um valor que uma chamada estava mutando quando deu panic não está entre as entradas de uma função uma vez que o panic é capturado. Nenhum texto `# Panics` descreve o que uma chamada posterior sobre ele faz, e nenhuma verificação o toma como entrada.
+2. A documentação do crate de `lib.rs` diz isso numa frase, para que uma aplicação a leia onde lê o contrato do crate (um cartão de implementer do passo 4a, só documentação).
+3. `raw/conformance-text.jsonl:66` é julgada de novo nas entradas que restam, pela execução do verifier do passo 4a; a própria evidência de P1 mostra todo texto e portão valendo em cursores cujas chamadas anteriores retornaram (4.570.587 execuções do modelo `text-next`, 0 divergência; 511.140 sequências contra o cm6 com patch, 0 diferença). A linha de portão de `TextIntoIter::Iterator::next` (`conformance/panics-unreached.txt:27`) já diz isso e fica.
+4. Nenhuma linha de melhoria: o panic é do Ferrum (os offsets de byte de D1 e o corte de `state.imp.016`), não um comportamento do cm6 para fazer melhor.
+
+**Por quê.**
+- Alcançar o valor exige `AssertUnwindSafe` (ou o `into_inner` de um lock envenenado), já que `&mut TextIterator` não é `UnwindSafe`: o chamador afirma que não observará uma invariante quebrada. A convenção do Rust, que a documentação de `UnwindSafe` do std declara, é que tal valor pode estar em qualquer estado logicamente inconsistente e continua seguro para a memória; o cursor do Ferrum é seguro para a memória aqui.
+- O cm6 não tem contrapartida: ele nunca dá throw nesse lugar. Um objeto JavaScript deixado por uma exceção no meio de uma atualização está em qualquer estado que o código alcançou, então mesmo por analogia o cm6 nada promete além.
+- Os lugares que capturam em D13 são os do `ferrum-view` e das superfícies. Eles seguem a partir do estado antes da chamada (D6), que um panic nunca toca; D13 agora diz que eles não usam nenhum valor que a chamada que deu panic estava mutando, então nenhum consumidor resta dependendo do cursor.
+- A regra oposta obrigaria todo tipo `&mut` do crate (cursores, builders, `RangeSetBuilder`, `RangeCursor`) a ter segurança diante de exceções, uma propriedade que o cm6 nunca teve e que nenhuma verificação do método poderia provar, para nenhum chamador.
+
+**Perdido.**
+- *Ordenar `next_inner` para que um panic deixe o cursor sem mudança, e declará-lo.* Barato para esta função, mas faz uma promessa para um tipo que a regra então deveria a todo tipo mutante, e o método não tem verificação que leia todo caminho de mutação.
+- *Declarar os panics posteriores sob `# Panics`.* Dependem de onde o panic anterior parou, o que nenhum chamador pode testar antes, então o texto não poderia servir ao propósito de D13 (Q151).
+
+**Confiança.** Alta. **Reabre.** Um consumidor que precise reusar um valor depois de um panic capturado (uma superfície que não possa reconstruir um cursor), o que tornaria a segurança diante de exceções desse tipo uma decisão própria.
+
+## 2026-12-15 · Q232 e Q228: uma rodada de achados antes do veredicto redeclarado, e os itens de um achado no suporte a testes
+
+*Decididas pelo consultor (Q232 e Q228, levantadas pelo orquestrador a partir dos relatórios das execuções `delta/C2`, `delta/C4`, `delta/P3` e `delta/R` no passo 4 do delta de melhorias). Texto que obriga: `docs/parity/ferrum-state/plan.md` "Improvement delta" passo 4, itens 1 a 4; `docs/workflow/conformance.md` "A finding's items".*
+
+**Pergunta.** A rodada do passo 4 escreveu linhas `FINDING`, e o passo 4 do plano ia da rodada direto para o `conformance.md` redeclarado, sem passo que aja sobre um achado (Q232). Dois deles estão em `src/__test.rs`, que nenhuma chamada pública alcança, então a regra de que um achado nomeia "os itens cujas chamadas públicas o alcançam" não nomeia nada, e o verifier os ligou aos itens cuja prova se apoia neles (Q228).
+
+**O que achei.**
+- `conf_check items` lista dez linhas `FINDING` com um `round` de `delta/…`, não as oito do texto de Q232 e as duas de Q228. A lista de Q232, escrita à mão, deixou de fora `conformance-text.jsonl:370` e `:371` (os mutantes de C1 `src/text.rs:1150:53` e `:1150:82`, `-` para `+` em `PartialCursor::next`, que só diferem num documento maior que `isize::MAX / 2`; o repro de C1 constrói um por compartilhamento, cerca de 6,5 GB num build release). Esse é o escape que M71 nomeia: uma lista que uma ferramenta dá, escrita à mão.
+- As dez: cinco mutantes que nenhum teste mata (`change:322`, `state:493`, `:494`, `:495`, `text:370`, `:371`: seis com as de C1), as duas de `src/__test.rs` (`state:484`, `:485`), a lacuna do texto de panic de `src/facet.rs:135` (`facet:280`), e a de Q230 (`text:66`).
+- Em `state:495` (`check_boundaries` removido): a segunda execução de mutação do estágio de conformidade (`.scratch/conformance/ferrum-state/mutation-2/mutants.out`, o mutante em `src/state.rs:590:5` então) foi pega por `a_position_inside_a_character_panics_in_each_function_of_editor_state_that_takes_one`, que ainda existe (`tests/written_state.rs:355`). O mutante de hoje sobrevive porque, como C4 achou, nenhum teste dá a `update` uma seleção dentro de um caractere; por que a antiga captura não se aplica mais (a função se moveu do caminho de `create` para o de `update`, ou o teste alcança a condição por outro panic agora) não rastreei. A primeira execução de mutação inteira (1.329 mutantes) não guarda nenhum dos mutantes de `change_by_range`, `char_categorizer` ou `SelectionRange::extend`; então os quatro sobrevivem na passada de crate inteiro do passo 4, a primeira execução que os gerou desde que os testes do estágio de conformidade foram escritos para eles, ou a primeira em que sobrevivem (as linhas do ledger de 2026-12-15 dizem "not traced", e continuam assim).
+- `conformance.md` §3 pede o rechecker em pelo menos 10% dos veredictos que fecham uma pergunta (mínimo 20), e o passo 5 (h) do estágio de conformidade reconferiu sua rodada assim (`raw/recheck-round.jsonl`, 41 concordam, 2 invertem). A rodada do passo 4 escreveu 101 linhas de fechamento por execuções de verifier (10% de cada execução, arredondado para cima, dá 13, então o sorteio é o mínimo, 20); o plano não tinha reconferência para elas.
+
+**Decisão.**
+1. *Uma rodada de achados, 4a, antes do veredicto redeclarado* (plano passo 4 item 1). Uma execução de test-writer TF escreve os testes que os seis mutantes sobreviventes e Q228 pedem, com todo valor esperado de uma execução do cm6 simples ou do cm6 alterado pela linha adotada; uma execução de implementer ID escreve os comentários de documentação que `facet:280` e Q230 pedem, as funções tomadas de `panics --reach`; o orquestrador roda mutação nos mutantes abertos e `round --close`; uma execução de verifier V julga `text:66` e `facet:280` de novo. Os achados são tomados de `conf_check items`, nunca listados à mão.
+2. *Uma reconferência, 4b, das linhas de fechamento da rodada*, como o passo 5 (h) do estágio de conformidade fez, por uma classe de `conf_check recheck` para a rodada do delta.
+3. *Os itens de um achado no suporte a testes* (Q228): os itens cujas verificações chamam a função, ou, onde nenhuma chama, o item cujo interno ela expõe (D15). `same_config` é chamada pelo replayer para B2 de `state:F0473` (`state.cm6.100`); `Chunk::is_empty` por nenhuma verificação (`state.cm6.181`). O item é `NONCONFORMANT` enquanto o achado está aberto. 4a fecha ambos.
+4. Um achado baixo segura o veredicto redeclarado como qualquer outro: `conformance.md` §4 só faz um veredicto `NOT CONFORMANT` onde um achado continua aberto no fim do estágio, e 4a é a rodada que os fecha.
+
+**Por quê.**
+- Um teste faltando é um erro escondido do tipo que este trabalho pesa mais: o código de hoje está certo em cada sonda, e a próxima mudança que o quebrar passaria todas as verificações. Cada teste custa uma execução, e os seis mutantes são testemunhas exatas do que falta.
+- Os textos são um contrato que os chamadores leem (`design.md` §5, o propósito de D13: um chamador pode testar antes o que o texto declara). Um texto que omite um panic que uma chamada pública levanta é um defeito da API, não uma nota.
+- Ligar os achados de Q228 a nenhum item deixaria os itens passarem com um buraco na sua prova, e um leitor de `conformance.md` não veria nada; ligá-los ao item cuja prova se apoia na função diz exatamente onde está o buraco. "NONCONFORMANT por código de suporte a testes" é exato enquanto o buraco está aberto: o que não é mostrado é o comportamento do item.
+- A reconferência é o que acha uma passagem errada: "um achado não está nessa amostra, porque o consultor lê todo achado antes do veredicto, e um errado aparece ali; uma passagem errada não aparece em nenhum outro lugar" (`conformance.md` §3). A taxa do precedente (2 de 43 invertidos) diz que uma rodada desse tamanho provavelmente guarda uma ou duas.
+
+**Perdido.**
+- *Redeclarar o veredicto com os achados listados como abertos.* §4 então o faz `NOT CONFORMANT`, o que manda o crate de volta à implementação por lacunas que uma única rodada fecha.
+- *Aceitar os baixos como lacunas conhecidas.* Nenhuma decisão permite uma lacuna conhecida num veredicto `CONFORMANT`, e as lacunas são baratas de fechar.
+- *Desligar os achados de Q228.* Escondido: os itens passariam.
+- *Pular a reconferência porque a rodada é um delta.* Os veredictos da rodada são tão novos quanto quaisquer; o roteiro não traça linha por estágio.
+
+**Confiança.** Alta em 4a e na regra dos itens; alta em 4b, que o roteiro exige. O valor (cerca de 900.000 tokens) é médio: o tamanho de TF depende de quantos scripts do cm6 os seis casos precisam.
+
+**Reabre.** Um achado que 4a não consiga fechar numa rodada (uma segunda sobrevivência é um stop-loss); uma inversão em 4b.
+
+*Escape* (ledger, 2026-12-15): a lista de achados de Q232 foi escrita à mão e deixou dois de fora.
+
+## 2026-12-15 · Q229: as citações de uma linha se referem à árvore do seu commit
+
+*Decidida pelo consultor (Q229, levantada pelo orquestrador a partir do relatório do verifier `delta/R`). Texto que obriga: `docs/workflow/conformance.md` "What a line's citations refer to"; `docs/parity/ferrum-state/plan.md` "Improvement delta" passo 4 item 3.*
+
+**Pergunta.** `raw/conformance-state.jsonl:457` (`replayer:round:bce703d`) cita testes de regra de `tests/replay/rules.rs` que e4d8261 removeu com o código do replayer de `state.imp.016`. `round` não dá execução a tal linha, já que as linhas `cites-removed` de Q227 vêm só de linhas `test` removidas. A linha está errada, e quem a reescreve?
+
+**Decisão.** A linha não é reescrita. As citações `file:line` de uma linha se referem à árvore do seu `at`, ou, para uma linha sem ele, do commit que seu id nomeia; em bce703d os testes citados existem, e a linha é verdadeira sobre essa árvore. A própria linha do commit posterior, `:483` (`replayer:round:e4d8261`), lê a remoção: as condições de `state.cm6.225.d2` e `.d3` saíram do replayer porque as linhas agora não declaram condição ("that is the floor. The adopted improvement state.imp.016 replaces it"). O veredicto redeclarado se apoia em `:483` para o replayer, e diz isso.
+
+**Por quê.** Uma linha de replayer é uma leitura do diff de um commit, nomeada por esse commit: seu assunto é esse diff, não o replayer no HEAD. Reescrevê-la para citar o HEAD a faria uma leitura de algo que seu verifier nunca leu. O que um leitor do veredicto redeclarado precisa é da última linha de cada assunto, e ele tem uma.
+
+**Perdido.**
+- *Uma linha `cites-removed` para linhas de replayer.* Mandaria um verifier reescrever uma leitura histórica sem mudar o que é mostrado.
+- *Reescrever `:457` à mão.* A linha então afirmaria uma leitura no HEAD que ninguém fez.
+
+**Confiança.** Média-alta: se apoia em ler uma linha de replayer como leitura do seu commit, o que seu id diz. **Reabre.** Um veredicto redeclarado que deva se apoiar num teste citado que nenhuma linha posterior leia.
+
+## 2026-12-15 · Q231: um panic que uma linha adotada removeu mantém sua linha, `REMOVED`
+
+*Decidida pelo consultor (Q231, levantada pelo orquestrador a partir do relatório do verifier `delta/P2`). Texto que obriga: `docs/workflow/conformance.md` "A removed panic"; `tools/conf_check.py` (`ROUND_VERDICTS`, `round_line_bad`, `round_status`, `round`), sua linha em `tools/README.md`; `docs/parity/ferrum-state/plan.md` "Improvement delta" passo 4 itens 1 e 3.*
+
+**Pergunta.** `state.imp.019` removeu `inserted_text` e seu panic "The change set holds no text for one of its insertions" (`src/change.rs:942` em 3b642bf, commit de código 0d62eec). `round` deu sua linha, `conformance-change.jsonl:271`, a P2 como `panic:moved`, e P2 a escreveu `UNREACHABLE` com o id `src/change.rs:552`, uma linha de `to_json` sem mensagem de panic. O que uma linha de panic vira quando seu panic é removido, e o que seu id nomeia?
+
+**Decisão.** Como a linha de um teste removido (Q227): veredicto `REMOVED`, no seu número, seu id o do ponto removido (`src/change.rs:942`) com o `at` em que esse id o nomeia (3b642bf). Sua evidência nomeia a linha, o commit de código, e onde a condição guardada é sustentada agora: os quatro pontos de indexação de P2 (`ChangeSet::to_json`, `ChangeSetJson::serialize`, `iter_changes`, `SectionIter::text_bit`) e sua sonda de 20.000 casos com 0 panics. `conf_check` aceita `REMOVED` para um panic só com uma linha adotada nomeada, e `round` não dá a tal linha nenhuma linha de dados. O orquestrador reescreve a linha por `line` a partir da evidência de P2, que já guarda todo fato. O veredicto redeclarado lista o panic sob sua linha.
+
+**Por quê.** A linha é o único registro do que foi feito do panic, e seu número é citado. Com o id da linha de `to_json`, um leitor acha um veredicto de panic sobre código que não tem panic; com o id do ponto removido e seu `at`, o leitor pode abrir o código sobre o qual o veredicto é e ler por que ele saiu. O veredicto `UNREACHABLE` diz "o ponto existe e nenhuma entrada o alcança", o que é falso: o ponto não existe.
+
+**Perdido.**
+- *Manter o `UNREACHABLE` de P2 em `:552`.* Nomeia o código errado e um tipo falso de fato.
+- *Mover a linha para uma linha `site` dos pontos de indexação.* Eles não são pontos de panic de `# Panics` (os próprios panics de índice do Rust), e julgá-los é o que P2 já fez como evidência.
+
+**Confiança.** Alta. A mudança de ferramenta foi testada na linha reescrita assim na árvore de trabalho: `round-check delta/P2` passa; sem linha adotada nomeada, ou sem `at`, falha. O pulo de `round` é testado no `round --close` do passo 4a.
+
+**Reabre.** Um panic removido por algo que não seja uma linha adotada.
+
+## 2026-12-15 · O veredicto redeclarado aceito, com Q233 e o rótulo `IMPROVED`
+
+*Decidido pelo consultor (plano "Improvement delta" passo 4 item 4, a chamada que lê todo achado da rodada do delta e seu fechamento; Q233, levantada pelo orquestrador a partir do relatório do implementer `delta/ID`; três fatos do rechecker `delta/RD`). Texto que obriga: `docs/parity/ferrum-state/plan.md` "Improvement delta" passo 4 item 4, (a) a (e); `docs/workflow/conformance.md` §0, a linha de `IMPROVED`; `tools/conf_check.py` `items`. A parte de método desta chamada (M94, E180): `docs/decisions/method.md`, "M94 and E180".*
+
+**Pergunta.** O `conformance.md` redeclarado (b51e62c) deriva `CONFORMANT` com dez melhorias adotadas. Todo achado da rodada do delta está fechado, e fechado direito, e o registro diz o que o roteiro pede? Com isso, Q233: a linha `cm6 deviation:` de `EditorState::facet` para `state.imp.012` nomeia uma leitura só de `TAB_SIZE`, onde `# Panics` agora diz que o panic também vem por uma facet computada a partir dele.
+
+**O que li.**
+- *Os dez achados do passo 4 e seus fechamentos.* `conformance-change.jsonl:322`, `conformance-state.jsonl:484`, `:485`, `:493`, `:494`, `:495`, `conformance-text.jsonl:370`, `:371`: `CLOSED` por `round --close delta/step4a` (`conformance/delta/step4a/close.txt`: toda verificação passa, cada linha `CLOSED` nomeia um mutante que uma execução pegou; `:370` e `:371` pela passada release com os testes `#[ignore]`, 29 mutantes, 26 pegos). O `repro` de cada linha declara uma entrada e a saída do cm6, e a passada 4a pegou o mutante ali. `conformance-text.jsonl:66` e `conformance-facet.jsonl:280` são `PRECONDITION`, julgadas por V e V2 sobre os textos de Q230 e ID2. `conformance-change.jsonl:271` é `REMOVED` como Q231 decidiu, sua evidência nomeando `state.imp.019`, 0d62eec e os quatro pontos de indexação de P2. `items` não deriva nenhum `FINDING` nem achado de prova (`conformance/delta/restated/items.txt`).
+- *A reconferência 4b* (`conformance/delta/step4b/results.txt`): 20 de 103, 20 concordam, auditoria limpa. Três das linhas sorteadas citam fixtures; para duas (`conformance-facet.jsonl:189`, `conformance-change.jsonl:331`) a transcrição do rechecker guarda os ids citados só na revelação, então nada mostra que as leu, como M91 pediu. Eu as li: `facet:F0122` a `F0124` registram `Duplicate use of compartment in extensions` e o replay dá `equal`; `change:F0353` e `F0354` são as fixtures melhoradas de `state.imp.019` com as duas mensagens que a linha cita, e o replay dá `equal` (`target/replay/ferrum-state/full.jsonl` de 8d01ccd). Ambas as citações valem. O lado do método é E180 (`docs/decisions/method.md`).
+- *Os três fatos de RD.* (1) Em `facet:280`, os casos E1 e E2 de V2 dão panic no Ferrum onde o cm6 com patch para: uma facet com seu próprio `combine` devolvendo um `Vec`, e um field reinicializado de `[5]` para `[5]`, que o `==` do Ferrum acha igual e o `===` do cm6 sobre um array novo não, então o Ferrum computa as dependências e encontra o tamanho de tab 0. Essa é a forma que `design.md` §3 decide (a linha do `===` do cm6 sobre saídas de facet e `==` sobre valores de field; Q118, D14: um tipo ao qual o chamador dá igualdade de valor pula o getter em conteúdo igual), e o texto `# Panics` declara a condição do Ferrum. Não é defeito. (2) O comentário de documentação do teste do replayer `rule_a_throw_an_adopted_row_adds_is_a_range_error_and_keeps_its_floor_class_otherwise` (`crates/ferrum-state/tests/replay/rules.rs:680`) lista as saídas melhoradas de `state.imp.021` como F0186, F1408, F1411, F1412; o arquivo melhorado da linha guarda F1409 também, que o replay deixa de fora inteira por `type`. A lista lê-se como o arquivo inteiro: um defeito de texto, baixo. (3) `conformance-text.jsonl:358` cita `written_text.rs:1062-1112` "em c7a83af", e em c7a83af o teste está lá (`git show c7a83af:crates/ferrum-state/tests/written_text.rs`, o `// covers: state.imp.016` em :1062). A citação nomeia seu próprio commit, que é a regra de Q229. Não é defeito.
+- *As 57 discordâncias.* Contra as 52 do piso (`conformance/i/gates/items.txt`), linha a linha: 48 são as mesmas linhas; `state.cm6.008` (`EditorState.field`) sai da lista, sua linha de `state.cm6.016.d1` sumida porque `state.imp.021` (6b91075) removeu o panic adiado que a linha descrevia; nove itens ganham uma linha `cm6 deviation:` nomeando uma linha adotada (`.009`, `.018`, `.020`, `.031`, `.103`, `.139`, `.240`, `.241`, e `.015` cuja linha mudou de linhas). Todas são do tipo que o passo 5 (i) do estágio de conformidade resolveu: uma linha registrada antes de sua linha ou de sua linha `cm6 deviation:` existir. O veredicto do item é a derivação.
+- *Um rótulo que o registro não usa.* `docs/workflow/conformance.md` §0 tem o veredicto de item `IMPROVED`, e `conf_check items` nunca o derivou: um item cujo comentário de documentação guarda uma linha `cm6 deviation:` nomeando uma linha adotada saía `DECIDED DEVIATION`, então o registro contava 61 itens como desvios decididos, dez dos quais diferem do cm6 só porque o Ferrum faz melhor de propósito.
+
+**Decisão.**
+1. *O veredicto é aceito:* `CONFORMANT`, com as dez melhorias adotadas, efetivo no commit do passo 4 item 4 (e) do plano, quando os resultados de (d) forem como previstos ali.
+2. *`IMPROVED` é derivado.* `items` rotula um item `IMPROVED` quando suas linhas `cm6 deviation:` citam só linhas adotadas de `raw/improvements.jsonl`, `DECIDED DEVIATION` quando citam só decisões (ou o item tem uma linha de deviation), e `DECIDED DEVIATION + IMPROVED` quando ambas, as linhas de cada tipo dadas como seus motivos; a tabela do roteiro diz a última. Testado nas linhas commitadas e no replay completo salvo: 159 `CONFORMANT`, 44 `DECIDED DEVIATION`, 10 `IMPROVED`, 7 `DECIDED DEVIATION + IMPROVED`, 61 discordâncias (as 57, e `.212`, `.216`, `.217`, `.225`, registradas `DECIDED DEVIATION`, agora com uma melhoria entre seus motivos). `conformance.md` é escrito de novo com isso (item 4 (e)).
+3. *Q233.* A linha é escrita de novo para nomear toda leitura cujo resultado difere do do cm6 simples, por um implementer a partir de uma execução commitada sob a regra de M69 reopened (item 4 (b)). `implementer` porque a linha é o texto do código; a partir de um script commitado porque a execução que Q233 cita (`tabdep.ts`) não foi guardada, e as cláusulas de uma linha de deviation vêm de uma execução citada ao lado delas.
+4. *O fato (2) de RD* é corrigido pelo texto decidido no item 4 (c), aplicado pelo orquestrador: um comentário, nenhuma asserção.
+5. *Nenhum achado está aberto*, então nenhum item é `NONCONFORMANT` e nada volta a uma rodada.
+
+**Por quê.**
+- *Os fechamentos se apoiam em execuções.* Toda linha `CLOSED` nomeia um mutante pego de uma passada cujos resultados estão commitados; as linhas de panic se apoiam em sondas contra o cm6 com patch que V e V2 rodaram, e RD derivou os mesmos veredictos às cegas. Os casos em que o Ferrum e o cm6 com patch diferem (E1, E2) são de uma forma decidida, com o texto declarando a condição do Ferrum.
+- *`IMPROVED` importa por quem serve.* O mantenedor quer todo lugar onde o Ferrum é melhor de propósito mostrado com sua evidência; um leitor de "61 desvios decididos" lê o Ferrum como forçado a se afastar do cm6 em dez lugares onde escolheu ser melhor. O próximo crate herda a ferramenta, então o rótulo é corrigido onde é produzido, não na prosa deste registro.
+- *Q233 é a diferença própria da linha* (o cm6 com patch a mostra, relatório de `delta/ID`), então não muda veredicto; mas uma linha de deviation que deixa de fora uma leitura que um chamador faz deixa esse chamador sem registro de que a diferença é intencional, que é todo o uso da linha (`.claude/rules/rust-crates.md` "Annotations").
+
+**Perdido.**
+- *Aceitar com o registro como escrito.* Contradiria a tabela de veredictos do roteiro e esconderia as melhorias entre os desvios, e a ferramenta o levaria ao `ferrum-view`.
+- *O orquestrador escrever a linha de Q233 a partir do relatório do implementer.* Quatro linhas de deviation escritas a partir de um caso à mão estavam erradas antes de M69 ser reaberta; a execução é barata.
+- *Uma execução de test-writer para o comentário.* O texto está decidido e não muda nenhuma asserção (o raciocínio de Q194).
+- *Rodar o rechecker de novo nas suas duas linhas.* Li as quatro citações; ambas valem.
+
+**Confiança.** Alta nos fechamentos e na aceitação; alta em `IMPROVED` (testado); o valor de (b) é médio.
+
+**Reabre.** Um resultado do item 4 (d) diferente do previsto; a execução de IQ233 mostrando uma leitura que difere num state construído (a linha diz que nunca difere ali).
+
+**Conferido contra (Checked against).** `tools/conf_check.py:2154` (`items`, mudado e rodado no replay completo salvo, `target/replay/ferrum-state/full.jsonl`, carimbado por `handoff` em 8d01ccd); `docs/parity/ferrum-state/conformance/delta/restated/items.txt` e `docs/parity/ferrum-state/conformance/i/gates/items.txt` (as discordâncias comparadas linha a linha); `docs/parity/ferrum-state/conformance/delta/step4a/close.txt`; `docs/parity/ferrum-state/conformance/delta/step4b/results.txt`; `tools/gates.py:332` (`main`, os portões de (d) e sua ordem); `tools/impl_check.py:295` (`full_report`, que `items` lê depois de `handoff` na mesma execução); `docs/parity/ferrum-state/fixtures/improved/state.imp.019.jsonl` e `docs/parity/ferrum-state/fixtures/facet.jsonl` (as citações das duas linhas de RD).
+
+## 2026-12-15 · O que o delta de melhorias custou em tempo: quatro entradas mais lentas, aceitas até o ponto de `state.imp.026`
+
+*Texto que obriga: `docs/parity/ferrum-state/raw/improvements.jsonl` linha `state.imp.026`; a regra para deltas posteriores é `docs/workflow/README.md` §1 (registro de método do mesmo dia, "The end-of-stage review of `ferrum-state`'s improvement delta").*
+
+**Pergunta.** Levantada por mim na parte (a) da revisão do fim do delta, lendo `docs/parity/ferrum-state/conformance/delta/bench/entries.json`: o delta fez quatro entradas do G8 ficarem mais lentas além da faixa, e ninguém pesou isso. A linha do G8 do veredicto redeclarado nomeava só `change_desc.to_json` e `long.replace`, porque o G8 julga a classe de crescimento, não fatores constantes.
+
+**O que as execuções dão** (entries.json em 100n, as médias de g8-1 e g8-2 contra `floor-rust.jsonl` em 619f903, uma sessão):
+
+| Entrada | cm6 | 0.1.0 | 0.2.0 |
+|---|---|---|---|
+| `char.find_cluster_break` | 102 ns | 8,9 ns | 43,9 ns |
+| `editor_state.word_at` | 853 ns | 184 ns | 322 ns |
+| `column.count_column` | 1830 ns | 590 ns | 2453 ns |
+| `column.find_column` | 1383 ns | 405 ns | 1743 ns |
+
+Todas as quatro são itens de `state.imp.001` (clusters UAX #29). `count_column` chama `cluster_break` para todo caractere que não é um tab (`crates/ferrum-state/src/column.rs:42`), então o custo da segmentação se multiplica pelo tamanho da linha. Os expoentes de crescimento não mudaram.
+
+**Decisão** [alta].
+- *O custo é aceito por ora.* As duas entradas de coluna são 1,3 vez mais lentas que o cm6 numa string de 64 caracteres, alguns microssegundos por linha. A meta de keystroke de `ferrum-foundation.md` §1 é um milissegundo, então uma pessoa editando não consegue sentir. O ganho da melhoria (clusters como o padrão Unicode os define, para toda escrita) é o motivo de o delta existir.
+- *Não fica como está.* Ser mais lento que o cm6 está abaixo do piso que a meta de desempenho nativo estabelece, então a recuperação é uma linha do registro, `state.imp.026` (`candidate`). Texto que não precisa de segmentação pode avançar um byte por vez, com os mesmos resultados. Seu ponto é o próximo delta que mude o código do `ferrum-state`, ou o G8 do `ferrum-view` se uma entrada de coluna ou cluster ali for mais lenta que o cm6, o que vier primeiro.
+- *Nada mais muda agora.* O veredicto fica. O G8 passa na classe de crescimento, e nenhuma das quatro entradas mudou sua classe. A página e o relatório contam três entradas mais rápidas por uma melhoria, não cinco; o registro de método do mesmo dia corrige a página.
+
+**Por quê.** O mantenedor quer toda melhoria visível com sua evidência, e seu custo é parte dessa evidência. Reotimizar agora significaria uma mudança de código depois do veredicto redeclarado e do release. Isso precisa de um novo delta com seus portões, por um custo que ninguém consegue sentir. A linha impede que a recuperação seja esquecida. `conf_check` lista o `when` de cada candidata em todo veredicto.
+
+**Perdido.**
+- *Um caminho rápido agora.* Precisa de um novo delta depois do release 0.2.0, por microssegundos.
+- *Não dizer nada.* A página mostra "mais lento" nessas entradas, e o mantenedor perguntaria por quê. Uma lentidão abaixo do cm6 sem registro de que foi pesada é o tipo silencioso de custo que a intenção exclui.
+
+**Confiança.** Alta. Os tempos vêm de uma sessão com duas execuções de cada lado, e as quatro lentidões estão muito fora de suas faixas.
+
+**Reabre.** O `ferrum-view` pondo uma função de coluna ou cluster num caminho por linha do keystroke. Isso move o ponto da linha para frente.
+
+**Conferido contra (Checked against).** `docs/parity/ferrum-state/conformance/delta/bench/entries.json` (as quatro entradas, lidas com `python3 -c` sobre `sizes`); a saída de `tools/bench_report.py` com o agrupamento corrigido ("changed in the delta: faster 1, slower 4"); `crates/ferrum-state/src/column.rs:28` (`count_column`); `tools/conf_check.py:662` (as candidatas e seu `when`, que um veredicto imprime e que deve ser um ponto ainda não passado).
+
+## 2026-12-15 · A revisão do fim da etapa do delta de melhorias, parte (c): os arquivos do crate
+
+*Decidida pelo consultor, na parte (c) da revisão do fim da etapa (tipo `coherence`), sobre `docs/workflow/reviews/ferrum-state-improvement-delta-crate.md` (13 achados, números de linha em 1a88cc9). Texto que obriga: `plan.md` (seu cabeçalho, a seção "Improvement delta (closed 2026-12-15)", o resumo da especificação); `design.md` linhas 3, 132, 161, 163; `cards/verifier.md`. O resto vai para o orquestrador, nomeado abaixo.*
+
+**Pergunta.** Quais achados do revisor sobre os arquivos do crate são defeitos, e quem corrige cada um.
+
+**Classificados.**
+
+| Achado | Defeito? | Por quê, e o que foi feito |
+|---|---|---|
+| R1, R2, R4, R5, R6, R7 | sim | Cada um é texto da seção de delta do plano que o fim do delta tornou obsoleto: uma definição que a parte (a) substituiu, "Nine" linhas onde dez foram feitas, uma instrução de push de uma vez só, listas "what remains" com todo item feito, resultados de execuções dentro do procedimento, três entradas `.scratch/` que nenhum comando reconstrói. Um plano guarda o procedimento em vigor e um resumo de cada etapa encerrada (M64); a seção era o procedimento de uma etapa que terminou, então virou seu resumo, e o procedimento como rodou é `git show 3242df0:docs/parity/ferrum-state/plan.md`. O cabeçalho do plano agora nomeia ambos os commits e diz que um "plan step" citado por uma ferramenta ou registro é lido no commit da sua etapa (o R16 da parte de papéis e ferramentas). As entradas `.scratch/` eram legítimas enquanto o passo rodava, para a sessão que as tinha; nenhuma checagem é acrescentada para elas. |
+| R3 | não, com uma nota | As contagens do registro do veredicto (25 linhas, 5 candidatas) são seu registro no seu commit, e `state.imp.026` veio depois. O G6 passa de qualquer jeito (uma candidata com um ponto não passado). Mas o README §1 agora pede ao veredicto redeclarado que liste cada entrada que o delta deixou mais lenta com o motivo da aceitação, e `.026` é esse motivo: o orquestrador acrescenta a `conformance.md` uma nota que nomeia as quatro entradas mais lentas, a entrada "What the improvement delta cost in time" e `state.imp.026`, e, ao lado do G5, as sete linhas de Q234. |
+| R8 | sim | O design mandava as regras do replayer e "Positions" para a seção "Implementation" do plano, agora um resumo; ambos estão sob "Standing rules". Reapontado. |
+| R9 | sim | O design citava o passo 5 (a) de "Conformance" do plano para `panics --reach`, que o resumo não guarda. Agora cita a ferramenta e sua linha. |
+| R10 | sim | "N1–N17" ao lado de N18 em vigor. Agora diz toda entrada N, para que a próxima entrada não o torne obsoleto. |
+| R11 | sim | O cartão do verifier guardava a seção compartilhada da rodada do passo 4, que terminou (M64: as seções de uma etapa terminada saem do cartão). Reduzido ao seu cabeçalho, que agora nomeia o commit que guarda o cartão do delta. |
+| R12 | sim | O nightly da cobertura tinha dois lares no papel; `tools/gates.py` `NIGHTLY` é seu único lar (`docs/decisions/method.md`, parte (c), o método). A linha de preparação do arquivo de progresso é do orquestrador: nomeia `tools/gates.py` `NIGHTLY`. |
+| R13 | sim, baixo | O resumo da especificação declarava suas contagens no presente; agora diz que são as da aprovação e que `spec_check` dá as atuais. |
+
+**Perdido.** *Manter a seção do delta até o delta do `ferrum-view`* como modelo para o próximo. Um plano é escrito a partir do crate e do ledger, não copiado (`.claude/agents/consultant.md`), e o modelo está no git num commit nomeado.
+
+**Confiança.** Alta.
+
+**Reabre.** Uma ferramenta ou registro cujo "plan step" um leitor não consiga resolver pelos dois commits do cabeçalho.
+
+**Conferido contra (Checked against).** `git tag --points-at be5b6a3` e `619f903` (as duas tags de release); `raw/improvements.jsonl` contado por status (10 adotadas, 4 agendadas, 6 recusadas, 6 candidatas); `git show 3242df0:docs/parity/ferrum-state/cards/verifier.md` (a seção compartilhada); os títulos "Standing rules", "The replayer" e "Positions" de `plan.md`; `python3 tools/check_refs.py docs`.

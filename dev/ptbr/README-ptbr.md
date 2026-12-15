@@ -1,4 +1,4 @@
-> Tradução para leitura de `README.md` (commit `0a2827b`). O original em inglês é o que vale.
+> Tradução para leitura de `README.md` (commit `88facf6`). O original em inglês é o que vale.
 
 # Ferrum
 
@@ -8,7 +8,7 @@ Um motor de editor de texto nativo e embutível em Rust, cujo núcleo reproduz a
 
 | Crate | Porta | Estado | Evidência |
 |---|---|---|---|
-| `ferrum-state` | `@codemirror/state` 6.7.6 | implementado; veredito de conformidade `CONFORMANT`, aceito em 2026-12-09; seu delta de melhorias está em andamento | `docs/parity/ferrum-state/conformance.md` |
+| `ferrum-state` | `@codemirror/state` 6.7.6 | implementado; veredito de conformidade `CONFORMANT` com dez melhorias adotadas, aceito em 2026-12-15 (0.2.0) | `docs/parity/ferrum-state/conformance.md` |
 | `ferrum-view`, `ferrum-language`, `ferrum-commands` | `@codemirror/view`, `@codemirror/language`, `@codemirror/commands` | não iniciados | |
 
 Esta tabela é atualizada a cada veredito aceito ou reafirmado ([`docs/workflow/conformance.md`](docs/workflow/conformance-ptbr.md) §4). Nenhum crate está publicado.

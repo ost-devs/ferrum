@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/decisions/method.md` (commit `0a2827b`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/decisions/method.md` (commit `88facf6`). O original em inglês é o que vale.
 
 # Decisões: method
 
@@ -2019,3 +2019,958 @@ Escrevi e testei as mudanças na ferramenta em ddcdd32, fora de `.scratch` por u
 - Uma varredura cujos achados mantidos são nenhum em dois fins de etapa seguidos.
 - Uma chamada que decidiu errado por falta de um arquivo que a lista do seu tipo omite.
 - O mantenedor querer os crates publicados, ou uma versão única.
+
+## 2026-12-12 · M67: uma chamada do consultor registra cada decisão à medida que a alcança
+
+**Pergunta (M67, o stop-loss do passo 2 do delta do `ferrum-state`).** Duas chamadas `question ferrum-state` do passo 2 chegaram às suas linhas de relatório sem nada registrado: a primeira (386.251 tokens contra 250.000) decidiu toda linha, Q195 a Q199, a ordem e o valor do passo 3, e não escreveu nada; a segunda (189.930 contra 120.000), uma chamada nova para registrar esse balanço, achou três das suas decisões que as ferramentas dos portões recusariam, e também não escreveu nada. As decisões existiam só em dois balanços sob `.scratch/`. Como o registro do passo 2 é escrito, por quem, a que preço, e o que o caso mostra sobre o método?
+
+**Decisão.**
+1. *O passo 2 é registrado por esta chamada,* a partir dos dois balanços, com as correções A, B e C como a segunda as declara: commit 36e431e (registro: `docs/decisions/ferrum-state.md`, "The improvement delta's step 2"). O passo 3 começa de `plan.md` "Improvement delta" passo 3 sem outra chamada. Preço: esta chamada; nenhuma execução nova.
+2. *Uma chamada do consultor registra à medida que decide.* `.claude/agents/consultant.md` "Recording" ganha "Record as you decide": cada decisão, ou lote que compartilha seu raciocínio, é escrita e commitada antes de a próxima ser tomada.
+3. *A linha de relatório diz ao consultor para registrar o que alcançou.* `tools/ledger.py` `REPORT_LINE`, o texto que `.claude/hooks/stop_line.py` dá a toda execução na sua linha, ganha uma linha para uma execução cuja saída é um registro: uma decisão já alcançada conta como trabalho escrito; registre-a e faça commit, e não assuma nada novo. Ela dizia "não comece nenhum item novo nem nenhuma edição nova", o que um consultor lê como "não escreva nada", já que sua escrita é o próprio registro.
+4. *O texto do stop-loss diz o que é o balanço de uma chamada do consultor* (`docs/workflow/README.md` §5, "The account, acted on with no consultant call"): itens não começados são decisões não alcançadas, para uma chamada nova orçada a partir deles; decisões não registradas vão para a chamada de método que o stop-loss levanta, que as registra.
+5. *Uma chamada do tipo `plan` lê a ferramenta que lê cada saída que prescreve* (`.claude/agents/consultant.md`, "What to read for the call"), e uma chamada que decide o que um passo posterior faz é desse tipo. As três correções da segunda chamada vieram todas de ler `tools/impl_check.py` `improved_counts` e `tools/conf_check.py` `g6`; ambas as chamadas do passo 2 leram essas ferramentas fora da lista do seu tipo, que é o gatilho de E147, e o registro de M66 nomeava "uma chamada que decidiu errado por falta de um arquivo que a lista do seu tipo omite" como o que reabre suas listas.
+6. *A substituição de E146.* A primeira requisição mediu 42.326 contra os 40.000 que E146 esperava (78.592 antes de M66): a mudança é mantida e E146 resolvida como revista; o relatório curto agora imprime só classes de escape com mais de um escape ou um não baixo, e uma contagem do resto (6.184 para 4.928 bytes no `ferrum-state`, testado).
+7. *Um tipo de fricção* em `docs/workflow/evolution.md` §3: trabalho guardado num contexto em vez de num arquivo.
+
+**Por quê.**
+- *Por que esta chamada registra, e não uma terceira chamada nova.* As decisões são do consultor e já foram conferidas duas vezes; uma terceira chamada pagaria a mesma base e a mesma leitura de novo (cada chamada releu o que o balanço guardava: a primeira rederivou `state.imp.001` depois de uma compactação, a segunda leu 69 KB de arquivos de fatos para escrever notas). O que restava era escrever, e esta chamada já guardava o contexto de método necessário para julgar os balanços. Rederivar as decisões não foi repetido: o raciocínio dos balanços, com as leituras de ferramenta da segunda chamada, é a evidência, e os portões do passo 3 conferirão a referência de cada linha rodando-a.
+- *Por que a causa é a forma da chamada, não seu preço.* O plano do passo 2 dizia "numa chamada", e o registro de procedimento do delta perdeu "uma chamada por linha" com o argumento de que uma chamada para todas é mais barata (`docs/decisions/ferrum-state.md`, "The improvement delta's procedure"). Isso só valia se a chamada escrevesse à medida que ia; não escreveu, porque nada lhe disse para escrever, e a mensagem da linha de relatório lhe disse para parar de escrever. Uma estimativa maior não a teria salvo: a primeira chamada compactou e rederivou, e uma chamada que escreve no fim perde tudo para qualquer parada. Registrar por decisão faz uma parada custar só o que não foi alcançado, seja qual for a estimativa.
+- *Por que as ferramentas no tipo `plan`.* As três decisões erradas eram da classe que uma correção anterior cobrira só por uma linha da minha memória ("um resultado previsto de verificação é escrito a partir de uma execução da verificação agora"), que uma chamada não segue quando não está prevendo um resultado mas prescrevendo um passo que uma ferramenta vai conferir. O texto que toda chamada `plan` carrega obriga; uma linha de memória não (M63: uma repetição reabre a correção anterior).
+
+**Perdido.**
+- *Uma terceira chamada `question` nova com ambos os balanços como seu cartão.* Custaria outra base e sua leitura pela mesma escrita; e poderia parar de novo, o que seria a terceira execução de uma atribuição.
+- *O orquestrador escreve o registro a partir dos balanços.* Só o consultor registra decisões (`docs/workflow/README.md` §3), e três delas precisaram de julgamento para ser corrigidas.
+- *Dividir todo passo de decisão em uma chamada por item.* Paga a base por item; registrar à medida que vai dá a mesma segurança com uma base.
+- *Desfazer M66 por E146.* Ela reduziu pela metade a primeira requisição; a linha era um palpite.
+
+**Confiança.** Alta em registrar este passo aqui e na causa (rastreada até a redação do plano, o texto da mensagem e ambos os balanços). Média em se a nova linha da mensagem é lida como pretendido por uma chamada já a 1,5 vez sua estimativa com várias decisões não registradas: registrá-las pode empurrá-la para seu teto. E150 o mede, e com o item 2 esse caso deve ser raro.
+
+**Reabre.** Uma chamada do consultor que termina com uma decisão alcançada e não commitada (E150); uma chamada que registra na sua linha e alcança seu teto; um escape cuja causa é um portão recusando o que um passo do consultor prescreveu (E151).
+
+## 2026-12-12 · M68: uma verificação commitada cita só o que um clone guarda
+
+**Pergunta.** M68 (`docs/workflow/questions.md`): o cartão de T1 do passo 3 do delta do `ferrum-state` deu os valores de um teste escrito a partir de um script e de saídas que o orquestrador tinha rodado sob `.scratch/`, e seis comentários de teste anteriores citam arquivos de `.scratch/` (`written_text.rs:538`, `:630`, `written_state.rs:1454`, `written_change.rs:896`, `:925`, `:975`). Nenhuma ferramenta lê as fontes citadas por um teste nem as entradas de um cartão contra o que um clone guarda.
+
+**Decisão** [alta].
+- *Na escrita:* `impl_check tree` (e assim `handoff`) falha em qualquer caminho `.scratch/` num arquivo do crate (`.rs`, `.toml`, `.md`), com a regra e onde a fonte vai na sua mensagem. Testado em 2d59a42: nomeia exatamente as seis linhas e nada mais.
+- *Antes da criação:* `card_check` falha o cartão de um test-writer que nomeia um caminho `.scratch/` que já existe: feito antes do cartão, é uma entrada que um clone não tem, não o scratch próprio da execução. Testado: o cartão de T1 em 818586a falha nas suas duas entradas; os cartões atuais passam. Cartões de outros papéis mantêm entradas `.scratch/` (saídas de sondas de um verifier entregues a um implementer, uma entrada de teste de ferramenta): suas saídas não são verificações cujos valores se apoiam nelas, e a checagem da árvore ainda pega uma citação que alcança o crate.
+- *As seis:* cada uma é proveniência, não uma fonte de valores. Lidas uma a uma: `written_text.rs:538` copia o gerador de C1 para o teste e deriva seus valores esperados do `eq` do cm6 (igualdade de string); `:630` e `written_change.rs:925` constroem o texto de P1 no teste e afirmam o panic de D17; `written_change.rs:896` toma seu valor de `values.out` (commitado) e só nomeia onde C2r achou o caso; `:975` constrói sua entrada; `written_state.rs:1454` constrói as entradas de T3 e toma seus resultados da linha. Então nenhum valor precisa de um script commitado; cada comentário é reescrito para citar a linha de conformidade ou a decisão que já nomeia ao lado. O test-writer do lote A faz isso primeiro (`plan.md` "Improvement delta" passo 3 item 2); `tree` falha neles até lá, o conjunto exato de falhas que o orquestrador nomeia em todo cartão antes desse commit.
+- *Não alcançados:* `verification.md` e `conformance/README.md` citam sondas `.scratch/` (27 e 11 linhas). A sonda de um verifier é uma reprodução para o leitor do achado, e seu achado é fechado por uma correção e uma verificação que roda de entradas commitadas; o registro em que um veredicto se apoia é mantido a entradas commitadas pelo passo 4 do plano do delta. Ficam como estão.
+
+**Por quê.** Um teste cuja fonte citada nenhum clone guarda não pode ter seus valores rederivados por uma sessão posterior ou um verifier: a evidência então se apoia no comentário. A regra já obrigava o test-writer (`.claude/agents/test-writer.md`), e perdeu porque o cartão é do orquestrador e nenhuma verificação leu nenhum dos dois; uma regra que obriga é uma verificação na escrita (M46). A checagem da árvore vê o resultado seja o que o cartão fez; a checagem do cartão para a causa um passo antes, onde o orquestrador computa valores por si.
+
+**Perdido.** *Uma regra só na skill do orquestrador:* texto de skill não obriga uma sessão em andamento (M46). *Commitar toda sonda de scratch que as seis nomeiam:* elas não guardam valor em que os testes se apoiem, e as sondas são grandes (a de P1 constrói um texto de 2^62 bytes).
+
+**Confiança.** Alta. **Reabre.** Um teste cujo valor só pode vir de uma sonda não commitada; um cartão de outro papel que passe valores por `.scratch/`.
+
+**Texto que obriga.** `tools/impl_check.py` (`tree_checks`); `tools/card_check.py`; suas linhas em `tools/README.md`; `docs/parity/ferrum-state/plan.md` "Improvement delta" passo 3 item 2. Medido por E152.
+
+## 2026-12-12 · M69: o que um cartão listou à mão vira dado, e uma linha de deviation é escrita a partir de execuções
+
+**Pergunta.** M69 (`docs/workflow/questions.md`), do piloto do delta de melhorias do `ferrum-state`: o cartão de I1 listou à mão os itens públicos em que a linha `cm6 deviation:` de `state.imp.001` entra e deixou de fora `try_find_column`, repetindo o escape de 2026-12-09 (14 itens públicos sem sua linha, classe "regra de anotação conferida pelo menos uma vez por linha, não em cada item que mostra a diferença", sem correção registrada); pediu `impl_check code`, que falhou num teste ignorado com seu motivo; quatro das cinco linhas de deviation que I1 escreveu declararam casos que a linha não faz ou deixaram de fora seu limite, repetindo a classe de 2026-12-09 "uma condição parafraseada do código do cm6 em vez de lida dele"; e nenhuma fixture ou teste guardava CR LF com `include_extending == false`, o que só a mutação achou. Nove linhas dos lotes A e B mudam comportamento por código que vários itens públicos alcançam.
+
+**Decisão** [alta para 1, 3, 4; média-alta para 2].
+1. *Os itens em que uma linha entra são dado.* `conf_check g6 --row <id> --changed <rev>` lista as funções públicas cujo corpo alcança, no grafo de chamadas do compilador (`tools/mir_graph.py`, o grafo que `panics --reach` constrói), uma função cujas linhas o diff desde `<rev>` toca, e falha em cada uma que nem carrega uma linha `cm6 deviation:` nomeando a linha nem está listada em `conformance/delta/<row dir>/unmarked.txt` com o motivo pelo qual suas chamadas não podem mostrar a diferença (o julgamento do implementer, que o verifier lê). O cartão dá a lista da ferramenta; o implementer a roda antes de relatar; o portão a roda por linha. Prototipado em 2d59a42 (`.scratch/delta/step3/pilot-review/reach_probe.py`): as funções públicas que alcançam `cluster_break` são exatamente `find_cluster_break`, `count_column`, `find_column`, `try_find_column` e `EditorState::word_at`. O orquestrador escreve a opção antes do passo de código do lote A e a testa em 6c79c13 (deve falhar só em `try_find_column`) e 18c511e (passa).
+2. *As verificações que um passo roda* são as do passo do plano, copiadas no cartão; a falsa falha era da ferramenta: `impl_check code` agora trata um teste ignorado com seu motivo como `handoff` o trata (uma verificação que `handoff` roda num build release), não como uma falha. Testado em 2d59a42: `impl_check ferrum-state code text --since 6aaba4a`, o comando do cartão de I1, termina em "checks passed" e imprime `text_append_past_isize_max_panics_needs_7_gb` como ignorado com um motivo, rodado por `handoff`.
+3. *Uma linha de deviation é escrita a partir de execuções.* `.claude/agents/implementer.md` ganha a regra, como M57 a deu para `# Panics`: para cada tipo de entrada que uma linha diz diferir, uma entrada onde o cm6 e o cm6 sob o patch da linha diferem, e para cada limite uma entrada nele onde concordam, listadas com resultados no relatório; `oracle_patch run` recebe um id de linha de melhoria e `--plain` para que o implementer rode ambos de um só script. O verifier ainda lê toda linha.
+4. *Cada cláusula de `better` tem um caso.* O relatório do spec-auditor nomeia, por cláusula do `better` da linha, uma fixture melhorada cuja entrada é um caso dela, ou "none"; cada "none" ganha um teste escrito de um script rodado sob o patch, commitado sob `written/` (`plan.md` "Improvement delta" passo 3 itens 1 e 2).
+
+**Por quê.**
+- *1.* Quais itens públicos alcançam uma função mudada é um fato do código; escrito à mão estava errado duas vezes, uma em 14 itens. Se um item que alcança mostra a diferença precisa de julgamento, então a ferramenta força que seja escrito por item em vez de deixar uma linha passar pela linha de melhoria, o que `g6` permitia. O grafo do compilador, não uma caminhada por nome, é o precedente para qual função chama qual (2026-11-27).
+- *2.* Um worker que roda a verificação que seu cartão nomeia, e a vê falhar em algo que nenhum defeito causa, gasta sua execução provando isso; fazer `code` concordar com `handoff` remove a falsa falha para todo cartão posterior. Conferir que os comandos de um cartão são de um passo do plano exigiria o plano numa forma que uma ferramenta analisa; não vale por um escape, média-alta porque um segundo o reabriria.
+- *3.* Uma linha é lida por um desenvolvedor de aplicação como o contrato da diferença; escrita a partir de prosa, exagerou-a quatro vezes em cinco. A regra de M57 para `# Panics` (sondar cada lado de uma condição) fechou a mesma classe ali.
+- *4.* As fixtures commitadas vêm de geradores escritos para o comportamento do cm6, então talvez nunca sorteiem a entrada que uma melhoria muda; o G5 sob o patch usa os mesmos geradores. Só a mutação, depois do código, viu a lacuna; nomear um caso por cláusula move o achado para antes dos testes.
+
+**Perdido.** *Uma lista mais longa à mão no cartão:* o mesmo erro, pela mesma mão. *`g6` falhando em todo item que alcança sem arquivo de exceção:* um helper refatorado forçaria linhas falsas. *Deixar a lacuna para a mutação:* ela a achou, mas depois do código e só onde um mutante sobreviveu.
+
+**Confiança.** Como marcada. **Reabre.** Um item que alcança e que a ferramenta perde ou acrescenta pelas regras do grafo para `dyn Fn`; um lote cujos cartões ainda listam itens à mão; uma linha de deviation que o verifier ache errada com sondas listadas.
+
+**Texto que obriga.** `docs/parity/ferrum-state/plan.md` "Improvement delta" passo 3 itens 1 a 4; `.claude/agents/implementer.md`; `tools/impl_check.py` (`code`); as opções de `conf_check g6` e `oracle_patch run` que o orquestrador escreve, com suas linhas de `tools/README.md`. Medido por E153.
+
+## 2026-12-13 · M70: a marca de release vira um release do GitHub, e quem envia
+
+**Pergunta (M70, `docs/workflow/questions.md`, com a resposta do mantenedor de 2026-12-13: `dev/maintainer/instructions/2026-12-13-tag-release-e-push.md`).** O mantenedor enviou `ferrum-state-v0.1.0` e a achou nua (sua mensagem `0.1.0 · 2026-12-12` e nada mais), não achou nada na sua pasta dizendo para enviá-la, e perguntou se haveria releases. Sua resposta: ninguém usou a tag ainda; querem releases; "só o mantenedor envia" vale só na máquina local deles, já que sessões na nuvem enviam, e uma sessão local deve terminar com os comandos git para colar. A diretiva é deles (o que querem: releases, e como o envio funciona nas máquinas deles); como é realizada é minha.
+
+**Decisão** [alta no que é feito e onde; média na primeira execução do workflow, que nada aqui pode testar].
+1. *Um release é feito para toda entrada do changelog, pelo GitHub, a partir de dados commitados.* `tools/release.py` (novo) lê cada entrada de `crates/*/CHANGELOG.md`; o commit que adicionou seu título, que deve guardar a versão do `Cargo.toml` do crate, é o commit da tag; a mensagem da tag é a entrada inteira; o título do release é `<crate> <version>` e suas notas a entrada, marcado como pré-release enquanto a versão for `0.x`. `.github/workflows/release.yml` roda `release.py publish` em todo push para `main` e à mão (`workflow_dispatch`). Faz o que está ausente, e nunca move uma tag: uma que existe com outro commit ou mensagem falha a execução, visivelmente. `release.py plan` mostra em qualquer sessão o que faria.
+2. *Nenhuma sessão faz ou envia uma tag.* `docs/workflow/conformance.md` §4: o orquestrador escreve a versão e a entrada num commit; a tag e o release seguem do push.
+3. *0.1.0 é feita de novo, uma vez.* A tag nua é apagada localmente e no GitHub pelos comandos do mantenedor, depois a primeira execução do workflow a faz de novo no mesmo commit (619f903) com a entrada como mensagem, e seu release. A sessão que escreve o workflow dá os comandos na sua última mensagem (`plan.md` "Improvement delta", "The release workflow").
+4. *Quem envia* (`docs/workflow/README.md` §5 "Commits"; itens 6 e 9 da skill): a sessão envia o branch onde guarda credenciais git (a nuvem); onde não guarda nenhuma (o sandbox local) sua última mensagem termina com os comandos para colar. A nota do orquestrador sobre a mesma prática sai de `.claude/skills/ferrum-run/notes.md`: agora é método, no workflow.
+5. *A pasta do mantenedor diz isso* (`dev/maintainer/README.md`, "Enviar ao GitHub, versões e releases").
+6. *Escrito e testado nesta chamada.* `plan` nesta árvore: `ferrum-state-v0.1.0: commit 619f903; local tag differs: its message is not the entry; remote tag at its commit`. `publish` num clone descartável (uma cópia bare como `origin`, um stub para `gh`): falha enquanto a tag nua existe; com ela apagada faz a tag em 619f903 com a entrada como mensagem, a envia, e chama `gh release create ferrum-state-v0.1.0 --verify-tag --title 'ferrum-state 0.1.0' --notes-file - --prerelease` com a entrada; rodado de novo, deixa a tag.
+
+**Por quê.**
+- *Por que o GitHub faz a tag.* O proxy do GitHub do ambiente na nuvem do Claude Code "rejects branch deletions and pushes of anything other than a branch, such as a tag" (`mirrors/claude-code-docs/en/cloud-environments.md`, "GitHub proxy"), e o sandbox local não tem credenciais git (`/etc/claude-code/CLAUDE.md`). Então uma tag feita por uma sessão só chega ao GitHub pelo terminal do próprio mantenedor, e uma tag feita numa sessão na nuvem se perde com sua máquina. O branch enviado chega ao GitHub dos dois lugares, e um workflow nele guarda o token do próprio repositório. O que a tag marca (o commit que adiciona a entrada) e o que ela diz (a entrada) são ambos determinados por dados commitados, então uma ferramenta os computa; ninguém os digita (`docs/foundation/maintainer-intent.md`, "Each kind of work goes to what does it best").
+- *Por que a entrada é a mensagem e as notas.* A entrada foi escrita para exatamente esse leitor: o release do cm6, o commit do veredicto e seu registro, e o que mudou para quem edita e para o código que chama (`conformance.md` §4). Um segundo texto seria uma segunda descrição que fica obsoleta (`docs/workflow/evolution.md` §5).
+- *Por que um pré-release.* Até o primeiro release da fachada a API pública de todo crate de fundação é provisória (`docs/workflow/README.md` §4); a marca de pré-release do GitHub diz isso a quem achar a página, que é o que `.claude/rules/writing.md` "Goals and claims" pede de toda afirmação.
+- *Por que refazer 0.1.0 não custa nada agora.* Reescrever uma tag enviada a muda para todos que a buscaram; o mantenedor declara que ninguém buscou. Deixá-la nua ao lado de tags posteriores anotadas manteria uma marca de release diferente das outras para ninguém se beneficiar.
+
+**Perdido.**
+- *O orquestrador faz a tag e o mantenedor a envia* (o texto antigo): falha numa sessão na nuvem (o proxy) e deixa os releases para serem feitos à mão; o mantenedor precisaria de `gh` e credenciais, o que este arranjo não pode supor.
+- *Uma sessão faz o release pela API REST na nuvem* (`gh api` passa pelo proxy): não testado, não funciona localmente, e se o proxy deixa uma chamada de API criar um ref de tag não está documentado.
+- *Só um release para a tag existente, a tag deixada nua*: uma marca inconsistente, mantida para nada.
+- *Notas de release escritas à parte do changelog*: uma segunda descrição da mesma mudança.
+
+**Confiança.** Alta no design e em refazer 0.1.0. Média na primeira execução: o GitHub Actions pode estar desabilitado no repositório, e um push que adiciona um arquivo de workflow precisa de credenciais com o escopo `workflow` do GitHub; ambos falham visivelmente no push do mantenedor, e E157 o mede.
+
+**Reabre.** O workflow não pode rodar no repositório; um release aparece com notas que diferem da entrada; uma versão cuja entrada é editada depois do seu release (o workflow não atualiza um release, por design: uma entrada mudada é uma pergunta).
+
+**Texto que obriga.** `docs/workflow/conformance.md` §4; `docs/workflow/README.md` §5 "Commits"; `.claude/skills/ferrum-run/SKILL.md` itens 6 e 9; `docs/parity/ferrum-state/plan.md` "Improvement delta" (antes do passo 0, "The release workflow", passo 5); `dev/maintainer/README.md`; `tools/release.py`, `.github/workflows/release.yml` e sua linha de `tools/README.md`. Medido por E157.
+
+## 2026-12-13 · M71: um cartão afirma o que uma execução determina só como a saída dessa execução
+
+**Pergunta (M71, `docs/workflow/questions.md`).** O cartão de TA3 (82e23cf) disse que ambos os testes de `.019` de TA2 falham até o código, e um passa por design; o cartão de IA (9a37101) disse que as únicas falhas na sua base eram um teste escrito e o replay, e mais dois falhavam. Cada worker o achou. O primeiro escape foi registrado `fix=cause` sem nada mudado, e o defeito voltou um dia depois. Q207 (2026-12-13) deu aos cartões de implementer e verifier de um lote a lista da base de `impl_check row-gate` sem linha; a regra geral foi deixada para esta chamada.
+
+**Decisão** [alta na regra; média-alta de que a redação da checagem pega afirmações em prosa sem falsos achados, o que seu teste resolve].
+1. *A regra* (`docs/workflow/README.md` §5 "Context"): um cartão afirma o que uma execução determina (uma lista ou contagem de testes que falham, divergências, fixtures, itens) só como a saída dessa execução, com seu comando e seu commit, rodada na base do cartão; nunca a partir de um relatório ou da memória. O que a própria mudança do worker fará falhar ou passar não é listado: o cartão afirma a regra e o worker relata o que rodou.
+2. *Os testes que falham na base em todo cartão de test-writer, implementer e verifier*, como `row-gate` os imprime sem linha, dentro de um lote e fora dele (sem `--later`: só lista).
+3. *Uma checagem a obriga* (`card_check` `base`): um cartão desses sem o bloco falha; um bloco rodado num commit cujo crate, fixtures ou linhas diferem da base do cartão falha; uma linha fora do bloco que afirma quais testes falham na base falha. O orquestrador a escreve antes do primeiro cartão do lote B, com o teste em `plan.md` "Improvement delta" ("The base's failing tests in a card").
+4. *Os registros dos escapes.* A linha de escape de TA3 dizia `fix=cause` sem mudança; a de IA nomeia M71. Esta decisão é a correção de ambos; E158 a mede.
+
+**Por quê.**
+- *Para que serve a lista.* Um worker distingue uma falha que sua mudança causa de uma que já estava lá. Uma lista errada ou o manda atrás de uma falha que não é sua ou deixa passar como esperada uma que ele causou. Ambos os workers conferiram aqui; um worker que confie no seu cartão não o faria.
+- *Por que a causa é a fonte do cartão, não o cuidado.* Ambos os cartões copiaram uma lista de um relatório anterior (o de TA2) em vez de rodar a suíte na base. É a terceira vez que um cartão listou à mão o que uma execução determina (M69: os itens de uma linha de deviation; Q206: os testes que uma linha quebra). Cada vez, a resposta que valeu foi fazer a lista a saída de uma ferramenta; uma regra que o orquestrador lê uma vez no início da sessão não obriga seu próximo cartão (M46), uma checagem antes da criação obriga.
+- *Por que sempre um bloco, não só quando o cartão afirma falhas.* Exigir o bloco só onde o cartão menciona falhas faria a checagem depender de reconhecer prosa, que é onde o defeito vive. Todo cartão desses três papéis tem um worker que roda os testes, então a lista é sempre útil, e a execução custa cerca de 90 segundos de tempo de máquina e nenhum token.
+- *Por que a checagem de prosa também.* Uma lista escrita à mão ao lado de um bloco correto ainda enganaria; o teste mostra se uma regra de redação acha os dois escapes sem apontar os outros usos de "fail" dos cartões (ferramentas que falham em linhas posteriores, por exemplo).
+
+**Perdido.**
+- *Uma frase só na skill ou no modelo de cartão:* o registro do primeiro escape já dizia que a causa foi corrigida por cuidado, e voltou (M63).
+- *O worker roda a base ele mesmo e o cartão não afirma nada:* cada worker pagaria e interpretaria a mesma execução, e um verifier leria uma base que o cartão não fixa; o bloco da ferramenta não custa nada para ler e é o mesmo para todo leitor.
+- *`card_check` rodando a suíte de novo:* a comparação de commits mostra obsolescência para os arquivos que a suíte lê, sem um build por checagem de cartão.
+
+**Confiança.** Como marcada. **Reabre.** Um cartão desses papéis cuja lista da base está errada com a checagem passando; um achado `base` que o orquestrador julgue falso (levantado como pergunta de método).
+
+**Texto que obriga.** `docs/workflow/README.md` §5 "Context"; `docs/parity/ferrum-state/plan.md` "Improvement delta" passo 3 item 4 e "The base's failing tests in a card"; `tools/card_check.py` e `tools/impl_check.py` (`row-gate`) com suas linhas de `tools/README.md`, como o orquestrador as escreve. Medido por E158.
+
+## 2026-12-13 · A revisão do método aos 1.000.000 de tokens de execuções de workers (o passo 3 do delta de melhorias do `ferrum-state`)
+
+**O que foi revisado.** As execuções desde a última revisão (M67, 2026-12-12): o piloto de `state.imp.001` e o lote A até seus commits de código, 1.322.000 tokens de workers e 886.000 do consultor (`python3 tools/ledger.py report ferrum-state`, linhas de "step 3 pilot R1 reference" a "step 3 batch A, Q207"); as perguntas abertas M70 e M71 (decididas nas duas entradas antes desta); as expectativas cujo ponto foi alcançado.
+
+**Para onde foram os tokens.**
+- *Os workers ficaram perto das suas estimativas:* R1 0,56, T1 0,80, I1 0,76, V1 1,53, RA 0,74, TA1 1,05, RA2 0,97, TA2 0,95, TA3 0,73, IA 0,95. As execuções do spec-auditor ficaram abaixo (mediana 0,74 de três), o que cabe a E137 pesar no seu ponto, não um reajuste agora (M62).
+- *O consultor foi 40 por cento do período.* O lote A precisou de quatro chamadas entre suas referências e seu código (649.040 tokens), que o valor do passo, 2,55 milhões, não tinha orçado: Q202 e Q205 corrigiram texto meu (os behaviors de uma linha listados sem execução, uma regra escrita a partir de um só caso visto), Q206 uma lacuna que nenhum passo cobria (os testes que o código de uma linha quebra), Q207 os portões de um lote, que um piloto de uma linha não podia mostrar. Cada chamada sobre uma pergunta custou cerca de 145.000, com estimativa de 100.000 para três delas.
+
+**Qual passo fez os defeitos achados desde então.** Doze escapes: seis em cartões que o orquestrador escreveu (o comando de R1, a entrada de scratch de T1, a lista de itens de I1, os testes de TA2, as falhas de base de TA3 e IA), três no meu texto (o domínio da referência de uma linha, os behaviors de uma linha, a regra de Q202), um numa ferramenta, um em linhas de deviation, uma lacuna de verificação. Todo escape de cartão foi uma afirmação que uma execução determina, escrita à mão; M68, M69, Q206 e M71 cada um transformou uma afirmação dessas em saída de ferramenta com uma verificação antes da criação. Os meus foram cada um uma lista ou domínio escrito a partir do caso à vista, não de uma execução ou de todas as formas como a coisa alcança os portões; minha memória guarda o precedente (M63, "um motivo para reconferir").
+
+**Decisão.**
+1. *O valor do passo 3 vira 3,8 milhões* (`docs/parity/ferrum-state/plan.md` passo 3), do que rodou e do que resta, com uma chamada do consultor orçada para o lote B (a que o item 1 já nomeia) e uma chamada de pergunta única orçada em 150.000. O passo fica abaixo de 1,5 vez de `docs/workflow/README.md` §5 com esse valor, então nenhuma pergunta de stop-loss surge; as chamadas do lote B são medidas por E159.
+2. *Um piloto tem a forma das execuções que representa* (`docs/workflow/README.md` §1, "Crates and stages"): onde um plano roda unidades em lotes, o piloto é um lote de duas ou mais.
+3. *Expectativas resolvidas:* E152, E154 e E155 parciais (as linhas do ledger desta data dizem o que veio e o que continua aberto). A cláusula de E132 sobre workers não está resolvida: V1 passou sua linha de relatório perto do fim e sua nota não diz se terminou com o balanço.
+
+**Por quê.**
+- *Por que revisar o valor em vez de levantar um stop-loss.* O valor foi escrito antes de as perguntas do lote A poderem ser listadas (Q182: um valor escrito antes de sua entrada ser listada é um palpite, corrigido a partir da entrada). As chamadas compraram correções que valem para o lote B e para o `ferrum-view` (row-gate, os scripts escritos sob um patch, a regra da linha substituída), então não são desperdício a parar; o que estava errado era o preço.
+- *Por que a regra do piloto.* Q207 era uma pergunta que só várias linhas num lote levantam (o commit de uma linha com linhas posteriores adotadas e não codificadas). O piloto de uma linha não podia levantá-la, então ela surgiu no meio do lote, depois de `run.sh` ter lido seus portões à mão. Pilotar um lote move a mesma pergunta para a revisão do piloto, onde o plano deve mudar. O custo é uma segunda unidade no piloto, que roda de qualquer modo.
+- *Por que nenhuma mudança na leitura do consultor.* Cada chamada de pergunta única lê a seção de delta do plano (cerca de 35.000 bytes), o design e os registros do crate de que precisa; E147 mede as listas no fim do delta, e nada aqui mostra uma leitura que nenhuma decisão usou.
+
+**Perdido.** *Uma pergunta de stop-loss sobre o passo 3:* o passo não passa de 1,5 vez seu valor corrigido, e nada se decidiria que esta revisão não decida. *Agrupar as perguntas do consultor de um lote numa chamada:* elas surgiram uma depois da outra (Q205 antes do cartão do implementer, Q206 da execução de TA2, Q207 dos portões), cada uma bloqueando o passo seguinte.
+
+**Confiança.** Alta no valor como aritmética; média em o lote B precisar de uma só chamada. **Reabre.** O lote B precisando de mais de uma chamada do consultor antes da sua chamada de fechamento (E159).
+
+## 2026-12-13 · A revisão do método no segundo 1.000.000 de tokens do passo 3 do delta de melhorias do `ferrum-state`; M74
+
+**Pergunta.** A revisão no limite do passo depois de 1.268.800 tokens de execuções de workers desde a última (verifier VA 286.727; RB 236.414; RB2 260.519; RB3 183.172; TB1 191.992; RB4 109.976), conduzida pela chamada sobre Q218 e Q219 (`docs/workflow/README.md` §7 item 2). As referências do lote B passaram por quatro execuções de spec-auditor e quatro chamadas do consultor. M72 a M75 estavam na fila para a chamada de fechamento, e se tomar alguma agora era minha decisão.
+
+**Para onde foram os tokens.** O lote B gastou 1.630.114 tokens até RB4. Desses, 790.081 foram para as referências de cinco linhas (RB a RB4) e 648.041 para três chamadas do consultor, antes desta. As referências do lote A custaram 191.008 em duas execuções e uma chamada de 210.184. Os defeitos que fizeram cada execução depois de RB foram estes: Q211 (os patches de RB alcançaram entrada que D12 exclui), Q213 (o `better` de `.016` lido só dentro do documento), Q216 e Q217 (o domínio declarado por dois exemplos), e Q218 e Q219 (meu próprio texto de referência e a redação da minha regra). Todos foram feitos numa chamada do consultor ou na regra de referência que ela escreveu, e todos foram achados pela execução seguinte do spec-auditor do cm6 ou pela lista mostrada. O passo produtor era meu, e o passo que os achou funcionou.
+
+**Decisão.**
+1. *E159 é refutada, e o valor do passo 3 vira 5,6 milhões* (`plan.md` passo 3). É computado dos 4.350.170 tokens que rodaram e das cinco execuções e chamadas que restam. E163 o mede, sem nenhuma chamada do consultor orçada entre esta chamada e a de fechamento.
+2. *O autor de uma referência roda uma chamada por valor lido e por classe de D12, antes de commitar* (`docs/workflow/README.md` §1, e `plan.md` passo 3 item 1 para o `ferrum-state`). É a sonda que RB4 rodou (`outside.ts`), que achou Q218. Vai na regra geral porque as primeiras referências do `ferrum-view` serão escritas a partir dela.
+3. *M74 é decidida agora.* `tools/check_refs.py` ganha `PYDUP`: um arquivo de `tools/` ou `.claude/hooks/` que define um nome de função ou classe de nível superior duas vezes, atribui um nome que também define, ou não analisa. O orquestrador já roda essa checagem no que escreve, então a duplicata é achada antes de a ferramenta rodar. Foi testada numa cópia de `impl_check.py` com o `shown` de M74 acrescentado (três achados), e num arquivo que não analisa (um achado). A árvore dá 0 achados. E164 o mede.
+4. *M72, M73 e M75 ficam com a chamada de fechamento.* Nenhuma bloqueia o lote B. A linha de M72 é corrigida pelo cartão do implementer, o relatório de M73 é devido no fim do delta, e `run4.sh` guarda um arranjo que funciona para M75. Decidi-las agora leria seus arquivos duas vezes.
+5. *M76 é levantada*, para a chamada de fechamento junto com M75: o stop-loss de uma terceira rodada ou uma terceira falha foi passado duas vezes no lote B.
+
+**Por quê.**
+- *Por que revisar o valor em vez de parar o passo.* O que resta é os testes, o código, o verifier e os portões do lote, orçados a partir de execuções do mesmo tipo. As referências convergiram: as duas perguntas de RB4 não mudaram nenhum patch. Uma chamada de stop-loss não decidiria nada que esta não decida.
+- *Por que M74 agora.* Um nome redefinido com a mesma assinatura faria uma checagem rodar outro código e passar em silêncio. É um erro que ninguém veria, que é o caso em que uma ferramenta compensa seja qual for a contagem (`docs/workflow/evolution.md` §5 "Weigh it"). A checagem é uma varredura AST dentro de uma checagem que já roda a cada escrita. Custou uma edição e dois testes, e os passos de fechamento do lote B ainda editam ferramentas (`RUN_ROWS` de `oracle_patch.py`).
+- *Por que a sonda vai para o autor e não para uma ferramenta.* Construir uma chamada que alcança as linhas mudadas com um valor fora do domínio precisa de um objeto construído e de uma leitura do código do cm6 (`outside.ts` e `built.ts` de RB4 têm cerca de 20 linhas cada). A ferramenta já guarda o que tem consequência para a prova: a lista mostrada falha uma fixture movida só em chamadas deixadas de fora.
+
+**Perdido.**
+- *Uma pergunta de stop-loss sobre o passo 3.* Não decidiria nada que esta revisão não decida.
+- *Um hook em Edit e Write de uma ferramenta, em vez de `check_refs`.* Uma edição de shell (um heredoc, `sed`) não o dispara, e o orquestrador edita ferramentas assim também. `check_refs` vê o arquivo seja o que o escreveu.
+- *Tomar M75 agora.* Não mudaria nada de que os portões por linha do lote B precisam.
+
+**Confiança.** Alta no valor como aritmética e em `PYDUP` (ambos testados). Média em a regra da sonda fechar a classe: ela pegou a classe uma vez (RB4). **Reabre.** Um escape de domínio numa referência commitada depois desta data (E162). Um nome redefinido que `PYDUP` não relatou (E164).
+
+**Texto que obriga.** O valor e o item 1 do passo 3 de `plan.md`; `docs/workflow/README.md` §1 "The reference of an adopted improvement"; `tools/check_refs.py` `PYDUP` e sua linha em `tools/README.md`; `docs/workflow/questions.md` (M74 removida, M76 acrescentada).
+
+## 2026-12-13 · M77: os itens que uma mudança alcança por uma closure ou um trait object vêm do grafo
+
+**Pergunta.** M77 (`docs/workflow/questions.md`): `state.imp.012` muda o combine da facet `tabSize`, uma closure dentro do inicializador do static `BUILTINS` (`crates/ferrum-state/src/facet.rs:127-128`), que uma facet chama por `Box<dyn CombineFn>` (`:255`). `conf_check g6 --row` semeava o grafo de chamadas só a partir de spans de `fn` e imprimia uma lista vazia, então o passo 3 item 3 do plano (a lista da ferramenta, nunca à mão, M69) e o "toda linha `replaces` adotada é nomeada" de `g6` não podiam valer ao mesmo tempo. A correção do orquestrador 3fe5ab7 fez falhar uma linha tocada não vazia fora de toda função.
+
+**Decisão** [alta na regra do grafo e na semeadura; média-alta no escape para uma linha que nenhum corpo guarda].
+1. *Uma linha tocada semeia o corpo MIR mais interno que a guarda*, uma closure incluída, uma no inicializador de um static também: `mir_graph` já dá esse corpo (`site_node`, o que `panics --reach` usa), então `g6_reach` o pergunta em vez do `fn` envolvente.
+2. *Uma chamada de um método próprio de um trait object alcança todo impl desse método no crate* (`<dyn FacetOps as FacetOps>::combine`), como uma chamada num parâmetro de tipo já faz. Medido em 3fe5ab7: o crate faz 8 dessas chamadas, todas em `dyn FacetOps`, e nenhuma foi resolvida, então nada alcançava `TypedFacet::combine`, e por ele nenhuma closure de combine.
+3. *O que não semeia nada é dito.* Uma linha em branco, de comentário ou `use`, uma linha `.rs` num módulo `#[cfg(test)]` ou `__test`, e um arquivo sob `src/` que não é `.rs` não semeiam nada. Um hunk que remove código semeia o corpo que guarda as duas linhas ao redor, senão é impresso (seus chamadores também mudaram, ou o build falha). Uma linha de código que nenhum corpo guarda (um `const`, um campo, um atributo) falha a menos que `unmarked.txt` a liste como `src/<file>:<line> - <reason>`, que o verifier lê. Um corpo tocado que nenhuma função pública alcança falha: ou é morto ou é uma chamada que o grafo não resolve, e qualquer um é um achado.
+
+**Por quê.**
+- A pergunta não é "como uma chamada indireta conta" mas "quais chamadas públicas podem mostrar a diferença", que é um fato do código. O grafo já guarda closures e resolve chamadas `dyn Fn` por assinatura; só faltavam a semeadura e uma classe de chamada. Com ambas, o combine de `tabSize` é alcançado por 24 funções públicas: `EditorState::create`, `from_json`, `Transaction::state` e `reconfigured`, que podem mostrar a recusa, e outras que leem uma facet de um state já construído, mais `Facet::define`, `Facet::from` e `StateField::define`, que forçam os built-ins e assim nomeiam a closure. O implementer julga cada uma, como M69 pede: uma linha, ou um motivo em `unmarked.txt`. Essa é a superaproximação que M69 escolheu contra uma lista à mão que estava errada duas vezes.
+- 3fe5ab7 fechou o passe silencioso mas teria falhado o portão de toda linha na sua própria linha `cm6 deviation:` (um comentário de documentação é uma linha não vazia fora de toda função), numa linha `use` e em `src/README.md`: testado numa linha de documentação semeada para `state.imp.002` e em 18c511e, 43 falsos achados ali (escape do ledger de 2026-12-13, classe tool). A regra aqui mantém seu ponto (nada que uma mudança toca é deixado de fora em silêncio) sem esses.
+- Testado em 2026-12-13 em dados reais: as sementes de M77 em `make_categorizer`, `from_json` e `PartialCursor` dão as listas que o orquestrador registrou; o teste de M69 dá seu resultado de novo (em 6c79c13 falha só em `try_find_column`, em 18c511e passa com os mesmos cinco); nos commits de código do lote A 4f96503, 0d62eec, 1f8a0d6 e 4a28aa6 a execução das linhas não acha nenhum item público que lhes faltava; um `const` mudado falha, e passa listado; `panics --reach` em 3fe5ab7 imprime a mesma saída com a nova regra e sem ela.
+
+**Perdido.** *Um cartão listando à mão os itens de `.012`* (o único outro caminho da pergunta): o erro que M69 removeu. *Semear um inicializador de static como um todo, com uma aresta de toda função que lê o static:* `BUILTINS` é lido pela maior parte do crate, e ler a definição de uma facet não chama seu combine. *Resolver qual closure um `dyn CombineFn` guarda:* o grafo precisaria de fluxo de dados, por uma precisão que só encurta uma lista cujos itens extras custam cada um uma linha de julgamento. *Falhar em toda linha fora de um corpo sem escape:* um novo campo ou variante de `Error` bloquearia um portão sem nada a corrigir.
+
+**Confiança.** Como marcada. O escape para uma linha que nenhum corpo guarda é o único lugar onde uma mão ainda nomeia alcance (os usuários de um `const` não estão no MIR, que embute o valor); nenhuma linha do lote B é conhecida por mudar um. **Reabre.** Um item público que mostra a diferença de uma linha e falta na lista da ferramenta (E165); uma linha cuja lista o cartão teve de editar; uma mudança de `const` ou campo cujo motivo em `unmarked.txt` o verifier ache errado.
+
+**Texto que obriga.** `tools/conf_check.py` (`touched_lines`, `unbuilt_lines`, `g6_reach`) e `tools/mir_graph.py` (`resolve`), suas linhas em `tools/README.md`; `docs/parity/ferrum-state/plan.md` "Improvement delta" passo 3 item 3. Medido por E165.
+
+## 2026-12-13 · A revisão de M77: `panics --reach` entra nos portões de cada commit de código
+
+**Pergunta.** Achada ao testar a regra do grafo de M77, levantada por ninguém: o delta ainda confere estaticamente que toda função pública que alcança um panic o declara? `.012` acrescenta um panic (`Invalid tab size 0`) que as funções públicas alcançam só pelo combine de `tabSize`.
+
+**Decisão** [alta]. A partir do lote B, `conf_check panics --reach` roda em cada commit de código ao lado de `conf_check panics` (plano passo 3 item 4). O implementer do lote B primeiro o faz passar na sua base, num commit antes do commit de código de `.016`, a partir da saída da ferramenta ali.
+
+**Por quê.**
+- `conf_check panics` registra só os panics que os testes e o replay levantam; `panics --reach` é a metade estática (E73), que a conformidade rodou, e nenhum portão do delta o nomeia. Em 3fe5ab7 falha: 15 pares abertos em `is_control`, `is_uax_boundary` e `cluster_break` de `crates/ferrum-state/src/char.rs` (acrescentados por `.001`), duas linhas de `conformance/panics-unreached.txt` nomeando `ChangeSet::iter_changed_ranges` (removido por `.019`), e três pares listados em `inserted_text` que não estão mais abertos (escape do ledger de 2026-12-13, classe check gap). Cada um é um `# Panics` que o piloto ou o lote A deixou sem declarar, ou uma linha obsoleta; a execução leva 16 segundos.
+- Com a regra do grafo de M77 o panic do combine será alcançado de `EditorState::create` e das outras funções que computam facets, então a checagem vê o panic que `.012` acrescenta onde um teste pode não levantá-lo (`from_json`, `update`).
+
+**Perdido.** *Deixar para o veredicto redeclarado do passo 4:* as sobras de três linhas e a nova se encontrariam ali, depois do verifier, sem ninguém guardando a mudança que fez cada uma. *Uma rodada de correção agora, antes do implementer:* o implementer já guarda a documentação do crate para o lote B, e as sobras são linhas de documentação.
+
+**Confiança.** Alta. **Reabre.** Um par que `panics --reach` relata e que `# Panics` não consegue declarar com verdade e nenhum motivo lista (uma aresta do grafo que não é uma chamada).
+
+**Texto que obriga.** `docs/parity/ferrum-state/plan.md` "Improvement delta" passo 3 item 4.
+
+## 2026-12-13 · M78 e M79: as chamadas que código fora do crate faz são arestas do grafo, e os throws de um patch são listados antes dos testes
+
+**Perguntas.** M78: `conf_check g6 --row` falhou "todo corpo tocado é alcançado por uma função pública" em corpos que só o std ou uma dependência chama: o inicializador do static `BUILTINS` (`.012`, f3805cd) e os impls `Serialize` das views privadas por trás de `as_json` (`.018`, 859fda0). M79: cinco divergências do replay do piso do lote B (F0210 de `.012`; F0186, F1408, F1411, F1412 de `.021`) eram o mapeamento de erros do replayer, que nenhum commit de código consegue limpar, e foram achadas só nos commits de código.
+
+**Decisão M78** [alta nas regras do grafo, testadas; média no alcance da regra do construtor para crates posteriores].
+1. *O que código fora do crate chama é uma aresta do que faz acontecer* (`tools/mir_graph.py`). Uma leitura de um static (o `const {allocN}` do MIR, cuja alocação o nomeia `(static: NAME`) é uma aresta para o static, cujo corpo nomeia seu inicializador. Um método de um impl de um trait definido fora do crate é um `entry` quando seu tipo self é público: qualquer chamador que guarde um valor o chama por um operador, formatação, um `for` ou serde, então `g6 --row` o conta como público. Num tipo privado ele é alcançado de todo corpo que constrói um valor do tipo.
+2. *`impl_types` termina um bloco fechado na linha do seu cabeçalho ali* (`impl Eq for Text {}`). Ele dava o bloco seguinte a esse, então `Deref for Facet`, `Display for Text` e o impl inerente de `Compartment` eram lidos como `Eq`, e chamadas a eles não resolviam.
+3. *Um static é um portão interno de `panics --reach`* (`src/<file> <site> <STATIC> - <reason>`): com a aresta de leitura, todo leitor de `BUILTINS` alcança os combines que seu inicializador chama sem valores. Uma linha fecha os 10 pares.
+4. *O que muda nos portões do lote B*, testado em 2026-12-13 em cada commit de código com as ferramentas do HEAD contra as ferramentas de antes: `.018` passa, sua lista inalterada (2); `.012` alcança seu inicializador e lista mais quatro funções (`Facet::of`, `compute`, `compute_n`, `StateField::init`, por `new_id`), e `panics --reach` seis pares abertos, em f3805cd, 299d039 e 859fda0; as quatro linhas de `conformance/delta/imp012/unmarked.txt` e a linha `src/facet.rs - BUILTINS` de `panics-unreached.txt` são escritas neste commit, e ambos os portões passam em f3805cd com elas; `.016` lista `TextIntoIter::next`, que o grafo antigo perdia (`for s in cursor` chama `TextIterator::next(0)`); `.002`, `.021`, as listas do piloto e do lote A não mudam.
+5. *`TextIntoIter::next` é do implementer julgar* (M69: uma linha ou um motivo, escrito a partir de sondas no cm6 simples e com patch de um `for` sobre cada cursor que `.016` muda), num commit depois de 6772b10. O `run.sh` do lote B copia `conformance/delta/imp*/unmarked.txt` do HEAD para cada worktree, acrescenta a linha `src/facet.rs - BUILTINS` do HEAD às cópias de `panics-unreached.txt` em `.012`, `.021` e `.018`, e, se o julgamento for uma linha de documentação, aplica o diff desse commit ao worktree de `.016`.
+6. *`panics --reach` conta os entries na chamada de fechamento*, não agora: testado em 8f168f6, seis chaves são compartilhadas (vários impls `From` de um tipo) e precisam de uma forma de chave, e um par aberto aparece (`assert_char_boundary` por `TextIntoIter::next`). Texto que obriga: a chamada de fechamento do passo 3 de `plan.md`.
+
+**Por quê.** A falha foi a checagem fazendo seu trabalho: um corpo tocado que nada alcança é morto ou é uma chamada que o grafo não resolve, e essas eram chamadas que o MIR não mostra. O precedente de M77 vale: um grafo que perde uma chamada é corrigido no grafo, nunca por uma lista à mão. As duas classes são de onde a chamada vem (a primeira leitura de um static; um operador, um `for` ou um genérico de uma dependência num valor do tipo do crate), então a aresta vai de lá. Contar um método de trait estrangeiro num tipo público como público está certo nos seus próprios termos: `==`, `format!` e `for` são chamadas da API. Também achou uma lacuna silenciosa (`TextIntoIter::next` para `.016`), a classe de erro que E165 vigia.
+
+**Perdido.** *Levantar a checagem para esses corpos* (uma linha de `unmarked.txt` por corpo): esconderia a aresta perdida e toda função pública atrás dela. *Largar as arestas do inicializador para suas closures* para manter curta a lista de `.012`: as closures que ele nomeia são chamadas (`define_with_id` chama cada uma sem valores), e uma aresta a mais custa uma linha, uma a menos é silenciosa. *Entries em `panics --reach` agora*: uma forma de chave e um par julgado, num portão cuja última execução neste lote é a da chamada de fechamento.
+
+**Decisão M79** [alta]. `tools/oracle_patch.py <crate> throws <row>…` lista, só de dados commitados, cada throw que o patch acrescenta, remove ou muda, em cada lugar da saída; `improve` o imprime no seu fim. A regra (`docs/workflow/README.md` §1, "The reference of an adopted improvement"): o cartão do replayer de um lote nomeia cada linha a partir dessa saída e faz o mapeamento antes dos testes, com um teste do replayer que passa cada mensagem com patch pelo seu mapeamento. Testado nas dez linhas adotadas: lista as cinco fixtures e `state:F1409`, e os dez de `.019`, que o cartão do replayer do lote A fez; nada para as outras sete.
+
+**Por quê.** Se uma divergência é do replayer é determinado por dados: o erro com patch contra o simples. A falha foi uma lista escrita a partir do caso à vista (meu plano nomeou a sombra `Partial` e as linhas substituídas para o lote B, não os throws). É a classe que minha memória já guarda, e a correção é a saída da ferramenta no cartão (M71).
+
+**Perdido.** *Um replay do piso que pergunta quais divergências o código limpa*: precisa da mensagem do Ferrum antes de seu código existir; a mensagem com patch é essa mensagem (D13), então os dados bastam.
+
+**Reabre.** M78: um item público mostrando a diferença de uma linha fora da lista da ferramenta (E165), ou uma aresta de um build que faz uma lista que nenhum leitor consegue julgar. M79: uma divergência num commit de código que é do replayer (E167).
+
+**Texto que obriga.** `tools/mir_graph.py`, `tools/conf_check.py` (`impl_types`, `g6_reach`, `panic_reach`), `tools/oracle_patch.py` (`throws`), suas linhas em `tools/README.md`; `docs/workflow/README.md` §1; a chamada de fechamento do passo 3 de `docs/parity/ferrum-state/plan.md`; `conformance/delta/imp012/unmarked.txt`, `conformance/panics-unreached.txt`; `docs/workflow/questions.md` (M78, M79 removidas).
+
+## 2026-12-14 · A última parte de M78: `panics --reach` conta os entries, com uma chave própria
+
+**Pergunta.** M78 (2026-12-13, item 6) deixou uma parte para a chamada de fechamento do passo 3 do `ferrum-state`: `conf_check panics --reach` ainda contava só funções `pub` como públicas e recusava todo ponto de panic dentro de um impl de um trait que o crate não define, enquanto `g6 --row` já contava os entries de `mir_graph` (um método de um impl de trait estrangeiro num tipo público) como públicos. Testado em 8f168f6, contá-los deu seis chaves compartilhadas por vários impls (`From`, `Display`, `Debug` num tipo) e um par aberto.
+
+**Decisão** [alta].
+- *Entries são públicos em `panics --reach`*, como em `g6 --row`. `==`, `format!`, um `for` e serde os chamam em qualquer valor que um chamador guarde, então um panic alcançado por um deles é alcançado da API.
+- *Sua chave é `<Type>::<Trait with its arguments>::<name>`* (`Text::PartialEq::eq`, `Text::From<&str>::from`), para todo método de um impl de trait estrangeiro, entry ou não. É chaveada por nomes, como M44 pede, e dois impls de um trait num tipo diferem pelos seus argumentos.
+- *A recusa de um ponto dentro de tal impl sai.* Um ponto ali é alcançado pelo seu entry (um tipo público) ou dos corpos que constroem seu tipo privado (as arestas de M78), então é conferido como qualquer outro.
+- *Uma linha de `conformance/panics-unreached.txt` é renomeada* (o portão interno `Text::eq` agora é o par público `Text::PartialEq::eq`, mesmo motivo), e *uma é acrescentada*: `assert_char_boundary` por `TextIntoIter::Iterator::next`. Essa função move seu cursor só com `next(0)`, num cursor cujos limites são fronteiras e cujas chamadas anteriores retornaram. Sondei: 2.164.544 cursores de `iter`, `iter_range` e `iter_lines` sobre 342 documentos de "a", "é", "😀" e quebras, cada um depois de duas chamadas `next(skip)` de -3 a 5 que retornaram, depois coletados por um laço `for`. Houve 0 panics.
+
+**Por quê.** Uma função contada como pública só em uma de duas ferramentas que percorrem o mesmo grafo é uma lacuna: `panics --reach` nunca perguntaria se `Display for Text` ou `==` declara um panic que alcança. A chave por trait e argumentos é a menor forma que é única e legível sem um número de linha. O par listado é um julgamento sobre código, mas determinado por uma sonda que roda; uma execução de implementer por uma linha teria lido o mesmo código para escrever o mesmo motivo.
+
+**Perdido.** *Manter `Type::name` e acrescentar `#k` para duplicatas*: o número dependeria da ordem dos impls num arquivo, então uma edição acima dele mudaria qual impl uma linha nomeia, o que M44 removeu. *Declarar o par sob `# Panics` de `TextIntoIter::next`*: o texto declararia uma condição que nenhuma entrada satisfaz.
+
+**Testado.** Em 6cfc71a com a mudança: toda chave distinta; a linha antiga com chave `Text::eq` falha como "no fn has this name", e passa renomeada; a execução termina com "checks passed" uma vez que o par é listado (12 s).
+
+**Confiança.** Alta. **Reabre.** Um ponto num impl estrangeiro que um teste levanta e o grafo não alcança (a comparação de `sites.jsonl` de `panics` o imprime); uma chave ainda compartilhada.
+
+**Texto que obriga.** `tools/conf_check.py` (`panic_reach`), `tools/README.md` (linha de `tools/mir_graph.py`), `docs/parity/ferrum-state/conformance/panics-unreached.txt`.
+
+## 2026-12-14 · M76: rodadas de uma saída contadas a partir de dados
+
+**Pergunta.** No lote B, o stop-loss de uma terceira rodada foi passado duas vezes sem parar. Quatro execuções do spec-auditor (RB a RB4) refizeram uma saída, sem pergunta de método levantada na terceira. `handoff` falhou seis vezes seguidas num commit em `run4.sh`. A regra é texto no workflow e na skill do orquestrador, e nada marca uma rodada.
+
+**Decisão.**
+1. *Rodadas da saída de uma execução.*
+   - Toda seção `## ` de um cartão guarda `**Redoes:** none`, ou `**Redoes:** <o passo do ledger da execução cuja saída esta execução refaz>`.
+   - Toda linha `step` do ledger carrega `redoes=` com o mesmo valor. `ledger.py add step` recusa uma linha sem ele, ou uma que não nomeia nenhum passo do crate.
+   - `card_check` segue a cadeia `redoes` pelo ledger. Falha uma seção que é a terceira execução de uma saída (ou posterior) a menos que a seção nomeie sua pergunta de método, `**Stop-loss:** M<n>`, e essa pergunta exista.
+2. *A terceira falha de uma checagem numa unidade.* Nenhuma checagem é acrescentada. As seis falhas foram uma árvore construída num commit antigo, e M75 remove essa causa. Um hook não consegue contá-las: os portões rodaram de scripts em segundo plano, cuja saída chega à sessão como um aviso que nenhum evento de hook carrega. A regra continua do orquestrador (`docs/workflow/README.md` §5).
+
+**Por quê.**
+- O precedente de M46: uma regra que deve obrigar uma sessão em andamento é uma checagem na escrita, não texto. O orquestrador reconhece uma repetição sem esforço, já que escreve o cartão *porque* uma saída estava errada. O que falhou foi contar, ao longo de quatro chamadas do consultor e uma compactação.
+- Uma linha exigida move a contagem para uma ferramenta que o orquestrador já roda antes de toda criação. O orquestrador não pode esquecer a linha: a checagem falha sem ela. "none" escrito falsamente seria um ato deliberado.
+- A cadeia vive no ledger, não nos cartões, porque a seção de uma execução incorporada sai do cartão (M64). O ledger é o único arquivo que guarda toda execução.
+- Para as falhas, conferi `mirrors/claude-code-docs/en/hooks.md` "PostToolUseFailure". Ele dispara para uma chamada Bash em primeiro plano que sai com código diferente de zero, com `Exit code N`. Um comando em segundo plano retorna no seu lançamento. Então um hook contaria as falhas baratas em primeiro plano e perderia as longas execuções de portões, onde estava o desperdício. Não construí um hook que perde o caso para o qual serve.
+
+**Perdido.**
+- *Inferir rodadas do histórico de cartões* (mesmo papel, caminhos de escrita sobrepostos). Linhas diferentes escritas por execuções sucessivas de um papel se sobrepõem nos seus caminhos (`raw/improvements.jsonl`), então dispararia em execuções que não refazem nada.
+- *Uma frase na skill.* É a falha de M46.
+- *Um hook de falha em primeiro plano.* Explicado acima.
+
+**Testado.** 2026-12-14, no cartão de RB4 em 615df32, com RB2 → RB e RB3 → RB2 postos numa cópia das linhas do ledger:
+- sem a linha, `card_check` falha;
+- com `**Redoes:** <o passo de RB3>`, conta a execução 4 e falha sem `**Stop-loss:**`;
+- com `**Stop-loss:** M76`, passa;
+- sem cadeia no ledger, conta a execução 2 e passa.
+
+`ledger.py add step` recusou uma linha sem `redoes` e uma que nomeia nenhum passo, e o ledger ficou sem mudança.
+
+**Confiança.** Alta para rodadas de um cartão. Média de que cobre todo laço de checagem e correção: um laço que o próprio orquestrador roda, sem worker, não tem cartão.
+
+**Reabre.** Uma terceira rodada de uma saída alcançada sem uma linha `Stop-loss:` (um `none` falso, ou uma cadeia quebrada por um `redoes` faltando numa linha antiga), ou um laço sem cartão que passa três rodadas.
+
+**Medida.** E169.
+
+**Texto que obriga.** `tools/card_check.py` (`redo`), `tools/ledger.py` (`add step`), `tools/README.md` (suas linhas), `docs/workflow/README.md` §5 "Stop-loss".
+
+## 2026-12-14 · M75: um portão num commit mais antigo roda numa árvore que uma só ferramenta faz
+
+**Pergunta.** Um portão rodado de novo num commit antigo roda num worktree desse commit guardando as ferramentas do HEAD. `run4.sh` falhou seis vezes seguidas. Quatro das falhas vieram do que a árvore não tinha: `.harness/`, `mirrors/<source>/`, e um registro mais novo que a ferramenta leu. Cada falta foi achada por uma execução falhada de onze minutos. O `run.sh` do lote B copiou o mesmo arranjo como uma função de shell.
+
+**Decisão.** `tools/at_commit.py <commit> <dir> [--carry <path> ...]` faz a árvore. É esse commit, com:
+- as `tools/` do HEAD;
+- cada entrada ignorada pelo git de `.worktreeinclude`, ligada à cópia da árvore principal;
+- cada registro mais novo que o portão lê, dado por `--carry`.
+
+Falha, antes de qualquer portão rodar, quando uma entrada está ausente da árvore principal, quando um caminho carregado está ausente, ou quando `<dir>` é uma árvore de outro commit. `docs/workflow/README.md` §5 "Tools before agents" o nomeia para todo portão rodado num commit que não é o HEAD. Os scripts do lote A e do lote B ficam como rodaram: são registros.
+
+**Por quê.**
+- As quatro faltas são dados. Cada uma está ou na lista que o Claude Code já copia para os worktrees que cria (`.worktreeinclude`, M59) ou num registro que o próprio comando do portão lê. Uma ferramenta que lê essa única lista e a confere antes da execução transforma falhas de onze minutos numa recusa em um segundo.
+- Cada delta posterior rodará portões nos seus commits de código (o `row-gate` de Q207), então o arranjo seria de outro modo reescrito por todo script.
+- As outras duas falhas eram defeitos de ferramenta (`oracle_patch patched`, `check_refs`), corrigidos em 2026-12-13. Nenhuma árvore as teria evitado.
+
+**Perdido.**
+- *Uma opção de cada ferramenta nomeando o commit a fazer checkout no lugar da raiz.* Muda o tratamento de raiz de toda ferramenta, e os testes de toda ferramenta, por um arranjo que vive melhor num só lugar.
+- *Deixar a função de shell nos scripts.* Essa é a cópia que derivou entre `run3.sh`, `run4.sh` e `run.sh`.
+
+**Testado.** 2026-12-14, em e4d8261 (o último commit de código do lote B), com `--carry` do README de conformidade. A árvore ligou `.harness`, `mirrors/cm6`, `mirrors/lezer` e `mirrors/marijn`, e `conf_check tests` do HEAD rodou ali e achou as mesmas linhas obsoletas que no HEAD. Um reuso do diretório em 6cfc71a, e um `--carry` de um caminho ausente, cada um falhou antes de qualquer coisa rodar.
+
+**Confiança.** Alta de que remove as quatro faltas. Média nos registros: qual registro mais novo um portão lê num commit antigo continua sendo do autor do script nomear. Um `--carry` faltando aparece como um portão falhado, não antes dele.
+
+**Reabre.** Um portão num commit antigo falhando por algo que a árvore não tem e que nem `.worktreeinclude` nem `--carry` puderam nomear.
+
+**Medida.** E170.
+
+**Texto que obriga.** `tools/at_commit.py`; `tools/README.md` (sua linha); `.worktreeinclude` (seu cabeçalho); `docs/workflow/README.md` §5 "Tools before agents".
+
+## 2026-12-14 · M72: o `src/README.md` de um crate é gerado e conferido, nunca editado à mão
+
+**Pergunta.** Um fato mudado num comentário de documentação (a versão Unicode dos clusters, 4099bc6) continuou declarado do jeito antigo em `crates/ferrum-state/src/README.md`, e só a leitura de um verifier o achou.
+
+**Decisão.**
+- O arquivo é o que `tools/src_readme.py` gera a partir dos comentários de documentação, e ninguém o edita à mão.
+- `src_readme.py --check` não escreve nada e falha com o diff quando o arquivo commitado difere.
+- O implementer regenera o arquivo depois de qualquer mudança num comentário de documentação e o commita com essa mudança (`.claude/agents/implementer.md`, "Done means").
+- `--check` roda em todo portão do código de um crate depois da sua entrega.
+
+**Por quê.**
+- Toda linha do arquivo é dado derivado: o parágrafo do módulo e cada linha são a primeira frase de um comentário de documentação. A deriva veio portanto de edições à mão, não de julgamento, e uma checagem de regenerar e comparar acha todo caso sem custo de agente.
+- O teste confirma. Em 7ffb99c, `--check` imprime duas passagens escritas à mão que diferem dos seus comentários de documentação: o parágrafo do módulo `char` e a linha de `find_cluster_break`, ambas escritas em 6c79c13 (`state.imp.001`). Essas são a classe de M72, achadas onde um verifier não tinha olhado.
+
+**Perdido.**
+- *Uma comparação das linhas do README com os comentários de documentação por sentido.* O arquivo é gerado, então uma comparação exata é completa.
+- *Texto só no cartão do implementer.* Essa é a falha de M46, e a checagem é o que obriga.
+
+**Confiança.** Alta.
+
+**Reabre.** Um fato que o README declara e que a primeira frase de nenhum comentário de documentação guarda.
+
+**Texto que obriga.** `tools/src_readme.py` (`--check`); `tools/README.md` (sua linha); `.claude/agents/implementer.md` "Done means". O passo 4 do delta do `ferrum-state` regenera o arquivo, porque as duas passagens acima diferem agora.
+
+## 2026-12-14 · M69 reaberta: as cláusulas de uma linha de deviation são lidas da execução, e a referência de uma função acrescentada nomeia seus contratos
+
+**Pergunta.** Ninguém a levantou. M69 (2026-12-12) disse que reabre em "uma linha de deviation que o verifier ache errada com sondas listadas", e VB-1 é esse caso: a linha `cm6 deviation:` de `TextIterator::next` (7a8a0e5, `state.imp.016`) diz que o cursor reverso do cm6 "ignora um skip positivo antes do primeiro `next`", o que só vale onde o limite superior do intervalo é o fim do documento. O ledger registrou primeiro sua causa como "escrita a partir de casos cujo intervalo terminava no fim do documento". Sua expectativa, E153, vencia nesta chamada.
+
+**O que rastreei.** Rodei de novo a própria sonda do implementer no cm6 simples (`python3 tools/oracle_patch.py ferrum-state run state.imp.016 --plain` no `p016.ts` de IB). Ela guarda o caso: `Text.of(["abcdef"]).iterRange(5, 2).next(2)` (seu rótulo D3) dá "cdef", onde o mesmo cursor com skip 0 (S2) dá "cde". Então o skip não é ignorado, e o cursor devolve "f", que fica depois de `to`. A causa registrada era uma suposição, o que M63 proíbe; corrigi a causa, classe e `recurs` do escape no ledger, com uma nota dizendo isso. A causa real: a regra de M69 pedia uma entrada por tipo onde o cm6 e o cm6 com patch diferem, e o implementer a tinha, mas nada pedia que cada cláusula sobre o cm6 fosse lida dessas saídas. A cláusula foi escrita a partir do código do cm6 (`min(skip, to - pos)` com `to - pos` no máximo 0 parece "ignorado"), contra a execução ao lado. Essa é a classe do escape do piloto (V1-2 a V1-5), que M69 devia ter fechado.
+
+**Decisão** [média-alta].
+1. *Cada cláusula é lida das saídas.* `.claude/agents/implementer.md` agora diz: o que a linha diz que o cm6 faz é lido das saídas, cláusula por cláusula. Uma cláusula sobre um tipo de entrada vale em todo caso desse tipo que o script roda, e o script varia todo limite e posição que a chamada lê. Uma cláusula que uma saída contradiz, ou que nenhuma saída mostra, não é escrita. A linha diz do cm6 só o que um chamador precisa para saber onde o resultado do Ferrum difere; o relato completo da aritmética do cm6 é o campo `cm6` da linha. O relatório põe cada cláusula ao lado dos seus casos e suas duas saídas.
+2. *A referência de uma função acrescentada nomeia seus contratos.* `docs/workflow/README.md` §1: a referência de uma melhoria que só acrescenta nomeia todo contrato que sua assinatura promete e que os valores que ela precisa igualar não conseguem mostrar, cada um sustentado por um teste escrito. O mutante de VB-3 (uma dica de tamanho errada no `Serialize` de `as_json`) sobreviveu porque a referência de `.018`, que escrevi no passo 2, nomeava só o texto JSON, e o texto JSON ignora a dica.
+3. *E153 é refutada* na sua cláusula de linha de deviation; sua cláusula de lista de itens valeu, e sua cláusula de mutante valeu só porque os sobreviventes de VB-2 e VB-3 mostram contratos fora do `better` das linhas. E171 mede esta mudança.
+
+**Por quê.**
+- Uma linha de deviation é o que um desenvolvedor de aplicação lê como o contrato de uma diferença. Uma cláusula falsa ali passa todo portão: nenhuma ferramenta lê prosa contra o cm6, e só a leitura de um verifier a achou, duas vezes agora.
+- A execução existia e contradizia a cláusula, então uma terceira regra pedindo execuções não mudaria nada. O defeito está no passo das saídas para a prosa. Duas coisas agem sobre ele: uma cláusula deve ser conferida contra as saídas antes de ser escrita, e quantas menos afirmações gerais sobre o cm6 uma linha faz, menos podem ser falsas. A linha de `TextIterator::next` guarda oito afirmações sobre a aritmética do cm6, que o campo `cm6` da linha já declara, verificado na referência.
+- A listagem do relatório cláusula por cláusula faz a leitura do verifier uma comparação de cada cláusula com duas saídas, não uma rederivação.
+- Uma checagem por ferramenta foi pesada: nenhuma ferramenta sabe se uma frase bate com uma saída. Um hook também não. O verifier continua sendo a verificação, e esta mudança torna sua leitura mais barata e o erro do produtor mais raro.
+
+**Perdido.**
+- *Linhas que declaram só o comportamento do Ferrum e o id da linha, nada do cm6.* Um chamador que porta código do cm6 precisa saber onde os resultados diferem. A condição da diferença fica na linha; a aritmética detalhada do cm6 não.
+- *Reescrever toda linha do delta pela nova regra.* VB leu as quinze contra sondas e achou uma cláusula falsa. Trabalho terminado é reaberto onde há um defeito, e as outras catorze são verdadeiras.
+- *Uma regra de que o test-writer teste os limites de D17 na aritmética de toda linha (VB-2).* O test-writer escreve antes do código e não consegue saber que 7a8a0e5 faria o recorte a única guarda de D17. A mutação no fim do lote o achou, que é seu propósito. Os testes são os de Q221.
+
+**Confiança.** Média-alta. A regra age no passo que falhou, mas é texto que um agente lê, e sua forma anterior também era. E171 é a medida, e o verifier ainda lê toda linha.
+
+**Reabre.** Uma linha de deviation escrita depois deste commit e achada falsa sobre o cm6.
+
+**Texto que obriga.** `.claude/agents/implementer.md` ("A `cm6 deviation:` line of an improvement"); `docs/workflow/README.md` §1 ("The floor and what goes above it"). Medido por E171.
+
+## 2026-12-14 · M73: uma página de benchmark ao lado do relatório de uma etapa que termina com o G8
+
+**Pergunta.** O mantenedor pediu, em 2026-12-13, um relatório de benchmark ao lado do relatório do fim do delta (`dev/maintainer/instructions/2026-12-13-relatorio-de-benchmark.md`). Deve comparar o Ferrum com o cm6 e mostrar:
+- onde o Ferrum é mais rápido por causa das melhorias;
+- onde é mais rápido simplesmente por ser Rust nativo;
+- onde é aproximadamente igual, e onde é mais lento.
+
+Sugeriu um relatório com os dados antes do delta e um no seu fim, numa página "feita para ser olhada", com filtros ou campos bem divididos. Quando o orquestrador observou que os dois deviam ser medidos numa só sessão e mostrados lado a lado, concordou, e deixou o como para mim. Levantada pelo orquestrador como M73.
+
+**Decisão** [alta na forma; média na faixa].
+- *Uma página, três colunas, uma sessão.* O cm6, o Ferrum no piso (619f903, release 0.1.0) e o Ferrum no código do veredicto redeclarado são cronometrados um depois do outro, sozinhos na máquina, com os próprios benchmarks do G8. O cm6 e o Ferrum depois rodam duas vezes cada, e o Ferrum antes roda uma vez. A execução de 2026-12-04 do passo 5 (f) não é usada como "antes": foi feita em outro dia, e a diferença entre dias nunca foi medida.
+- *Grupos, em 100n, o Ferrum depois contra o cm6:*
+  - mais rápido por uma melhoria: o item da entrada está numa linha adotada, e seu tempo no Ferrum mudou contra o piso além da faixa, ou a entrada é nova no delta;
+  - mais rápido como código nativo;
+  - aproximadamente igual;
+  - mais lento.
+
+  Uma coluna separada diz se o delta mudou o tempo do Ferrum, para que uma lentidão que uma melhoria causou também apareça.
+- *A faixa.* Dois tempos diferem quando sua razão fica fora de `max(1.25, 1 + 2s)`, onde `s` é a maior diferença relativa entre as duas execuções de qualquer lado nessa entrada. Uma diferença menor que um quarto não é uma que uma pessoa editando consiga sentir, e não sobrevive a uma troca de máquina. O dobro do ruído medido impede que uma entrada ruidosa seja classificada por acaso. E173 mede se o ruído é pequeno o bastante para a parte fixa decidir.
+- *A página.* `tools/bench_report.py` escreve um arquivo HTML autocontido em português em `dev/maintainer/reports/`. Tem as contagens por grupo, depois uma tabela filtrável por grupo, módulo, item e linha, pesquisável e ordenável, e uma seção final sobre o que não mede: os itens que o G8 não cronometra, por classe de custo, e as condições das execuções. O orquestrador também a publica como uma página de artefato privada. A ferramenta é testada nos dados do passo 5 (f) antes de se confiar nela (`plan.md` "Improvement delta" passo 5).
+- *Para toda etapa posterior que termina com o G8* (um veredicto de conformidade, um delta de melhorias ou de versão), a página faz parte do relatório (`docs/workflow/README.md` §6). O mantenedor pediu depois deste delta, e o que pediu para ver (o Ferrum contra o cm6, de propósito e por ser nativo) é a mesma pergunta em cada tal etapa. A ferramenta torna barato respondê-la.
+
+**Por quê.**
+- A intenção do mantenedor pede que todo ponto onde o Ferrum é melhor de propósito seja mostrado com evidência que roda. O G8 registra só expoentes de crescimento, e um leitor não vê neles nem onde o Ferrum é mais rápido nem por quanto.
+- Medir antes e depois numa só sessão remove a diferença entre dias, que ninguém mediu, da comparação com que o mantenedor se importa: o que o delta mudou. Uma segunda execução de cada lado mede o ruído que resta, em vez de supô-lo.
+- O agrupamento é computado de dados (os tempos, os itens das linhas), então é trabalho de ferramenta. O julgamento que ela não consegue fazer é por que uma entrada é mais lenta, e isso está no texto do relatório e nas decisões já registradas (Q144 para `to_json`).
+- As entradas são as do G8, então nada novo é benchmarkado e a página declara o que deixa de fora. Estender o G8 a itens lineares é outra pergunta, sobre conformidade, e ninguém a fez.
+
+**Perdido.**
+- *Duas páginas, antes e depois, como sugerido primeiro.* Compariam execuções de dias diferentes. O mantenedor concordou com isso.
+- *Uma tabela de texto no relatório.* O mantenedor pediu uma página fácil de olhar, e 242 entradas não leem bem como texto.
+- *Uma faixa só do ruído.* Uma diferença de 3% entre duas execuções quietas é real mas nada significa para uma pessoa editando. O piso de 1,25 mantém a página sobre diferenças que importam.
+
+**Confiança.** Alta na forma; média no valor da faixa, que E173 mede.
+
+**Reabre.** A dispersão entre duas execuções de um lado acima de 0,125 em mais de um décimo das entradas; o mantenedor achando que a página não mostra o que queria.
+
+**Texto que obriga.** `docs/workflow/README.md` §6; `docs/parity/ferrum-state/plan.md` "Improvement delta" passo 5. Medido por E173.
+
+## 2026-12-14 · M81: uma execução escrita a partir do balanço de uma execução parada continua sua rodada
+
+**Pergunta.** IQ (delta de melhorias do `ferrum-state`, passo 3, Q221 item 2) devia reescrever a linha `cm6 deviation:` de `TextIterator::next`, que IB escreveu e o verifier VB achou falsa numa cláusula (VB-1). IQ parou na sua linha de relatório com a linha não começada. Seu script e tabela ficam em `docs/parity/ferrum-state/conformance/delta/iq/`. O orquestrador escreveu o cartão de IQ2 a partir do balanço de IQ com `**Redoes:**` IQ, como §5 pede. `tools/card_check.py` contou IB, IQ, IQ2 como três execuções de uma saída e falhou o cartão como o stop-loss de uma terceira rodada. IQ2 deve rodar, e como uma execução nova depois de uma parada na linha de relatório deve ser contada?
+
+**O que conferi.**
+- *Para que servem os dois stop-losses.* A terceira rodada (M76, de W33) pega um laço de verificação e correção que não converge: uma saída é escrita, uma checagem a acha errada, é refeita, e de novo. A linha de relatório repetida (M62) pega uma execução cujo trabalho, não seu preço, está em dúvida: uma execução orçada de novo que estoura de novo.
+- *O que aconteceu aqui.* IB escreveu a linha. VB a conferiu e achou VB-1. IQ é a correção: rodada 2. IQ não escreveu nenhuma linha, e nada conferiu nada entre IQ e IQ2. IQ2 faz os itens de IQ com o script e a tabela de IQ como dado. Ainda é a rodada 2. Contar IQ como uma rodada fez a ferramenta disparar um stop-loss por um laço que girou uma vez. Esta chamada é o custo dessa contagem, sem nada no trabalho da execução em dúvida.
+- *O próprio IQ.* Passou da sua estimativa porque o cartão pediu que todo limite e posição fosse variado (M69 reaberta), e IQ enumerou 379.109 sequências nas duas referências antes de escrever. Esse é o trabalho que M69 pede, orçado baixo. A linha de relatório fez o que M62 a construiu para fazer: um balanço, e o trabalho mantido. Uma execução acima da sua estimativa não reabre nenhum valor (M62).
+- *O segundo stop-loss não tinha dados.* "A segunda execução nova de um mesmo cartão alcança sua linha de relatório" era texto em §5 e na skill do orquestrador, e nada conseguia contá-la. M46 diz que uma regra que deve obrigar uma sessão em andamento é uma checagem onde a sessão escreve.
+
+**Decisão** [alta].
+1. *IQ2 roda como escrita, sem linha `Stop-loss:`.* Sua seção nomeia `**Redoes:**` o passo de IB (a linha na árvore ainda é a de IB) e `**Continues:**` o passo de IQ. `card_check` a passa como execução 2. Mudei essas duas linhas do cartão eu mesmo neste commit.
+2. *Uma execução que faz os itens que uma execução parada deixou, a partir do seu balanço, continua a rodada dessa execução.*
+   - Sua seção de cartão guarda `**Continues:** <o passo da execução parada>` e o próprio `Redoes` da execução parada.
+   - Sua linha do ledger carrega `continues=`. `ledger.py add step` recusa um `continues` que não nomeia nenhum passo, ou cujo `redoes` difere do da execução parada.
+   - `card_check` falha uma seção cujo `Redoes` difere do `redoes` da execução continuada.
+3. *A linha de relatório repetida é contada dos mesmos dados.* Uma seção que continua uma execução que ela mesma continuou outra falha sem `**Stop-loss:** M<n>`. A redação de §5 vira "uma execução escrita a partir do balanço de uma execução parada alcança sua linha de relatório também". Essa é a leitura da razão de M62: a primeira parada diz que o preço estava errado, e uma execução orçada de novo a partir do balanço que para de novo põe o trabalho em dúvida.
+4. *O achado de `card_check` numa terceira execução agora diz o que uma continuação escreve em vez disso.* Um achado ensina na escrita (M46). O orquestrador escreveu `Redoes: IQ` porque nada lhe disse que havia outra forma.
+
+**Por quê.**
+- Uma rodada é uma checagem entre duas saídas. Uma execução que não escreveu nada da saída não deu a nenhuma checagem algo para ler. Então uma "rodada" contada por ela mede paradas, não não convergência, e paradas têm seu próprio gatilho.
+- Fazer `Continues` uma linha ao lado de `Redoes` mantém ambas as contagens como dados nos dois lugares que as ferramentas já leem: o cartão antes da criação, e o ledger, que guarda toda execução depois que sua seção de cartão sai (M64).
+- Exigir o `Redoes` da execução continuada faz as duas linhas concordarem por construção. A contagem de rodadas continua o código de M76, sem mudança.
+
+**Perdido.**
+- *Escrever só `Redoes:` IB e nada mais.* A contagem de rodadas estaria certa. Mas o gatilho de parada repetida continuaria texto que nenhuma ferramenta lê, que é como a terceira rodada de M76 foi passada duas vezes.
+- *Pular, na contagem de rodadas, toda execução cuja nota do ledger diz que parou na sua linha.* Uma execução parada pode ter escrito parte da saída, e uma nota é texto livre, então a ferramenta estaria analisando prosa.
+- *Nomear `M81` como `Stop-loss:` de IQ2 para passar da checagem.* Isso registraria um stop-loss por um laço que girou uma vez, e o próximo cartão depois de uma parada encontraria a mesma contagem falsa.
+- *Escrever a linha eu mesmo e o orquestrador aplicá-la (M61).* A linha de M61 foi uma decisão tomada de linhas. Esta linha declara fatos lidos de execuções. Esse é o trabalho do implementer sob M69, e seu relatório cláusula por cláusula é o que o verifier do passo 4 compara.
+
+**Testado.** 2026-12-14, num worktree em c432262 com as ferramentas mudadas:
+- o cartão de IQ2 como escrito (`Redoes:` IQ): execução 3, falha, e o achado nomeia `Continues:`;
+- `Redoes:` IB com `Continues:` IQ: execução 2, passa;
+- `Redoes: none` com `Continues:` IQ: falha;
+- `ledger.py add step` aceitou uma linha com os dois valores de IQ2, e recusou `continues=` IQ com `redoes=none`, e um `continues` que não nomeia nenhum passo;
+- um cartão continuando essa linha de teste (uma continuação de uma continuação): falha sem `Stop-loss:`, passa com `**Stop-loss:** M81`.
+
+Os outros cartões do `ferrum-state` dão a mesma saída de `card_check` antes e depois da mudança.
+
+**Confiança.** Alta de que a contagem está certa. Média de que o orquestrador escreve `Continues:` sem ser lembrado. O achado numa terceira execução agora lhe diz, e por isso um `Continues:` perdido custa uma edição de cartão, não uma chamada.
+
+**Reabre.** Uma chamada de stop-loss numa terceira rodada onde um elo da cadeia não escreveu saída; ou uma segunda parada de uma continuação que não alcança nenhum stop-loss.
+
+**Medida.** E174.
+
+**Texto que obriga.** `tools/card_check.py` (`redo`), `tools/ledger.py` (`add step`), `tools/README.md` (suas linhas), `docs/workflow/README.md` §5 "Stop-loss" e "The account, acted on with no consultant call", `.claude/skills/ferrum-run/SKILL.md` item 7.
+
+## 2026-12-14 · M80: um vigia que não acha transcrição acorda a sessão
+
+**Pergunta.** O orquestrador iniciou o vigia de TQ com um id de agente digitado errado. O vigia esperou sem saída, porque a transcrição de um worker pode não existir no instante da sua criação. Então a execução não tinha nem sua linha de relatório nem seu teto até o orquestrador ver o erro. Nada distinguia um id errado de um worker ainda não iniciado.
+
+**O que conferi.** `tools/ledger.py` `watch` fazia glob de `~/.claude/projects/*/*/subagents/agent-<id>.jsonl` e dormia enquanto nada casava, sem limite. A transcrição de um worker é escrita desde sua primeira requisição, segundos depois da criação (`sub-agents.md` "Resume subagents" dá o caminho). Um comando em segundo plano que sai acorda a sessão, que é como o teto já a alcança (§5).
+
+**Decisão** [alta]. Quando nada casa depois de `--find` segundos (300 por padrão), `watch` imprime uma linha nomeando o padrão e o que fazer, e sai com 2. A sessão é acordada e reinicia o vigia com o id que a criação devolveu. Uma transcrição achada é vigiada como antes.
+
+**Por quê.** Um vigia que não vigia nada remove a proteção que M62 construiu: uma execução sem linhas é o caso de W33. O custo é um argumento a mais, e um id errado custa no máximo cinco minutos de execução sem vigia em vez de uma execução inteira. Cinco minutos está muito acima do tempo que uma transcrição leva para aparecer, então um worker que começou nunca é relatado como ausente.
+
+**Perdido.**
+- *Conferir a forma do id.* Um id digitado errado tem a mesma forma que um real.
+- *Procurar o id de uma vez e falhar se ausente.* A transcrição pode não existir ainda na criação (a espera é por design).
+- *Uma frase na skill.* Seria texto lido uma vez (M46). A linha da ferramenta alcança a sessão quando importa.
+
+**Testado.** 2026-12-14: `watch a0000000000000000 --estimate 10 --report 15 --stop 20 --poll 1 --find 3` imprimiu a linha e saiu com 2 depois de 3 segundos. Uma transcrição real terminada foi achada, e com `--stop 20` imprimiu a linha de parada e saiu com 0. Com um stop acima do seu tamanho, continuou vigiando além de `--find 2` até `timeout` o terminar.
+
+**Confiança.** Alta.
+
+**Reabre.** Um vigia que acorda a sessão por um worker que começou (os cinco minutos curtos demais), ou uma execução achada sem vigia com o vigia ainda rodando.
+
+**Texto que obriga.** `tools/ledger.py` (`watch`, seu docstring), `tools/README.md` (sua linha), `docs/workflow/README.md` §5 "Stop-loss".
+
+## 2026-12-15 · M90: `mutant-probe` constrói num diretório de trabalho próprio por chamada
+
+*Decidida pelo consultor (M90, levantada pelo orquestrador a partir do relatório do verifier `delta/C1`). Texto que obriga: `tools/conf_check.py` (`mutant_probe`, `mutant_probe_in`); sua linha em `tools/README.md`. A linha de `.claude/skills/ferrum-run/notes.md` que rodava as chamadas uma de cada vez é removida.*
+
+**Pergunta.** `mutant_probe` apagava e reconstruía um diretório compartilhado a cada chamada, então dois verifiers chamando-o ao mesmo tempo podiam apagar a cópia do crate um do outro no meio de um build, e um veredicto podia se apoiar numa execução quebrada. C1 viu isso na lista de processos e copiou o procedimento da ferramenta para um script privado.
+
+**Decisão.** Cada chamada constrói num diretório próprio (`tempfile.mkdtemp` sob `.scratch/conformance/<crate>/`), removido quando a chamada termina. Testado em 2026-12-15: duas chamadas ao mesmo tempo no módulo `__test` com a sonda de R (`.scratch/delta/step4/R/probe`) sobre a execução de mutação do passo 4 deram saídas idênticas (3 sobreviventes, `same_config -> true` e `Chunk::is_empty -> true` diferem, como R achou), em 27 s.
+
+**Por quê.** O defeito está na ferramenta e tem uma causa, o caminho compartilhado; um lock serializaria execuções que o workflow pretende rodar quatro de cada vez, e uma regra nas notas só vale enquanto alguém se lembra (M46). O custo de um diretório por chamada é um build frio a cada vez, que o código antigo também pagava, já que apagava o target a cada chamada.
+
+**Perdido.** *Um lock* (como `conf_check line` tem, M49): faria as chamadas esperarem umas às outras, sem estado compartilhado restante para proteger. *A regra das notas*: só obriga o orquestrador, e só enquanto ele a lê.
+
+**Confiança.** Alta. **Reabre.** Disco enchendo sob vários builds concorrentes.
+
+## 2026-12-15 · M92: a checagem própria de uma execução guarda o que a checagem do fim do passo recusa nas suas linhas
+
+*Decidida pelo consultor (M92, levantada pelo orquestrador a partir de `conf_check tests` no fim do passo 4 do delta de melhorias do `ferrum-state`). Texto que obriga: `tools/conf_check.py` (`round_check`, `round_line`, `removed_test_names`); sua linha em `tools/README.md`.*
+
+**Pergunta.** T4 reescreveu uma linha `cites-removed` nomeando o teste removido pelo seu nome de função. `round-check delta/T4`, a checagem própria da execução, passou; `conf_check tests`, rodado no fim do passo, a recusou, e o worker precisou ser retomado. Quais checagens pertencem à checagem própria de uma execução?
+
+**Decisão.** Toda checagem que uma ferramenta do fim do passo aplica às linhas de uma execução também está na checagem própria da execução, na escrita onde puder. `line` agora recusa, antes de escrever, uma linha cuja evidência nomeia um teste que o crate não define mais (uma linha `replayer:round:` de uma rodada e uma linha `REMOVED` excetuadas) e uma linha de panic `REMOVED` que nomeia nenhuma linha adotada (Q231); `round-check` roda as checagens de obsoleto, citado e `REMOVED` de `tests` nas linhas da execução. Testado em 2026-12-15: a linha de T4 como estava antes de 9b24bc7 falha tanto `line` (nomeando o teste) quanto `round-check`; toda execução da rodada do passo 4 passa no HEAD, e `tests` também.
+
+**Por quê.** Um cartão reafirma só o que seu autor pensou; uma checagem na escrita alcança todo worker, toda vez (M46). A falha veio depois de os workers terem retornado, quando a correção custa uma retomada ou uma execução nova; na escrita custa ao worker uma linha a mais.
+
+**Perdido.** *Uma frase no cartão do verifier.* Cobre o caso encontrado e não o próximo; a regra do cartão já era o motivo de a checagem existir.
+
+**Confiança.** Alta. **Reabre.** Uma checagem de `tests` que não pode ser computada das linhas de uma só execução (uma checagem do histórico de um arquivo inteiro é uma: fica no fim do passo, onde as linhas de todas as execuções estão escritas).
+
+## 2026-12-15 · M91: um fixture citado nomeia seu chunk, e uma reconferência lê para que cada citação é citada
+
+*Decidida pelo consultor (M91, levantada pelo orquestrador a partir do relatório do verifier `delta/T4`). Texto que obriga: `tools/conf_check.py` (`fixture_citation_bad`, chamada por `round_line`); sua linha em `tools/README.md`; `.claude/agents/rechecker.md`, item 3.*
+
+**Pergunta.** `raw/conformance-state.jsonl:172` (`EXERCISED`) creditou `state:F0136` com comparar o que só `state:F0134` compara, e ficou de pé pelo veredicto de conformidade e seu release. Nada lê se uma fixture que uma linha cita mostra o que a linha diz.
+
+**O que medi** (as 1.860 linhas commitadas em 76a3dbc, contra `target/replay/ferrum-state/full.jsonl`):
+- Ids de fixture se repetem entre chunks: 1.320 dos 3.017 ids nomeiam uma fixture em mais de um chunk, e 873 linhas citam fixtures por um id simples. Um leitor, ou uma ferramenta, não consegue dizer qual fixture tal citação nomeia sem adivinhar o chunk.
+- Nenhuma linha cita um id que seu chunk não tem, onde o chunk está escrito.
+- Das citações simples, 162 resolvem só para fixtures que o replay deixa sem contrapartida (`none`) em todo chunk; a maioria está em linhas `EXCLUDED`, onde citar uma fixture sem contrapartida é o ponto. Uma ferramenta que aponte citações de fixtures não comparadas apontaria na maior parte linhas corretas.
+- O caso de T4 está fora de qualquer junção: `F0134` e `F0136` compartilham o comportamento `state.EditorState^fromJSON.B3`, então uma junção por comportamento não o teria pegado. Se uma fixture compara o subcaso que a linha afirma é lido nas suas ops.
+- O resultado de reconferência `agree, evidence wrong` existe (`RECHECK_OUTCOMES`) e nenhuma linha de nenhum arquivo de reconferência o tem (`recheck.jsonl`, `recheck-class.jsonl`, `recheck-round.jsonl`): o rechecker comparou veredictos, não o que a evidência registrada cita.
+
+**Decisão.**
+1. *O que dados decidem vai para uma ferramenta, na escrita* (M92). `conf_check line` recusa uma linha que cita uma fixture sem seu chunk (`state:F0134`) ou uma que seu chunk não tem. As 873 linhas com ids simples ficam como escritas (Q227: nenhuma linha é reescrita por forma) até que uma execução as reescreva por um motivo próprio.
+2. *O que precisa de julgamento vai para a reconferência.* Quando o veredicto do rechecker concorda com o registrado, ele lê cada verificação que a evidência registrada cita para o que ela é citada; uma que não o mostra faz o resultado `agree, evidence wrong`, e nenhuma o mostrando o faz `overturn`.
+
+**Por quê.** A parte da ferramenta torna uma citação resolvível, que é a precondição para qualquer um lê-la, e custa ao escritor um prefixo. A parte do julgamento é onde vive o defeito de T4, e a reconferência é o passo que já rederiva uma amostra às cegas; só lhe faltava a instrução de ler a evidência registrada, o que sua contagem zero de `agree, evidence wrong` mostra.
+
+**Perdido.**
+- *Uma ferramenta que confira que cada fixture citada é comparada (`equal` ou `part`) no replay.* Medido: apontaria linhas `EXCLUDED` corretas e não teria pegado o caso de T4.
+- *Reescrever as 873 linhas com prefixos.* Uma reescrita mecânica de linhas de veredicto cujos números são citados (Q227) por uma forma que um leitor resolve lendo a unidade da linha, ao custo de uma execução.
+
+**Confiança.** Média: a parte da ferramenta com certeza vale; se a leitura da reconferência acha o que T4 achou é medido no passo 4b (E180).
+
+**Reabre.** O passo 4b e a reconferência do `ferrum-view` não achando nenhum `agree, evidence wrong` enquanto um passo posterior acha uma citação errada numa linha sorteada.
+
+## 2026-12-15 · M86: um travamento que o log da primeira passada mostra não é rodado de novo
+
+*Decidida pelo consultor na revisão de método de 2026-12-15 (M86, levantada pelo orquestrador a partir da pergunta do mantenedor). Texto que obriga: `docs/workflow/conformance.md` §2 "Mutation"; `tools/conf_check.py` (`survivors`, `mutants_missed --timeouts`); sua linha em `tools/README.md`.*
+
+**Pergunta.** A nova execução de 92 timeouts a 600 s no passo 4 levou 6 h 38 min, e 63 deles foram depois classificados como travamentos pela linha "running for over 60 seconds" do libtest. A espera era necessária?
+
+**O que medi** (`.scratch/conformance/ferrum-state/delta/step4/`, `hang_of` nos logs): a primeira passada rodou com o próprio limite do cargo mutants (77 s de teste), além da linha de 60 s. Todos os 78 dos seus timeouts levam a linha, e 63 deles nomeiam um teste cujo binário rodou em menos de 1 s sem mutação, o travamento de M26. A nova execução a 600 s deixou cada um desses 63 um travamento: nenhum foi pego ou perdido ali. Então a nova execução dos 63, cerca de 5 h da máquina mantida sozinha, não mudou nenhum resultado.
+
+**Decisão.** Um timeout cujo log, em qualquer execução, mostra o travamento de M26 é um travamento a partir dessa execução, e não é rodado de novo. `mutants-missed --timeouts <path>` escreve o resto como a configuração da próxima nova execução, então um script de portões toma sua lista de nova execução da ferramenta, não do `timeout.txt` do cargo mutants (que é como o script do passo 4 reexecutou todos).
+
+**Por quê.** A regra de M26 é sobre o que o log mostra, não sobre o limite em que foi mostrado: um teste que leva menos de um segundo e ainda está rodando depois de um minuto está num laço que o mutante fez. O propósito da nova execução, dar tempo a um teste lento, não se aplica a ele. A medição mostra que o atalho nada perde aqui.
+
+**Perdido.** *Manter a nova execução para todos os timeouts.* Horas de tempo de máquina sem resultado. *Parar cada nova execução na linha de 60 s* (a própria sugestão de M86): o cargo mutants não tem esse gancho, e classificar antes da nova execução dá a mesma economia sem um.
+
+**Confiança.** Alta. **Reabre.** Um travamento da primeira passada que um limite maior teria visto ser pego ou perdido.
+
+## 2026-12-15 · M93: a passada de mutação em que um veredicto se apoia cobre o crate inteiro
+
+*Decidida pelo consultor na revisão de método de 2026-12-15 (M93, levantada pelo consultor: ninguém pediu). Texto que obriga: `docs/workflow/conformance.md` §2 "Mutation".*
+
+**Pergunta.** A passada de crate inteiro do passo 4 achou seis mutantes sobreviventes que são lacunas reais de teste (o empate de `SelectionRange::extend`, o cursor posterior de `change_by_range`, o lado de `char_categorizer`, a checagem de fronteira de `update`, dois de `PartialCursor::next` além de `isize::MAX / 2`). As quatro linhas de escape do ledger de 2026-12-15 dizem "o que os mutantes da rodada de conformidade dessas linhas eram não é rastreado". Por que o estágio de conformidade não os achou?
+
+**O que rastreei** (`.scratch/conformance/ferrum-state/`, os resultados de toda execução de mutação): o estágio de conformidade mutou as funções que `conf_check mutants <cm6 names>` escolheu dos itens do plano, como §2 dizia ("nas funções que o plano do crate nomeia"). Nenhuma execução desse estágio (`mutation/`, 1.328 mutantes; `mutation-2/`, 121; `gprime/`, `g2prime/`) gerou um único mutante de `SelectionRange::extend`, `EditorState::change_by_range` ou `EditorState::char_categorizer`: nunca foram mutadas. De `src/state.rs` e `src/selection.rs`, essas execuções geraram 49 e 39 mutantes; a passada inteira do delta gerou 111 e 155. `check_boundaries` foi mutada uma vez (`mutation-2/`, então em `src/state.rs:590`) e pega por `a_position_inside_a_character_panics_in_each_function_of_editor_state_that_takes_one`, que ainda existe; por que o mutante de hoje em `:817` sobrevive a ele é o achado de C4 (nenhum teste dá a `update` tal seleção), não rastreado mais. Os mutantes de `PartialCursor::next` foram gerados (`gprime/`, 2 perdidos) e julgados então.
+
+**Decisão.** A passada de mutação em que um veredicto se apoia cobre o crate inteiro, o módulo de suporte a testes de D15 incluído. Um plano restringe a mutação só para uma passada posterior sobre o que mudou (um lote, uma rodada de achados), nunca para a passada do veredicto.
+
+**Por quê.** Uma função que nenhum mutante alcança não tem evidência de que seus testes proíbem algo, e a lacuna passa todo portão em silêncio: o pior tipo de erro aqui. A passada inteira custa horas de máquina, não leitura, exceto pelos seus sobreviventes; no `ferrum-state` foi cerca de 5 h 22 min (2.561 mutantes), com M86 agora cortando suas novas execuções. A seleção por itens poupou essas horas ao custo de quatro funções testadas por ninguém num crate chamado conforme.
+
+**Perdido.** *Mutar só as funções dos itens amostrados* (o texto antigo): a lacuna medida. *Amostrar funções ao acaso*: ainda deixa funções sem prova, por nenhuma economia que importe contra tempo de máquina.
+
+**Confiança.** Alta. **Reabre.** Um crate cuja passada inteira não cabe num dia da máquina, que precisaria de um plano próprio, não de uma amostra.
+
+*Escapes* (ledger, 2026-12-15, as quatro lacunas de verificação de Q232): sua causa é esta seleção; as linhas ficam como escritas (o ledger só acrescenta).
+
+## 2026-12-15 · M89: nenhum comando de push na última mensagem de uma sessão
+
+*Decidida pelo consultor, pela palavra do mantenedor de 2026-12-14 (M89). Texto que obriga: `docs/workflow/README.md` §5 "Commits"; `.claude/skills/ferrum-run/SKILL.md` item 9.*
+
+**Pergunta.** A regra de que uma sessão sem credenciais termina com `git push origin <branch>` e comandos de uma vez só veio da tag de 0.1.0, cujos comandos o mantenedor não tinha (M70). O workflow de release agora faz tags, e o mantenedor envia sem ser avisado. A regra ainda serve a alguma coisa?
+
+**Decisão.** Ela sai. A última mensagem nomeia um comando só quando é um que o mantenedor não rodaria por conta própria: o push com `--force-with-lease` depois de uma reescrita que não pôde ser evitada, que `.claude/skills/ferrum-run/notes.md` guarda.
+
+**Por quê.** O motivo pelo qual foi escrita (uma tag que a sessão não podia enviar e cujos comandos o mantenedor não tinha) acabou; o workflow de release faz a tag a partir do commit enviado. Linhas de que ninguém precisa em toda mensagem final são ruído que o mantenedor lê toda vez, e ele nos disse isso.
+
+**Perdido.** Nada: o caso que ainda precisa de um comando o mantém.
+
+**Confiança.** Alta. **Reabre.** Um passo de release que o workflow não consegue fazer.
+
+## 2026-12-15 · M83: um hook bloqueia o laço de espera `pgrep -f` que se casa a si mesmo
+
+*Decidida pelo consultor na revisão de método de 2026-12-15 (M83, levantada pelo orquestrador a partir da observação do mantenedor). Texto que obriga: `.claude/hooks/no_wait_loop.py`, registrado para Bash em `.claude/settings.json` (PreToolUse); a linha de `.claude/skills/ferrum-run/notes.md` sobre parar comandos em segundo plano.*
+
+**Pergunta.** Dois workers que já tinham relatado deixaram sete laços esperando em `pgrep -f "…"` na sua condição rodando por 15 a 20 horas ao lado de portões cronometrados: o padrão está na própria linha de comando do laço, então ele nunca termina. A prática estava escrita só nas notas do orquestrador.
+
+**Decisão.** Um hook PreToolUse no Bash, nas configurações do projeto, bloqueia um `while` ou `until` cuja condição, antes do seu `do`, roda `pgrep -f`, com uma mensagem que diz para rodar o comando esperado com `run_in_background`. Hooks de configurações disparam dentro de subagentes também (`mirrors/claude-code-docs/en/hooks.md`: hooks de arquivos de configuração "also run inside subagents"), então obriga todo worker sem uma linha em nenhuma definição. Testado nas duas formas observadas (bloqueadas), um `pgrep -f` simples, um laço `while read` seguido de `pgrep -fl`, e um heredoc que só nomeia a forma (permitidos). Sua primeira versão casava qualquer menção da forma e bloqueou o commit deste mesmo registro; o `do` que agora exige é o que distingue um laço de texto.
+
+**Por quê.** Uma regra que deve obrigar um worker em andamento é uma checagem na escrita, não texto (M46); as notas alcançaram só o orquestrador, e os workers eram quem escrevia os laços. O hook não custa nada quando a forma está ausente.
+
+**Perdido.** *Uma linha em cada definição de agente*: obriga só enquanto lida, e faz crescer toda definição. *Um watchdog que mata shells restantes*: age depois de as horas se perderem e não distingue um resto de uma espera viva. Não coberto: um laço cujo corpo, não sua condição, roda `pgrep -f`; nenhum laço assim foi visto.
+
+**Confiança.** Alta. **Reabre.** Um laço restante de outra forma.
+
+## 2026-12-15 · M84 e M85: um executor de portões que commita cada saída quando seu portão termina
+
+*Decididas pelo consultor na revisão de método de 2026-12-15 (M84 e M85, levantadas pelo orquestrador a partir das perguntas do mantenedor). Texto que obriga: `docs/workflow/README.md` §5 "Gates runs"; `docs/parity/ferrum-state/plan.md` "Improvement delta" passo 4 item 1 ("The runner first") e passo 5 item 1. A ferramenta, `tools/gates.py`, é do orquestrador escrever antes da execução de mutação do passo 4a.*
+
+**Pergunta.** Cada execução de portões era um novo script de shell (25 scripts, 803 linhas sob `docs/parity/ferrum-state/conformance/`), e os mesmos defeitos voltavam no seguinte: toda nova execução de timeout a dez vezes o limite antes de classificar travamentos, um resumo copiado depois de o comando que o escreve falhar, worktrees preparados de novo à mão. E uma execução de 13 horas guardou suas saídas no diretório de scratch de uma sessão até o orquestrador copiá-las; o mantenedor pediu que uma saída ou uma sessão nova não perdesse nada.
+
+**Escapes que isto responde** (ledger, 2026-12-14 e 2026-12-15): a nova execução de todo timeout de `delta/step4/run.sh` (classe `tool`); o `mutants-missed.md` obsoleto de c218e4d e o `report.jsonl` parcial guardado como o replay do passo (classe `stale copy`); a cobertura que nunca rodou os testes `#[ignore]` (classe `check gap`, uma linha de script de estágio copiada para o seguinte). Quatro num passo, cada um feito onde um script escreveu de novo o que o último tinha.
+
+**Decisão.** Uma ferramenta, `tools/gates.py`, roda uma lista de portões nomeados, cada um o comando que sua linha de `conformance/README.md` nomeia, no HEAD ou num commit por `tools/at_commit.py`. Escreve a saída de cada portão sob `conformance/<run>/` com sua linha do README e commita ambos quando esse portão termina; pula um portão commitado no mesmo commit; retoma uma passada de mutação a partir dos seus resultados; toma as novas execuções de `conf_check mutants-missed --timeouts` (M86); e guarda só logs de mutação sob `.scratch/`, com seus resultados e resumos commitados. É testada antes de o passo 4a se apoiar nela: seu `--print` para os portões do passo 4 comparado com os comandos de `delta/step4/run.sh`, e um portão feito para falhar de propósito, que deve parar a execução com sua falha escrita e nenhum resumo anterior no seu lugar.
+
+**Por quê.**
+- Os defeitos estavam nas partes que cada script reescrevia: a ordem, as novas execuções, onde as saídas vão. Uma correção num script nunca alcançava o seguinte. Uma ferramenta é onde uma correção fica corrigida, que é o que o mantenedor pediu (2026-12-14) e o que sua intenção diz de um defeito que volta.
+- Commitar cada saída quando seu portão termina é "registrar na hora" (§5) aplicado a uma execução que não é nem worker nem incorporação. Uma sessão perdida então custa o portão que estava rodando, e a próxima sessão acha todo o resto no repositório, não num caminho de scratch que teria de procurar.
+
+**Perdido.**
+- *Um script modelo copiado por passo.* Cópias derivam; os defeitos vieram exatamente disso.
+- *Manter scripts por passo e uma lista de verificação.* Uma lista de verificação obriga o leitor que a lê (M46).
+- *Commitar os logs de mutação* (296 MB no passo 4): são lidos por verifiers através de `mutants-missed` e `mutant-probe`, cujas entradas são os resultados, e um clone que precise dos logs pode rodar a passada de novo.
+
+**Confiança.** Média-alta: a causa é clara e o remédio é o padrão do método; o custo de escrever o executor (uma execução do orquestrador de talvez 150.000 a 250.000 tokens) é estimado, não medido.
+
+**Reabre.** Uma execução de portões que o executor não consegue expressar sem um script próprio.
+
+## 2026-12-15 · M82: o cartão de uma continuação carrega os resultados da execução parada como saída colada
+
+*Decidida pelo consultor na revisão de método de 2026-12-15 (M82, levantada pelo orquestrador, 2026-12-14). Texto que obriga: `docs/workflow/README.md` §5 "Stop-loss", *The account, acted on with no consultant call*; `tools/card_check.py` `quotes`, com sua linha em `tools/README.md`.*
+
+**Pergunta.** O cartão de IQ2 reafirmou o que as execuções de IQ mostraram a partir do relatório de IQ e alargou uma cláusula ("um intervalo inteiramente no fim do documento ou além" igual em todo caso, o que `conformance/delta/iq/table2.txt` refuta para cursores para frente). §5 "Context" já diz que um cartão afirma o resultado de uma execução só como sua saída, nunca a partir de um relatório; a regra do balanço dizia que o cartão de uma execução nova é "escrito a partir do balanço e do diff", e só o bloco de testes que falham era conferido (M71).
+
+**Decisão.** O balanço diz quais itens restam; o que a execução parada achou chega ao cartão da continuação só como sua saída commitada, colada sob uma linha `From `<path>`:`. `card_check` `quotes` confere que cada bloco desses são linhas adjacentes do seu arquivo, e que uma seção com `**Continues:**` guarda pelo menos um.
+
+**Por quê.** Três dos nove escapes de cartão do delta afirmaram o resultado de uma execução a partir de um relatório ou da memória (M87: TA3, IA, IQ2). A regra de texto existia e não bastou, então vira uma checagem no cartão (M46), da mesma forma que a de M71 para testes que falham. A checagem não vê uma reafirmação escrita ao lado de um bloco colado; faz a saída estar presente e citada, que é o que faltava ao cartão de IQ2, e deixa o resto para a regra de §5. Testado no cartão de IQ2 (ver `tools/README.md`).
+
+**Perdido.** *Pedir ao worker que leia a saída da execução parada ele mesmo, sem citação no cartão*: IQ2 fez isso e acertou, mas o resumo do cartão ainda estava lá para enganar; um cartão que cita torna o resumo desnecessário. *Conferir toda frase de um cartão contra saídas*: nenhum dado diz qual frase é um resultado.
+
+**Confiança.** Média: fecha o caminho que o escape tomou; uma reafirmação ao lado de uma citação ainda é possível e só uma leitura a acha.
+
+**Reabre.** Um escape de cartão do mesmo tipo numa seção que passa `quotes`.
+
+## 2026-12-15 · M87 e M88: por que os cartões e decisões do delta falharam mais, e para que serve a revisão planejada
+
+*Decididas pelo consultor na revisão de método de 2026-12-15 (M87, M88, levantadas pelo orquestrador a partir das perguntas do mantenedor de 2026-12-14). Texto que obriga: `docs/workflow/README.md` §7 item 2 (o propósito da revisão dentro de uma etapa, M88); `.claude/agents/consultant.md` "Recording" e `docs/decisions/README.md` (um parágrafo `**Checked against.**`); `tools/check_refs.py` `CHECKED` (M87).*
+
+**Pergunta (M87).** Os escapes de cartão subiram de 15 em 184 execuções de conformidade para 9 em 56 execuções do delta, os escapes de decisão de 9 para 5. O mantenedor perguntou se a causa é o próprio delta ou os cartões não guardarem mais seu histórico (M64), e observou que o consultor também errou mais.
+
+**O que os escapes mostram** (as linhas do ledger, suas causas lidas):
+- *Cartões.* Dos 9 do delta: 3 afirmaram o resultado de uma execução a partir de um relatório ou da memória (TA3, IA, IQ2); 4 encontraram um tipo de trabalho que nenhum passo anterior tinha (TA2, TB2, TB1, I1); 2 eram mecânicos. O passo 4 acrescentou mais 3: uma unidade escrita de `ROUND_UNIT` sem rodar `mutant-probe`, uma lista de achados escrita de relatórios em vez de `conf_check items` (Q232), e uma checagem de execução que não guardava a checagem de nome removido (M92). Nenhuma causa nomeia uma seção anterior faltando: os tipos de cartão do delta não tinham uma seção anterior do seu tipo para guardar. Então M64 não é a causa, e restaurar o histórico não teria evitado nenhum.
+- *Decisões.* Depois de a regra de leitura de M67 ser escrita na minha definição (2026-12-12, 16:01), quatro decisões ainda escreveram um passo a partir do caso à mão: Q202 (4bb39a4), Q215 a Q217 (98f68ed), as 1.100 linhas de Q221 (cf912e9), e Q222, que prescreveu uma remoção sem ler `conf_check line` e `round`. A regra era texto lido em toda chamada, e não valeu: o defeito é meu, repetido.
+
+**Decisão.**
+- *Cartões a partir de um relatório ou da memória* agora são conferidos no cartão: M71 (testes que falham) e M82 (os resultados de uma continuação, `card_check` `quotes`). A lista de achados do passo 4 é respondida por Q232 (a lista é a saída de `conf_check items`).
+- *Cartões para um novo tipo de trabalho* ficam com o piloto e a próxima execução, que achou os quatro; nenhuma checagem sabe de antemão o que um novo tipo precisa.
+- *M64 fica*; nenhum histórico volta aos cartões.
+- *Minhas decisões.* Uma entrada cujo texto que obriga escreve um passo do plano leva um parágrafo `**Checked against.**` nomeando as funções de ferramenta pelas quais cada passo roda e as saídas de execução em que cada fato se apoia, e `check_refs` falha uma entrada de 2026-12-16 em diante sem um que nomeie um caminho existente. Uma linha não consegue provar que li a função; força o ato no momento de escrever, da mesma forma que M71 força a colagem, e torna um passo não conferido visível a quem lê a entrada. Testado: num arquivo semeado, uma entrada citando `tools/conf_check.py:120` e uma saída passa, uma citando "o código de round" falha, uma cujo texto que obriga não nomeia nenhum plano passa sem conferência; com a data posta em 2026-12-13, todas as 25 entradas desde então que escrevem um passo do plano falham, nenhuma delas guardando o parágrafo.
+
+**Pergunta (M88).** As duas revisões planejadas abriram com para onde os tokens foram e revisaram valores de passos, que o ledger já guarda; uma nomeou meu próprio defeito de escrever a partir do caso à vista e mudou só minha memória, e o defeito voltou (acima).
+
+**Decisão (M88).** `docs/workflow/README.md` §7 item 2 agora diz para que serve a revisão dentro de uma etapa: o que as chamadas de stop-loss deram por acaso, lendo as execuções. Ela toma cada escape desde a última revisão, lê a execução ou o passo que o fez, nomeia o passo produtor e o muda, por uma ferramenta ou uma checagem onde os dados mostram o defeito; um tipo deixado sem mudança é uma pergunta com seu id; os custos entram só onde uma mudança é sobre custo. Esta revisão o fez: o rastreio de M93 (nenhuma passada de mutação da conformidade tinha gerado mutantes das funções que os achados do delta nomeiam), a medição de M86 (63 de 78 timeouts eram travamentos na primeira passada), M82, M90 a M92 e a checagem `CHECKED` acima.
+
+**Perdido.**
+- *Restaurar seções incorporadas aos cartões.* Nenhuma causa de escape é a ausência delas, e elas fizeram dos cartões logs (M64).
+- *Um segundo leitor de toda decisão antes de ela obrigar.* Pegaria mais que a linha, ao custo de uma chamada por decisão; os escapes acima foram todos achados pela execução seguinte, visivelmente, a uma rodada cada. Pesado de novo se `CHECKED` não parar o tipo.
+- *Manter a contabilidade de tokens da revisão.* O ledger é essa contabilidade.
+
+**Confiança.** M88 alta. M87: alta de que M64 não é a causa; média de que `CHECKED` pare meu defeito repetido, já que confere uma forma.
+
+**Reabre.** Um escape de decisão do mesmo tipo numa entrada que guarda um parágrafo `**Checked against.**` (então um segundo leitor é o próximo passo); um escape de cartão cuja causa é uma seção anterior faltando.
+
+## 2026-12-15 · A revisão do método aos terceiros 1.000.000 de tokens do delta do `ferrum-state` (a rodada do passo 4)
+
+*O consultor, mantido na chamada do tipo `question ferrum-state` para Q228 a Q232 (`docs/workflow/README.md` §7 item 2, lido como M88 agora diz). As decisões que tomou têm suas próprias entradas desta data: M90, M92, M91, M86, M93, M89, M83, M84 e M85, M82, M87 e M88.*
+
+**Cada escape desde a última revisão, pelo passo que o fez, e o que mudou ali** (linhas do ledger de 2026-12-14 e 2026-12-15):
+- *Minhas decisões* (as 1.100 linhas de Q221 sem execução; a remoção de Q222 prescrita sem ler `conf_check line` e `round`): uma repetição depois de a regra de leitura de M67 ser texto; agora `check_refs` `CHECKED` (M87).
+- *Cartões e listas do orquestrador* (os resultados de IQ2 de um relatório; a unidade do passo 4 escrita de `ROUND_UNIT` sem `mutant-probe`; a lista à mão de achados de Q232): o `card_check` `quotes` de M82; Q232 faz dos achados a saída de `conf_check items`; M90 deixa `mutant-probe` rodar ao lado de outras chamadas, então a unidade do cartão pode ser rodada e não suposta.
+- *Os scripts de portões* (toda nova execução de timeout a dez vezes o limite; duas cópias obsoletas de um resumo e de um replay; a cobertura que pulou testes `#[ignore]`): M84 e M85, um executor que commita cada saída quando seu portão termina; M86, travamentos classificados a partir da primeira passada.
+- *O escopo da mutação do estágio de conformidade* (quatro mutantes gerados pela primeira vez na passada de crate inteiro do delta, em funções que nenhuma passada de conformidade tinha mutado): M93, a passada em que um veredicto se apoia cobre o crate inteiro.
+- *Checagens de execução* (`round-check` sem a checagem de nome removido que `tests` guarda): M92. *Citações de fixture que nenhuma ferramenta lia*: M91, lidas na escrita e pelo rechecker.
+- *Textos de documentação* (textos `# Panics` que declaram a condição de uma linha, não a computação): o cartão ID do passo 4a.
+
+**Expectativas resolvidas:** E171 parcial, E172 confirmada, E175 parcial, E178 confirmada, E179 confirmada. **Abertas:** E180 a E187.
+
+**Não mudado, e por quê.** Os quatro escapes de cartão de novos tipos de trabalho (M87) são achados pelo piloto ou pela próxima execução; nenhuma checagem conhece um novo tipo de antemão. Nenhuma pergunta fica aberta por esta revisão: M82 a M93 estão decididas.
+
+## 2026-12-15 · M94, E180 e a aceitação do veredicto redeclarado do ferrum-state
+
+*Decidida pelo consultor, na chamada do passo 4 item 4 do delta de melhorias do `ferrum-state` (`docs/decisions/ferrum-state.md`, "The restated verdict accepted, with Q233 and the label `IMPROVED`"). M94 levantada pelo orquestrador (`docs/workflow/learnings.md` W85); a medição de E180 alcançada no passo 4b. Texto que obriga: `docs/workflow/README.md` §5 "Gates runs" (M94), e `docs/parity/ferrum-state/plan.md` "Improvement delta" passo 4 item 4 (a), a mudança de `tools/gates.py` a fazer; `tools/conf_check.py` `recheck_results` e `RECHECK_CITED_EXEMPT`, `tools/README.md` a linha de `conf_check.py`, `.claude/agents/rechecker.md` item 3 (E180).*
+
+**Pergunta.** (M94) Uma execução de portões sem `--at` roda na árvore principal e nomeia no seu cabeçalho o commit em que começou; o cargo mutants copia a árvore uma vez por job, com minutos a horas de intervalo, e o orquestrador incorpora execuções de workers nessa árvore enquanto isso. (E180) M91 pediu ao rechecker, onde concorda, que lesse cada verificação que a evidência registrada cita para o que ela é citada: leu?
+
+**Decisão.**
+1. *M94.* Toda execução de portões roda numa árvore de `tools/at_commit.py` no commit que seu cabeçalho nomeia (o do HEAD, sem os commits `gates(...)` desta execução, quando nenhum `--at` é dado), sob o diretório de scratch da execução, removida no fim. Quando a execução não tem `handoff`, `target/replay/<crate>/full.jsonl` e seu carimbo são copiados da árvore principal, para que `items` os leia sob a checagem do carimbo. No fim de cada portão a ferramenta confere que o HEAD da árvore ainda é o commit nomeado e que seus `crates/` e `tools/` estão como `at_commit` os deixou, e falha o portão caso contrário. A checagem de um `crates/<crate>` ou `tools/` sujo na árvore principal fica (`at_commit` copia os `tools/` da árvore principal). O orquestrador faz a mudança (`tools/gates.py` `Run.__init__`, o `self.tree`, a preparação e remoção do worktree em `main`, o docstring) e a testa antes dos portões de aceitação: um commit feito na árvore principal enquanto `handoff` roda não alcança o worktree, e o cabeçalho nomeia o HEAD do worktree.
+2. *E180.* Refutada: três linhas sorteadas de `raw/recheck-delta.jsonl` citam fixtures, e nenhum dos seus campos `settled` as nomeia; a transcrição mostra duas delas só na revelação. Li essas citações e ambas valem, então nenhum veredicto se move. A instrução é substituída por uma checagem na escrita (M46): `recheck --results` falha uma concordância (`agree`, ou `agree, evidence wrong`) cujo `settled` não nomeia toda id de fixture e função de teste que sua linha cita. Os quatro arquivos de reconferência escritos antes da checagem são isentos por nome (`RECHECK_CITED_EXEMPT`); `rechecker.md` item 3 diz ao rechecker para completar tal linha com `recheck-settle`.
+3. *A revisão do método.* Esta chamada não a conduz: as execuções de workers desde a última revisão (a de 2026-12-15, no início do passo 4a) chegam a cerca de 910.000 tokens pelas linhas `step` do ledger, abaixo dos 1.000.000 de `docs/workflow/README.md` §7; a revisão do fim da etapa do passo 5 vem primeiro.
+
+**Por quê.**
+- *M94.* A saída de um portão é evidência só para o commit que ela nomeia (a regra de Q229 para citações, e o `<dir>@<rev>` de `round`). Na árvore principal isso só vale se ninguém incorpora pela duração da execução, que são horas para uma passada de mutação, enquanto as incorporações do orquestrador são o ritmo normal do trabalho. Uma árvore por execução faz o cabeçalho verdadeiro por construção, então nenhuma regra pede ao orquestrador que pare de incorporar. `at_commit` existe e foi testado (M75); o custo é um build por execução num diretório target novo, minutos contra passadas de horas.
+- *E180.* Uma instrução que o rechecker não seguiu, num passo cujo uso é pegar o que o produtor perdeu, é o que M46 diz que uma checagem na escrita substitui. A checagem usa os próprios padrões de `recheck_citations`, então lê as citações que essa ferramenta já conta.
+
+**Perdido.**
+- *(M94) Uma regra de que o orquestrador não incorpora enquanto um portão roda.* Só vale enquanto lembrada, e para o trabalho por horas.
+- *(M94) `--at` só para commits mais antigos, e uma checagem de que o HEAD não se moveu.* Acha o defeito depois da execução, uma passada de horas perdida.
+- *(E180) Rodar o rechecker de novo nas duas linhas.* As citações foram lidas e valem; a lacuna é da instrução, para a próxima reconferência.
+
+**Confiança.** Alta em ambas; o custo por execução de M94 é médio (o tempo do build novo não foi medido: E189 o lê).
+
+**Reabre.** (M94) Um portão que não consegue rodar num worktree (um caminho fora da árvore que um portão escreve e outro lê); um build por execução que custe mais de um décimo da execução. (E180) Uma função de teste citada por uma forma que os padrões perdem (`file.rs:line` sozinho), que a checagem então não pergunta.
+
+**Expectativas.** Resolvidas: E135 revista, E180 refutada, E181 parcial. Abertas: E188 (a checagem das verificações citadas), E189 (M94).
+
+**Conferido contra (Checked against).** `tools/gates.py:76` (`Run.__init__`, `self.tree` a raiz do repositório sem `--at`) e `tools/gates.py:332` (`main`, a checagem de sujo e a preparação do worktree só sob `--at`); `tools/at_commit.py` (seu docstring: as `tools/` do HEAD copiadas, `.worktreeinclude` ligado); `tools/impl_check.py:142` (`target`, sob a própria raiz da árvore) e `:295` (`full_report`, o carimbo); `tools/conf_check.py:1730` (`recheck_results`, rodado com `--class D --results` em `raw/recheck-delta.jsonl`: passa pelo seu nome, e numa cópia sob outro nome falha em `conformance-state.jsonl:482`, `conformance-facet.jsonl:189`, `conformance-change.jsonl:331`); `docs/parity/ferrum-state/conformance/delta/step4a/timeouts.txt` (E181); as linhas `step` do ledger desde a revisão de 2026-12-15 (a contagem da revisão do método).
+
+## 2026-12-15 · M95: uma continuação que termina com todo item commitado é incorporada; as cláusulas de uma linha de deviation são conferidas por uma ferramenta
+
+*Decidida pelo consultor, na chamada de stop-loss sobre M95 (levantada pelo orquestrador; `docs/workflow/learnings.md` W86). Texto que obriga: `docs/workflow/README.md` §5 "Stop-loss"; `.claude/agents/implementer.md` (a regra para uma linha `cm6 deviation:` de uma melhoria); `tools/oracle_patch.py` `join` e `clauses`, e sua linha em `tools/README.md`.*
+
+**Pergunta.** O implementer `delta/IQ233b`, que continuou o `delta/IQ233` parado, também passou sua linha de relatório (120.011 contra 70.000) mas terminou com todo item commitado e suas verificações passando. O mesmo par aconteceu na linha de `TextIterator::next` (IQ, IQ2). Isso é um stop-loss, o que custa uma linha assim, e a nova linha de `EditorState::facet` precisa de uma leitura por outro contexto antes do passo 4 item 4 (e) do plano?
+
+**O que li.** As transcrições das duas execuções (`tools/ledger.py usage --timeline`): IQ233 gastou cerca de 20.000 tokens lendo `facet.ts`, 15.000 lendo `oracle_patch.py`, e cerca de 30.000 em scripts de análise próprios (`an2.py`, `model.py` no seu scratch); IQ233b escreveu `an.py` e um `model.py` de cerca de 10.000 tokens para conferir suas cláusulas contra a junção, e leu `facet.ts` de novo. IQ deixou `analyze2.py`, `hyp.py` e `h4.py` (`conformance/delta/iq/`). Quatro execuções, a mesma análise escrita em script quatro vezes.
+
+**Decisão.**
+1. *O stop-loss.* Uma continuação que passa sua linha de relatório e termina com todo item commitado e suas verificações passando é incorporada como qualquer outra; seu excesso está na sua linha. O stop-loss dispara quando o balanço de uma continuação deixa itens não commitados, o que `card_check` já conta no cartão da execução que a continuaria (M81). §5 diz isso.
+2. *Uma ferramenta para a parte determinada por dados.* `oracle_patch.py join` pareia as duas saídas de um script (uma linha por caso, `{"n", "obs"}`, dimensões no nome); `clauses` confere um arquivo que guarda as cláusulas da linha como expressões sobre essas dimensões: toda cláusula vale em todo caso que seleciona, com seus resultados onde os declara, e toda observação diferente é nomeada por uma cláusula. O implementer escreve o arquivo de cláusulas, roda a checagem até passar, e o commita com a linha; não escreve nenhum script de análise próprio. Um leitor então lê só se a prosa diz o que as cláusulas dizem.
+3. *A linha de facet não precisa de leitura adicional antes de (e).* Escrevi suas cláusulas a partir do seu texto, como outro contexto, em `conformance/delta/imp012/tabdep-clauses.txt`, e `clauses` passa em `tabdep-join.tsv`: onze cláusulas, cada uma valendo, e nenhuma das 1.826 observações diferentes sem nome. Minha primeira leitura de "uma entrada lista antes do próximo passo do caminho" estava errada (contei `F[tab,H]` como excetuado); a checagem falhou em quatro linhas, e a própria redação da linha era a certa.
+4. *O que uma linha assim custa.* Duas linhas desse tipo, medidas: 220.538 e 255.030 tokens em duas execuções cada, contra um valor do plano de 80.000 que nenhuma execução tinha medido. Um plano que peça uma a orça a partir dessas (dois cartões quando acima de 140.000: o script e suas saídas, depois a linha a partir da junção), até que execuções com a ferramenta deem um novo valor.
+
+**Por quê.** A linha de relatório pega um preço, não uma falha (M62); uma continuação que commita tudo não tem nada em dúvida, então chamar o consultor por ela é a chamada que M81 já removeu para rodadas. A análise que cada execução fez em script é uma junção e uma checagem de predicado: determinada por dados, e feita quatro vezes (W35). Escrever as cláusulas como dados move o fato para o momento em que o autor o sabe (`docs/workflow/evolution.md` §4, pergunta 3), e deixa um segundo leitor conferir a prosa contra um arquivo em vez de rederivar os casos. Uma linha de deviation é o único registro que um chamador tem de que uma diferença é intencional; uma cláusula falsa passaria todo portão em silêncio, que é por que a linha de facet recebeu uma leitura e por que a leitura agora é uma checagem.
+
+**Perdido.**
+- *Uma execução de verifier na linha de facet* (cerca de 150.000 tokens). A checagem das cláusulas dá a mesma leitura com uma saída que roda de novo.
+- *Deixar o texto do stop-loss e só subir o valor.* A próxima continuação que commita tudo ainda me chamaria.
+- *Uma linguagem de predicados com sintaxe própria.* Expressões Python sobre as dimensões bastam, e um nome errado de grafia falha.
+
+**Confiança.** Alta em 1 e 3; média de que a ferramenta baixa o custo de uma linha (E190 o mede).
+
+**Reabre.** Uma linha de deviation cujas cláusulas passam a checagem e cuja prosa um leitor acha falsa; um script cujos casos não podem ser nomeados por dimensões.
+
+**Conferido contra (Checked against).** `tools/card_check.py` `redo` (uma continuação de uma continuação falha sem `Stop-loss:`, M81); `tools/oracle_patch.py` `join` e `clauses`, rodados em `docs/parity/ferrum-state/conformance/delta/imp012/tabdep-join.tsv` com `tabdep-clauses.txt` ("checks passed"); as linhas `step` do ledger de IQ, IQ2, IQ233 e IQ233b.
+
+## 2026-12-15 · A revisão do fim da etapa do delta de melhorias do `ferrum-state`, parte (a)
+
+*Decidida pelo consultor, na parte (a) da revisão do fim da etapa do delta de melhorias, de 619f903 (release 0.1.0) a be5b6a3 (release 0.2.0). Texto que obriga: `tools/bench_report.py` (o grupo `melhoria`) e a página e `entries.json` que ele escreveu de novo; `docs/workflow/README.md` §1 (o custo em tempo de uma melhoria é pesado no veredicto redeclarado) e §5 "Commits" (o hook de commit); `.claude/hooks/commit_refs.py` e `.claude/settings.json`; `tools/release.py` `check` e `docs/workflow/conformance.md` §4; `docs/parity/ferrum-state/plan.md` "Improvement delta" passo 5 item 1; `.claude/agents/consultant.md` "What to read for the call"; `docs/workflow/questions.md` M96; `docs/workflow/evolution.md` §2; a parte do crate em `docs/decisions/ferrum-state.md`, "What the improvement delta cost in time".*
+
+**Pergunta.** O que o delta custou e onde, qual passo fez os defeitos que um passo posterior achou, para que servia cada passo e se o fez ao menor custo, e quais expectativas se confirmaram.
+
+**Para onde foram os tokens.** O delta custou 12.455.158 tokens em 85 execuções, mais que o estágio de implementação (8,79M), por dez linhas adotadas e quinze avaliadas.
+
+Por passo:
+
+| Passo | Tokens |
+|---|---|
+| passo 3 lote B | 3,45M |
+| verifiers do passo 4 | 2,22M |
+| passo 3 lote A | 1,89M |
+| passo 4a, 4b, item 4 | 1,66M |
+| o fechamento e Q221 | 1,18M |
+| o piloto | 0,83M |
+| passo 2 | 0,73M |
+| passo 1 | 0,39M |
+
+Por papel:
+
+| Papel | Tokens | Execuções |
+|---|---|---|
+| consultor | 4,95M (40%) | 23 chamadas |
+| verifier | 2,82M | 17 |
+| implementer | 1,53M | 11 |
+| test-writer | 1,44M | 12 |
+| spec-auditor | 1,08M | 7 |
+
+Minha parte é a maior. A maior parte foi em Q208–Q219, chamadas que responderam dez escapes de linhas, todos feitos pela prosa de referência do passo 2: uma referência escrita a partir da leitura de parte do domínio da linha. Essa causa foi removida em 2026-12-13 (README §1, a regra do domínio). E161 confirma que valeu: nenhum escape de linha posterior teve essa causa. O resto do custo do consultor é a revisão do piloto, as chamadas de stop-loss (M81, M95) e a aceitação do veredicto, que são julgamento.
+
+**Os escapes.** 65 no delta: cerca de 18 feitos por mim (as linhas e referências do passo 2, decisões, o plano), 17 por ferramentas, 16 pelo orquestrador (cartões, registros, scripts, cópias obsoletas), 6 por implementers, 1 cada por um verifier e um test-writer, e 5 trazidos do estágio de conformidade.
+
+Desde a terceira revisão de 1M (E187 pede que cada um seja nomeado com seu passo produtor e sua mudança):
+
+| Defeito | Feito por | Mudança |
+|---|---|---|
+| a linha de deviation de `EditorState::facet` | IB | Q233, depois IQ233 e a checagem de cláusulas de M95 |
+| mutantes abertos do instrumento `__test` | minha decisão M93 | corrigido na causa |
+| `recheck_citations` e `REMOVED` | minha decisão Q227 | corrigido na causa |
+| `card_check` e `redoes=none` | a ferramenta | corrigido |
+| a comparação do `# Panics` de `facet` (de659b8) | ID | ID2 a corrigiu; o verifier V a pegou; M96 levantada |
+| `gates.py` copiou `.scratch` | a ferramenta | `NO_IGNORED` |
+| `gates.py` `run_timeouts` | a ferramenta | corrigido |
+| nomes de arquivo de sobrevivente e rodada | a ferramenta | `@rev` |
+| `guard.py` e `git diff` | o hook | corrigido |
+| itens nunca derivavam `IMPROVED` | a ferramenta | corrigido |
+| contagem de cm6 do item 1 do passo 5 do plano | minha decisão M85 | o texto do passo escrito de novo (esta entrada) |
+| o grupo `melhoria` da página | minha definição M73 | `bench_report.py` corrigido na causa (esta entrada) |
+
+Duas classes se repetem:
+- *Uma decisão muda o que uma ferramenta ou um estado significa sem ler todo passo e ferramenta que o lê.* Q222, M93, Q227 e M85 fizeram isso. `CHECKED` responde a partir de 2026-12-16 (M87), e E188 o mede. Nada novo é preciso até a medição chegar.
+- *Um texto `# Panics` escrito a partir de sondas que cobrem parte da sua condição.* Oito escapes assim no crate, dois no mesmo ponto no delta. Todos foram pegos por um leitor planejado, então nenhum alcançou um release, mas cada um custa um achado de verifier e uma execução de correção. Precisa de um teste antes de uma regra, então é M96, decidida antes do primeiro texto `# Panics` do `ferrum-view`.
+
+**O que achei que nenhum passo tinha.** Lendo `delta/bench/entries.json` para E173:
+- A página contava 5 entradas como mais rápidas por uma melhoria. Duas delas, `char.find_cluster_break` e `editor_state.word_at`, foram feitas *mais lentas* por `state.imp.001`: 8,9 para 43,9 ns e 184 para 322 ns em 100n, ambas ainda mais rápidas que o cm6. Minha definição de M73 dizia "mudou contra o piso" sob um nome que diz "mais rápida", e a ferramenta pôs `mais lento` no grupo.
+- Mais duas entradas da mesma linha, `column.count_column` (590 para 2.453 ns, cm6 1.830) e `column.find_column` (405 para 1.743 ns, cm6 1.383), são agora mais lentas que o cm6.
+- O G8 julga só a classe de crescimento, então passou todas as quatro, e o veredicto redeclarado não as mencionou.
+
+**Decisão** [alta].
+1. *O grupo.* `melhoria` toma a entrada de uma linha adotada só quando o delta a fez mais rápida além da faixa, ou ela é nova. O subtítulo da página e a saída da ferramenta agora nomeiam as entradas que o delta fez mais rápidas e mais lentas. A página e `entries.json` foram escritos de novo a partir das mesmas execuções e notas (as de 89a74ef): `melhoria` 3, `nativo` 161, `parecido` 38, `lento` 43; mais rápidas no delta 1, mais lentas 4. A página carrega no Chromium headless com suas linhas e a nova frase. A linha de registro em `conformance/README.md` diz isso.
+2. *O custo em tempo de uma melhoria é pesado.* README §1: o veredicto redeclarado lista toda entrada do G8 que o delta fez mais lenta além da faixa, e a aceitação do consultor diz para cada uma por que o custo é aceito ou quando é recuperado. Para este delta fiz isso no registro do crate: aceito, alguns microssegundos por linha contra uma meta de um milissegundo, com a recuperação como a linha do registro `state.imp.026`.
+3. *Uma entrada de release é inteira no seu primeiro commit.* O primeiro commit de 0.2.0 (98e49c2) não tinha as sete linhas recusadas e agendadas que o plano nomeava. O orquestrador o refez antes do push. Depois de um push não poderia ter sido refeito: a tag é feita do primeiro commit que adiciona o título e nunca é movida. `tools/release.py check <crate>` falha numa versão que não é a do `Cargo.toml` e numa linha adotada, recusada ou agendada desde a entrada anterior que a entrada não nomeia. Testado: falha em 98e49c2 nomeando essas sete, e passa em be5b6a3. O orquestrador o roda antes do commit de release (`conformance.md` §4).
+4. *`check_refs` em todo commit.* Uma linha de plano de 6.069 bytes ficou por cinco commits de dois papéis (E143). A regra "rode-o no que você escreveu" não obriga ninguém no momento de escrever. O hook PreToolUse `commit_refs.py` o roda nos arquivos `.md` e `.py` que um `git commit` registra sob `docs/`, `.claude/`, `tools/` e os READMEs da raiz, e bloqueia o commit com achados. Testado:
+   - bloqueia um plano semeado por um `-m` com `;` e `&&`, uma mensagem heredoc, `git -C` e `VAR=… git commit`;
+   - passa `git log --grep commit`, `echo git commit` e commits só de `crates/`;
+   - um commit de quatro arquivos e um registro de decisão roda em cerca de 0,1 s.
+5. *A contagem do plano.* O item 1 do passo 5 agora diz que toda execução do Ferrum cronometra o cm6 ao lado, então o cm6 rodou três vezes e a página lê duas.
+6. *Minhas listas de leitura.* `guard.py paths` para os caminhos de escrita de um passo (o tipo `plan`), e os campos de `ledger.py` (o tipo `method`), cada um lido fora de uma lista em cinco ou mais chamadas (E147).
+
+**Julgado pelo propósito.**
+- *Passo 2* (as linhas e suas referências) fez os defeitos mais custosos, por referências em prosa. A regra do domínio corrigiu isso.
+- *Passo 3* (o código por linha, sob portões por linha) fez o que serve: a mudança de toda linha ficou dentro dos seus behaviors (E10), e os portões nomearam todo teste que falhava (E155).
+- *Verifiers do passo 4* (2,22M) pegaram os dois erros de `# Panics` e as linhas de deviation que nenhuma ferramenta conferia. M95 já moveu as linhas de deviation para uma ferramenta; M96 pede o mesmo dos textos de panics.
+- *Passo 5* (a página e o release) deu ao mantenedor a comparação pedida, mas nenhum passo a leu em busca de regressões. O item 2 dá essa leitura à aceitação, onde está o julgamento.
+
+**Por quê.**
+- O mantenedor julga uma página pelo que ela mostra, então uma que conta uma lentidão como melhoria o engana. Isso é um erro escondido do pior tipo: nenhum portão falha nele.
+- Um custo abaixo do cm6 está abaixo do piso de desempenho nativo. Pesá-lo pertence a onde a melhoria é aceita, porque é ali que a troca é feita.
+- O hook e a checagem de release põem uma regra que obriga toda sessão onde a escrita acontece (M46), e cada uma foi vista falhar no defeito real.
+
+**Perdido.**
+- *Um critério do G8 sobre fatores constantes.* Um limite por entrada falharia por ruído e por trocas que o mantenedor quer, como correção por microssegundos. A pesagem é julgamento, e a ferramenta lhe dá sua lista.
+- *O hook só na skill do orquestrador.* Essa é a regra que já falhou em E143.
+- *Exigir toda linha do registro em toda entrada de changelog.* Repete linhas antigas em toda versão. As linhas que mudaram desde a entrada anterior são o que um leitor dessa versão precisa.
+
+**Confiança.** Alta em 1, 3, 4 e 5 (cada um testado no caso real). Média no custo de 2 para aceitações posteriores, que E193 mede.
+
+**Reabre.** Um bloqueio de hook julgado um falso positivo (E191); um release cuja entrada ainda precisou de um segundo commit (E192); uma entrada feita mais lenta que um veredicto redeclarado deixa sem nome (E193).
+
+**Expectativas.**
+- Resolvidas: E10, E95, E132, E157, E161, E173, E183, E187 confirmadas; E130 refutada; E143, E147, E155, E184 revistas; E150, E189 parciais.
+- Abertas: E191 (o hook), E192 (a checagem de release), E193 (o custo em tempo).
+- E162, E165, E171, E175 e E181 esperam o `ferrum-view`; E144 é da parte (c).
+
+**Conferido contra (Checked against).**
+- `tools/bench_report.py:101` (o grupo, mudado) e a execução dele com os argumentos da própria página ("changed in the delta: faster 1, slower 4").
+- `docs/parity/ferrum-state/conformance/delta/bench/entries.json` (as quatro entradas).
+- `tools/release.py` `commit_of` (o commit da tag é o primeiro que adiciona o título) e `check`, rodado num worktree de 98e49c2 (saída 1, sete linhas) e na árvore (saída 0, 17 de 17).
+- `tools/check_refs.py` `main` (registros de decisão conferidos só por `docs` ou `docs/decisions`, que o hook passa).
+- `tools/gates.py:150` (o portão g8 roda `cargo bench` e o `g8.ts` do cm6 num só portão, o fato por trás do passo 5 item 1).
+- `python3 tools/ledger.py report ferrum-state` e as linhas de escape depois das de E187.
+
+## 2026-12-15 · A revisão do fim da etapa do delta de melhorias do `ferrum-state`, parte (c): papéis e ferramentas
+
+*Decidida pelo consultor, na parte (c) da revisão do fim da etapa (tipo `coherence`), sobre `docs/workflow/reviews/method-improvement-delta-roles-and-tools.md` (18 achados, números de linha em 1a88cc9). Texto que obriga: `.claude/skills/ferrum-run/SKILL.md` itens 7 e 10 e "What the work cost and missed"; `.claude/skills/ferrum-run/notes.md`; os docstrings de `tools/at_commit.py`, `tools/conf_check.py`, `tools/impl_check.py`, `tools/mir_graph.py` e `tools/ferrum_pub.py`; o `--help` de toda ferramenta de `tools/` que lê `sys.argv`; `tools/check_refs.py` `HELP`; `tools/README.md` (seu cabeçalho e as linhas de `at_commit`, `bench_report`, `conf_check`, `oracle_patch`, `src_readme`, e a linha sobre sondas).*
+
+**Pergunta.** Quais achados do revisor são defeitos, quem corrige cada um, e o que impede cada tipo de voltar.
+
+**Classificados.**
+
+| Achado | Defeito? | Por quê, e o que foi feito |
+|---|---|---|
+| R1 | sim | O item 7 da skill guardava o stop-loss que M95 substituiu (uma continuação que passa sua linha com todo item commitado é incorporada). Reescrito a partir de §5. |
+| R2 | sim | A skill punha a marca de release depois da parte (c); `conformance.md` §4 e README §7 item 2 (c) a fazem na aceitação, antes do próximo passo, e (c) só a confere. Reescrito. A marca está posta: `python3 tools/release.py plan` dá `ferrum-state-v0.2.0` em be5b6a3, tag remota no seu commit, e `release.py check ferrum-state` passa. |
+| R3 | sim | Um valor de tamanho (60.000) que cresceu para 95.012. A frase agora declara o limite que importa (acima dos 30.000 que uma skill imprime inline), não um valor. |
+| R4 | sim | Uma prática que M84 tornou método (README §5 "Gates runs", `tools/gates.py`) ficou nas notas, que dizem que tal prática as deixa. Removida. |
+| R5, R6 | sim | O docstring e a linha de `at_commit` descreviam uma chamada por script de portão, que M94 substituiu por `gates.py` em toda execução. Ambos reescritos; o docstring agora diz o que `gates.py` faz com a árvore (a mantém no `wt` do `.scratch/` da sua execução, remove uma de outro commit), lido de `tools/gates.py:93` e `:378`. |
+| R7 | sim | A linha guardava a recusa de M78 de um ponto dentro de um impl de trait estrangeiro, que a última parte de M78 removeu. Removida da linha. |
+| R8 | sim | A linha de `items` não tinha `IMPROVED`, que a aceitação de Q233 fez a ferramenta derivar. Acrescentado. |
+| R9 | sim | O docstring de `round --close` dizia que falha num ramo ou linha CLOSED que a cobertura lista; desde Q226 isso é uma linha `closed:reopened` (`tools/conf_check.py:2942`). O docstring é a referência, então seu erro era o que obrigava. Reescrito. |
+| R10 | sim, seis | `mutants-missed --timeouts` (M86), a regra de `coverage` sobre testes ignorados, o `settled` de `recheck --results` (M91, E180), a checagem de `.scratch/` de `tree` (M68), os testes ignorados de `code` (M69), as opções opcionais de `row-gate`: cada um acrescentado ao seu docstring a partir do código. |
+| R11 | sim | O docstring de `mir_graph` não tinha as arestas de M78 e seu segundo usuário, `g6 --row`. Acrescentado. |
+| R12 | sim | Catorze linhas de `tools/README.md` guardam registros de teste e comportamento substituído ("no longer fails", "before the fixes"): um log numa tabela que o orquestrador lê em toda etapa (o arquivo tem 88.657 bytes, só a linha de `conf_check` 39.275). Um teste pertence ao registro da decisão que adotou a ferramenta (seu `**Checked against.**`), onde é história; na linha é uma segunda cópia que deriva. O cabeçalho agora diz isso. A varredura das catorze é do orquestrador, antes do S0 do `ferrum-view` (ele escreveu a maioria, das decisões que as citam), e a checagem `TRIAL` (próxima entrada) a guarda a partir de então. |
+| R13 | não | O resultado de uma execução dado como motivo de uma regra ("quatro de cinco linhas … declararam casos que ela não faz (M69)") é um motivo com o id do seu registro, verdadeiro como declarado, e README §5 "Context" pede que uma regra dê seu motivo (W28). O que seria um defeito é um valor declarado como estado presente que deriva; nenhuma das linhas citadas é um. |
+| R14 | sim | Sete ferramentas quebraram ou não imprimiram nada em `--help` enquanto o README faz de `--help` a referência. Toda ferramenta de `tools/` que lê `sys.argv` agora imprime seu docstring e sai com 0 em `-h` ou `--help` (`ferrum_pub` ganhou um docstring do seu bloco de comentário). `mir_graph` é um módulo, não um comando; sua linha diz isso. Para que a classe não volte, `check_refs` ganha `HELP`: um arquivo Python de `tools/` que lê `sys.argv` e não tem docstring, ou não nomeia nem `--help` nem `argparse`. Testado: antes da correção nomeava doze ferramentas: cinco das sete do revisor que quebravam (a sexta, `check_refs`, não nomeava `--help` em nenhum código então e foi corrigida com elas; a sétima, `mir_graph`, é um módulo e não lê `sys.argv`), e sete que imprimiam seu docstring só por um ramo para argumentos desconhecidos, cinco delas com saída 2; depois da correção, nenhuma, e cada uma das treze sai com 0 em `--help`. |
+| R15 | sim | O `--label` da linha não tinha `cm6`. Acrescentado. |
+| R16 | sim | "plan step 5 (g)" em linhas, docstrings e comentários de ferramentas apontava para o passo 5 do estágio de conformidade, e desde que o delta escreveu um passo 5 próprio lê-se como o do delta. Uma frase no cabeçalho das ferramentas agora diz que um passo citado de um estágio encerrado é o plano como esse estágio o rodou, no commit que o cabeçalho do plano nomeia (o passo 5 (a) a (i) sendo o do estágio de conformidade), e o cabeçalho do plano nomeia ambos os commits (a entrada do crate do mesmo dia). Reescrever uns quarenta comentários corrigiria o mesmo em quarenta lugares que derivam de novo. |
+| R17 | sim | O "Used in" de `conf_check` e `oracle_patch` nomeava só o orquestrador; workers rodam `line`, `round-check`, `mutant-probe`, os comandos de reconferência, `g6 --row`, `run`, `join`, `clauses`. Reescrito a partir das definições. |
+| R18 | não | Dois tipos de sonda: as commitadas de um chunk de especificação e as execuções descartáveis de um pesquisador. A linha agora diz qual é qual, e como a execução de um pesquisador chega a uma decisão (a entrada e a saída que seu relatório cita). |
+
+**Por que a varredura é do orquestrador e a checagem vem depois.** O hook de commit roda `check_refs` em todo `tools/README.md` commitado, então uma checagem `TRIAL` commitada antes da varredura bloqueia toda edição do arquivo até a varredura estar feita. Essa é a ordem desejada: a varredura é a próxima edição do arquivo. Fazê-la nesta chamada significaria ler 88 KB de linhas para remover cláusulas cuja substituição precisa das decisões que cada uma cita, que o orquestrador, que as escreveu, lê a custo menor.
+
+**Perdido.**
+- *Deixar os registros de teste* como evidência de que cada ferramenta foi testada. A evidência é o `**Checked against.**` da decisão, que `check_refs` `CHECKED` já exige; a cópia da linha é o que derivou (R5, R7, R9 foram cada um uma linha ou docstring que guardava um comportamento anterior).
+- *Uma checagem dinâmica de `--help`* que rode toda ferramenta no commit. Rodaria uma ferramenta cujo tratamento de argumentos está quebrado com `--help` como argumento: na execução do revisor, `spec_facts` e `oracle_fresh` o tomaram por um nome de crate e falharam lendo seu diretório, e uma ferramenta que escreve antes de falhar escreveria ali. A checagem estática nomeia a forma, e a correção são as mesmas três linhas em todo lugar.
+
+**Confiança.** Alta em toda classificação (cada uma lida contra o código ou a decisão que cita). Média de que a forma estática de `HELP` nunca perde uma ferramenta que nomeia `--help` sem respondê-lo; a execução de `--help` por um leitor o mostraria.
+
+**Reabre.** Uma ferramenta cujo `--help` falha enquanto `HELP` passa; uma linha de `tools/README.md` que guarda um teste depois da varredura.
+
+**Conferido contra (Checked against).**
+- `tools/gates.py:93`, `:378` a `:381` (a árvore da execução).
+- `tools/conf_check.py:2926` a `:2942` (`closed:reopened`), `:2436` a `:2460` (`--timeouts`), `:1102` (`coverage`).
+- `tools/impl_check.py:1055` a `:1067` (as opções de `row_gate`), `:1023` (a checagem de `.scratch/`), `:975` (os testes ignorados de `code`).
+- `tools/mir_graph.py:170` a `:182`, `:232` a `:240` (as arestas de M78).
+- `python3 tools/<tool>.py --help` em cada uma das treze ferramentas depois da mudança: saída 0, o docstring impresso.
+- `python3 tools/check_refs.py tools`: `HELP` 12 antes da correção, 0 depois.
+- `python3 tools/release.py plan` e `python3 tools/release.py check ferrum-state` (a marca de release).
+
+## 2026-12-15 · `check_refs` `TRIAL`: uma linha de `tools/README.md` declara o que a ferramenta faz agora
+
+*Decidida pelo consultor, na parte (c) da revisão do fim da etapa do delta de melhorias do `ferrum-state` (R12 da revisão de papéis e ferramentas; a entrada anterior). Texto que obriga: `tools/check_refs.py` `TRIAL` e seu docstring. Ledger: E194.*
+
+**Decisão.** `check_refs` falha numa linha de `tools/README.md` que guarda "tried" ou "seen to fail". Catorze linhas a falham neste commit, então o hook de commit bloqueia o próximo commit do arquivo até serem varridas. A varredura é do orquestrador, antes do S0 do `ferrum-view`: em cada linha, todo registro de teste e toda cláusula sobre um comportamento que uma mudança substituiu saem (cada um já está no registro que sua decisão escreveu, ou no git), e o que a ferramenta faz agora fica, conferido contra seu docstring onde os dois diferem (o docstring é a referência). Uma linha cuja única declaração de um comportamento está dentro de um registro de teste guarda o comportamento, reescrito como o que a ferramenta faz.
+
+**Por que uma checagem.** A regra "um arquivo vivo guarda o estado atual" já estava escrita (`.claude/rules/writing.md`, M64 para planos e cartões) e não valeu para este arquivo: toda mudança de ferramenta acrescentava seu teste à sua linha, a edição mais barata, e nada mostrava o crescimento (o precedente de M34 a M38). Uma checagem de forma na escrita é o que valeu para planos (`PLAN`) e registros de decisão (`CHECKED`).
+
+**Perdido.** *Um limite de tamanho por linha,* como `PLAN` tem por linha: a linha de `conf_check` é longa porque a ferramenta tem muitos subcomandos, e um limite a dividiria sem remover o que deriva.
+
+**Confiança.** Alta de que a checagem nomeia as cláusulas pretendidas (suas catorze linhas foram lidas por elas); média de que a varredura leva o arquivo abaixo de 70.000 bytes (E194).
+
+**Reabre.** Uma linha que precise de "tried" para declarar o que a ferramenta faz.
+
+**Conferido contra (Checked against).** `python3 tools/check_refs.py tools/README.md`: 14 achados `TRIAL` neste commit, nas linhas 16, 19, 24 a 34 e 36; `tools/check_refs.py` `check_state` (onde a checagem roda) e `main` (o hook passa o arquivo commitado por nome).
+
+## 2026-12-15 · A revisão do fim da etapa do delta de melhorias do `ferrum-state`, parte (c): o método
+
+*Decidida pelo consultor, na parte (c) da revisão do fim da etapa (tipo `coherence`), sobre `docs/workflow/reviews/method-improvement-delta-method.md` (26 achados, números de linha em 1a88cc9). Texto que obriga: `docs/workflow/conformance.md` §2 G5 "Improvements", §4 e Apêndice A; `docs/workflow/implementation.md` §6; `docs/workflow/specification.md` o esquema de `raw/behaviors.jsonl` e o passo S6; `docs/workflow/README.md` §1 "When an improvement is made", a tabela de §3, §5 "Budgets" e "Versions", §7 item 2 (b), §8; `docs/foundation/ferrum-foundation.md` "Status"; `docs/workflow/questions.md` M96; `tools/gates.py` `NIGHTLY`; `docs/parity/ferrum-state/questions.md` Q234; o escape do ledger de 2026-12-15 sobre o critério do G5.*
+
+**Pergunta.** Quais achados do revisor são defeitos, quem corrige cada um, e que regra distingue a história que pertence a texto que obriga da que não pertence.
+
+**A regra para a classe (d).** O resultado de uma execução dentro de texto que obriga é mantido quando é o motivo da regra numa cláusula, verdadeiro como história datada, com o id do seu registro: README §5 "Context" pede que uma regra carregue seu motivo, e um leitor que encontra uma regra sem um não sabe dizer se um caso novo cai dentro dela (W28). É um defeito quando é um valor declarado como estado presente que deriva (um tamanho, uma contagem "do crate"), quando contradiz a regra ao lado, ou quando é uma história mais longa que seu motivo (uma lista de execuções). Por essa regra R11, R12, R13, R14, R15, R18, R19, R20 e R21 são mantidos: cada um é uma cláusula com seu registro, verdadeira sobre a execução que nomeia (os 4.950 fixtures de R21 são a contagem em W39 e W40, que ele cita). R10 e R17 são removidos, e R16 ganha seu registro.
+
+**Classificados.**
+
+| Achado | Defeito? | Por quê, e o que foi feito |
+|---|---|---|
+| R1, R2 | sim | Os roteiros ainda tinham `src/README.md` escrito à mão depois do veredicto; M72 o fez gerado por `tools/src_readme.py` e conferido em todo portão. Ambos reescritos. |
+| R3 | sim | A redeclaração nomeava só G4 a G6; M93 (G2 no crate inteiro) e README §1 (G8 para as entradas feitas mais lentas) precisam dos outros, e o veredicto redeclarado rodou os dez. Reescrito para "todo portão roda de novo no último commit do delta". |
+| R4 | sim, meu | O plano do delta escreveu o critério do G5 sem a cláusula do roteiro de que uma melhoria cuja diferença nenhum gerador produziu não passa, e sete das dez linhas adotadas passaram sem nenhum caso novo diferindo. Se a cláusula deveria falhá-las depende do que ela serve, o que nenhuma decisão diz (foi escrita com D16 antes de existir qualquer linha), e as linhas diferem: três recusam uma entrada que geradores que sorteiam chamadas válidas talvez nunca façam, uma muda como um valor é construído, três mudam resultados de chamadas válidas. Isso precisa de fatos ainda não reunidos (a cobertura das linhas com patch pelos casos novos; qual gerador sorteia as chamadas de cada linha), então é levantado como Q234 e não decidido aqui. Enquanto isso a cláusula fica, e o roteiro diz que um veredicto lista cada uma dessas linhas ao lado do G5 até Q234 ser decidida; a linha do G5 do veredicto redeclarado ganha essa lista (o registro do orquestrador). O escape está no ledger (classe `decision`, fix `open`, Q234). |
+| R5 | sim | "Toda linha `candidate` é resolvida ali" lia-se como nenhuma candidata sobrevivendo ao delta, enquanto seis candidatas levam um `when` posterior que o G6 aceita. Reescrito: o delta resolve as candidatas cujo ponto é o delta, e o veredicto lista as outras com seu ponto. |
+| R6 | sim | S6 descrevia a revisão como uma chamada do consultor; são as três partes de README §7 item 2 desde M65. Reescrito. |
+| R7 | sim | `g8_pairs` de `raw/improvements.jsonl` (Q225), que `conf_check g8` e `bench_report` leem, não estava no esquema. Acrescentado depois de `note`, de `tools/conf_check.py:1224` (o que um par deve ser). |
+| R8 | sim | Toda linha de `raw/behaviors.jsonl` do `ferrum-state` guarda `deps` (tags D1, D2, D5, D6, D8), que o esquema não lista. Rastreado: M3 (2026-11-10) o fez a tag das decisões fundamentais de que um comportamento depende, lido pelas regras de fixture daquela época; a reescrita de 8f31316 (2026-11-13) substituiu essas regras pelas classes de texto de `specification.md` §5 item 3, uma propriedade do comportamento, e largou o campo do esquema e do cartão. Nenhuma regra o escreve e nenhuma checagem o lê; só `tools/spec_synth.py` o renderiza como uma coluna. Um campo morto em linhas que os auditores do próximo crate leem como exemplos é um campo que podem copiar, então sai: o orquestrador o remove das linhas e da coluna, com `spec_check` passando (as linhas são os dados da especificação, não minhas para escrever). |
+| R9 | sim | O modelo de cartão do verifier ainda tinha linhas acrescentadas à mão; `conf_check line` as escreve e confere (M91, M92). Reescrito. |
+| R10 | sim | Um tamanho lembrado ao lado da regra que o proíbe. O valor e a história de I7 removidos; o motivo fica como uma cláusula com M61. |
+| R16 | sim, baixo | O parêntese nomeava textos que já foram corrigidos; agora cita W78 e W79, onde o estado que descreve é datado. |
+| R17 | sim | O parêntese final da regra de orçamentos era uma lista de execuções além do seu motivo (os próprios valores da regra carregam seus registros). Removido. |
+| R22 | sim | "D1–D8" na tabela, onde D1 a D10 são fundamentais e D9 é transversal para o código. Reescrito. |
+| R23 | sim | A fundação dava o valor do veredicto ao lado do ponteiro para seu único lar, e o valor ficou obsoleto na redeclaração. Agora só aponta. |
+| R24 | sim | A reconferência de versão de §8 é "no início de cada etapa"; o delta é rodado como uma etapa (README §7 o revisa como uma) e nenhuma foi registrada no seu início. §8 agora diz que um delta de melhorias é incluído. A reconferência contra 2.1.339 vence no S0 do `ferrum-view`, do orquestrador. |
+| R25 | sim | Dois fatos em que o método se apoia não estavam em §8. Acrescentados em 2.1.339: hooks rodam em subagentes (testado aqui: `no_wait_loop.py` bloqueou um laço de espera neste subagente), e a recusa do proxy da nuvem a um push de tag (lido, não testado: nenhuma sessão na nuvem aqui). |
+| R26 | sim | O **Blocks** de M96 nomeava sondas que nunca foram commitadas. Agora declara a propriedade que uma sonda precisa e faz a execução que testa a checagem escrevê-la e commitá-la. |
+
+**O nightly (o R12 da revisão do crate).** O nightly datado da cobertura tinha dois lares no papel (README §5 "um plano o nomeia", e `tools/gates.py` `NIGHTLY`) e um de fato. `NIGHTLY` é seu lar; README §5 e o comentário o dizem. A linha de preparação do arquivo de progresso é do orquestrador.
+
+**Perdido.**
+- *Decidir R4 agora removendo a cláusula* (G1 e G3 conferem as fixtures e testes das linhas). Escreveria uma condição de passagem a partir do caso à mão, e o caso mostra que o que a cláusula serve é desconhecido; uma remoção errada passa em silêncio em todo delta posterior.
+- *Falhar o G5 agora para as sete linhas.* O veredicto foi aceito com sua evidência nomeada; até Q234 dizer o que a cláusula exige, uma falha seria tão infundada quanto a passagem, e a lista ao lado do G5 torna a lacuna visível a todo leitor.
+- *Remover todo resultado de execução do texto que obriga* (R11 a R21). Despiria os motivos, para os quais a história do método é guardada (o mantenedor, 2026-11-14); o defeito é o valor que deriva.
+
+**Confiança.** Alta em toda classificação, cada uma lida contra seu outro lado. Média no limite da regra da classe (d) ("mais longa que seu motivo" é julgamento); os achados (d) da próxima varredura mostrarão se é lido do mesmo modo.
+
+**Reabre.** Uma história de uma cláusula mantida que se revele falsa ou derivando; a resposta de Q234, que reescreve a cláusula do G5.
+
+**Conferido contra (Checked against).**
+- `docs/parity/ferrum-state/conformance/delta/step4/g5.txt:1-11` (as sete linhas com 0 casos diferindo, 25.830 casos novos) e `git show 3242df0:docs/parity/ferrum-state/plan.md` passo 4 (o critério sem a cláusula).
+- `git log -S"no generator produced" -- docs/workflow/conformance.md`: escrita em 58321ee (D16).
+- `mirrors/claude-code-docs/en/hooks.md:279` ("Hook locations") e `mirrors/claude-code-docs/en/cloud-environments.md:310` ("GitHub proxy").
+- `crates/ferrum-state/src/README.md:3` (gerado) para R1 e R2; `git show 8f31316` (as linhas de esquema e cartão que largaram `deps`), `docs/decisions/method.md` M3, `grep deps tools/*.py` (só `spec_synth.py:56` e usos não relacionados) para R8; `tools/conf_check.py --help` (`line`) para R9; `tools/gates.py:40` para o nightly.

@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/foundation/ferrum-foundation.md` (commit `0a2827b`). O original em inglês é o que vale; as seções citadas em outros documentos (§1 "Goals" etc.) seguem a numeração e os títulos em inglês do original.
+> Tradução para leitura de `docs/foundation/ferrum-foundation.md` (commit `88facf6`). O original em inglês é o que vale; as seções citadas em outros documentos (§1 "Goals" etc.) seguem a numeração e os títulos em inglês do original.
 
 # Ferrum: propósito, arquitetura e fundação
 
@@ -175,7 +175,7 @@ Por isso `cosmic-text` pertence a uma superfície (ou a um crate auxiliar compar
 ## 5. Situação e escopo
 
 - **Escopo: só os quatro crates de fundação** (`ferrum-state`, `ferrum-view`, `ferrum-language`, `ferrum-commands`), construídos na ordem das dependências. Nada mais (fachada, superfícies, crates de funcionalidade, aplicações) começa até esses quatro estarem completos e estáveis.
-- **Situação**: quais crates existem, com seus vereditos de conformidade, é a tabela do [`README.md`](../../README-ptbr.md) do repositório; `ferrum-state` é o primeiro, `CONFORMANT` desde 2026-12-09.
+- **Situação**: quais crates existem, com seus vereditos de conformidade, é a tabela do [`README.md`](../../README-ptbr.md) do repositório, seu único lar; `ferrum-state` é o primeiro.
 - **O workflow**: como um crate é especificado, implementado e conferido, por quais agentes, e como as decisões são tomadas e registradas, e como o trabalho se mede e se aprimora: [`docs/workflow/README.md`](../workflow/README-ptbr.md). A intenção do mantenedor, que o obriga: [`docs/foundation/maintainer-intent.md`](maintainer-intent-ptbr.md). Onde o trabalho está: [`docs/progress/`](../../../../docs/progress/). Toda decisão com seu raciocínio: [`docs/decisions/`](../decisions/README-ptbr.md).
 
 ---
@@ -200,7 +200,7 @@ Estas decisões moldam toda a fundação; implementar antes de tomá-las arrisca
 
 **D8. Entrada, IME e acessibilidade.** Qual crate é dono da semântica da entrada de texto e da composição (cm6: `input.ts`, `domchange.ts`, `webtest-composition.ts`)? A acessibilidade (o cm6 a recebe do DOM) precisa de uma solução nativa nas superfícies; o que o núcleo da view precisa expor para isso?
 
-**D9. Licenças. Decidida pelo mantenedor, 2026-11-04.** A licença é escolhida por crate: MIT sempre que possível. Um crate só é Apache-2.0 quando porta ou incorpora código Apache-2.0, ou quando outra consequência legal de material Apache-2.0 o exige. Os quatro crates de fundação portam o cm6 (MIT) e são MIT. [`THIRD-PARTY-NOTICES.md`](../../../../THIRD-PARTY-NOTICES.md) guarda o aviso de copyright e de permissão do cm6 (um port do cm6 em Rust é obra derivada de código licenciado MIT); `LICENSE-APACHE` fica na raiz para os crates que vierem a precisar. Código externo sob licença copyleft (GPL, AGPL, por exemplo o crate `editor` do Zed) nunca é lido, copiado nem usado como dependência.
+**D9. Licenças. Decidida pelo mantenedor, 2026-11-04.** A licença é escolhida por crate: MIT sempre que possível. Um crate só é Apache-2.0 quando porta ou incorpora código Apache-2.0, ou quando outra consequência legal de material Apache-2.0 o exige. Os quatro crates de fundação portam o cm6 (MIT) e são MIT, a menos que um deles porte ou incorpore código Apache-2.0 (o mantenedor, 2026-12-12, 7a1313c). [`THIRD-PARTY-NOTICES.md`](../../../../THIRD-PARTY-NOTICES.md) guarda o aviso de copyright e de permissão do cm6 (um port do cm6 em Rust é obra derivada de código licenciado MIT), e o aviso de toda outra obra que o repositório porta ou copia (`@marijn/find-cluster-break`, os dados Unicode); `LICENSE-APACHE` fica na raiz para os crates que vierem a precisar. Código externo sob licença copyleft (GPL, AGPL, por exemplo o crate `editor` do Zed) nunca é lido, copiado nem usado como dependência.
 
 **D10. Escopo de curto prazo. Decidida em 2026-11-09 (consultor, confirmada pelo mantenedor): nada é adiado.** Cada crate de fundação cobre todo item do seu pacote do cm6; um item só fica de fora pela sua própria disposição, com seu motivo, e é listado em todo veredito ([`docs/workflow/specification.md`](../workflow/specification-ptbr.md) §3).
 

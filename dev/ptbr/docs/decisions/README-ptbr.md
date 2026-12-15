@@ -1,8 +1,8 @@
-> Tradução para leitura de `docs/decisions/README.md` (commit `ae094f2`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/decisions/README.md` (commit `88facf6`). O original em inglês é o que vale.
 
 # Registros de decisão
 
-Toda decisão tomada para o Ferrum pelo consultor ou pelo mantenedor tem uma entrada aqui ([`docs/workflow/README.md`](../workflow/README-ptbr.md#3-decisões) §3). Uma entrada é o registro: a pergunta, a decisão, os motivos, cada alternativa e por que perdeu, a confiança, que evidência a reabriria, quem decidiu, e onde está o texto que obriga. O texto que obriga em si não está aqui: está onde o agente que age sobre ele o lê (uma linha da especificação, `design.md`, `plan.md`, uma regra, um documento do workflow).
+Toda decisão tomada para o Ferrum pelo consultor ou pelo mantenedor tem uma entrada aqui ([`docs/workflow/README.md`](../workflow/README-ptbr.md#3-decisões) §3). Uma entrada é o registro: a pergunta, a decisão, os motivos, cada alternativa e por que perdeu, a confiança, que evidência a reabriria, quem decidiu, e onde está o texto que obriga; uma entrada datada de 2026-12-16 em diante cujo texto que obriga escreve um passo do plano também nomeia, sob `**Checked against.**`, as funções das ferramentas e as saídas de execução contra as quais foi conferida ([`tools/check_refs.py`](../../../../tools/check_refs.py) `CHECKED`, M87). O texto que obriga em si não está aqui: está onde o agente que age sobre ele o lê (uma linha da especificação, `design.md`, `plan.md`, uma regra, um documento do workflow).
 
 | Arquivo | Escopo |
 |---|---|

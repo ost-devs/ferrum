@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/workflow/implementation.md` (commit `0a2827b`). O original em inglês é o que vale; as seções citadas (§3, §5…) seguem a numeração do original.
+> Tradução para leitura de `docs/workflow/implementation.md` (commit `88facf6`). O original em inglês é o que vale; as seções citadas (§3, §5…) seguem a numeração do original.
 
 # Etapa de implementação
 
@@ -58,7 +58,7 @@ Itens com disposição `CONTRACT` precisam de um trait antes do código: o contr
 
 ## 6. Documentação durante a etapa
 
-Só as anotações de correspondência e os doc comments necessários para usar a API. O README do crate e `src/README.md` ([`.claude/rules/writing.md`](../../claude/rules/writing-ptbr.md) "Goals and claims") são escritos depois do veredicto de conformidade. Eles dão a situação da paridade como o relatório a declara, e uma tabela de tudo o que não foi portado, encontrável pelo nome do cm6.
+Só as anotações de correspondência e os doc comments necessários para usar a API. `src/README.md` é gerado por `tools/src_readme.py` a partir dos doc comments (M72): o implementer o roda depois de qualquer mudança num doc comment, e ninguém edita o arquivo à mão. O README do crate ([`.claude/rules/writing.md`](../../claude/rules/writing-ptbr.md) "Goals and claims") é escrito depois do veredicto de conformidade: ele dá a situação da paridade como o relatório a declara, e uma tabela de tudo o que não foi portado, encontrável pelo nome do cm6.
 
 ## 7. Entrega
 

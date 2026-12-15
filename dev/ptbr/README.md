@@ -49,6 +49,7 @@ Regras:
 | [`claude/skills/mirrors/SKILL-ptbr.md`](claude/skills/mirrors/SKILL-ptbr.md) | [`.claude/skills/mirrors/SKILL.md`](../../.claude/skills/mirrors/SKILL.md) |
 | [`CLAUDE-ptbr.md`](CLAUDE-ptbr.md) | [`CLAUDE.md`](../../CLAUDE.md) |
 | [`README-ptbr.md`](README-ptbr.md) | [`README.md`](../../README.md) |
+| [`crates/ferrum-state/CHANGELOG-ptbr.md`](crates/ferrum-state/CHANGELOG-ptbr.md) | [`crates/ferrum-state/CHANGELOG.md`](../../crates/ferrum-state/CHANGELOG.md) |
 | [`crates/ferrum-state/README-ptbr.md`](crates/ferrum-state/README-ptbr.md) | [`crates/ferrum-state/README.md`](../../crates/ferrum-state/README.md) |
 | [`crates/ferrum-state/src/README-ptbr.md`](crates/ferrum-state/src/README-ptbr.md) | [`crates/ferrum-state/src/README.md`](../../crates/ferrum-state/src/README.md) |
 | [`docs/decisions/README-ptbr.md`](docs/decisions/README-ptbr.md) | [`docs/decisions/README.md`](../../docs/decisions/README.md) |
@@ -64,6 +65,9 @@ Regras:
 | [`docs/workflow/learnings-ptbr.md`](docs/workflow/learnings-ptbr.md) | [`docs/workflow/learnings.md`](../../docs/workflow/learnings.md) |
 | [`docs/workflow/questions-ptbr.md`](docs/workflow/questions-ptbr.md) | [`docs/workflow/questions.md`](../../docs/workflow/questions.md) |
 | [`docs/workflow/reviews/README-ptbr.md`](docs/workflow/reviews/README-ptbr.md) | [`docs/workflow/reviews/README.md`](../../docs/workflow/reviews/README.md) |
+| [`docs/workflow/reviews/ferrum-state-improvement-delta-crate-ptbr.md`](docs/workflow/reviews/ferrum-state-improvement-delta-crate-ptbr.md) | [`docs/workflow/reviews/ferrum-state-improvement-delta-crate.md`](../../docs/workflow/reviews/ferrum-state-improvement-delta-crate.md) |
+| [`docs/workflow/reviews/method-improvement-delta-method-ptbr.md`](docs/workflow/reviews/method-improvement-delta-method-ptbr.md) | [`docs/workflow/reviews/method-improvement-delta-method.md`](../../docs/workflow/reviews/method-improvement-delta-method.md) |
+| [`docs/workflow/reviews/method-improvement-delta-roles-and-tools-ptbr.md`](docs/workflow/reviews/method-improvement-delta-roles-and-tools-ptbr.md) | [`docs/workflow/reviews/method-improvement-delta-roles-and-tools.md`](../../docs/workflow/reviews/method-improvement-delta-roles-and-tools.md) |
 | [`docs/workflow/specification-ptbr.md`](docs/workflow/specification-ptbr.md) | [`docs/workflow/specification.md`](../../docs/workflow/specification.md) |
 | [`tools/README-ptbr.md`](tools/README-ptbr.md) | [`tools/README.md`](../../tools/README.md) |
 <!-- translations:end -->

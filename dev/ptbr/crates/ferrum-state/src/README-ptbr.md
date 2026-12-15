@@ -1,4 +1,4 @@
-> Tradução para leitura de `crates/ferrum-state/src/README.md` (commit `cdce3f8`). O original em inglês é o que vale.
+> Tradução para leitura de `crates/ferrum-state/src/README.md` (commit `88facf6`). O original em inglês é o que vale.
 
 # ferrum-state src
 
@@ -25,26 +25,27 @@ Mudanças no documento: o `change.ts` do cm6 ([`mirrors/cm6/state/src/change.ts`
 | `ChangeDesc::try_map_pos` | method | ferrum-only | Mapeia uma posição pelas mudanças como [`map_pos`](ChangeDesc::map_pos) faz, com `mode` decidindo se uma deleção não dá posição nenhuma (`None`, o `null` do cm6). |
 | `ChangeDesc::touches_range` | method | `ChangeDesc.touchesRange` | Se as mudanças tocam o intervalo `from..to`, e se uma o cobre. |
 | `ChangeDesc::to_json` | method | `ChangeDesc.toJSON` | As seções como um array JSON de números. |
+| `ChangeDesc::as_json` | method | ferrum-only | Uma visão emprestada da descrição que serializa como o valor de [`to_json`](ChangeDesc::to_json) faz, com seus números escritos direto das seções, sem construir nenhum `serde_json::Value`. |
 | `ChangeDesc::from_json` | method | `ChangeDesc.fromJSON` | Lê uma descrição da sua forma JSON. |
 | `TouchesRange` | enum | ferrum-only | Se mudanças tocam um intervalo: o resultado `false`, `true` ou `"cover"` do cm6 de [`ChangeDesc::touches_range`]. |
 | `ChangeSpec` | enum | `ChangeSpec` | Como uma mudança no documento é dada: uma mudança, um change set, ou uma lista de specs (`state.cm6.135.d1`). |
 | `ChangeSet` | struct | `ChangeSet` | Um grupo de mudanças num documento de um dado tamanho, com o texto que elas inserem. |
 | `ChangeSet::apply` | method | `ChangeSet.apply` | Aplica as mudanças a um documento do [`length`](ChangeDesc::length) do set. |
 | `ChangeSet::map_desc` | method | `ChangeSet.mapDesc` | A descrição do set mapeada sobre `other`, como [`ChangeDesc::map_desc`] faz, mas sempre computada, inclusive com `other` vazio (`state.cm6.140.d1`). |
-| `ChangeSet::invert` | method | `ChangeSet.invert` | O set que desfaz estas mudanças, dado o documento como era antes delas. |
+| `ChangeSet::invert` | method | `ChangeSet.invert` | O set que desfaz estas mudanças, dado o documento como era antes delas, cujo tamanho é o [`length`](ChangeDesc::length) do set. |
 | `ChangeSet::compose` | method | `ChangeSet.compose` | Estas mudanças seguidas de `other`, que começa no documento que estas produzem. |
 | `ChangeSet::map` | method | `ChangeSet.map` | Estas mudanças mapeadas sobre `other`, que começa no mesmo documento. |
 | `ChangeSet::iter_changes` | method | `ChangeSet.iterChanges` | Chama `f(from_a, to_a, from_b, to_b, inserted)` para cada intervalo mudado: seu intervalo no documento antigo, o intervalo que o substitui no novo, e o texto inserido. |
-| `ChangeSet::iter_changed_ranges` | method | `ChangeDesc.iterChangedRanges` | Chama `f(from_a, to_a, from_b, to_b)` para cada intervalo mudado, no documento antigo e no novo, como [`ChangeDesc::iter_changed_ranges`] faz. |
 | `ChangeSet::desc` | method | `ChangeSet.desc` | A descrição destas mudanças, sem o texto inserido. |
 | `ChangeSet::to_json` | method | `ChangeSet.toJSON` | O set como JSON: uma seção não mudada como seu tamanho, uma deleção como `[length]`, uma substituição como `[length, ...inserted lines]`. |
+| `ChangeSet::as_json` | method | ferrum-only | Uma visão emprestada do set que serializa como o valor de [`to_json`](ChangeSet::to_json) faz, com seus números e linhas inseridas escritos direto das seções e dos textos, sem construir nenhum `serde_json::Value`. |
 | `ChangeSet::of` | method | `ChangeSet.of` | O change set para `changes` num documento de tamanho `length`. |
 | `ChangeSet::empty` | method | `ChangeSet.empty` | O set que não muda nada num documento de tamanho `length`. |
 | `ChangeSet::from_json` | method | `ChangeSet.fromJSON` | Lê um change set da sua forma JSON. |
 
 ## `char` (`char.rs`)
 
-Grapheme clusters e code points: o `char.ts` do cm6 ([`mirrors/cm6/state/src/char.ts`](../../../../../mirrors/cm6/state/src/char.ts)) e o algoritmo e a tabela de `@marijn/find-cluster-break` 1.0.4 ([`mirrors/marijn/find-cluster-break/`](../../../../../mirrors/marijn/find-cluster-break/)), portados sobre `char`s (D2).
+Grapheme clusters e code points: o `char.ts` do cm6 ([`mirrors/cm6/state/src/char.ts`](../../../../../mirrors/cm6/state/src/char.ts)), com a regra de clusters de `@marijn/find-cluster-break` 1.0.4 substituída pelos extended grapheme clusters da UAX #29 (`unicode-segmentation`), ajustados como diz a melhoria `state.imp.001` (D2, D16).
 
 | Item | Tipo | cm6 | O que faz |
 |---|---|---|---|
@@ -96,7 +97,7 @@ As facets embutidas e seus tipos de entrada, e `StateCommand`: o `extension.ts` 
 | `StateCommandTarget` | struct | ferrum-only | O que um [`StateCommand`] recebe: o `{state, dispatch}` do cm6 (D5). |
 | `ChangeFilterOutput` | enum | ferrum-only | O que um change filter retorna: aceitar toda mudança, rejeitar toda mudança, ou manter só as mudanças fora dos intervalos `(from, to)` dados do documento de partida (`state.cm6.032.d1`). |
 | `TransactionFilterOutput` | enum | ferrum-only | O que um transaction filter retorna: o `TransactionSpec \| readonly TransactionSpec[]` do cm6. |
-| `TransactionExtenderOutput` | struct | ferrum-only | O que um transaction extender acrescenta: só efeitos e anotações, o `Pick<TransactionSpec, "effects" \| "annotations">` declarado do cm6 (`state.cm6.034.d1`). |
+| `TransactionExtenderOutput` | struct | ferrum-only | O que um transaction extender acrescenta: só efeitos e anotações, o `Pick<TransactionSpec, "effects" \| "annotations">` declarado do cm6 (`state.cm6.034.d2`). |
 | `LanguageData` | type_alias | ferrum-only | Um objeto de language data: valores de qualquer tipo sob nomes de campo (`"wordChars"`, `"commentTokens"`), lidos com [`EditorState::language_data_at`] (`state.cm6.029.d1`). |
 | `LanguageDataProvider` | type_alias | ferrum-only | O tipo de entrada de [`EditorState::LANGUAGE_DATA`]: um provedor de language data numa posição e num lado, comparado por endereço. |
 | `ChangeFilter` | type_alias | ferrum-only | O tipo de entrada de [`EditorState::CHANGE_FILTER`], comparado por endereço. |
@@ -306,7 +307,7 @@ A estrutura de dados do documento: o `text.ts` do cm6 ([`mirrors/cm6/state/src/t
 | `Line::is_empty` | method | ferrum-only | Se a linha está vazia (`len() == 0`). |
 | `IterDirection` | enum | ferrum-only | A direção de um cursor de [`Text::iter`]: o `1` e o `-1` do cm6. |
 | `TextIterator` | struct | `TextIterator` | Um cursor sobre as strings de um documento: linhas, partes de linhas e quebras de linha. |
-| `TextIterator::next` | method | `TextIterator.next` | Avança para a próxima string, pulando antes `skip` posições na direção do cursor (um `skip` negativo anda contra ela, como os cursores do cm6 fazem, `state.cm6.225.d1`). |
+| `TextIterator::next` | method | `TextIterator.next` | Avança para a próxima string, pulando antes `skip` posições na direção do cursor (um `skip` negativo anda contra ela, como os cursores do cm6 fazem, `state.cm6.225.d1`), dentro do seu intervalo num cursor que tem um (`state.imp.016`). |
 | `TextIterator::value` | method | `TextIterator.value` | A string atual: vazia no fim e antes do primeiro [`next`](TextIterator::next). |
 | `TextIterator::done` | method | `TextIterator.done` | Se o fim foi alcançado. |
 | `TextIterator::line_break` | method | `TextIterator.lineBreak` | Se a string atual é uma quebra de linha. |

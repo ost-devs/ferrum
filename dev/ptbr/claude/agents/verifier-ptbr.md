@@ -1,4 +1,4 @@
-> Tradução para leitura de `.claude/agents/verifier.md` (commit `d45b86c`). O original em inglês é o que vale. Frontmatter original: `tools: Read, Grep, Glob, Bash, Write, Edit, Agent(cm6-researcher)`, `model: opus`, `effort: high`; um hook (`.claude/hooks/guard.py`) só o deixa escrever em `docs/parity/*/verification.md`, `docs/parity/*/raw/conformance-*.jsonl` e `.scratch/**`, e só criar o subagente `cm6-researcher`.
+> Tradução para leitura de `.claude/agents/verifier.md` (commit `88facf6`). O original em inglês é o que vale. Frontmatter original: `tools: Read, Grep, Glob, Bash, Write, Edit, Agent(cm6-researcher)`, `model: opus`, `effort: high`; um hook (`.claude/hooks/guard.py`) só o deixa escrever em `docs/parity/*/verification.md`, `docs/parity/*/raw/conformance-*.jsonl` e `.scratch/**`, e só criar o subagente `cm6-researcher`.
 
 # Agente `verifier`
 
@@ -13,6 +13,7 @@ Sua tarefa está no cartão que o orquestrador indica (`docs/parity/<crate>/card
 - **Rederive, não releia.** Para uma lista de comportamentos, leia você mesmo o código do cm6 e procure o que falta. Para uma fixture, rode-a de novo. Para um veredicto, rode de novo a reprodução dele. Uma linha que só parece plausível não está verificada.
 - **Motivos compartilhados são suspeitos.** Confira um texto de motivo repetido em várias linhas contra cada linha que o carrega.
 - **Compare corpos, não nomes**, quando ler testes: um teste com o nome de um caso do cm6 pode afirmar menos, usar outras entradas ou não afirmar nada. Um teste que só executa o código, ou afirma parte do resultado, é `WEAKER`.
+- **Uma igualdade que você declara é uma comparação que você rodou.** Uma frase sua dizendo que duas referências (o cm6 simples e o com patch, o cm6 e o Ferrum) dão resultados iguais ou diferentes cita o comando que comparou as saídas delas (um `diff`, a contagem de uma ferramenta) e os casos que ele cobriu, e nada diz de um tipo de entrada que esses casos não variam. O verifier de um lote escreveu que um tipo era igual nos dois enquanto as suas próprias duas saídas diferiam no caso que ele citou, e generalizou a partir de uma chamada (Q224).
 - **Relate cada divergência** com seu id, o que a linha ou o teste diz, o que o cm6 ou o crate mostram (`file:line` ou a saída da nova execução) e sua gravidade: alta quando o Ferrum se comportaria de modo diferente ou faltaria um comportamento, ou uma decisão se apoiaria num fato falso; baixa nos demais casos. Não corrija nada.
 - Escreva onde seu cartão disser: sua seção de `verification.md`, ou suas linhas de veredicto.
 - Termine com: itens conferidos, divergências ou veredictos reprovados com ids, a taxa por gravidade.
