@@ -3382,3 +3382,21 @@ The plan named no step after a batch's verifier. Raised by the orchestrator.
 - *Rewriting `:457` by hand.* The line would then claim a reading at HEAD that nobody made.
 
 **Confidence.** Medium-high: it rests on reading a replayer line as a reading of its commit, which its id says. **Reopens it.** A restated verdict that must rest on a cited test that no later line reads.
+
+## 2026-12-15 · Q231: a panic an adopted row removed keeps its line, `REMOVED`
+
+*Decided by the consultant (Q231, raised by the orchestrator from verifier `delta/P2`'s report). Binding text: `docs/workflow/conformance.md` "A removed panic"; `tools/conf_check.py` (`ROUND_VERDICTS`, `round_line_bad`, `round_status`, `round`), its row in `tools/README.md`; `docs/parity/ferrum-state/plan.md` "Improvement delta" step 4 items 1 and 3.*
+
+**Question.** `state.imp.019` removed `inserted_text` and its panic "The change set holds no text for one of its insertions" (`src/change.rs:942` at 3b642bf, code commit 0d62eec). `round` gave its line, `conformance-change.jsonl:271`, to P2 as `panic:moved`, and P2 wrote it `UNREACHABLE` with the id `src/change.rs:552`, a line of `to_json` with no panic message. What does a panic line become when its panic is removed, and what does its id name?
+
+**Decision.** As a removed test's line (Q227): verdict `REMOVED`, at its number, its id the removed site's (`src/change.rs:942`) with the `at` at which that id names it (3b642bf). Its evidence names the row, the code commit, and where the guarded condition is held now: P2's four indexing sites (`ChangeSet::to_json`, `ChangeSetJson::serialize`, `iter_changes`, `SectionIter::text_bit`) and its 20,000-case probe with 0 panics. `conf_check` accepts `REMOVED` for a panic only with an adopted row named, and `round` gives such a line no row. The orchestrator rewrites the line through `line` from P2's evidence, which already holds every fact. The restated verdict lists the panic under its row.
+
+**Why.** The line is the only record of what became of the panic, and its number is cited. With the id of `to_json`'s line, a reader finds a panic verdict on code that has no panic; with the removed site's id and its `at`, the reader can open the code the verdict is about and read why it went. The verdict `UNREACHABLE` says "the site exists and no input reaches it", which is false: the site does not exist.
+
+**Lost.**
+- *Keeping P2's `UNREACHABLE` at `:552`.* It names the wrong code and a false kind of fact.
+- *Moving the line to a `site` row of the indexing sites.* They are no panic sites of `# Panics` (Rust's own index panics), and judging them is what P2 already did as evidence.
+
+**Confidence.** High. The tool change was tried on the line rewritten so in the working tree: `round-check delta/P2` passes; with no adopted row named, or without `at`, it fails. `round`'s skip is tried at step 4a's `round --close`.
+
+**Reopens it.** A panic removed by something other than an adopted row.

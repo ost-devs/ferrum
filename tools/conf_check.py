@@ -2522,7 +2522,9 @@ ROUND_VERDICTS = {"test": {"EQUIVALENT", "CHANGED", "WEAKER", "DIFFERENT", "MISS
                   "behavior": {"CONFORMANT", "DECIDED DEVIATION", "FINDING"},
                   # CLOSED (M48): a finding a check of the round now closes, the check named in its evidence
                   "mutant": {"FINDING", "EQUIVALENT MUTANT", "CLOSED"}, "branch": {"FINDING", "UNREACHABLE", "CLOSED"},
-                  "line": {"FINDING", "UNREACHABLE", "CLOSED"}, "panic": {"FINDING", "UNREACHABLE", "PRECONDITION"},
+                  # REMOVED on a panic (Q231): the panic an adopted row removed with its site; the line keeps its
+                  # id and the `at` that names the site, and its evidence names the row (`round_status`)
+                  "line": {"FINDING", "UNREACHABLE", "CLOSED"}, "panic": {"FINDING", "UNREACHABLE", "PRECONDITION", "REMOVED"},
                   "shared": {"FINDING", "SAFE"}, "sentinel": {"FINDING", "SAFE"}}
 
 
@@ -2546,7 +2548,9 @@ def round_line_bad(x, run, meta):
     """Why a line of run `run` of plan step 5 (g) is malformed, or None (round-check's test of one line)."""
     if not {"id", "kind", "verdict", "evidence", "repro"} <= set(x): return "lacks one of id, kind, verdict, evidence, repro"
     if x["verdict"] not in ROUND_VERDICTS.get(x["kind"], set()) | {"UNVERIFIED"}: return f"verdict {x['verdict']!r} is none of kind {x['kind']!r}"
-    if x["id"].startswith("src/") and x.get("at") != meta["at"]: return f"a src/ id without `at` {meta['at']}"
+    removed = x["kind"] == "panic" and x["verdict"] == "REMOVED"
+    if x["id"].startswith("src/") and x.get("at") != meta["at"] and not removed: return f"a src/ id without `at` {meta['at']}"
+    if removed and not x.get("at"): return "a REMOVED panic line without the `at` at which its id names the removed site"
     if x.get("round") != run: return f"`round` is {x.get('round')!r}, not {run!r}"
     return None
 
@@ -2570,6 +2574,10 @@ def round_status(crate, run):
             x = json.loads(l); at_ref[f"{f}:{n}"] = x
             if x.get("round") == run: mine.append((f"{f}:{n}", x))
     bad = [f"{r}: {x.get('kind')} {x.get('verdict')}" for r, x in mine if round_line_bad(x, run, meta)]
+    adopted = {r["id"] for r in ic.rows(ic.spec(crate, "raw", "improvements.jsonl")) if r.get("status") == "adopted"}
+    bad += [f"{r}: a REMOVED panic line names no adopted row of raw/improvements.jsonl" for r, x in mine
+            if x.get("kind") == "panic" and x.get("verdict") == "REMOVED"
+            and not set(re.findall(r"\b[\w-]+\.imp\.\d+\b", x.get("evidence") or "")) & adopted]
     by_id = collections.defaultdict(list)
     for r, x in mine: by_id[(x["kind"], x["id"])].append(r)
     missing, unnamed = [], []
@@ -2749,6 +2757,7 @@ def round_lines(c, crate, args):
     judged = set()  # current (kind, file, line, col, description) of every code line the files judge, unchanged since its at
     standing, moved_panic = {}, collections.defaultdict(list)
     for x in lines:
+        if x["kind"] == "panic" and x["verdict"] == "REMOVED": continue  # Q231: no site left, judged for good
         at = record_line(crate, x)
         if x["kind"] == "panic":
             if at and at[1] is not None: standing[f"src/{at[0]}:{at[1]}"] = x
