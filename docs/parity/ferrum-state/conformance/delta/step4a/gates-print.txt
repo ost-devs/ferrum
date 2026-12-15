@@ -1,0 +1,37 @@
+# python3 tools/gates.py ferrum-state delta/step4 --print … (step 4's gates) against the run lines of conformance/delta/step4/run.sh, at 7c670f5 with tools/gates.py as first committed, 2026-12-15
+# run.sh's lines: 'run <name> [env] <command>' as '<name>: <command>'; gates.py adds each cargo mutants run's --output (and a resumed pass's --config) and TMPDIR when it runs
+--- run.sh
++++ gates.py
+@@ -7,18 +7,19 @@
+ tests: python3 tools/conf_check.py ferrum-state tests
+ items: python3 tools/conf_check.py ferrum-state items
+ tree: python3 tools/impl_check.py ferrum-state tree
+-rustdoc: RUSTC_BOOTSTRAP=1 cargo rustdoc -p ferrum-state -- -Z unstable-options --output-format json
+-src-readme: python3 tools/src_readme.py ferrum-state "$G/pub.jsonl" --check
+-mutation: TMPDIR="$T" CARGO_PROFILE_TEST_OPT_LEVEL=1 cargo mutants -p ferrum-state --features __test -j 2 --output "$G/mutation"
+-mutation-ctl: TMPDIR="$T" cargo mutants -p ferrum-state --features __test --config "$G/mutants-ctl.toml" -j 1 --profile release --cargo-test-arg=-- --cargo-test-arg=--include-ignored --output "$G/mutation-ctl"
+-mutation-timeout: TMPDIR="$T" CARGO_PROFILE_TEST_OPT_LEVEL=1 cargo mutants -p ferrum-state --features __test --config "$G/mutants-timeout.toml" -j 2 --timeout 600 --output "$G/mutation-timeout"
+-mutants-sort: python3 tools/conf_check.py ferrum-state mutants-missed "$G/mutation" --rerun "$G/mutation-timeout"
+-mutation-timeout-2: TMPDIR="$T" CARGO_PROFILE_TEST_OPT_LEVEL=1 cargo mutants -p ferrum-state --features __test --config "$G/mutants-timeout-2.toml" -j 2 --timeout "${L:-3000}" --output "$G/mutation-timeout-2"
+-mutants-missed: python3 tools/conf_check.py ferrum-state mutants-missed "$G/mutation" "${RE[@]}"
+-coverage-suite: cargo +$N llvm-cov -p ferrum-state --features __test --no-fail-fast --branch --no-report
+-coverage-ignored: timeout 2700 cargo +$N llvm-cov -p ferrum-state --features __test --no-fail-fast --branch --no-report -- --ignored --test-threads=1
+-coverage: python3 tools/conf_check.py ferrum-state coverage "$V"
++src-readme: RUSTC_BOOTSTRAP=1 cargo rustdoc -p ferrum-state -- -Z unstable-options --output-format json
++src-readme: python3 tools/ferrum_pub.py target/doc/ferrum_state.json crates/ferrum-state > .scratch/conformance/ferrum-state/gates/delta/step4/pub.jsonl
++src-readme: python3 tools/src_readme.py ferrum-state .scratch/conformance/ferrum-state/gates/delta/step4/pub.jsonl --check
++mutation: CARGO_PROFILE_TEST_OPT_LEVEL=1 cargo mutants -p ferrum-state --features __test -j 2
++mutation-ctl: cargo mutants -p ferrum-state --features __test -j 1 --profile release --cargo-test-arg=-- --cargo-test-arg=--include-ignored
++timeouts: (timeouts: built from the run's mutation directories)
++mutants-missed: (mutants-missed: built from the run's mutation directories)
++coverage: cargo +nightly-2026-11-23 llvm-cov clean --workspace
++coverage: cargo +nightly-2026-11-23 llvm-cov -p ferrum-state --features __test --no-fail-fast --branch --no-report
++coverage: timeout 2700 cargo +nightly-2026-11-23 llvm-cov -p ferrum-state --features __test --no-fail-fast --branch --no-report -- --ignored --test-threads=1
++coverage: mkdir -p .scratch/conformance/ferrum-state/gates/delta/step4/coverage && cargo +nightly-2026-11-23 llvm-cov report -p ferrum-state --branch --show-missing-lines > .scratch/conformance/ferrum-state/gates/delta/step4/coverage/report.txt && cargo +nightly-2026-11-23 llvm-cov report -p ferrum-state --branch --json > .scratch/conformance/ferrum-state/gates/delta/step4/coverage/report.json
++coverage: python3 tools/conf_check.py ferrum-state coverage .scratch/conformance/ferrum-state/gates/delta/step4/coverage
+ panics-reach: python3 tools/conf_check.py ferrum-state panics --reach
+-g8-rust: cargo bench -q -p ferrum-state --bench g8
+-g8-cm6: npx --yes tsx --tsconfig .harness/state/tsconfig.json docs/parity/ferrum-state/bench/g8.ts
++g8: cargo bench -q -p ferrum-state --bench g8
++g8: npx --yes tsx --tsconfig .harness/state/tsconfig.json docs/parity/ferrum-state/bench/g8.ts
+ g8: python3 tools/conf_check.py ferrum-state g8 --sizes n,10n,100n --growth
