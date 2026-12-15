@@ -1,6 +1,6 @@
 # ferrum-state: relatório de conformidade
 
-Etapa de conformidade da crate `ferrum-state` (o porte de `@codemirror/state` 6.7.6), de 2026-11-24 a 2026-12-09. Veredicto: **CONFORMANT**, aceito pelo consultor em 2026-12-09, no commit f918b73 (versão 0.1.0). Depois, o delta de melhorias (2026-12-10 a 2026-12-15) aplicou dez melhorias sobre o cm6 e reafirmou o veredicto: **CONFORMANT com dez melhorias adotadas**, aceito em 2026-12-15, no commit 99e3e90 (versão 0.2.0). O relatório técnico completo, em inglês, está em `docs/parity/ferrum-state/conformance.md`; a página de desempenho, em `dev/maintainer/reports/ferrum-state-desempenho.html`, publicada como artefato privado em https://claude.ai/artifact/URfG5xFfCzvaQqcMj4wFVi.
+Etapa de conformidade da crate `ferrum-state` (o porte de `@codemirror/state` 6.7.6), de 2026-11-24 a 2026-12-09. Veredicto: **CONFORMANT**, aceito pelo consultor em 2026-12-09, no commit f918b73 (versão 0.1.0). Depois, o delta de melhorias (2026-12-10 a 2026-12-15) aplicou dez melhorias sobre o cm6 e reafirmou o veredicto: **CONFORMANT com dez melhorias adotadas**, aceito em 2026-12-15, no commit 99e3e90 (versão 0.2.0). O relatório técnico completo, em inglês, está em `docs/parity/ferrum-state/conformance.md`; a página de desempenho, em `dev/maintainer/reports/ferrum-state-desempenho.html`, publicada como artefato em https://claude.ai/artifact/URfG5xFfCzvaQqcMj4wFVi.
 
 ## O que a crate faz agora
 
