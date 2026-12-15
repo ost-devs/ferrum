@@ -1,10 +1,6 @@
 # ferrum-state: progress
 
-Where the work is, and nothing else (`docs/workflow/README.md` §5 "State"): what runs and what remains, never what finished. What each finished run cost and found: its `step` row in `python3 tools/ledger.py report ferrum-state` and its evidence file; why: `docs/decisions/`. How this crate goes through the stage: `docs/parity/ferrum-state/plan.md`.
+Where the work is, and nothing else (`docs/workflow/README.md` §5 "State"). What each finished run cost and found: its `step` row in `python3 tools/ledger.py report ferrum-state` and its evidence file; why: `docs/decisions/`. How the crate went through its stages: `docs/parity/ferrum-state/plan.md`.
 
-- **Stage:** the improvement delta, the end-of-stage review that follows step 5 of `docs/parity/ferrum-state/plan.md` "Improvement delta" (`docs/workflow/README.md` §7 item 2), after the restated verdict (CONFORMANT with ten adopted improvements, accepted; release 0.2.0).
-- **Now:** the review's part (c): the consultant, kind `coherence`, with the three review files of `docs/workflow/reviews/` (`method-improvement-delta-method.md`, `method-improvement-delta-roles-and-tools.md`, `ferrum-state-improvement-delta-crate.md`).
-- **Next, in order:** the stage report in `dev/maintainer/reports/`; then `ferrum-view` S0, in a new session.
-- **Waiting on:** nothing.
-- **Read before acting:** `docs/workflow/README.md` whole; `docs/parity/ferrum-state/plan.md` "Improvement delta"; `docs/parity/ferrum-state/raw/improvements.jsonl`; `tools/README.md`, the rows of `tools/conf_check.py` and `tools/ledger.py`.
-- **Set up a session:** `python3 .claude/skills/mirrors/fetch_mirrors.py` if `mirrors/cm6/` is missing; `python3 tools/cm6/setup_harness.py state` if `.harness/state/` is missing or lacks `node_modules/ist`; the Rust of every check is the one `rust-toolchain.toml` pins, and coverage the dated nightly the plan names; then `python3 tools/spec_check.py ferrum-state` must end with "checks passed".
+- **Stage:** done through its improvement delta: `docs/parity/ferrum-state/conformance.md`, CONFORMANT with ten adopted improvements, release 0.2.0 (`crates/ferrum-state/CHANGELOG.md`).
+- **Reopen:** when a later crate's stage asks a change of it (a release delta, `docs/workflow/README.md` §1), at the points of evaluation of its register rows (`raw/improvements.jsonl`: `state.imp.004`, `.005`, `.006`, `.020` and the candidates `.009`, `.010` at `ferrum-view`'s specification and G8; `.026` at its next code delta or `ferrum-view`'s G8), or when Q234 (`docs/parity/ferrum-state/questions.md`) is decided with a change to its gates.
