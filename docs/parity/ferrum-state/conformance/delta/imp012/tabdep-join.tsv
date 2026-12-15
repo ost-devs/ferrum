@@ -1,4 +1,4 @@
-# 1530 cases; reads and states by class: differ on built state: 1440, differ on create: 6, differ on intermediate: 144, differ on new: 236, same on built state: 90, same on create: 129, same on intermediate: 156, same on new: 109, unreached on create: 90, unreached on intermediate: 240, unreached on new: 960
+# 1530 cases; reads and states by class: differ on create: 6, differ on intermediate: 144, differ on new: 236, differ on the build's outcome: 1440, same on create: 129, same on intermediate: 156, same on new: 109, same on the build's outcome: 90, unreached on create: 90, unreached on intermediate: 240, unreached on new: 960
 differ	create zero=doc read=tab site=field	read create create	{"err":["RangeError","Invalid tab size 0"]}	{"ok":0}
 differ	create zero=doc read=tab site=field	state	{"err":["RangeError","Invalid tab size 0"]}	{"ok":{"tab":0,"x":0}}
 unreached	create zero=doc read=tab site=compute	read create get	-	{"ok":0}

@@ -6,7 +6,8 @@
 Each case's reads are paired by position (the patched build stops at its first throw, so its reads are a prefix of
 plain cm6's). A line: class, case name, `read` with the state and where it was made, or `state`, then the patched and
 the plain outcome. class: `same`; `differ` (both made, outcomes differ); `unreached` (made only in plain cm6). The
-first lines count the classes by the state each read was made on.
+first line counts the classes by the state each read was made on, and the builds' outcomes (`create` or
+`tr.state`; a read on a built state is a field of that outcome) apart.
 """
 import collections, json, os
 
@@ -25,7 +26,7 @@ for n in pla:
         count[(k, st)] += 1
         rows.append(f"{k}\t{n}\tread {st} {where}\t{'-' if p is None else o(p)}\t{o(out)}")
     k = "same" if pat[n]["state"] == pla[n]["state"] else "differ"
-    count[(k, "built state")] += 1
+    count[(k, "the build's outcome")] += 1
     rows.append(f"{k}\t{n}\tstate\t{o(pat[n]['state'])}\t{o(pla[n]['state'])}")
 print(f"# {len(pla)} cases; reads and states by class: " + ", ".join(f"{k} on {s}: {v}" for (k, s), v in sorted(count.items())))
 print("\n".join(rows))
