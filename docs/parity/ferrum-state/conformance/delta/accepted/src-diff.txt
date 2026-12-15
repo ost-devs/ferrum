@@ -1,0 +1,110 @@
+# git diff c7a83af -- crates/ferrum-state/src at 0a569cd, and its changed lines that are not doc comment lines (/// or //!): the count after the diff
+diff --git a/crates/ferrum-state/src/lib.rs b/crates/ferrum-state/src/lib.rs
+index a490a0b..6547d40 100644
+--- a/crates/ferrum-state/src/lib.rs
++++ b/crates/ferrum-state/src/lib.rs
+@@ -3,6 +3,10 @@
+ //! One module per cm6 source file (`design.md` §1); every public item is also re-exported here, as cm6's package
+ //! exports them from one entry point (`mirrors/cm6/state/src/index.ts`). Positions, lengths and offsets are UTF-8
+ //! byte offsets in which every line break counts one (D1).
++//!
++//! A value that a call was mutating when it panicked (a cursor, a builder) is not to be used again once the panic is
++//! caught: it is left in no specified state, and no `# Panics` text describes what a later call on it does (Q230,
++//! `design.md` §5).
+ 
+ pub mod change;
+ pub mod char;
+diff --git a/crates/ferrum-state/src/state.rs b/crates/ferrum-state/src/state.rs
+index 613769f..29d495d 100644
+--- a/crates/ferrum-state/src/state.rs
++++ b/crates/ferrum-state/src/state.rs
+@@ -411,11 +411,30 @@ impl EditorState {
+     /// made, directly or through other fields and facets, by a function computing it, or that function panicked
+     /// earlier in the state's build (`state.Facet.B10`); with `Field is not present in this state` when an input
+     /// made by [`Facet::from`] is computed for a field the state does not have (a state whose build panics with it);
+-    /// and with `Invalid tab size 0` when the facet is [`EditorState::TAB_SIZE`] and its first input is 0
+-    /// (`state.imp.012`, a state whose build panics with it).
++    /// and with `Invalid tab size 0` when the output of [`EditorState::TAB_SIZE`] is computed for the read and its
++    /// first input is 0 (`state.imp.012`, a state whose build panics with it). That output is computed for a read of
++    /// `TAB_SIZE`; on a state a transaction builds ([`Transaction::state`]), also for a read of a facet with an input
++    /// made by [`Facet::compute`] or [`Facet::compute_n`] that lists `TAB_SIZE` among its dependencies, or lists a
++    /// facet with such an input, at any depth, when the build computes the dependencies of each input on that path,
++    /// which it does:
++    /// - for the transaction's new state, unless the input depends on the document and the transaction changes it,
++    ///   or on the selection and the transaction changes the document or sets a selection, whatever the order of its
++    ///   dependencies;
++    /// - for the intermediate state a transaction that reconfigures builds in the new configuration, when the input
++    ///   is in the configuration of the state the transaction starts from and each facet or field it lists before
++    ///   the dependency on the path holds there the value it holds in that state (the same address) or one its
++    ///   type's `==` finds equal to it (the facet's output type, the field's value type; for a facet whose
++    ///   `combine` is the one of `FacetConfig::default()`, only the same address), whatever the `compare` the
++    ///   facet or the field was given (a field absent from both is equal; the document and the selection do not
++    ///   stop it).
++    ///
++    /// Otherwise the build calls the input's function without computing its dependencies, and a read of `TAB_SIZE`
++    /// by that function is the function's own call.
++    ///
++    /// [`Transaction::state`]: crate::Transaction::state
+     ///
+     /// cm6: EditorState.facet
+-    /// cm6 deviation: `TAB_SIZE` read on a state whose construction has not finished, before its output is computed, panics with `Invalid tab size 0` when its first input is 0, where cm6 returns 0; on a built state its output is never 0, see state.imp.012
++    /// cm6 deviation: on a state whose construction has not finished and whose `TAB_SIZE` has a first input of 0, a read of `TAB_SIZE` panics with `Invalid tab size 0` where cm6 returns 0, and on a state a transaction builds so does a read of a facet with an input made by `Facet::compute` or `Facet::compute_n` that lists `TAB_SIZE`, or lists a facet with such an input, where cm6 returns the facet's output: on the transaction's new state, unless an input on that path lists the document and the transaction changes it, or lists the selection and the transaction changes the document or sets a selection; on the intermediate state a reconfiguring transaction builds, when every input on that path is in the configuration the transaction starts from and no facet or field an input lists before the next step of the path holds another value there than in that configuration's state; on a state `create` builds, or when every input on that path is only in the new configuration, such a read gives cm6's output, and with an input of 0 that is not the first every read gives cm6's; on a built state the output of `TAB_SIZE` is never 0, where cm6's is, see state.imp.012
+     pub fn facet<O: Send + Sync + 'static>(&self, facet: &FacetReader<O>) -> &O {
+         down::<O>(&**self.facet_value(&facet.inner))
+     }
+diff --git a/crates/ferrum-state/src/transaction.rs b/crates/ferrum-state/src/transaction.rs
+index f29e74e..adda626 100644
+--- a/crates/ferrum-state/src/transaction.rs
++++ b/crates/ferrum-state/src/transaction.rs
+@@ -418,26 +418,30 @@ impl Transaction {
+     ///
+     /// # Panics
+     ///
+-    /// First, with Ferrum's message `A transaction cannot start from a state whose construction has not finished`
+-    /// when the start state's construction has not finished: a state a field's or facet's function was given while
+-    /// it was built, kept during that build or after it panicked (`state.cm6.100.d2`, `design.md` §6). Otherwise:
+-    /// when the effects reconfigure the state ([`StateEffect::RECONFIGURE`], [`StateEffect::APPEND_CONFIG`], a
+-    /// compartment's `reconfigure`), with `Duplicate use of compartment in extensions` when the new configuration
+-    /// holds two instances of one compartment (two calls of its `of`), before any field or facet is computed, and with
+-    /// `Invalid tab size 0` when the first input of [`EditorState::TAB_SIZE`] in the new configuration is 0 and every
+-    /// input of it is static (`state.imp.012`); where
+-    /// [`new_selection`](Transaction::new_selection) panics, and then where [`new_doc`](Transaction::new_doc) panics,
+-    /// among them with `Applying change set to a document with the wrong length` when the length of the changes is
+-    /// not that of the start document, which [`EditorState::update`] does not check for a [`ChangeSet`] given as a
+-    /// spec's changes;
+-    /// with `Position <pos> is not on a character boundary of the document` for a selection position within the new
+-    /// document that is inside a character of it (D1); and, as the fields and facets are computed, with `Invalid tab
+-    /// size 0` when the first input of [`EditorState::TAB_SIZE`] is 0 and one of its inputs is dynamic, computed anew
+-    /// for the new state (`state.imp.012`), with `Field is not present in this state` when an input made by
+-    /// [`Facet::from`] is computed for a field the new configuration does not hold, and with `Cyclic dependency
+-    /// between fields and/or facets` when a field's or facet's function reads, directly or through others, the value
+-    /// it computes, or when the construction reaches a field or facet whose function panicked earlier in the build,
+-    /// read by another field's or facet's function that caught the panic (`state.Facet.B10`).
++    /// First, with Ferrum's message `A transaction cannot start from a state whose construction has not finished` when
++    /// the start state's construction has not finished: a state a field's or facet's function was given while it was
++    /// built, kept during that build or after it panicked (`state.cm6.100.d2`, `design.md` §6). Otherwise: when the
++    /// effects reconfigure the state ([`StateEffect::RECONFIGURE`], [`StateEffect::APPEND_CONFIG`], a compartment's
++    /// `reconfigure`), with `Duplicate use of compartment in extensions` when the new configuration holds two instances
++    /// of one compartment (two calls of its `of`), before any field or facet is computed, and with `Invalid tab size 0`
++    /// when the first input of [`EditorState::TAB_SIZE`] in the new configuration is 0 and every input of it is static
++    /// (`state.imp.012`); then, still only when they reconfigure it, as the fields and facets of an intermediate state
++    /// in the new configuration, with the start state's document and selection, are computed, with the three messages
++    /// of that computation listed last below, `Invalid tab size 0` among them when the first input of
++    /// [`EditorState::TAB_SIZE`] there is 0 and one of its inputs is dynamic: these fire before the panics of
++    /// [`new_selection`](Transaction::new_selection) and [`new_doc`](Transaction::new_doc) and the check of the
++    /// selection against the new document. Then where [`new_selection`](Transaction::new_selection) panics, and then
++    /// where [`new_doc`](Transaction::new_doc) panics, among them with `Applying change set to a document with the
++    /// wrong length` when the length of the changes is not that of the start document, which [`EditorState::update`]
++    /// does not check for a [`ChangeSet`] given as a spec's changes; with `Position <pos> is not on a character
++    /// boundary of the document` for a selection position within the new document that is inside a character of it
++    /// (D1); and, as the fields and facets of the new state are computed, with `Invalid tab size 0` when the first
++    /// input of [`EditorState::TAB_SIZE`] is 0 and one of its inputs is dynamic, computed anew for the new state
++    /// (`state.imp.012`), with `Field is not present in this state` when an input made by [`Facet::from`] is computed
++    /// for a field the new configuration does not hold, and with `Cyclic dependency between fields and/or facets` when
++    /// a field's or facet's function reads, directly or through others, the value it computes, or when the construction
++    /// reaches a field or facet whose function panicked earlier in the build, read by another field's or facet's
++    /// function that caught the panic (`state.Facet.B10`).
+     ///
+     /// [`Facet::from`]: crate::Facet::from
+     ///
+# changed lines other than doc comment lines: 0
