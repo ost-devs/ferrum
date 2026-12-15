@@ -1422,6 +1422,16 @@ def removed_line_bad(x, exists, now, adopted):
     return None
 
 
+def removed_test_names(crate, fns=None):
+    """(now, gone): the functions the crate's tests define, and those they once defined (git log -p of tests/) and
+    define no more."""
+    if fns is None: fns = {f: {fn["name"]: fn for fn in ic.functions(t)} for f, t in ic.test_sources(crate).items()}
+    now = {n for t in fns.values() for n in t}
+    hist = subprocess.run(["git", "-C", REPO, "log", "--format=", "-p", "--", os.path.relpath(ic.crate_dir(crate, "tests"), REPO)],
+                          capture_output=True, text=True, check=True).stdout
+    return now, {m.group(1) for m in re.finditer(r"(?m)^[-+]\s*(?:pub\s+)?fn\s+(\w+)", hist)} - now
+
+
 def removed_test_lines(crate, fns=None):
     """Q222, Q227: the verdict lines that a test removed from crates/<crate>/tests/ leaves behind, each with its `file`
     and `line`. `stale`: a `test` line whose test its file no longer defines and whose verdict is not REMOVED. `cited`:
@@ -1432,10 +1442,7 @@ def removed_test_lines(crate, fns=None):
     names no test the crate defines now (the tests that hold the row's behavior now). A REMOVED line keeps the number
     of the line it replaces: no line of these files is ever deleted or moved (Q227, `line_positions`)."""
     if fns is None: fns = {f: {fn["name"]: fn for fn in ic.functions(t)} for f, t in ic.test_sources(crate).items()}
-    now = {n for t in fns.values() for n in t}
-    hist = subprocess.run(["git", "-C", REPO, "log", "--format=", "-p", "--", os.path.relpath(ic.crate_dir(crate, "tests"), REPO)],
-                          capture_output=True, text=True, check=True).stdout
-    gone = {m.group(1) for m in re.finditer(r"(?m)^[-+]\s*(?:pub\s+)?fn\s+(\w+)", hist)} - now
+    now, gone = removed_test_names(crate, fns)
     adopted = {r["id"] for r in ic.rows(ic.spec(crate, "raw", "improvements.jsonl")) if r.get("status") == "adopted"}
     out = {"stale": [], "cited": [], "removed": [], "bad_removed": [], "stale_lines": [], "cited_lines": []}
     for f in sorted(os.listdir(ic.spec(crate, "raw"))):
@@ -2540,6 +2547,10 @@ def round_check(c, crate, args):
     c.need(not st["bad"], f"every line of {st['run']} has the five keys, a verdict of its kind and, on a src/ id, `at` {st['meta']['at']}: {len(st['bad'])} have not", st["bad"])
     c.need(not st["missing"], f"every row of {st['run']} has its line: {len(st['missing'])} have not", st["missing"])
     c.need(not st["unnamed"], f"every site line names its changed texts, linkers and gates in its evidence: {len(st['unnamed'])} do not", st["unnamed"])
+    # M92: the run's own check holds what `tests` refuses of the run's lines, so that a worker meets it before it returns
+    rt, refs = removed_test_lines(crate), {r for r, _ in st["mine"]}
+    own = [e for k in ("stale", "cited", "bad_removed") for e in rt[k] if e.split(" ")[0] in refs]
+    c.need(not own, f"no line of {st['run']} is one `tests` refuses (a test line whose test is gone and not REMOVED, a line naming a removed test, a REMOVED line it rejects; Q227, M92): {len(own)} are", own)
     cnt = collections.Counter(f"{x['kind']} {x['verdict']}" for _, x in st["mine"])
     c.say(f"{st['run']}: {len(st['rows'])} rows, {len(st['mine'])} lines; " + ", ".join(f"{k} {v}" for k, v in sorted(cnt.items())))
 
@@ -2633,7 +2644,7 @@ def round_line(c, crate, args):
     refs = {r["ref"] for r in rows if r.get("ref")} | {r["line"]["ref"] for r in rows if isinstance(r.get("line"), dict) and r["line"].get("ref")}
     keyed = {(("panic" if r["part"] == "site" else r["kind"]), r["id"]) for r in rows if not r.get("ref")
              and (r["part"] == "site" or r["part"].startswith("new:") or (r["part"].startswith("test:") and not r.get("helper")))}
-    todo, bad, tfns, adopted = [], [], None, set()
+    todo, bad, tfns, adopted, gone = [], [], None, set(), None
     for n, t in enumerate(sys.stdin.read().split("\n"), 1):
         if not t.strip(): continue
         try: x = json.loads(t)
@@ -2649,6 +2660,13 @@ def round_line(c, crate, args):
             path, _, name = x["id"].partition("::")
             why = removed_line_bad(x, name in tfns.get(os.path.relpath(os.path.join(REPO, path), ic.crate_dir(crate, "tests")), set()),
                                    {n for t in tfns.values() for n in t}, adopted)
+        if not why and x["kind"] == "panic" and x["verdict"] == "REMOVED":  # Q231
+            if not adopted: adopted = {r["id"] for r in ic.rows(ic.spec(crate, "raw", "improvements.jsonl")) if r.get("status") == "adopted"}
+            if not set(re.findall(r"\b[\w-]+\.imp\.\d+\b", x.get("evidence") or "")) & adopted: why = "a REMOVED panic line names no adopted row of raw/improvements.jsonl"
+        if not why and x["verdict"] != "REMOVED" and not re.search(r":round:[0-9a-f]{7,40}$", x["id"]):  # M92: what `tests` refuses
+            if gone is None: gone = removed_test_names(crate)[1]
+            names = sorted(set(re.findall(r"\b[a-z]\w*_\w+\b", x.get("evidence") or "")) & gone)
+            if names: why = f"its evidence names tests the crate no longer defines ({', '.join(names)}): name a removed test by its row and commit, and cite the tests that hold its behavior now (Q227)"
         if not why and ref is None and (x["kind"], x["id"]) not in keyed and not (reads_replayer and x["id"].startswith("replayer:round:")):
             why = f"no row of {run} without a ref is ({x['kind']}, {x['id'][:80]}): give the ref of the row it judges"
         if not why and ref is None and not f:

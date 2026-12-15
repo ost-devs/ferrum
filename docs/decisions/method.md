@@ -2798,3 +2798,17 @@ The other cards of `ferrum-state` give the same `card_check` output before and a
 **Lost.** *A lock* (as `conf_check line` has, M49): it would make the calls wait for each other, for no shared state left to protect. *The notes' rule*: it binds only the orchestrator, and only while it reads it.
 
 **Confidence.** High. **Reopens it.** Disk filling under several concurrent builds.
+
+## 2026-12-15 · M92: a run's own check holds what the step-end check refuses of its lines
+
+*Decided by the consultant (M92, raised by the orchestrator from `conf_check tests` at the end of step 4 of `ferrum-state`'s improvement delta). Binding text: `tools/conf_check.py` (`round_check`, `round_line`, `removed_test_names`); its row in `tools/README.md`.*
+
+**Question.** T4 rewrote a `cites-removed` line naming the removed test by its function name. `round-check delta/T4`, the run's own check, passed; `conf_check tests`, run at the step's end, refused it, and the worker had to be resumed. Which checks belong in a run's own check?
+
+**Decision.** Every check a step-end tool applies to a run's own lines is also in the run's own check, at the write where it can be. `line` now refuses, before writing, a line whose evidence names a test the crate no longer defines (a round's `replayer:round:` line and a `REMOVED` line excepted) and a `REMOVED` panic line that names no adopted row (Q231); `round-check` runs `tests`' stale, cited and `REMOVED` checks on the run's lines. Tried 2026-12-15: T4's line as it stood before 9b24bc7 fails both `line` (naming the test) and `round-check`; every run of step 4's round passes at HEAD, and so does `tests`.
+
+**Why.** A card restates only what its writer thought of; a check at the write reaches every worker, every time (M46). The failure came after the workers had returned, when the fix costs a resume or a new run; at the write it costs the worker one more line.
+
+**Lost.** *A sentence in the verifier card.* It covers the case met and not the next; the card's rule was already the reason the check exists.
+
+**Confidence.** High. **Reopens it.** A check of `tests` that cannot be computed from one run's lines (a whole-file history check is one: it stays at the step's end, where the lines of all runs are written).
