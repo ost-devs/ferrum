@@ -1,0 +1,3 @@
+crates/ferrum-state/src/facet.rs:111:72: delete field is_static from struct FacetConfig expression
+crates/ferrum-state/src/text.rs:1147:17: replace < with <= in PartialCursor::next
+crates/ferrum-state/src/text.rs:1149:24: replace > with >= in PartialCursor::next

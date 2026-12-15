@@ -1,0 +1,9 @@
+# tools/gates.py ferrum-state delta/step4a mutation-pc, at 8192cb5, exit 0
+## cargo mutants -p ferrum-state --features __test --gitignore true -j 1 --profile release --cargo-test-arg=-- --cargo-test-arg=--include-ignored --config .scratch/conformance/ferrum-state/gates/delta/step4a/pc.toml --output .scratch/conformance/ferrum-state/gates/delta/step4a/mutation-pc
+Found 29 mutants to test
+ok       Unmutated baseline in 35s build + 42s test
+ INFO Auto-set test timeout to 214s
+MISSED   crates/ferrum-state/src/facet.rs:111:72: delete field is_static from struct FacetConfig expression in 31s build + 42s test
+MISSED   crates/ferrum-state/src/text.rs:1147:17: replace < with <= in PartialCursor::next in 33s build + 42s test
+MISSED   crates/ferrum-state/src/text.rs:1149:24: replace > with >= in PartialCursor::next in 30s build + 42s test
+29 mutants tested in 24m: 3 missed, 26 caught

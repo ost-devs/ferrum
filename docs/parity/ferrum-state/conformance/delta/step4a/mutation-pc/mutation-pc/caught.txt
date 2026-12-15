@@ -1,0 +1,26 @@
+crates/ferrum-state/src/facet.rs:115:23: delete field is_static from struct FacetConfig expression
+crates/ferrum-state/src/facet.rs:119:23: delete field is_static from struct FacetConfig expression
+crates/ferrum-state/src/state.rs:158:13: delete field changes from struct TransactionSpec expression in <impl From<ChangeByRange> for TransactionSpec>::from
+crates/ferrum-state/src/state.rs:159:13: delete field selection from struct TransactionSpec expression in <impl From<ChangeByRange> for TransactionSpec>::from
+crates/ferrum-state/src/state.rs:160:13: delete field effects from struct TransactionSpec expression in <impl From<ChangeByRange> for TransactionSpec>::from
+crates/ferrum-state/src/state.rs:303:13: delete field changes from struct RangeChange expression in EditorState::replace_selection
+crates/ferrum-state/src/text.rs:1145:40: replace == with != in PartialCursor::next
+crates/ferrum-state/src/text.rs:1147:17: replace < with == in PartialCursor::next
+crates/ferrum-state/src/text.rs:1147:17: replace < with > in PartialCursor::next
+crates/ferrum-state/src/text.rs:1148:60: replace - with + in PartialCursor::next
+crates/ferrum-state/src/text.rs:1148:60: replace - with / in PartialCursor::next
+crates/ferrum-state/src/text.rs:1148:89: replace - with + in PartialCursor::next
+crates/ferrum-state/src/text.rs:1148:89: replace - with / in PartialCursor::next
+crates/ferrum-state/src/text.rs:1149:24: replace > with == in PartialCursor::next
+crates/ferrum-state/src/text.rs:1149:24: replace > with < in PartialCursor::next
+crates/ferrum-state/src/text.rs:1150:53: replace - with + in PartialCursor::next
+crates/ferrum-state/src/text.rs:1150:53: replace - with / in PartialCursor::next
+crates/ferrum-state/src/text.rs:1150:82: replace - with + in PartialCursor::next
+crates/ferrum-state/src/text.rs:1150:82: replace - with / in PartialCursor::next
+crates/ferrum-state/src/transaction.rs:307:13: delete field changes from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from
+crates/ferrum-state/src/transaction.rs:308:13: delete field selection from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from
+crates/ferrum-state/src/transaction.rs:309:13: delete field effects from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from
+crates/ferrum-state/src/transaction.rs:310:13: delete field annotations from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from
+crates/ferrum-state/src/transaction.rs:311:13: delete field scroll_into_view from struct TransactionSpec expression in <impl From<&Transaction> for TransactionSpec>::from
+crates/ferrum-state/src/transaction.rs:949:17: delete field effects from struct TransactionSpec expression in extend_transaction
+crates/ferrum-state/src/transaction.rs:950:17: delete field annotations from struct TransactionSpec expression in extend_transaction
