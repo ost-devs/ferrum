@@ -94,5 +94,6 @@ The output of the tools of step 1 of `docs/parity/ferrum-state/plan.md` "Conform
 | `delta/step4a/tree.txt` | By `python3 tools/gates.py ferrum-state delta/step4a … tree` at 0a6e5a9, 2026-12-15: `python3 tools/impl_check.py ferrum-state tree` | The crate's tree checks |
 | `delta/step4a/g6.txt` | By `python3 tools/gates.py ferrum-state delta/step4a … g6` at 0a6e5a9, 2026-12-15: `python3 tools/conf_check.py ferrum-state g6` | G6 as a join |
 | `delta/step4a/g9.txt` | By `python3 tools/gates.py ferrum-state delta/step4a … g9` at 0a6e5a9, 2026-12-15: `python3 tools/conf_check.py ferrum-state g9` | G9's dependency tree and licenses |
+| `delta/step4a/tests.txt` | By `python3 tools/gates.py ferrum-state delta/step4a … tests` at 0a6e5a9, 2026-12-15: `python3 tools/conf_check.py ferrum-state tests` | The tests' labels, the removed tests and the lines that cite them (Q222, Q227) |
 
 <!-- refs:planned dev/maintainer/reports/ferrum-state-desempenho.html -->
