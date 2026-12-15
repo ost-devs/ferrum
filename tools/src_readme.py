@@ -9,7 +9,9 @@ with its cm6 mapping line and the first sentence of its doc comment, from rustdo
                                                          in a doc comment stayed stated the old way in the README)
 
 An item whose doc comment the JSON does not hold, or whose first sentence is empty, fails the run: every public item
-has a doc comment (G1)."""
+has a doc comment (G1). The doc comments are read from target/doc/<crate_name>.json, the default target directory's,
+whatever JSON <pub.jsonl> was made from: build the JSON there (a JSON built under another CARGO_TARGET_DIR leaves an
+older one read, and the run fails with empty rows)."""
 import json,re,collections,sys,difflib
 CRATE=sys.argv[1]; PUB=sys.argv[2]; SNAKE=CRATE.replace('-','_'); CHECK='--check' in sys.argv[3:]
 doc=json.load(open(f'target/doc/{SNAKE}.json'))
