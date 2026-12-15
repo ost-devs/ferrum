@@ -275,7 +275,9 @@ class Run:
             for p in (os.path.join(self.tree, src), os.path.join(self.out, dst)):
                 if os.path.exists(p): os.remove(p)
         print(f"{label}: running at {self.commit}", flush=True)
-        with open(txt + ".part", "w", encoding="utf8") as log:
+        part = os.path.join(self.scratch, label + ".log")  # the gate's output while it runs, outside the record (check_refs RECORD)
+        os.makedirs(self.scratch, exist_ok=True)
+        with open(part, "w", encoding="utf8") as log:
             for s, cmd, env, ok in steps:
                 if name in ("mutation", "mutation-release"):
                     cmds.append(show(" ".join(cmd)))
@@ -308,9 +310,9 @@ class Run:
         if not code:
             for src, dst in keep:
                 p = os.path.join(self.tree, src)
-                if not os.path.exists(p): code = 1; open(txt + ".part", "a").write(f"## {src} missing after the gate\n"); break
+                if not os.path.exists(p): code = 1; open(part, "a").write(f"## {src} missing after the gate\n"); break
                 shutil.copy(p, os.path.join(self.out, dst)); files.append(os.path.join(self.out, dst))
-        body = open(txt + ".part", encoding="utf8").read(); os.remove(txt + ".part")
+        body = open(part, encoding="utf8").read(); os.remove(part)
         open(txt, "w", encoding="utf8").write(self.header(label, code) + show(body))
         if name == "coverage":
             r = os.path.join(self.scratch, label, "report.txt")
