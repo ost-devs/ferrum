@@ -17,11 +17,11 @@ Written by the orchestrator from `docs/parity/ferrum-state/plan.md` "Improvement
 - The hazards that name a behavior, each with the fixtures, ported cases and written tests that name it now: `python3 tools/conf_check.py ferrum-state hazards <chunk> --groups <group>` (`group` in your rows names the group).
 - Step 4's lists, from the whole-crate pass at the code (their rows in `conformance/README.md`): `docs/parity/ferrum-state/conformance/delta/step4/coverage2.txt` (lines no check reaches and branch outcomes missed), `delta/step4/mutants-missed.md` (82 missed, 77 hang, 0 timeout; a `hang` is caught and not yours), `delta/step4/panics-reach.txt`. The mutation dirs, read with the reruns in this order: `.scratch/conformance/ferrum-state/delta/step4/mutation`, `mutation-ctl`, `mutation-timeout`, `mutation-timeout-2`, `t3/mutation-timeout-3`. The base's pairs of `panics --reach`: `.scratch/conformance/ferrum-state/panics/reach-8b108ea.jsonl`.
 
-The tests that fail at your base (the code is c7a83af's with de659b8's doc comments, the tests 05804c8's):
+The tests that fail at your base (the code is c7a83af's with 62bdabc's doc comments, the tests 05804c8's):
 
 ```
-Run at 9df02eb: python3 tools/impl_check.py ferrum-state row-gate
-tests that fail at 9df02eb, with the improvement rows each names: 0
+Run at 5d371c1: python3 tools/impl_check.py ferrum-state row-gate
+tests that fail at 5d371c1, with the improvement rows each names: 0
 ```
 
 **Your rows,** by `part`:
@@ -42,3 +42,16 @@ A `FINDING` also needs the cases that make it one: D17 bounds the values (a leng
 **Check, run by you before you report:** `python3 tools/conf_check.py ferrum-state round-check delta/<run>`. It must pass: every row has its line, every site line names its texts, linkers and gates, and every line has its keys, a verdict of its kind and `at`.
 
 **Report:** counts by kind and verdict; every `FINDING`, every `UNVERIFIED` and every gate overturned, one line each; the rows you could not judge and why; the questions; then the two lines of `CLAUDE.md` "Reporting from a card". Do not commit: the orchestrator merges your lines.
+
+## Improvement delta step 4a, run `delta/V2`: one panic line judged again on a corrected clause
+
+**Redoes:** step 4a verifier delta/V, two panic lines judged again
+
+Written by the orchestrator from `docs/parity/ferrum-state/plan.md` "Improvement delta" step 4, item 1 (4a), its V entry. What every run of step 4's round shares (above) holds, with these changes.
+
+- **The code** is the tree at 62bdabc. Since c7a83af only doc comments changed under `crates/ferrum-state/src/` (`git diff c7a83af -- crates/ferrum-state/src` holds `///` and `//!` lines only). `src/facet.rs` did not change, so the line keeps `"at": "c7a83af"`; the function lines your row names are c7a83af's: find each by its name.
+- **Your row** is one `site` row, `.scratch/conformance/ferrum-state/round/delta/V2.jsonl`: `src/facet.rs:135`, at `docs/parity/ferrum-state/raw/conformance-facet.jsonl:280`, rewritten at that `ref` through `python3 tools/conf_check.py ferrum-state line delta/V2`. Its standing line is run `delta/V`'s, `FINDING` low: `EditorState::facet`'s `# Panics` text said a dependency listed before `TAB_SIZE` stops a reconfiguration's intermediate state unless it is "equal there, by the facet's or the field's comparison", while the build compares by the same value or the type's `==` (`crates/ferrum-state/src/facet.rs:1454-1462`, `:277-279`; cm6 `mirrors/cm6/state/src/facet.ts:176-179`). Implementer run `delta/ID2` rewrote that clause at 62bdabc; nothing else of the text changed (`git diff 10e019c 62bdabc -- crates/ferrum-state/src/state.rs`).
+- **What you judge:** the rewritten clause, on the cases of run `delta/V` (its probe `.scratch/delta/step4a/V/probe`, its cm6 script `.scratch/delta/step4a/V/cm6/v.ts`, outputs `ferrum.out` and `cm6-patched.out` beside them; R5, R9 and R10 are the ones the old clause got wrong) and on any case the new clause states that those do not run (it names a facet whose `combine` is `FacetConfig::default()`'s). The texts that link `facet`'s (`update`, `char_categorizer`, `word_at`, `read_only`, `phrase`, `language_data_at`) carry the clause. Every other part of the line stands as `delta/V` judged it, against the same runs: carry its account, its texts, links and gates, and judge again only what the clause touches. The cm6 reference is cm6 patched by `state.imp.012`: `python3 tools/oracle_patch.py ferrum-state run state.imp.012 <script.ts>`.
+- **Already raised, not yours:** the `cm6 deviation:` line of `EditorState::facet` for `state.imp.012` names a read of `TAB_SIZE` only (`docs/parity/ferrum-state/questions.md` Q233).
+- **Your own check before you report:** `python3 tools/conf_check.py ferrum-state round-check delta/V2` passes.
+- **Writes:** the line, through `conf_check line delta/V2` only; probes and scripts under `.scratch/delta/step4a/V2/`, built with their own `CARGO_TARGET_DIR` there (another process runs `cargo mutants` on copies of the crate).
