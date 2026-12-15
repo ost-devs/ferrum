@@ -105,7 +105,10 @@
                                                                 replay report holding one run of every chunk, or a deviation row with no
                                                                 cm6 deviation line; then UNVERIFIED, DECIDED DEVIATION (a
                                                                 deviation row of the item, or a cm6 deviation line citing a
-                                                                row of it or sitting in its doc comment), CONFORMANT; prints the disagreements with the recorded item
+                                                                row of it or sitting in its doc comment), IMPROVED (a cm6
+                                                                deviation line in its doc comment citing an adopted row of
+                                                                raw/improvements.jsonl; both: DECIDED DEVIATION + IMPROVED),
+                                                                CONFORMANT; prints the disagreements with the recorded item
                                                                 lines; a finding tied to no item fails (a helper's line is
                                                                 tied through every annotated function that reaches it by
                                                                 the call rule of `mutants`, or by the line's `items` key)
@@ -2141,7 +2144,14 @@ def items(c, crate, args):
         if r["class"].startswith("deviation"): dev_rows[r["item_id"]].append(r["id"])
     q = qualifiers(crate)
     lined = {i for (_, _, kind, _, cited) in q if kind == "cm6 deviation" for i in cited}
-    cited_items = {r["item_id"] for r in rows if r["id"] in lined}
+    # the restated verdict of ferrum-state's improvement delta: a `cm6 deviation:` line citing an adopted row of
+    # raw/improvements.jsonl shows an improvement, `IMPROVED` (docs/workflow/conformance.md §0), not a decided deviation;
+    # a line citing no adopted row shows a decision, as before
+    adopted = {r["id"] for r in ic.rows(ic.spec(crate, "raw", "improvements.jsonl")) if r.get("status") == "adopted"}
+    cited_items = collections.defaultdict(set)  # item -> the decision rows its lines cite ("" for a line naming none)
+    improved = collections.defaultdict(set)     # item -> the adopted improvement rows its lines cite
+    for r in rows:
+        if r["id"] in lined: cited_items[r["item_id"]].add(r["id"])
     # Q168, and step 5 (i) of ferrum-state: every `cm6 deviation:` line is tied also to the item of its doc comment's
     # `cm6:` line, the public item whose call shows the difference (`.claude/rules/rust-crates.md` "Annotations"); a line
     # citing a decision of DEVIATION_DECISIONS has no row, so that is its only tie
@@ -2150,7 +2160,9 @@ def items(c, crate, args):
     texts = src_files(crate)
     for f, l, kind, _, ids in q:
         if kind == "cm6 deviation" and by_name.get(doc_cm6(texts[f], l)):
-            cited_items.add(by_name[doc_cm6(texts[f], l)])
+            it, imp = by_name[doc_cm6(texts[f], l)], {x for x in ids if x in adopted}
+            if imp: improved[it] |= imp
+            if set(ids) - imp or not imp: cited_items[it] |= (set(ids) - imp) or {""}
     mism = collections.defaultdict(list)
     report = args[args.index("--report") + 1] if "--report" in args else ic.full_report(c, crate)
     rep = [x for x in ic.rows(report) if "fixture" in x] if os.path.exists(report) else []
@@ -2187,7 +2199,11 @@ def items(c, crate, args):
         r_ = why[i] + [f"fixture {m}" for m in mism.get(i, [])] + [f"deviation row {r} with no cm6 deviation line" for r in miss]
         if r_: derived[i], reasons[i] = "NONCONFORMANT", r_
         elif unver[i]: derived[i], reasons[i] = "UNVERIFIED", unver[i]
-        elif dev_rows.get(i) or i in cited_items: derived[i], reasons[i] = "DECIDED DEVIATION", dev_rows.get(i, []) or ["cited by a cm6 deviation line"]
+        elif dev_rows.get(i) or cited_items.get(i) or improved.get(i):
+            dec = sorted(set(dev_rows.get(i, [])) | (cited_items.get(i, set()) - {""}))
+            if (dev_rows.get(i) or cited_items.get(i)) and not dec: dec = ["cited by a cm6 deviation line"]
+            derived[i] = " + ".join((["DECIDED DEVIATION"] if dec else []) + (["IMPROVED"] if improved.get(i) else []))
+            reasons[i] = dec + sorted(improved.get(i, ()))
         else: derived[i], reasons[i] = "CONFORMANT", []
     out = os.path.join(out_dir(crate), "items.jsonl")
     with open(out, "w", encoding="utf8") as fh:

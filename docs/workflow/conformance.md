@@ -16,7 +16,7 @@ A crate is `CONFORMANT` when every gate of §2 passes. There is no percentage th
 |---|---|
 | `CONFORMANT` | Every behavior holds and is proven by a passing test; every fixture replays exactly |
 | `DECIDED DEVIATION` | Differs only as a decision allows (cited); everything else conforms |
-| `IMPROVED` | Differs from cm6 only as an adopted improvement says (its row cited), equals the improvement's reference there, and equals cm6 everywhere else |
+| `IMPROVED` | Differs from cm6 only as an adopted improvement says (its row cited), equals the improvement's reference there, and equals cm6 everywhere else. An item that differs both as a decision allows and as an adopted improvement says is `DECIDED DEVIATION + IMPROVED`, its rows of each kind cited (`conf_check items`) |
 | `NONCONFORMANT` | A behavior fails or is untested, or a fixture mismatches; behavior ids and reproductions listed |
 | `BLOCKED: <capability>` | Needs a capability of another crate that is still missing |
 | `UNVERIFIED` | Could not be checked (why); counts as not passing |
