@@ -2969,3 +2969,19 @@ The other cards of `ferrum-state` give the same `card_check` output before and a
 **Confidence.** M88 high. M87: high that M64 is not the cause; medium that `CHECKED` stops my repeated defect, since it checks a form.
 
 **Reopens it.** A decision escape of the same kind in an entry that holds a `**Checked against.**` paragraph (then a second reader is the next step); a card escape whose cause is a missing earlier section.
+
+## 2026-12-15 · The method review at the third 1,000,000 tokens of `ferrum-state`'s delta (step 4's round)
+
+*The consultant, held in the call of kind `question ferrum-state` for Q228 to Q232 (`docs/workflow/README.md` §7 item 2, read as M88 now says). The decisions it made have their own entries of this date: M90, M92, M91, M86, M93, M89, M83, M84 and M85, M82, M87 and M88.*
+
+**Each escape since the last review, by the step that made it, and what changed there** (ledger rows of 2026-12-14 and 2026-12-15):
+- *My decisions* (Q221's 1,100 lines with no run; Q222's removal prescribed without reading `conf_check line` and `round`): a repetition after the reading rule of M67 was text; now `check_refs` `CHECKED` (M87).
+- *The orchestrator's cards and lists* (IQ2's results from a report; the step 4 unit written from `ROUND_UNIT` without `mutant-probe`; Q232's hand list of findings): M82's `card_check` `quotes`; Q232 makes the findings `conf_check items`' output; M90 lets `mutant-probe` run beside other calls, so the card's unit can be run and not supposed.
+- *The gates scripts* (every timeout rerun at ten times the limit; two stale copies of a summary and a replay; the coverage that skipped `#[ignore]`d tests): M84 and M85, one runner that commits each output as its gate ends; M86, hangs sorted from the first pass.
+- *The conformance stage's mutation scope* (four mutants first generated in the delta's whole-crate pass, in functions no conformance pass had mutated): M93, the pass a verdict rests on covers the whole crate.
+- *Run checks* (`round-check` lacking the removed-name check that `tests` holds): M92. *Fixture citations no tool read*: M91, read at the write and by the rechecker.
+- *Doc texts* (`# Panics` texts that state a row's condition, not the computation): step 4a's ID card.
+
+**Expectations settled:** E171 partial, E172 confirmed, E175 partial, E178 confirmed, E179 confirmed. **Opened:** E180 to E187.
+
+**Not changed, and why.** The four card escapes of new kinds of work (M87) are found by the pilot or the next run; no check knows a new kind in advance. No question is left open by this review: M82 to M93 are decided.
