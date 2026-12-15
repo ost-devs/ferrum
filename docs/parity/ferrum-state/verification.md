@@ -1099,3 +1099,94 @@ The lines were checked on the probes of point 1:
 ### VB-5 (low): two records of the accepted verdict name tests that c10b097 removed
 
 `raw/conformance-state.jsonl:442` and `:443` are `test` rows with `EQUIVALENT` verdicts for `from_json_s_initializer_of_a_field_without_from_json_panics_at_tr_state_when_a_reconfiguration_removes_a_higher_init` and `…_panics_when_another_field_s_create_reads_the_field`. `:172` (`state.EditorState^fromJSON.B3:h3`, `EXERCISED`) cites the second as its evidence. Both tests were removed with `.021`, and the initializer panic they assert no longer exists. `conf_check tests` passed at e4d8261 (`end/tests.txt`), so no tool sees it. Step 4's restated verdict reads these rows.
+
+## Improvement delta step 4: the cm6 deviation line of TextIterator::next (E171)
+
+Verifier run `delta/P1`, 2026-12-15, on the code of c7a83af (`crates/ferrum-state/src/text.rs:1246`, the `cm6 deviation:` line of `TextIterator::next`, written again by IQ2 under M69 reopened, Q221). I wrote none of the line, the code or the runs it was read from.
+
+**What I ran.** All outputs are under `.scratch/delta/step4/P1/`.
+- `python3 tools/oracle_patch.py ferrum-state run state.imp.016 docs/parity/ferrum-state/conformance/delta/iq/next-line.ts > patched.out`, and the same with `--plain` into `plain.out` (379,109 lines each). Then `analyze2.py` and `h4.py` from `conformance/delta/iq/`. `diff` of the regenerated `table2.txt` with the committed one is empty. `h4.py` prints `('no diff', 'kind, no diff'): 25636, ('diff', 'kind<=j'): 22760, ('no diff', 'no kind'): 22317`, and no `('diff', 'no kind')` or `('diff', 'kind>j')`.
+- `clauses.py`: for each sequence, the first call at which the plain and patched outputs (value, done, lineBreak) differ, and whether a call of one of the line's kinds comes at or before it. It also checks the iter and `iterLines()` sequences, the backward positive first skip, what a call of the second kind reads, and whether each value the patched cursor returns lies in its range. `limits.py`: for the first nonzero call of each sequence, whether the two outputs differ at that call, on both sides of each limit the line states.
+- `next-line-u.ts`: next-line.ts's enumeration over four documents outside ASCII (`["é😀"]`, `["a😀", "é"]`, `["😀", "", "éb"]`, `["aé", "b"]`), with bounds and skips in UTF-16 (198,292 sequences), run plain and patched into `plain-u.out` and `patched-u.out`. `clauses-u.py` and `limits.py` were run on those outputs.
+- The crate against patched cm6: the probe `.scratch/delta/step4/P1/probe` (`src/main.rs`) runs each sequence on `ferrum-state` and compares value, done and lineBreak at every call, catching panics.
+  - On `patched.out` (ASCII, so positions are equal in both units): `equal 379109, differ 0, panicked 0`.
+  - On `plain.out`: `equal 231038, differ 148071`. 148,071 is the number of sequences on which `clauses.py` finds plain and patched cm6 different.
+  - On non-ASCII documents: `to_bytes.py` restates `patched-u.out` in bytes. A bound converts through the document, and the skip of each call is the byte distance of the same number of code units from where the patched cursor's walk starts. Sequences with a bound or a landing inside a surrogate pair are left out, since D1 gives them no counterpart: 60,429 of them, plus the 5,832 `iter` sequences. On the 132,031 that remain: `equal 132031, differ 0, panicked 0`.
+
+**Clause 1: "a cursor of `iter_range`, or of `iter_lines` with a range, returns only text of its range, at the place a skip names, a bound beyond the document being lowered to its length".**
+- Every value the patched cursor returns, located from its recorded `pos` (cut values at the far bound), lies inside the range clipped to the document and equals the document's text there: `{True: 339865}`, none outside (`clauses.py`, ASCII runs).
+- The Ferrum side is the same output, since the crate equals patched cm6 on every sequence.
+- Agreement.
+
+**Clause 2: "its results can differ from cm6's only from a call that gives it a skip other than 0 of one of these kinds".**
+- Sequences with no skip other than 0: `no skip: equal 506 differ 0` (`table2.txt`).
+- The `iter` and `iterLines()` cursors, which the line leaves out: `{('iter', '', True): 10206, ('lines', '', True): 7}` (all equal).
+- Every range or lines-with-range sequence that differs holds a call of one of the three kinds at or before its first differing call: `{'differ, kind at or before': 148071, ('equal', 'no kind'): 170831, ('equal', 'kind'): 49994}`, with no `differ, NO kind before`.
+- On the non-ASCII runs (cm6 plain against patched, UTF-16): `{'differ, kind at or before': 75846, ('equal', 'no kind'): 88392, ('equal', 'kind'): 28218}`, again none without a kind.
+- In `table2.txt`, every row marked `some` or `ALWAYS` falls under a kind of the line. The rows not covered by the first nonzero skip's own kind differ only at a later call: forward `iterRange` with `to` beyond the document, `after done`/`after first`/`first`, `pos`, and `first`, `neg`, `lo=0`. Those later calls are of the second kind, as `h4.py` shows.
+- Agreement.
+
+**Clause 2a: "going forward, a negative skip given to the first `next` while the range's start (for `iter_lines`, the start of line `from`) lies above 0 and below both its end and the document's end".**
+- Case where it says the results differ, and they do: `["abcdef"]`, `iterRange(2, 6)`, `next(-1)`, `next(0)`.
+  - Plain cm6 gives `"ef"`, then done.
+  - Patched cm6 gives `"cdef"`, then done.
+  - Ferrum gives patched cm6's result.
+- `iter_lines` case: `["a", "b", "c"]`, `iterLines(2, 4)`, `next(-1)`, `next(0)`, `next(0)`.
+  - Plain cm6 gives `"c"`, done, done.
+  - Patched cm6 gives `"b"`, `"c"`, done.
+- Limits, from `limits.py` on the first call (whether the outputs differ at that call):
+  - Inside `0 < lo < min(hi, L)`: range 23,328 differ and 972 equal with `hi <= L`, 15,552 differ and 648 equal with `hi > L`; lines 3,240 differ and 324 equal.
+  - At `lo = 0`, `lo >= hi` and `lo >= L`: 0 differ, for range and lines alike (12,312, 4,536, 8,100, 1,944 and 10,692 range sequences; 9,720, 10,044 and 1,296 lines sequences).
+  - The same holds on the non-ASCII runs.
+- Agreement.
+
+**Clause 2b: "or, on a range whose end lies beyond the document, a negative skip given while the cursor stands at the document's end, which here reads nothing".**
+- Case: `["ab"]`, `iterRange(0, 6)`, `next(0)`, `next(2)`, `next(-2)`.
+  - Plain cm6 gives `"ab"`, done, `"ab"`.
+  - Patched cm6 and Ferrum give `"ab"`, done, done.
+- Case: `iterRange(0, 6)`, `next(0)`, `next(-2)`.
+  - Plain cm6 gives `"ab"`, `"ab"`.
+  - Patched cm6 gives `"ab"`, done.
+- Limits, on a later negative call of a forward range (`limits.py`):
+  - `hi > L` with the cursor at `L`: 928 differ, 1,400 equal.
+  - `hi > L` with the cursor not at `L`: 0 differ of 1,552.
+  - `hi <= L`: 0 differ of 5,760.
+  - The named case `iterRange(0, 2)`, `next(0)`, `next(-2)` is equal on both.
+- "Reads nothing": every one of the 49,334 such calls returns `""` with `done` true in patched cm6 (28,544 on the non-ASCII runs).
+- Agreement.
+
+**Clause 2c: "going backward, a skip given before the cursor is done on a range that starts below the document's end".**
+- Case: `["abcdef"]`, `iterRange(4, 1)`, `next(0)`, `next(-2)`, `next(0)`: equal on both. This kind "can" differ.
+- Case where it differs: `["abc"]`, `iterRange(3, 1)`, `next(-1)`.
+  - Plain cm6 gives `"abc"`.
+  - Patched cm6 gives `"bc"`.
+  - Ferrum gives `"bc"`.
+- Limits, backward:
+  - `lo < L` and not done: the first call differs for 28,188 negative and 42,930 positive skips. A later call differs for 1,069 negative and 1,156 positive skips.
+  - `lo < L` and done before: 0 differ of 512.
+  - `lo >= L`: 0 differ of 15,288, done or not.
+  - The same holds on the non-ASCII runs.
+- Agreement.
+
+**Clause 2d: "a positive one given to the first `next` always giving another result than cm6's when the range ends within the document".**
+- VB-1's case: `["aa"]`, `iterRange(1, 0)`, `next(1)`.
+  - Plain cm6 gives `"aa"`.
+  - Patched cm6 and Ferrum give done.
+- F0870, `iterRange(12, 2)`, `next(2)`.
+  - Plain cm6 gives `"four"`.
+  - Patched cm6 gives `"t"`.
+- Limits:
+  - `hi <= L`: 34,344 of 34,344 differ at the first call (16,848 of 16,848 on the non-ASCII runs).
+  - `hi > L`: 8,586 differ and 18,306 do not.
+  - So "always" holds exactly where the line bounds it.
+- This is the clause VB-1 found false in the earlier text. The earlier text gave no such skip a difference. This one does.
+- Agreement.
+
+**What these runs do not show.**
+- Skips are drawn from {-9, -3, -2, -1, 0, 1, 2, 3, 9}.
+- Bounds go up to two past the length, with sequences of three skips and then two `next(0)`.
+- Documents are at most 9 bytes long and are one leaf: none has more than 32 lines.
+- The crate's equality with patched cm6 outside ASCII is shown only on sequences whose bounds and landings convert to char boundaries, with the conversion `to_bytes.py` states.
+- A cursor reused after a caught panic of an earlier call is outside every run. On it, the crate's cut can panic where the `# Panics` text of `TextIterator::next` says it never does. That is the `FINDING` of `src/char.rs:34` (`raw/conformance-text.jsonl:66`, round `delta/P1`). Its results there are no cm6 comparison: cm6 never threw on the earlier call.
+
+**Result.** Every clause of the line agrees with the runs. No clause has a mismatch.

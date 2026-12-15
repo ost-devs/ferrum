@@ -55,12 +55,6 @@ Your rows: 8 tests added to `crates/ferrum-state/tests/written_state.rs`, of the
 
 Your rows: 5 tests added to `crates/ferrum-state/tests/written_state.rs` and 1 changed (its `change` says what), of the groups your rows name. Two `removed-test` rows, `conformance-state.jsonl:442` and `:443`, whose tests `state.imp.021` removed at c10b097, and one `cites-removed` row, `conformance-state.jsonl:172`, the hazard `state.EditorState^fromJSON.B3:h3` (Q227).
 
-## Improvement delta step 4, run `delta/C1`: survivors and missed outcomes of `char.rs` and `text.rs`
-
-**Redoes:** none
-
-Your rows: in `crates/ferrum-state/src/char.rs` one mutant, one branch outcome and four lines; in `src/text.rs` twelve mutants, eight of `Text::slice_string_into` and four of `PartialCursor::next` (`state.imp.016`'s partial cursor). The unit for `mutant-probe` is `text`. Of `PartialCursor::next`, the mutants `src/text.rs:1149:24` `>` to `<` and to `==` are caught since TQ's test of an extreme skip (E172); `>` to `>=` at the same place is one of your rows.
-
 ## Improvement delta step 4, run `delta/C2`: survivors and missed outcomes of `selection.rs` and `change.rs`
 
 **Redoes:** none
@@ -72,14 +66,6 @@ Your rows: seven mutants of `crates/ferrum-state/src/selection.rs` and two misse
 **Redoes:** none
 
 Your rows: five mutants of `crates/ferrum-state/src/state.rs` and one of `src/transaction.rs`. The unit for `mutant-probe` is `state`.
-
-## Improvement delta step 4, run `delta/P1`: the panic sites of `char.rs`, `column.rs` and `text.rs`, and the deviation line of `TextIterator::next`
-
-**Redoes:** none
-
-Your rows: five sites of `crates/ferrum-state/src/char.rs`, two of `src/column.rs`, four of `src/text.rs`. The site `src/char.rs:34` lists `src/text.rs:1247` `TextIterator::next` among its texts.
-
-**The `cm6 deviation:` line of `TextIterator::next`** (`src/text.rs:1246`, E171). The implementer IQ2 wrote it again at c7a83af under M69 as reopened (`docs/decisions/method.md` "M69 reopened"; `docs/decisions/ferrum-state.md` "Q221"): each clause read from runs over every bound, on plain cm6 and on cm6 patched by `state.imp.016`. The line says where the cursor's results can differ from cm6's ("only from a call that gives it a skip other than 0 of one of these kinds") and where they always differ. Read each clause against those runs: the program `docs/parity/ferrum-state/conformance/delta/iq/next-line.ts` and its analysis `table2.txt`, `analyze2.py`, `hyp.py`, `h4.py` beside it (their row in `docs/parity/ferrum-state/conformance/README.md` gives the commands; each run's output is 59 MB, so write it under `.scratch/delta/step4/P1/` and read it only through those scripts or your own). IQ2's report, which put cases beside each clause, is not in the repository: take each clause's cases from `table2.txt` and the named cases of `next-line.ts`. For each clause, a case where it says results differ and they do, and the limit it states checked on both sides; for the "only", that no kind outside the clauses differs in `table2.txt`; and the crate against patched cm6 on the clause's cases, by a probe under `.scratch/delta/step4/P1/`. A batch B verifier found the previous text of this line false about cm6 (VB-1: a reverse cursor's positive first skip), which is why it is read again. No round row holds this line, so write what you find as a new section at the end of `docs/parity/ferrum-state/verification.md`, `## Improvement delta step 4: the cm6 deviation line of TextIterator::next (E171)`: per clause, what you ran, its output, and agreement or a reproduction (the input, plain cm6, patched cm6, Ferrum). Do not commit it; the orchestrator merges it with your lines.
 
 ## Improvement delta step 4, run `delta/P2`: the panic sites of `change.rs` and `selection.rs`
 
