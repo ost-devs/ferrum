@@ -95,5 +95,6 @@ The output of the tools of step 1 of `docs/parity/ferrum-state/plan.md` "Conform
 | `delta/step4a/g6.txt` | By `python3 tools/gates.py ferrum-state delta/step4a … g6` at 0a6e5a9, 2026-12-15: `python3 tools/conf_check.py ferrum-state g6` | G6 as a join |
 | `delta/step4a/g9.txt` | By `python3 tools/gates.py ferrum-state delta/step4a … g9` at 0a6e5a9, 2026-12-15: `python3 tools/conf_check.py ferrum-state g9` | G9's dependency tree and licenses |
 | `delta/step4a/tests.txt` | By `python3 tools/gates.py ferrum-state delta/step4a … tests` at 0a6e5a9, 2026-12-15: `python3 tools/conf_check.py ferrum-state tests` | The tests' labels, the removed tests and the lines that cite them (Q222, Q227) |
+| `delta/step4a/handoff.txt`, and `delta/step4a/report.jsonl` | By `python3 tools/gates.py ferrum-state delta/step4a … handoff` at 0a6e5a9, 2026-12-15: `python3 tools/impl_check.py ferrum-state handoff --since text=c0ba180,change=ea896a1,rangeset=126dad7,state=efdebd2` | The parts of G1 to G4 and G9 that the hand-off runs; report.jsonl is its full replay |
 
 <!-- refs:planned dev/maintainer/reports/ferrum-state-desempenho.html -->
