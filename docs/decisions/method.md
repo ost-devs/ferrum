@@ -3492,3 +3492,41 @@ Two classes repeat:
 - `docs/showcase/corpus/measure.py:280` (`pct`, the nearest rank), `:396` (`pick_note`, closest in bytes, then joined notes), `:389` (`rank_of`), and `main`'s picks (`for name, p in (('typical', 50), ('large', 99))`). Step 2b changes these, and they are the functions its run goes through.
 - `docs/showcase/corpus/distribution.json` at a5b17dd: the table and the script weights above are the output of `python3 -c` over its `notes`, with weight `1/notes` of the note's source. The 10% candidate counts come from the same rows, filtered by `committable` and `dominant_script`.
 - `.claude/hooks/guard.py` `paths showcase-writer` on `docs/showcase/corpus/measure.py`, `docs/showcase/corpus/distribution.json`, `docs/showcase/corpus/documents.json`, a file under `docs/showcase/corpus/documents/`, `docs/showcase/questions.md` and step 3's `method.md` under `docs/showcase/bench/ferrum-state/`: "6 path(s) checked against showcase-writer: 0 outside". <!-- refs:ignore: the last two are written by steps 2b and 3 -->
+
+## 2026-12-16 · The showcase's texts: a block of text, typed and pasted (Q4, Q2 of the showcase)
+
+*Decided by the consultant, at the call `question showcase` after the showcase's step 2 (a5b17dd). Binding text: `docs/showcase/plan.md` ("The sizes people edit", *Texts*; steps 2b, 3 and 5a).*
+
+**Question.** Q4: the plan names a paragraph without defining it, and `measure.py` takes as a paragraph any run of non-blank lines outside front matter, fences and headings, so a list, a table or a quote counts; the paragraph it picked is a numbered list of six questions. Q2: the plan names a typed text with no rule for its size; step 2 gave it the paragraph.
+
+**What I checked.**
+- *What the definition moves.* A script I ran over `measure.py`'s `paragraphs` on the sources step 2 fetched (`.scratch/showcase/corpus/src/`, not committed) sorted the 137,912 blocks by their first line: a list marker, `|`, `>`, `<`, or else prose. With each source weighing the same, the median length is 140 bytes over all blocks, 97 over prose, 212 over lists, 389 over tables and 223 over quotes. Prose holds 64% of the weight, lists 19%, quotes 10% and tables 7%.
+- *What a person perceives of it.* For `ferrum-state`, pasting one block is one transaction. Between 97 and 212 bytes, its cost is far below the 1 ms target on both sides (G8's `text.replace` and transaction entries are microseconds at 1,000 lines: `docs/decisions/method.md`, "Every size"). The definition changes the label, not what a reader learns.
+- *Typing.* The typing scenario reports the median, the 99th percentile and the slowest keystroke. A nearest-rank 99th percentile of 146 keystrokes is the second slowest, and of the 47 or so of a Han block of that size it is the slowest. So the statistics cannot rest on one typing of a block. In cm6, a line break typed with a keymap is a command, not a DOM change. `insertNewline` (`mirrors/cm6/commands/src/commands.ts:810`) is `state.update(state.replaceSelection(state.lineBreak), {scrollIntoView: true, userEvent: "input"})`, a state transaction both sides can build.
+
+**Decision** [high].
+1. **The text is a block, and the page calls it so** (Q4). `measure.py`'s definition stays: lines between blank lines, headings and code fences, so a paragraph of prose, a list, a table or a quote. The page says "a block of text" and shows the block itself (it is committed text).
+   - Pasting is of blocks of every kind: people paste lists, tables and quotes as often as prose. A definition from a Markdown parser would add a dependency and a choice (which parser, which extensions) for a change no reader could perceive.
+   - Calling a list a "paragraph" was the defect, and it is one of words. The page fixes it by naming the block and showing it.
+2. **One block per script, for both pasting and typing** (Q2). For each of the two scripts of the documents, the block is the one, of that script and of a committable note, closest in bytes to the weighted 50th percentile of blocks (the first in `measure.py`'s order on a tie). A block's script is the dominant script of its own text. Both the pasting and the typing on a document use the block of the document's script.
+   - A block is what a person writes or pastes at one time. Its median is the size a person types between pauses.
+   - The typed text's length is not what fixes the count of timed keystrokes; repetition does (point 3).
+3. **How it is typed** (Q2, the parts the question left implicit).
+   - *Where.* At the end of the line that holds the document's middle code point. Code points are the one unit neither side counts in, and the end of a line is where text is written. The length of that line, in each side's unit, is data, because a state that rebuilds the line pays for it.
+   - *A keystroke* inserts one grapheme cluster, as the transaction `applyDOMChangeInner` builds for typed text with one cursor. A line break of the block is `insertNewline`'s transaction. On a Han document, each character is a keystroke. The page says that an input method which commits a word or a phrase at a time makes fewer, larger transactions.
+   - *Statistics.* Each document and side runs in a process of its own. The block is typed again from the opened state until at least 1,000 keystrokes are timed. A nearest-rank 99th percentile of 1,000 has ten values above it. The first typing of the process is reported apart as the first keystrokes; the median, the 99th percentile and the slowest are over the rest. A process of its own makes "first" mean the process's first, which a process running four documents in turn would not.
+
+**Lost.**
+- *Prose paragraphs only, from a Markdown parser.* It is closer to the word "paragraph", but it changes no figure a reader could perceive, and it brings a dependency and a parser's choices.
+- *A typed text longer than a block, to reach 1,000 keystrokes in one typing.* That would be a size chosen by hand, and no longer what a person types between pauses.
+- *The plan's single paragraph for every document.* It would type English into a Chinese note.
+- *Typing at the exact middle position.* It could fall inside a word, or inside a multi-byte character on one side's count. The end of the middle line is defined the same way on both sides.
+
+**Confidence.** High. What would change it is a scenario where the block's size matters to a perceived figure. That would be `ferrum-view`'s layout of a long pasted block, which the next version measures with its own scenarios.
+
+**Measured by.** E200.
+
+**Checked against.**
+- `docs/showcase/corpus/measure.py:287` (`paragraphs`), the definition kept. `main`'s picks of `paragraph` and `typed`, which step 2b replaces by the per-script block.
+- `mirrors/cm6/commands/src/commands.ts:810` (`insertNewline`) and `mirrors/cm6/view/src/domchange.ts:188` (`applyDOMChangeInner`, `userEvent = "input.type"` at line 286), for the two transactions a keystroke is.
+- The block lengths above come from a run of a script calling `measure.paragraphs` on the fetched sources, with each source's weight shared among its blocks. The script and its output are in the session's scratch space and are not committed, because the numbers decide only that the definition's effect is below perception. Step 2b's `distribution.json` gives the binding median.
