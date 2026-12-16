@@ -15,22 +15,3 @@ The sections of the runs of this role not yet merged, and what every run of the 
 **Questions.** A choice of fairness, scope or wording that the plan, the brief and this card do not settle is a question in the shape of `CLAUDE.md` "Raising a question" (no options, no recommendation), written where your section says; you go on with what it does not block.
 
 **Report.** End with: your commits and their paths; the checks your section names, run last, with their output pasted; the questions you raised; and the two lines of `CLAUDE.md` "Reporting from a card" (what you looked up outside this card and where; what in it you did not use).
-
-## Step 2, run S2: the corpus
-
-**Redoes:** none
-
-**Assignment.** `docs/showcase/plan.md` "Step 2. The corpus", as it says. Who reads what you write, and what a defect costs:
-- Every size on the page comes from this corpus by rule: the typical document is the 50th percentile of notes by bytes, the large one the 99th, and an entry of G8 is labeled an extreme when its input exceeds the largest value any note holds in that entry's dimension (lines of a document, characters of one line, code points of one grapheme cluster). So `distribution.json` must hold those maxima per measure, overall and per source. A corpus that does not stand for what people edit makes every figure of the page misleading; say in your report what it cannot stand for, and raise a question where you doubt it.
-- `measure.py` runs again with the same output: sources pinned by URL and commit, fetched into `.scratch/showcase/corpus/` (not committed), notes taken and measured in a fixed order. The step 4 checkpoint and every later version rerun it.
-- Licenses: text is committed only from sources licensed MIT or Apache-2.0, each with its notice in `THIRD-PARTY-NOTICES.md` (create it at the root); a source under another open license is fetched and measured, never copied. `sources.json` records each source's license as its repository states it, with the file that states it.
-- Notes, not the documentation of software: the first consumer is a desktop Markdown and notes editor. Seek notes in languages other than English, so that the share of non-ASCII text is measured, not assumed.
-
-**Write:** `docs/showcase/corpus/` (`sources.json`, `measure.py`, `distribution.json`, `documents.json`, and the directory `docs/showcase/corpus/documents/`), `THIRD-PARTY-NOTICES.md`, and `docs/showcase/questions.md` (questions from Q1, as its header says; you hold the file during this run). Fetched sources go under `.scratch/showcase/corpus/`.
-
-**Checks, run on your own output before you report, each output pasted:**
-- `python3 docs/showcase/corpus/measure.py` twice: the second run leaves `git diff --stat docs/showcase/corpus/` empty.
-- For each document of `documents.json`: its committed file's bytes and the percentile it stands for, and the source's license.
-- `python3 tools/check_refs.py docs/showcase --quiet`: 0 findings.
-
-**Commit:** `git commit -m 'showcase: step 2, the corpus of notes and its measurement' -- docs/showcase/corpus THIRD-PARTY-NOTICES.md docs/showcase/questions.md`

@@ -1,6 +1,6 @@
 # The showcase: questions for the consultant
 
-Open questions only (`docs/workflow/README.md` §3), in the shape of `CLAUDE.md` "Raising a question", about the showcase (`docs/showcase/README.md`, `docs/showcase/plan.md`). Ids are stable and never reused; the next is Q5. The consultant removes a question when it records the decision (`docs/decisions/method.md`).
+Open questions only (`docs/workflow/README.md` §3), in the shape of `CLAUDE.md` "Raising a question", about the showcase (`docs/showcase/README.md`, `docs/showcase/plan.md`). Ids are stable and never reused; the next is Q6. The consultant removes a question when it records the decision (`docs/decisions/method.md`).
 
 ## Q1. The corpus's percentiles weight each source by its count of notes, so a few sources set the typical and the large size
 
@@ -33,3 +33,10 @@ Open questions only (`docs/workflow/README.md` §3), in the shape of `CLAUDE.md`
 - **Bears on it.** What counts as a paragraph moves the 50th percentile: counting headings as paragraphs adds many short ones; leaving lists out removes many. The paste scenario times one transaction that inserts this text, so its size is the size the page reports for "pasting a paragraph".
 - **Blocks.** Step 5a's paste runner reads the entry `paragraph`.
 - **Raised by.** showcase-writer (run S2), 2026-12-16.
+
+## Q5. What counts as "a field of the run's stamp.json" that the page must bind
+- **Found.** `docs/showcase/plan.md` "Step 1" makes `check` fail "on a field of the run's `stamp.json` bound nowhere on the page", and has `run` write in `stamp.json` "the npm versions from the lockfile" and "each runner's wall time". `tools/showcase.py` `check` reads a field as each leaf of `stamp.json` (`_leaves`, the STAMP rule), so a page must bind each npm package's version and each runner's wall time in each round, one by one. `run` writes `npm` as every package a lockfile under the runners' directory installs that the lockfile does not mark `dev` (`_npm`), and `wall_s` as one number per runner per round. The check case `docs/showcase/check-cases/stamp-unbound.html` fails on the one leaf `kernel` it leaves out.
+- **Open because.** Neither the plan, `docs/showcase/README.md` ("The page states its conditions: cm6 runs on Node's V8 and not in a browser; the machine; the versions; the document sizes") nor the card says whether a field is a top-level key of `stamp.json` (`npm` bound when one package's version is) or each value in it.
+- **Bears on it.** Deduction, not measured: step 6 runs every runner of the version twice (`--runs 2`); with the runners steps 3, 5a and 5b name (opening, typing, memory, two G8 entries, pasting, many cursors, saving and restoring, cold start, parallel work, correctness), on two sides, that is some tens of wall times the page's conditions must each show. The number of npm packages depends on whether step 3 puts its runner's tools (such as `tsx`) in `dependencies` or `devDependencies` of its `package.json`. With the top-level reading, a page could show one runner's wall time, or one package's version, and pass.
+- **Blocks.** Nothing now: `check` holds the stricter reading. Step 8a's page writer builds against it.
+- **Raised by.** showcase-writer, step 1 (run S1), 2026-12-16.

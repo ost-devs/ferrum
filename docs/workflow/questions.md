@@ -1,6 +1,6 @@
 # Open questions about the method
 
-Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M99). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
+Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M100). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
 
 ## M96. A `# Panics` text whose condition has several clauses is written from probes that cover some of them, and only a verifier finds the rest
 - **Found.** `ferrum-state`'s escapes of class `doc` about a `# Panics` text: eight in the crate (`docs/progress/ledger.jsonl`: `RangeSet::map`, `Transaction::state`, `Text::line_at`, `EditorState::update` twice, `TextIterator::next`, and two on `EditorState::facet` in the improvement delta, `src/state.rs:414` for `state.imp.012`). The two of the delta are on one site. The first (IB, 69033f2) stated the row's condition, a read of `TAB_SIZE`, and missed the slot computations of a dependency (`src/facet.rs:1435-1465`). The second (ID, de659b8) stated the comparison as "the facet's or the field's", where the build compares by the same value or the type's `==` (`src/facet.rs:1454-1462`, as cm6 at `mirrors/cm6/state/src/facet.ts:176-179`). Its probes had no `compare` that disagrees with `==`. Each was found by a verifier of a later step (delta/P3, delta/V) and cost a further implementer run (ID2).
@@ -22,3 +22,10 @@ Questions for the consultant about how the work runs (`docs/workflow/README.md` 
 - **Bears on it.** What the page says now covers subagents in a cloud session, and the project's agents loading there; whether a subagent's own subagents (a consultant's `cm6-researcher`) run there is not stated, and was not tried.
 - **Blocks.** Nothing until a stage is run in a cloud session.
 - **Raised by.** The orchestrator, at the re-check of `docs/workflow/README.md` §8 before `ferrum-view`'s S0, 2026-12-16.
+
+## M99. A card can state a file's state wrongly ("create it") and pass every check of the card
+- **Found.** `docs/showcase/cards/showcase-writer.md` at f119b87, step 2's section, said of `THIRD-PARTY-NOTICES.md` "create it at the root"; the file existed (cm6 and Unicode notices). The worker (step 2 of `docs/showcase/plan.md`, commit a5b17dd) found it and added a section; its report names it under "Reporting from a card". `python3 tools/card_check.py docs/showcase/cards/showcase-writer.md --crate ferrum-state` passed on the card, since `paths` accepts a path that exists or that the role may write.
+- **Open because.** No decision covers what a card says about the state of a path it names (to create, to append to, already holding what); `tools/card_check.py` reads paths, lines, write rules, ids and commands, not such claims. `ferrum-state`'s fifteen `card` escapes at its conformance were mostly claims of meaning no data check reads (`tools/README.md` row of `card_check`).
+- **Bears on it.** No harm here: the worker read the file before writing. A worker that trusts "create" and writes the file whole would drop its contents; a `git diff` at the merge would show it. E198 (no escape of class `card` in the showcase, checked at its step 11) counts this one.
+- **Blocks.** Nothing.
+- **Raised by.** The orchestrator, at the merge of the showcase's step 2, 2026-12-16.
