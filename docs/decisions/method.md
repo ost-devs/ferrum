@@ -3440,3 +3440,55 @@ Two classes repeat:
   - The typing transaction's code is `mirrors/cm6/view/src/domchange.ts:188` (`applyDOMChangeInner`, `userEvent = "input.type"` at line 286).
   - The parser's slices are `mirrors/cm6/language/src/language.ts:292-298` (`Work`).
   - The extremes rule's bases are in `crates/ferrum-state/benches/g8.rs:83-94`.
+
+## 2026-12-16 · The showcase's documents: each source weighs the same, and size and script vary apart (Q1, Q3 of the showcase)
+
+*Decided by the consultant, at the call `question showcase` after the showcase's step 2 (a5b17dd). Binding text: `docs/showcase/plan.md` ("Standing rules for every version", "The sizes people edit"; step 2b; steps 3, 4, 5a, 5b, 8a where they name a document); `docs/showcase/README.md` "The sizes people edit".*
+
+**Question.** Q1: the corpus's percentiles pooled the 6,896 notes of 18 sources, so a source's weight was its count of notes; three sources held 54% of the notes, and one TIL repository (`jbranchaud/til`, 1,938 notes) gave 300 of the 586 notes near the 50th percentile. Q3: picked by bytes alone, the typical document is ASCII English and the large one 82.6% Han, so a comparison of the two changes size and script at once.
+
+**What I checked.** From `docs/showcase/corpus/distribution.json` at a5b17dd (`notes`, `sources`), by a `python3 -c` over its rows:
+- *Stability, the criterion a public claim needs.* Each percentile computed again with each source left out in turn, under three weightings:
+
+  | weighting | p50 | its range, one source out | p99 | its range, one source out |
+  |---|---|---|---|---|
+  | pooled (step 2) | 1,266 | 1,183 to 1,878 (up to 48% off) | 99,594 | 44,753 to 113,973 (up to 55% off) |
+  | each source the same weight, shared among its notes | 2,079 | 1,828 to 2,260 (12%) | 113,029 | 71,402 to 113,029 (37%) |
+  | the median of the sources' own percentiles | 2,116 | 1,840 to 2,392 (13%) | 18,830 | 17,709 to 19,951 (6%) |
+
+- *Scripts, weighted by source.* Of the notes' dominant scripts: Latin 74.1%, Han 9.7%, Cyrillic 8.1%, Hiragana 4.3%, Hangul 2.5%. Counted over the committable (MIT or Apache-2.0) sources only, in sources' worth: Latin 8.99, Han 1.74, Hiragana 0.77, Hangul 0.44. Both Cyrillic sources (`cloudbonus/obsidian-vault` CC0-1.0, `KREDOOM/Source-Engine-1` CC-BY-SA-4.0) are measured only, never committed.
+- *Candidates.* Within 10% of 2,079 bytes, 175 committable Latin-dominant notes and 44 Han-dominant ones; within 10% of 113,029, 8 Latin and 13 Han. So each size can be picked in each of the two scripts without joining notes.
+
+**Decision** [medium-high on the weighting; high on separating size from script].
+1. **Each source weighs the same** (Q1). Its weight is shared equally among its notes, or among its blocks for a block's length. A percentile is the smallest value at or below which lies at least that share of the total weight, the nearest-rank rule of step 2 with weights. Today that gives a typical size of 2,079 bytes and a large one of 113,029. Per-source rows and percentiles do not change.
+   - The page speaks of what *people* edit, and the corpus samples people (18 authors or teams), not notes. Equal weights estimate the notes a person opens, where pooling estimates the notes of these 18 repositories, dominated by whoever splits text into the most files.
+   - The table shows the gain: one source added or removed moves the typical size by at most 12% instead of 48%.
+   - The large size stays sensitive (37%), because a 99th percentile over 18 authors rests on the two or three who write long notes (reading notes, course transcripts). No weighting removes that; more sources would reduce it. So each percentile used carries its range with one source left out, and the page states it.
+2. **Each size is picked in two scripts** (Q3): the two dominant scripts with the most weight among the notes of committable sources, Latin and Han today. For each, the pick is the committable note of that script closest in bytes to the size (the first in `measure.py`'s order on a tie). Four documents result: typical and large, each in both scripts.
+   - Size and script then vary apart. A reader can compare the two sizes in one script, and the two scripts at one size.
+   - The script is the dimension where the sides differ. Ferrum counts UTF-8 bytes (D1), so a Han code point is three of its units against one of cm6's. Clusters are where `state.imp.001` changes behavior. A page that showed only English text would hide where Ferrum's design costs or gains.
+   - The headline is the typical document of the script with the most weight. The second script stands beside it, not under it.
+3. **No other criterion picks among the notes near a size** (Q3's second part). The closest in bytes within the script wins. Each extra criterion (lines, line length, non-ASCII share near their medians) would be one more choice of mine that could favour a side. Instead, the page shows each document's measures (bytes, lines, longest line, script), and the typing position is fixed by a rule that does not depend on the document (step 3).
+4. **The corpus stays as step 2 made it for this version.** Twelve of its 18 sources are programmers' notes. The page states that as a limit of the corpus, with the sources' kinds and scripts, beside the ranges of point 1. Step 4 judges, with the pilot in hand, whether the corpus stands for what a person edits. Adding sources now would cost a run before that judgment. For `ferrum-state`, whose per-keystroke cost grows slowly with size, nothing in this data suggests the conclusions would move with it.
+
+**Lost.**
+- *Pooled (step 2's reading).* It is the least stable, because whoever splits text into the most files sets the sizes, and it describes repositories, not people.
+- *The median of the sources' own percentiles.* It is the most stable, and it means "a typical person's typical note, a typical person's large note". But its large size, 18,830 bytes, is below the 90th percentile of four of the 18 sources (26,004 to 106,560 bytes, `by_source.<id>.bytes.p90`) and below the 99th percentile of nine. A claim that editing stays smooth on large notes must cover the people who have them.
+- *A cap on each source's notes.* It is a number chosen by hand, and it lands between pooling and equal weights with no reason for its value.
+- *Bytes alone, script stated on the page* (step 2's rule). It is honest only in the conditions, while the comparison itself stays confounded.
+- *Secondary measures near the median.* See point 3.
+- *Three scripts.* The third by weight with committable notes (Hiragana, 0.77 sources) adds runs for a contrast Han already gives: three UTF-8 bytes per code point, one UTF-16 unit.
+
+**Confidence.** Medium-high on equal weights by source: it is the right population, and it is measured to be more stable, but 18 sources is a small sample of people. High on the two scripts.
+
+**Reopens it.**
+- A source of another kind (not programmers' notes) whose addition moves a weighted percentile outside its range with one source left out.
+- Step 4 finding that the corpus does not stand for what a person edits.
+- A committable source that changes which two scripts have the most weight, which is the rule working as written, not a reopening, unless the new second script gives no contrast in units with Latin.
+
+**Measured by.** E199.
+
+**Checked against.**
+- `docs/showcase/corpus/measure.py:280` (`pct`, the nearest rank), `:396` (`pick_note`, closest in bytes, then joined notes), `:389` (`rank_of`), and `main`'s picks (`for name, p in (('typical', 50), ('large', 99))`). Step 2b changes these, and they are the functions its run goes through.
+- `docs/showcase/corpus/distribution.json` at a5b17dd: the table and the script weights above are the output of `python3 -c` over its `notes`, with weight `1/notes` of the note's source. The 10% candidate counts come from the same rows, filtered by `committable` and `dominant_script`.
+- `.claude/hooks/guard.py` `paths showcase-writer` on `docs/showcase/corpus/measure.py`, `docs/showcase/corpus/distribution.json`, `docs/showcase/corpus/documents.json`, a file under `docs/showcase/corpus/documents/`, `docs/showcase/questions.md` and step 3's `method.md` under `docs/showcase/bench/ferrum-state/`: "6 path(s) checked against showcase-writer: 0 outside". <!-- refs:ignore: the last two are written by steps 2b and 3 -->
