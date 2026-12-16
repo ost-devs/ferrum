@@ -27,11 +27,30 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 COMMIT = re.compile(r"\bgit\s+(?:-C\s+\S+\s+)?commit\b")
 
 
+HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(['\"]?)(\w+)\1")
+
+
+def strip_heredocs(cmd):
+    """The command without the bodies of its here-documents: a body is data, not words of the command, and an
+    apostrophe in one (Python or prose fed to `python3 - <<'EOF'`) made the whole command unreadable, so a commit
+    chained after it went through unchecked (2026-12-16)."""
+    out, lines, i = [], cmd.split("\n"), 0
+    while i < len(lines):
+        out.append(lines[i])
+        ends = [m.group(2) for m in HEREDOC.finditer(lines[i])]
+        i += 1
+        for end in ends:
+            while i < len(lines) and lines[i].strip() != end:
+                i += 1
+            i += 1  # the delimiter line
+    return "\n".join(out)
+
+
 def commit_paths(cmd):
-    """The paths of each `git commit` in the command: those after `--`, or None for a commit without them; None for
-    the whole when the command cannot be read as words (an unclosed quote)."""
+    """The paths of each `git commit` in the command, here-document bodies left out: those after `--`, or None for a
+    commit without them; None for the whole when the rest cannot be read as words (an unclosed quote)."""
     try:
-        lex = shlex.shlex(cmd, posix=True, punctuation_chars=";&|")
+        lex = shlex.shlex(strip_heredocs(cmd), posix=True, punctuation_chars=";&|")
         lex.whitespace_split = True
         words = list(lex)
     except ValueError:
