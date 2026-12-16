@@ -114,6 +114,97 @@ SPDX-License-Identifier: Unicode-3.0
 
 (Text copied from `LICENSE` of the Unicode data mirrored in `mirrors/unicode-ucd/`.)
 
+## Notes of the showcase's corpus
+
+The showcase (`docs/showcase/README.md`) times its scenarios on notes people wrote. `docs/showcase/corpus/documents/` holds, byte for byte, text from the public repositories below, each under the MIT License; `docs/showcase/corpus/documents.json` names, for each file, the repository, its commit and the note it comes from. Other repositories the corpus measures (`docs/showcase/corpus/sources.json`) are read and measured, and none of their text is copied here.
+
+### jbranchaud/til
+
+From <https://github.com/jbranchaud/til>, at commit `0da5942da435f0fa02375bb03be57991dc651681`.
+
+```
+Copyright (c) 2015 Josh Branchaud
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+(Text copied from `LICENSE` of the repository at that commit.)
+
+### zhangjunhd/reading-notes
+
+From <https://github.com/zhangjunhd/reading-notes>, at commit `dec6f439c1b07121bd3ca11585ecd1c1e501a4c3`.
+
+```
+MIT License
+
+Copyright (c) 2016 Zhang Jun
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+(Text copied from `LICENSE` of the repository at that commit.)
+
+### aleroses/notes
+
+From <https://github.com/aleroses/notes>, at commit `f8462a53addc506b04a522b015e663948c7d4e70`.
+
+```
+MIT License
+
+Copyright (c) 2022-2026 Ale Roses
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+(Text copied from `LICENSE` of the repository at that commit.)
+
 ## Dependencies
 
 Ferrum's crates use third-party Rust crates through Cargo; each keeps its own license, listed in its package metadata. Foundation crates take only dependencies licensed under MIT, Apache-2.0, or a choice that includes one of them (`.claude/rules/rust-crates.md`).

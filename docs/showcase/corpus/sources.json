@@ -1,0 +1,182 @@
+{
+  "about": "The pinned sources of the showcase's corpus of notes (docs/showcase/README.md, 'The sizes people edit'; docs/showcase/plan.md, 'Step 2. The corpus'). measure.py fetches each at its commit into .scratch/showcase/corpus/ and measures every note the rule below selects. Sources are listed, and measured, in the order of their 'id' (owner/repository, compared lowercased), so that no hand-made order decides a tie. 'license' is what the repository states, with the file that states it; text is committed (documents/) only from sources whose license is MIT or Apache-2.0, each with its notice in THIRD-PARTY-NOTICES.md.",
+  "note_rule": "A note is a regular file of the commit's tree whose name ends in '.md' (any case), under one of the source's 'include' prefixes ('' is the whole tree) and under none of its 'exclude' prefixes, with no path component starting with '.', and, at the tree's root, not one of the repository's own files: README*, CONTRIBUTING*, LICENSE*, CHANGELOG*, CODE_OF_CONDUCT*, SECURITY*, AGENTS*, CLAUDE*, GEMINI*. A note that is not valid UTF-8 is skipped and listed.",
+  "unicode": {
+    "version": "17.0.0",
+    "why": "The Unicode version of unicode-segmentation 1.13.3 (UNICODE_VERSION in its src/tables.rs), the version ferrum-state's Cargo.lock holds at tag ferrum-state-v0.2.0: grapheme clusters are measured as Ferrum's find_cluster_break keeps them (UAX #29 extended grapheme clusters).",
+    "files": [
+      {"url": "https://www.unicode.org/Public/17.0.0/ucd/auxiliary/GraphemeBreakProperty.txt", "sha256": "d6b51d1d2ae5c33b451b7ed994b48f1f4dc62b2272a5831e7fd418514a6bae89"},
+      {"url": "https://www.unicode.org/Public/17.0.0/ucd/auxiliary/GraphemeBreakTest.txt", "sha256": "e2d134d2c52919bace503ebb6a551c1855fe1a1faec18478c78fff254a1793ec"},
+      {"url": "https://www.unicode.org/Public/17.0.0/ucd/emoji/emoji-data.txt", "sha256": "2cb2bb9455cda83e8481541ecf5b6dfda66a3bb89efa3fa7c5297eccf607b72b"},
+      {"url": "https://www.unicode.org/Public/17.0.0/ucd/DerivedCoreProperties.txt", "sha256": "24c7fed1195c482faaefd5c1e7eb821c5ee1fb6de07ecdbaa64b56a99da22c08"},
+      {"url": "https://www.unicode.org/Public/17.0.0/ucd/Scripts.txt", "sha256": "9f5e50d3abaee7d6ce09480f325c706f485ae3240912527e651954d2d6b035bf"}
+    ]
+  },
+  "sources": [
+    {
+      "id": "aleroses/notes",
+      "url": "https://github.com/aleroses/notes",
+      "commit": "f8462a53addc506b04a522b015e663948c7d4e70",
+      "license": {"spdx": "MIT", "file": "LICENSE"},
+      "described_as": "'Apuntes personales de Anki, Inglés y Software' (the repository's description): a person's study notes.",
+      "include": [""],
+      "exclude": []
+    },
+    {
+      "id": "ChristianLempa/cheat-sheets",
+      "url": "https://github.com/ChristianLempa/cheat-sheets",
+      "commit": "6678bcae0bd49eae96dbe07ed51d2c472c5300a0",
+      "license": {"spdx": "MIT", "file": "LICENSE"},
+      "described_as": "'This is my personal knowledge-base' (the repository's description): a person's cheat sheets.",
+      "include": [""],
+      "exclude": []
+    },
+    {
+      "id": "cloudbonus/obsidian-vault",
+      "url": "https://github.com/cloudbonus/obsidian-vault",
+      "commit": "823e7db8614e8fb202ff21a93596098e3d7dab7c",
+      "license": {"spdx": "CC0-1.0", "file": "LICENSE"},
+      "described_as": "An Obsidian vault, 'База знаний по Java' (the repository's description).",
+      "include": [""],
+      "exclude": []
+    },
+    {
+      "id": "daangn/digital-garden",
+      "url": "https://github.com/daangn/digital-garden",
+      "commit": "14b8de77dfe542a7f09b495f04385129c2b50c6d",
+      "license": {"spdx": "MIT", "file": "LICENSE"},
+      "described_as": "A team's public digital garden of notes, '당근마켓 공개 지식 저장소' (the repository's description).",
+      "include": ["notes/"],
+      "exclude": []
+    },
+    {
+      "id": "danieltyukov/tue-notes",
+      "url": "https://github.com/danieltyukov/tue-notes",
+      "commit": "b7551bb9d698884e40efb15e602fe2c4aa7438a0",
+      "license": {"spdx": "CC-BY-SA-4.0", "file": "LICENSE"},
+      "described_as": "'Electrical Engineering bachelor course notes from TU/e. Obsidian vault' (the repository's description).",
+      "include": [""],
+      "exclude": ["templates/"]
+    },
+    {
+      "id": "hiro8903/til",
+      "url": "https://github.com/hiro8903/til",
+      "commit": "c47981677559417a9854717df1da11ad186322b7",
+      "license": {"spdx": "MIT", "file": "LICENSE"},
+      "described_as": "'日々の学習メモと環境構築の手順書' (the repository's description): a person's study notes.",
+      "include": [""],
+      "exclude": []
+    },
+    {
+      "id": "Integerous/TIL",
+      "url": "https://github.com/Integerous/TIL",
+      "commit": "a00f1797d5b9fc09d145bd1cf43c193aad37e482",
+      "license": {"spdx": "MIT", "file": "LICENSE"},
+      "described_as": "'Today I learned / 오늘의 학습 기록소' (the repository's description): a person's study notes.",
+      "include": [""],
+      "exclude": []
+    },
+    {
+      "id": "jbranchaud/til",
+      "url": "https://github.com/jbranchaud/til",
+      "commit": "0da5942da435f0fa02375bb03be57991dc651681",
+      "license": {"spdx": "MIT", "file": "LICENSE"},
+      "described_as": "'Today I Learned' (the repository's description): a person's short notes.",
+      "include": [""],
+      "exclude": []
+    },
+    {
+      "id": "jessesquires/TIL",
+      "url": "https://github.com/jessesquires/TIL",
+      "commit": "5632787b4dfb41fc3f537dbfc22bb88b48d59ccf",
+      "license": {"spdx": "MIT", "file": "LICENSE"},
+      "described_as": "'Things I've learned and/or things I want to remember. Notes, links, ...' (the repository's description).",
+      "include": [""],
+      "exclude": []
+    },
+    {
+      "id": "KREDOOM/Source-Engine-1",
+      "url": "https://github.com/KREDOOM/Source-Engine-1",
+      "commit": "6940c81c3f0791e9613c10c6713e381c48c47e19",
+      "license": {"spdx": "CC-BY-SA-4.0", "file": "LICENSE"},
+      "described_as": "'Персональная база знаний по архитектуре, шейдерному конвейеру и моддингу ...' (the repository's description): a person's knowledge base.",
+      "include": [""],
+      "exclude": []
+    },
+    {
+      "id": "LBeukennoot/dnd-icewind-dale",
+      "url": "https://github.com/LBeukennoot/dnd-icewind-dale",
+      "commit": "a480f4f7a6503e0eb4b36bfe5a15c52358121198",
+      "license": {"spdx": "CC0-1.0", "file": "LICENSE"},
+      "described_as": "'Notes of our Dungeons and Dragons campaign set in Icewind Dale' (the repository's description).",
+      "include": ["docs/"],
+      "exclude": []
+    },
+    {
+      "id": "lyz-code/blue-book",
+      "url": "https://github.com/lyz-code/blue-book",
+      "commit": "e494de6c0d30b338b3117025819be35bdf1e5af6",
+      "license": {"spdx": "CC0-1.0", "file": "LICENSE"},
+      "described_as": "'My personal knowledge repository' (the repository's description).",
+      "include": ["docs/"],
+      "exclude": ["docs/newsletter/"],
+      "exclude_why": "docs/newsletter/ holds the repository's generated digests of its own changes, not notes."
+    },
+    {
+      "id": "nolebase/nolebase",
+      "url": "https://github.com/nolebase/nolebase",
+      "commit": "c5c02b00675486173980386ba97a1dadaf92ec16",
+      "license": {"spdx": "MIT", "file": "LICENSE"},
+      "described_as": "'A place to record memories, knowledge and ideas | 记录回忆，知识和畅想的地方' (the repository's description).",
+      "include": ["zh-CN/笔记/"],
+      "exclude": [],
+      "include_why": "zh-CN/笔记/ ('notes') holds the notes; the rest of the tree is the site that publishes them."
+    },
+    {
+      "id": "oldwinter/knowledge-garden",
+      "url": "https://github.com/oldwinter/knowledge-garden",
+      "commit": "f37f4db8d1a7f59ca46923132f0a4eb63fa6d701",
+      "license": {"spdx": "MIT", "file": "LICENSE"},
+      "described_as": "'我的第二大脑 second brain，我的数字花园 digital garden，用obsidian双链笔记软件写作而成' (the repository's description).",
+      "include": [""],
+      "exclude": []
+    },
+    {
+      "id": "simonw/til",
+      "url": "https://github.com/simonw/til",
+      "commit": "19e4ac11d0e580e351b2f16b38e3adad24219775",
+      "license": {"spdx": "Apache-2.0", "file": "LICENSE"},
+      "described_as": "'Today I Learned' (the repository's description): a person's notes.",
+      "include": [""],
+      "exclude": []
+    },
+    {
+      "id": "stefanlesser/nature-of-order",
+      "url": "https://github.com/stefanlesser/nature-of-order",
+      "commit": "900293954e156801074eac45cbce165bf54116ac",
+      "license": {"spdx": "CC-BY-4.0", "file": "LICENSE"},
+      "described_as": "'A Digital Garden of notes on Christopher Alexander's 4-book series The Nature of Order' (the repository's description).",
+      "include": ["_notes/"],
+      "exclude": []
+    },
+    {
+      "id": "takumi272/MyBrain-Site",
+      "url": "https://github.com/takumi272/MyBrain-Site",
+      "commit": "cc87fae44ea13a18544dc4e7ec8fc680cfc57c33",
+      "license": {"spdx": "MIT", "file": "LICENSE.txt"},
+      "described_as": "'Obsidianで書いたノートを公開している個人ナレッジサイト' (the repository's description).",
+      "include": ["content/"],
+      "exclude": [],
+      "include_why": "content/ holds the notes; docs/ is the documentation of the site generator the repository carries."
+    },
+    {
+      "id": "zhangjunhd/reading-notes",
+      "url": "https://github.com/zhangjunhd/reading-notes",
+      "commit": "dec6f439c1b07121bd3ca11585ecd1c1e501a4c3",
+      "license": {"spdx": "MIT", "file": "LICENSE"},
+      "described_as": "'张俊的读书笔记' (the repository's description): a person's reading notes.",
+      "include": [""],
+      "exclude": []
+    }
+  ]
+}

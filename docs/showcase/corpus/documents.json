@@ -1,0 +1,150 @@
+{
+  "about": "The scenario documents and texts of the showcase, picked from the corpus by measure.py by the rule each names (docs/showcase/plan.md, \"Standing rules for every version\", \"The sizes people edit\"). A document is the source's bytes as its commit holds them; a paragraph is its lines, as the note holds them, joined by \\n. Files end in .txt so that the repository's Markdown checks do not read them as its own documents. Do not edit by hand.",
+  "documents": [
+    {
+      "id": "typical",
+      "file": "docs/showcase/corpus/documents/typical.txt",
+      "rule": "the committable note (MIT or Apache-2.0 source) whose bytes are closest to the 50th percentile of notes by bytes, the first in measure.py's order on a tie; joined notes when none lies within 10%",
+      "percentile": 50,
+      "target_bytes": 1266,
+      "joined": false,
+      "from": [
+        {
+          "source": "jbranchaud/til",
+          "path": "rails/autosave-false-on-activerecord-associations.md",
+          "commit": "0da5942da435f0fa02375bb03be57991dc651681",
+          "license": "MIT"
+        }
+      ],
+      "stands_at_percentile_of_bytes": 50.01,
+      "measures": {
+        "bytes": 1266,
+        "chars": 1266,
+        "utf16": 1266,
+        "lines": 45,
+        "line_chars_p50": 15,
+        "line_chars_p90": 72,
+        "line_chars_max": 76,
+        "line_bytes_max": 76,
+        "line_utf16_max": 76,
+        "non_ascii_byte_share": 0.0,
+        "non_ascii_char_share": 0.0,
+        "cluster_max_cp": 1,
+        "ri_run_max_cp": 0,
+        "paragraphs": 4,
+        "paragraph_bytes_p50": 106,
+        "paragraph_bytes_max": 316,
+        "dominant_script": "Latin",
+        "scripts": {
+          "Common": 378,
+          "Latin": 888
+        }
+      }
+    },
+    {
+      "id": "large",
+      "file": "docs/showcase/corpus/documents/large.txt",
+      "rule": "the committable note (MIT or Apache-2.0 source) whose bytes are closest to the 99th percentile of notes by bytes, the first in measure.py's order on a tie; joined notes when none lies within 10%",
+      "percentile": 99,
+      "target_bytes": 99594,
+      "joined": false,
+      "from": [
+        {
+          "source": "zhangjunhd/reading-notes",
+          "path": "invest/traderVIC.md",
+          "commit": "dec6f439c1b07121bd3ca11585ecd1c1e501a4c3",
+          "license": "MIT"
+        }
+      ],
+      "stands_at_percentile_of_bytes": 99.01,
+      "measures": {
+        "bytes": 99594,
+        "chars": 37549,
+        "utf16": 37549,
+        "lines": 764,
+        "line_chars_p50": 16,
+        "line_chars_p90": 152,
+        "line_chars_max": 306,
+        "line_bytes_max": 918,
+        "line_utf16_max": 306,
+        "non_ascii_byte_share": 0.934494,
+        "non_ascii_char_share": 0.826254,
+        "cluster_max_cp": 1,
+        "ri_run_max_cp": 0,
+        "paragraphs": 307,
+        "paragraph_bytes_p50": 299,
+        "paragraph_bytes_max": 2793,
+        "dominant_script": "Han",
+        "scripts": {
+          "Common": 7533,
+          "Han": 28022,
+          "Latin": 1994
+        }
+      }
+    },
+    {
+      "id": "paragraph",
+      "file": "docs/showcase/corpus/documents/paragraph.txt",
+      "rule": "the paragraph of a committable note whose bytes are closest to the 50th percentile of paragraph length over all paragraphs of the corpus, the first in measure.py's order (note, then paragraph) on a tie; its lines joined by \\n",
+      "percentile": 50,
+      "target_bytes": 146,
+      "joined": false,
+      "from": [
+        {
+          "source": "aleroses/notes",
+          "path": "english/grammar/books/basic-grammar-in-use/basic-grammar-in-use.md",
+          "commit": "f8462a53addc506b04a522b015e663948c7d4e70",
+          "license": "MIT",
+          "paragraph_index": 37
+        }
+      ],
+      "stands_at_percentile_of_paragraph_bytes": 50.1,
+      "measures": {
+        "bytes": 146,
+        "chars": 146,
+        "utf16": 146,
+        "lines": 6,
+        "non_ascii_byte_share": 0.0,
+        "non_ascii_char_share": 0.0,
+        "cluster_max_cp": 1,
+        "dominant_script": "Latin",
+        "scripts": {
+          "Common": 48,
+          "Latin": 98
+        }
+      }
+    },
+    {
+      "id": "typed",
+      "file": "docs/showcase/corpus/documents/paragraph.txt",
+      "rule": "the text of the document \"paragraph\": docs/showcase/plan.md step 2 names the typed text without a rule of its own; open as Q2 of docs/showcase/questions.md",
+      "percentile": 50,
+      "target_bytes": 146,
+      "joined": false,
+      "from": [
+        {
+          "source": "aleroses/notes",
+          "path": "english/grammar/books/basic-grammar-in-use/basic-grammar-in-use.md",
+          "commit": "f8462a53addc506b04a522b015e663948c7d4e70",
+          "license": "MIT",
+          "paragraph_index": 37
+        }
+      ],
+      "stands_at_percentile_of_paragraph_bytes": 50.1,
+      "measures": {
+        "bytes": 146,
+        "chars": 146,
+        "utf16": 146,
+        "lines": 6,
+        "non_ascii_byte_share": 0.0,
+        "non_ascii_char_share": 0.0,
+        "cluster_max_cp": 1,
+        "dominant_script": "Latin",
+        "scripts": {
+          "Common": 48,
+          "Latin": 98
+        }
+      }
+    }
+  ]
+}
