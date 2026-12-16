@@ -1,0 +1,94 @@
+<!-- expect: SCRIPT-TEXT -->
+<!-- A check case of tools/showcase.py selftest: clean.html with one defect, a script that writes text the check cannot see. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check case: a clean page</title>
+<style>
+body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 56rem; padding: 1.5rem; color: #1b1b1b; }
+h1 { font-size: 1.6rem; }
+section { margin: 1.5rem 0; }
+.bar { height: 1.2rem; background: #2f6fde; margin: .3rem 0; }
+.row { display: grid; grid-template-columns: 8rem 1fr; align-items: center; gap: .5rem; }
+.mark { background: url(data:image/gif;base64,R0lGODlhAQABAAAAACw=) no-repeat; }
+.ruled::after { content: ""; }
+svg text { font-size: 12px; fill: #333; }
+table { border-collapse: collapse; }
+td, th { padding: .2rem .6rem; border-bottom: 1px solid #ddd; text-align: left; }
+</style>
+</head>
+<body>
+<h1>Check case: a clean page</h1>
+
+<section id="typing">
+<h2>Typing</h2>
+<p>A keystroke's median on Ferrum's side is <span data-k='run/summary.json:typing-ferrum["typing.json"].p50_ns.mean' data-f="time-ns">813 ns</span>,
+on <span data-literal="a name: CodeMirror 6">cm6</span>'s <span data-k='run/summary.json:typing-cm6["typing.json"].p50_ns.mean' data-f="time-ns">2.45 µs</span>:
+<strong data-k='{run/summary.json:typing-cm6["typing.json"].p50_ns.mean} / {run/summary.json:typing-ferrum["typing.json"].p50_ns.mean}' data-f="ratio1">3.0×</strong>
+as long, beyond the band of <span data-k='max({run/summary.json:typing-cm6["typing.json"].p50_ns.band}, {run/summary.json:typing-ferrum["typing.json"].p50_ns.band})' data-f="fixed2">1.25</span>.
+Ferrum's slow keystrokes take <span data-k='run/summary.json:typing-ferrum["typing.json"].p99_ns.mean' data-f="time-ns" title="5.00 µs" data-k-title='run/summary.json:typing-ferrum["typing.json"].p99_ns.mean' data-f-title="time-ns">5.00 µs</span>.</p>
+<p>A frame lasts <span data-literal="the target of a frame, docs/foundation/ferrum-foundation.md §1">8.3 ms</span>.</p>
+<p class="mark ruled">A state held costs <span data-k='run/summary.json:typing-cm6["typing.json"].bytes.mean' data-f="bytes">3.00 MiB</span> on <span data-literal="a name: CodeMirror 6">cm6</span>'s side.</p>
+</section>
+
+<section id="corpus">
+<h2>The documents</h2>
+<p>The typical note holds <span data-k="corpus.json:typical_bytes" data-f="int">4,321</span> bytes; the note <code data-k="corpus.json:notes[name=b.md].name">b.md</code> holds
+<span data-k="corpus.json:notes[name=b.md].bytes" data-f="bytes">96.5 KiB</span>, and <span data-k="corpus.json:share_non_ascii" data-f="pct1">7.3%</span> of the text is not ASCII.</p>
+</section>
+
+<section id="charts">
+<h2>Charts</h2>
+<svg data-chart="median" data-scale="linear" width="320" height="64" viewBox="0 0 320 64" role="img" aria-label="Median keystroke, both sides">
+<rect data-bar="x" data-k='run/summary.json:typing-ferrum["typing.json"].p50_ns.mean' x="60" y="6" width="81.25" height="20" fill="#2f6fde"/>
+<rect data-bar="x" data-k='run/summary.json:typing-cm6["typing.json"].p50_ns.mean' x="60" y="36" width="245" height="20" fill="#e76624"/>
+<text x="0" y="20">Ferrum</text><text x="0" y="50" data-literal="a name: CodeMirror 6">cm6</text>
+<text x="145" y="20" data-k='run/summary.json:typing-ferrum["typing.json"].p50_ns.mean' data-f="time-ns">813 ns</text>
+</svg>
+<div data-chart="log" data-scale="log" data-base="1">
+<p>On a log axis from <span data-literal="the log axis's base, a constant of the chart">1 ns</span>:</p>
+<div class="row"><span>Ferrum</span><div class="bar" data-bar="x" data-k='run/summary.json:typing-ferrum["typing.json"].p50_ns.mean' style="width: 72.75%"></div></div>
+<div class="row"><span data-literal="a name: CodeMirror 6">cm6</span><div class="bar" data-bar="x" data-k='run/summary.json:typing-cm6["typing.json"].p50_ns.mean' style="width: 84.73%"></div></div>
+</div>
+</section>
+
+<section id="all-measurements">
+<h2>All measurements</h2>
+<table>
+<thead><tr><th>Entry</th><th>Size</th><th>Ferrum</th></tr></thead>
+<tbody id="rows">
+<tr><td>text.of</td><td>n</td><td data-k="run/g8/1/rust.jsonl:[entry=text.of,size=n].median_ns" data-f="time-ns">1.23 µs</td></tr>
+<tr><td>text.of</td><td data-k="run/g8/1/rust.jsonl:[entry=text.of,size=10n].size">10n</td><td data-k="run/g8/1/rust.jsonl:[entry=text.of,size=10n].median_ns" data-f="time-ns">15.0 µs</td></tr>
+</tbody>
+</table>
+<button type="button" id="sort">Sort by time</button>
+</section>
+
+<section id="conditions">
+<h2>Conditions</h2>
+<ul>
+<li>Crate <span data-k="run/stamp.json:crate">ferrum-state</span> at <span data-k="run/stamp.json:tag">check-case-tag</span>, commit <code data-k="run/stamp.json:commit" data-f="hash7">0123456</code>; runners at <span data-k="run/stamp.json:runners">check-case runners commit</span>.</li>
+<li>Measured <span data-k="run/stamp.json:date" data-f="date">2026-01-02</span>, each runner <span data-k="run/stamp.json:runs" data-f="int">2</span> times.</li>
+<li><span data-k="run/stamp.json:rustc">rustc of the check case</span>; <span data-k="run/stamp.json:node">node of the check case</span>; <code>@codemirror/state</code> <span data-k='run/stamp.json:npm["@codemirror/state"]'>check-case version</span>.</li>
+<li><span data-k="run/stamp.json:cpu">check-case CPU</span>, <span data-k="run/stamp.json:cores" data-f="int">8</span> cores, <span data-k="run/stamp.json:memory_bytes" data-f="bytes">16.0 GiB</span>, <span data-k="run/stamp.json:kernel">check-case kernel</span>.</li>
+<li>Load before: <span data-k="run/stamp.json:load_before[0]" data-f="fixed2">0.12</span>, <span data-k="run/stamp.json:load_before[1]" data-f="fixed2">0.20</span>, <span data-k="run/stamp.json:load_before[2]" data-f="fixed2">0.31</span>;
+after: <span data-k="run/stamp.json:load_after[0]" data-f="fixed2">0.50</span>, <span data-k="run/stamp.json:load_after[1]" data-f="fixed2">0.25</span>, <span data-k="run/stamp.json:load_after[2]" data-f="fixed2">0.33</span>.</li>
+<li>Wall time, Ferrum's typing: <span data-k="run/stamp.json:wall_s.typing-ferrum[0]" data-f="time-s">1.50 s</span> and <span data-k="run/stamp.json:wall_s.typing-ferrum[1]" data-f="time-s">1.40 s</span>;
+<span data-literal="a name: CodeMirror 6">cm6</span>'s: <span data-k="run/stamp.json:wall_s.typing-cm6[0]" data-f="time-s">2.50 s</span> and <span data-k="run/stamp.json:wall_s.typing-cm6[1]" data-f="time-s">2.40 s</span>.</li>
+</ul>
+</section>
+
+<script>
+document.getElementById('sort').addEventListener('click', () => {
+  const body = document.getElementById('rows');
+  const rows = [...body.rows];
+  const t = r => parseFloat(r.cells[2].textContent);
+  document.getElementById('sort').textContent = 'Sorted ' + rows.length;
+  rows.sort((a, b) => t(a) - t(b)).forEach(r => body.appendChild(r));
+  document.getElementById('charts').hidden = !document.getElementById('charts').hidden;
+});
+</script>
+</body>
+</html>

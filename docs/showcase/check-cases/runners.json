@@ -1,0 +1,16 @@
+[
+ {
+  "name": "trial-ferrum",
+  "side": "ferrum",
+  "command": "mkdir -p trial-out && printf '{\"lib_rs_lines\": %s, \"round\": %s}\\n' \"$(wc -l < \"$SHOWCASE_TREE/crates/ferrum-state/src/lib.rs\")\" \"$SHOWCASE_ROUND\" > trial-out/ferrum.json",
+  "cwd": "docs/showcase/check-cases",
+  "outputs": ["trial-out/ferrum.json"]
+ },
+ {
+  "name": "trial-cm6",
+  "side": "cm6",
+  "command": "mkdir -p trial-out && node -e \"require('fs').writeFileSync('trial-out/cm6.json', JSON.stringify({node_major: +process.versions.node.split('.')[0], round: +process.env.SHOWCASE_ROUND}))\"",
+  "cwd": "docs/showcase/check-cases",
+  "outputs": ["trial-out/cm6.json"]
+ }
+]

@@ -1,0 +1,23 @@
+{
+ "crate": "ferrum-state",
+ "tag": "check-case-tag",
+ "commit": "0123456789abcdef0123456789abcdef01234567",
+ "runners": "check-case runners commit",
+ "date": "2026-01-02T03:04:05Z",
+ "runs": 2,
+ "rustc": "rustc of the check case",
+ "node": "node of the check case",
+ "npm": {
+  "@codemirror/state": "check-case version"
+ },
+ "cpu": "check-case CPU",
+ "cores": 8,
+ "memory_bytes": 17179869184,
+ "kernel": "check-case kernel",
+ "load_before": [0.12, 0.2, 0.31],
+ "load_after": [0.5, 0.25, 0.33],
+ "wall_s": {
+  "typing-ferrum": [1.5, 1.4],
+  "typing-cm6": [2.5, 2.4]
+ }
+}

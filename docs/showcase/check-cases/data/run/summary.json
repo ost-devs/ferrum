@@ -1,0 +1,14 @@
+{
+ "typing-ferrum": {
+  "typing.json": {
+   "p50_ns": {"mean": 812.5, "s": 0.05, "band": 1.25},
+   "p99_ns": {"mean": 5000, "s": 0.2, "band": 1.4}
+  }
+ },
+ "typing-cm6": {
+  "typing.json": {
+   "p50_ns": {"mean": 2450, "s": 0.1, "band": 1.25},
+   "bytes": {"mean": 3145728, "s": 0.01, "band": 1.25}
+  }
+ }
+}

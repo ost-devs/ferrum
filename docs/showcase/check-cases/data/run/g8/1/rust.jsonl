@@ -1,0 +1,2 @@
+{"entry": "text.of", "item_id": "check.case", "size": "n", "n": 1000, "median_ns": 1234.5}
+{"entry": "text.of", "item_id": "check.case", "size": "10n", "n": 10000, "median_ns": 15000}
