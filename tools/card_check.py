@@ -333,7 +333,10 @@ def main():
     # redo (M76): each run's section says whether the run redoes the output of an earlier run (`**Redoes:** none`, or
     # `**Redoes:** <that run's step in the ledger>`), and the ledger row of a redo carries `redoes=<that step>`; the
     # third run of one output is the stop-loss of docs/workflow/README.md §5, whose method question the section names
-    steps = {r["step"]: r for r in tree.rows("docs/progress/ledger.jsonl") if r.get("kind") == "step" and r.get("crate") == crate}
+    # a showcase card's runs are ledger rows of crate=showcase (docs/showcase/plan.md "Who and how"); --crate names the
+    # released crate it reads, not where its steps are recorded (a step 2b card failed on Redoes 2, 2026-12-16)
+    ledger_crate = "showcase" if showcase else crate
+    steps = {str(r["step"]): r for r in tree.rows("docs/progress/ledger.jsonl") if r.get("kind") == "step" and r.get("crate") == ledger_crate}
     known = (tree.text("docs/workflow/questions.md") or "") + (tree.text("docs/decisions/method.md") or "")
     def stop_loss(sec, title, why):
         sm = re.search(r"(?m)^\*\*Stop-loss:\*\*\s*(M\d+)", sec)
@@ -348,7 +351,7 @@ def main():
         cm = re.search(r"(?m)^\*\*Continues:\*\*\s*`?([^`\n]+?)`?\.?\s*$", sec)
         if cm:
             cont = cm.group(1).strip()
-            if cont not in steps: fail("redo", f"section {title!r}: Continues {cont!r}, no step of {crate} in docs/progress/ledger.jsonl"); continue
+            if cont not in steps: fail("redo", f"section {title!r}: Continues {cont!r}, no step of {ledger_crate} in docs/progress/ledger.jsonl"); continue
             if steps[cont].get("redoes") not in (None, "", "none") and steps[cont]["redoes"] != name:
                 fail("redo", f"section {title!r}: it continues {cont!r}, whose ledger row has redoes={steps[cont]['redoes']!r}: a run that does the items a stopped run left replaces the same output, so write `**Redoes:** {steps[cont]['redoes']}`"); continue
             print(f"redo: section {title!r} continues {cont!r}" + (", itself a continuation" if steps[cont].get("continues") else ""))
@@ -356,11 +359,11 @@ def main():
                 fail("quotes", f"section {title!r}: it continues a stopped run, and states that run's results in no block pasted from its output (`From `<path>`:` and a fenced block, M82)")
             if steps[cont].get("continues"): stop_loss(sec, title, f"a second stopped run on the same items ({cont!r} continued {steps[cont]['continues']!r})")
         if name == "none": continue
-        if name not in steps: fail("redo", f"section {title!r}: Redoes {name!r}, no step of {crate} in docs/progress/ledger.jsonl"); continue
+        if name not in steps: fail("redo", f"section {title!r}: Redoes {name!r}, no step of {ledger_crate} in docs/progress/ledger.jsonl"); continue
         run, cur, seen_names = 2, steps[name], {name}
         while cur.get("redoes") not in (None, "", "none") and cur["redoes"] not in seen_names:  # `none`: the ledger's no redo (tools/ledger.py)
             seen_names.add(cur["redoes"]); run += 1
-            if cur["redoes"] not in steps: fail("redo", f"the ledger step {cur['step']!r} redoes {cur['redoes']!r}, no step of {crate}"); break
+            if cur["redoes"] not in steps: fail("redo", f"the ledger step {cur['step']!r} redoes {cur['redoes']!r}, no step of {ledger_crate}"); break
             cur = steps[cur["redoes"]]
         print(f"redo: section {title!r} is run {run} of one output")
         if run >= 3:

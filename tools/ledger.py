@@ -100,7 +100,8 @@ def add(kind, pairs):
     row = {"kind": kind, "date": datetime.date.today().isoformat()}
     for p in pairs:
         k, _, v = p.partition("=")
-        row[k] = int(v) if v.isdigit() else None if (k, v) == ("tokens", "none") else v
+        # a step id is a name even when it is all digits: card_check and redoes= look it up as text (2026-12-16)
+        row[k] = v if k in ("step", "redoes", "continues") else int(v) if v.isdigit() else None if (k, v) == ("tokens", "none") else v
     for k in ("tokens", "consumed", "attempts"):
         # the report sums these: a word other than tokens=none stored as text broke `report --brief` (2026-12-16)
         if isinstance(row.get(k), str): sys.exit(f"{k}={row[k]}: a number" + (", or none when not measured" if k == "tokens" else ""))
