@@ -58,6 +58,7 @@ Regras:
 | [`docs/decisions/method-ptbr.md`](docs/decisions/method-ptbr.md) | [`docs/decisions/method.md`](../../docs/decisions/method.md) |
 | [`docs/foundation/ferrum-foundation-ptbr.md`](docs/foundation/ferrum-foundation-ptbr.md) | [`docs/foundation/ferrum-foundation.md`](../../docs/foundation/ferrum-foundation.md) |
 | [`docs/foundation/maintainer-intent-ptbr.md`](docs/foundation/maintainer-intent-ptbr.md) | [`docs/foundation/maintainer-intent.md`](../../docs/foundation/maintainer-intent.md) |
+| [`docs/showcase/README-ptbr.md`](docs/showcase/README-ptbr.md) | [`docs/showcase/README.md`](../../docs/showcase/README.md) |
 | [`docs/workflow/README-ptbr.md`](docs/workflow/README-ptbr.md) | [`docs/workflow/README.md`](../../docs/workflow/README.md) |
 | [`docs/workflow/conformance-ptbr.md`](docs/workflow/conformance-ptbr.md) | [`docs/workflow/conformance.md`](../../docs/workflow/conformance.md) |
 | [`docs/workflow/evolution-ptbr.md`](docs/workflow/evolution-ptbr.md) | [`docs/workflow/evolution.md`](../../docs/workflow/evolution.md) |

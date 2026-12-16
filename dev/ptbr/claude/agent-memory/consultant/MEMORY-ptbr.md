@@ -1,4 +1,4 @@
-> Tradução para leitura de `.claude/agent-memory/consultant/MEMORY.md` (commit `baf7610`). O original em inglês é o que vale.
+> Tradução para leitura de `.claude/agent-memory/consultant/MEMORY.md` (commit `3fede1a`). O original em inglês é o que vale.
 
 # Memória do consultor
 
@@ -30,3 +30,4 @@
 - [Sugestões do mantenedor](feedback-maintainer-suggestions-ptbr.md) — pesar, não obedecer nem rejeitar para fazer cena; independência de quem decide, nada silencioso
 - 2026-12-09: um defeito repetido é inadmissível para eles; eu tinha registrado uma causa suposta como fato (M63). Reajustes de orçamento rígidos demais soam como desperdício para eles (M62).
 - 2026-12-12: eles querem varreduras além dos casos que apontam, e julgam uma revisão pelo que ela deixou passar em outros lugares; uma revisão que eu faço sobre texto que eu escrevi não basta para eles (M65).
+- 2026-12-16: li "uma página de benchmark bonita" como um relatório de etapa feito só por uma ferramenta; eles queriam uma vitrine pública do que ganha quem edita, honesta, escrita com julgamento. Velocidade é uma medida entre várias; pergunte para quem é uma página antes de construí-la.

@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/decisions/method.md` (commit `88facf6`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/decisions/method.md` (commit `3fede1a`). O original em inglês é o que vale.
 
 # Decisões: method
 
@@ -2974,3 +2974,127 @@ Duas classes se repetem:
 - `git log -S"no generator produced" -- docs/workflow/conformance.md`: escrita em 58321ee (D16).
 - `mirrors/claude-code-docs/en/hooks.md:279` ("Hook locations") e `mirrors/claude-code-docs/en/cloud-environments.md:310` ("GitHub proxy").
 - `crates/ferrum-state/src/README.md:3` (gerado) para R1 e R2; `git show 8f31316` (as linhas de esquema e cartão que largaram `deps`), `docs/decisions/method.md` M3, `grep deps tools/*.py` (só `spec_synth.py:56` e usos não relacionados) para R8; `tools/conf_check.py --help` (`line`) para R9; `tools/gates.py:40` para o nightly.
+
+## 2026-12-16 · A vitrine: uma página pública à parte das etapas (substitui a parte da página de M73)
+
+*Decididos pelo mantenedor: o propósito, a língua e o momento. Decidido pelo consultor: o resto. Texto que obriga: [`docs/showcase/README.md`](../showcase/README-ptbr.md); [`docs/workflow/README.md`](../workflow/README-ptbr.md) §1 (o custo de uma melhoria em tempo) e §6 (o relatório de uma etapa que termina com o G8); `docs/progress/ferrum-view.md` "Next". As palavras do mantenedor: [`dev/maintainer/instructions/2026-12-16-vitrine-de-desempenho.md`](../../../maintainer/instructions/2026-12-16-vitrine-de-desempenho.md).*
+
+**Pergunta.** O mantenedor julgou errada, de três maneiras, a página que M73 fez (`dev/maintainer/reports/ferrum-state-desempenho.html`):
+- Ela é feia, não responsiva e confusa.
+- Ele queria uma vitrine. Ela deve ser pública e prática, mostrar o que muda para quem edita, e cobrir todos os crates numa só página com um seletor. Deve ser construída à parte das etapas, escrita por uma IA, sem exagero e sem mentira. A página atual poderia servir, depois de redesenhada, como seu nível técnico.
+- Velocidade não é a única medida de uma melhoria. `state.imp.001` melhora a edição para quem edita a um custo em tempo, e a página não deve ser um passo que conduza o código só para a velocidade, embora a velocidade não deva ser negligenciada.
+
+**O que conferi.**
+- *A página.* Abri no Chromium headless com 1280 e 390 pixels de largura.
+  - O gráfico tem uma linha para cada um de 40 módulos, em escala logarítmica.
+  - A legenda usa `max(1,25; 1+2s)` e expoentes de crescimento.
+  - A tabela tem 245 linhas indexadas por ids do inventário.
+  - Com 390 pixels o eixo do gráfico colapsa e a tabela rola para o lado.
+  - Ela mede só velocidade, de modo que `state.imp.001`, que põe o cursor corretamente em clusters que o cm6 divide, aparece como quatro pontos laranja "mais lento".
+
+  A objeção está certa e não repousa em mal-entendido. Li mal o pedido de 2026-12-13 ([`dev/maintainer/instructions/2026-12-13-relatorio-de-benchmark.md`](../../../maintainer/instructions/2026-12-13-relatorio-de-benchmark.md)) como um relatório interno para o mantenedor anexado a cada etapa, e o entreguei a uma ferramenta sozinha.
+- *Se o código foi conduzido pela velocidade.* A única consequência da página para o código é a candidata `state.imp.026`. O próprio campo `better` dela diz que ela recupera a velocidade do piso em texto que não precisa de segmentação "com os mesmos resultados". Ela nunca desfaz `state.imp.001`. A regra de `docs/workflow/README.md` §1 dizia "quando for recuperado" sem outra medida além do tempo do cm6, de modo que sua redação pendia para o lado que o mantenedor teme.
+- *Uma razão extrema.* A maior razão da tabela, 8.614 em 100n (`docs/parity/ferrum-state/conformance/delta/bench/entries.json`, `char.find_cluster_break.back_cluster`: cm6 721.318.481 ns, Ferrum 83.739 ns; crescimento 1,98 contra 0,99), vezes uma busca para trás sobre um `a` seguido de 9.999 acentos combinantes (`crates/ferrum-state/benches/g8.rs:253-256`). A diferença é real, mas ninguém digita tal texto. Na frente de uma vitrine enganaria.
+
+**Decisão** [alta sobre a separação e sobre as checagens de honestidade; média sobre a lista de cenários, que as execuções do plano refinam].
+1. **Duas coisas, mantidas separadas.**
+   - A medida de engenharia do custo em tempo de uma etapa fica dentro das etapas, como dados e listas. São as contagens e listas de [`tools/bench_report.py`](../../../../tools/bench_report.py), que o veredicto redeclarado e o parágrafo do relatório da etapa leem.
+   - Nenhuma etapa escreve mais uma página.
+   - A vitrine é um trabalho à parte. Ela lê crates numa marca de versão e não é portão: [`docs/showcase/README.md`](../showcase/README-ptbr.md).
+2. **O critério para o tempo ([`docs/workflow/README.md`](../workflow/README-ptbr.md) §1).** O custo de uma melhoria em tempo é julgado pelo que uma pessoa pode perceber, contra as metas de [`docs/foundation/ferrum-foundation.md`](../foundation/ferrum-foundation-ptbr.md) §1, e pelo que a linha dá. Ser mais lento que o cm6 numa entrada não é, por si só, motivo para recusar ou adiar uma melhoria. Uma recuperação de tempo nunca desfaz o que uma linha muda. Uma lentidão que ninguém pesou continua sendo um defeito.
+3. **O que é a vitrine.**
+   - Uma página, em inglês, para cada crate lançado, com um seletor.
+   - Uma frente prática construída a partir de cenários de uso real do primeiro consumidor. Cada um roda do mesmo modo no cm6 e no Ferrum e é posto contra as metas de percepção.
+   - Mais que velocidade, onde uma execução a mede: correção em texto real, memória e pausas (as digitações mais lentas).
+   - Um segundo nível, "todas as medições", reconstruído a partir do cálculo de `bench_report.py`.
+   - O design é julgado pelo mantenedor em capturas de tela de desktop e de celular.
+4. **A honestidade é checada, não prometida.**
+   - Todo número da página está ligado a uma chave de dados commitados, e uma checagem falha diante de qualquer número sem ligação.
+   - Um revisor que não seja o redator lê cada afirmação contra seus dados.
+   - Nenhuma razão de operação única aparece na frente.
+   - A página declara suas condições.
+
+   A prosa e o design pedem julgamento, que é trabalho de agente. Os números e sua procedência são dados, que é trabalho de ferramenta ([`docs/foundation/maintainer-intent.md`](../foundation/maintainer-intent-ptbr.md) "How it is reached").
+5. **Quando.** Agora, para o `ferrum-state`, antes do S0 do `ferrum-view` e depois dos dois itens de método já devidos (o mantenedor). A vitrine é então atualizada depois do lançamento de cada crate. Seu plano é escrito numa chamada `plan showcase`, com a leitura desse tipo sobre o harness do cm6 e os executores de benchmark. Esta entrada não escreve passo de plano.
+6. **O que é removido.**
+   - A exigência de que uma etapa escreva uma página ([`docs/workflow/README.md`](../workflow/README-ptbr.md) §6) é removida agora.
+   - O escritor de HTML de `tools/bench_report.py` não é rodado por nenhuma etapa daqui em diante. É removido ou reescrito quando o segundo nível da vitrine o substituir, no passo desse plano.
+   - Sua linha em [`tools/README.md`](../../tools/README-ptbr.md) muda na varredura desse arquivo feita pelo orquestrador (E194), já que o hook de commit bloqueia o arquivo até a varredura.
+   - A página antiga e seu artefato privado ficam como registro de M73 até lá.
+
+**Perdido.**
+- *Manter a página por etapa e só redesenhá-la.* Isso responderia ao primeiro ponto e perderia os outros dois: a página continuaria um relatório interno anexado a um portão e mediria só velocidade.
+- *Uma vitrine escrita inteiramente por uma ferramenta.* O mantenedor duvidou de que pudesse ser boa, e concordo: escolher o que mostrar e explicá-lo a um leitor é julgamento. Uma ferramenta mantém os números honestos.
+- *Uma vitrine escrita inteiramente por um agente, números inclusos.* Seis escapes deste crate escreveram um fato de memória (Q161 a Q223). Um número numa página pública sem ligação a dados é o mesmo defeito onde um leitor não o vê.
+- *Construir a vitrine depois do `ferrum-view`.* Cenários como rolar um documento longo ficariam melhores então. Mas o quadro seria desenhado depois e sem o retorno do mantenedor sobre seu design, e o mantenedor escolheu agora.
+
+**Confiança.** Alta sobre a separação e sobre as checagens. Média sobre os cenários e sobre as medidas além da velocidade: memória e pausas comparadas entre V8 e código nativo precisam de um método que a pesquisa do plano tem de mostrar justo antes de qualquer das duas aparecer.
+
+**Reabre.**
+- O mantenedor julgando que a primeira versão ainda não é o que pediu.
+- Um revisor achando uma afirmação que os dados não sustentam depois de as checagens passarem.
+- Uma medida além da velocidade que não possa ser comparada com justiça; ela é então deixada fora da página com o motivo, não aproximada.
+
+**Conferido contra (Checked against).** Nenhum passo de plano é escrito aqui. Os fatos acima repousam em `docs/parity/ferrum-state/conformance/delta/bench/entries.json` (lido com `python3 -c`), `crates/ferrum-state/benches/g8.rs:253-256`, a linha `state.imp.026` de `docs/parity/ferrum-state/raw/improvements.jsonl`, e nas duas capturas de tela da página tiradas com `/usr/bin/chromium --headless --screenshot` nas larguras 1280 e 390.
+
+## 2026-12-16 · Todos os tamanhos, e os tamanhos que as pessoas editam
+
+*Decidida pelo consultor, sobre a objeção do mantenedor do mesmo dia de que a página de benchmark julgava tudo no extremo, "como se a pessoa na linha gigante fosse o caso mais importante e comum". Texto que obriga: `tools/bench_report.py` (suas listas e docstring); [`docs/showcase/README.md`](../showcase/README-ptbr.md) "The sizes people edit"; a linha `state.imp.027` de `docs/parity/ferrum-state/raw/improvements.jsonl`.*
+
+**Pergunta.** A página agrupava cada uma de 245 entradas do G8 pela sua razão só no último tamanho (100n: de 10.000 a 10.000.000 de elementos, conforme a entrada). A objeção está certa, e o que essa escolha escondeu?
+
+**O que conferi.**
+- `compute` de `tools/bench_report.py` lia só `per[-1]`, tanto para o grupo quanto para "deixada mais lenta pelo delta". Os três tamanhos do G8 existem para medir crescimento (`conf_check g8 --growth`); uma pessoa edita, na maior parte, documentos muito abaixo do último tamanho.
+- Rodei a ferramenta, alterada para julgar todos os tamanhos, sobre os arquivos do delta (`docs/parity/ferrum-state/conformance/delta/bench/`, os argumentos de `docs/parity/ferrum-state/conformance/README.md:87`):
+  - A lista de entradas deixadas mais lentas pelo delta não muda: as mesmas quatro, cada uma nos três tamanhos. A aceitação do veredicto redeclarado ([`docs/decisions/ferrum-state.md`](ferrum-state-ptbr.md), "What the improvement delta cost in time") se mantém.
+  - 54 entradas são mais lentas que o cm6 além da faixa em algum tamanho. 11 delas só abaixo do último tamanho, e a página as mostrava como `parecido` ou `nativo`. A pior: `text.of` (construir um documento a partir de suas linhas, o que abrir um arquivo faz), 528.285 ns contra 128.176 do cm6 em 10.000 linhas, e cerca do dobro do cm6 em 1.000.000 de linhas, onde as duas execuções do cm6 diferem o bastante para alargar a faixa a 3,3.
+  - 50 das 54 não estão sob `state.imp.026`, estavam todas presentes na 0.1.0 (`floor-rust.jsonl`), e nunca tinham sido pesadas. O registro de 2026-12-15 dizia que ser mais lento que o cm6 está abaixo do piso de desempenho nativo, e no entanto só as quatro do delta ganharam linha.
+
+**Decisão** [alta].
+1. **A objeção está certa.** Nenhuma medida é classificada só pelo seu maior tamanho.
+   - Para a engenharia, `tools/bench_report.py` lista uma entrada como deixada mais lenta, ou como mais lenta que o cm6, quando o é em qualquer tamanho, e nomeia os tamanhos. Ele imprime a lista de entradas mais lentas que o cm6, para que um veredicto redeclarado e um relatório de etapa possam lê-la.
+   - Para a vitrine, os tamanhos são os de notas reais, medidos de um corpus commitado. O documento típico é a manchete, um grande é uma segunda afirmação, e um extremo construído fica no nível de detalhe, rotulado como extremo.
+2. **As 51 entradas mais lentas que o cm6 fora de `state.imp.026` são uma linha de registro, `state.imp.027` (`candidate`).** Ela é avaliada nas execuções de cenário da vitrine, que cronometram abrir, digitar e colar em documentos realistas dos dois lados, e no mais tardar no próximo delta de código do `ferrum-state`. As entradas do caminho de edição (`text.replace`, `change_set.apply`, as entradas de transação) são pesadas antes que a implementação do `ferrum-view` as ponha em cada digitação.
+   - Uma linha e não 51, porque a pergunta é uma só: se alguma alcança uma escala que uma pessoa percebe num documento realista. A resposta vem dos cenários, não de cada entrada.
+   - Não se sabe que alguma seja perceptível. As diferenças do caminho de edição são microssegundos contra a meta de 1 ms por digitação. A diferença de `text.of` é sentida uma vez, ao abrir: cerca de 0,4 ms em 10.000 linhas e cerca de 30 ms em 1.000.000. `long.replace` (4,4 ms contra 136 ns) aparece só numa única linha de 10.000.000 de caracteres, e sua causa no cm6 não foi rastreada.
+
+**Perdido.**
+- *Julgar no menor tamanho, ou num intermediário.* Qualquer um só moveria o ponto cego.
+- *Um tamanho típico fixado por mim.* Seria um número escrito de memória. A vitrine o mede de notas reais.
+- *Uma linha por entrada.* Responderia 51 vezes a uma pergunta que uma execução de cenário responde, com a mesma evidência.
+- *Deixar as 50 sem registro como "não do delta".* O piso é o cm6, seja qual for a versão que introduziu uma diferença, e a intenção do mantenedor proíbe passar em silêncio por um modo de ser melhor.
+
+**Confiança.** Alta sobre julgar todos os tamanhos e sobre a linha. Média sobre os tamanhos realistas, que dependem de um corpus que o plano tem de achar e justificar.
+
+**Reabre.** Uma execução de cenário mostrando uma diferença que uma pessoa percebe, o que torna agendado o trabalho da linha; um corpus que não se possa mostrar representativo.
+
+**Conferido contra (Checked against).** `compute` de `tools/bench_report.py` (as listas `slower_cm6` e `slower_before`), rodado sobre `g8-1-cm6.jsonl`, `g8-2-cm6.jsonl`, `g8-1-rust.jsonl`, `g8-2-rust.jsonl` e `floor-rust.jsonl` de `docs/parity/ferrum-state/conformance/delta/bench/`. Saída: "changed in the delta: faster 1, slower 4", cada uma em n, 10n e 100n; "slower than cm6 at some size: 54". `python3 tools/conf_check.py ferrum-state g6` passa com a nova linha. Nenhum passo de plano é escrito aqui.
+
+## 2026-12-16 · Memória, partida a frio e trabalho paralelo na vitrine
+
+*Decididos pelo mantenedor: estes três são mostrados. Decidido pelo consultor: como são medidos e o que se afirma. Texto que obriga: [`docs/showcase/README.md`](../showcase/README-ptbr.md) "More than speed". As palavras dele, em conversa: "considere também incluir memória, partida a frio e trabalho paralelo na vitrine".*
+
+**Pergunta.** Como mostrar memória, partida a frio e trabalho paralelo sem exagerar, dado que um dos lados roda em V8?
+
+**Decisão** [alta sobre o que cada um mede; média sobre se cada comparação se revela justa, o que a pesquisa do plano mostra].
+1. **Memória.**
+   - O que se compara é o que um documento custa para ser mantido, aberto e editado com seu histórico de estados. O lado do Ferrum são bytes contados por um alocador. O lado do cm6 é o crescimento do heap do V8 depois de uma coleta forçada, que inclui os cabeçalhos de objeto do V8, um custo real para uma aplicação.
+   - O custo fixo de um runtime JavaScript é mostrado à parte e rotulado como do runtime. Somá-lo à cifra do cm6 cobraria do código do cm6 o seu hospedeiro. Deixá-lo de fora esconderia o que um embedder paga.
+2. **Partida a frio.**
+   - A cifra é o tempo de um processo que não fez nada até um estado que guarda o documento e recebeu suas primeiras edições.
+   - As primeiras digitações são mostradas contra as estáveis, porque o JavaScript é compilado enquanto roda e uma pessoa sente esse aquecimento no começo de uma sessão.
+   - A partida do próprio runtime é à parte e rotulada, pelo mesmo motivo do item 1.
+   - Uma partida de navegador ou de Electron não é afirmada a menos que seja medida.
+3. **Trabalho paralelo.**
+   - A cifra são os tempos das digitações enquanto uma busca ou um índice roda sobre um instantâneo do estado em outra thread.
+   - O cm6 é mostrado dos dois modos em que uma aplicação pode fazê-lo: na sua única thread, e num worker que recebe uma cópia do texto, com o custo da cópia. Mostrar só o primeiro seria o exagero.
+   - A thread é a do cenário, como seria a de uma aplicação (D6: nenhum crate da fundação inicia uma). O que a página credita ao Ferrum é que um estado pode ser compartilhado sem cópia.
+4. **Quando uma comparação não é justa.** Uma medida sem contrapartida justa é mostrada para o Ferrum, com o motivo. Isto substitui o "deixada fora da página" da entrada anterior, já que o mantenedor quer estas medidas mostradas, e uma aproximação continua nunca sendo escrita.
+
+**Perdido.**
+- *Comparar o RSS do processo do Node com um binário nativo.* Mistura o runtime com o motor numa só cifra e seria a maior e menos honesta diferença da página.
+- *Comparar só o cm6 na thread principal para trabalho paralelo.* Nenhuma aplicação séria de cm6 o deixaria assim num trabalho longo.
+
+**Reabre.** A pesquisa do plano mostrando que o crescimento do heap do V8 depois da coleta não mede o que um documento guarda, por exemplo por causa de strings construídas sob demanda. A medida é então mostrada só para o Ferrum, com esse motivo.
+
+**Conferido contra (Checked against).** Nenhum passo de plano é escrito aqui, e a entrada não repousa em nenhuma execução. Os fatos que cita são D6 em [`.claude/rules/decisions.md`](../../claude/rules/decisions-ptbr.md) e [`docs/foundation/ferrum-foundation.md`](../foundation/ferrum-foundation-ptbr.md) §1 ("fast startup").
