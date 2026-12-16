@@ -18,10 +18,14 @@ A public page that shows what Ferrum gives a person editing text and an applicat
 - **Two levels.** The front shows scenarios of real use. A second level, "all measurements", gives every timed operation for readers who want the detail. That level is rebuilt from what `tools/bench_report.py` computes, redesigned and in English.
 - **Scenarios of real use.** They come from the first consumer, a desktop Markdown and notes editor: opening a large note, typing in a long document, pasting, editing with many cursors, saving and restoring the editor's state. The same scenario runs on both sides, cm6 and Ferrum. Each result is set against what a person can perceive: the targets of `docs/foundation/ferrum-foundation.md` §1 (a keystroke under 1 ms in the core, a frame in 8.3 ms).
 - **The sizes people edit.** Each scenario's documents come from a measured distribution of real Markdown notes: their size, the length of their lines, and how much of their text is non-ASCII. The sources and the measurement are committed, and the sizes are never chosen by hand. The headline result is the typical document. A large document is a second claim, that editing stays smooth. A constructed extreme, such as a line of 10,000,000 characters, appears only in "all measurements" and is labeled as an extreme. A result is never ranked by its largest size alone.
-- **More than speed.** Each of these is shown where a run measures it:
+- **More than speed.** The page shows each of these, measured the same way on both sides:
   - correct results on real text, with concrete cases from an improvement's fixtures (`state.imp.001`: where cm6 puts the cursor inside a character and Ferrum does not);
-  - memory;
-  - pauses: the slowest keystrokes, not only the typical one.
+  - pauses: the slowest keystrokes, not only the typical one;
+  - **memory.** What a document costs to hold, open and edited, with its history of states: Ferrum's bytes, counted by an allocator, against the growth of V8's heap after a forced collection. The fixed cost of a JavaScript runtime is a separate figure, labeled as the runtime's and not as cm6's code;
+  - **cold start.** The time from a process that has done nothing to a state that holds the document and has taken its first edits, together with the first keystrokes' times against the steady ones (JavaScript is compiled while it runs; native code is not). The runtime's own start is again a separate, labeled figure;
+  - **parallel work.** Work an editor does beside typing, such as searching or indexing a large note, run on a snapshot of the state on another thread while edits go on. It is measured as the keystrokes' times during that work. cm6 is shown both ways an application can run it: on the one JavaScript thread, and in a worker that is sent a copy of the text, with the copy's cost. This shows what Ferrum's immutable, shareable states allow (D6, `.claude/rules/decisions.md`); the thread belongs to the scenario, as it would to an application, since no foundation crate starts one.
+
+  A measure has no fair counterpart on cm6's side when the two sides would not be counting the same thing. Such a measure is shown for Ferrum with the reason why no comparison is given; it is never approximated and never dropped silently.
 - **Costs as well as gains.** Where Ferrum is slower, the page says so, and says what the slowness buys.
 
 ## Honesty, checked rather than promised

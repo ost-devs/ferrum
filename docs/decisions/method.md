@@ -3349,3 +3349,32 @@ Two classes repeat:
 **Reopens it.** A scenario run showing a gap a person perceives, which makes the row's work scheduled; a corpus that cannot be shown to be representative.
 
 **Checked against.** `tools/bench_report.py` `compute` (the lists `slower_cm6` and `slower_before`), run on `g8-1-cm6.jsonl`, `g8-2-cm6.jsonl`, `g8-1-rust.jsonl`, `g8-2-rust.jsonl` and `floor-rust.jsonl` of `docs/parity/ferrum-state/conformance/delta/bench/`. Output: "changed in the delta: faster 1, slower 4", each at n, 10n and 100n; "slower than cm6 at some size: 54". `python3 tools/conf_check.py ferrum-state g6` passes with the new row. No plan step is written here.
+
+## 2026-12-16 · Memory, cold start and parallel work in the showcase
+
+*Decided by the maintainer: these three are shown. Decided by the consultant: how they are measured and what is claimed. Binding text: `docs/showcase/README.md` "More than speed". Their words, in conversation: "considere também incluir memória, partida a frio e trabalho paralelo na vitrine".*
+
+**Question.** How are memory, cold start and parallel work shown without exaggerating, given that one side runs on V8?
+
+**Decision** [high on what each measures; medium on whether each comparison turns out fair, which the plan's research shows].
+1. **Memory.**
+   - What is compared is what a document costs to hold, open and edited with its history of states. Ferrum's side is bytes counted by an allocator. cm6's side is the growth of V8's heap after a forced collection, which includes V8's object headers, a real cost to an application.
+   - The fixed cost of a JavaScript runtime is shown apart and labeled as the runtime's. Adding it to cm6's figure would charge cm6's code with its host. Leaving it out would hide what an embedder pays.
+2. **Cold start.**
+   - The figure is the time from a process that has done nothing to a state that holds the document and has taken its first edits.
+   - The first keystrokes are shown against the steady ones, because JavaScript is compiled as it runs and a person feels that warm-up at the start of a session.
+   - The runtime's own start is apart and labeled, for the same reason as in item 1.
+   - A browser or Electron start is not claimed unless it is measured.
+3. **Parallel work.**
+   - The figure is the keystrokes' times while a search or an index runs on a snapshot of the state on another thread.
+   - cm6 is shown both ways an application can do it: on its one thread, and in a worker sent a copy of the text, with the copy's cost. Showing only the first would be the exaggeration.
+   - The thread is the scenario's, as an application's would be (D6: no foundation crate starts one). What the page credits to Ferrum is that a state can be shared without copying.
+4. **When a comparison is not fair.** A measure with no fair counterpart is shown for Ferrum, with the reason. This replaces the earlier entry's "left off the page", since the maintainer wants these measures shown, and an approximation is still never written.
+
+**Lost.**
+- *Comparing process RSS of Node against a native binary.* It mixes the runtime with the engine in one number and would be the largest, least honest difference on the page.
+- *Comparing only cm6 on the main thread for parallel work.* No serious cm6 application would leave it there for a long job.
+
+**Reopens it.** The plan's research showing that V8's heap growth after collection does not measure what a document holds, for instance because of lazily built strings. The measure is then shown for Ferrum alone, with that reason.
+
+**Checked against.** No plan step is written here, and the entry rests on no run. The facts it cites are D6 in `.claude/rules/decisions.md` and `docs/foundation/ferrum-foundation.md` §1 ("fast startup").
