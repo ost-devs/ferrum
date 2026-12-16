@@ -3254,3 +3254,65 @@ Two classes repeat:
 - `git log -S"no generator produced" -- docs/workflow/conformance.md`: written in 58321ee (D16).
 - `mirrors/claude-code-docs/en/hooks.md:279` ("Hook locations") and `mirrors/claude-code-docs/en/cloud-environments.md:310` ("GitHub proxy").
 - `crates/ferrum-state/src/README.md:3` (generated) for R1 and R2; `git show 8f31316` (the schema and card lines that dropped `deps`), `docs/decisions/method.md` M3, `grep deps tools/*.py` (only `spec_synth.py:56` and unrelated uses) for R8; `tools/conf_check.py --help` (`line`) for R9; `tools/gates.py:40` for the nightly.
+
+## 2026-12-16 · The showcase: a public page apart from the stages (replaces the page part of M73)
+
+*Decided by the maintainer: the purpose, the language and the timing. Decided by the consultant: the rest. Binding text: `docs/showcase/README.md`; `docs/workflow/README.md` §1 (an improvement's cost in time) and §6 (the report of a stage that ends with G8); `docs/progress/ferrum-view.md` "Next". The maintainer's words: `dev/maintainer/instructions/2026-12-16-vitrine-de-desempenho.md`.*
+
+**Question.** The maintainer judged the page M73 made (`dev/maintainer/reports/ferrum-state-desempenho.html`) wrong in three ways:
+- It is ugly, unresponsive and confusing.
+- They wanted a showcase. It should be public and practical, show what changes for the person editing, and cover all crates in one page with a selector. It should be built apart from the stages, with an AI writing it, and with no exaggeration and no lie. The current page could serve, once redesigned, as its technical level.
+- Speed is not the only measure of an improvement. `state.imp.001` makes editing better for the person editing at a cost in time, and the page should not be a step that steers code toward speed alone, though speed must still not be neglected.
+
+**What I checked.**
+- *The page.* I opened it in headless Chromium at 1280 and 390 pixels wide.
+  - Its chart has one row for each of 40 modules, on a log scale.
+  - Its legend uses `max(1,25; 1+2s)` and growth exponents.
+  - Its table has 245 rows keyed by inventory ids.
+  - At 390 pixels the chart's axis collapses and the table scrolls sideways.
+  - It measures speed alone, so `state.imp.001`, which places the cursor correctly in clusters cm6 splits, shows as four orange "mais lento" points.
+
+  The objection is right and rests on no misunderstanding. I misread the request of 2026-12-13 (`dev/maintainer/instructions/2026-12-13-relatorio-de-benchmark.md`) as an internal report for the maintainer attached to each stage, and gave it to a tool alone.
+- *Whether the code was steered by speed.* The page's only consequence for code is the candidate `state.imp.026`. Its own `better` field states that it recovers the floor's speed on text that needs no segmentation "with the same results". It never undoes `state.imp.001`. The rule in `docs/workflow/README.md` §1 did say "when it is recovered" with no measure but cm6's time, so its wording leaned the way the maintainer fears.
+- *An extreme ratio.* The table's largest ratio, 8,614 at 100n (`docs/parity/ferrum-state/conformance/delta/bench/entries.json`, `char.find_cluster_break.back_cluster`: cm6 721,318,481 ns, Ferrum 83,739 ns; growth 1.98 against 0.99), times a backward search over an `a` followed by 9,999 combining accents (`crates/ferrum-state/benches/g8.rs:253-256`). The difference is real, but no one types such text. On the front of a showcase it would mislead.
+
+**Decision** [high on the separation and on the checks of honesty; medium on the list of scenarios, which the plan's runs refine].
+1. **Two things, kept apart.**
+   - The engineering measure of a stage's cost in time stays inside the stages, as data and lists. It is `tools/bench_report.py`'s counts and lists, which the restated verdict and the stage report's paragraph read.
+   - No stage writes a page any longer.
+   - The showcase is a separate piece of work. It reads crates at a release mark and is no gate: `docs/showcase/README.md`.
+2. **The criterion for time (`docs/workflow/README.md` §1).** An improvement's cost in time is judged by what a person can perceive, against the targets of `docs/foundation/ferrum-foundation.md` §1, and by what the row gives. Being slower than cm6 on an entry is not by itself a reason to decline or delay an improvement. A recovery of time never undoes what a row changes. A slowdown nobody weighed is still a defect.
+3. **What the showcase is.**
+   - One page, in English, for every released crate, with a selector.
+   - A practical front built from scenarios of real use for the first consumer. Each is run the same way on cm6 and Ferrum and set against the targets of perception.
+   - More than speed, wherever a run measures it: correctness on real text, memory, and pauses (the slowest keystrokes).
+   - A second level, "all measurements", rebuilt from `bench_report.py`'s computation.
+   - The design is judged by the maintainer on desktop and phone screenshots.
+4. **Honesty is checked, not promised.**
+   - Every number on the page is bound to a key of committed data, and a check fails on any unbound number.
+   - A reviewer other than the writer reads every claim against its data.
+   - No single-operation ratio appears on the front.
+   - The page states its conditions.
+
+   The prose and design need judgment, which is an agent's job. The numbers and their provenance are data, which is a tool's job (`docs/foundation/maintainer-intent.md` "How it is reached").
+5. **When.** Now, for `ferrum-state`, before `ferrum-view`'s S0 and after the two method items already due (the maintainer). The showcase is then updated after each crate's release. Its plan is written at a call `plan showcase`, with that kind's reading of the cm6 harness and the benchmark runners. This entry writes no plan step.
+6. **What is removed.**
+   - The requirement that a stage write a page (`docs/workflow/README.md` §6) is removed now.
+   - The HTML writer of `tools/bench_report.py` is not run by any stage from now on. It is removed or rewritten when the showcase's second level replaces it, at that plan's step.
+   - Its row in `tools/README.md` changes at the orchestrator's sweep of that file (E194), since the commit hook blocks the file until the sweep.
+   - The old page and its private artifact stay as the record of M73 until then.
+
+**Lost.**
+- *Keep the per-stage page and only redesign it.* That would answer the first point and miss the other two: the page would stay an internal report attached to a gate and measure speed alone.
+- *A showcase written entirely by a tool.* The maintainer doubted it could be good, and I agree: choosing what to show and explaining it to a reader is judgment. A tool keeps the numbers honest.
+- *A showcase written entirely by an agent, numbers included.* Six escapes of this crate wrote a fact from memory (Q161 to Q223). A number on a public page with no binding to data is the same defect where a reader cannot see it.
+- *Building it after `ferrum-view`.* Scenarios such as scrolling a long document would look better then. But the frame would be designed later and without the maintainer's feedback on its design, and the maintainer chose now.
+
+**Confidence.** High on the separation and on the checks. Medium on the scenarios and on the measures beyond speed: memory and pauses compared across V8 and native code need a method that the plan's research has to show is fair before either appears.
+
+**Reopens it.**
+- The maintainer judging the first version still not what they asked for.
+- A reviewer finding a claim the data does not support after the checks passed.
+- A measure beyond speed that cannot be compared fairly; it is then left off the page with the reason, not approximated.
+
+**Checked against.** No plan step is written here. The facts above rest on `docs/parity/ferrum-state/conformance/delta/bench/entries.json` (read with `python3 -c`), `crates/ferrum-state/benches/g8.rs:253-256`, the `state.imp.026` row of `docs/parity/ferrum-state/raw/improvements.jsonl`, and the two screenshots of the page taken with `/usr/bin/chromium --headless --screenshot` at widths 1280 and 390.
