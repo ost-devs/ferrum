@@ -101,6 +101,9 @@ def add(kind, pairs):
     for p in pairs:
         k, _, v = p.partition("=")
         row[k] = int(v) if v.isdigit() else None if (k, v) == ("tokens", "none") else v
+    for k in ("tokens", "consumed", "attempts"):
+        # the report sums these: a word other than tokens=none stored as text broke `report --brief` (2026-12-16)
+        if isinstance(row.get(k), str): sys.exit(f"{k}={row[k]}: a number" + (", or none when not measured" if k == "tokens" else ""))
     missing = [k for k in KEYS[kind] if k not in row]
     if kind == "escape" and "recurs" in missing:
         # M63: a defect is checked against the earlier ones of its kind before it is fixed again
