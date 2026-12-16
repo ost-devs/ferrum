@@ -1,6 +1,6 @@
 # The showcase
 
-A public page that shows what Ferrum gives a person editing text and an application embedding it, compared with cm6, in practical terms. Its purpose is the maintainer's (`dev/maintainer/instructions/2026-12-16-vitrine-de-desempenho.md`). How it is built is decided in `docs/decisions/method.md`, "2026-12-16 · The showcase: a public page apart from the stages". Its plan is written at the consultant's call `plan showcase`, in a `plan.md` beside this file.
+A public page that shows what Ferrum gives a person editing text and an application embedding it, compared with cm6, in practical terms. Its purpose is the maintainer's (`dev/maintainer/instructions/2026-12-16-vitrine-de-desempenho.md`). How it is built is decided in `docs/decisions/method.md`, "2026-12-16 · The showcase: a public page apart from the stages". Its plan, written by the consultant: `docs/showcase/plan.md`.
 
 ## What it is for
 

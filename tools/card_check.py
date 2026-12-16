@@ -3,10 +3,13 @@
 docs/decisions/method.md, "The end-of-stage review of `ferrum-state`'s conformance").
 
     python3 tools/card_check.py <docs/parity/<crate>/cards/<role>.md> [--section <text>] [--rev <commit>]
+    python3 tools/card_check.py <docs/showcase/cards/<role>.md> --crate <crate> [--section <text>] [--rev <commit>]
 
 --section: the card's header (the text before its first `## ` heading) and the one section whose `## ` heading holds
 <text>; without it, the whole card. --rev: the card, and every file it names, as they were at <commit> (the trial on
-earlier cards); without it, the working tree. The role is the card's file name, the crate its directory.
+earlier cards); without it, the working tree. The role is the card's file name, the crate its directory. A card of
+the showcase (docs/showcase/plan.md) names the released crate it reads with --crate; its paths are also resolved in
+docs/showcase/ (docs/decisions/method.md, "2026-12-16 · The showcase's plan").
 
 What it checks, each a failure when it does not hold:
   paths     every path the card writes in backticks (a file with an extension, or a directory ending in `/`, from the
@@ -137,9 +140,11 @@ def main():
     if not a or a[0] in ("-h", "--help"): print(__doc__); return 0 if a else 2
     opt = lambda k: a[a.index(k) + 1] if k in a else None
     card_path = os.path.relpath(os.path.abspath(a[0]), ROOT)
-    m = re.match(r"docs/parity/([^/]+)/cards/([^/]+)\.md$", card_path)
-    if not m: sys.exit(f"{card_path}: not docs/parity/<crate>/cards/<role>.md")
-    crate, role = m.group(1), m.group(2)
+    m = re.match(r"docs/(?:parity/([^/]+)|showcase)/cards/([^/]+)\.md$", card_path)
+    if not m: sys.exit(f"{card_path}: not docs/parity/<crate>/cards/<role>.md or docs/showcase/cards/<role>.md")
+    crate, role = m.group(1) or opt("--crate"), m.group(2)
+    if not crate: sys.exit(f"{card_path}: a card of the showcase names the crate it reads with --crate <crate>")
+    showcase = m.group(1) is None
     tree = Tree(opt("--rev"))
     card = tree.text(card_path)
     if card is None: sys.exit(f"{card_path}: absent{' at ' + tree.rev if tree.rev else ''}")
@@ -149,7 +154,7 @@ def main():
     fails, short = [], []
     def fail(kind, msg): fails.append(f"{kind:9} {msg}")
     pkg = crate.replace("ferrum-", "")
-    known = tree.files([f"docs/parity/{crate}", f"crates/{crate}", f"mirrors/cm6/{pkg}"])
+    known = tree.files([f"docs/parity/{crate}", f"crates/{crate}", f"mirrors/cm6/{pkg}"] + (["docs/showcase"] if showcase else []))
     known_dirs = {d + "/" for f in known for d in [os.path.dirname(f)] for _ in [0]}
     for f in list(known_dirs):
         while f.count("/") > 1: f = f[:f.rstrip("/").rfind("/") + 1]; known_dirs.add(f)
@@ -282,7 +287,7 @@ def main():
     # base (M71): the base's failing tests only as row-gate's output, run at a commit whose tested files are the base's
     if role in ("test-writer", "implementer", "verifier"):
         lines = text.split("\n")
-        starts = [i for i, l in enumerate(lines) if re.match(r"\s*Run at [0-9a-f]{7,40}: python3 tools/impl_check\.py \S+ row-gate\b", l)]
+        starts = [i for i, l in enumerate(lines) if re.match(r"\s*Run at [0-9a-f]{7,40}: python3 tools/impl_check\.py \S+ row-gate\b", l)]  # refs:ignore: a pattern, not a path
         inside = set()
         if not starts: fail("base", "no block printed by `python3 tools/impl_check.py <crate> row-gate` with no row (its first line `Run at <commit>: ...`): the tests that fail at the worker's base")
         base = tree.rev or "HEAD"

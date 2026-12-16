@@ -11,3 +11,7 @@ decisions-draft.md
 __pycache__/
 /.harness/
 /.scratch/
+
+# the showcase's runners build and install beside their sources (docs/showcase/plan.md)
+/docs/showcase/**/target/
+/docs/showcase/**/node_modules/

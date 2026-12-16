@@ -29,12 +29,12 @@ Findings:
            or a row last changed before its output was: the output was written again and its row was not (M46)
   MEMORY   an agent's .claude/agent-memory/<agent>/MEMORY.md above MEMORY_MAX bytes: an index every run of the
            agent loads has taken in content, which goes to a topic file it points to (M46)
-  PLAN     a docs/parity/<crate>/plan.md (M64) with a line above PLAN_LINE_MAX bytes (a paragraph that long grew by
+  PLAN     a docs/parity/<crate>/plan.md (M64), or docs/showcase/plan.md, with a line above PLAN_LINE_MAX bytes (a paragraph that long grew by
            appends: a decision rewrites the text it changes, its reasons go to its record, a run's outcome to its
            ledger row); a section "## <stage> (closed <date>)" above CLOSED_MAX bytes (a closed stage keeps a summary
            and points to its text in git); or a ".scratch/" path outside the section "(in force)" (the standing rules
            and the closed summaries are read later, from a clone that has no .scratch/)
-  CARD     a docs/parity/<crate>/cards/<role>.md above CARD_MAX bytes: a merged run's section leaves its card in the
+  CARD     a docs/parity/<crate>/cards/<role>.md, or docs/showcase/cards/<role>.md, above CARD_MAX bytes: a merged run's section leaves its card in the
            commit that merges the run, and a finished stage's at the stage's end (M64)
   PYDUP    a Python file of tools/ or .claude/hooks/ (any .py under a directory argument there, or named) that
            defines one top-level function or class name twice, or assigns a top-level name it also defines: Python
@@ -351,9 +351,9 @@ def check_state(md, out):
             check_progress(md, text, out)
     if md.name == 'README.md' and md.parent.name == 'conformance' and md.parent.parent.parent == ROOT / 'docs/parity':
         check_record(md, text, out)
-    if md.name == 'plan.md' and md.parent.parent == ROOT / 'docs/parity':
+    if md.name == 'plan.md' and (md.parent.parent == ROOT / 'docs/parity' or md.parent == ROOT / 'docs/showcase'):
         check_plan(md, text, out)
-    if md.parent.name == 'cards' and md.parent.parent.parent == ROOT / 'docs/parity' and md.suffix == '.md':
+    if md.parent.name == 'cards' and (md.parent.parent.parent == ROOT / 'docs/parity' or md.parent.parent == ROOT / 'docs/showcase') and md.suffix == '.md':
         size = len(text.encode())
         if size > CARD_MAX:
             out.append(('CARD', md, 1, f"{size} bytes, above {CARD_MAX}: a merged run's section leaves its card in the "

@@ -3378,3 +3378,65 @@ Two classes repeat:
 **Reopens it.** The plan's research showing that V8's heap growth after collection does not measure what a document holds, for instance because of lazily built strings. The measure is then shown for Ferrum alone, with that reason.
 
 **Checked against.** No plan step is written here, and the entry rests on no run. The facts it cites are D6 in `.claude/rules/decisions.md` and `docs/foundation/ferrum-foundation.md` §1 ("fast startup").
+
+## 2026-12-16 · The showcase's plan
+
+*Decided by the consultant, at the call `plan showcase` the entry "2026-12-16 · The showcase: a public page apart from the stages" asked for. Binding text: `docs/showcase/plan.md`; `.claude/agents/showcase-writer.md`, `.claude/agents/showcase-reviewer.md`; `tools/card_check.py` and `tools/check_refs.py` (`PLAN`, `CARD`) for the showcase's plan and cards; `docs/showcase/questions.md`; `.gitignore`.*
+
+**Question.** How the first version of the showcase, for `ferrum-state` 0.2.0, is built: what it reads, who writes each part, which checks hold it honest, in which order, at what cost.
+
+**Decision** [high on the order, the roles and the checks; medium on the budgets, which no run of these kinds has priced, and on the corpus, which step 4 judges].
+1. **What is compared.** The released crate at its tag, in a tree `tools/at_commit.py` makes with the showcase's runners carried in, against cm6 as applications run it: the published npm package with its dependencies held at the verdict's versions by a lockfile. The harness runs cm6 from its TypeScript source, which is right for fixtures and wrong for a public claim about what an application gets; one page with two forms of cm6 would also be two sets of conditions. `@codemirror/state` 6.7.6 declares `@marijn/find-cluster-break` `^1.0.0`, so without the lockfile a later 1.x could change cm6's cluster rule on the page and not in the verdict. Ferrum's runner is a package of its own, so that the crate's workspace, its gates and its `Cargo.toml` never see it, with its lockfile held at the root lockfile's versions (D2 names the `unicode-segmentation` version the root lockfile holds).
+2. **Two new roles, not a reuse.** `showcase-writer` writes the check tool, the corpus, the runners and the page, one part per run. `showcase-reviewer` reads the page fresh. No existing role fits. A `test-writer` is defined by blindness to the implementation and by cm6's tests, which neither applies here, and its write rules reach `crates/`. A `verifier` writes conformance records, and a `coherence-reviewer` reads documents for drift, not claims against data. The writer may fetch the web (the corpus) and spawn the two researchers; it cannot write under `crates/` or `docs/parity/`. The run that writes `tools/showcase.py` is never a run that writes the page, because the check is the page's gate.
+3. **The honesty checks are a tool's.** The entry of 2026-12-16 asked that a check fail on any unbound number. `tools/showcase.py check` does more than that, because each further failure it finds is one a reviewer would otherwise have to find by reading:
+   - it recomputes each bound number with one formatting, which the page's builder imports;
+   - it keeps G8 keys off the front;
+   - it requires every condition of the run to be stated;
+   - it checks that bars are proportional to their values (a truncated axis is the commonest chart that exaggerates);
+   - it refuses anything loaded from the network.
+
+   Numbers are rendered when the page is built, not in the browser, so that the check reads them in the file. Each failure has a seeded case in `selftest`, so the check is seen to fail.
+4. **Sizes and extremes from data.** The typical document is the 50th percentile of the corpus by bytes and the large one the 99th. A G8 entry is labeled an extreme when its input exceeds the corpus's largest value in the dimension its `n` counts. The entry of "Every size" said sizes are never chosen by hand. A rule for labeling extremes keeps that true for "all measurements" too, where a hand list of "constructed" entries would be a second description.
+5. **The corpus.** It is made of notes, not software documentation, because the first consumer edits notes. Text is committed only from MIT or Apache-2.0 sources, with their notices. Other openly licensed sources are fetched at pinned commits and measured only, never copied into the repository. This keeps the repository's licensing as D9 has it, without asking the maintainer about a license.
+6. **Order.**
+   - Pilot first. Its three measures (opening, typing, memory) hold the two riskiest questions: whether V8's heap growth measures what a state holds, and whether the corpus is fit. A checkpoint of mine reads it before the other runners are written.
+   - The data run is one session, twice per side.
+   - I weigh `state.imp.027` and `state.imp.026` on the scenario data, beside the page's first run. Their rows name these runs as their point of evaluation, which nobody had scheduled.
+   - The review comes before the preview, and the fix before the maintainer sees the page (E196).
+7. **Parallel work, sharpened.**
+   - The one-thread case of cm6 slices its work as cm6's own language package slices its parser's. A search run whole would make cm6 look worse than any application would let it be.
+   - The scenario runs on the large note and on G8's largest document, labeled an extreme. A search of a note of the sizes people edit may take less than a frame on both sides, and the page must then say so rather than show only the case where threads matter.
+8. **Budgets.** Workers' ceilings sum to 1,440,000 in the ledger's unit (120,000 + 180,000 + 180,000 + 140,000 + 160,000 + 180,000 + 150,000 + 150,000 + 120,000 + 60,000), and two consultant calls add 300,000. They are priced by kind of run from M43's ratios, with no run of these kinds measured yet. Step 4 refits them from the timelines of steps 1 to 3.
+
+**Lost.**
+- *Reusing the delta's G8 runs for "all measurements".* They cost nothing more, but they were taken on another day with cm6 run from its source. The page would state two sets of conditions, and its two levels would read two different forms of cm6.
+- *A single agent that writes and reviews.* That is the defect the entry of 2026-12-16 exists to prevent.
+- *Charts drawn in the browser from embedded data.* That is more flexible for design, but no check could read the numbers without running a browser, and a chart's scale would be the writer's alone.
+- *A synthetic corpus with the measured distribution.* It would be easy to license, but it is no longer real text, and the correctness measure on real notes (where cm6 stops inside a character) would mean nothing.
+- *The runner as a member of the crate's workspace.* The crate's gates would build it, and the root `Cargo.toml` would change for a page that changes nothing in the crate.
+
+**Confidence.** High on the order, the roles and the checks. Medium on the budgets and on the corpus.
+
+**Reopens it.**
+- Step 4 finding that no openly licensed corpus of notes stands for what a person edits.
+- A measure of the pilot that cannot be made fair.
+- A ceiling crossed by a run of a kind the refit priced.
+
+**Measured by.** E197 (the budgets) and E198 (`card_check` on the showcase's cards), at step 11; E195 and E196 as recorded before.
+
+**Checked against.**
+- `tools/at_commit.py`: its docstring, for `--carry` of a directory over the commit's copy.
+- `tools/bench_report.py` `main`, for `--out`, which is required (`os.path.dirname` of it) and therefore passed to `.scratch/` until step 12; and for `--json`, which writes `compute`'s entries.
+- `tools/card_check.py` `main`, changed to take `docs/showcase/cards/<role>.md` with `--crate`. Tried on a trial card naming `docs/showcase/corpus/sources.json`, `tools/showcase.py`, `THIRD-PARTY-NOTICES.md` and a commit of `crates/ferrum-state/src/lib.rs`: it printed "8 paths, 4 write paths, role showcase-writer" and failed only on `crates/ferrum-state/src/lib.rs`. Without `--crate` it exits with "a card of the showcase names the crate it reads with --crate <crate>".
+- `.claude/hooks/guard.py` `check_paths`, on every path the plan has a worker write:
+  - `showcase-writer`: 0 outside of `docs/showcase/corpus/sources.json`, `docs/showcase/bench/ferrum-state/rust/Cargo.toml`, `docs/showcase/site/index.html`, `tools/showcase.py`, `tools/README.md`, `THIRD-PARTY-NOTICES.md` and `docs/showcase/questions.md`; outside, as intended, `crates/ferrum-state/src/lib.rs` and `docs/parity/ferrum-state/bench/g8.ts`.
+  - `showcase-reviewer`: `docs/showcase/reviews/ferrum-state-0.2.0.md` inside, `docs/showcase/site/index.html` outside.
+- `tools/check_refs.py` `check_plan`, now applied to `docs/showcase/plan.md`: 0 findings, no line above 6,000 bytes.
+- Facts the plan states, each from a run or a file:
+  - `npm view @codemirror/state@6.7.6 version dist.tarball dependencies` printed `6.7.6` and `{ '@marijn/find-cluster-break': '^1.0.0' }`.
+  - `npm view @marijn/find-cluster-break versions` ends at `1.0.4`, the version of `.harness/state/node_modules/@marijn/find-cluster-break/package.json`.
+  - `git rev-list -n1 ferrum-state-v0.2.0` gave `be5b6a3…`, and `git log ferrum-state-v0.2.0..HEAD -- crates/` printed nothing.
+  - The time of one G8 run per side is in `docs/parity/ferrum-state/conformance/README.md`, the row of `g8-growth.txt` (Rust 2 min 52 s, cm6 3 min 22 s).
+  - The typing transaction's code is `mirrors/cm6/view/src/domchange.ts:188` (`applyDOMChangeInner`, `userEvent = "input.type"` at line 286).
+  - The parser's slices are `mirrors/cm6/language/src/language.ts:292-298` (`Work`).
+  - The extremes rule's bases are in `crates/ferrum-state/benches/g8.rs:83-94`.
