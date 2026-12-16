@@ -3316,3 +3316,36 @@ Two classes repeat:
 - A measure beyond speed that cannot be compared fairly; it is then left off the page with the reason, not approximated.
 
 **Checked against.** No plan step is written here. The facts above rest on `docs/parity/ferrum-state/conformance/delta/bench/entries.json` (read with `python3 -c`), `crates/ferrum-state/benches/g8.rs:253-256`, the `state.imp.026` row of `docs/parity/ferrum-state/raw/improvements.jsonl`, and the two screenshots of the page taken with `/usr/bin/chromium --headless --screenshot` at widths 1280 and 390.
+
+## 2026-12-16 · Every size, and the sizes people edit
+
+*Decided by the consultant, on the maintainer's objection of the same day that the benchmark page judged everything at the extreme, "as if the person on the giant line were the most important and common case". Binding text: `tools/bench_report.py` (its lists and docstring); `docs/showcase/README.md` "The sizes people edit"; the row `state.imp.027` of `docs/parity/ferrum-state/raw/improvements.jsonl`.*
+
+**Question.** The page grouped each of 245 G8 entries by its ratio at the last size only (100n: 10,000 to 10,000,000 elements, depending on the entry). Is the objection right, and what did that choice hide?
+
+**What I checked.**
+- `tools/bench_report.py` `compute` read `per[-1]` alone, both for the group and for "made slower by the delta". G8's three sizes exist to measure growth (`conf_check g8 --growth`); a person mostly edits documents far below the last size.
+- I ran the tool, changed to judge every size, on the delta's files (`docs/parity/ferrum-state/conformance/delta/bench/`, the arguments of `docs/parity/ferrum-state/conformance/README.md:87`):
+  - The list of entries made slower by the delta is unchanged: the same four, each at all three sizes. The restated verdict's acceptance (`docs/decisions/ferrum-state.md`, "What the improvement delta cost in time") stands.
+  - 54 entries are slower than cm6 beyond the band at some size. 11 of them only below the last size, and the page showed those as `parecido` or `nativo`. The worst: `text.of` (building a document from its lines, what opening a file does), 528,285 ns against cm6's 128,176 at 10,000 lines, and about twice cm6 at 1,000,000 lines, where cm6's two runs differ enough to widen the band to 3.3.
+  - 50 of the 54 are not under `state.imp.026`, were all present in 0.1.0 (`floor-rust.jsonl`), and had never been weighed. The record of 2026-12-15 said that being slower than cm6 is below the native-performance floor, yet only the delta's four got a row.
+
+**Decision** [high].
+1. **The objection is right.** No measure is ranked by its largest size alone.
+   - For engineering, `tools/bench_report.py` lists an entry as made slower, or as slower than cm6, when it is so at any size, and names the sizes. It prints the list of entries slower than cm6, so a restated verdict and a stage report can read it.
+   - For the showcase, the sizes are those of real notes, measured from a committed corpus. The typical document is the headline, a large one is a second claim, and a constructed extreme stays in the detail level, labeled as an extreme.
+2. **The 51 entries slower than cm6 outside `state.imp.026` are one register row, `state.imp.027` (`candidate`).** It is evaluated at the showcase's scenario runs, which time opening, typing and pasting on realistic documents on both sides, and at the latest at the next code delta of `ferrum-state`. The edit-path entries (`text.replace`, `change_set.apply`, the transaction entries) are weighed before `ferrum-view`'s implementation puts them on every keystroke.
+   - One row and not 51, because the question is one: whether any reaches a scale a person perceives on a realistic document. The answer comes from scenarios, not from each entry.
+   - None is known to be perceptible. The edit-path gaps are microseconds against the 1 ms keystroke target. `text.of`'s gap is felt once, at opening: about 0.4 ms at 10,000 lines and about 30 ms at 1,000,000. `long.replace` (4.4 ms against 136 ns) appears only on a single line of 10,000,000 characters, and its cause in cm6 is not traced.
+
+**Lost.**
+- *Judging at the smallest size, or at a middle one.* Either would only move the blind spot.
+- *A typical size fixed by me.* That would be a number written from memory. The showcase measures it from real notes.
+- *A row per entry.* It would answer 51 times a question that one scenario run answers, with the same evidence.
+- *Leaving the 50 unrecorded as "not from the delta".* The floor is cm6, whichever release introduced a gap, and the maintainer's intent forbids passing over a way to be better in silence.
+
+**Confidence.** High on judging every size and on the row. Medium on the realistic sizes, which depend on a corpus the plan has to find and justify.
+
+**Reopens it.** A scenario run showing a gap a person perceives, which makes the row's work scheduled; a corpus that cannot be shown to be representative.
+
+**Checked against.** `tools/bench_report.py` `compute` (the lists `slower_cm6` and `slower_before`), run on `g8-1-cm6.jsonl`, `g8-2-cm6.jsonl`, `g8-1-rust.jsonl`, `g8-2-rust.jsonl` and `floor-rust.jsonl` of `docs/parity/ferrum-state/conformance/delta/bench/`. Output: "changed in the delta: faster 1, slower 4", each at n, 10n and 100n; "slower than cm6 at some size: 54". `python3 tools/conf_check.py ferrum-state g6` passes with the new row. No plan step is written here.

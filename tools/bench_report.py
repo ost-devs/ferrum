@@ -11,9 +11,12 @@ given two runs is read as the mean of their medians; their relative difference s
 Per entry, at each size: cm6's time, Ferrum's before and after, cm6 / Ferrum, before / after, and the growth exponent
 of each side between the first and the last size, computed as `conf_check g8 --growth` computes it.
 
-Two times differ when their ratio at the last size (100n) lies outside b = max(1.25, 1 + 2s), s the larger relative
-difference between the two runs of either side at that entry and size (0 for a side run once). Groups, from Ferrum
-after against cm6 at the last size:
+Two times differ when their ratio at a size lies outside b = max(1.25, 1 + 2s), s the larger relative difference
+between the two runs of either side at that entry and size (0 for a side run once). An entry is listed as made slower
+by the delta, and as slower than cm6, when it is so at any size, with the sizes: a document a person edits is most
+often far below the last size (100n), and judging there alone hid `text.of`, 2 to 4 times slower than cm6 at every
+size, as `parecido` (docs/decisions/method.md, "2026-12-16 · Every size, and the sizes people edit"). Groups, from
+Ferrum after against cm6 at the last size:
   - `melhoria`: faster beyond the band, the entry's item_id listed by an adopted row of raw/improvements.jsonl, and
     Ferrum's time faster beyond the band than the before run, or the entry new in the delta (no before); an entry an
     improvement made slower is never `melhoria` (the first page counted two such, M73's wording "changed": the
@@ -94,9 +97,11 @@ def compute(crate, cm6, after, before, pair):
                         "ratio": (mean(k) / max(mean(a), 1e-3)) if k else None,
                         "delta": (mean(bf) / max(mean(a), 1e-3)) if bf else None})
         last = per[-1]
+        slower_cm6 = [z["size"] for z in per if z["ratio"] is not None and z["ratio"] < 1 / z["band"]]
+        slower_before = [z["size"] for z in per if z["delta"] is not None and z["delta"] < 1 / z["dband"]]
         if last["delta"] is None: change = "novo"
+        elif slower_before: change = "mais lento"
         elif last["delta"] > last["dband"]: change = "mais rápido"
-        elif last["delta"] < 1 / last["dband"]: change = "mais lento"
         else: change = "igual"
         if last["ratio"] is None: group = "sem-par"
         elif last["ratio"] > last["band"]:
@@ -106,6 +111,7 @@ def compute(crate, cm6, after, before, pair):
         floor = any(v is not None and v < 1 for z in (per[0], last) for v in (z["cm6"], z["after"], z["before"]))
         out.append({"entry": e, "floor": floor, "cm6_entry": c if last["ratio"] is not None else None, "module": e.split(".")[0],
                     "item": item, "rows": imp.get(item, []), "group": group, "change": change, "sizes": per,
+                    "slower_cm6": slower_cm6, "slower_before": slower_before,
                     "k_after": growth(after, e, sizes[0], hi), "k_cm6": growth(cm6, c, sizes[0], hi),
                     "k_before": growth(before, e, sizes[0], hi) if before is not None else None})
     # the items G8 does not time, by the classes of their behaviors
@@ -425,7 +431,12 @@ def main(argv):
     print(f"entries {len(entries)}; " + ", ".join(f"{g} {counts.get(g, 0)}" for g in ("melhoria", "nativo", "parecido", "lento", "sem-par")))
     if before is not None:
         print(f"changed in the delta: faster {moved['mais rápido']}, slower {moved['mais lento']}"
-              + "".join(f"\n  slower: {e['entry']} ({e['group']})" for e in entries if e["change"] == "mais lento"))
+              + "".join(f"\n  slower: {e['entry']} ({e['group']}) at {', '.join(e['slower_before'])}"
+                        for e in entries if e["change"] == "mais lento"))
+    sl = [e for e in entries if e["slower_cm6"]]
+    print(f"slower than cm6 at some size: {len(sl)}"
+          + "".join(f"\n  {e['entry']} ({e['group']}) at " + ", ".join(
+              f"{z['size']} {z['ratio']:.2f}" for z in e["sizes"] if z["size"] in e["slower_cm6"]) for e in sl))
     print(f"items timed {data['timed_items']} of {items}; written {out_path}")
     return 0
 
