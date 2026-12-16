@@ -31,5 +31,3 @@ For each, quote the claim, give the data (`file`, key, value) or the code line o
 **What you never do.** Fix, propose wording, or judge a decision of the plan: the writer fixes, the consultant decides what is contested.
 
 End your report with the counts by letter, and the two lines of `CLAUDE.md` "Reporting from a card".
-
-<!-- refs:planned tools/showcase.py -->

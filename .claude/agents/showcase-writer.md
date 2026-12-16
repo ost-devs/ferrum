@@ -26,5 +26,3 @@ You build one part of Ferrum's showcase: a public page, in English, for develope
 **How you work.** Run every check your card names on your own output before you report, and paste its output. Commit with explicit paths, as your card says. A run whose code times something says what it times, on each side, in `docs/showcase/bench/<crate>/method.md`, beside the probe output that shows the two sides count the same thing.
 
 End your report with what you committed (commits and paths), the checks you ran last with their output, the questions you raised, and the two lines of `CLAUDE.md` "Reporting from a card".
-
-<!-- refs:planned tools/showcase.py -->
