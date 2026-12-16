@@ -3530,3 +3530,27 @@ Two classes repeat:
 - `docs/showcase/corpus/measure.py:287` (`paragraphs`), the definition kept. `main`'s picks of `paragraph` and `typed`, which step 2b replaces by the per-script block.
 - `mirrors/cm6/commands/src/commands.ts:810` (`insertNewline`) and `mirrors/cm6/view/src/domchange.ts:188` (`applyDOMChangeInner`, `userEvent = "input.type"` at line 286), for the two transactions a keystroke is.
 - The block lengths above come from a run of a script calling `measure.paragraphs` on the fetched sources, with each source's weight shared among its blocks. The script and its output are in the session's scratch space and are not committed, because the numbers decide only that the definition's effect is below perception. Step 2b's `distribution.json` gives the binding median.
+
+## 2026-12-16 · Every leaf of a run's stamp is on the page (Q5 of the showcase)
+
+*Decided by the consultant, at the call `question showcase` after the showcase's step 2. Binding text: `docs/showcase/plan.md` ("Every number bound"; steps 3 and 8a); `tools/showcase.py` `check` (`STAMP`), unchanged.*
+
+**Question.** `check`'s rule STAMP fails on each leaf of a run's `stamp.json` the page does not bind (`tools/showcase.py:584`, `_leaves`; the loop after `stamps` in `check`). The plan said "a field". Under a top-level reading, binding one package's version would bind `npm`, and one runner's wall time `wall_s`. With some tens of wall times and every installed package, is the leaf reading the rule?
+
+**Decision** [high]. **The leaf reading stays: every value of the stamp is on the page.**
+- The stamp is the run's conditions. README's honesty rule 4 asks the page to state them, and the rule exists so that none is left out silently. Under the top-level reading, a page could show the one wall time or the one package that suits it and pass. That is the omission the check was written to catch.
+- It costs nothing to meet. `build.py` renders the conditions as a table generated from each `stamp.json`, one row per leaf, so no leaf is selected by hand and a new leaf appears by itself. The table belongs at the detail level, beside "all measurements". The front states, in its own bound words, the conditions a reader weighs first: the machine, Node and Rust, `@codemirror/state`'s version, the load.
+- *Which packages are conditions.* `run` writes every package a runner's lockfile installs that the lockfile does not mark `dev` (`tools/showcase.py:949`, `_npm`). A package the runners load when they run, such as a loader that transpiles TypeScript, changes the code that is timed, so it is a condition. It goes in `dependencies` and is shown. A package used only to build or type-check goes in `devDependencies`. Step 3's card says so.
+- *Wall times* are shown per runner and round. They show the reader that the run was one session and how long each part took (one G8 run per side is minutes).
+
+**Lost.**
+- *A field as a top-level key.* It is cheaper by nothing, since the table is generated, and it lets a page pick its conditions.
+- *Leaving `wall_s` out of the stamp.* That removes a condition to suit a page. The wall times are also the evidence of "one session" that the standing rule asks for.
+
+**Confidence.** High.
+
+**Reopens it.** A stamp leaf that cannot be shown truthfully as a condition (a value that is a secret, or a path of the machine), which would be a change to what `run` writes, not to the check.
+
+**Measured by.** E201.
+
+**Checked against.** `tools/showcase.py:584` (`_leaves`), the STAMP loop of `check` (from `stamps.add(s)` to its `fail("STAMP", …)`), and `:949` (`_npm`, which skips entries marked `dev`). Step 1's check case `docs/showcase/check-cases/stamp-unbound.html` fails on the one leaf `kernel`.
