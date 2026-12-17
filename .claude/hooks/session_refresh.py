@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """SessionStart hook (matcher "compact"): the orchestrator's current rules and state after a compaction (M46).
 
-    python3 "$CLAUDE_PROJECT_DIR"/.claude/hooks/session_refresh.py rules | state
+    python3 "$CLAUDE_PROJECT_DIR"/.claude/hooks/session_refresh.py rules | state | intent
 
 Why: a skill's text enters a session once, rendered when the session invoked it, and Claude Code never re-reads it;
 at each compaction it re-attaches that same rendering (`mirrors/claude-code-docs/en/skills.md` "Skill content
-lifecycle"). An orchestrator session that runs for days keeps the rules and the progress file of the day it typed
+lifecycle"), keeping its first 5,000 tokens within 25,000 shared by every skill re-attached, newest first, so that
+an older skill can be dropped whole. `/ferrum-run`'s rendering is its rules, then what it injects (the maintainer's
+intent, the notes, the progress files, the ledger's brief report): the cut keeps the rules and loses most of the rest
+(M97). An orchestrator session that runs for days keeps the rules and the progress file of the day it typed
 `/ferrum-run`: the session of 2026-11-26 to 2026-12-04 carried item 6 as it stood before M34 through twelve
 compactions, and never saw the rule M34 wrote. A hook runs the current files instead, and a SessionStart hook's
 plain stdout reaches the model after a compaction (tried at Claude Code 2.1.330, 2026-12-04).
@@ -92,6 +95,17 @@ def state():
     return s if len(s) <= CAP else s[:CAP - 200] + '\n[cut at the hook\'s limit: Read the files under docs/progress/]'
 
 
+INTENT = ROOT / 'docs/foundation/maintainer-intent.md'
+
+
+def intent():
+    """The maintainer's intent as it stands: /ferrum-run injects it after its rules, past the 5,000 tokens a
+    re-attachment keeps (M97)."""
+    s = ('The maintainer\'s intent (`docs/foundation/maintainer-intent.md`), printed by a hook at this compaction; it '
+         'binds every agent and every document:\n\n' + INTENT.read_text().rstrip())
+    return s if len(s) <= CAP else s[:CAP - 200] + '\n[cut at the hook\'s limit: Read docs/foundation/maintainer-intent.md]'
+
+
 def main():
     try:
         data = json.load(sys.stdin)
@@ -106,6 +120,8 @@ def main():
             print(rules(since))
         elif part == 'state':
             print(state())
+        elif part == 'intent':
+            print(intent())
     except Exception:  # a hook that fails must not disturb the session; the check at the write still holds
         return
 

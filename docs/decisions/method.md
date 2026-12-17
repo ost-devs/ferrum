@@ -3637,3 +3637,26 @@ Two classes repeat:
 **Measured by.** E205.
 
 **Checked against.** `tools/card_check.py` (`path_refs`, which skips a path without `/`; `spans`; `Tree.exists` at `--rev`), run in this call on every committed card version as described above.
+
+## 2026-12-17 · A skill re-attached in tokens, and subagents in a cloud session (M97, M98)
+
+*Decided by the consultant, at the method call on M100. Binding text: `docs/workflow/README.md` §8, the lines on a skill's lifecycle and on the cloud session; `.claude/hooks/session_refresh.py`, its new part `intent`; `.claude/settings.json`, the `SessionStart` hook with matcher `compact`; `.claude/skills/ferrum-run/SKILL.md` item 1.*
+
+**Questions.** M97: the mirrored documentation now says that a compaction re-attaches each skill's most recent rendering, keeping its first 5,000 tokens, within 25,000 tokens shared by every skill re-attached and filled from the newest (`mirrors/claude-code-docs/en/skills.md` "Skill content lifecycle"). §8 said "cut at 20,000 characters", and M46's hook rests on that sentence. M98: §8 cited a sentence of `claude-code-on-the-web.md` that the page no longer holds.
+
+**Decision** [high on what the text says; medium on the drop case, which was not tried].
+1. **What the cut loses is what the hook gives back, now including the maintainer's intent.** `/ferrum-run`'s rendering is its rules (`SKILL.md` up to "In force now", 9,512 bytes for the whole file), then what it injects: the maintainer's intent (7,651 bytes), the notes, the progress files, the ledger's brief report. At the 2.1 to 2.7 bytes per token measured here, 5,000 tokens keep the rules and little more. The hook already printed the rules, the progress files and the notes after every compaction. It did not print the intent, which the old 20,000-character cut mostly kept and the new one mostly loses. The hook gains a third part, `intent`, which prints `docs/foundation/maintainer-intent.md` as it stands. It is tried by hand on a transcript holding `/ferrum-run` (7,797 characters, under the 9,500 cap) and on a missing transcript (nothing printed). The intent binds every agent, and an orchestrator session that runs for days would otherwise act without it after its first compaction.
+2. **The drop case is stated, not guarded.** A skill is dropped whole only when more than 20,000 tokens of skills were invoked after it. This repository's other skills (`ferrum`, `mirrors`, `consultant-context`, the last invoked by the consultant in its own context) cannot fill that in an orchestrator session. Even after a drop, the hook finds `/ferrum-run`'s command in a transcript that holds it. Only a transcript that begins at a compaction depends on the re-attachment marker. §8 says that case was not tried. Guarding it blind would mean printing the orchestrator's rules into sessions that are not the orchestrator's.
+3. **M98: the line cites what the page says now.** A cloud session spawns subagents and loads `.claude/agents/` (`claude-code-on-the-web.md` "Use subagents"). Nothing is said of a subagent's own subagents, which the first stage run in a cloud session tries before relying on them.
+
+**Lost.**
+- *Re-invoking `/ferrum-run` after each compaction.* That would bring the session's rendering up to date. But only the maintainer or the model can invoke a skill, and a hook cannot, so it would depend on a sentence the compacted session may not hold (M46).
+- *Moving the intent before the rules in the skill.* The 5,000 tokens would then cut the rules instead, and the rules are what the session acts on at every step.
+
+**Confidence.** High on items 1 and 3. Medium on item 2, untried.
+
+**Reopens it.** An orchestrator transcript after a compaction where the hook printed nothing, or where a skill was dropped.
+
+**Measured by.** E206.
+
+**Checked against.** `.claude/hooks/session_refresh.py` (`invoked_at`, `INVOKED`, `rules`, `state`, the new `intent`), run in this call with a transcript of one line holding `<command-name>/ferrum-run</command-name>` (parts `intent` 7,797, `rules` 8,817 and `state` 4,437 characters) and with a missing transcript (0); `.claude/skills/ferrum-run/SKILL.md` (sections "How you work" and "In force now", and the `!` commands after it); `mirrors/claude-code-docs/en/skills.md` "Skill content lifecycle"; `mirrors/claude-code-docs/en/claude-code-on-the-web.md` "Use subagents".
