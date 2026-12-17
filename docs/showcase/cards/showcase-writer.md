@@ -18,27 +18,32 @@ The sections of the runs of this role not yet merged, and what every run of the 
 
 **Report.** End with: your commits and their paths; the checks your section names, run last, with their output pasted; the questions you raised; and the two lines of `CLAUDE.md` "Reporting from a card" (what you looked up outside this card and where; what in it you did not use).
 
-## Step 10, run S10b: the corpus's line lengths and the work beside typing (Q16, Q17)
+## Step 10, run S10b: Q16, Q17 and the findings that stand (M102)
 
 **Continues:** 10
 
 **Redoes:** 8b
 
-**Assignment.** `docs/showcase/plan.md` "Step 10. The fix.", its run "for the decisions on Q16 and Q17": the decision is `docs/decisions/method.md` lines 4061 to 4083 (`sed -n`), read whole; its question on the corpus reads:
+**Stop-loss:** M102
 
-From `docs/decisions/method.md`:
+**Assignment.** `docs/showcase/plan.md` "Step 10. The fix.", item 2 of its list, all six bullets: that text is your assignment. The decisions it applies: `docs/decisions/method.md` from the entry "2026-12-17 · The corpus's line lengths and the work beside typing that never met a keystroke" to the file's end (`sed -n '4061,$p'`), Q16, Q17 and M102. The findings that stand are in the last section of `docs/showcase/reviews/ferrum-state-0.2.0.md`, "Step 10, the findings read again (run R10, …)", read whole; for one:
+
+From `docs/showcase/reviews/ferrum-state-0.2.0.md`:
 ```
-**Q16. Question.** The page says the corpus's notes have "lines shorter than a prose writer's"; nothing in the repository measures a prose writer's lines.
+- R4. Partly resolved, partly stands (verified). Each typical note's slowest keystroke now shows both rounds' values. Stands: "Ferrum about 47× faster" and "cm6 92%" on the typical Han note: the per-round ratios are 1.58 ms / 18.9 µs ≈ 84× and 253 µs / 20.4 µs ≈ 12×, the per-round shares of the target 158% and 25%. Stands: the pauses table gives the large notes' slowest (767 µs, 1.09 ms) without their rounds (1.85 ms and 335 µs for large Han). Readability: "one keystroke per round holds no more precision than its ratio shows" is hard for a new reader to parse.
 ```
 
-Two claims change, nothing else:
-- **`cond-corpus`** (`docs/showcase/page/prose.py`): the comparison with a prose writer's lines leaves; the corpus's line lengths are stated from `docs/showcase/corpus/distribution.json` `overall.line_chars_p50` and `overall.line_chars_p90`, bound, with the sentence that prose notes join the corpus before the version that shows `ferrum-view`.
-- **"Work beside typing"** (`build.py` `parallel`, `par_table`, `parallel_extreme`; `prose.py` `parallel`): the verdicts become what the work costs the thread that handles typing, each way, from `summary.json`'s `handoffs`, the main variant's `searches`, `copies` and `sends`, each labeled with what it counts (per search, per change; the changes worker's one initial copy and its second copy of the text said beside). The keystrokes' times stay in the table as data; no keystroke ratio is stated as the work's effect where no keystroke met the work; the note's counts of slices ended for a keystroke stay. The extreme (`g8-100n`) follows the same rule, its ratios given roughly as now. A figure the decision names that `summary.json` lacks is a question in `docs/showcase/questions.md`, not a runner change.
-- **Where you start:** the page at 84d3ff6 and the review's appended section "Step 10, the findings read again" in `docs/showcase/reviews/ferrum-state-0.2.0.md`, read for the two claims only.
+What the plan leaves to this card:
+- **Where you start.** The page at 84d3ff6: `docs/showcase/page/build.py` (`parallel`, `par_table`, `parallel_extreme`, `memory`, `g8_dimensions`), `prose.py` (`cond-corpus`, `parallel`), writing `docs/showcase/site/index.html`. Read of the page only what an item names.
+- **On the extreme** (`g8-100n`), each way is read apart from its own outputs under `docs/showcase/data/ferrum-state/0.2.0/`, both rounds; a keystroke ratio only for a way where a keystroke met the work, and only roughly.
+- **The label of `char.code_point_size`:** the list of such entries in `build.py`, each with the tag's `g8.rs` line it rests on, and the build fails when that line no longer holds; show it failing once on a line changed on purpose in a copy, and say so in your report.
+- **A figure an item needs that the data lacks** is a question in `docs/showcase/questions.md`, not a runner change.
 - **Not yours:** the plan, the README, the review file, the data, the runners, `tools/`.
 
 **Write:** `docs/showcase/page/`, `docs/showcase/site/index.html`, `docs/showcase/questions.md`; screenshots and drafts under `.scratch/showcase/`.
 
-**Checks, before each commit, each output pasted in your report:** `python3 docs/showcase/page/build.py` run twice, the second leaving the page unchanged; `python3 tools/showcase.py check docs/showcase/site/index.html --data docs/showcase` exit 0; `python3 tools/showcase.py shots docs/showcase/site/index.html .scratch/showcase/shots-10b`, the two changed parts looked at at each width and what you saw said; `python3 tools/check_refs.py docs/showcase --quiet` with no finding in your files.
+**Checks, before each commit, each output pasted in your report:** `python3 docs/showcase/page/build.py` run twice, the second leaving the page unchanged, with the counts of each label class; `python3 tools/showcase.py check docs/showcase/site/index.html --data docs/showcase` exit 0; `python3 tools/showcase.py shots docs/showcase/site/index.html .scratch/showcase/shots-10b`, the changed parts looked at at each width and what you saw said; `python3 tools/check_refs.py docs/showcase --quiet` with no finding in your files.
 
-**Commit:** `git commit -m 'showcase: step 10, Q16 and Q17 on the page' -- docs/showcase/page docs/showcase/site` (with `docs/showcase/questions.md` if you raised a question).
+**Commit** as each item passes, each message naming its items (`showcase: step 10, Q16`, `showcase: step 10, R4, R5`, …): `git commit -m '…' -- docs/showcase/page docs/showcase/site` (with `docs/showcase/questions.md` when you raised a question).
+
+**Report:** for each sentence you changed, the data key or code line it rests on (the next reviewer checks against that list); a table of the six items, each with its commit or its question.
