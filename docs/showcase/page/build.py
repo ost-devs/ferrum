@@ -592,41 +592,144 @@ def correctness():
 
 ENTRIES = "entries.json"
 SIZES = ("n", "10n", "100n")
-# What n counts, by the input an entry builds from it (crates/ferrum-state/benches/g8.rs at the tag, `fn entries`),
-# and the corpus's largest value in that dimension (docs/showcase/plan.md "Extremes are labeled by data").
+# What n counts, read from the input an entry builds from it (crates/ferrum-state/benches/g8.rs at the tag, `fn entries`
+# and the input functions after `// ---- inputs`), and the corpus's largest value in that dimension
+# (docs/showcase/plan.md "Extremes are labeled by data"; docs/decisions/method.md, Q15). A dimension the corpus
+# measures: (what n counts, its largest value's key, the words of the list under the rule).
 DIMS = {
     "lines": ("lines in the document", "overall.lines.max", "lines in one note"),
     "line": ("characters on one line", "overall.line_chars_max.max", "characters on one line of a note"),
-    "cluster": ("code points before the position, in one cluster or run", "overall.cluster_max_cp.max",
+    "cluster": ("code points in one character (grapheme cluster)", "overall.cluster_max_cp.max",
                 "code points in one character (grapheme cluster)"),
+    "ri_run": ("code points in one run of regional indicators", "overall.ri_run_max_cp.max",
+               "code points in one run of regional indicators"),
+}
+# What n counts where the corpus does not measure it.
+UNMEASURED = {
+    "sections": "the sections of a change",
+    "ranges": "the ranges of a set",
+    "cursors": "the cursors of a selection",
+    "inputs": "the inputs of a configuration",
+}
+# The three reasons an entry carries neither label, in words (Q15).
+NEITHER = {
+    "unmeasured": "n counts {what}, which the corpus does not measure",
+    "number": "n only sets a number it passes (a position, a length or a value); nothing of that size is built",
+    "independent": "its input does not depend on n",
 }
 
 
+def _element_kind(window):
+    """What one element of a collection built n times is, from the code that builds it."""
+    cps = [chr(int(h, 16)) for h in re.findall(r"'\\u\{([0-9A-Fa-f]+)\}'", window)]
+    if cps and all(0x1F1E6 <= ord(c) <= 0x1F1FF for c in cps):
+        return "ri_run"                     # regional indicators, one run
+    if cps and all(unicodedata.combining(c) for c in cps):
+        return "cluster"                    # combining marks after one base: one cluster
+    for token, kind in (("format!(", "lines"), ("as char", "line"), ("change(", "sections"),
+                        (".range(", "ranges"), (".add(", "ranges"), ("cursor(", "cursors"),
+                        (".of(", "inputs"), ("map(Some)", "inputs")):
+        if token in window:
+            return kind
+    raise SystemExit(f"build.py: an input built n times whose element is not recognized: {window.strip()!r}")
+
+
+def _inline(text):
+    """The kinds of the collections a text builds n times itself: `0..n` iterations and `repeat_n(_, <n>)`."""
+    kinds = set()
+    for m in re.finditer(r"\b0\.\.n\b|repeat_n\([^;]*\bn\b", text):
+        end = text.find("\n", m.end())
+        window = text[m.start():end if end >= 0 else len(text)]
+        if window.rstrip().endswith("{"):   # a `for` loop: its element is on the next line
+            nxt = text.find("\n", end + 1)
+            window += text[end:nxt if nxt >= 0 else len(text)]
+        kinds.add(_element_kind(window))
+    return kinds
+
+
+def _args(text, at):
+    """The top-level arguments of the call whose `(` is at `at`."""
+    depth, cur, out = 0, [], []
+    for ch in text[at + 1:]:
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            if depth == 0:
+                out.append("".join(cur))
+                return out
+            depth -= 1
+        elif ch == "," and depth == 0:
+            out.append("".join(cur))
+            cur = []
+            continue
+        cur.append(ch)
+    raise SystemExit("build.py: an unclosed call in g8.rs")
+
+
 def g8_dimensions():
-    """Each G8 entry's dimension, read from the tag's g8.rs: an entry whose closure takes `_` builds no input from n;
-    base L with an input from n counts a document's lines; LONG, and S where the input is `chars(n)`, count the
-    characters of one line; BACK counts the code points a backward search crosses; any other input (sections of a
-    change, ranges of a set, cursors, a configuration's inputs, positions) is not a dimension the corpus measures."""
+    """Each G8 entry's class, read from the tag's g8.rs, never from a list of names: the kinds of input it builds
+    from n, through the input functions it calls with n (each function's kinds read from its own body, down to the
+    collections built n times) and the collections it builds itself. One measured dimension gives a label against
+    the corpus; one unmeasured kind, `unmeasured`; n used with nothing built from it, `number`; a closure that takes
+    `_` or never reads n, `independent`. An entry that builds two kinds from n stops the build (Q15 reopens)."""
     st = json.load(open(os.path.join(RUN, "stamp.json"), encoding="utf-8"))
     src = subprocess.run(["git", "show", f'{st["tag"]}:crates/{st["crate"]}/benches/g8.rs'], cwd=ROOT,
                          capture_output=True, text=True, check=True).stdout
-    src = src[src.index("fn entries()"):]
-    heads = list(re.finditer(r'e!\(\s*"([^"]+)",\s*"[^"]+",\s*([A-Z_]+),\s*\|(\w+)\|', src))
-    dims = {}
+    # the top-level functions that take n, their n's place among their parameters, and their bodies
+    fns = {}
+    for m in re.finditer(r"^fn (\w+)(?:<[^>]*>)?\(([^)]*)\)[^{]*\{\n", src, re.M):
+        params = [p.split(":")[0].strip() for p in m.group(2).split(",") if p.strip()]
+        if m.group(1) != "entries" and "n" in params:
+            end = re.search(r"^\}", src[m.end():], re.M)
+            fns[m.group(1)] = (params.index("n"), src[m.end():m.end() + end.start()])
+    memo = {}
+
+    def kinds_of(text):
+        out = set(_inline(text))
+        for name, (k, _) in fns.items():
+            for c in re.finditer(rf"(?<![\w.:]){name}(?:::<[^>]*>)?\(", text):
+                a = _args(text, c.end() - 1)
+                if k < len(a) and re.search(r"\bn\b", a[k]):
+                    out |= fn_kinds(name)
+        return out
+
+    def fn_kinds(name):
+        if name not in memo:
+            memo[name] = set()
+            memo[name] = kinds_of(fns[name][1])
+        return memo[name]
+
+    body_src = src[src.index("fn entries()"):]
+    body_src = body_src[:re.search(r"^\}", body_src, re.M).start()]
+    heads = list(re.finditer(r'e!\(\s*"([^"]+)",\s*"[^"]+",\s*([A-Z_]+),\s*\|(\w+)\|', body_src))
+    classes = {}
     for i, m in enumerate(heads):
-        body = src[m.end():heads[i + 1].start() if i + 1 < len(heads) else len(src)]
-        name, base, arg = m.groups()
-        if arg == "_":
-            dims[name] = None
-        elif base == "L":
-            dims[name] = "lines"
-        elif base == "LONG" or (base == "S" and "chars(n)" in body):
-            dims[name] = "line"
-        elif base == "BACK":
-            dims[name] = "cluster"
+        body = body_src[m.end():heads[i + 1].start() if i + 1 < len(heads) else len(body_src)]
+        name, _, arg = m.groups()
+        if arg == "_" or not re.search(r"\bn\b", body):
+            classes[name] = ("independent", None)
+            continue
+        ks = kinds_of(body)
+        if len(ks) > 1:
+            raise SystemExit(f"build.py: {name} builds {sorted(ks)} from n: two dimensions (Q15 reopens)")
+        if not ks:
+            classes[name] = ("number", None)
         else:
-            dims[name] = "other"
-    return dims
+            (k,) = ks
+            classes[name] = ("label", k) if k in DIMS else ("unmeasured", k)
+    return classes
+
+
+G8_COUNTS = {}   # the count of entries in each class, filled by g8_tables and printed by main
+
+
+def g8_class_counts(classes):
+    """The count of entries in each class, as the build prints it."""
+    counts = {}
+    for cls, k in classes.values():
+        key = f"{cls}:{k}" if k else cls
+        counts[key] = counts.get(key, 0) + 1
+    return dict(sorted(counts.items()))
 
 
 def g8_verdict(ek, sz):
@@ -643,6 +746,7 @@ def g8_verdict(ek, sz):
 def g8_tables():
     entries = json.load(open(os.path.join(RUN, ENTRIES), encoding="utf-8"))
     dims = g8_dimensions()
+    G8_COUNTS.update(g8_class_counts(dims))
     assert set(dims) == {e["entry"] for e in entries}, "g8.rs and entries.json name different entries"
     mods = {}
     for e in entries:
@@ -663,13 +767,14 @@ def g8_tables():
                          f'resolution, its ratio is less precise</span>')
             for i, sz in enumerate(SIZES):
                 zk = f"{ek}.sizes[size={sz}]."
-                if dim is None:
-                    what, label = "its input does not depend on n", ""
-                elif dim == "other":
-                    what, label = "not a dimension the corpus measures", ""
+                cls, kind = dim
+                if cls == "unmeasured":
+                    what, label = NEITHER[cls].format(what=UNMEASURED[kind]), ""
+                elif cls != "label":
+                    what, label = NEITHER[cls], ""
                 else:
-                    what = DIMS[dim][0]
-                    big = V(zk + "n") > V(f"{CORPUS_DIST}:{DIMS[dim][1]}")
+                    what = DIMS[kind][0]
+                    big = V(zk + "n") > V(f"{CORPUS_DIST}:{DIMS[kind][1]}")
                     label = ('<span class="lab ext">extreme</span>' if big
                              else '<span class="lab real">within real notes</span>')
                 first = (f'<td rowspan="{len(SIZES)}" class="op">{name}</td>'
@@ -690,7 +795,8 @@ def g8_rule():
     d = lambda k: num(f"{CORPUS_DIST}:{DIMS[k][1]}", "int")
     return (f'<ul class="conds"><li>{d("lines")} {DIMS["lines"][2]}.</li>'
             f'<li>{d("line")} {DIMS["line"][2]}.</li>'
-            f'<li>{d("cluster")} {DIMS["cluster"][2]}.</li></ul>')
+            f'<li>{d("cluster")} {DIMS["cluster"][2]}.</li>'
+            f'<li>{d("ri_run")} {DIMS["ri_run"][2]}.</li></ul>')
 
 
 def parallel_extreme():
@@ -912,6 +1018,7 @@ def main():
         f.write(text)
     print(f"wrote {os.path.relpath(OUT, ROOT)} ({len(text.encode('utf-8'))} bytes; "
           f"{len(COSTS)} costs, {len(OVER)} above a target)")
+    print("G8 entries by class: " + ", ".join(f"{k} {v}" for k, v in G8_COUNTS.items()))
 
 
 if __name__ == "__main__":

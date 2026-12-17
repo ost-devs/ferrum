@@ -139,9 +139,12 @@ P = {
         "operations."),
     "all-g8-extremes": (
         "A size is labeled extreme when its input is larger, in what its n counts, than anything in the corpus "
-        "of real notes; within real notes when some note is at least that large. An operation whose n counts "
-        "something the corpus does not measure (the sections of a change, the ranges of a set, cursors, a "
-        "configuration's inputs) carries neither label. The corpus's largest values:"),
+        "of real notes; within real notes when some note is at least that large. What n counts is read from "
+        "the input the operation builds, and each size is set against the corpus's largest value in that same "
+        "dimension. An operation carries neither label, and says which reason in words, when its n counts "
+        "something the corpus does not measure (the sections of a change, the ranges of a set, the cursors of "
+        "a selection, the inputs of a configuration), when n only sets a number it passes and nothing of that "
+        "size is built, or when its input does not depend on n. The corpus's largest values:"),
     "all-par-extreme": (
         "The scenario of Work beside typing, run on the benchmark's own document at its largest size: a note "
         "with far more lines than any note of the corpus. It shows how each way scales, not what a person "
