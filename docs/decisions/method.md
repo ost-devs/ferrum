@@ -3994,3 +3994,21 @@ Two classes repeat:
 **Measured by.** E216.
 
 **Checked against.** `docs/showcase/bench/ferrum-state/method.md` "Clusters on real notes" at 3f74453 (its smoke and its probe output). The plan step this changes is 8a. It runs through `tools/showcase.py check`, which binds the count to step 6's `clusters/<round>/out/clusters/compare.json`.
+
+## 2026-12-17 · The showcase's `method.md` "Memory" after step 5d: the probe `state` and the 2,064 bytes
+
+*Decided by the consultant, at the call `question ferrum-state` for the showcase's step 7. Binding text: `docs/showcase/plan.md` step 8b.*
+
+**Question.** Ferrum's `--probe state` output in `method.md` "Memory" dates from step 5c. It was not re-run after step 5d changed the memory measure to what dropping frees. Is that a defect of the file, and who re-runs it?
+
+**What I ran.** `memory --probe state` at the committed runner (built from `docs/showcase/bench/ferrum-state/rust/` at 093aa15), with glibc's per-thread cache off, on the four documents. Requested bytes and blocks equal the file's on all eight lines, held bytes are within 32 (5,424 against 5,392 on `typical-latin`'s state), and the count equals `mallinfo2`'s growth on every line.
+
+**Decision** [high].
+1. **No defect in the probe's facts.** It claims that the runner's count equals the allocator's own report. That holds for any difference of the same count, whichever two points the figure reads. Its output is what the committed probe gives, so nobody needs to re-run it.
+2. **Two sentences are stale, and the showcase-writer fixes them at step 8b.** The probe does not say that it counts growth, so a reader sees its state figure about 2,064 bytes below the data's with no reason given beside it. The Ferrum paragraph also calls those bytes "a deduction, not traced", and Q236's decision has now traced them (`docs/decisions/ferrum-state.md`, "2026-12-17 · Q236"). Step 8b already runs before the review, and `method.md` is that writer's product.
+
+**Lost.** *A re-run turned into data now:* it would repeat what the re-run above already shows. *Editing it myself:* `method.md` is a work product, so its producer applies the decision.
+
+**Reopens it.** A re-run whose counts differ from `mallinfo2` with the cache off.
+
+**Checked against.** `rust/src/bin/memory.rs` `probe` (the section `state` measures `b`, `h`, `t` as growth) and `construct` (the data's drop). The probe's eight lines, run in this call. `python3 .claude/hooks/guard.py paths showcase-writer docs/showcase/bench/ferrum-state/method.md`: 0 outside.
