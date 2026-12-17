@@ -478,7 +478,8 @@ def char_names(text):
 
 CASES = [  # (fixture id, script, what a person sees, a walk or one step)
     ("F0053", "Devanagari", "a syllable and a conjunct, the cursor moving forward through them"),
-    ("F0052", "Hangul written as conjoining letters", "three syllables, each built from separate letters"),
+    ("F0052", "Hangul written as conjoining letters",
+     "three syllables: one written as three letters, one as a syllable and a final letter, one precomposed"),
     ("F0022", "emoji", "the flag of England: a black flag followed by invisible tag marks, then a letter"),
     ("F7008", "Han, with a variation selector", "an ideograph with an invisible mark that selects its form, "
                                                 "then a letter"),
