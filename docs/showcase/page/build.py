@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the showcase's page, docs/showcase/site/index.html, from committed data (docs/showcase/plan.md, step 8a).
+"""Builds the showcase's page, docs/showcase/site/index.html, from committed data (docs/showcase/plan.md, steps 8a and 8b).
 
     python3 docs/showcase/page/build.py
 
@@ -249,15 +249,15 @@ def scenario_rows(size):
              f"Opening the {doc_label(d, True)}", sect)
         + f'<p class="c">Median of {num(SK("opening-ferrum", d, "steady.count.mean"), "int")} openings, '
           f'after the first</p>' for d in docs])
-    scen("Typing a paragraph", f"type-{sect}", [
+    scen("Typing a block of text", f"type-{sect}", [
         pair(f"type-{d}", "typing-ferrum", "typing-cm6", d, "steady.median_ns", KEY_T,
              f"A keystroke in the {doc_label(d, True)}", sect)
         + f'<p class="c">Median keystroke of {num(SK("typing-ferrum", d, "steady.count.mean"), "int")}, '
           f'typed at the end of line {num(SK("typing-ferrum", d, "line.number.mean"), "int")}'
           f'{", one character per keystroke" if d.endswith("han") else ""}</p>' for d in docs])
-    scen("Pasting a paragraph", f"paste-block-{sect}", [
+    scen("Pasting a block of text", f"paste-block-{sect}", [
         pair(f"paste-b-{d}", "pasting-ferrum", "pasting-cm6", f"{d}-block", "steady.median_ns", KEY_T,
-             f"Pasting a paragraph into the {doc_label(d, True)}", sect)
+             f"Pasting a block into the {doc_label(d, True)}", sect)
         + f'<p class="c">Median of {num(SK("pasting-ferrum", d + "-block", "steady.count.mean"), "int")} pastes '
           f'of {num(SK("pasting-ferrum", d + "-block", "pasted_lines.mean"), "int")} line(s)</p>' for d in docs])
     scen("Pasting a whole note", f"paste-typical-{sect}", [
@@ -318,7 +318,7 @@ def spread_expr(keys):
 def memory():
     out = []
     for fig, title in (("state_bytes", "Holding the note, with its cursor"),
-                       ("typed_states_bytes", "Keeping a history of states, one per keystroke of the typed paragraph")):
+                       ("typed_states_bytes", "Keeping a history of states, one per keystroke of the typed block")):
         out.append(f'<article class="scenario"><h3>{title}</h3>{para("mem-" + fig, "sub")}<div class="quad">')
         for d in DOCS:
             fm = SK("memory-ferrum", d, fig + ".mean")
@@ -367,7 +367,7 @@ def cold_start():
     rows = [
         ("The whole start, as the launcher sees it", "started.wall.steady.median_ns"),
         ("of which the runtime's own empty start (labeled the runtime's)", "runtime_empty.wall.steady.median_ns"),
-        ("The program's own time: from its first statement to the note opened and the paragraph typed",
+        ("The program's own time: from its first statement to the note opened and the block typed",
          "started.inside.steady.median_ns"),
         ("of which opening the note", "started.opened.steady.median_ns"),
     ]
@@ -393,7 +393,7 @@ def cold_start():
     # first keystrokes against steady ones
     out.append(f'<h4>The first keystrokes of a session against later ones</h4>{para("cold-first", "sub")}'
                '<div class="table-wrap"><table class="tbl"><thead><tr><th>Typical note</th><th>Side</th>'
-               '<th>First paragraph: median</th><th>First paragraph: slowest</th><th>Later: median</th>'
+               '<th>First block: median</th><th>First block: slowest</th><th>Later: median</th>'
                '<th>Later: slowest</th></tr></thead><tbody>')
     for dd in ("typical-latin", "typical-han"):
         for side, r in (("Ferrum", "typing-ferrum"), (T("[cm6]"), "typing-cm6")):
@@ -404,7 +404,7 @@ def cold_start():
                        f'<td>{num(SK(r, dd, "steady.max_ns.mean"), "time-ns")}</td></tr>')
             fmx = SK(r, dd, "first.max_ns.mean")
             if r == "typing-ferrum" and V(fmx) > KEY_NS:
-                OVER.append(("cold", f'The slowest of the first paragraph\'s keystrokes on {side}, '
+                OVER.append(("cold", f'The slowest of the first block\'s keystrokes on {side}, '
                                      f'{doc_label(dd, True)}: {num(fmx, "time-ns")}, against the '
                                      f'{T("[1 ms]")} target'))
     out.append("</tbody></table></div>")
@@ -853,7 +853,7 @@ def page():
     parts = []
     parts.append(section("typical", "Everyday editing: the typical note",
                          para("blocks", "sub") + '<div class="duo">'
-                         + "".join(f'<div class="col"><h4>The paragraph typed into a {SCRIPT_OF[s]} note</h4>'
+                         + "".join(f'<div class="col"><h4>The block typed into a {SCRIPT_OF[s]} note</h4>'
                                    f'{block_text("typical-" + s)}{size_range("block-" + s, "blocks (a paragraph, a list, a table or a quote)")}</div>'
                                    for s in ("latin", "han"))
                          + "</div>" + scenario_rows("typical")))
