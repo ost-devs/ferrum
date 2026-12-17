@@ -17,23 +17,3 @@ The sections of the runs of this role not yet merged, and what every run of the 
 **Questions.** A choice of fairness, scope or wording that the plan, the brief and this card do not settle is a question in the shape of `CLAUDE.md` "Raising a question" (no options, no recommendation), written where your section says; you go on with what it does not block.
 
 **Report.** End with: your commits and their paths; the checks your section names, run last, with their output pasted; the questions you raised; and the two lines of `CLAUDE.md` "Reporting from a card" (what you looked up outside this card and where; what in it you did not use).
-
-## Step 8b, run S8b: all measurements, the selector, the costs
-
-**Redoes:** none
-
-**Assignment.** `docs/showcase/plan.md` "Step 8b. The page: all measurements, the selector, the costs.", every item it lists, under its standing rules (above all "Every number bound" and "The data a page binds"). The decisions it applies, by line (`sed -n`): `docs/decisions/method.md` 4016 to the file's end (Q14, the data root), 3998 to 4015 (`method.md` "Memory" after step 5d); `docs/decisions/ferrum-state.md` 3502 to 3537 (Q236 and `state.imp.028`) and 3538 to the next `## ` (`state.imp.027`, `.026`, `.029`); the rows themselves in `docs/parity/ferrum-state/raw/improvements.jsonl` (the rows `state.imp.026` to `state.imp.029`). What the plan leaves to this card:
-- **Where you start.** Step 8a's page is committed: `docs/showcase/page/build.py` (with `page.js`, `style.css`, `prose.py`) writes `docs/showcase/site/index.html`; its "all measurements" level is a stub with the stamp table in a `<details>`; its costs paragraph already names `.027`, `.028`, `.029` in a sentence each. Read `build.py` for the part you change, not whole.
-- **Order of commits**, each once `check` passes: the re-rooting alone first (no figure changes: `check` binds the same 629 keys from the new root); then the three front additions; then "all measurements", the `g8-100n` figures and the selector; then the register rows' status; then the prose; `method.md` "Memory" apart.
-- **The keys of the three additions**, as the consultant named them: `corpus/documents.json:documents[id=<doc>].target_range_one_source_left_out.lowest.value` and `.highest.value` (with each end's `.source_left_out`); `corpus/distribution.json:totals.sources`; `bench/ferrum-state/correctness.json:counts.fixtures`, `counts.by_replay.*`, `counts.by_op.*`.
-- **Not yours:** `docs/showcase/plan.md`, `docs/showcase/README.md`, the data, the runners, `docs/parity/`, `tools/`.
-
-**Write:** `docs/showcase/page/`, `docs/showcase/site/index.html`, `docs/showcase/bench/ferrum-state/method.md` (its "Memory" section only), and `docs/showcase/questions.md`. Screenshots and drafts under `.scratch/showcase/`.
-
-**Checks, run on your own output before each commit, each output pasted in your report:**
-- `python3 docs/showcase/page/build.py` run twice, the second leaving `docs/showcase/site/index.html` unchanged.
-- `python3 tools/showcase.py check docs/showcase/site/index.html --data docs/showcase`: exit 0; and `git diff --stat 44dbe6b HEAD -- docs/showcase/corpus docs/showcase/bench/ferrum-state/correctness.json` printing nothing.
-- `python3 tools/showcase.py shots docs/showcase/site/index.html .scratch/showcase/shots-8b`, the parts you changed looked at in each screenshot and what you saw at each width said in your report (the sandbox's Chromium lacks Devanagari, emoji and Hangul jamo fonts: say so, do not work around it).
-- `python3 tools/check_refs.py docs/showcase --quiet`: 0 findings.
-
-**Commit** each part as it passes, `git add --` new files first, with explicit paths: `git commit -m 'showcase: step 8b, <part>' -- docs/showcase/page docs/showcase/site`, adding `docs/showcase/questions.md` when you raised a question; `method.md` apart, `git commit -m 'showcase: step 8b, method.md Memory' -- docs/showcase/bench/ferrum-state/method.md`.
