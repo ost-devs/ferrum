@@ -285,21 +285,14 @@
   ]
  },
  {
-  "name": "clusters-ferrum",
-  "side": "ferrum",
-  "command": "set -e; cargo build -q --release --locked --manifest-path rust/Cargo.toml --target-dir \"$SHOWCASE_TREE/target/showcase\"; mkdir -p out/clusters-ferrum; python3 cm6/clusters_notes.py --root \"$SHOWCASE_TREE\" --out out/clusters-ferrum/notes.jsonl; \"$SHOWCASE_TREE/target/showcase/release/clusters\" --notes out/clusters-ferrum/notes.jsonl --out out/clusters-ferrum/clusters.json; rm out/clusters-ferrum/notes.jsonl",
+  "name": "clusters",
+  "side": "both",
+  "command": "set -e; cargo build -q --release --locked --manifest-path rust/Cargo.toml --target-dir \"$SHOWCASE_TREE/target/showcase\"; mkdir -p out/clusters; trap 'rm -f out/clusters/notes.jsonl' EXIT; python3 cm6/clusters_notes.py --root \"$SHOWCASE_TREE\" --out out/clusters/notes.jsonl; node cm6/clusters.mjs --notes out/clusters/notes.jsonl --out out/clusters/cm6.json; \"$SHOWCASE_TREE/target/showcase/release/clusters\" --notes out/clusters/notes.jsonl --out out/clusters/ferrum.json; python3 cm6/clusters_compare.py --root \"$SHOWCASE_TREE\" --cm6 out/clusters/cm6.json --ferrum out/clusters/ferrum.json --notes out/clusters/notes.jsonl --out out/clusters/compare.json",
   "cwd": "docs/showcase/bench/ferrum-state",
   "outputs": [
-   "out/clusters-ferrum/clusters.json"
-  ]
- },
- {
-  "name": "clusters-cm6",
-  "side": "cm6",
-  "command": "set -e; mkdir -p out/clusters-cm6; python3 cm6/clusters_notes.py --root \"$SHOWCASE_TREE\" --out out/clusters-cm6/notes.jsonl; node cm6/clusters.mjs --notes out/clusters-cm6/notes.jsonl --out out/clusters-cm6/clusters.json; rm out/clusters-cm6/notes.jsonl",
-  "cwd": "docs/showcase/bench/ferrum-state",
-  "outputs": [
-   "out/clusters-cm6/clusters.json"
+   "out/clusters/cm6.json",
+   "out/clusters/ferrum.json",
+   "out/clusters/compare.json"
   ]
  }
 ]

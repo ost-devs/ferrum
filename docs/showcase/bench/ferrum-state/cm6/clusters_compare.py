@@ -4,9 +4,9 @@ cluster, counted by script (docs/showcase/bench/ferrum-state/method.md, "Cluster
     python3 cm6/clusters_compare.py --root <tree> --cm6 <cm6 output> --ferrum <ferrum output> --out <file.json>
                                     [--notes <notes.jsonl>]
 
-Reads the outputs of the runners `clusters-cm6` (cm6/clusters.mjs) and `clusters-ferrum` (rust/src/bin/clusters.rs),
-which walked the same notes: cm6/clusters_notes.py's, read again here by its own function `notes` (both outputs
-must name the size of its file and the same counts of notes, lines and positions read), and compares, line by line,
+Reads the outputs of cm6/clusters.mjs and rust/src/bin/clusters.rs, which walked the same notes, cm6/clusters_notes.py's
+(both outputs must name the size of its file and the same counts of notes, lines and positions read), and compares,
+line by line,
 the code point boundaries inside a line where each side did not stop (`joins`). A position is counted as `cm6_stops_inside_ferrum_cluster` when Ferrum's
 walks, forward and backward, both join there and a walk of cm6, forward or backward, stops there: a cursor of cm6
 lands there and one of Ferrum cannot. The other way, `ferrum_stops_inside_cm6_cluster` counts the positions where
@@ -18,7 +18,9 @@ note with no script but Common, Inherited and Unknown), with the notes, lines an
 count can be set against what was read; and by the Script property (Scripts.txt) of the code point after the
 position. Each counted position is listed with its note, line, code point offset and the line's text around it.
 Nothing in the output depends on the time or the machine. `--notes` reads the notes from a file in
-cm6/clusters_notes.py's format instead (the probe of method.md, on lines written for it).
+cm6/clusters_notes.py's format: the file the runner `clusters` (side `both`, runners.json) writes once and passes to
+both sides and to this script, or the probe's of method.md, on lines written for it. Without it the notes are read
+again by clusters_notes.py's own function `notes`.
 """
 
 import json
