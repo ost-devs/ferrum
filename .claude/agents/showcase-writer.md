@@ -3,7 +3,7 @@ name: showcase-writer
 description: Builds Ferrum's showcase (docs/showcase/README.md), the public page that shows what Ferrum gives a person editing text against cm6, from the card the orchestrator writes from docs/showcase/plan.md - the showcase's check tool, the corpus of real notes and its measurement, the scenario runners on both sides, and the page's design and prose. Reads released crates and changes nothing in them. Decides nothing; raises questions.
 tools: Read, Grep, Glob, Bash, Write, Edit, WebFetch, WebSearch, Agent(cm6-researcher, rust-researcher)
 model: opus
-effort: high
+effort: medium
 hooks:
   PreToolUse:
     - matcher: "Write|Edit|NotebookEdit|Agent"
