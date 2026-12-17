@@ -3851,3 +3851,21 @@ Two classes repeat:
 **Measured by.** E210.
 
 **Checked against.** `docs/workflow/conformance.md` G8 at HEAD; `tools/bench_report.py` `--cm6`, `--after`, `--json`, and the `k_after` and `k_cm6` fields of its entries, run in this call on `docs/parity/ferrum-state/bench/cm6.jsonl` and `rust.jsonl` against `docs/showcase/data/ferrum-state/pilot/entries.json`.
+
+## 2026-12-17 · The transaction of the showcase's paste (Q8 of the showcase)
+
+*Decided by the consultant, at the method call on M101, at the orchestrator's request. Binding text: `docs/showcase/plan.md` step 5a, *Pasting*.*
+
+**Question.** Step 5a's paste was written as one `replaceSelection`. cm6's view builds a paste in `doPaste` (`mirrors/cm6/view/src/input.ts:488-514`, read in this call), which takes another branch when the pasted text has as many lines as there are ranges. A one-line block pasted with one cursor (`block-han`) is in that case. Which transaction does the scenario build?
+
+**Decision** [high].
+1. **The scenario builds what `doPaste` builds.** When the text's line count equals the number of ranges, it is `changeByRange`, with each range replaced by its line and the cursor at `range.from + line.length` with `assoc` −1. Otherwise it is `replaceSelection`. Both are dispatched with `userEvent: "input.paste"` and `scrollIntoView: true`. The runner makes the test itself, as `doPaste` does, on both sides. Ferrum's side builds the same through its own `change_by_range` or `replace_selection`, with `user_event` and `scroll_into_view` (`crates/ferrum-state/src/transaction.rs:268`, `:272`). The standing rule "cm6 as applications run it" already means this. Typing follows the view's transaction for the same reason (step 3, `domchange.ts`). The plan's text predates any reading of `doPaste`.
+2. **The line-wise branch is out.** It runs only after a line-wise copy in the same editor (`lastLinewiseCopy`). The scenario pastes text from elsewhere, and the page says so. `clipboardInputFilter` is empty by default, so the text goes in as given.
+
+**Lost.** *Keeping `replaceSelection` for every paste.* It differs from cm6's paste in the cursor's `assoc` on every one-line paste with one cursor. A reader comparing against cm6's view would find a transaction cm6 never builds there. It costs nothing to match.
+
+**Confidence.** High. It is the rule already in force, applied to a path read in this call.
+
+**Reopens it.** Nothing foreseen short of a change to `doPaste` at a later pin.
+
+**Checked against.** `mirrors/cm6/view/src/input.ts:488-514` (`doPaste`: `byLine`, `linewise`, the dispatch); `crates/ferrum-state/src/transaction.rs:268` (`user_event`) and `:272` (`scroll_into_view`), at HEAD.
