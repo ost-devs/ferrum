@@ -1,0 +1,15 @@
+{
+ "document": "g8-100n",
+ "rule": "line i is \"line <i> of the document\" for i from 0 to 999999, joined by line breaks (crates/ferrum-state/benches/g8.rs, fn lines and fn doc)",
+ "lines": 1000000,
+ "code_points": 27888889,
+ "utf8_bytes": 27888889,
+ "utf16_units": 27888889,
+ "word": {
+  "text": "line",
+  "rule": "the most frequent maximal run of letters (General_Category L) of four or more code points, compared exactly; its occurrences are those runs; on a tie, the word whose first occurrence comes first",
+  "code_points": 4,
+  "count": 1000000,
+  "computed_by": "docs/showcase/corpus/measure.py word(uni, text, \"Latin\")"
+ }
+}

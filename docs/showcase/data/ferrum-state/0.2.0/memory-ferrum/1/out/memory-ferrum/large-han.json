@@ -1,0 +1,92 @@
+{
+  "block": "block-han",
+  "constructions": 5,
+  "counted_by": "what dropping frees of the live blocks, counted by a global allocator wrapping the system allocator (glibc malloc): for each live block, its usable size (malloc_usable_size) plus the allocator's header word; the bytes requested and the blocks beside",
+  "doc_length": 113972,
+  "document": "large-han",
+  "engine_residue_bytes_constructions": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "first_use_kept_blocks": 35,
+  "first_use_kept_bytes": 2272,
+  "first_use_kept_requested_bytes": 1864,
+  "rss_bytes_at_end": 3129344,
+  "runtime": {
+    "heap_blocks_at_start": 2,
+    "heap_bytes_at_start": 592,
+    "heap_requested_bytes_at_start": 548,
+    "rss_bytes_at_start": 2142208
+  },
+  "scenario": "memory",
+  "side": "ferrum",
+  "state_blocks": 806,
+  "state_blocks_constructions": [
+    806,
+    806,
+    806,
+    806,
+    806
+  ],
+  "state_bytes": 154336,
+  "state_bytes_constructions": [
+    154176,
+    154400,
+    154336,
+    154368,
+    154320
+  ],
+  "state_mmapped_blocks": 0,
+  "state_mmapped_blocks_constructions": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "state_requested_bytes": 143680,
+  "state_requested_bytes_constructions": [
+    143680,
+    143680,
+    143680,
+    143680,
+    143680
+  ],
+  "typed_states_blocks": 511,
+  "typed_states_blocks_constructions": [
+    511,
+    511,
+    511,
+    511,
+    511
+  ],
+  "typed_states_bytes": 212640,
+  "typed_states_bytes_constructions": [
+    212656,
+    212608,
+    212608,
+    212640,
+    212736
+  ],
+  "typed_states_kept": 64,
+  "typed_states_mmapped_blocks": 0,
+  "typed_states_mmapped_blocks_constructions": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "typed_states_requested_bytes": 205616,
+  "typed_states_requested_bytes_constructions": [
+    205616,
+    205616,
+    205616,
+    205616,
+    205616
+  ],
+  "unit": "UTF-8 byte"
+}

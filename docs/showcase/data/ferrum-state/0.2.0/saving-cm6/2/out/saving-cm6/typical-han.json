@@ -1,0 +1,33 @@
+{
+  "side": "cm6",
+  "scenario": "saving",
+  "document": "typical-han",
+  "unit": "UTF-16 code unit",
+  "doc_length": 841,
+  "word_count": 16,
+  "cursors": 16,
+  "json_utf8_bytes": 2556,
+  "saving": {
+    "first_ns": 234764,
+    "steady": {
+      "count": 1000,
+      "median_ns": 6467,
+      "p99_ns": 24156,
+      "max_ns": 186052,
+      "mean_ns": 8219.6
+    }
+  },
+  "restoring": {
+    "first_ns": 189741,
+    "steady": {
+      "count": 1000,
+      "median_ns": 15306,
+      "p99_ns": 60360,
+      "max_ns": 223346,
+      "mean_ns": 18037.9
+    }
+  },
+  "restored_ok": true,
+  "samples": "saving's times, then restoring's, one per line",
+  "clock_overhead_ns": 51
+}

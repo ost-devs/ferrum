@@ -1,0 +1,17 @@
+{
+  "clock_overhead_ns": 19,
+  "doc_length": 2075,
+  "doc_lines": 22,
+  "document": "typical-han",
+  "first_ns": 26531,
+  "scenario": "opening",
+  "side": "ferrum",
+  "steady": {
+    "count": 1000,
+    "max_ns": 24124,
+    "mean_ns": 2128.3,
+    "median_ns": 2083,
+    "p99_ns": 2266
+  },
+  "unit": "UTF-8 byte"
+}

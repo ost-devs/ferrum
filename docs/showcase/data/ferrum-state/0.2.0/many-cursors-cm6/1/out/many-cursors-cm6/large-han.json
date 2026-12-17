@@ -1,0 +1,36 @@
+{
+  "side": "cm6",
+  "scenario": "many-cursors",
+  "document": "large-han",
+  "unit": "UTF-16 code unit",
+  "doc_length": 48346,
+  "word": "服务",
+  "word_count": 270,
+  "cursors": 270,
+  "keys": [
+    "服",
+    "务"
+  ],
+  "keystrokes_per_typing": 2,
+  "typings": 501,
+  "first": {
+    "count": 2,
+    "median_ns": 22994803,
+    "p99_ns": 35938120,
+    "max_ns": 35938120,
+    "mean_ns": 29466461.5
+  },
+  "first_ns": [
+    35938120,
+    22994803
+  ],
+  "steady": {
+    "count": 1000,
+    "median_ns": 11156886,
+    "p99_ns": 12587151,
+    "max_ns": 15992274,
+    "mean_ns": 11230255.9
+  },
+  "typed_doc_ok": true,
+  "clock_overhead_ns": 46
+}

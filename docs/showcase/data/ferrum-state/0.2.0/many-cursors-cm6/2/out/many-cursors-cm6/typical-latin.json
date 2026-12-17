@@ -1,0 +1,52 @@
+{
+  "side": "cm6",
+  "scenario": "many-cursors",
+  "document": "typical-latin",
+  "unit": "UTF-16 code unit",
+  "doc_length": 2079,
+  "word": "repository",
+  "word_count": 16,
+  "cursors": 16,
+  "keys": [
+    "r",
+    "e",
+    "p",
+    "o",
+    "s",
+    "i",
+    "t",
+    "o",
+    "r",
+    "y"
+  ],
+  "keystrokes_per_typing": 10,
+  "typings": 101,
+  "first": {
+    "count": 10,
+    "median_ns": 886487,
+    "p99_ns": 4066705,
+    "max_ns": 4066705,
+    "mean_ns": 1215369.5
+  },
+  "first_ns": [
+    4066705,
+    1302215,
+    978070,
+    811718,
+    893360,
+    886487,
+    744493,
+    741191,
+    1112514,
+    616942
+  ],
+  "steady": {
+    "count": 1000,
+    "median_ns": 71920,
+    "p99_ns": 559172,
+    "max_ns": 1025051,
+    "mean_ns": 106255.4
+  },
+  "typed_doc_ok": true,
+  "clock_overhead_ns": 64
+}

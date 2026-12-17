@@ -1,0 +1,52 @@
+{
+  "clock_overhead_ns": 21,
+  "cursors": 16,
+  "doc_length": 2079,
+  "document": "typical-latin",
+  "first": {
+    "count": 10,
+    "max_ns": 138476,
+    "mean_ns": 107292.4,
+    "median_ns": 96146,
+    "p99_ns": 138476
+  },
+  "first_ns": [
+    130566,
+    117542,
+    113265,
+    138476,
+    96499,
+    96144,
+    95077,
+    94070,
+    96146,
+    95139
+  ],
+  "keys": [
+    "r",
+    "e",
+    "p",
+    "o",
+    "s",
+    "i",
+    "t",
+    "o",
+    "r",
+    "y"
+  ],
+  "keystrokes_per_typing": 10,
+  "scenario": "many-cursors",
+  "side": "ferrum",
+  "steady": {
+    "count": 1000,
+    "max_ns": 144757,
+    "mean_ns": 95161.5,
+    "median_ns": 93888,
+    "p99_ns": 127789
+  },
+  "typed_doc_ok": true,
+  "typings": 101,
+  "unit": "UTF-8 byte",
+  "word": "repository",
+  "word_count": 16
+}

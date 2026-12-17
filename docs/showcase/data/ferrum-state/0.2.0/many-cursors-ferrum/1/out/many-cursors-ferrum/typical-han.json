@@ -1,0 +1,36 @@
+{
+  "clock_overhead_ns": 19,
+  "cursors": 16,
+  "doc_length": 2075,
+  "document": "typical-han",
+  "first": {
+    "count": 2,
+    "max_ns": 91973,
+    "mean_ns": 86973.0,
+    "median_ns": 81973,
+    "p99_ns": 91973
+  },
+  "first_ns": [
+    91973,
+    81973
+  ],
+  "keys": [
+    "笔",
+    "记"
+  ],
+  "keystrokes_per_typing": 2,
+  "scenario": "many-cursors",
+  "side": "ferrum",
+  "steady": {
+    "count": 1000,
+    "max_ns": 130625,
+    "mean_ns": 79137.1,
+    "median_ns": 76257,
+    "p99_ns": 112152
+  },
+  "typed_doc_ok": true,
+  "typings": 501,
+  "unit": "UTF-8 byte",
+  "word": "笔记",
+  "word_count": 16
+}

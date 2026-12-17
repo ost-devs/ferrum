@@ -1,0 +1,17 @@
+{
+  "clock_overhead_ns": 22,
+  "doc_length": 116258,
+  "doc_lines": 2584,
+  "document": "large-latin",
+  "first_ns": 336900,
+  "scenario": "opening",
+  "side": "ferrum",
+  "steady": {
+    "count": 1000,
+    "max_ns": 235919,
+    "mean_ns": 180605.3,
+    "median_ns": 176825,
+    "p99_ns": 218731
+  },
+  "unit": "UTF-8 byte"
+}

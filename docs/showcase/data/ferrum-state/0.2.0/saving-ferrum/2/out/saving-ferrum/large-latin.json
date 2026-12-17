@@ -1,0 +1,33 @@
+{
+  "clock_overhead_ns": 19,
+  "cursors": 193,
+  "doc_length": 116258,
+  "document": "large-latin",
+  "json_utf8_bytes": 126378,
+  "restored_ok": true,
+  "restoring": {
+    "first_ns": 630978,
+    "steady": {
+      "count": 1000,
+      "max_ns": 580324,
+      "mean_ns": 462174.2,
+      "median_ns": 459829,
+      "p99_ns": 493807
+    }
+  },
+  "samples": "saving's times, then restoring's, one per line",
+  "saving": {
+    "first_ns": 408156,
+    "steady": {
+      "count": 1000,
+      "max_ns": 444941,
+      "mean_ns": 263395.2,
+      "median_ns": 260226,
+      "p99_ns": 295462
+    }
+  },
+  "scenario": "saving",
+  "side": "ferrum",
+  "unit": "UTF-8 byte",
+  "word_count": 193
+}

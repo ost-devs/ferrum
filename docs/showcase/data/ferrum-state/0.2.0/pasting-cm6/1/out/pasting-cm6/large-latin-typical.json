@@ -1,0 +1,33 @@
+{
+  "side": "cm6",
+  "scenario": "pasting",
+  "document": "large-latin",
+  "pasted": "typical-latin",
+  "unit": "UTF-16 code unit",
+  "doc_length": 115581,
+  "pasted_length": 2079,
+  "pasted_lines": 49,
+  "at": 58239,
+  "cursors": 1,
+  "transaction": "replaceSelection",
+  "pastes": 1001,
+  "first": {
+    "count": 1,
+    "median_ns": 2459127,
+    "p99_ns": 2459127,
+    "max_ns": 2459127,
+    "mean_ns": 2459127
+  },
+  "first_ns": [
+    2459127
+  ],
+  "steady": {
+    "count": 1000,
+    "median_ns": 30899,
+    "p99_ns": 119756,
+    "max_ns": 816205,
+    "mean_ns": 39307.1
+  },
+  "typed_doc_ok": true,
+  "clock_overhead_ns": 64
+}

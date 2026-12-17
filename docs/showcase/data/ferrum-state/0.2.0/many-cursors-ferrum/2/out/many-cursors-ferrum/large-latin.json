@@ -1,0 +1,42 @@
+{
+  "clock_overhead_ns": 19,
+  "cursors": 193,
+  "doc_length": 116258,
+  "document": "large-latin",
+  "first": {
+    "count": 5,
+    "max_ns": 10348918,
+    "mean_ns": 8794306.2,
+    "median_ns": 8715809,
+    "p99_ns": 10348918
+  },
+  "first_ns": [
+    7065094,
+    10348918,
+    9784142,
+    8715809,
+    8057568
+  ],
+  "keys": [
+    "c",
+    "l",
+    "a",
+    "s",
+    "s"
+  ],
+  "keystrokes_per_typing": 5,
+  "scenario": "many-cursors",
+  "side": "ferrum",
+  "steady": {
+    "count": 1000,
+    "max_ns": 7507078,
+    "mean_ns": 6579020.2,
+    "median_ns": 6554488,
+    "p99_ns": 7040865
+  },
+  "typed_doc_ok": true,
+  "typings": 201,
+  "unit": "UTF-8 byte",
+  "word": "class",
+  "word_count": 193
+}

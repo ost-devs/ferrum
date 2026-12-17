@@ -1,0 +1,67 @@
+{
+ "about": "Positions inside a line where cm6's findClusterBreak (@codemirror/state 6.7.6) stops and ferrum-state 0.2.0's find_cluster_break keeps one cluster, on every corpus note (docs/showcase/bench/ferrum-state/method.md, \"Clusters on real notes\")",
+ "position_unit": "code point boundary inside a line",
+ "notes": 6896,
+ "lines": 781398,
+ "positions_read": 29610732,
+ "calls": {
+  "cm6": 60378648,
+  "ferrum": 60378648
+ },
+ "cm6_stops_inside_ferrum_cluster": 0,
+ "ferrum_stops_inside_cm6_cluster": 0,
+ "walks_disagree": 0,
+ "by_dominant_script": {
+  "(none)": {
+   "notes": 14,
+   "lines": 15,
+   "positions_read": 0,
+   "cm6_stops_inside_ferrum_cluster": 0,
+   "ferrum_stops_inside_cm6_cluster": 0
+  },
+  "Cyrillic": {
+   "notes": 34,
+   "lines": 6323,
+   "positions_read": 293780,
+   "cm6_stops_inside_ferrum_cluster": 0,
+   "ferrum_stops_inside_cm6_cluster": 0
+  },
+  "Han": {
+   "notes": 990,
+   "lines": 165155,
+   "positions_read": 7408670,
+   "cm6_stops_inside_ferrum_cluster": 0,
+   "ferrum_stops_inside_cm6_cluster": 0
+  },
+  "Hangul": {
+   "notes": 72,
+   "lines": 3033,
+   "positions_read": 85378,
+   "cm6_stops_inside_ferrum_cluster": 0,
+   "ferrum_stops_inside_cm6_cluster": 0
+  },
+  "Hiragana": {
+   "notes": 42,
+   "lines": 4481,
+   "positions_read": 64956,
+   "cm6_stops_inside_ferrum_cluster": 0,
+   "ferrum_stops_inside_cm6_cluster": 0
+  },
+  "Katakana": {
+   "notes": 2,
+   "lines": 50,
+   "positions_read": 514,
+   "cm6_stops_inside_ferrum_cluster": 0,
+   "ferrum_stops_inside_cm6_cluster": 0
+  },
+  "Latin": {
+   "notes": 5742,
+   "lines": 602341,
+   "positions_read": 21757434,
+   "cm6_stops_inside_ferrum_cluster": 0,
+   "ferrum_stops_inside_cm6_cluster": 0
+  }
+ },
+ "by_script_after": {},
+ "positions": []
+}

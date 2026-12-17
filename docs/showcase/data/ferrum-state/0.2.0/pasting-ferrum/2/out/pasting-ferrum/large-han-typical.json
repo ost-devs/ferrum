@@ -1,0 +1,33 @@
+{
+  "at": 56425,
+  "clock_overhead_ns": 21,
+  "cursors": 1,
+  "doc_length": 113972,
+  "document": "large-han",
+  "first": {
+    "count": 1,
+    "max_ns": 18594,
+    "mean_ns": 18594.0,
+    "median_ns": 18594,
+    "p99_ns": 18594
+  },
+  "first_ns": [
+    18594
+  ],
+  "pasted": "typical-han",
+  "pasted_length": 2075,
+  "pasted_lines": 22,
+  "pastes": 1001,
+  "scenario": "pasting",
+  "side": "ferrum",
+  "steady": {
+    "count": 1000,
+    "max_ns": 23034,
+    "mean_ns": 9953.0,
+    "median_ns": 9753,
+    "p99_ns": 11967
+  },
+  "transaction": "replaceSelection",
+  "typed_doc_ok": true,
+  "unit": "UTF-8 byte"
+}

@@ -1,0 +1,117 @@
+{
+ "crate": "ferrum-state",
+ "tag": "ferrum-state-v0.2.0",
+ "commit": "be5b6a3b28a464485f8cfad0fef4dc39a6288085",
+ "runners": "44dbe6bfe753f1a11ab5edfd641ae493e4bf57be",
+ "date": "2026-12-17T04:25:12Z",
+ "runs": 2,
+ "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+ "node": "v22.23.5",
+ "npm": {
+  "@codemirror/state": "6.7.6",
+  "@esbuild/linux-x64": "0.28.2",
+  "@marijn/find-cluster-break": "1.0.4",
+  "esbuild": "0.28.2",
+  "tsx": "4.23.16"
+ },
+ "cpu": "Intel(R) Core(TM) i5-4570 CPU @ 3.20GHz",
+ "cores": 4,
+ "memory_bytes": 16680173568,
+ "kernel": "Linux 7.0.0-44-generic",
+ "load_before": [
+  1.45,
+  1.42,
+  1.34
+ ],
+ "load_after": [
+  1.63,
+  1.47,
+  1.33
+ ],
+ "wall_s": {
+  "opening-ferrum": [
+   0.485,
+   0.473
+  ],
+  "opening-cm6": [
+   1.557,
+   1.558
+  ],
+  "typing-ferrum": [
+   0.085,
+   0.081
+  ],
+  "typing-cm6": [
+   0.367,
+   0.348
+  ],
+  "memory-ferrum": [
+   0.086,
+   0.084
+  ],
+  "memory-cm6": [
+   1.863,
+   1.611
+  ],
+  "pasting-ferrum": [
+   0.262,
+   0.279
+  ],
+  "pasting-cm6": [
+   1.468,
+   1.391
+  ],
+  "many-cursors-ferrum": [
+   19.244,
+   18.916
+  ],
+  "many-cursors-cm6": [
+   18.669,
+   19.184
+  ],
+  "saving-ferrum": [
+   1.476,
+   1.555
+  ],
+  "saving-cm6": [
+   2.537,
+   2.554
+  ],
+  "g8-ferrum": [
+   175.383,
+   175.061
+  ],
+  "g8-cm6": [
+   205.24,
+   205.031
+  ],
+  "cold-start-ferrum": [
+   2.635,
+   2.544
+  ],
+  "cold-start-cm6": [
+   86.765,
+   86.572
+  ],
+  "parallel-ferrum": [
+   861.673,
+   861.61
+  ],
+  "parallel-cm6-main": [
+   863.72,
+   863.541
+  ],
+  "parallel-cm6-worker": [
+   863.767,
+   863.672
+  ],
+  "parallel-cm6-changes": [
+   864.513,
+   864.514
+  ],
+  "clusters": [
+   8.423,
+   8.097
+  ]
+ }
+}

@@ -1,0 +1,33 @@
+{
+  "side": "cm6",
+  "scenario": "pasting",
+  "document": "large-han",
+  "pasted": "block-han",
+  "unit": "UTF-16 code unit",
+  "doc_length": 48346,
+  "pasted_length": 64,
+  "pasted_lines": 1,
+  "at": 24179,
+  "cursors": 1,
+  "transaction": "changeByRange",
+  "pastes": 1001,
+  "first": {
+    "count": 1,
+    "median_ns": 1787177,
+    "p99_ns": 1787177,
+    "max_ns": 1787177,
+    "mean_ns": 1787177
+  },
+  "first_ns": [
+    1787177
+  ],
+  "steady": {
+    "count": 1000,
+    "median_ns": 17652,
+    "p99_ns": 60990,
+    "max_ns": 250163,
+    "mean_ns": 19757.5
+  },
+  "typed_doc_ok": true,
+  "clock_overhead_ns": 67
+}

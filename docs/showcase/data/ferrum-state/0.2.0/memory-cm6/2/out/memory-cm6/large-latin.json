@@ -1,0 +1,60 @@
+{
+  "side": "cm6",
+  "scenario": "memory",
+  "document": "large-latin",
+  "block": "block-latin",
+  "unit": "UTF-16 code unit",
+  "doc_length": 115581,
+  "counted_by": "what dropping frees of V8's used heap (process.memoryUsage().heapUsed), each reading after forced full collections repeated until two readings in a row are equal (--expose-gc), the optimizing compilers on the main thread (--no-concurrent-recompilation --no-concurrent-osr)",
+  "runtime": {
+    "heap_bytes_at_start": 4072024,
+    "rss_bytes_at_start": 47239168
+  },
+  "engine_loaded_heap_bytes": 562600,
+  "first_use_kept_bytes": 213920,
+  "constructions": 5,
+  "collections_max": 7,
+  "typed_states_kept": 138,
+  "state_bytes": 345424,
+  "state_bytes_constructions": [
+    345416,
+    345416,
+    345424,
+    345424,
+    345592
+  ],
+  "typed_states_bytes": 182376,
+  "typed_states_bytes_constructions": [
+    182376,
+    182344,
+    182376,
+    182376,
+    182376
+  ],
+  "engine_residue_bytes_constructions": [
+    34072,
+    35768,
+    14896,
+    13000,
+    35504
+  ],
+  "external_bytes_freed": {
+    "state": 0,
+    "state_constructions": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "typed_states": 0,
+    "typed_states_constructions": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "rss_bytes_at_end": 61050880
+}
