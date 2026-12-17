@@ -1,8 +1,11 @@
 //! What the showcase's runners on Ferrum's side share (`docs/showcase/bench/ferrum-state/method.md`): the corpus's
 //! documents and blocks read by id, the line typed into, the keystrokes of a block, the two transactions a keystroke
-//! is, and the statistics. Each function mirrors the one of the same name in `../cm6/common.mjs`.
+//! is, the many-cursors ranges, the paste's transaction, saving and restoring, and the statistics. Each function mirrors the one of the same name in `../cm6/common.mjs`.
 
-use ferrum_state::{EditorState, EditorStateConfig, SelectionSpec, TextSpec, TransactionSpec, find_cluster_break};
+use ferrum_state::{
+    ChangeSpec, EditorSelection, EditorState, EditorStateConfig, Extension, RangeChange, SelectionRange, SelectionSpec,
+    TextSpec, TransactionSpec, find_cluster_break,
+};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -120,6 +123,100 @@ pub fn keystroke(state: &mut EditorState, key: &str) {
     let next = tr.state().clone();
     drop(tr);
     *state = next;
+}
+
+/// The ranges of the many-cursors scenario: each occurrence of the document's `word` (`documents.json`, written by
+/// `measure.py`), from its start to its end, its code point positions converted to UTF-8 bytes; each range's text is
+/// checked to be the word.
+pub fn word_ranges(text: &str, doc: &Value) -> Vec<(usize, usize)> {
+    let offsets: Vec<usize> = text.char_indices().map(|(i, _)| i).chain(std::iter::once(text.len())).collect();
+    let word = doc["word"]["text"].as_str().expect("the document's word");
+    let n = word.chars().count();
+    doc["word"]["occurrences"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|o| {
+            let cp = o.as_u64().unwrap() as usize;
+            let r = (offsets[cp], offsets[cp + n]);
+            assert_eq!(&text[r.0..r.1], word, "occurrence at code point {cp}");
+            r
+        })
+        .collect()
+}
+
+/// `EditorState.allowMultipleSelections.of(true)`: without it, a state keeps only the main range of a selection
+/// (`mirrors/cm6/state/src/state.ts:251`), so the many-cursors and saving states, and `from_json`'s configuration,
+/// carry it.
+pub fn multiple() -> Extension {
+    EditorState::ALLOW_MULTIPLE_SELECTIONS.of(true)
+}
+
+/// The state with every range of `ranges` selected (anchor at its start, head at its end), the first the main one,
+/// multiple selections allowed.
+pub fn selected(text: &str, ranges: &[(usize, usize)]) -> EditorState {
+    let rs: Vec<SelectionRange> =
+        ranges.iter().map(|&(a, h)| EditorSelection::range(a, h, None, None, 0)).collect();
+    EditorState::create(EditorStateConfig {
+        doc: text.into(),
+        selection: SelectionSpec::Selection(EditorSelection::create(&rs, 0)),
+        extensions: multiple(),
+    })
+}
+
+/// One paste: the transaction `@codemirror/view` builds for pasted text (`mirrors/cm6/view/src/input.ts:488`,
+/// `doPaste`, outside its line-wise branch): when the text's line count equals the number of ranges, `changeByRange`
+/// with each range replaced by its line and a cursor at the line's end with `assoc` -1 (`:503` to `:508`), otherwise
+/// `replaceSelection` (`:510`); dispatched with `{userEvent: "input.paste", scrollIntoView: true}` (`:512`); applied
+/// and its new state taken. The text's conversion, the transaction, the new state and the release of what the paste
+/// leaves are all inside the call; the caller times it.
+#[inline(never)]
+pub fn paste(state: &mut EditorState, input: &str) {
+    let text = state.to_text(input);
+    let spec: TransactionSpec = if text.lines() == state.selection().ranges().len() {
+        let mut i = 1;
+        state
+            .change_by_range(|range| {
+                let line = text.line(i);
+                i += 1;
+                RangeChange {
+                    changes: ChangeSpec::Change {
+                        from: range.from(),
+                        to: Some(range.to()),
+                        insert: Some(TextSpec::String(line.text().to_string())),
+                    },
+                    ..RangeChange::new(EditorSelection::cursor(range.from() + line.len(), -1, None, None))
+                }
+            })
+            .into()
+    } else {
+        state.replace_selection(TextSpec::Text(text))
+    };
+    let tr = state.update(&[
+        spec,
+        TransactionSpec { user_event: "input.paste".into(), scroll_into_view: true, ..Default::default() },
+    ]);
+    let next = tr.state().clone();
+    drop(tr);
+    *state = next;
+}
+
+/// Which branch of `doPaste` a paste of `input` into `state` takes: `changeByRange` (by line) or `replaceSelection`.
+pub fn paste_branch(state: &EditorState, input: &str) -> &'static str {
+    if state.to_text(input).lines() == state.selection().ranges().len() { "changeByRange" } else { "replaceSelection" }
+}
+
+/// Saving: the state's `to_json` (no fields) as JSON text.
+#[inline(never)]
+pub fn save(state: &EditorState) -> String {
+    serde_json::to_string(&state.to_json(&[])).unwrap()
+}
+
+/// Restoring: JSON text parsed and given to `from_json` with `config` (multiple selections allowed).
+#[inline(never)]
+pub fn restore(json: &str, config: EditorStateConfig) -> EditorState {
+    let v: Value = serde_json::from_str(json).unwrap();
+    EditorState::from_json(&v, config, &[]).expect("a state's JSON")
 }
 
 /// `EditorState.create` of a document's text: the text is the caller's, moved in as cm6 is given its string.

@@ -1,6 +1,6 @@
 // What the showcase's runners on cm6's side share (docs/showcase/bench/ferrum-state/method.md): the corpus's
 // documents and blocks read by id, the line typed into, the keystrokes of a block, the two transactions a keystroke
-// is, and the statistics. Each function mirrors the one of the same name in ../rust/src/lib.rs. The engine is passed
+// is, the many-cursors ranges, the paste's transaction, saving and restoring, and the statistics. Each function mirrors the one of the same name in ../rust/src/lib.rs. The engine is passed
 // in as `cm` (the module `@codemirror/state`), so that the memory runner can take its measures before it loads it.
 
 import {readFileSync, writeFileSync} from "node:fs"
@@ -83,6 +83,71 @@ export function keystroke(state, key) {
   if (key == "\n")
     return state.update(state.replaceSelection(state.lineBreak), {scrollIntoView: true, userEvent: "input"}).state
   return state.update(state.replaceSelection(state.toText(key)), {userEvent: "input.type", scrollIntoView: true}).state
+}
+
+// The ranges of the many-cursors scenario: each occurrence of the document's `word` (documents.json, written by
+// measure.py), from its start to its end, its code point positions converted to UTF-16 code units; each range's text
+// is checked to be the word.
+export function wordRanges(text, doc) {
+  const offsets = []
+  let off = 0
+  for (const ch of text) { offsets.push(off); off += ch.length }
+  offsets.push(text.length)
+  const word = doc.word.text
+  const n = [...word].length
+  return doc.word.occurrences.map(cp => {
+    const r = [offsets[cp], offsets[cp + n]]
+    if (text.slice(r[0], r[1]) != word) throw new Error(`occurrence at code point ${cp}`)
+    return r
+  })
+}
+
+// EditorState.allowMultipleSelections.of(true): without it, a state keeps only the main range of a selection
+// (mirrors/cm6/state/src/state.ts:251), so the many-cursors and saving states, and fromJSON's configuration, carry it.
+export function multiple(cm) {
+  return cm.EditorState.allowMultipleSelections.of(true)
+}
+
+// The state with every range of `ranges` selected (anchor at its start, head at its end), the first the main one,
+// multiple selections allowed.
+export function selected(cm, text, ranges) {
+  const rs = ranges.map(([a, h]) => cm.EditorSelection.range(a, h))
+  return cm.EditorState.create({doc: text, selection: cm.EditorSelection.create(rs, 0), extensions: multiple(cm)})
+}
+
+// One paste: the transaction @codemirror/view builds for pasted text (mirrors/cm6/view/src/input.ts:488, doPaste,
+// outside its line-wise branch): when the text's line count equals the number of ranges, changeByRange with each range
+// replaced by its line and a cursor at the line's end with assoc -1 (:503 to :508), otherwise replaceSelection
+// (:510); dispatched with {userEvent: "input.paste", scrollIntoView: true} (:512); applied and its new state taken.
+export function paste(cm, state, input) {
+  const text = state.toText(input)
+  let spec
+  if (text.lines == state.selection.ranges.length) {
+    let i = 1
+    spec = state.changeByRange(range => {
+      const line = text.line(i++)
+      return {changes: {from: range.from, to: range.to, insert: line.text},
+              range: cm.EditorSelection.cursor(range.from + line.length, -1)}
+    })
+  } else {
+    spec = state.replaceSelection(text)
+  }
+  return state.update(spec, {userEvent: "input.paste", scrollIntoView: true}).state
+}
+
+// Which branch of doPaste a paste of `input` into `state` takes: changeByRange (by line) or replaceSelection.
+export function pasteBranch(state, input) {
+  return state.toText(input).lines == state.selection.ranges.length ? "changeByRange" : "replaceSelection"
+}
+
+// Saving: the state's toJSON (no fields) as JSON text.
+export function save(state) {
+  return JSON.stringify(state.toJSON())
+}
+
+// Restoring: JSON text parsed and given to fromJSON with `config` (multiple selections allowed).
+export function restore(cm, json, config) {
+  return cm.EditorState.fromJSON(JSON.parse(json), config)
 }
 
 // The p-th percentile by nearest rank of sorted values: the value at rank ceil(p / 100 * n).

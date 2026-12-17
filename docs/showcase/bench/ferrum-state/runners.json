@@ -88,6 +88,118 @@
   ]
  },
  {
+  "name": "pasting-ferrum",
+  "side": "ferrum",
+  "command": "set -e; cargo build -q --release --locked --manifest-path rust/Cargo.toml --target-dir \"$SHOWCASE_TREE/target/showcase\"; mkdir -p out/pasting-ferrum; for d in typical-latin large-latin typical-han large-han; do for p in block typical; do \"$SHOWCASE_TREE/target/showcase/release/scenario\" pasting --root \"$SHOWCASE_TREE\" --doc $d --paste $p --out out/pasting-ferrum/$d-$p.json --samples out/pasting-ferrum/$d-$p.txt; done; done",
+  "cwd": "docs/showcase/bench/ferrum-state",
+  "outputs": [
+   "out/pasting-ferrum/typical-latin-block.json",
+   "out/pasting-ferrum/typical-latin-block.txt",
+   "out/pasting-ferrum/typical-latin-typical.json",
+   "out/pasting-ferrum/typical-latin-typical.txt",
+   "out/pasting-ferrum/large-latin-block.json",
+   "out/pasting-ferrum/large-latin-block.txt",
+   "out/pasting-ferrum/large-latin-typical.json",
+   "out/pasting-ferrum/large-latin-typical.txt",
+   "out/pasting-ferrum/typical-han-block.json",
+   "out/pasting-ferrum/typical-han-block.txt",
+   "out/pasting-ferrum/typical-han-typical.json",
+   "out/pasting-ferrum/typical-han-typical.txt",
+   "out/pasting-ferrum/large-han-block.json",
+   "out/pasting-ferrum/large-han-block.txt",
+   "out/pasting-ferrum/large-han-typical.json",
+   "out/pasting-ferrum/large-han-typical.txt"
+  ]
+ },
+ {
+  "name": "pasting-cm6",
+  "side": "cm6",
+  "command": "set -e; mkdir -p out/pasting-cm6; for d in typical-latin large-latin typical-han large-han; do for p in block typical; do node cm6/scenario.mjs pasting --root \"$SHOWCASE_TREE\" --doc $d --paste $p --out out/pasting-cm6/$d-$p.json --samples out/pasting-cm6/$d-$p.txt; done; done",
+  "cwd": "docs/showcase/bench/ferrum-state",
+  "outputs": [
+   "out/pasting-cm6/typical-latin-block.json",
+   "out/pasting-cm6/typical-latin-block.txt",
+   "out/pasting-cm6/typical-latin-typical.json",
+   "out/pasting-cm6/typical-latin-typical.txt",
+   "out/pasting-cm6/large-latin-block.json",
+   "out/pasting-cm6/large-latin-block.txt",
+   "out/pasting-cm6/large-latin-typical.json",
+   "out/pasting-cm6/large-latin-typical.txt",
+   "out/pasting-cm6/typical-han-block.json",
+   "out/pasting-cm6/typical-han-block.txt",
+   "out/pasting-cm6/typical-han-typical.json",
+   "out/pasting-cm6/typical-han-typical.txt",
+   "out/pasting-cm6/large-han-block.json",
+   "out/pasting-cm6/large-han-block.txt",
+   "out/pasting-cm6/large-han-typical.json",
+   "out/pasting-cm6/large-han-typical.txt"
+  ]
+ },
+ {
+  "name": "many-cursors-ferrum",
+  "side": "ferrum",
+  "command": "set -e; cargo build -q --release --locked --manifest-path rust/Cargo.toml --target-dir \"$SHOWCASE_TREE/target/showcase\"; mkdir -p out/many-cursors-ferrum; for d in typical-latin large-latin typical-han large-han; do \"$SHOWCASE_TREE/target/showcase/release/scenario\" many-cursors --root \"$SHOWCASE_TREE\" --doc $d --out out/many-cursors-ferrum/$d.json --samples out/many-cursors-ferrum/$d.txt; done",
+  "cwd": "docs/showcase/bench/ferrum-state",
+  "outputs": [
+   "out/many-cursors-ferrum/typical-latin.json",
+   "out/many-cursors-ferrum/typical-latin.txt",
+   "out/many-cursors-ferrum/large-latin.json",
+   "out/many-cursors-ferrum/large-latin.txt",
+   "out/many-cursors-ferrum/typical-han.json",
+   "out/many-cursors-ferrum/typical-han.txt",
+   "out/many-cursors-ferrum/large-han.json",
+   "out/many-cursors-ferrum/large-han.txt"
+  ]
+ },
+ {
+  "name": "many-cursors-cm6",
+  "side": "cm6",
+  "command": "set -e; mkdir -p out/many-cursors-cm6; for d in typical-latin large-latin typical-han large-han; do node cm6/scenario.mjs many-cursors --root \"$SHOWCASE_TREE\" --doc $d --out out/many-cursors-cm6/$d.json --samples out/many-cursors-cm6/$d.txt; done",
+  "cwd": "docs/showcase/bench/ferrum-state",
+  "outputs": [
+   "out/many-cursors-cm6/typical-latin.json",
+   "out/many-cursors-cm6/typical-latin.txt",
+   "out/many-cursors-cm6/large-latin.json",
+   "out/many-cursors-cm6/large-latin.txt",
+   "out/many-cursors-cm6/typical-han.json",
+   "out/many-cursors-cm6/typical-han.txt",
+   "out/many-cursors-cm6/large-han.json",
+   "out/many-cursors-cm6/large-han.txt"
+  ]
+ },
+ {
+  "name": "saving-ferrum",
+  "side": "ferrum",
+  "command": "set -e; cargo build -q --release --locked --manifest-path rust/Cargo.toml --target-dir \"$SHOWCASE_TREE/target/showcase\"; mkdir -p out/saving-ferrum; for d in typical-latin large-latin typical-han large-han; do \"$SHOWCASE_TREE/target/showcase/release/scenario\" saving --root \"$SHOWCASE_TREE\" --doc $d --out out/saving-ferrum/$d.json --samples out/saving-ferrum/$d.txt; done",
+  "cwd": "docs/showcase/bench/ferrum-state",
+  "outputs": [
+   "out/saving-ferrum/typical-latin.json",
+   "out/saving-ferrum/typical-latin.txt",
+   "out/saving-ferrum/large-latin.json",
+   "out/saving-ferrum/large-latin.txt",
+   "out/saving-ferrum/typical-han.json",
+   "out/saving-ferrum/typical-han.txt",
+   "out/saving-ferrum/large-han.json",
+   "out/saving-ferrum/large-han.txt"
+  ]
+ },
+ {
+  "name": "saving-cm6",
+  "side": "cm6",
+  "command": "set -e; mkdir -p out/saving-cm6; for d in typical-latin large-latin typical-han large-han; do node cm6/scenario.mjs saving --root \"$SHOWCASE_TREE\" --doc $d --out out/saving-cm6/$d.json --samples out/saving-cm6/$d.txt; done",
+  "cwd": "docs/showcase/bench/ferrum-state",
+  "outputs": [
+   "out/saving-cm6/typical-latin.json",
+   "out/saving-cm6/typical-latin.txt",
+   "out/saving-cm6/large-latin.json",
+   "out/saving-cm6/large-latin.txt",
+   "out/saving-cm6/typical-han.json",
+   "out/saving-cm6/typical-han.txt",
+   "out/saving-cm6/large-han.json",
+   "out/saving-cm6/large-han.txt"
+  ]
+ },
+ {
   "name": "g8-ferrum",
   "side": "ferrum",
   "command": "set -e; mkdir -p out/g8-ferrum; (cd \"$SHOWCASE_TREE\" && cargo bench -q -p ferrum-state --bench g8); cp \"$SHOWCASE_TREE/docs/parity/ferrum-state/bench/rust.jsonl\" out/g8-ferrum/rust.jsonl; git -C \"$SHOWCASE_TREE\" checkout -- docs/parity/ferrum-state/bench/rust.jsonl",
