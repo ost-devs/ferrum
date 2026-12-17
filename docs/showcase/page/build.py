@@ -1,0 +1,660 @@
+#!/usr/bin/env python3
+"""Builds the showcase's page, docs/showcase/site/index.html, from committed data (docs/showcase/plan.md, step 8a).
+
+    python3 docs/showcase/page/build.py
+
+Every number on the page is an element bound to its data key (`data-k`, with `data-f` its format) under
+docs/showcase/data/ferrum-state/0.2.0, formatted by `tools/showcase.py`'s own `fmt` and read by its own `value`, so
+that `python3 tools/showcase.py check docs/showcase/site/index.html --data docs/showcase/data/ferrum-state/0.2.0`
+computes each again. A text that holds a digit and is no figure (a name such as cm6 or UTF-8, a target of
+docs/foundation/ferrum-foundation.md §1) is marked `data-literal` with its reason. Words that judge a comparison
+(faster, slower, about the same) are computed here from the same values and the band of tools/bench_report.py,
+max(1.25, 1 + 2s) over the two sides. The prose with no number is in prose.py. The output is the same bytes on
+every run.
+"""
+import html
+import json
+import os
+import re
+import sys
+import unicodedata
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from showcase import fmt, value  # noqa: E402
+
+sys.path.insert(0, HERE)
+import prose  # noqa: E402
+
+DATA = os.path.join(ROOT, "docs", "showcase", "data", "ferrum-state", "0.2.0")
+OUT = os.path.join(ROOT, "docs", "showcase", "site", "index.html")
+CORRECTNESS = os.path.join(ROOT, "docs", "showcase", "bench", "ferrum-state", "correctness.json")
+STYLE = os.path.join(HERE, "style.css")
+SCRIPT = os.path.join(HERE, "page.js")
+
+KEY_NS = 1_000_000          # the core's keystroke target, 1 ms, in ns (docs/foundation/ferrum-foundation.md §1)
+FRAME_NS = 8_333_333        # one frame at 120 Hz, in ns (the same section)
+
+DOCS = ["typical-latin", "typical-han", "large-latin", "large-han"]
+SCRIPT_OF = {"latin": "Latin", "han": "Han"}
+
+
+# ---------------------------------------------------------------- binding helpers
+
+def V(k):
+    return value(DATA, k)
+
+
+def esc(s):
+    return html.escape(s, quote=True)
+
+
+def num(k, f="text", cls="n"):
+    """An element bound to key or expression k, its text the value under format f."""
+    return f'<span class="{cls}" data-k="{esc(k)}" data-f="{f}">{esc(fmt(V(k), f))}</span>'
+
+
+def lit(text, reason):
+    return f'<span data-literal="{esc(reason)}">{esc(text)}</span>'
+
+
+LITERALS = {
+    "[cm6]": lit("cm6", "the short name of CodeMirror 6"),
+    "[CodeMirror 6]": lit("CodeMirror 6", "a product's name"),
+    "[UTF-8]": lit("UTF-8", "a standard's name"),
+    "[UTF-16]": lit("UTF-16", "a standard's name"),
+    "[1 ms]": lit("1 ms", "the maintainer's keystroke target, docs/foundation/ferrum-foundation.md §1"),
+    "[8.3 ms]": lit("8.3 ms", "one frame at 120 Hz, the maintainer's target, docs/foundation/ferrum-foundation.md §1"),
+    "[120 Hz]": lit("120 Hz", "the display rate of the maintainer's target, docs/foundation/ferrum-foundation.md §1"),
+    "[D6]": lit("D6", "a decision's id, .claude/rules/decisions.md"),
+    "[state.imp.001]": lit("state.imp.001", "a register row's id"),
+    "[state.imp.027]": lit("state.imp.027", "a register row's id"),
+}
+
+
+def T(s):
+    """Prose with its literal tokens replaced."""
+    for k, v in LITERALS.items():
+        s = s.replace(k, v)
+    return s
+
+
+def para(pid, cls="lede"):
+    text = prose.P.get(pid)
+    return f'<p class="{cls}">{T(text)}</p>' if text else ""
+
+
+def SK(runner, out, path):
+    """A key into summary.json: the statistics of one output's number over the run's rounds."""
+    return f"summary.json:{runner}['out/{runner}/{out}.json'].{path}"
+
+
+def RK(runner, rnd, out, path):
+    """A key into one round's output."""
+    return f"{runner}/{rnd}/out/{runner}/{out}.json:{path}"
+
+
+def E(template, *keys):
+    """An expression: each %s of template is one key, as a {key} term."""
+    return template % tuple("{%s}" % k for k in keys)
+
+
+# ---------------------------------------------------------------- comparisons, bars, costs
+
+COSTS = []      # (section, html) of each comparison where Ferrum is slower beyond the band
+OVER = []       # (section, html) of each Ferrum figure above its target
+
+
+def verdict(fm, fb, cm, cb, band_expr=None):
+    """The verdict's words with the ratio and the band bound to their keys."""
+    if band_expr is None:
+        band_expr = E("max(%s, %s)", fb, cb)
+    j = _judge_expr(fm, cm, band_expr)
+    if j == "faster":
+        return f'<p class="v faster">Ferrum {num(E("%s / %s", cm, fm), "ratio1")} faster</p>', j
+    if j == "slower":
+        return f'<p class="v slower">Ferrum {num(E("%s / %s", fm, cm), "ratio1")} slower</p>', j
+    return (f'<p class="v same">About the same: within the band of {num(band_expr, "ratio2")} '
+            f'that the runs\' spread allows</p>'), j
+
+
+def _judge_expr(fm, cm, band_expr):
+    r = V(cm) / V(fm)
+    b = V(band_expr)
+    return "faster" if r > b else "slower" if r < 1 / b else "same"
+
+
+def bars(chart_id, rows, f="time-ns"):
+    """A bar chart, linear from zero: rows are (label, key, css class)."""
+    vals = [V(k) for _, k, _ in rows]
+    top = max(vals)
+    out = [f'<div class="chart" data-chart="{esc(chart_id)}" data-scale="linear">']
+    for (label, k, cls), v in zip(rows, vals):
+        w = 100.0 * v / top
+        out.append(f'<div class="row"><span class="who">{label}</span><span class="track">'
+                   f'<span class="bar {cls}" data-bar="x" data-k="{esc(k)}" style="width:{w:.3f}%"></span>'
+                   f'</span>{num(k, f, "n val")}</div>')
+    out.append("</div>")
+    return "".join(out)
+
+
+def share(k, target):
+    """A time as a share of a target in ns."""
+    return num(E("%s / " + str(target) + " * 100", k), "sig2") + "%"
+
+
+def pair(chart_id, fr, cr, out, path, target=None, what="", section="", fout=None, cout=None):
+    """Ferrum's and cm6's figure at the same path of two runners' outputs: bars, verdict, share of the target."""
+    fb_ = SK(fr, fout or out, path)
+    cb_ = SK(cr, cout or out, path)
+    fm, fb, cm, cb = fb_ + ".mean", fb_ + ".band", cb_ + ".mean", cb_ + ".band"
+    html_ = bars(chart_id, [("Ferrum", fm, "fe"), (T("[cm6]"), cm, "cm")])
+    v, j = verdict(fm, fb, cm, cb)
+    html_ += v
+    if target:
+        tk, tname = target
+        html_ += (f'<p class="t">Of the {T(tname)} target: Ferrum {share(fm, tk)}, '
+                  f'{T("[cm6]")} {share(cm, tk)}</p>')
+        if V(fm) > tk:
+            OVER.append((section, f'{what}: Ferrum {num(fm, "time-ns")} and {T("[cm6]")} {num(cm, "time-ns")} '
+                                  f'per operation, against the {T(tname)} target'))
+    if j == "slower":
+        COSTS.append((section, f'{what}: Ferrum {num(fm, "time-ns")}, {T("[cm6]")} {num(cm, "time-ns")} '
+                               f'({num(E("%s / %s", fm, cm), "ratio1")} as long)'))
+    return html_
+
+
+KEY_T = (KEY_NS, "[1 ms] keystroke")
+FRAME_T = (FRAME_NS, "[8.3 ms] frame")
+
+
+# ---------------------------------------------------------------- the parts of the page
+
+def doc_label(doc):
+    size, script = doc.split("-")
+    return f'{"Typical" if size == "typical" else "Large"} note, {SCRIPT_OF[script]} script'
+
+
+def doc_facts(doc):
+    lines = SK("opening-ferrum", doc, "doc_lines.mean")
+    cps = SK("typing-ferrum", doc, "doc_code_points.mean")
+    b8 = SK("opening-ferrum", doc, "doc_length.mean")
+    b16 = SK("opening-cm6", doc, "doc_length.mean")
+    return (f'<p class="facts">{num(lines, "int")} lines, {num(cps, "int")} characters '
+            f'({num(b8, "int")} {T("[UTF-8]")} bytes, {num(b16, "int")} {T("[UTF-16]")} units)</p>')
+
+
+def block_text(doc):
+    """The block typed into doc, from the run's own keys; a digit in it bound to its key."""
+    script = doc.split("-")[1]
+    keys_file = os.path.join(DATA, "typing-ferrum", "1", "out", "typing-ferrum", f"{doc}.json")
+    keys = json.load(open(keys_file, encoding="utf-8"))["keys"]
+    out = []
+    for i, ch in enumerate(keys):
+        if any(unicodedata.category(c) in ("Nd", "No") for c in ch):
+            out.append(num(RK("typing-ferrum", 1, doc, f"keys[{i}]")))
+        elif ch == "\n":
+            out.append("<br>")
+        else:
+            out.append(esc(ch))
+    return f'<blockquote class="block" lang="{"zh" if script == "han" else "en"}">{"".join(out)}</blockquote>'
+
+
+def scenario_rows(size):
+    """The scenarios on the typical (or large) documents, the two scripts side by side."""
+    docs = [f"{size}-latin", f"{size}-han"]
+    sect = "typical" if size == "typical" else "large"
+    out = []
+    head = "".join(f'<div class="col"><h4>{doc_label(d)}</h4>{doc_facts(d)}</div>' for d in docs)
+    out.append(f'<div class="duo docs">{head}</div>')
+
+    def scen(title, pid, cells):
+        out.append(f'<article class="scenario"><h3>{title}</h3>{para(pid, "sub")}<div class="duo">')
+        for c in cells:
+            out.append(f'<div class="col">{c}</div>')
+        out.append("</div></article>")
+
+    scen("Opening the note", f"open-{sect}", [
+        pair(f"open-{d}", "opening-ferrum", "opening-cm6", d, "steady.median_ns", FRAME_T,
+             f"Opening the {doc_label(d).lower()}", sect)
+        + f'<p class="c">Median of {num(SK("opening-ferrum", d, "steady.count.mean"), "int")} openings, '
+          f'after the first</p>' for d in docs])
+    scen("Typing a paragraph", f"type-{sect}", [
+        pair(f"type-{d}", "typing-ferrum", "typing-cm6", d, "steady.median_ns", KEY_T,
+             f"A keystroke in the {doc_label(d).lower()}", sect)
+        + f'<p class="c">Median keystroke of {num(SK("typing-ferrum", d, "steady.count.mean"), "int")}, '
+          f'typed at the end of line {num(SK("typing-ferrum", d, "line.number.mean"), "int")}'
+          f'{", one character per keystroke" if d.endswith("han") else ""}</p>' for d in docs])
+    scen("Pasting a paragraph", f"paste-block-{sect}", [
+        pair(f"paste-b-{d}", "pasting-ferrum", "pasting-cm6", f"{d}-block", "steady.median_ns", KEY_T,
+             f"Pasting a paragraph into the {doc_label(d).lower()}", sect)
+        + f'<p class="c">Median of {num(SK("pasting-ferrum", d + "-block", "steady.count.mean"), "int")} pastes '
+          f'of {num(SK("pasting-ferrum", d + "-block", "pasted_lines.mean"), "int")} line(s)</p>' for d in docs])
+    scen("Pasting a whole note", f"paste-typical-{sect}", [
+        pair(f"paste-t-{d}", "pasting-ferrum", "pasting-cm6", f"{d}-typical", "steady.median_ns", KEY_T,
+             f"Pasting a typical note into the {doc_label(d).lower()}", sect)
+        + f'<p class="c">Median of {num(SK("pasting-ferrum", d + "-typical", "steady.count.mean"), "int")} pastes '
+          f'of {num(SK("pasting-ferrum", d + "-typical", "pasted_lines.mean"), "int")} lines</p>' for d in docs])
+    scen("Typing with a cursor at every occurrence of a word", f"cursors-{sect}", [
+        pair(f"cur-{d}", "many-cursors-ferrum", "many-cursors-cm6", d, "steady.median_ns", KEY_T,
+             f'A keystroke at {num(SK("many-cursors-ferrum", d, "cursors.mean"), "int")} cursors in the '
+             f'{doc_label(d).lower()}', sect)
+        + f'<p class="c">Median keystroke of {num(SK("many-cursors-ferrum", d, "steady.count.mean"), "int")}, '
+          f'with {num(SK("many-cursors-ferrum", d, "cursors.mean"), "int")} cursors</p>' for d in docs])
+    scen("Saving the editor's state", f"save-{sect}", [
+        pair(f"save-{d}", "saving-ferrum", "saving-cm6", d, "saving.steady.median_ns", FRAME_T,
+             f"Saving the state of the {doc_label(d).lower()}", sect)
+        + f'<p class="c">Median of {num(SK("saving-ferrum", d, "saving.steady.count.mean"), "int")} saves to '
+          f'JSON text, with {num(SK("saving-ferrum", d, "cursors.mean"), "int")} cursors</p>' for d in docs])
+    scen("Restoring the editor's state", f"restore-{sect}", [
+        pair(f"restore-{d}", "saving-ferrum", "saving-cm6", d, "restoring.steady.median_ns", FRAME_T,
+             f"Restoring the state of the {doc_label(d).lower()}", sect)
+        + f'<p class="c">Median of {num(SK("saving-ferrum", d, "restoring.steady.count.mean"), "int")} '
+          f'restores from JSON text</p>' for d in docs])
+    return "".join(out)
+
+
+def pauses():
+    out = ['<div class="table-wrap"><table class="tbl"><thead><tr><th>Note</th><th>Side</th>'
+           '<th>Median</th><th>Slowest in a hundred</th><th>Slowest</th></tr></thead><tbody>']
+    for d in DOCS:
+        for side, r in (("Ferrum", "typing-ferrum"), (T("[cm6]"), "typing-cm6")):
+            cells = "".join(f'<td>{num(SK(r, d, "steady." + s + ".mean"), "time-ns")}</td>'
+                            for s in ("median_ns", "p99_ns", "max_ns"))
+            out.append(f'<tr><td>{doc_label(d)}</td><td>{side}</td>{cells}</tr>')
+    out.append("</tbody></table></div>")
+    charts = []
+    for d in ("typical-latin", "typical-han"):
+        charts.append(f'<div class="col"><h4>{doc_label(d)}: the slowest keystroke in a hundred</h4>'
+                      + pair(f"p99-{d}", "typing-ferrum", "typing-cm6", d, "steady.p99_ns", KEY_T,
+                             f"The slowest keystroke in a hundred, {doc_label(d).lower()}", "pauses")
+                      + "</div>")
+        charts.append(f'<div class="col"><h4>{doc_label(d)}: the slowest keystroke</h4>'
+                      + pair(f"max-{d}", "typing-ferrum", "typing-cm6", d, "steady.max_ns", KEY_T,
+                             f"The slowest keystroke, {doc_label(d).lower()}", "pauses")
+                      + "</div>")
+    return f'<div class="duo">{"".join(charts)}</div>' + "".join(out)
+
+
+def mem_keys(side, doc, fig):
+    return [RK(f"memory-{side}", r, doc, f"{fig}_constructions[{i}]") for r in (1, 2) for i in range(5)]
+
+
+def spread_expr(keys):
+    terms = ", ".join("{%s}" % k for k in keys)
+    return f"(max({terms}) - min({terms})) / min({terms})"
+
+
+def memory():
+    out = []
+    for fig, title in (("state_bytes", "Holding the note, with its cursor"),
+                       ("typed_states_bytes", "Keeping the states of one typed paragraph, the history of an undo")):
+        out.append(f'<article class="scenario"><h3>{title}</h3>{para("mem-" + fig, "sub")}<div class="quad">')
+        for d in DOCS:
+            fm = SK("memory-ferrum", d, fig + ".mean")
+            cm = SK("memory-cm6", d, fig + ".mean")
+            fk, ck = mem_keys("ferrum", d, fig), mem_keys("cm6", d, fig)
+            band = f"max(1.25, 1 + 2 * max({spread_expr(fk)}, {spread_expr(ck)}))"
+            cell = bars(f"mem-{fig}-{d}", [("Ferrum", fm, "fe"), (T("[cm6]"), cm, "cm")], "bytes")
+            v, j = verdict(fm, None, cm, None, band)
+            v = v.replace(" faster<", " smaller<").replace(" slower<", " larger<")
+            cell += v
+            rng = lambda ks: (num("min(%s)" % ", ".join("{%s}" % k for k in ks), "bytes") + " to "
+                              + num("max(%s)" % ", ".join("{%s}" % k for k in ks), "bytes"))
+            cell += (f'<p class="c">Over ten constructions: Ferrum {rng(fk)}; {T("[cm6]")} {rng(ck)}'
+                     + (f'; {num(SK("memory-ferrum", d, "typed_states_kept.mean"), "int")} states kept'
+                        if fig == "typed_states_bytes" else "") + "</p>")
+            if j == "slower":
+                COSTS.append(("memory", f'{title} ({doc_label(d).lower()}): Ferrum {num(fm, "bytes")}, '
+                                        f'{T("[cm6]")} {num(cm, "bytes")} '
+                                        f'({num(E("%s / %s", fm, cm), "ratio1")} as much)'))
+            out.append(f'<div class="col"><h4>{doc_label(d)}</h4>{cell}</div>')
+        out.append("</div></article>")
+    d = "typical-latin"
+    out.append('<article class="scenario"><h3>What the runtime and the engine cost before any note</h3>'
+               f'{para("mem-runtime", "sub")}<div class="table-wrap"><table class="tbl"><tbody>'
+               f'<tr><td>{T("[cm6]")}: the JavaScript runtime\'s heap at start (Node, before the engine loads)</td>'
+               f'<td>{num(SK("memory-cm6", d, "runtime.heap_bytes_at_start.mean"), "bytes")}</td></tr>'
+               f'<tr><td>{T("[cm6]")}: loading the engine adds</td>'
+               f'<td>{num(SK("memory-cm6", d, "engine_loaded_heap_bytes.mean"), "bytes")}</td></tr>'
+               f'<tr><td>{T("[cm6]")}: kept after the engine\'s first use (compiled code and type feedback)</td>'
+               f'<td>{num(SK("memory-cm6", d, "first_use_kept_bytes.mean"), "bytes")}</td></tr>'
+               f'<tr><td>Ferrum: the program\'s heap at start</td>'
+               f'<td>{num(SK("memory-ferrum", d, "runtime.heap_bytes_at_start.mean"), "bytes")}</td></tr>'
+               f'<tr><td>Ferrum: kept after the engine\'s first use (lazily built tables)</td>'
+               f'<td>{num(SK("memory-ferrum", d, "first_use_kept_bytes.mean"), "bytes")}</td></tr>'
+               '</tbody></table></div><p class="c">On the typical Latin note; the runtime\'s figures are the '
+               'runtime\'s, not the engine\'s.</p></article>')
+    return "".join(out)
+
+
+def cold_start():
+    d = "typical-latin"
+    fs, cs = "cold-start-ferrum", "cold-start-cm6"
+
+    def k(r, p):
+        return SK(r, d, p + ".mean")
+    rows = [
+        ("The whole start, as the launcher sees it", "started.wall.steady.median_ns"),
+        ("of which the runtime's own empty start (labeled the runtime's)", "runtime_empty.wall.steady.median_ns"),
+        ("The program's own time: from its first statement to the note opened and the paragraph typed",
+         "started.inside.steady.median_ns"),
+        ("of which opening the note", "started.opened.steady.median_ns"),
+    ]
+    out = ['<div class="duo">']
+    out.append('<div class="col"><h4>The program\'s own time</h4>'
+               + pair("cold-inside", fs, cs, d, "started.inside.steady.median_ns", None,
+                      "The program's own time at a cold start", "cold")
+               + f'<p class="c">Median of {num(k(fs, "started.inside.steady.count"), "int")} starts, '
+                 f'each typing {num(k(fs, "keystrokes"), "int")} keystrokes</p></div>')
+    out.append('<div class="col"><h4>The runtime\'s own empty start</h4>'
+               + bars("cold-runtime", [("Rust program", k(fs, "runtime_empty.wall.steady.median_ns"), "fe"),
+                                       ("Node", k(cs, "runtime_empty.wall.steady.median_ns"), "cm")])
+               + '<p class="c">A program that prints one line and does nothing else: the runtime\'s cost, '
+                 'not the engine\'s</p></div>')
+    out.append("</div>")
+    out.append('<div class="table-wrap"><table class="tbl"><thead><tr><th></th><th>Ferrum</th>'
+               f'<th>{T("[cm6]")}</th></tr></thead><tbody>')
+    for label, p in rows:
+        out.append(f'<tr><td>{label}</td><td>{num(k(fs, p), "time-ns")}</td><td>{num(k(cs, p), "time-ns")}</td></tr>')
+    out.append(f'<tr><td>of which loading the engine (Ferrum\'s is mapped with the program, before its first '
+               f'statement)</td><td>—</td><td>{num(k(cs, "started.engine_loaded.steady.median_ns"), "time-ns")}</td></tr>')
+    out.append("</tbody></table></div>")
+    # first keystrokes against steady ones
+    out.append(f'<h4>The first keystrokes of a session against later ones</h4>{para("cold-first", "sub")}'
+               '<div class="table-wrap"><table class="tbl"><thead><tr><th>Typical note</th><th>Side</th>'
+               '<th>First paragraph: median</th><th>First paragraph: slowest</th><th>Later: median</th>'
+               '<th>Later: slowest</th></tr></thead><tbody>')
+    for dd in ("typical-latin", "typical-han"):
+        for side, r in (("Ferrum", "typing-ferrum"), (T("[cm6]"), "typing-cm6")):
+            out.append(f'<tr><td>{SCRIPT_OF[dd.split("-")[1]]}</td><td>{side}</td>'
+                       f'<td>{num(SK(r, dd, "first.median_ns.mean"), "time-ns")}</td>'
+                       f'<td>{num(SK(r, dd, "first.max_ns.mean"), "time-ns")}</td>'
+                       f'<td>{num(SK(r, dd, "steady.median_ns.mean"), "time-ns")}</td>'
+                       f'<td>{num(SK(r, dd, "steady.max_ns.mean"), "time-ns")}</td></tr>')
+            fmx = SK(r, dd, "first.max_ns.mean")
+            if V(fmx) > KEY_NS:
+                OVER.append(("cold", f'The slowest of the first paragraph\'s keystrokes on {side}, '
+                                     f'{doc_label(dd).lower()}: {num(fmx, "time-ns")}, against the '
+                                     f'{T("[1 ms]")} target'))
+    out.append("</tbody></table></div>")
+    return "".join(out)
+
+
+PAR = [("Ferrum, a second thread sharing the state", "parallel-ferrum", "fe"),
+       ("[cm6] on its one thread, the search in slices", "parallel-cm6-main", "cm"),
+       ("[cm6], a worker sent a copy of the text", "parallel-cm6-worker", "cm2"),
+       ("[cm6], a worker kept current by each edit", "parallel-cm6-changes", "cm3")]
+
+
+def parallel():
+    out = ['<div class="duo">']
+    for d in ("large-latin", "large-han"):
+        rows = [(T(lbl), SK(r, d, "steady.median_ns.mean"), cls) for lbl, r, cls in PAR]
+        cell = f'<h4>{doc_label(d)}</h4>' + bars(f"par-{d}", rows)
+        fm, fb = SK("parallel-ferrum", d, "steady.median_ns.mean"), SK("parallel-ferrum", d, "steady.median_ns.band")
+        for lbl, r, _ in PAR[1:]:
+            cm, cb = SK(r, d, "steady.median_ns.mean"), SK(r, d, "steady.median_ns.band")
+            v, j = verdict(fm, fb, cm, cb)
+            cell += v.replace('<p class="v', f'<p data-against="{esc(r)}" class="v').replace(
+                "</p>", f' than {T(lbl)}</p>', 1)
+            if j == "slower":
+                COSTS.append(("parallel", f'Keystrokes during a search, {doc_label(d).lower()}, against {T(lbl)}'))
+        cell += (f'<p class="c">Median keystroke of {num(SK("parallel-ferrum", d, "steady.count.mean"), "int")}, '
+                 f'one every {num(SK("parallel-ferrum", d, "pace_ns.mean"), "time-ns")}, each from its arrival '
+                 f'to its new state, while the note is searched for every occurrence of a word '
+                 f'({num(SK("parallel-ferrum", d, "word_count.mean"), "int")} of them) after each change</p>')
+        out.append(f'<div class="col">{cell}</div>')
+    out.append("</div>")
+    out.append('<div class="table-wrap"><table class="tbl"><thead><tr><th>Note</th><th>Way</th>'
+               '<th>Keystroke: median</th><th>Slowest in a hundred</th><th>Slowest</th>'
+               '<th>One search</th><th>Main thread\'s cost per change</th></tr></thead><tbody>')
+    for d in ("large-latin", "large-han"):
+        for lbl, r, _ in PAR:
+            cost = {"parallel-ferrum": ("handoffs.time.median_ns", "hand the state over"),
+                    "parallel-cm6-worker": ("copies.time.median_ns", "copy and send the text"),
+                    "parallel-cm6-changes": ("sends.time.median_ns", "send the edit's changes")}.get(r)
+            c = (f'{num(SK(r, d, cost[0] + ".mean"), "time-ns")} to {cost[1]}' if cost
+                 else "none: the search runs between keystrokes")
+            cells = "".join(f'<td>{num(SK(r, d, "steady." + s + ".mean"), "time-ns")}</td>'
+                            for s in ("median_ns", "p99_ns", "max_ns"))
+            out.append(f'<tr><td>{doc_label(d)}</td><td>{T(lbl)}</td>{cells}'
+                       f'<td>{num(SK(r, d, "searches.time.median_ns.mean"), "time-ns")}</td><td>{c}</td></tr>')
+    out.append("</tbody></table></div>")
+    out.append(f'<p class="c">The worker kept current is first sent the whole note once: '
+               f'{num(SK("parallel-cm6-changes", "large-latin", "initial_copy_ns.mean"), "time-ns")} '
+               f'(Latin), {num(SK("parallel-cm6-changes", "large-han", "initial_copy_ns.mean"), "time-ns")} (Han), '
+               f'and holds a second copy of the text.</p>')
+    return "".join(out)
+
+
+# ---------------------------------------------------------------- correctness
+
+INVISIBLE = ("Cf", "Mn", "Me")
+
+
+def utf16_slice(s, a, b):
+    u = s.encode("utf-16-le")
+    return u[2 * a:2 * b].decode("utf-16-le", errors="replace")
+
+
+def seg_html(seg):
+    if all(unicodedata.category(c) in INVISIBLE or 0xE0000 <= ord(c) <= 0xE01EF for c in seg) and seg:
+        return '<span class="seg inv">invisible marks</span>'
+    return f'<span class="seg">{esc(seg)}</span>'
+
+
+def segments(text, cuts):
+    pts = [0] + sorted(set(cuts))
+    return [utf16_slice(text, a, b) for a, b in zip(pts, pts[1:]) if b > a]
+
+
+CASES = [  # (fixture id, script, what a person sees)
+    ("F0053", "Devanagari", "a word with a conjunct, the cursor moving forward through it"),
+    ("F0052", "Hangul written as conjoining letters", "syllables built from separate letters"),
+    ("F0022", "emoji (Common)", "the flag of a subdivision, a black flag followed by invisible tag marks"),
+    ("F7008", "Han, with a variation selector", "an ideograph with an invisible mark that selects its form"),
+]
+
+
+def correctness_cases():
+    fx = {e["id"]: e for e in json.load(open(CORRECTNESS, encoding="utf-8"))["fixtures"]}
+    out = ['<div class="cases">']
+    for fid, script, what in CASES:
+        e = fx[fid]
+        text = e["input"].get("str") or e["input"].get("string")
+        if e["op"] == "findClusterBreak.walk":
+            c_cuts, f_cuts = e["cm6"]["ok"]["forward"], e["ferrum"]["ok"]["forward"]
+        else:
+            c_cuts, f_cuts = [e["cm6"]["ok"]], [e["ferrum"]["ok"]]
+            n16 = len(text.encode("utf-16-le")) // 2
+            c_cuts, f_cuts = c_cuts + [n16], f_cuts + [n16]
+        row = lambda cuts: "".join(seg_html(s) for s in segments(text, cuts))
+        out.append(f'<div class="case"><p class="tag">{esc(script)} · constructed · fixture '
+                   f'{lit(fid, "a fixture id, docs/parity/ferrum-state/fixtures/text.jsonl")}</p>'
+                   f'<p class="what">{esc(what)}</p>'
+                   f'<div class="segs"><span class="who">{T("[cm6]")}</span>{row(c_cuts)}</div>'
+                   f'<div class="segs"><span class="who">Ferrum</span>{row(f_cuts)}</div></div>')
+    out.append("</div>")
+    return "".join(out)
+
+
+def correctness():
+    cmp_ = lambda p: SK("clusters", "compare", p + ".mean")
+    by = json.load(open(os.path.join(DATA, "clusters", "1", "out", "clusters", "compare.json"),
+                        encoding="utf-8"))["by_dominant_script"]
+    out = [f'<div class="big"><p class="figure">{num(cmp_("cm6_stops_inside_ferrum_cluster"), "int")}</p>'
+           f'<p>places where {T("[cm6]")} stops inside what Ferrum keeps as one character, among '
+           f'{num(cmp_("positions_read"), "int")} places read in {num(cmp_("lines"), "int")} lines of '
+           f'{num(cmp_("notes"), "int")} real notes; and '
+           f'{num(cmp_("ferrum_stops_inside_cm6_cluster"), "int")} the other way</p></div>']
+    out.append('<div class="table-wrap"><table class="tbl"><thead><tr><th>Main script of the note</th>'
+               '<th>Notes</th><th>Lines</th><th>Places where the two differ</th></tr></thead><tbody>')
+    for s in sorted(by, key=lambda s: -by[s]["notes"]):
+        if s == "(none)":
+            continue
+        p = lambda f: SK("clusters", "compare", f"by_dominant_script.{s}.{f}.mean")
+        out.append(f'<tr><td>{esc(s)}</td><td>{num(p("notes"), "int")}</td><td>{num(p("lines"), "int")}</td>'
+                   f'<td>{num(E("%s + %s", p("cm6_stops_inside_ferrum_cluster"), p("ferrum_stops_inside_cm6_cluster")), "int")}</td></tr>')
+    out.append("</tbody></table></div>")
+    out.append(para("corr-cases", "sub"))
+    out.append(correctness_cases())
+    return "".join(out)
+
+
+# ---------------------------------------------------------------- conditions
+
+def stamp_leaves(doc, at=()):
+    if isinstance(doc, dict):
+        for k, v in doc.items():
+            yield from stamp_leaves(v, at + (k,))
+    elif isinstance(doc, list):
+        for i, v in enumerate(doc):
+            yield from stamp_leaves(v, at + (i,))
+    else:
+        yield at
+
+
+def stamp_path(at):
+    out = ""
+    for a in at:
+        if isinstance(a, int):
+            out += f"[{a}]"
+        elif re.fullmatch(r"[A-Za-z0-9_@$+-]+", a):
+            out += ("." if out else "") + a
+        else:
+            out += f"['{a}']"
+    return out
+
+
+def stamp_table():
+    st = json.load(open(os.path.join(DATA, "stamp.json"), encoding="utf-8"))
+    out = ['<div class="table-wrap"><table class="tbl stamp"><thead><tr><th>Condition</th><th>Value</th></tr>'
+           '</thead><tbody>']
+    for at in stamp_leaves(st):
+        name = []
+        for a in at:
+            if isinstance(a, int):
+                name.append(lit(f"[{a}]", "a position in a list of the stamp"))
+            else:
+                name.append(lit(a, "a name in the stamp") if any(ch.isdigit() for ch in a) else esc(a))
+        out.append(f'<tr><td>{" ".join(name)}</td><td>{num("stamp.json:" + stamp_path(at))}</td></tr>')
+    out.append("</tbody></table></div>")
+    return "".join(out)
+
+
+def conditions_words():
+    s = lambda p: "stamp.json:" + p
+    return (f'<ul class="conds">'
+            f'<li>One machine: {num(s("cpu"))}, {num(s("cores"), "int")} cores, {num(s("memory_bytes"), "bytes")} '
+            f'of memory, {num(s("kernel"))}; load average before the run {num(s("load_before[0]"), "fixed2")}, '
+            f'after it {num(s("load_after[0]"), "fixed2")}.</li>'
+            f'<li>Ferrum: {num(s("crate"))} at {num(s("tag"))} (commit {num(s("commit"), "hash7")}), '
+            f'built by {num(s("rustc"))} with the release profile.</li>'
+            f'<li>{T("[cm6]")}: the published package @codemirror/state {num(s("npm[\'@codemirror/state\']"))} '
+            f'on Node {num(s("node"))}, not in a browser.</li>'
+            f'<li>One session on {num(s("date"), "date")}, every runner run {num(s("runs"), "int")} times, '
+            f'the sides in turn.</li>'
+            f'{para("cond-back-to-back", "li").replace("<p", "<li").replace("</p>", "</li>")}'
+            f'{para("cond-corpus", "li").replace("<p", "<li").replace("</p>", "</li>")}'
+            f'</ul>')
+
+
+# ---------------------------------------------------------------- the page
+
+def headline():
+    d = "typical-latin"
+    fm = SK("typing-ferrum", d, "steady.median_ns.mean")
+    cm = SK("typing-cm6", d, "steady.median_ns.mean")
+    return (f'<div class="hero-fig"><div><p class="label">One keystroke in a typical note, Ferrum</p>'
+            f'<p class="figure fe-t">{num(fm, "time-ns")}</p></div>'
+            f'<div><p class="label">The same keystroke, {T("[cm6]")}</p>'
+            f'<p class="figure cm-t">{num(cm, "time-ns")}</p></div>'
+            f'<div><p class="label">The target for a keystroke in the core</p>'
+            f'<p class="figure">{T("[1 ms]")}</p></div></div>')
+
+
+def section(sid, title, body, intro=True):
+    return (f'<section id="{sid}" data-crate="ferrum-state"><h2>{title}</h2>'
+            f'{para(sid) if intro else ""}{body}</section>')
+
+
+def costs():
+    items = [f"<li>{h}</li>" for _, h in COSTS]
+    over = [f"<li>{h}</li>" for _, h in OVER]
+    return (f'{para("costs-slower", "sub")}<ul class="costs">{"".join(items)}</ul>'
+            f'{para("costs-over", "sub")}<ul class="costs">{"".join(over)}</ul>'
+            f'{para("costs-buys", "sub")}')
+
+
+def page():
+    st = "stamp.json:"
+    parts = []
+    parts.append(section("typical", "Everyday editing: the typical note",
+                         para("blocks", "sub") + '<div class="duo">'
+                         + "".join(f'<div class="col"><h4>The paragraph typed into a {SCRIPT_OF[s]} note</h4>'
+                                   f'{block_text("typical-" + s)}</div>' for s in ("latin", "han"))
+                         + "</div>" + scenario_rows("typical")))
+    parts.append(section("large", "Large notes", scenario_rows("large")))
+    parts.append(section("pauses", "Pauses: the slowest keystrokes", pauses()))
+    parts.append(section("correctness", "Where the cursor stops", correctness()))
+    parts.append(section("memory", "Memory", memory()))
+    parts.append(section("cold-start", "Cold start", cold_start()))
+    parts.append(section("parallel", "Work beside typing", parallel()))
+    parts.append(section("costs", "Costs", costs()))
+    parts.append(section("conditions", "How this was measured", conditions_words()))
+    parts.append(f'<section id="all-measurements" data-crate="ferrum-state"><h2>All measurements</h2>'
+                 f'{para("all-measurements")}<details><summary>Every condition of the run</summary>'
+                 f'{stamp_table()}</details></section>')
+    style = open(STYLE, encoding="utf-8").read()
+    script = open(SCRIPT, encoding="utf-8").read()
+    nav = "".join(f'<a href="#{i}">{t}</a>' for i, t in (
+        ("typical", "Typical notes"), ("large", "Large notes"), ("pauses", "Pauses"),
+        ("correctness", "Correctness"), ("memory", "Memory"), ("cold-start", "Cold start"),
+        ("parallel", "Beside typing"), ("costs", "Costs"), ("conditions", "Method")))
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ferrum against CodeMirror</title>
+<style>
+{style}</style>
+</head>
+<body>
+<header class="top">
+<div class="wrap">
+<p class="kicker">Ferrum · a native Rust editor engine</p>
+<h1>{T(prose.TITLE)}</h1>
+{para("intro")}
+<div class="crate-pick"><label for="crate">Crate</label>
+<select id="crate"><option value="ferrum-state" selected>{esc(V(st + "crate"))}</option></select>
+<span class="rel">released as {num(st + "tag")}</span></div>
+{headline()}
+{para("scope", "scope")}
+<nav class="toc">{nav}</nav>
+</div>
+</header>
+<main class="wrap">
+{chr(10).join(parts)}
+</main>
+<footer class="wrap">{para("footer", "foot")}</footer>
+<script>
+{script}</script>
+</body>
+</html>
+"""
+
+
+def main():
+    text = page()
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(OUT, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    print(f"wrote {os.path.relpath(OUT, ROOT)} ({len(text.encode('utf-8'))} bytes; "
+          f"{len(COSTS)} costs, {len(OVER)} above a target)")
+
+
+if __name__ == "__main__":
+    main()
