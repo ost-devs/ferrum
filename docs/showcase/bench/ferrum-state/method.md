@@ -3,11 +3,11 @@
 The method of the showcase's runners for `ferrum-state` 0.2.0 (`docs/showcase/plan.md`, steps 3 and 5a and the standing rules "How it is timed"): for each measure, what each side counts and why the two count the same thing, with the probe that shows it and its output. The page (`docs/showcase/README.md`) states each figure's conditions from here.
 
 - **Versions.** Ferrum: `crates/ferrum-state` at tag `ferrum-state-v0.2.0` (be5b6a3); every `crates/ferrum-state/src/...:line` below is a line at that tag. cm6: the published npm package `@codemirror/state` 6.7.6 with `@marijn/find-cluster-break` 1.0.4, installed by `docs/showcase/bench/ferrum-state/cm6/package-lock.json`, on Node v22.23.5. A `mirrors/cm6/...:line` is a line at the pin of `mirrors/mirrors.json` (`state` 6.7.6, `view` 6.43.15, `commands` 6.11.1, `language` 6.13.1).
-- **The probes' outputs below** were made on 2026-12-17 from the repository at fd9ac71 with the runners and probes of this file's commit, with `--root` the repository itself (its `crates/` and `docs/showcase/corpus/` are the tag's tree's: `git diff be5b6a3 fd9ac71 -- crates/` is empty). Each probe ran in a process of its own, one document per process. They are smoke runs that show what a runner counts; the figures the page shows come from the runs of `tools/showcase.py run`, never from here.
+- **The probes' outputs below** were made on 2026-12-17 from the repository at fd9ac71 with the runners and probes of this file's commit, with `--root` the repository itself (its `crates/` and `docs/showcase/corpus/` are the tag's tree's: `git diff be5b6a3 fd9ac71 -- crates/` is empty). Each probe ran in a process of its own, one document per process. They are smoke runs that show what a runner counts; the figures the page shows come from the runs of `tools/showcase.py run`, never from here. The sections step 5c wrote or rewrote ("Correctness: the fixtures `state.imp.001` changes", "Clusters on real notes", and under "Memory" its first paragraph and the probe "the five constructions of each document and side") were run on 2026-12-17 from the repository at 3f74453, the same way, while a pilot of other runners was running on the machine: no time in them is data.
 
 ## The runners
 
-`docs/showcase/bench/ferrum-state/runners.json` holds nineteen entries, each one shell command run in `docs/showcase/bench/ferrum-state` of the tag's tree (`$SHOWCASE_TREE`, made by `tools/showcase.py run`).
+`docs/showcase/bench/ferrum-state/runners.json` holds twenty-one entries, each one shell command run in `docs/showcase/bench/ferrum-state` of the tag's tree (`$SHOWCASE_TREE`, made by `tools/showcase.py run`).
 
 | Entry | Process | Writes |
 |---|---|---|
@@ -23,6 +23,8 @@ The method of the showcase's runners for `ferrum-state` 0.2.0 (`docs/showcase/pl
 | `g8-cm6` | `docs/parity/ferrum-state/bench/g8.ts` under `tsx` | `out/g8-cm6/cm6.jsonl` |
 | `cold-start-ferrum`, `cold-start-cm6` | `rust/src/bin/coldstart.rs`, which starts the side's process (`rust/src/bin/cold.rs`; `node cm6/cold.mjs`) and its runtime's empty process (`rust/src/bin/empty.rs`; `node cm6/empty.mjs`) again and again, on `typical-latin` | `out/<entry>/typical-latin.json`, the samples `typical-latin.txt`, and `keys.txt`, the keystrokes the started process types |
 | `parallel-ferrum` | `cm6/g8_word.py`, then `rust/src/bin/parallel.rs`, one process per document | `out/parallel-ferrum/g8-word.json`, and `<document>.json` and the samples `<document>.txt` for `large-latin`, `large-han` and `g8-100n` |
+| `clusters-ferrum` | `cm6/clusters_notes.py`, then `rust/src/bin/clusters.rs`, one process for every corpus note | `out/clusters-ferrum/clusters.json` |
+| `clusters-cm6` | `cm6/clusters_notes.py`, then `node cm6/clusters.mjs`, one process for every corpus note | `out/clusters-cm6/clusters.json` |
 | `parallel-cm6-main`, `parallel-cm6-worker` | `cm6/g8_word.py`, then `node cm6/parallel.mjs --variant main` or `--variant worker` (with `cm6/parallel-worker.mjs`), one process per document | the same, under `out/<entry>/` |
 
 The documents are `typical-latin` (the headline), `large-latin`, `typical-han` and `large-han`, and the blocks `block-latin` and `block-han`, read by id from `docs/showcase/corpus/documents.json` by both sides (`entry`, `block_of` in `rust/src/lib.rs`; `entry`, `blockOf` in `cm6/common.mjs`); a document's typed text is the block of its `script`.
@@ -299,11 +301,11 @@ Each output holds every time (the samples file) and, over the steady times, the 
 
 ## Memory
 
-**What the figure is.** What the state alone keeps alive (`docs/showcase/plan.md`, "Memory: what the state alone keeps alive"; the decision on Q6, `docs/decisions/method.md`, "2026-12-17 · What a memory figure counts"): `state_bytes`, the state that holds the document with its cursor where typing puts it; `typed_states_bytes`, the states of one typing of the block (138 for a Latin document, 64 for a Han one: `typed_states_kept`), all kept, beyond the state they were typed from. Each figure is the second of two identical constructions in one process (`construct` on both sides); what the first leaves after it is dropped is `first_use_kept_bytes`, the engine's first use, apart. The runtime's figures are apart too: `runtime` (the heap and the resident set before the program reads anything) and, on cm6's side, `engine_loaded_heap_bytes`, what loading `@codemirror/state` adds (the runner loads it with a dynamic `import` after the runtime's figures).
+**What the figure is.** What the state alone keeps alive (`docs/showcase/plan.md`, "Memory: what the state alone keeps alive"; the decision on Q6, `docs/decisions/method.md`, "2026-12-17 · What a memory figure counts"): `state_bytes`, the state that holds the document with its cursor where typing puts it; `typed_states_bytes`, the states of one typing of the block (138 for a Latin document, 64 for a Han one: `typed_states_kept`), all kept, beyond the state they were typed from. In one process the runner makes a first construction (`construct` on both sides) and drops it; what it leaves is `first_use_kept_bytes`, the engine's first use, apart. Then five identical constructions, the second to the sixth, each dropped before the next (on cm6's side inside a function that returns only the figures, `once`); each figure is the median of the five, and the five, in the order made, are beside it in `<figure>_constructions` (`constructions`: 5), as the standing rule says since Q7 (`docs/decisions/method.md`, "2026-12-17 · cm6's memory figure that moves between constructions, and the pilot's noise"). The runtime's figures are apart too: `runtime` (the heap and the resident set before the program reads anything) and, on cm6's side, `engine_loaded_heap_bytes`, what loading `@codemirror/state` adds (the runner loads it with a dynamic `import` after the runtime's figures).
 
 **Each side's count.**
 - *cm6*: the growth of V8's used heap (`process.memoryUsage().heapUsed`) after two forced full collections (`gc()`, `--expose-gc`), which counts each object whole, its header included.
-- *Ferrum*: the bytes the system allocator (glibc's `malloc`) holds for the live blocks, counted by a global allocator that wraps it (`Counting` in `rust/src/bin/memory.rs`): for each block, the usable size the allocator reports (`malloc_usable_size`) and its header word, so each block's header and rounding are in; beside it, the bytes requested (`*_requested_bytes`) and the count of blocks (`*_blocks`). A block served by `mmap` carries a second header word, which is added from `mallinfo2`'s count of such blocks (`*_mmapped_blocks`); there are none in any figure of the four documents (the third-construction probe below).
+- *Ferrum*: the bytes the system allocator (glibc's `malloc`) holds for the live blocks, counted by a global allocator that wraps it (`Counting` in `rust/src/bin/memory.rs`): for each block, the usable size the allocator reports (`malloc_usable_size`) and its header word, so each block's header and rounding are in; beside it, the bytes requested (`*_requested_bytes`) and the count of blocks (`*_blocks`). A block served by `mmap` carries a second header word, which is added from `mallinfo2`'s count of such blocks (`*_mmapped_blocks`); there are none in any construction of the four documents (the probe of the five constructions below).
 
 **The runner's own references are out.** On both sides the work runs inside functions that have returned before the heap is read (`build`, `type_all`/`typeAll`, `construct`), and the list that keeps the typed states is made before every baseline, so neither the runner's copy of the text nor its list is counted. On cm6's side V8's record of the last regular expression match (`RegExp.input`), which keeps its subject alive and which `EditorState.create` and `toText` set when they split a string, is cleared before each collection by a match on the empty string (`heap()` in `cm6/memory.mjs`).
 
@@ -417,34 +419,88 @@ source large-han: the text's buffer 113972 bytes; a state from it, the text kept
 
 Dropping the text frees exactly its buffer: the state copied what it keeps.
 
-### Probe: the third construction beside the second, and `RegExp.input` cleared and not
+### Probe: the five constructions of each document and side, and `RegExp.input` cleared and not
 
-Each memory runner with `--third` (a third construction after the second is dropped, measured the same way), and cm6's with `--keep-last-match` (`RegExp.input` left as the program leaves it before each collection), one process per document and run:
+Each memory runner as `runners.json` runs it, and cm6's again with `--keep-last-match` (`RegExp.input` left as the program leaves it before each collection), one process per document and run:
 
 ```
-$ memory --root <root> --doc <document> --out <file> --third
-$ node --expose-gc cm6/memory.mjs --root <root> --doc <document> --out <file> --third
+$ memory --root <root> --doc <document> --out <file>
+$ node --expose-gc cm6/memory.mjs --root <root> --doc <document> --out <file>
 $ node --expose-gc cm6/memory.mjs --root <root> --doc <document> --out <file> --keep-last-match
-typical-latin ferrum: state 5392 / third 5424; typed 428096 / third 428144; first use 2256; mmapped blocks 0, 0, 0, 0
-typical-latin cm6:    state 9288 / third 8680; typed 130008 / third 130352; first use 212488; external growth 0, 0, 0, 0
-typical-latin cm6, RegExp.input not cleared: state 9288; typed 129960; first use 212488
-large-latin ferrum: state 248272 / third 248480; typed 502144 / third 502000; first use 2256; mmapped blocks 0, 0, 0, 0
-large-latin cm6:    state 347152 / third 350472; typed 205472 / third 219448; first use 209824; external growth 0, 0, 0, 0
-large-latin cm6, RegExp.input not cleared: state 347152; typed 204760; first use 210376
-typical-han ferrum: state 3696 / third 3696; typed 240768 / third 240720; first use 2256; mmapped blocks 0, 0, 0, 0
-typical-han cm6:    state 7008 / third 10472; typed 58312 / third 51640; first use 161480; external growth 0, 0, 0, 0
-typical-han cm6, RegExp.input not cleared: state 5304; typed 58264; first use 163184
-large-han ferrum: state 152160 / third 152208; typed 214576 / third 214592; first use 2256; mmapped blocks 0, 0, 0, 0
-large-han cm6:    state 141120 / third 131480; typed 69560 / third 70232; first use 189664; external growth 0, 0, 0, 0
-large-han cm6, RegExp.input not cleared: state 44408; typed 69512; first use 286376
+typical-latin ferrum: state 5408 [5392, 5408, 5456, 5408, 5456]; typed 428080 [428144, 427968, 428064, 428256, 428080]; first use 2272; mmapped blocks [0, 0, 0, 0, 0] [0, 0, 0, 0, 0]
+typical-latin cm6:    state 7752 [9288, 7400, 7752, 33536, 7568]; typed 130352 [127000, 130352, 140336, 113088, 154048]; first use 212344; external growth [0, 0, 0, 0, 0] [0, 0, 0, 0, 0]
+typical-latin cm6, RegExp.input not cleared: state 6592 [9288, 6592, 6432, 33536, 5352]; typed 126952 [126952, 130024, 125304, 125488, 142896]; first use 212344
+large-latin ferrum: state 248432 [248368, 248256, 248512, 248432, 248448]; typed 502016 [502016, 501936, 502048, 501968, 502080]; first use 2288; mmapped blocks [0, 0, 0, 0, 0] [0, 0, 0, 0, 0]
+large-latin cm6:    state 347152 [347152, 353920, 344680, 387640, -6736]; typed 189376 [202072, 182200, 210296, 186224, 189376]; first use 209680; external growth [0, 0, 0, 0, 0] [0, 0, 0, 0, 0]
+large-latin cm6, RegExp.input not cleared: state 353128 [347152, 378656, 343832, 365664, 353128]; typed 188976 [205424, 187344, 155560, 205008, 188976]; first use 209632
+typical-han ferrum: state 3696 [3696, 3696, 3696, 3696, 3696]; typed 240640 [240640, 240800, 240864, 240528, 240608]; first use 2272; mmapped blocks [0, 0, 0, 0, 0] [0, 0, 0, 0, 0]
+typical-han cm6:    state 7496 [7008, 10472, 5600, 29352, 7496]; typed 51320 [58312, 51640, 51320, 50544, 51168]; first use 161336; external growth [0, 0, 0, 0, 0] [0, 0, 0, 0, 0]
+typical-han cm6, RegExp.input not cleared: state 4024 [5304, 3944, 3896, 27648, 4024]; typed 51640 [58264, 51640, 51472, 52384, 49112]; first use 163040
+large-han ferrum: state 152176 [152096, 152304, 152240, 152176, 152176]; typed 214656 [214656, 214576, 214656, 214608, 214672]; first use 2272; mmapped blocks [0, 0, 0, 0, 0] [0, 0, 0, 0, 0]
+large-han cm6:    state 137872 [141120, 131480, 126784, 147872, 137872]; typed 69016 [65696, 70232, 69904, 68152, 69016]; first use 189520; external growth [0, 0, 0, 0, 0] [0, 0, 0, 0, 0]
+large-han cm6, RegExp.input not cleared: state 38808 [44408, 38808, 30072, 51160, 34312]; typed 67488 [65648, 65360, 69904, 79928, 67488]; first use 286232
 ```
 
-(Read from the outputs' `state_bytes`, `typed_states_bytes`, `third`, `first_use_kept_bytes`, `*_mmapped_blocks` and `external_bytes_growth`.)
+(Each line reads one output: the median, then `<figure>_constructions`, of `state_bytes` and `typed_states_bytes`; `first_use_kept_bytes`; `state_mmapped_blocks_constructions` and `typed_states_mmapped_blocks_constructions`; `external_bytes_growth`'s `state_constructions` and `typed_states_constructions`.)
 
-- *Third against second.* Ferrum's figures move by at most 0.6% from the second construction to the third. cm6's move by 0.3% to 7% on the Latin documents and on `large-han`, and by 49% on the state of `typical-han` (7,008 to 10,472) and 11% on its typed states. Whether the second construction is steady enough is step 4's question (Q6's decision, "Reopens it").
-- *`RegExp.input` not cleared.* The figures of `large-han` and `typical-han` change: `large-han`'s state counts 44,408 instead of 141,120. A deduction, not measured apart: the baseline then holds the text of the dropped first construction, which `RegExp.input` keeps until the second construction's split replaces it, so the figure loses about one text (`large-han`'s grows the heap by 96,856, the probe `source`).
-- *Nothing outside the heap.* A cm6 state's external memory (ArrayBuffers and what native code holds for JavaScript objects) grows by 0 in every measure.
-- *First use.* What the first construction leaves on Ferrum's side is 2,256 bytes held on every document; on cm6's, 161,480 to 212,488, with no sign of growing with the document.
+- *Ferrum.* Its five constructions differ by at most 1.2% (`typical-latin`'s state, 5,392 to 5,456); every other figure by 0.2% or less.
+- *cm6.* Its constructions spread far more, and not by the document's size: `typical-latin`'s state from 7,400 to 33,536, `typical-han`'s from 5,600 to 29,352, `large-han`'s from 126,784 to 147,872. The fourth construction is the largest of the five on `typical-latin`, `typical-han` and `large-latin` (it was in the smoke run of this step's first commit too). On `large-latin` the fifth state counts −6,736 bytes: the heap after it is built is smaller than before. A negative figure makes the band's spread, `(largest − smallest) / smallest`, meaningless; that is Q13 (`docs/showcase/questions.md`).
+- *Not V8's bytecode flushing.* Three runs more of `typical-latin`, `large-latin` and `typical-han`, each also with `node --no-flush-bytecode`, show the same shape both ways: the fourth the largest in every run but one (with the flag, `large-latin`'s first run, whose second is larger), and `large-latin`'s fifth −8,872, 34,824 and 6,408 by default, −9,192 and −7,176 in two of three runs with the flag (`.scratch/showcase/s5c/mem/r*-*.json`, `n*-*.json`; not data). What V8 frees in that window is not verified.
+- *`RegExp.input` not cleared.* The medians move, the most on `large-han`, whose state is 38,808 instead of 137,872. A deduction, not measured apart: the baseline then holds the text of the dropped construction before, which `RegExp.input` keeps until the next split replaces it, so a figure loses about one text (`large-han`'s grows the heap by 96,856, the probe `source`).
+- *Nothing outside the heap.* A cm6 state's external memory (ArrayBuffers and what native code holds for JavaScript objects) grows by 0 in every construction.
+- *First use.* What the first construction leaves on Ferrum's side is 2,272 to 2,288 bytes held; on cm6's, 161,336 to 212,344, with no sign of growing with the document.
+
+## Correctness: the fixtures `state.imp.001` changes
+
+`docs/showcase/bench/ferrum-state/correctness.py` writes `correctness.json` beside it from committed files only (the paths and their sha256 are its `sources`): for each fixture that `docs/parity/ferrum-state/fixtures/improved/state.imp.001.jsonl` holds, the input and the output recorded from cm6 (`docs/parity/ferrum-state/fixtures/text.jsonl`), and the improved output, which is what cm6 gives once patched by the row's reference patch and what Ferrum's replay compares against. Whether Ferrum ran it comes from the replay of the restated verdict, `docs/parity/ferrum-state/conformance/delta/accepted/report.jsonl` (made at 38b7d9b; `git diff 38b7d9b be5b6a3 -- crates/ferrum-state` touches only `CHANGELOG.md`, `README.md` and the version in `Cargo.toml`, and `git diff be5b6a3 3f74453` of the three files read is empty). Each entry's fields: `id`, `item_id`, `behaviors`, `op` (`steps` for a generated case of several calls), `note`, `text` (the input string; `{"utf16": [...]}` for one a Rust string cannot hold), `input` (whole), `unit` (UTF-16 code units: the fixtures' `encoding`, on both sides), `cm6`, `reference_patch`, `ferrum` (the improved output where the replay ran the fixture whole or in part, `null` where it ran nothing), `ferrum_replay` (`equal`, `part` or `none`) and `ferrum_left_out` (the replay's reasons, for `part` and `none`). The script fails when a fixture's improved output equals cm6's, or when the replay did not compare a fixture with this row's output.
+
+```
+$ python3 docs/showcase/bench/ferrum-state/correctness.py; python3 -c '…print(d["counts"])'
+{'fixtures': 133, 'by_replay': {'equal': 36, 'part': 65, 'none': 32}, 'by_op': {'countColumn': 6, 'findClusterBreak': 16, 'findClusterBreak.walk': 2, 'findColumn': 11, 'steps': 98}}
+```
+
+The 32 that Ferrum's replay ran in no part are inputs of lone surrogates (`type`, `docs/parity/ferrum-state/conformance.md`, the row of `state.imp.001`); their `ferrum` is null, and only `reference_patch` gives what the improvement's rule says. The first entry, read from the file:
+
+```
+{"id":"F0022", … "op":"findClusterBreak", "note":"subdivision flag: the tag characters are Extend but at or above U+30000, outside the package's table, so the cluster ends after U+1F3F4", "text":"🏴󠁧󠁢󠁥󠁮󠁧󠁿x", … "unit":"UTF-16 code unit", "cm6":{"ok":2}, "ferrum":{"ok":14}, "reference_patch":{"ok":14}, "ferrum_replay":"equal", "ferrum_left_out":[]}
+```
+
+The script writes the same bytes on each run (no time, no machine in the file): run again after its commit, `git status --porcelain` on the file is empty.
+
+## Clusters on real notes
+
+Where cm6's `findClusterBreak` stops inside what Ferrum's `find_cluster_break` keeps as one cluster, on every corpus note, through the two public functions (`docs/showcase/plan.md`, step 5c, item (ii)).
+
+- *The notes.* `cm6/clusters_notes.py` reads every note as `docs/showcase/corpus/measure.py` reads it, with its own functions (`fetch_source`, `tree`, `blobs`, `is_note`; a source missing from the tree's `.scratch/showcase/corpus/` is fetched, which needs the network), in its order, and checks the list against the committed `docs/showcase/corpus/distribution.json` (source, path and bytes of each note, and their count). It writes each note's lines, split on `/\r\n?|\n/` as cm6 splits a document by default (`mirrors/cm6/state/src/change.ts:3`, `DefaultSplit`), with the note's `dominant_script` from `distribution.json`. Each side's runner writes the file, reads it, and removes it.
+- *Per line, not per note.* An editor's cursor moves inside a line: a document's lines hold no break (D2, `.claude/rules/decisions.md`). So a line break, `\r\n` among them, where cm6 stops inside the pair and Ferrum does not (fixture F0084), is no position a person reaches, and it is not counted.
+- *Each side.* `cm6/clusters.mjs` (`findClusterBreak` of `@codemirror/state`, `includeExtending` at its default, true) and `rust/src/bin/clusters.rs` (`find_cluster_break` of `ferrum-state`, `include_extending` true) walk each line forward from its start and backward from its end, one call a step, and record the code point boundaries inside the line where the walk did not stop (`joins`), in code points from the line's start: cm6's UTF-16 positions and Ferrum's UTF-8 positions converted, and a cm6 stop between the two units of a surrogate pair counted apart (`stops_inside_code_point`). Both record what they read (`notes_bytes`, `notes`, `lines`, `positions_read`, `calls_forward`, `calls_backward`).
+- *The count.* `cm6/clusters_compare.py` reads both outputs, fails unless they read the same notes, and counts `cm6_stops_inside_ferrum_cluster`: positions where Ferrum's two walks both join and a walk of cm6 stops; and the other way, `ferrum_stops_inside_cm6_cluster`. It counts by the note's dominant script, with the notes, lines and positions read of each, and by the Script (Scripts.txt, Unicode 17.0.0, pinned by `docs/showcase/corpus/sources.json`) of the code point after the position, and lists each position with its text around it. No step of `tools/showcase.py run` runs it, since a runner reads only its own side: Q11.
+
+Each runner alone, with its `runners.json` command (`SHOWCASE_TREE` the repository, `out/` under `.scratch/showcase/s5c/run/`), then the comparison:
+
+```
+clusters-ferrum exit 0
+out/clusters-ferrum/clusters.json fields: ['calls_backward', 'calls_forward', 'function', 'joins', 'joins_backward', 'joins_format', 'joins_forward', 'lines', 'lines_with_joins', 'notes', 'notes_bytes', 'position_unit', 'positions_read', 'side']
+clusters-cm6 exit 0
+out/clusters-cm6/clusters.json fields: ['side', 'function', 'notes_bytes', 'notes', 'lines', 'positions_read', 'position_unit', 'calls_forward', 'calls_backward', 'stops_inside_code_point', 'lines_with_joins', 'joins_forward', 'joins_backward', 'joins_format', 'joins']
+
+$ python3 cm6/clusters_compare.py --root <root> --cm6 out/clusters-cm6/clusters.json --ferrum out/clusters-ferrum/clusters.json --out <file>
+{"position_unit": "code point boundary inside a line", "notes": 6896, "lines": 781398, "positions_read": 29610732, "calls": {"cm6": 60378648, "ferrum": 60378648}, "cm6_stops_inside_ferrum_cluster": 0, "ferrum_stops_inside_cm6_cluster": 0, "walks_disagree": 0, "by_dominant_script": {"(none)": {"notes": 14, "lines": 15, "positions_read": 0, …}, "Cyrillic": {"notes": 34, "lines": 6323, "positions_read": 293780, …}, "Han": {"notes": 990, "lines": 165155, "positions_read": 7408670, "cm6_stops_inside_ferrum_cluster": 0, "ferrum_stops_inside_cm6_cluster": 0}, "Hangul": {"notes": 72, "lines": 3033, "positions_read": 85378, …}, "Hiragana": {"notes": 42, "lines": 4481, "positions_read": 64956, …}, "Katakana": {"notes": 2, "lines": 50, "positions_read": 514, …}, "Latin": {"notes": 5742, "lines": 602341, "positions_read": 21757434, "cm6_stops_inside_ferrum_cluster": 0, "ferrum_stops_inside_cm6_cluster": 0}}, "by_script_after": {}, "positions": []}
+```
+
+(`…`: both counts 0 in every script.) Both sides join at the same 1,279 boundaries on the same 992 lines (`joins_forward`, `lines_with_joins`, equal on both), and cm6 stops inside no code point. On the corpus the two functions stop at the same places: Q12.
+
+*The runners see a difference where there is one.* The same two runners and the comparison, on one note of five lines written for the probe (`.scratch/showcase/s5c/cl/probe.jsonl`: a subdivision flag, `🏴󠁧󠁢󠁥󠁮󠁧󠁿x`; conjoining Hangul jamo `각 각`; the Devanagari `क्षि`; `é a👍🏽 b` with a combining accent and a skin tone; the flag `🇧🇷`):
+
+```
+$ node cm6/clusters.mjs --notes probe.jsonl --out probe-cm6.json; clusters --notes probe.jsonl --out probe-ferrum.json
+cm6    joins: [[0, 2, [1, 3], [1, 3]], [0, 3, [1, 5], [1, 5]], [0, 4, [1], [1]]]
+ferrum joins: [[0, 0, [1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6]], [0, 1, [1, 2, 5], [1, 2, 5]], [0, 2, [1, 2, 3], [1, 2, 3]], [0, 3, [1, 5], [1, 5]], [0, 4, [1], [1]]]
+$ python3 cm6/clusters_compare.py --root <root> --notes probe.jsonl --cm6 probe-cm6.json --ferrum probe-ferrum.json --out probe-compare.json
+cm6_stops_inside_ferrum_cluster 10, ferrum_stops_inside_cm6_cluster 0, walks_disagree 0, by_script_after {'Common': 6, 'Devanagari': 1, 'Hangul': 3}
+```
+
+cm6 stops after the flag's black flag and after each of its tag characters but the last (6), between the jamo and between the syllable 가 and its final jamo (3), and after the conjunct's virama (1); the accent, the skin tone and the flag pair join on both sides.
 
 ## G8
 
