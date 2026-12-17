@@ -17,3 +17,28 @@ The sections of the runs of this role not yet merged, and what every run of the 
 **Questions.** A choice of fairness, scope or wording that the plan, the brief and this card do not settle is a question in the shape of `CLAUDE.md` "Raising a question" (no options, no recommendation), written where your section says; you go on with what it does not block.
 
 **Report.** End with: your commits and their paths; the checks your section names, run last, with their output pasted; the questions you raised; and the two lines of `CLAUDE.md` "Reporting from a card" (what you looked up outside this card and where; what in it you did not use).
+
+## Step 10, run S10b: the corpus's line lengths and the work beside typing (Q16, Q17)
+
+**Continues:** 10
+
+**Redoes:** 8b
+
+**Assignment.** `docs/showcase/plan.md` "Step 10. The fix.", its run "for the decisions on Q16 and Q17": the decision is `docs/decisions/method.md` lines 4061 to 4083 (`sed -n`), read whole; its question on the corpus reads:
+
+From `docs/decisions/method.md`:
+```
+**Q16. Question.** The page says the corpus's notes have "lines shorter than a prose writer's"; nothing in the repository measures a prose writer's lines.
+```
+
+Two claims change, nothing else:
+- **`cond-corpus`** (`docs/showcase/page/prose.py`): the comparison with a prose writer's lines leaves; the corpus's line lengths are stated from `docs/showcase/corpus/distribution.json` `overall.line_chars_p50` and `overall.line_chars_p90`, bound, with the sentence that prose notes join the corpus before the version that shows `ferrum-view`.
+- **"Work beside typing"** (`build.py` `parallel`, `par_table`, `parallel_extreme`; `prose.py` `parallel`): the verdicts become what the work costs the thread that handles typing, each way, from `summary.json`'s `handoffs`, the main variant's `searches`, `copies` and `sends`, each labeled with what it counts (per search, per change; the changes worker's one initial copy and its second copy of the text said beside). The keystrokes' times stay in the table as data; no keystroke ratio is stated as the work's effect where no keystroke met the work; the note's counts of slices ended for a keystroke stay. The extreme (`g8-100n`) follows the same rule, its ratios given roughly as now. A figure the decision names that `summary.json` lacks is a question in `docs/showcase/questions.md`, not a runner change.
+- **Where you start:** the page at 84d3ff6 and the review's appended section "Step 10, the findings read again" in `docs/showcase/reviews/ferrum-state-0.2.0.md`, read for the two claims only.
+- **Not yours:** the plan, the README, the review file, the data, the runners, `tools/`.
+
+**Write:** `docs/showcase/page/`, `docs/showcase/site/index.html`, `docs/showcase/questions.md`; screenshots and drafts under `.scratch/showcase/`.
+
+**Checks, before each commit, each output pasted in your report:** `python3 docs/showcase/page/build.py` run twice, the second leaving the page unchanged; `python3 tools/showcase.py check docs/showcase/site/index.html --data docs/showcase` exit 0; `python3 tools/showcase.py shots docs/showcase/site/index.html .scratch/showcase/shots-10b`, the two changed parts looked at at each width and what you saw said; `python3 tools/check_refs.py docs/showcase --quiet` with no finding in your files.
+
+**Commit:** `git commit -m 'showcase: step 10, Q16 and Q17 on the page' -- docs/showcase/page docs/showcase/site` (with `docs/showcase/questions.md` if you raised a question).
