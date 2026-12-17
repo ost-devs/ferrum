@@ -956,6 +956,10 @@ def _npm(d):
             for k, v in sorted(lock.get("packages", {}).items()):
                 if not k or v.get("dev") or "node_modules/" not in k:
                     continue
+                # an optional package for another platform is recorded and not installed (esbuild's 25 others,
+                # fsevents): it never ran, so it is no condition of the run (step 3, 2026-12-17)
+                if v.get("optional") and not os.path.isdir(os.path.join(base, k)):
+                    continue
                 name = k.rsplit("node_modules/", 1)[1]
                 if out.get(name, v.get("version")) != v.get("version"):
                     sys.exit(f"npm: {name} at {out[name]} and {v.get('version')} in two lockfiles under {d}")

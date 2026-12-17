@@ -1,6 +1,6 @@
 # showcase: showcase-writer card
 
-<!-- refs:planned docs/showcase/bench/ferrum-state docs/showcase/bench/ferrum-state/cm6 docs/showcase/bench/ferrum-state/cm6/package.json docs/showcase/bench/ferrum-state/method.md docs/showcase/bench/ferrum-state/runners.json docs/showcase/bench/ferrum-state/rust docs/showcase/data/ferrum-state/pilot -->
+<!-- refs:planned docs/showcase/bench/ferrum-state/method.md docs/showcase/bench/ferrum-state/runners.json docs/showcase/data/ferrum-state/pilot -->
 
 The sections of the runs of this role not yet merged, and what every run of the role for the current version shares (`docs/workflow/README.md` §5 "Context"). A merged run's section leaves this file in the commit that merges it (M64).
 
@@ -20,9 +20,22 @@ The sections of the runs of this role not yet merged, and what every run of the 
 
 **Report.** End with: your commits and their paths; the checks your section names, run last, with their output pasted; the questions you raised; and the two lines of `CLAUDE.md` "Reporting from a card" (what you looked up outside this card and where; what in it you did not use).
 
-## Step 3, run S3: the runners, pilot (opening, typing, memory, G8)
+## Step 3, run S3-c: the runners, pilot (opening, typing, memory, G8), continued
 
 **Redoes:** none
+
+**Continues:** 3
+
+A first run of this step stopped at its report line with nothing committed; what it wrote is in the working tree under `docs/showcase/bench/ferrum-state/` (`git status --porcelain --untracked-files=all docs/showcase/bench` lists it). Its account of each item:
+
+From `.scratch/showcase/step3-account.md`:
+```
+   - Missing: `runners.json` (the eight entries and their shell commands), and `method.md` (the citations, the probes' output, the Han-typing note).
+2. npm packages: written, not committed. `dependencies` holds `@codemirror/state` 6.7.6, `@marijn/find-cluster-break` 1.0.4 and `tsx` 4.23.16; no `devDependencies`; the lockfile is generated.
+3. Verify at the tag and cite: worked out, not written to `method.md`.
+```
+
+Read `.scratch/showcase/step3-account.md` whole after the files it names: it holds the citations worked out, the probes' findings (a cm6 line keeps its whole source string; the memory probe's negative growth, cause not found) and the paths the remaining pieces need. Its findings are a run's, not decisions: where the plan or the decisions say otherwise, they hold; a finding you cannot reproduce is not written into `method.md`. Rebuild the Ferrum binaries before any measure. What remains, in order: `runners.json`; the G8 entries; the memory probes, one process per document, until `method.md` can say what each side counts or a question says why it cannot; `method.md`; the runners' commit; the pilot run and its commit. `stamp.json`'s `npm` now lists only the packages installed (`tools/showcase.py` `_npm`, fixed for the optional packages of other platforms the first run found).
 
 **Assignment.** `docs/showcase/plan.md` "Step 3. The runners, pilot: opening, typing, memory.", as it says. What the plan leaves to this card:
 - **Inputs.** The documents and blocks are the entries of `docs/showcase/corpus/documents.json` as committed at bb96625: documents `typical-latin` (the headline), `large-latin`, `typical-han`, `large-han`; blocks `block-latin`, `block-han`; each entry's `file` is its text. A runner reads them by id from that file, never a copy of its own. A document's typed text is the block of its `script`.
