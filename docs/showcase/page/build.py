@@ -192,6 +192,23 @@ def doc_facts(doc):
             f'({num(b8, "int")} {T("[UTF-8]")} bytes, {num(b16, "int")} {T("[UTF-16]")} units)</p>')
 
 
+CORPUS_DOCS = "corpus/documents.json"
+CORPUS_DIST = "corpus/distribution.json"
+CORR_KEY = "bench/ferrum-state/correctness.json"
+
+
+def size_range(cid, of):
+    """The size a corpus document or block was picked at, and its range with one source left out (plan.md
+    "Weights"), each bound to corpus/documents.json."""
+    d = f"{CORPUS_DOCS}:documents[id={cid}]."
+    r = d + "target_range_one_source_left_out."
+    assert V(d + "percentile") % 10 not in (1, 2, 3) or V(d + "percentile") % 100 in (11, 12, 13)
+    return (f'<p class="c">Picked closest to the {num(d + "percentile", "int")}th percentile of {of} by size, '
+            f'{num(d + "target_bytes", "int")} bytes. With one source of the corpus left out, that percentile '
+            f'lies between {num(r + "lowest.value", "int")} bytes (without {num(r + "lowest.source_left_out")}) '
+            f'and {num(r + "highest.value", "int")} bytes (without {num(r + "highest.source_left_out")}).</p>')
+
+
 def block_text(doc):
     """The block typed into doc, from the run's own keys; a digit in it bound to its key."""
     script = doc.split("-")[1]
@@ -213,7 +230,8 @@ def scenario_rows(size):
     docs = [f"{size}-latin", f"{size}-han"]
     sect = "typical" if size == "typical" else "large"
     out = []
-    head = "".join(f'<div class="col"><h4>{doc_label(d)}</h4>{doc_facts(d)}</div>' for d in docs)
+    head = "".join(f'<div class="col"><h4>{doc_label(d)}</h4>{doc_facts(d)}{size_range(d, "notes")}</div>'
+                   for d in docs)
     out.append(f'<div class="duo docs">{head}</div>')
 
     def scen(title, pid, cells):
@@ -512,6 +530,30 @@ def correctness_cases():
     return "".join(out)
 
 
+OPS = {"steps": "a generated case: several operations on a text drawn from a seed",
+       "findClusterBreak": "one step of the cursor",
+       "findClusterBreak.walk": "the cursor walked through a whole text",
+       "countColumn": "counting the columns of a text",
+       "findColumn": "finding the offset at a column"}
+
+
+def fixture_counts():
+    """The counts of the fixtures the cases come from, bound to correctness.json's `counts`."""
+    c = f"{CORR_KEY}:counts."
+    ops = json.load(open(os.path.join(DATA, *CORR_KEY.split("/")), encoding="utf-8"))["counts"]["by_op"]
+    assert set(ops) == set(OPS), sorted(ops)
+    rows = "".join(f'<tr><td><code>{esc(op)}</code>: {esc(OPS[op])}</td>'
+                   f'<td>{num(c + "by_op." + op if re.fullmatch(r"[A-Za-z0-9_@$+-]+", op) else c + "by_op[\'" + op + "\']", "int")}</td></tr>'
+                   for op in sorted(ops, key=lambda o: (-ops[o], o)))
+    return (f'<p class="sub">The four cases above come from {num(c + "fixtures", "int")} fixtures: every fixture of '
+            f'Ferrum\'s tests whose result the improvement changes. The replay of Ferrum\'s released code at its '
+            f'verdict ran {num(c + "by_replay.equal", "int")} of them whole and {num(c + "by_replay.part", "int")} in part, '
+            f'and found Ferrum\'s result equal to the improved one on what it ran; '
+            f'{num(c + "by_replay.none", "int")} hold an input a Rust string cannot hold and were not run.</p>'
+            f'<div class="table-wrap"><table class="tbl"><thead><tr><th>What the fixture does</th>'
+            f'<th>Fixtures</th></tr></thead><tbody>{rows}</tbody></table></div>')
+
+
 def correctness():
     cmp_ = lambda p: SK("clusters", "compare", p + ".mean")
     by = json.load(open(os.path.join(RUN, "clusters", "1", "out", "clusters", "compare.json"),
@@ -532,6 +574,7 @@ def correctness():
     out.append("</tbody></table></div>")
     out.append(para("corr-cases", "sub"))
     out.append(correctness_cases())
+    out.append(fixture_counts())
     return "".join(out)
 
 
@@ -589,7 +632,9 @@ def conditions_words():
             f'<li>One session on {num(s("date"), "date")}, every runner run {num(s("runs"), "int")} times, '
             f'the sides in turn.</li>'
             f'{para("cond-back-to-back", "li").replace("<p", "<li").replace("</p>", "</li>")}'
-            f'{para("cond-corpus", "li").replace("<p", "<li").replace("</p>", "</li>")}'
+            f'{para("cond-corpus", "li").replace("<p", "<li").replace("</p>", " ")[:-1]}'
+            f' The corpus holds {num(CORPUS_DIST + ":totals.sources", "int")} sources and '
+            f'{num(CORPUS_DIST + ":totals.notes", "int")} notes.</li>'
             f'</ul>')
 
 
@@ -626,7 +671,8 @@ def page():
     parts.append(section("typical", "Everyday editing: the typical note",
                          para("blocks", "sub") + '<div class="duo">'
                          + "".join(f'<div class="col"><h4>The paragraph typed into a {SCRIPT_OF[s]} note</h4>'
-                                   f'{block_text("typical-" + s)}</div>' for s in ("latin", "han"))
+                                   f'{block_text("typical-" + s)}{size_range("block-" + s, "blocks (a paragraph, a list, a table or a quote)")}</div>'
+                                   for s in ("latin", "han"))
                          + "</div>" + scenario_rows("typical")))
     parts.append(section("large", "Large notes", scenario_rows("large")))
     parts.append(section("pauses", "Pauses: the slowest keystrokes", pauses()))
