@@ -3660,3 +3660,25 @@ Two classes repeat:
 **Measured by.** E206.
 
 **Checked against.** `.claude/hooks/session_refresh.py` (`invoked_at`, `INVOKED`, `rules`, `state`, the new `intent`), run in this call with a transcript of one line holding `<command-name>/ferrum-run</command-name>` (parts `intent` 7,797, `rules` 8,817 and `state` 4,437 characters) and with a missing transcript (0); `.claude/skills/ferrum-run/SKILL.md` (sections "How you work" and "In force now", and the `!` commands after it); `mirrors/claude-code-docs/en/skills.md` "Skill content lifecycle"; `mirrors/claude-code-docs/en/claude-code-on-the-web.md` "Use subagents".
+
+## 2026-12-17 · The pilot's memory where Ferrum keeps more than cm6 (the showcase's step 4, its first item)
+
+*Decided by the consultant, at the call `question showcase` for step 4. Binding text: `docs/parity/ferrum-state/questions.md` Q236; `docs/showcase/plan.md` step 7.*
+
+**Question.** Step 4 asks, for each pilot figure where Ferrum holds or takes more than cm6 beyond the band, whether it is a cost the page states or a floor of `ferrum-state` that cm6 gives and Ferrum does not.
+
+**What I checked.** The pilot's outputs (`docs/showcase/data/ferrum-state/pilot/`, 449e96d), read by `python3` over `opening-*`, `typing-*` and `memory-*`:
+- *Time.* Opening, `steady.median_ns`, Ferrum against cm6: 3,199 against 8,190 (`typical-latin`), 176,676 against 245,171, 2,101 against 5,242, 100,767 against 96,791 (`large-han`, within the band). Typing: 4,790 against 16,114, 5,676 against 17,729, 3,140 against 12,838, 3,675 against 13,251. No time of Ferrum's is beyond the band on the slow side.
+- *Memory.* `state_bytes`: Ferrum lower on three documents, within the band on `large-han` (152,128 against 141,120). `typed_states_bytes`: Ferrum 2.4 to 4.1 times cm6 on all four (428,176 against 130,008 on `typical-latin`). Q236 holds the figures.
+
+**Decision** [high on the classification; the remedy is step 7's].
+1. **Both: a cost the page states, and a question of the crate.** The page shows it under "Costs", because a reader who keeps states pays it and the rule "Costs" names no exception. It is also a question of `ferrum-state` (Q236), because memory is part of the quality a person's machine gets, and cm6 is the floor there too. It is not taken as a defect of the floor yet: the steady footprint of an open document, one state, is not worse, and the cause is untraced. Step 7 traces it first and then decides whether to record an improvement row, fix it as a floor, or decline it with a reason.
+2. **Step 7 decides it.** It is the call that already weighs `state.imp.026` and `.027` on the scenario data, and it reads the crate.
+
+**Lost.** *A cost on the page alone:* it would pass over a way the crate may fall below cm6, silently. *A floor defect now:* it would rest on a supposed cause (M63).
+
+**Confidence.** High on the classification.
+
+**Reopens it.** The trace showing the bytes are the runner's, not the state's.
+
+**Checked against.** The pilot files named above, as read in this call; `crates/ferrum-state/src/text.rs:24` (`TextLeaf`) and `crates/ferrum-state/src/state.rs:53-66` (`StateInner`), read only for Q236's "Open because".
