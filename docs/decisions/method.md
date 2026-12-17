@@ -3690,7 +3690,7 @@ Two classes repeat:
 **Question.** Step 5a places a cursor at each occurrence of "the document's most frequent word of four or more letters" and types "a word" at all of them; step 5b searches for that word. In Han text words are not separated by spaces, so "a word of four or more letters" has no reading there. The plan also left open what a word is in Latin text, whether a cursor sits at or over an occurrence, what is typed, and how many keystrokes are timed.
 
 **What I checked.**
-- *The transaction.* With several ranges, typed text reaches `applyDefaultInsert` (`mirrors/cm6/view/src/domchange.ts:225`). A change at the main cursor, or over the main selection, meets the condition at `:239` (`change.from >= sel.from && change.to <= sel.to`, the length test true for an empty main range or a change that covers it), and `:244` builds `startState.replaceSelection(...)`, which changes every range. So a keystroke with many cursors is the same transaction as step 3's, applied to all ranges. The plan cited `input.ts` for it, which holds the paste path (`doPaste`, `input.ts:495-510`), not typing.
+- *The transaction.* With several ranges, typed text reaches `applyDefaultInsert` (`mirrors/cm6/view/src/domchange.ts:226`). A change at the main cursor, or over the main selection, meets the condition at `:239` (`change.from >= sel.from && change.to <= sel.to`, the length test true for an empty main range or a change that covers it), and `:244` builds `startState.replaceSelection(...)`, which changes every range. So a keystroke with many cursors is the same transaction as step 3's, applied to all ranges. The plan cited `input.ts` for it, which holds the paste path (`doPaste`, `mirrors/cm6/view/src/input.ts:488`, its changes at `:495` to `:510`), not typing.
 - *Candidates on the four documents*, from a `python3` script run in this call over `docs/showcase/corpus/documents/*.txt` (not committed; the binding counts are `measure.py`'s, written by step 5a). The most frequent letter run of four or more: `typical-latin` "repository" 16, `large-latin` "class" 193. On the Han documents, the same rule finds Latin words: `typical-han` "date" 2, `large-han` "HTTP" 16. The most frequent pair of consecutive Han code points: `typical-han` 笔记 ("notes") 16, `large-han` 服务 ("service") 270, the same counts left to right without overlap. The most frequent single Han character: 的, a grammatical particle, 23 and 1,353 times.
 
 **Decision** [high on the transaction and the repetition; medium-high on the Han pair].
@@ -3715,7 +3715,7 @@ Two classes repeat:
 
 **Measured by.** E207.
 
-**Checked against.** `mirrors/cm6/view/src/domchange.ts:225` (`applyDefaultInsert`), `:239`, `:244`, and `mirrors/cm6/view/src/input.ts:495-510` (`doPaste`), read in this call. `docs/showcase/corpus/measure.py` `main` (writes `documents.json` at `:705`, `--offline` at `:492`) and its `Unicode` class (the Script property), which step 5a extends. `.scratch/showcase/corpus/src` and `ucd` exist, so the `--offline` run can repeat. `python3 .claude/hooks/guard.py paths showcase-writer docs/showcase/corpus/measure.py docs/showcase/corpus/documents.json …` (with `distribution.json`, `method.md`, `runners.json`, `questions.md` and a path under `.scratch/showcase/`): "7 path(s) checked against showcase-writer: 0 outside". `crates/ferrum-state/benches/g8.rs:96-102` (`lines`, `doc`): G8's document is lines `line <i> of the document`, no corpus note.
+**Checked against.** `mirrors/cm6/view/src/domchange.ts:226` (`applyDefaultInsert`), `:239`, `:244`, and `mirrors/cm6/view/src/input.ts:488` (`doPaste`), read in this call. `docs/showcase/corpus/measure.py` `main` (writes `documents.json` at `:705`, `--offline` at `:492`) and its `Unicode` class (the Script property), which step 5a extends. `.scratch/showcase/corpus/src` and `ucd` exist, so the `--offline` run can repeat. `python3 .claude/hooks/guard.py paths showcase-writer docs/showcase/corpus/measure.py docs/showcase/corpus/documents.json …` (with `distribution.json`, `method.md`, `runners.json`, `questions.md` and a path under `.scratch/showcase/`): "7 path(s) checked against showcase-writer: 0 outside". `crates/ferrum-state/benches/g8.rs:96-102` (`lines`, `doc`): G8's document is lines `line <i> of the document`, no corpus note.
 
 ## 2026-12-17 · The figures of the showcase's steps 5 to 10, refitted from the runs of steps 1 to 3 (the showcase's step 4, its eighth item)
 
@@ -3746,3 +3746,24 @@ Two classes repeat:
 **Measured by.** E208.
 
 **Checked against.** `.scratch/showcase/step4-timelines.md` (its table: request 1, after five requests, first commit, end, the largest additions); `python3 tools/ledger.py report showcase`, "Tokens per step", as run in this call; `docs/workflow/README.md` §5 "Budgets", the split line of about 140,000 and the refit rule of M62.
+
+## 2026-12-17 · The corpus and `method.md` at the showcase's checkpoint (the showcase's step 4, its fourth and fifth items)
+
+*Decided by the consultant, at the second call `question showcase` for step 4. Binding text: `docs/showcase/plan.md`, the standing rule "The corpus for a crate that lays out text" and step 8a's conditions in words.*
+
+**Question.** Does the corpus stand for what a person edits? Does `docs/showcase/bench/ferrum-state/method.md` (9dbe376) make each measure fair, measure by measure?
+
+**What I read.** `method.md` whole. `docs/showcase/corpus/distribution.json` by a `python3 -c` in this call: line length, `line_chars_max` weighted over notes, p50 150, p90 478, p99 970; per source its p50 runs from 42 (`daangn/digital-garden`) to 518 (`stefanlesser/nature-of-order`, the one source of essay prose). `documents.json`: the typed lines are 66, 731, 250 and 61 code points (`method.md`, "Typing").
+
+**Decision** [medium-high].
+1. **The corpus stands for this version, with its limit stated on the page.** Twelve of its 18 sources are programmers' or students' notes, whose lines are short. A prose writer writes a paragraph as one line of hundreds of characters. For `ferrum-state` that matters little: a keystroke's cost grows with the typed line only through copying it (Q236), and the typed lines already reach 742 bytes, while the times are microseconds against a target of 1 ms. For `ferrum-view`, wrapping and layout grow with a line's length, so the corpus gains prose sources before the first version that shows it. That is a standing rule, written now so the plan call of that version finds it.
+2. **`method.md` makes each measure fair as written.** Opening, typing, clocks, statistics, memory and G8 each say what both sides count, with a probe. One condition was left for the page to state, and step 8a now states it: keystrokes are timed back to back, with no pause between them, as no person types. The timing difference in what each side frees inside a keystroke is stated in `method.md` and stays so. Q7 (the third construction) and Q235 (the build G8 times) are this checkpoint's other items, still open.
+3. **E199 is confirmed.** With one source left out, the typical size stays within 1,828 to 2,260 against 2,079 (12% below, 9% above), and the large size's range is written beside it (`documents.json`, `target_range_one_source_left_out`). No question at step 4 found a pair of documents that varies size and script at once.
+
+**Lost.** *Adding prose sources now:* a corpus run and a new pick of the four documents, before steps 5a and 5b, for no figure a reader of `ferrum-state` could perceive. *Pausing between keystrokes:* a pace chosen by hand, which step 5b's parallel work derives for its own measure.
+
+**Confidence.** Medium-high: the corpus's limit is known and stated; its effect on `ferrum-state`'s figures is deduced from the costs, not measured on prose.
+
+**Reopens it.** A prose source whose typed line would make a keystroke's figure move beyond the band.
+
+**Checked against.** `docs/showcase/bench/ferrum-state/method.md` at 9dbe376; `docs/showcase/corpus/distribution.json` (`overall.line_chars_max`, `by_source.<id>.line_chars_max`) and `documents.json`, read in this call.
