@@ -10,12 +10,17 @@ The sections of the runs of this role not yet merged, and what every run of the 
 
 **Report.** End with: the review file's path and its commit, your counts by letter, and the two lines of `CLAUDE.md` "Reporting from a card" (what you looked up outside this card and where; what in this card you did not use).
 
-## Step 10, run R10: the findings read again
+## Step 10, run R10c: the last reading (M102)
 
 **Redoes:** 9
 
-**What you read.** `docs/showcase/plan.md` "Step 10. The fix.", the reviewer's part: the claims of the findings R1 to R14 of `docs/showcase/reviews/ferrum-state-0.2.0.md` only, on the page as step 10's run left it (`docs/showcase/site/index.html` at 84d3ff6, built by `docs/showcase/page/build.py`), and the extreme labels of "all measurements" the same run rebuilt (9582eb7) to the standing rule "Extremes are labeled by data" (`docs/decisions/method.md` lines 4039 to the file's end, `sed -n`). For each finding: the page's text now at its place, quoted, and whether the finding stands, is resolved, or became another; a new finding only where a fix itself states more than its data. R3 and R12 are also questions (Q17, Q16 of `docs/showcase/questions.md`) that a consultant decides beside you: read the page's text for them as it is. Screenshots: `.scratch/showcase/shots-10/index-1280.png` and `index-390.png`, cut into tiles under `.scratch/showcase/review-10/` (Pillow under `.scratch/showcase/pylib`); the sandbox lacks Devanagari, emoji and Hangul jamo fonts. The data and runners are where step 9's section named them; `check` passes (4,416 bound).
+**Stop-loss:** M102
 
-**Write:** an appended section "Step 10, the findings read again" at the end of `docs/showcase/reviews/ferrum-state-0.2.0.md`, one line or more per finding; nothing above it changes. Drafts and tiles under `.scratch/showcase/`.
+**What you read.** `docs/showcase/plan.md` "Step 10. The fix.", item 3 of its list, and the paragraph after it: what this reading finds is not fixed before the preview; it stands in the review file and goes to the maintainer. Two things, on the page `docs/showcase/site/index.html` at c1e2279:
+- **The claims the writer's run changed.** The writer's list of each changed sentence and the key or code line it rests on is `.scratch/showcase/s10b-sentences.md`: places to check, not findings verified. Check each sentence against the data it binds (`data-k` on the page; `docs/showcase/data/ferrum-state/0.2.0/`, per round where the sentence speaks of rounds) and the decision it applies (`docs/decisions/method.md` from line 4061 to the file's end, `sed -n`: Q16, Q17, M102; `docs/decisions/ferrum-state.md` "2026-12-17 · Q236" for R7). The open question Q18 (`docs/showcase/questions.md`) is the writer's reading of the copying worker on `g8-100n`: a sentence that says no more than Q18 does is not a finding.
+- **R1 and R13 on the screenshots**, at both widths: `.scratch/showcase/shots-10c/index-1280.png` and `index-390.png`, cut into tiles under `.scratch/showcase/review-10c/` (Pillow: `PYTHONPATH=.scratch/showcase/pylib`).
+The earlier readings are the review file's sections; read of them only R1, R3, R4, R5, R7, R13 and the R10 account's label finding.
 
-**Commit:** `git commit -m 'showcase: step 10, the findings read again' -- docs/showcase/reviews/ferrum-state-0.2.0.md`.
+**Write:** an appended section "Step 10, the last reading (M102)" at the end of `docs/showcase/reviews/ferrum-state-0.2.0.md`: for each item (Q16, Q17 on the large notes, Q17 on the extreme, R4, R5, R7, the label, R1, R13), resolved or standing, with the page's text quoted and the data on the other side; a new finding only where a changed sentence states more than its data. Write each line when you confirm it, and commit the file as soon as half the items are written, then again at the end: at your report line, write and commit what you have confirmed.
+
+**Commit:** `git commit -m 'showcase: step 10, the last reading' -- docs/showcase/reviews/ferrum-state-0.2.0.md`.
