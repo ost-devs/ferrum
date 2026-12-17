@@ -4011,4 +4011,4 @@ Two classes repeat:
 
 **Reopens it.** A re-run whose counts differ from `mallinfo2` with the cache off.
 
-**Checked against.** `rust/src/bin/memory.rs` `probe` (the section `state` measures `b`, `h`, `t` as growth) and `construct` (the data's drop). The probe's eight lines, run in this call. `python3 .claude/hooks/guard.py paths showcase-writer docs/showcase/bench/ferrum-state/method.md`: 0 outside.
+**Checked against.** `docs/showcase/bench/ferrum-state/rust/src/bin/memory.rs` `probe` (the section `state` measures `b`, `h`, `t` as growth) and `construct` (the data's drop). The probe's eight lines, run in this call. `python3 .claude/hooks/guard.py paths showcase-writer docs/showcase/bench/ferrum-state/method.md`: 0 outside.
