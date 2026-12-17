@@ -1,0 +1,333 @@
+{"id": "view.cm6.001", "item": "EditorView", "kind": "class", "file": "mirrors/cm6/view/src/editorview.ts", "line": 87, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.002", "item": "EditorView.state", "kind": "getter", "file": "mirrors/cm6/view/src/editorview.ts", "line": 89, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.003", "item": "EditorView.viewport", "kind": "getter", "file": "mirrors/cm6/view/src/editorview.ts", "line": 96, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.004", "item": "EditorView.visibleRanges", "kind": "getter", "file": "mirrors/cm6/view/src/editorview.ts", "line": 104, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.005", "item": "EditorView.inView", "kind": "getter", "file": "mirrors/cm6/view/src/editorview.ts", "line": 108, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.006", "item": "EditorView.composing", "kind": "getter", "file": "mirrors/cm6/view/src/editorview.ts", "line": 113, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.007", "item": "EditorView.compositionStarted", "kind": "getter", "file": "mirrors/cm6/view/src/editorview.ts", "line": 119, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.008", "item": "EditorView.root", "kind": "getter", "file": "mirrors/cm6/view/src/editorview.ts", "line": 126, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.009", "item": "EditorView.dom", "kind": "property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 132, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.010", "item": "EditorView.scrollDOM", "kind": "property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 136, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.011", "item": "EditorView.contentDOM", "kind": "property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 144, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.012", "item": "EditorView.constructor", "kind": "constructor", "file": "mirrors/cm6/view/src/editorview.ts", "line": 180, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.013", "item": "EditorView.dispatch", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 237, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.014", "item": "EditorView.update", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 253, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.015", "item": "EditorView.setState", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 357, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.016", "item": "EditorView.themeClasses", "kind": "getter", "file": "mirrors/cm6/view/src/editorview.ts", "line": 528, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.017", "item": "EditorView.requestMeasure", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 597, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.018", "item": "EditorView.plugin", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 616, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.019", "item": "EditorView.documentTop", "kind": "getter", "file": "mirrors/cm6/view/src/editorview.ts", "line": 626, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.020", "item": "EditorView.documentPadding", "kind": "getter", "file": "mirrors/cm6/view/src/editorview.ts", "line": 631, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.021", "item": "EditorView.scaleX", "kind": "getter", "file": "mirrors/cm6/view/src/editorview.ts", "line": 638, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.022", "item": "EditorView.scaleY", "kind": "getter", "file": "mirrors/cm6/view/src/editorview.ts", "line": 641, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.023", "item": "EditorView.elementAtHeight", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 646, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.024", "item": "EditorView.lineBlockAtHeight", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 655, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.025", "item": "EditorView.viewportLineBlocks", "kind": "getter", "file": "mirrors/cm6/view/src/editorview.ts", "line": 664, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.026", "item": "EditorView.lineBlockAt", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 674, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.027", "item": "EditorView.contentHeight", "kind": "getter", "file": "mirrors/cm6/view/src/editorview.ts", "line": 679, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.028", "item": "EditorView.moveByChar", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 697, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.029", "item": "EditorView.moveByGroup", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 704, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.030", "item": "EditorView.visualLineSide", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 710, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.031", "item": "EditorView.moveToLineBoundary", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 719, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.032", "item": "EditorView.moveVertically", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 734, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.033", "item": "EditorView.domAtPos", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 746, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.034", "item": "EditorView.posAtDOM", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 753, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.035", "item": "EditorView.posAtCoords", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 762, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.036", "item": "EditorView.posAndSideAtCoords", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 776, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.037", "item": "EditorView.coordsAtPos", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 788, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.038", "item": "EditorView.coordsForChar", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 813, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.039", "item": "EditorView.defaultCharacterWidth", "kind": "getter", "file": "mirrors/cm6/view/src/editorview.ts", "line": 821, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.040", "item": "EditorView.defaultLineHeight", "kind": "getter", "file": "mirrors/cm6/view/src/editorview.ts", "line": 825, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.041", "item": "EditorView.textDirection", "kind": "getter", "file": "mirrors/cm6/view/src/editorview.ts", "line": 830, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.042", "item": "EditorView.textDirectionAt", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 839, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.043", "item": "EditorView.lineWrapping", "kind": "getter", "file": "mirrors/cm6/view/src/editorview.ts", "line": 850, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.044", "item": "EditorView.bidiSpans", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 858, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.045", "item": "EditorView.hasFocus", "kind": "getter", "file": "mirrors/cm6/view/src/editorview.ts", "line": 873, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.046", "item": "EditorView.focus", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 883, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.047", "item": "EditorView.setRoot", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 892, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.048", "item": "EditorView.destroy", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 904, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.049", "item": "EditorView^scrollIntoView", "kind": "static method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 920, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.050", "item": "EditorView.scrollSnapshot", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 955, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.051", "item": "EditorView.setTabFocusMode", "kind": "method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 971, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.052", "item": "EditorView^styleModule", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 985, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.053", "item": "EditorView^domEventHandlers", "kind": "static method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 997, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.054", "item": "EditorView^domEventObservers", "kind": "static method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1007, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.055", "item": "EditorView^inputHandler", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1020, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.056", "item": "EditorView^clipboardInputFilter", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1024, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.057", "item": "EditorView^clipboardOutputFilter", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1027, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.058", "item": "EditorView^scrollHandler", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1033, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.059", "item": "EditorView^focusChangeEffect", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1037, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.060", "item": "EditorView^perLineTextDirection", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1043, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.061", "item": "EditorView^exceptionSink", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1050, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.062", "item": "EditorView^updateListener", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1054, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.063", "item": "EditorView^editable", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1062, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.064", "item": "EditorView^mouseSelectionStyle", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1068, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.065", "item": "EditorView^dragMovesSelection", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1074, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.066", "item": "EditorView^clickAddsSelectionRange", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1080, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.067", "item": "EditorView^decorations", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1096, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.068", "item": "EditorView^blockWrappers", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1103, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.069", "item": "EditorView^outerDecorations", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1112, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.070", "item": "EditorView^atomicRanges", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1123, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.071", "item": "EditorView^bidiIsolatedRanges", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1132, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.072", "item": "EditorView^cursorScrollMargin", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1138, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.073", "item": "EditorView^coveredMargins", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1160, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.074", "item": "EditorView^scrollMargins", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1167, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.075", "item": "EditorView^theme", "kind": "static method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1185, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.076", "item": "EditorView^darkTheme", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1196, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.077", "item": "EditorView^baseTheme", "kind": "static method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1203, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.078", "item": "EditorView^cspNonce", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1210, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.079", "item": "EditorView^contentAttributes", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1214, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.080", "item": "EditorView^editorAttributes", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1218, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.081", "item": "EditorView^lineWrapping", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1222, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.082", "item": "EditorView^announce", "kind": "static property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1230, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.083", "item": "EditorView^findFromDOM", "kind": "static method", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1234, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.084", "item": "EditorViewConfig", "kind": "interface", "file": "mirrors/cm6/view/src/editorview.ts", "line": 31, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.085", "item": "EditorViewConfig.state", "kind": "property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 36, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.086", "item": "EditorViewConfig.parent", "kind": "property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 40, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.087", "item": "EditorViewConfig.root", "kind": "property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 46, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.088", "item": "EditorViewConfig.scrollTo", "kind": "property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 51, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.089", "item": "EditorViewConfig.dispatchTransactions", "kind": "property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 56, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.090", "item": "EditorViewConfig.dispatch", "kind": "property", "file": "mirrors/cm6/view/src/editorview.ts", "line": 60, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.091", "item": "DOMEventMap", "kind": "interface", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1243, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.092", "item": "DOMEventHandlers", "kind": "type", "file": "mirrors/cm6/view/src/editorview.ts", "line": 1252, "chunk": "editorview", "disposition": null, "reason": null}
+{"id": "view.cm6.093", "item": "Command", "kind": "type", "file": "mirrors/cm6/view/src/extension.ts", "line": 16, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.094", "item": "ViewPlugin", "kind": "class", "file": "mirrors/cm6/view/src/extension.ts", "line": 169, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.095", "item": "ViewPlugin.extension", "kind": "property", "file": "mirrors/cm6/view/src/extension.ts", "line": 173, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.096", "item": "ViewPlugin.of", "kind": "method", "file": "mirrors/cm6/view/src/extension.ts", "line": 193, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.097", "item": "ViewPlugin^define", "kind": "static method", "file": "mirrors/cm6/view/src/extension.ts", "line": 199, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.098", "item": "ViewPlugin^fromClass", "kind": "static method", "file": "mirrors/cm6/view/src/extension.ts", "line": 214, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.099", "item": "PluginValue", "kind": "interface", "file": "mirrors/cm6/view/src/extension.ts", "line": 102, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.100", "item": "PluginValue.update", "kind": "method", "file": "mirrors/cm6/view/src/extension.ts", "line": 111, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.101", "item": "PluginValue.docViewUpdate", "kind": "method", "file": "mirrors/cm6/view/src/extension.ts", "line": 117, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.102", "item": "PluginValue.destroy", "kind": "method", "file": "mirrors/cm6/view/src/extension.ts", "line": 121, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.103", "item": "PluginSpec", "kind": "interface", "file": "mirrors/cm6/view/src/extension.ts", "line": 139, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.104", "item": "PluginSpec.eventHandlers", "kind": "property", "file": "mirrors/cm6/view/src/extension.ts", "line": 144, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.105", "item": "PluginSpec.eventObservers", "kind": "property", "file": "mirrors/cm6/view/src/extension.ts", "line": 149, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.106", "item": "PluginSpec.provide", "kind": "property", "file": "mirrors/cm6/view/src/extension.ts", "line": 153, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.107", "item": "PluginSpec.decorations", "kind": "property", "file": "mirrors/cm6/view/src/extension.ts", "line": 160, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.108", "item": "ViewUpdate", "kind": "class", "file": "mirrors/cm6/view/src/extension.ts", "line": 446, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.109", "item": "ViewUpdate.changes", "kind": "property", "file": "mirrors/cm6/view/src/extension.ts", "line": 448, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.110", "item": "ViewUpdate.startState", "kind": "property", "file": "mirrors/cm6/view/src/extension.ts", "line": 450, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.111", "item": "ViewUpdate.view", "kind": "property (ctor param)", "file": "mirrors/cm6/view/src/extension.ts", "line": 458, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.112", "item": "ViewUpdate.state", "kind": "property (ctor param)", "file": "mirrors/cm6/view/src/extension.ts", "line": 460, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.113", "item": "ViewUpdate.transactions", "kind": "property (ctor param)", "file": "mirrors/cm6/view/src/extension.ts", "line": 462, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.114", "item": "ViewUpdate.viewportChanged", "kind": "getter", "file": "mirrors/cm6/view/src/extension.ts", "line": 480, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.115", "item": "ViewUpdate.viewportMoved", "kind": "getter", "file": "mirrors/cm6/view/src/extension.ts", "line": 488, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.116", "item": "ViewUpdate.heightChanged", "kind": "getter", "file": "mirrors/cm6/view/src/extension.ts", "line": 494, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.117", "item": "ViewUpdate.geometryChanged", "kind": "getter", "file": "mirrors/cm6/view/src/extension.ts", "line": 500, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.118", "item": "ViewUpdate.focusChanged", "kind": "getter", "file": "mirrors/cm6/view/src/extension.ts", "line": 505, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.119", "item": "ViewUpdate.docChanged", "kind": "getter", "file": "mirrors/cm6/view/src/extension.ts", "line": 510, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.120", "item": "ViewUpdate.selectionSet", "kind": "getter", "file": "mirrors/cm6/view/src/extension.ts", "line": 515, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.121", "item": "logException", "kind": "function", "file": "mirrors/cm6/view/src/extension.ts", "line": 91, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.122", "item": "Decoration", "kind": "class", "file": "mirrors/cm6/view/src/decoration.ts", "line": 203, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.123", "item": "Decoration.spec", "kind": "property (ctor param)", "file": "mirrors/cm6/view/src/decoration.ts", "line": 214, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.124", "item": "Decoration.eq", "kind": "method", "file": "mirrors/cm6/view/src/decoration.ts", "line": 222, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.125", "item": "Decoration^mark", "kind": "static method", "file": "mirrors/cm6/view/src/decoration.ts", "line": 231, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.126", "item": "Decoration^widget", "kind": "static method", "file": "mirrors/cm6/view/src/decoration.ts", "line": 237, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.127", "item": "Decoration^replace", "kind": "static method", "file": "mirrors/cm6/view/src/decoration.ts", "line": 247, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.128", "item": "Decoration^line", "kind": "static method", "file": "mirrors/cm6/view/src/decoration.ts", "line": 262, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.129", "item": "Decoration^set", "kind": "static method", "file": "mirrors/cm6/view/src/decoration.ts", "line": 269, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.130", "item": "Decoration^none", "kind": "static property", "file": "mirrors/cm6/view/src/decoration.ts", "line": 274, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.131", "item": "DecorationSet", "kind": "type", "file": "mirrors/cm6/view/src/decoration.ts", "line": 169, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.132", "item": "WidgetType", "kind": "class", "file": "mirrors/cm6/view/src/decoration.ts", "line": 106, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.133", "item": "WidgetType.toDOM", "kind": "method", "file": "mirrors/cm6/view/src/decoration.ts", "line": 108, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.134", "item": "WidgetType.eq", "kind": "method", "file": "mirrors/cm6/view/src/decoration.ts", "line": 117, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.135", "item": "WidgetType.updateDOM", "kind": "method", "file": "mirrors/cm6/view/src/decoration.ts", "line": 124, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.136", "item": "WidgetType.estimatedHeight", "kind": "getter", "file": "mirrors/cm6/view/src/decoration.ts", "line": 135, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.137", "item": "WidgetType.lineBreaks", "kind": "getter", "file": "mirrors/cm6/view/src/decoration.ts", "line": 141, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.138", "item": "WidgetType.ignoreEvent", "kind": "method", "file": "mirrors/cm6/view/src/decoration.ts", "line": 146, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.139", "item": "WidgetType.coordsAt", "kind": "method", "file": "mirrors/cm6/view/src/decoration.ts", "line": 153, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.140", "item": "WidgetType.destroy", "kind": "method", "file": "mirrors/cm6/view/src/decoration.ts", "line": 163, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.141", "item": "BlockType", "kind": "enum", "file": "mirrors/cm6/view/src/decoration.ts", "line": 188, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.142", "item": "BlockType.Text", "kind": "enum member", "file": "mirrors/cm6/view/src/decoration.ts", "line": 190, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.143", "item": "BlockType.WidgetBefore", "kind": "enum member", "file": "mirrors/cm6/view/src/decoration.ts", "line": 192, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.144", "item": "BlockType.WidgetAfter", "kind": "enum member", "file": "mirrors/cm6/view/src/decoration.ts", "line": 194, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.145", "item": "BlockType.WidgetRange", "kind": "enum member", "file": "mirrors/cm6/view/src/decoration.ts", "line": 196, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.146", "item": "BlockWrapper", "kind": "class", "file": "mirrors/cm6/view/src/decoration.ts", "line": 401, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.147", "item": "BlockWrapper.eq", "kind": "method", "file": "mirrors/cm6/view/src/decoration.ts", "line": 413, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.148", "item": "BlockWrapper^create", "kind": "static method", "file": "mirrors/cm6/view/src/decoration.ts", "line": 420, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.149", "item": "BlockWrapper^set", "kind": "static method", "file": "mirrors/cm6/view/src/decoration.ts", "line": 426, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.150", "item": "BlockInfo", "kind": "class", "file": "mirrors/cm6/view/src/heightmap.ts", "line": 97, "chunk": "heightmap", "disposition": null, "reason": null}
+{"id": "view.cm6.151", "item": "BlockInfo.from", "kind": "property (ctor param)", "file": "mirrors/cm6/view/src/heightmap.ts", "line": 101, "chunk": "heightmap", "disposition": null, "reason": null}
+{"id": "view.cm6.152", "item": "BlockInfo.length", "kind": "property (ctor param)", "file": "mirrors/cm6/view/src/heightmap.ts", "line": 103, "chunk": "heightmap", "disposition": null, "reason": null}
+{"id": "view.cm6.153", "item": "BlockInfo.top", "kind": "property (ctor param)", "file": "mirrors/cm6/view/src/heightmap.ts", "line": 106, "chunk": "heightmap", "disposition": null, "reason": null}
+{"id": "view.cm6.154", "item": "BlockInfo.height", "kind": "property (ctor param)", "file": "mirrors/cm6/view/src/heightmap.ts", "line": 108, "chunk": "heightmap", "disposition": null, "reason": null}
+{"id": "view.cm6.155", "item": "BlockInfo.type", "kind": "getter", "file": "mirrors/cm6/view/src/heightmap.ts", "line": 118, "chunk": "heightmap", "disposition": null, "reason": null}
+{"id": "view.cm6.156", "item": "BlockInfo.to", "kind": "getter", "file": "mirrors/cm6/view/src/heightmap.ts", "line": 124, "chunk": "heightmap", "disposition": null, "reason": null}
+{"id": "view.cm6.157", "item": "BlockInfo.bottom", "kind": "getter", "file": "mirrors/cm6/view/src/heightmap.ts", "line": 126, "chunk": "heightmap", "disposition": null, "reason": null}
+{"id": "view.cm6.158", "item": "BlockInfo.widget", "kind": "getter", "file": "mirrors/cm6/view/src/heightmap.ts", "line": 130, "chunk": "heightmap", "disposition": null, "reason": null}
+{"id": "view.cm6.159", "item": "BlockInfo.widgetLineBreaks", "kind": "getter", "file": "mirrors/cm6/view/src/heightmap.ts", "line": 136, "chunk": "heightmap", "disposition": null, "reason": null}
+{"id": "view.cm6.160", "item": "MouseSelectionStyle", "kind": "interface", "file": "mirrors/cm6/view/src/input.ts", "line": 341, "chunk": "input", "disposition": null, "reason": null}
+{"id": "view.cm6.161", "item": "MouseSelectionStyle.get", "kind": "property", "file": "mirrors/cm6/view/src/input.ts", "line": 351, "chunk": "input", "disposition": null, "reason": null}
+{"id": "view.cm6.162", "item": "MouseSelectionStyle.update", "kind": "property", "file": "mirrors/cm6/view/src/input.ts", "line": 362, "chunk": "input", "disposition": null, "reason": null}
+{"id": "view.cm6.163", "item": "BidiSpan", "kind": "class", "file": "mirrors/cm6/view/src/bidi.ts", "line": 73, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.164", "item": "BidiSpan.dir", "kind": "getter", "file": "mirrors/cm6/view/src/bidi.ts", "line": 75, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.165", "item": "BidiSpan.from", "kind": "property (ctor param)", "file": "mirrors/cm6/view/src/bidi.ts", "line": 80, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.166", "item": "BidiSpan.to", "kind": "property (ctor param)", "file": "mirrors/cm6/view/src/bidi.ts", "line": 82, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.167", "item": "BidiSpan.level", "kind": "property (ctor param)", "file": "mirrors/cm6/view/src/bidi.ts", "line": 88, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.168", "item": "Direction", "kind": "enum", "file": "mirrors/cm6/view/src/bidi.ts", "line": 4, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.169", "item": "Direction.LTR", "kind": "enum member", "file": "mirrors/cm6/view/src/bidi.ts", "line": 8, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.170", "item": "Direction.RTL", "kind": "enum member", "file": "mirrors/cm6/view/src/bidi.ts", "line": 10, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.171", "item": "KeyBinding", "kind": "interface", "file": "mirrors/cm6/view/src/keymap.ts", "line": 31, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.172", "item": "KeyBinding.key", "kind": "property", "file": "mirrors/cm6/view/src/keymap.ts", "line": 37, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.173", "item": "KeyBinding.mac", "kind": "property", "file": "mirrors/cm6/view/src/keymap.ts", "line": 39, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.174", "item": "KeyBinding.win", "kind": "property", "file": "mirrors/cm6/view/src/keymap.ts", "line": 41, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.175", "item": "KeyBinding.linux", "kind": "property", "file": "mirrors/cm6/view/src/keymap.ts", "line": 43, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.176", "item": "KeyBinding.run", "kind": "property", "file": "mirrors/cm6/view/src/keymap.ts", "line": 47, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.177", "item": "KeyBinding.shift", "kind": "property", "file": "mirrors/cm6/view/src/keymap.ts", "line": 51, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.178", "item": "KeyBinding.any", "kind": "property", "file": "mirrors/cm6/view/src/keymap.ts", "line": 54, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.179", "item": "KeyBinding.scope", "kind": "property", "file": "mirrors/cm6/view/src/keymap.ts", "line": 61, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.180", "item": "KeyBinding.preventDefault", "kind": "property", "file": "mirrors/cm6/view/src/keymap.ts", "line": 69, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.181", "item": "KeyBinding.stopPropagation", "kind": "property", "file": "mirrors/cm6/view/src/keymap.ts", "line": 74, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.182", "item": "keymap", "kind": "const", "file": "mirrors/cm6/view/src/keymap.ts", "line": 132, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.183", "item": "runScopeHandlers", "kind": "function", "file": "mirrors/cm6/view/src/keymap.ts", "line": 148, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.184", "item": "drawSelection", "kind": "function", "file": "mirrors/cm6/view/src/draw-selection.ts", "line": 51, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.185", "item": "getDrawSelectionConfig", "kind": "function", "file": "mirrors/cm6/view/src/draw-selection.ts", "line": 64, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.186", "item": "dropCursor", "kind": "function", "file": "mirrors/cm6/view/src/dropcursor.ts", "line": 96, "chunk": "extras", "disposition": null, "reason": null}
+{"id": "view.cm6.187", "item": "highlightSpecialChars", "kind": "function", "file": "mirrors/cm6/view/src/special-chars.ts", "line": 86, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.188", "item": "scrollPastEnd", "kind": "function", "file": "mirrors/cm6/view/src/scrollpastend.ts", "line": 26, "chunk": "extras", "disposition": null, "reason": null}
+{"id": "view.cm6.189", "item": "highlightActiveLine", "kind": "function", "file": "mirrors/cm6/view/src/active-line.ts", "line": 8, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.190", "item": "placeholder", "kind": "function", "file": "mirrors/cm6/view/src/placeholder.ts", "line": 38, "chunk": "extras", "disposition": null, "reason": null}
+{"id": "view.cm6.191", "item": "Rect", "kind": "interface", "file": "mirrors/cm6/view/src/dom.ts", "line": 89, "chunk": "dom", "disposition": null, "reason": null}
+{"id": "view.cm6.192", "item": "Rect.left", "kind": "property", "file": "mirrors/cm6/view/src/dom.ts", "line": 90, "chunk": "dom", "disposition": null, "reason": null}
+{"id": "view.cm6.193", "item": "Rect.right", "kind": "property", "file": "mirrors/cm6/view/src/dom.ts", "line": 91, "chunk": "dom", "disposition": null, "reason": null}
+{"id": "view.cm6.194", "item": "Rect.top", "kind": "property", "file": "mirrors/cm6/view/src/dom.ts", "line": 92, "chunk": "dom", "disposition": null, "reason": null}
+{"id": "view.cm6.195", "item": "Rect.bottom", "kind": "property", "file": "mirrors/cm6/view/src/dom.ts", "line": 93, "chunk": "dom", "disposition": null, "reason": null}
+{"id": "view.cm6.196", "item": "layer", "kind": "function", "file": "mirrors/cm6/view/src/layer.ts", "line": 302, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.197", "item": "LayerMarker", "kind": "interface", "file": "mirrors/cm6/view/src/layer.ts", "line": 18, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.198", "item": "LayerMarker.eq", "kind": "method", "file": "mirrors/cm6/view/src/layer.ts", "line": 21, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.199", "item": "LayerMarker.draw", "kind": "method", "file": "mirrors/cm6/view/src/layer.ts", "line": 23, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.200", "item": "LayerMarker.update", "kind": "method", "file": "mirrors/cm6/view/src/layer.ts", "line": 25, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.201", "item": "RectangleMarker", "kind": "class", "file": "mirrors/cm6/view/src/layer.ts", "line": 30, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.202", "item": "RectangleMarker.left", "kind": "property (ctor param)", "file": "mirrors/cm6/view/src/layer.ts", "line": 35, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.203", "item": "RectangleMarker.top", "kind": "property (ctor param)", "file": "mirrors/cm6/view/src/layer.ts", "line": 37, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.204", "item": "RectangleMarker.width", "kind": "property (ctor param)", "file": "mirrors/cm6/view/src/layer.ts", "line": 39, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.205", "item": "RectangleMarker.height", "kind": "property (ctor param)", "file": "mirrors/cm6/view/src/layer.ts", "line": 41, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.206", "item": "RectangleMarker.constructor", "kind": "constructor", "file": "mirrors/cm6/view/src/layer.ts", "line": 33, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.207", "item": "RectangleMarker.draw", "kind": "method", "file": "mirrors/cm6/view/src/layer.ts", "line": 43, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.208", "item": "RectangleMarker.update", "kind": "method", "file": "mirrors/cm6/view/src/layer.ts", "line": 50, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.209", "item": "RectangleMarker.eq", "kind": "method", "file": "mirrors/cm6/view/src/layer.ts", "line": 63, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.210", "item": "RectangleMarker^forRange", "kind": "static method", "file": "mirrors/cm6/view/src/layer.ts", "line": 73, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.211", "item": "MatchDecorator", "kind": "class", "file": "mirrors/cm6/view/src/matchdecorator.ts", "line": 32, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.212", "item": "MatchDecorator.constructor", "kind": "constructor", "file": "mirrors/cm6/view/src/matchdecorator.ts", "line": 42, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.213", "item": "MatchDecorator.createDeco", "kind": "method", "file": "mirrors/cm6/view/src/matchdecorator.ts", "line": 93, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.214", "item": "MatchDecorator.updateDeco", "kind": "method", "file": "mirrors/cm6/view/src/matchdecorator.ts", "line": 103, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.215", "item": "rectangularSelection", "kind": "function", "file": "mirrors/cm6/view/src/rectangular-selection.ts", "line": 80, "chunk": "extras", "disposition": null, "reason": null}
+{"id": "view.cm6.216", "item": "crosshairCursor", "kind": "function", "file": "mirrors/cm6/view/src/rectangular-selection.ts", "line": 103, "chunk": "extras", "disposition": null, "reason": null}
+{"id": "view.cm6.217", "item": "showTooltip", "kind": "const", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 534, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.218", "item": "Tooltip", "kind": "interface", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 467, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.219", "item": "Tooltip.pos", "kind": "property", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 469, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.220", "item": "Tooltip.end", "kind": "property", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 472, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.221", "item": "Tooltip.create", "kind": "method", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 475, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.222", "item": "Tooltip.above", "kind": "property", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 480, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.223", "item": "Tooltip.strictSide", "kind": "property", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 484, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.224", "item": "Tooltip.arrow", "kind": "property", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 487, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.225", "item": "Tooltip.clip", "kind": "property", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 491, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.226", "item": "TooltipView", "kind": "interface", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 495, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.227", "item": "TooltipView.dom", "kind": "property", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 497, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.228", "item": "TooltipView.offset", "kind": "property", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 504, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.229", "item": "TooltipView.getCoords", "kind": "property", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 509, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.230", "item": "TooltipView.overlap", "kind": "property", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 513, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.231", "item": "TooltipView.mount", "kind": "method", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 515, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.232", "item": "TooltipView.update", "kind": "method", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 517, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.233", "item": "TooltipView.destroy", "kind": "method", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 520, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.234", "item": "TooltipView.positioned", "kind": "method", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 524, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.235", "item": "TooltipView.resize", "kind": "property", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 528, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.236", "item": "tooltips", "kind": "function", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 83, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.237", "item": "getTooltip", "kind": "function", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 896, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.238", "item": "hoverTooltip", "kind": "function", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 807, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.239", "item": "HoverTooltipSource", "kind": "type", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 626, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.240", "item": "hasHoverTooltips", "kind": "function", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 904, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.241", "item": "closeHoverTooltips", "kind": "const", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 911, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.242", "item": "closeHoverTooltip", "kind": "function", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 914, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.243", "item": "activateHover", "kind": "function", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 883, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.244", "item": "repositionTooltips", "kind": "function", "file": "mirrors/cm6/view/src/tooltip.ts", "line": 922, "chunk": "tooltip", "disposition": null, "reason": null}
+{"id": "view.cm6.245", "item": "showPanel", "kind": "const", "file": "mirrors/cm6/view/src/panel.ts", "line": 203, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.246", "item": "PanelConstructor", "kind": "type", "file": "mirrors/cm6/view/src/panel.ts", "line": 198, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.247", "item": "Panel", "kind": "interface", "file": "mirrors/cm6/view/src/panel.ts", "line": 31, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.248", "item": "Panel.dom", "kind": "property", "file": "mirrors/cm6/view/src/panel.ts", "line": 34, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.249", "item": "Panel.mount", "kind": "method", "file": "mirrors/cm6/view/src/panel.ts", "line": 36, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.250", "item": "Panel.update", "kind": "method", "file": "mirrors/cm6/view/src/panel.ts", "line": 38, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.251", "item": "Panel.destroy", "kind": "method", "file": "mirrors/cm6/view/src/panel.ts", "line": 41, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.252", "item": "Panel.top", "kind": "property", "file": "mirrors/cm6/view/src/panel.ts", "line": 44, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.253", "item": "getPanel", "kind": "function", "file": "mirrors/cm6/view/src/panel.ts", "line": 50, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.254", "item": "panels", "kind": "function", "file": "mirrors/cm6/view/src/panel.ts", "line": 26, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.255", "item": "showDialog", "kind": "function", "file": "mirrors/cm6/view/src/dialog.ts", "line": 43, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.256", "item": "getDialog", "kind": "function", "file": "mirrors/cm6/view/src/dialog.ts", "line": 68, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.257", "item": "lineNumbers", "kind": "function", "file": "mirrors/cm6/view/src/gutter.ts", "line": 516, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.258", "item": "highlightActiveLineGutter", "kind": "function", "file": "mirrors/cm6/view/src/gutter.ts", "line": 549, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.259", "item": "gutter", "kind": "function", "file": "mirrors/cm6/view/src/gutter.ts", "line": 101, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.260", "item": "gutters", "kind": "function", "file": "mirrors/cm6/view/src/gutter.ts", "line": 117, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.261", "item": "GutterMarker", "kind": "class", "file": "mirrors/cm6/view/src/gutter.ts", "line": 12, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.262", "item": "GutterMarker.eq", "kind": "method", "file": "mirrors/cm6/view/src/gutter.ts", "line": 19, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.263", "item": "GutterMarker.toDOM", "kind": "method", "file": "mirrors/cm6/view/src/gutter.ts", "line": 22, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.264", "item": "GutterMarker.elementClass", "kind": "property", "file": "mirrors/cm6/view/src/gutter.ts", "line": 26, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.265", "item": "GutterMarker.destroy", "kind": "method", "file": "mirrors/cm6/view/src/gutter.ts", "line": 30, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.266", "item": "gutterLineClass", "kind": "const", "file": "mirrors/cm6/view/src/gutter.ts", "line": 44, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.267", "item": "gutterWidgetClass", "kind": "const", "file": "mirrors/cm6/view/src/gutter.ts", "line": 48, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.268", "item": "lineNumberMarkers", "kind": "const", "file": "mirrors/cm6/view/src/gutter.ts", "line": 456, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.269", "item": "lineNumberWidgetMarker", "kind": "const", "file": "mirrors/cm6/view/src/gutter.ts", "line": 459, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.270", "item": "highlightWhitespace", "kind": "function", "file": "mirrors/cm6/view/src/highlight-space.ts", "line": 30, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.271", "item": "highlightTrailingWhitespace", "kind": "function", "file": "mirrors/cm6/view/src/highlight-space.ts", "line": 41, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.272", "item": "EditorView.requestMeasure config MeasureRequest.read", "kind": "config field", "file": "mirrors/cm6/view/src/extension.ts", "line": 273, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.273", "item": "EditorView.requestMeasure config MeasureRequest.write", "kind": "config field", "file": "mirrors/cm6/view/src/extension.ts", "line": 276, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.274", "item": "EditorView.requestMeasure config MeasureRequest.key", "kind": "config field", "file": "mirrors/cm6/view/src/extension.ts", "line": 279, "chunk": "extension", "disposition": null, "reason": null}
+{"id": "view.cm6.275", "item": "EditorView.moveByChar config SelectionRange.focusNode", "kind": "config field", "file": "mirrors/cm6/view/src/dom.ts", "line": 263, "chunk": "dom", "disposition": null, "reason": null}
+{"id": "view.cm6.276", "item": "EditorView.moveByChar config SelectionRange.focusOffset", "kind": "config field", "file": "mirrors/cm6/view/src/dom.ts", "line": 263, "chunk": "dom", "disposition": null, "reason": null}
+{"id": "view.cm6.277", "item": "EditorView.moveByChar config SelectionRange.anchorNode", "kind": "config field", "file": "mirrors/cm6/view/src/dom.ts", "line": 264, "chunk": "dom", "disposition": null, "reason": null}
+{"id": "view.cm6.278", "item": "EditorView.moveByChar config SelectionRange.anchorOffset", "kind": "config field", "file": "mirrors/cm6/view/src/dom.ts", "line": 264, "chunk": "dom", "disposition": null, "reason": null}
+{"id": "view.cm6.279", "item": "Decoration^mark config MarkDecorationSpec.inclusive", "kind": "config field", "file": "mirrors/cm6/view/src/decoration.ts", "line": 11, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.280", "item": "Decoration^mark config MarkDecorationSpec.inclusiveStart", "kind": "config field", "file": "mirrors/cm6/view/src/decoration.ts", "line": 14, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.281", "item": "Decoration^mark config MarkDecorationSpec.inclusiveEnd", "kind": "config field", "file": "mirrors/cm6/view/src/decoration.ts", "line": 16, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.282", "item": "Decoration^mark config MarkDecorationSpec.attributes", "kind": "config field", "file": "mirrors/cm6/view/src/decoration.ts", "line": 19, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.283", "item": "Decoration^mark config MarkDecorationSpec.class", "kind": "config field", "file": "mirrors/cm6/view/src/decoration.ts", "line": 21, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.284", "item": "Decoration^mark config MarkDecorationSpec.tagName", "kind": "config field", "file": "mirrors/cm6/view/src/decoration.ts", "line": 27, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.285", "item": "Decoration^mark config MarkDecorationSpec.bidiIsolate", "kind": "config field", "file": "mirrors/cm6/view/src/decoration.ts", "line": 34, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.286", "item": "Decoration^widget config WidgetDecorationSpec.widget", "kind": "config field", "file": "mirrors/cm6/view/src/decoration.ts", "line": 43, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.287", "item": "Decoration^widget config WidgetDecorationSpec.side", "kind": "config field", "file": "mirrors/cm6/view/src/decoration.ts", "line": 51, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.288", "item": "Decoration^widget config WidgetDecorationSpec.inlineOrder", "kind": "config field", "file": "mirrors/cm6/view/src/decoration.ts", "line": 58, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.289", "item": "Decoration^widget config WidgetDecorationSpec.block", "kind": "config field", "file": "mirrors/cm6/view/src/decoration.ts", "line": 68, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.290", "item": "Decoration^replace config ReplaceDecorationSpec.widget", "kind": "config field", "file": "mirrors/cm6/view/src/decoration.ts", "line": 76, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.291", "item": "Decoration^replace config ReplaceDecorationSpec.inclusive", "kind": "config field", "file": "mirrors/cm6/view/src/decoration.ts", "line": 81, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.292", "item": "Decoration^replace config ReplaceDecorationSpec.inclusiveStart", "kind": "config field", "file": "mirrors/cm6/view/src/decoration.ts", "line": 83, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.293", "item": "Decoration^replace config ReplaceDecorationSpec.inclusiveEnd", "kind": "config field", "file": "mirrors/cm6/view/src/decoration.ts", "line": 85, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.294", "item": "Decoration^replace config ReplaceDecorationSpec.block", "kind": "config field", "file": "mirrors/cm6/view/src/decoration.ts", "line": 87, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.295", "item": "Decoration^line config LineDecorationSpec.attributes", "kind": "config field", "file": "mirrors/cm6/view/src/decoration.ts", "line": 94, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.296", "item": "Decoration^line config LineDecorationSpec.class", "kind": "config field", "file": "mirrors/cm6/view/src/decoration.ts", "line": 96, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.297", "item": "BlockWrapper^create config BlockWrapperSpec.tagName", "kind": "config field", "file": "mirrors/cm6/view/src/decoration.ts", "line": 387, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.298", "item": "BlockWrapper^create config BlockWrapperSpec.attributes", "kind": "config field", "file": "mirrors/cm6/view/src/decoration.ts", "line": 389, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.299", "item": "BlockWrapper^create config BlockWrapperSpec.rank", "kind": "config field", "file": "mirrors/cm6/view/src/decoration.ts", "line": 394, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.300", "item": "drawSelection config SelectionConfig.cursorBlinkRate", "kind": "config field", "file": "mirrors/cm6/view/src/draw-selection.ts", "line": 12, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.301", "item": "drawSelection config SelectionConfig.drawRangeCursor", "kind": "config field", "file": "mirrors/cm6/view/src/draw-selection.ts", "line": 15, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.302", "item": "drawSelection config SelectionConfig.iosSelectionHandles", "kind": "config field", "file": "mirrors/cm6/view/src/draw-selection.ts", "line": 19, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.303", "item": "highlightSpecialChars config SpecialCharConfig.render", "kind": "config field", "file": "mirrors/cm6/view/src/special-chars.ts", "line": 21, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.304", "item": "highlightSpecialChars config SpecialCharConfig.specialChars", "kind": "config field", "file": "mirrors/cm6/view/src/special-chars.ts", "line": 24, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.305", "item": "highlightSpecialChars config SpecialCharConfig.addSpecialChars", "kind": "config field", "file": "mirrors/cm6/view/src/special-chars.ts", "line": 27, "chunk": "decoration", "disposition": null, "reason": null}
+{"id": "view.cm6.306", "item": "layer config LayerConfig.above", "kind": "config field", "file": "mirrors/cm6/view/src/layer.ts", "line": 195, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.307", "item": "layer config LayerConfig.class", "kind": "config field", "file": "mirrors/cm6/view/src/layer.ts", "line": 198, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.308", "item": "layer config LayerConfig.update", "kind": "config field", "file": "mirrors/cm6/view/src/layer.ts", "line": 201, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.309", "item": "layer config LayerConfig.updateOnDocViewUpdate", "kind": "config field", "file": "mirrors/cm6/view/src/layer.ts", "line": 204, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.310", "item": "layer config LayerConfig.markers", "kind": "config field", "file": "mirrors/cm6/view/src/layer.ts", "line": 207, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.311", "item": "layer config LayerConfig.mount", "kind": "config field", "file": "mirrors/cm6/view/src/layer.ts", "line": 209, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.312", "item": "layer config LayerConfig.destroy", "kind": "config field", "file": "mirrors/cm6/view/src/layer.ts", "line": 212, "chunk": "layer", "disposition": null, "reason": null}
+{"id": "view.cm6.313", "item": "panels config PanelConfig.topContainer", "kind": "config field", "file": "mirrors/cm6/view/src/panel.ts", "line": 9, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.314", "item": "panels config PanelConfig.bottomContainer", "kind": "config field", "file": "mirrors/cm6/view/src/panel.ts", "line": 11, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.315", "item": "showDialog config DialogConfig.content", "kind": "config field", "file": "mirrors/cm6/view/src/dialog.ts", "line": 13, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.316", "item": "showDialog config DialogConfig.label", "kind": "config field", "file": "mirrors/cm6/view/src/dialog.ts", "line": 16, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.317", "item": "showDialog config DialogConfig.input", "kind": "config field", "file": "mirrors/cm6/view/src/dialog.ts", "line": 19, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.318", "item": "showDialog config DialogConfig.submitLabel", "kind": "config field", "file": "mirrors/cm6/view/src/dialog.ts", "line": 22, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.319", "item": "showDialog config DialogConfig.class", "kind": "config field", "file": "mirrors/cm6/view/src/dialog.ts", "line": 24, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.320", "item": "showDialog config DialogConfig.focus", "kind": "config field", "file": "mirrors/cm6/view/src/dialog.ts", "line": 28, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.321", "item": "showDialog config DialogConfig.top", "kind": "config field", "file": "mirrors/cm6/view/src/dialog.ts", "line": 31, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.322", "item": "lineNumbers config LineNumberConfig.formatNumber", "kind": "config field", "file": "mirrors/cm6/view/src/gutter.ts", "line": 450, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.323", "item": "lineNumbers config LineNumberConfig.domEventHandlers", "kind": "config field", "file": "mirrors/cm6/view/src/gutter.ts", "line": 452, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.324", "item": "gutter config GutterConfig.class", "kind": "config field", "file": "mirrors/cm6/view/src/gutter.ts", "line": 56, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.325", "item": "gutter config GutterConfig.renderEmptyElements", "kind": "config field", "file": "mirrors/cm6/view/src/gutter.ts", "line": 59, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.326", "item": "gutter config GutterConfig.markers", "kind": "config field", "file": "mirrors/cm6/view/src/gutter.ts", "line": 61, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.327", "item": "gutter config GutterConfig.lineMarker", "kind": "config field", "file": "mirrors/cm6/view/src/gutter.ts", "line": 63, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.328", "item": "gutter config GutterConfig.widgetMarker", "kind": "config field", "file": "mirrors/cm6/view/src/gutter.ts", "line": 65, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.329", "item": "gutter config GutterConfig.lineMarkerChange", "kind": "config field", "file": "mirrors/cm6/view/src/gutter.ts", "line": 69, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.330", "item": "gutter config GutterConfig.initialSpacer", "kind": "config field", "file": "mirrors/cm6/view/src/gutter.ts", "line": 72, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.331", "item": "gutter config GutterConfig.updateSpacer", "kind": "config field", "file": "mirrors/cm6/view/src/gutter.ts", "line": 74, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.332", "item": "gutter config GutterConfig.domEventHandlers", "kind": "config field", "file": "mirrors/cm6/view/src/gutter.ts", "line": 76, "chunk": "gutter", "disposition": null, "reason": null}
+{"id": "view.cm6.333", "item": "gutter config GutterConfig.side", "kind": "config field", "file": "mirrors/cm6/view/src/gutter.ts", "line": 80, "chunk": "gutter", "disposition": null, "reason": null}
