@@ -17,22 +17,3 @@ The sections of the runs of this role not yet merged, and what every run of the 
 **Questions.** A choice of fairness, scope or wording that the plan, the brief and this card do not settle is a question in the shape of `CLAUDE.md` "Raising a question" (no options, no recommendation), written where your section says; you go on with what it does not block.
 
 **Report.** End with: your commits and their paths; the checks your section names, run last, with their output pasted; the questions you raised; and the two lines of `CLAUDE.md` "Reporting from a card" (what you looked up outside this card and where; what in it you did not use).
-
-## Step 10, run S10: the fix after the review
-
-**Redoes:** 8b
-
-**Assignment.** `docs/showcase/plan.md` "Step 10. The fix.", the writer's part: first the labels of "all measurements" brought to the standing rule "Extremes are labeled by data" as Q15's decision words it (`docs/decisions/method.md` lines 4039 to the file's end, `sed -n`): a run of regional indicators its own dimension against `overall.ri_run_max_cp`, the class with neither label split by its reason, each entry classed from the input it builds (`fn entries` and the input functions of the tag's `crates/ferrum-state/benches/g8.rs`), never from a list of names, the count in each class printed by the build; then every finding R1 to R14 of `docs/showcase/reviews/ferrum-state-0.2.0.md` (commit 5d7b17b), each fixed in the page, or, for one you hold unfounded or that the plan's text itself causes (R12's wording is the plan's step 8a; R3 and R5 touch what the plan and `tools/bench_report.py`'s band say), a question in `docs/showcase/questions.md` in the shape of `CLAUDE.md` "Raising a question", with the finding's id. What the plan leaves to this card:
-- **Where you start.** The page at cb4c0a8: `docs/showcase/page/build.py` (`g8_dimensions`, `DIMS`, `g8_rule`), `prose.py`, `page.js`, `style.css`, writing `docs/showcase/site/index.html`. Read each finding whole in the review file, and of the page only what it names.
-- **A finding that needs a figure the data lacks** (a runner that measures something other than what the page needs) is a question, not a new runner: the runners are not yours.
-- **Not yours:** `docs/showcase/plan.md`, `docs/showcase/README.md`, the review file, the data, the runners, `tools/`.
-
-**Write:** `docs/showcase/page/`, `docs/showcase/site/index.html`, and `docs/showcase/questions.md`. Screenshots and drafts under `.scratch/showcase/`.
-
-**Checks, run on your own output before each commit, each output pasted in your report:**
-- `python3 docs/showcase/page/build.py` run twice, the second leaving `docs/showcase/site/index.html` unchanged; the counts of each label class it prints.
-- `python3 tools/showcase.py check docs/showcase/site/index.html --data docs/showcase`: exit 0; and `git diff --stat 44dbe6b HEAD -- docs/showcase/corpus docs/showcase/bench/ferrum-state/correctness.json` printing nothing.
-- `python3 tools/showcase.py shots docs/showcase/site/index.html .scratch/showcase/shots-10`, the parts you changed looked at at each width (cut into parts as step 8b's run did), and what you saw said in your report.
-- `python3 tools/check_refs.py docs/showcase --quiet`: 0 findings.
-
-**Commit** as each part passes, `git add --` new files first: the labels, `git commit -m 'showcase: step 10, the extreme labels (Q15)' -- docs/showcase/page docs/showcase/site`; then the findings, one commit or a few, each message naming the findings it fixes (`showcase: step 10, R<n>, R<m>`), with `docs/showcase/questions.md` when you raised a question. End with a table: each finding, fixed (its commit) or its question's id.
