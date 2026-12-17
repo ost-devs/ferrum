@@ -4104,3 +4104,32 @@ Two classes repeat:
 **Reopens it.** A reviewer or verifier that, after the changed message, still reaches its line with confirmed findings unwritten. Or a third reading that finds more than two findings in the claims the writer changed: then the writer's list of sources did not do its job.
 
 **Checked against.** `tools/ledger.py` `REPORT_LINE`, the text read in this call. `.claude/agents/showcase-reviewer.md` ("Write each finding to the review file when you confirm it"). `docs/showcase/cards/showcase-reviewer.md` section "Step 10, run R10". The ledger rows `9`, `10`, `10r` and the escape of 2026-12-17 (`docs/progress/ledger.jsonl`). `python3 .claude/hooks/guard.py paths showcase-writer docs/showcase/page/build.py docs/showcase/page/prose.py docs/showcase/site/index.html docs/showcase/questions.md`: 0 outside. `python3 .claude/hooks/guard.py paths showcase-reviewer docs/showcase/reviews/ferrum-state-0.2.0.md`: 0 outside.
+
+## 2026-12-17 · Q18 · What the worker ways' outputs show about keystrokes that met the work on the constructed note
+
+*Decided by the consultant, at the call `question showcase` before step 11, on Q18 raised by step 10's writer run S10b. Binding text: `docs/showcase/plan.md` step 10 (the Q17 item's reading of the worker ways), step 11 (the preview message) and the standing rule "Work beside typing counts the keystrokes that met it". It narrows item 4 of "2026-12-17 · The corpus's line lengths and the work beside typing that never met a keystroke".*
+
+**Question.** On `g8-100n` the plan asked the page to show, on a worker way, "keystrokes that arrived during a copy or a send". The outputs of `parallel-cm6-worker` and `parallel-cm6-changes` hold no such count. The page now deduces from keystroke medians that keystrokes met the copy, and gives no keystroke ratio for the kept-current worker.
+
+**Decision** [high on 1 and 2, medium-high on 3].
+1. *The count was my wording and the defect is the plan's*, as with Q16. The plan named a figure the runners never recorded. Step 10's text now says what the outputs do show.
+2. *The page changes, in step 12's round, not before the preview.*
+   - *The kept-current worker.* The page says "the outputs do not show whether a keystroke arrived during a send". That understates the data. `parallel.mjs` `changed` posts a send right after a keystroke's new state. On `g8-100n` a keystroke's latency is at most 1.84 ms (round 1) and 1.77 ms (round 2), counting the first typing, and a send lasts at most 311,755 and 96,686 ns. Every send therefore ends within 2.2 ms of the keystroke it follows, and the next keystroke arrives 238.66 ms later. So no keystroke met a send in either round, and the page says that, with the bound figures `first.max_ns`, `steady.max_ns`, `sends.time.max_ns` and `pace_ns`. No ratio is given, as now, under Q17's rule.
+   - *The copying worker.* The page's deduction stands, and the data I counted confirms it. The page adds the share of the run's time the typing thread spent copying, both rounds: `copies.count` × `copies.time.mean_ns` / `wall_ns`, 0.536 and 0.537. It is bound, and it is a cost of the thread as Q17 item 2 asks. It is not stated as a share of keystrokes. "The outputs do not count how many" stays until the next version's runners record the count.
+   - *Why not before the preview.* The only defect is an understatement, and it is not in Ferrum's favor. A writer run now would edit the page while the R10c reviewer reads it at c1e2279, and M102 item 4 ends the rounds before the preview. Step 11's message lists both sentences as standing.
+3. *The runners change for the next version.* Each parallel-work runner counts the keystrokes that arrived during its typing-thread work, and how long they waited, by one definition for every way. That turns the page's deduction into a measured count. It costs a few lines per runner, and it costs no extra data-run time, because the next version runs the scenario again. It is not done for this version: a new data run (about an hour for the parallel entries, both rounds) would only replace a deduction that the samples already confirm.
+
+**The run behind items 2 and 3.** I ran `python3` in this call on the committed `g8-100n.txt` samples and outputs.
+- *Copying worker.* 652 of 1,242 keystrokes waited over 1 ms in round 1, and 682 in round 2 (616 and 635 over 10 ms). The time-share expression gives 0.536 and 0.537.
+- *Kept-current worker.* One keystroke per round waited over 1 ms: the first keystroke of the first typing, 1.84 and 1.77 ms. The largest latency plus the largest send is 2,155,292 and 1,869,602 ns, against a pace of 238,660,000.
+
+The samples count waits rather than arrivals during a copy, and the collector run that a copy's garbage brings is part of the copy's cost. That difference is why the count belongs in the runner and not in a threshold over the samples.
+
+**Lost.**
+- *A writer run before the preview:* it collides with the reviewer's reading for an understatement that misleads no one toward a gain.
+- *A threshold count over the `.txt` samples, bound on the page:* `check` binds JSON keys only, and a threshold is a choice the runner's own count avoids.
+- *A new data run now:* about an hour of runs, and a new review, for a figure the samples already confirm.
+
+**Confidence.** High that no keystroke met a send. This is a bound from the runner's code and the outputs. High that about half the copying worker's keystrokes waited, from the samples. Medium-high on deferring the count to the next version. **Reopens it.** The next version's smoke shows a count on the copying worker that disagrees with its samples' waits beyond a few keystrokes. Or the maintainer's judgment at step 12 asks for the count in this version.
+
+**Checked against.** `docs/showcase/bench/ferrum-state/cm6/parallel.mjs` lines 60–200 (`handoff`, `send`, `between`, `changed`, the keystroke loop), read in this call. `docs/showcase/data/ferrum-state/0.2.0/parallel-cm6-{worker,changes}/{1,2}/out/*/g8-100n.{json,txt}`, read by the `python3` above. `docs/showcase/page/build.py` `parallel_extreme` (the sentences at c1e2279). `tools/showcase.py` `expr` (arithmetic of keys, for the share). `python3 .claude/hooks/guard.py paths showcase-writer docs/showcase/bench/ferrum-state/cm6/parallel.mjs docs/showcase/bench/ferrum-state/rust/src/bin/parallel.rs docs/showcase/page/build.py`: 0 outside.
