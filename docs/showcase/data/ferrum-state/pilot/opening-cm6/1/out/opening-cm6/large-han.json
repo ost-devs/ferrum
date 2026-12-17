@@ -1,0 +1,17 @@
+{
+  "side": "cm6",
+  "scenario": "opening",
+  "document": "large-han",
+  "unit": "UTF-16 code unit",
+  "doc_length": 48346,
+  "doc_lines": 751,
+  "first_ns": 1234507,
+  "steady": {
+    "count": 1000,
+    "median_ns": 96791,
+    "p99_ns": 172964,
+    "max_ns": 329379,
+    "mean_ns": 99882.8
+  },
+  "clock_overhead_ns": 67
+}

@@ -1,0 +1,28 @@
+{
+  "block": "block-latin",
+  "counted_by": "a global allocator wrapping the system allocator (glibc malloc): for each live block, its usable size (malloc_usable_size) plus the allocator's header word; the bytes requested and the blocks beside",
+  "doc_length": 2079,
+  "document": "typical-latin",
+  "first_use_kept_blocks": 35,
+  "first_use_kept_bytes": 2256,
+  "first_use_kept_requested_bytes": 1864,
+  "rss_bytes_at_end": 3059712,
+  "runtime": {
+    "heap_blocks_at_start": 2,
+    "heap_bytes_at_start": 592,
+    "heap_requested_bytes_at_start": 548,
+    "rss_bytes_at_start": 2199552
+  },
+  "scenario": "memory",
+  "side": "ferrum",
+  "state_blocks": 59,
+  "state_bytes": 5392,
+  "state_mmapped_blocks": 0,
+  "state_requested_bytes": 4640,
+  "typed_states_blocks": 1108,
+  "typed_states_bytes": 428176,
+  "typed_states_kept": 138,
+  "typed_states_mmapped_blocks": 0,
+  "typed_states_requested_bytes": 413944,
+  "unit": "UTF-8 byte"
+}

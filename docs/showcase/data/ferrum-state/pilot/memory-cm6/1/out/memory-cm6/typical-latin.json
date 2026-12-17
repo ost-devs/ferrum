@@ -1,0 +1,23 @@
+{
+  "side": "cm6",
+  "scenario": "memory",
+  "document": "typical-latin",
+  "block": "block-latin",
+  "unit": "UTF-16 code unit",
+  "doc_length": 2079,
+  "counted_by": "V8's used heap (process.memoryUsage().heapUsed) after forced full collections (--expose-gc)",
+  "runtime": {
+    "heap_bytes_at_start": 4051352,
+    "rss_bytes_at_start": 47042560
+  },
+  "engine_loaded_heap_bytes": 562512,
+  "first_use_kept_bytes": 212488,
+  "typed_states_kept": 138,
+  "state_bytes": 9288,
+  "typed_states_bytes": 130008,
+  "external_bytes_growth": {
+    "state": 0,
+    "typed_states": 0
+  },
+  "rss_bytes_at_end": 56467456
+}

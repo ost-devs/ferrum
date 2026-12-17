@@ -1,0 +1,28 @@
+{
+  "block": "block-han",
+  "counted_by": "a global allocator wrapping the system allocator (glibc malloc): for each live block, its usable size (malloc_usable_size) plus the allocator's header word; the bytes requested and the blocks beside",
+  "doc_length": 2075,
+  "document": "typical-han",
+  "first_use_kept_blocks": 35,
+  "first_use_kept_bytes": 2256,
+  "first_use_kept_requested_bytes": 1864,
+  "rss_bytes_at_end": 2899968,
+  "runtime": {
+    "heap_blocks_at_start": 2,
+    "heap_bytes_at_start": 592,
+    "heap_requested_bytes_at_start": 548,
+    "rss_bytes_at_start": 2187264
+  },
+  "scenario": "memory",
+  "side": "ferrum",
+  "state_blocks": 28,
+  "state_bytes": 3696,
+  "state_mmapped_blocks": 0,
+  "state_requested_bytes": 3344,
+  "typed_states_blocks": 384,
+  "typed_states_bytes": 240592,
+  "typed_states_kept": 64,
+  "typed_states_mmapped_blocks": 0,
+  "typed_states_requested_bytes": 235384,
+  "unit": "UTF-8 byte"
+}

@@ -1,0 +1,57 @@
+{
+ "crate": "ferrum-state",
+ "tag": "ferrum-state-v0.2.0",
+ "commit": "be5b6a3b28a464485f8cfad0fef4dc39a6288085",
+ "runners": "131b5acce3d0430f49af282b0401b9656d57e2af",
+ "date": "2026-12-17T01:14:45Z",
+ "runs": 1,
+ "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+ "node": "v22.23.5",
+ "npm": {
+  "@codemirror/state": "6.7.6",
+  "@esbuild/linux-x64": "0.28.2",
+  "@marijn/find-cluster-break": "1.0.4",
+  "esbuild": "0.28.2",
+  "tsx": "4.23.16"
+ },
+ "cpu": "Intel(R) Core(TM) i5-4570 CPU @ 3.20GHz",
+ "cores": 4,
+ "memory_bytes": 16680173568,
+ "kernel": "Linux 7.0.0-44-generic",
+ "load_before": [
+  0.83,
+  0.57,
+  0.57
+ ],
+ "load_after": [
+  1.17,
+  1.04,
+  0.82
+ ],
+ "wall_s": {
+  "opening-ferrum": [
+   7.602
+  ],
+  "opening-cm6": [
+   1.552
+  ],
+  "typing-ferrum": [
+   0.081
+  ],
+  "typing-cm6": [
+   0.335
+  ],
+  "memory-ferrum": [
+   0.064
+  ],
+  "memory-cm6": [
+   0.477
+  ],
+  "g8-ferrum": [
+   186.209
+  ],
+  "g8-cm6": [
+   205.654
+  ]
+ }
+}
