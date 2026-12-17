@@ -2,8 +2,6 @@
 
 How the showcase (`docs/showcase/README.md`) is built for each crate release, written by the consultant at the call `plan showcase`; the orchestrator follows it and writes the cards from it (`docs/showcase/cards/<role>.md`). It holds the rules every version follows, the procedure of the version being built, and a short summary of each version done (M64, `tools/check_refs.py` `PLAN`). Why each choice was made: `docs/decisions/method.md`, "2026-12-16 · The showcase's plan". What each run cost: `python3 tools/ledger.py report showcase`. Where the work is: `docs/progress/showcase.md`, which the orchestrator keeps.
 
-<!-- refs:planned dev/maintainer/reports/showcase -->
-
 ## Standing rules for every version
 
 **What the page reads.**
