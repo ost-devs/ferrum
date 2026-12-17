@@ -17,24 +17,3 @@ The sections of the runs of this role not yet merged, and what every run of the 
 **Questions.** A choice of fairness, scope or wording that the plan, the brief and this card do not settle is a question in the shape of `CLAUDE.md` "Raising a question" (no options, no recommendation), written where your section says; you go on with what it does not block.
 
 **Report.** End with: your commits and their paths; the checks your section names, run last, with their output pasted; the questions you raised; and the two lines of `CLAUDE.md` "Reporting from a card" (what you looked up outside this card and where; what in it you did not use).
-
-## Step 5c, run S5c: correctness, and memory's five constructions
-
-**Redoes:** none
-
-**Assignment.** `docs/showcase/plan.md` "Step 5c. The runners: correctness, and memory's five constructions.", its items (i) to (iii), under its standing rules ("Cards" and "Memory: what the state alone keeps alive" above all). The decisions behind them: `docs/decisions/method.md` lines 3558 to 3583 (what a memory figure counts) and 3797 to 3827 (the five constructions and the memory band); `sed -n`, not a search. What the plan leaves to this card:
-- **Where you start.** Every runner so far is committed under `docs/showcase/bench/ferrum-state/` (`runners.json`, 19 entries). The memory runners are `docs/showcase/bench/ferrum-state/rust/src/bin/memory.rs` and `docs/showcase/bench/ferrum-state/cm6/memory.mjs`, with the probes under `docs/showcase/bench/ferrum-state/cm6/probes/`; `method.md`'s "Memory" section starts at its line 300, and the probe item (iii) replaces is its subsection "Probe: the third construction beside the second" (line 420). Item (iii) first: it changes runners that already exist.
-- **Item (i).** The fixtures are the JSONL files under `docs/parity/ferrum-state/fixtures/`; the changed ones are those `docs/parity/ferrum-state/fixtures/improved/state.imp.001.jsonl` holds. The script and the data file it writes go under `docs/showcase/bench/ferrum-state/`, side by side, and the script writes the same file twice.
-- **Item (ii).** Both sides through their public functions only (`findClusterBreak` of `@codemirror/state`; `find_cluster_break` of `ferrum-state` at the tag), each a runner entry in `runners.json`, on every corpus note of `docs/showcase/corpus/` (`sources.json` and `documents.json` say where the notes are); the count by script is the corpus's script (`Scripts.txt`, pinned there).
-- **What each output records.** Memory: each figure as the median of the five, `<figure>_constructions` beside it. Item (ii): the count of positions per script, and the notes and positions read, so the count can be checked.
-- **A measure you cannot make fair** is a question in `docs/showcase/questions.md` (the next id is in its header).
-- **Not yours:** the pilot `run` and its data (the orchestrator's), anything under `crates/`, `docs/parity/`, `docs/showcase/corpus/`, and `docs/showcase/plan.md`.
-
-**Write:** `docs/showcase/bench/ferrum-state/` (its `runners.json` and `method.md`, the files under `docs/showcase/bench/ferrum-state/rust/` and `docs/showcase/bench/ferrum-state/cm6/`, and item (i)'s script and data file), and `docs/showcase/questions.md`. Build output under `.scratch/showcase/target`; probes' output and drafts under `.scratch/showcase/`.
-
-**Checks, run on your own output before each commit, each output pasted in your report:**
-- `cargo build -q --release --locked --manifest-path docs/showcase/bench/ferrum-state/rust/Cargo.toml --target-dir .scratch/showcase/target`, and `node --check` on each `.mjs` file under `docs/showcase/bench/ferrum-state/cm6/`.
-- Each changed or new runner run alone with its own `runners.json` command (`SHOWCASE_TREE` set to the repository, outputs under `.scratch/showcase/`): exit 0, no output missing, its output's fields named; item (i)'s script run twice, its file unchanged (`git status --porcelain` on it after the commit: empty).
-- `python3 tools/check_refs.py docs/showcase --quiet`: 0 findings.
-
-**Commit,** in two, `git add --` each set first: `git commit -m 'showcase: step 5c, the runners' -- docs/showcase/bench/ferrum-state/runners.json docs/showcase/bench/ferrum-state/rust docs/showcase/bench/ferrum-state/cm6 <item (i)'s script and data file> docs/showcase/questions.md`; then `git commit -m 'showcase: step 5c, method' -- docs/showcase/bench/ferrum-state/method.md docs/showcase/questions.md`.
