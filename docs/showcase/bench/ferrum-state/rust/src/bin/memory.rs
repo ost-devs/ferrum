@@ -1,54 +1,101 @@
 //! Memory on Ferrum's side, one document per process (`docs/showcase/bench/ferrum-state/method.md`, "Memory").
 //!
-//!     memory --root <tree> --doc <id> --out <file.json>
+//!     memory --root <tree> --doc <id> --out <file.json> [--third]
 //!
-//! The bytes live on the heap are counted by a global allocator that wraps the system's and adds each request's
-//! size on allocation and subtracts it on release: what the program asked for, not the allocator's own overhead.
-//! Each measure is the second of two identical constructions, the first dropped, as on cm6's side (`../cm6/memory.mjs`),
-//! so that what the engine keeps after a first use (a lazily built static) is counted apart.
+//! What is live on the heap is counted by a global allocator that wraps the system allocator (glibc's `malloc` on
+//! the machines the showcase runs on). For each live block it counts what the allocator holds for it: the usable
+//! size the allocator reports (`malloc_usable_size`: the request and the allocator's rounding) plus the allocator's
+//! own header word in front of the block, which its `mallinfo2` counts as in use. Beside it, the bytes
+//! requested (`Layout::size`) and the count of live blocks. A block served by `mmap` has a second header word, added
+//! from `mallinfo2`'s count of such blocks (`construct`). The probes `alloc` and `state` show the count equal to the
+//! growth of `mallinfo2`'s bytes in use, on sizes that are not multiples of 16 and on the runner's states.
 //!
-//!     memory --probe --root <tree> --doc <id>
+//! Each measure is the second of two identical constructions, the first dropped, as on cm6's side
+//! (`../cm6/memory.mjs`), so that what the engine keeps after a first use (a lazily built static) is counted apart.
+//! `--third` adds a third construction after the second is dropped, measured the same way (the probe that shows
+//! whether the second is steady).
 //!
-//! prints the probes of method.md: the count of k strings of 1,000 bytes kept, and a state's count with the runner's
-//! copy of the text kept and dropped.
+//!     memory --probe alloc
+//!     memory --probe source --root <tree> --doc <id>
+//!     memory --probe state --root <tree> --doc <id>
+//!
+//! prints the probes of method.md: `alloc`, the count against blocks of known sizes and against `mallinfo2`;
+//! `source`, a state's count with the caller's copy of the text kept and dropped; `state`, the runner's state and
+//! typed states counted both ways, with the blocks the allocator served by `mmap`.
 
-use serde_json::json;
 use ferrum_state::{EditorState, EditorStateConfig};
+use serde_json::json;
 use showcase_ferrum_state::*;
 use std::alloc::{GlobalAlloc, Layout, System};
-use std::sync::atomic::{AtomicIsize, AtomicUsize, Ordering::Relaxed};
+use std::ffi::c_void;
+use std::sync::atomic::{AtomicIsize, Ordering::Relaxed};
+
+unsafe extern "C" {
+    fn malloc_usable_size(p: *mut c_void) -> usize;
+    fn mallinfo2() -> Mallinfo2;
+}
+
+/// glibc's `struct mallinfo2` (`malloc.h`).
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Mallinfo2 {
+    arena: usize,
+    ordblks: usize,
+    smblks: usize,
+    hblks: usize,
+    hblkhd: usize,
+    usmblks: usize,
+    fsmblks: usize,
+    uordblks: usize,
+    fordblks: usize,
+    keepcost: usize,
+}
+
+/// The allocator's header word in front of each block it serves from its heap.
+const HEADER: usize = size_of::<usize>();
 
 struct Counting;
 
-static LIVE: AtomicIsize = AtomicIsize::new(0);
-static BLOCKS: AtomicUsize = AtomicUsize::new(0);
+static REQUESTED: AtomicIsize = AtomicIsize::new(0);
+static HELD: AtomicIsize = AtomicIsize::new(0);
+static BLOCKS: AtomicIsize = AtomicIsize::new(0);
+
+fn held_by(p: *mut u8) -> isize {
+    (unsafe { malloc_usable_size(p as *mut c_void) } + HEADER) as isize
+}
+
+fn on_alloc(p: *mut u8, l: Layout) {
+    if !p.is_null() {
+        REQUESTED.fetch_add(l.size() as isize, Relaxed);
+        HELD.fetch_add(held_by(p), Relaxed);
+        BLOCKS.fetch_add(1, Relaxed);
+    }
+}
 
 unsafe impl GlobalAlloc for Counting {
     unsafe fn alloc(&self, l: Layout) -> *mut u8 {
         let p = unsafe { System.alloc(l) };
-        if !p.is_null() {
-            LIVE.fetch_add(l.size() as isize, Relaxed);
-            BLOCKS.fetch_add(1, Relaxed);
-        }
+        on_alloc(p, l);
         p
     }
     unsafe fn alloc_zeroed(&self, l: Layout) -> *mut u8 {
         let p = unsafe { System.alloc_zeroed(l) };
-        if !p.is_null() {
-            LIVE.fetch_add(l.size() as isize, Relaxed);
-            BLOCKS.fetch_add(1, Relaxed);
-        }
+        on_alloc(p, l);
         p
     }
     unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
+        let h = held_by(p);
         unsafe { System.dealloc(p, l) };
-        LIVE.fetch_sub(l.size() as isize, Relaxed);
+        REQUESTED.fetch_sub(l.size() as isize, Relaxed);
+        HELD.fetch_sub(h, Relaxed);
         BLOCKS.fetch_sub(1, Relaxed);
     }
     unsafe fn realloc(&self, p: *mut u8, l: Layout, new: usize) -> *mut u8 {
+        let h = held_by(p);
         let q = unsafe { System.realloc(p, l, new) };
         if !q.is_null() {
-            LIVE.fetch_add(new as isize - l.size() as isize, Relaxed);
+            REQUESTED.fetch_add(new as isize - l.size() as isize, Relaxed);
+            HELD.fetch_add(held_by(q) - h, Relaxed);
         }
         q
     }
@@ -57,8 +104,41 @@ unsafe impl GlobalAlloc for Counting {
 #[global_allocator]
 static ALLOC: Counting = Counting;
 
-fn live() -> (i64, i64) {
-    (LIVE.load(Relaxed) as i64, BLOCKS.load(Relaxed) as i64)
+/// What is live: bytes held, bytes requested, blocks; `mmapped`, set by `construct` only, the blocks served by `mmap`.
+#[derive(Clone, Copy)]
+struct Live {
+    held: i64,
+    requested: i64,
+    blocks: i64,
+    mmapped: i64,
+}
+
+fn live() -> Live {
+    Live {
+        held: HELD.load(Relaxed) as i64,
+        requested: REQUESTED.load(Relaxed) as i64,
+        blocks: BLOCKS.load(Relaxed) as i64,
+        mmapped: 0,
+    }
+}
+
+impl std::ops::Sub for Live {
+    type Output = Live;
+    fn sub(self, o: Live) -> Live {
+        Live {
+            held: self.held - o.held,
+            requested: self.requested - o.requested,
+            blocks: self.blocks - o.blocks,
+            mmapped: self.mmapped - o.mmapped,
+        }
+    }
+}
+
+/// The allocator's own report: bytes in use (`uordblks`, its heap, headers included, plus `hblkhd`, its `mmap`ed
+/// blocks) and the count of `mmap`ed blocks (`hblks`).
+fn in_use() -> (i64, i64) {
+    let m = unsafe { mallinfo2() };
+    ((m.uordblks + m.hblkhd) as i64, m.hblks as i64)
 }
 
 /// The process's resident set (`VmRSS` of `/proc/self/status`), in bytes.
@@ -69,14 +149,14 @@ fn rss() -> u64 {
 }
 
 /// The state that holds the document, its cursor where typing puts it; the runner's copy of the text dropped on return.
-fn build(root: &std::path::Path, doc_file: &str) -> ferrum_state::EditorState {
+fn build(root: &std::path::Path, doc_file: &str) -> EditorState {
     let text = std::fs::read_to_string(root.join(doc_file)).unwrap();
     opened(&text, middle(&text).line_to)
 }
 
 /// The states of one typing of the block, all kept in `kept`; the runner's copy of the block and its keys dropped on
 /// return.
-fn type_all(root: &std::path::Path, block_file: &str, state: &ferrum_state::EditorState, kept: &mut Vec<ferrum_state::EditorState>) -> usize {
+fn type_all(root: &std::path::Path, block_file: &str, state: &EditorState, kept: &mut Vec<EditorState>) -> usize {
     let keys = clusters(&std::fs::read_to_string(root.join(block_file)).unwrap());
     assert!(keys.len() <= kept.capacity(), "more keys than the list holds");
     let mut s = state.clone();
@@ -87,47 +167,125 @@ fn type_all(root: &std::path::Path, block_file: &str, state: &ferrum_state::Edit
     keys.len()
 }
 
-/// The probes (method.md, "Memory"): the allocator's count against what is kept, and whether a state holds the
-/// string it was created from.
+/// One construction: the state that holds the document, then the states of one typing of the block kept. Returns the
+/// state (kept by the caller), what holding it adds, what the typed states add, and how many there are.
+/// A block the allocator serves by `mmap` carries a second header word, which `malloc_usable_size` leaves out (the
+/// probe `alloc`, size 200,001); the count adds it for each such block, as `mallinfo2` counts them (`hblks`).
+fn construct(root: &std::path::Path, doc_file: &str, block_file: &str, kept: &mut Vec<EditorState>) -> (EditorState, Live, Live, usize) {
+    let (base, base_m) = (live(), in_use().1);
+    let state = build(root, doc_file);
+    let (held, held_m) = (live(), in_use().1);
+    let n = type_all(root, block_file, &state, kept);
+    let (typed, typed_m) = (live(), in_use().1);
+    let mut h = held - base;
+    let mut t = typed - held;
+    h.mmapped = held_m - base_m;
+    t.mmapped = typed_m - held_m;
+    h.held += h.mmapped * HEADER as i64;
+    t.held += t.mmapped * HEADER as i64;
+    (state, h, t, n)
+}
+
+fn figures(state: Live, typed: Live) -> serde_json::Value {
+    json!({
+        "state_bytes": state.held,
+        "state_requested_bytes": state.requested,
+        "state_blocks": state.blocks,
+        "state_mmapped_blocks": state.mmapped,
+        "typed_states_bytes": typed.held,
+        "typed_states_requested_bytes": typed.requested,
+        "typed_states_blocks": typed.blocks,
+        "typed_states_mmapped_blocks": typed.mmapped,
+    })
+}
+
+/// The probes (method.md, "Memory").
 fn probe(args: &[String]) {
-    for k in [100usize, 1000, 10000] {
-        let mut keep: Vec<String> = Vec::with_capacity(k);
-        let (b, _) = live();
-        for i in 0..k {
-            let mut s = String::with_capacity(1000);
-            s.extend(std::iter::repeat_n('a', 994));
-            s.push_str(&(100000 + i).to_string());
-            keep.push(s);
+    let section = arg(args, "--probe");
+    if section == "alloc" {
+        // k blocks of each size kept, in a list made before the baseline; the count against the bytes requested and
+        // against the allocator's own report of its bytes in use
+        for (size, k) in [(1usize, 1000usize), (24, 1000), (25, 1000), (100, 1000), (1001, 1000), (4000, 1000), (200_001, 10)] {
+            let mut keep: Vec<Vec<u8>> = Vec::with_capacity(k);
+            let (b, bm) = (live(), in_use());
+            for _ in 0..k {
+                keep.push(Vec::with_capacity(size));
+            }
+            let (g, gm) = (live() - b, in_use());
+            assert!(keep.iter().all(|v| v.capacity() == size));
+            println!(
+                "alloc size={size} k={k}: requested {}, blocks {}, counted held {} ({} per block), mallinfo2 in use grew {}, mmapped blocks grew {}",
+                g.requested,
+                g.blocks,
+                g.held,
+                g.held / k as i64,
+                gm.0 - bm.0,
+                gm.1 - bm.1
+            );
         }
-        let (g, _) = live();
-        assert!(keep.iter().all(|s| s.len() == 1000 && s.capacity() == 1000));
-        println!("scale k={k}: bytes kept {}, counted {}", k * 1000, g - b);
+        return;
     }
     let root = root(args);
     let id = arg(args, "--doc");
-    let doc_file = entry(&root, id)["file"].as_str().unwrap().to_string();
-    let path = root.join(&doc_file);
-    // warm: one state built and dropped
-    drop(EditorState::create(EditorStateConfig { doc: std::fs::read_to_string(&path).unwrap().into(), ..Default::default() }));
-    let (b, _) = live();
-    let text = std::fs::read_to_string(&path).unwrap();
-    let text_capacity = text.capacity();
-    let state = EditorState::create(EditorStateConfig { doc: text.as_str().into(), ..Default::default() });
-    let (with_text, _) = live();
-    drop(text);
-    let (without_text, _) = live();
-    println!(
-        "source {id}: the text's buffer {text_capacity}; a state from it, the text kept, {}; the text dropped, {}; difference {}",
-        with_text - b,
-        without_text - b,
-        with_text - without_text
-    );
-    drop(state);
+    let doc = entry(&root, id);
+    let doc_file = doc["file"].as_str().unwrap().to_string();
+    if section == "source" {
+        let path = root.join(&doc_file);
+        // warm: one state built and dropped
+        drop(EditorState::create(EditorStateConfig { doc: std::fs::read_to_string(&path).unwrap().into(), ..Default::default() }));
+        let b = live();
+        let text = std::fs::read_to_string(&path).unwrap();
+        let text_capacity = text.capacity();
+        let state = EditorState::create(EditorStateConfig { doc: text.as_str().into(), ..Default::default() });
+        let with_text = live() - b;
+        drop(text);
+        let without_text = live() - b;
+        println!(
+            "source {id}: the text's buffer {text_capacity} bytes; a state from it, the text kept, {} requested ({} held); the text dropped, {} requested ({} held); difference {} requested",
+            with_text.requested,
+            with_text.held,
+            without_text.requested,
+            without_text.held,
+            with_text.requested - without_text.requested
+        );
+        drop(state);
+    } else if section == "state" {
+        let block_file = block_of(&root, &doc)["file"].as_str().unwrap().to_string();
+        let mut kept = Vec::with_capacity(1024);
+        let first = construct(&root, &doc_file, &block_file, &mut kept);
+        drop(first);
+        kept.clear();
+        let (b, bm) = (live(), in_use());
+        let state = build(&root, &doc_file);
+        let (h, hm) = (live(), in_use());
+        type_all(&root, &block_file, &state, &mut kept);
+        let (t, tm) = (live(), in_use());
+        println!(
+            "state {id}: the state: counted held {}, requested {}, blocks {}; mallinfo2 in use grew {}, mmapped blocks grew {}",
+            (h - b).held,
+            (h - b).requested,
+            (h - b).blocks,
+            hm.0 - bm.0,
+            hm.1 - bm.1
+        );
+        println!(
+            "state {id}: the {} typed states: counted held {}, requested {}, blocks {}; mallinfo2 in use grew {}, mmapped blocks grew {}",
+            kept.len(),
+            (t - h).held,
+            (t - h).requested,
+            (t - h).blocks,
+            tm.0 - hm.0,
+            tm.1 - hm.1
+        );
+        drop((state, kept));
+    } else {
+        panic!("--probe alloc | source | state");
+    }
 }
 
 fn main() {
     // the runtime, before the program reads anything
-    let (runtime_heap, _) = live();
+    let runtime = live();
     let runtime_rss = rss();
     let args: Vec<String> = std::env::args().collect();
     if args.iter().any(|a| a == "--probe") {
@@ -136,6 +294,7 @@ fn main() {
     let root = root(&args);
     let id = arg(&args, "--doc").to_string();
     let out = arg(&args, "--out").to_string();
+    let third = args.iter().any(|a| a == "--third");
     let (doc_file, block_file, block_id) = {
         let doc = entry(&root, &id);
         let b = block_of(&root, &doc);
@@ -147,42 +306,49 @@ fn main() {
     let mut kept = Vec::with_capacity(kept_capacity);
 
     // first use: the whole measure once, dropped (what the engine keeps after a first use is counted apart)
-    let (before, _) = live();
-    type_all(&root, &block_file, &build(&root, &doc_file), &mut kept);
+    let before = live();
+    drop(construct(&root, &doc_file, &block_file, &mut kept));
     kept.clear();
-    let (after_first, _) = live();
+    let first_use = live() - before;
 
-    // the measure
-    let (base, base_blocks) = live();
-    let state = build(&root, &doc_file);
-    let (held, held_blocks) = live();
-    let kept_len = type_all(&root, &block_file, &state, &mut kept);
-    let (typed, typed_blocks) = live();
+    // the measure: the second construction
+    let (state, held, typed, kept_len) = construct(&root, &doc_file, &block_file, &mut kept);
     assert_eq!(kept.capacity(), kept_capacity);
     let final_rss = rss();
 
-    write(
-        &out,
-        &json!({
-            "side": "ferrum",
-            "scenario": "memory",
-            "document": id,
-            "block": block_id,
-            "unit": "UTF-8 byte",
-            "doc_length": doc_length,
-            "counted_by": "a global allocator wrapping the system allocator: bytes requested and live",
-            "runtime": {
-                "heap_bytes_at_start": runtime_heap,
-                "rss_bytes_at_start": runtime_rss,
-            },
-            "first_use_kept_bytes": after_first - before,
-            "state_bytes": held - base,
-            "state_allocations": held_blocks - base_blocks,
-            "typed_states_kept": kept_len,
-            "typed_states_bytes": typed - held,
-            "typed_states_allocations": typed_blocks - held_blocks,
-            "rss_bytes_at_end": final_rss,
-        }),
-    );
-    drop((state, kept));
+    let mut out_json = json!({
+        "side": "ferrum",
+        "scenario": "memory",
+        "document": id,
+        "block": block_id,
+        "unit": "UTF-8 byte",
+        "doc_length": doc_length,
+        "counted_by": "a global allocator wrapping the system allocator (glibc malloc): for each live block, its usable size (malloc_usable_size) plus the allocator's header word; the bytes requested and the blocks beside",
+        "runtime": {
+            "heap_bytes_at_start": runtime.held,
+            "heap_requested_bytes_at_start": runtime.requested,
+            "heap_blocks_at_start": runtime.blocks,
+            "rss_bytes_at_start": runtime_rss,
+        },
+        "first_use_kept_bytes": first_use.held,
+        "first_use_kept_requested_bytes": first_use.requested,
+        "first_use_kept_blocks": first_use.blocks,
+        "typed_states_kept": kept_len,
+        "rss_bytes_at_end": final_rss,
+    });
+    for (k, v) in figures(held, typed).as_object().unwrap() {
+        out_json[k] = v.clone();
+    }
+    if third {
+        // the second dropped, then the same construction again
+        drop(state);
+        kept.clear();
+        let (state3, held3, typed3, _) = construct(&root, &doc_file, &block_file, &mut kept);
+        out_json["third"] = figures(held3, typed3);
+        drop(state3);
+    } else {
+        drop(state);
+    }
+    write(&out, &out_json);
+    drop(kept);
 }

@@ -9,7 +9,7 @@
 //         longest line kept, the document and the other lines dropped, measured with V8's record of the last regular
 //         expression match (RegExp.input) left as split leaves it, then reset; then the same line copied flat.
 // source: whether a state created from a string holds the source string: EditorState.create from the document's
-//         text, against EditorState.create from a Text of flat copies of its lines.
+//         text, against EditorState.create from a Text of flat copies of its lines, each the second of two.
 import {readFileSync} from "node:fs"
 import {join} from "node:path"
 
@@ -58,22 +58,23 @@ if (section == "scale") {
 } else if (section == "source") {
   const cm = await import("@codemirror/state")
   const path = file(id)
-  cm.EditorState.create({doc: "warm\nup"})
-  let b = heap()
-  let text = readFileSync(path, "utf8")
-  const textBytes = heap() - b
-  let s1 = cm.EditorState.create({doc: text})
-  text = null
-  const fromText = heap() - b
-  s1 = null
-  b = heap()
-  let copies = readFileSync(path, "utf8").split(/\r\n?|\n/).map(flat)
-  let s2 = cm.EditorState.create({doc: cm.Text.of(copies)})
-  copies = null
-  const fromCopies = heap() - b
-  console.log(`source ${id}: the text alone ${textBytes}; a state from the text, the text dropped, ${fromText}; ` +
-              `a state from flat copies of its lines ${fromCopies}; difference ${fromText - fromCopies}`)
-  if (s2.doc.length < 0) console.log("unreachable")
+  // each measure inside a function that has returned, so that no temporary of the module's own frame keeps an input
+  // alive; each made once before it is measured, so that what V8 keeps after a first use is not counted
+  const textAlone = () => readFileSync(path, "utf8")
+  const fromText = () => cm.EditorState.create({doc: readFileSync(path, "utf8")})
+  const fromCopies = () => cm.EditorState.create({doc: cm.Text.of(readFileSync(path, "utf8").split(/\r\n?|\n/).map(flat))})
+  const holder = [null]
+  const measure = make => {
+    holder[0] = make(); holder[0] = null
+    const b = heap()
+    holder[0] = make()
+    const g = heap() - b
+    holder[0] = null
+    return g
+  }
+  const t = measure(textAlone), a = measure(fromText), c = measure(fromCopies)
+  console.log(`source ${id}: the text alone ${t}; a state from the text, the text dropped, ${a}; ` +
+              `a state from flat copies of its lines ${c}; difference ${a - c}`)
 } else {
   throw new Error("scale | split <id> | source <id>")
 }

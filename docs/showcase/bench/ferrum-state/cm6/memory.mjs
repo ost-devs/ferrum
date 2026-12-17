@@ -1,12 +1,15 @@
 // Memory on cm6's side, one document per process (docs/showcase/bench/ferrum-state/method.md, "Memory").
 //
-//   node --expose-gc memory.mjs --root <tree> --doc <id> --out <file.json>
+//   node --expose-gc memory.mjs --root <tree> --doc <id> --out <file.json> [--third] [--keep-last-match]
 //
 // What a state holds is the growth of V8's used heap (process.memoryUsage().heapUsed) after forced full
 // collections. The runtime's own figures are taken first, before @codemirror/state is loaded (a dynamic import).
 // Each measure is the second of two identical constructions, the first dropped, so that what the engine and V8 keep
 // after a first use (compiled code, feedback, caches) is counted apart and not as the state's. The work is done
 // inside functions, so that no temporary of the module's own frame keeps an input alive.
+// Two flags serve the probes of method.md and are not passed by runners.json: --third adds a third construction after
+// the second is dropped, measured the same way; --keep-last-match leaves RegExp.input as the program leaves it before
+// each collection, to show what clearing it changes.
 
 import {readFileSync} from "node:fs"
 import {join} from "node:path"
@@ -17,8 +20,9 @@ if (typeof gc != "function") throw new Error("run with --expose-gc")
 // V8 keeps the subject of the last successful regular expression match (RegExp.input) alive; EditorState.create and
 // toText split their text with a regular expression. A match on the empty string resets it, so that a measure counts
 // what the program keeps (probes/memory.mjs, "split").
+const keepLastMatch = process.argv.includes("--keep-last-match")
 function heap() {
-  /(?:)/.exec("")
+  if (!keepLastMatch) /(?:)/.exec("")
   gc(); gc()
   return process.memoryUsage().heapUsed
 }
@@ -54,33 +58,46 @@ function typeAll(state) {
   return keys.length
 }
 
+// one construction: the state that holds the document, then the states of one typing of the block kept; what holding
+// the state adds, and what the typed states add (external memory, ArrayBuffers and what native code holds for
+// JavaScript objects, is outside the heap: its growth is recorded to show that a state holds none)
+const external = () => process.memoryUsage().external
+function construct() {
+  const base = heap(), baseExternal = external()
+  const state = build()
+  const held = heap(), heldExternal = external()
+  const count = typeAll(state)
+  const typed = heap(), typedExternal = external()
+  return {state, count, figures: {
+    state_bytes: held - base, typed_states_bytes: typed - held,
+    external_bytes_growth: {state: heldExternal - baseExternal, typed_states: typedExternal - heldExternal}}}
+}
+
 // first use: the whole measure once, dropped
 const before = heap()
-typeAll(build())
+construct()
 kept.fill(null)
 const firstUse = heap() - before
 
-// the measure
-// external memory (ArrayBuffers and what native code holds for JavaScript objects) is outside the heap; its growth
-// is recorded to show that a state holds none
-const external = () => process.memoryUsage().external
-const base = heap(), baseExternal = external()
-const state = build()
-const held = heap(), heldExternal = external()
-const typedCount = typeAll(state)
-const typed = heap(), typedExternal = external()
+// the measure: the second construction
+let second = construct()
 const finalRss = process.memoryUsage().rss
-
-write(outPath, {
+const out = {
   side: "cm6", scenario: "memory", document: id, block: blockId, unit: "UTF-16 code unit", doc_length: docLength,
-  counted_by: "V8's used heap (process.memoryUsage().heapUsed) after forced full collections (--expose-gc)",
+  counted_by: "V8's used heap (process.memoryUsage().heapUsed) after forced full collections (--expose-gc)" +
+              (keepLastMatch ? ", RegExp.input not cleared" : ""),
   runtime: {heap_bytes_at_start: runtimeHeap, rss_bytes_at_start: runtimeRss},
   engine_loaded_heap_bytes: engineHeap,
   first_use_kept_bytes: firstUse,
-  state_bytes: held - base,
-  typed_states_kept: typedCount,
-  typed_states_bytes: typed - held,
-  external_bytes_growth: {state: heldExternal - baseExternal, typed_states: typedExternal - heldExternal},
+  typed_states_kept: second.count,
+  ...second.figures,
   rss_bytes_at_end: finalRss,
-})
-if (kept[0] === undefined || state.doc.length < 0) console.log("unreachable")
+}
+if (process.argv.includes("--third")) {
+  // the second dropped, then the same construction again
+  second = null
+  kept.fill(null)
+  out.third = construct().figures
+}
+write(outPath, out)
+if (kept[0] === undefined) console.log("unreachable")
