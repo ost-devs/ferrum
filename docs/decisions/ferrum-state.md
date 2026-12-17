@@ -3498,3 +3498,39 @@ All four are items of `state.imp.001` (UAX #29 clusters). `count_column` calls `
 **Reopens it.** A tool or record whose "plan step" a reader cannot resolve from the header's two commits.
 
 **Checked against.** `git tag --points-at be5b6a3` and `619f903` (the two release tags); `raw/improvements.jsonl` counted by status (10 adopted, 4 scheduled, 6 declined, 6 candidate); `git show 3242df0:docs/parity/ferrum-state/cards/verifier.md` (the shared section); `plan.md` "Standing rules", "The replayer" and "Positions" headings; `python3 tools/check_refs.py docs`.
+
+## 2026-12-17 · Q236: where a kept typed state's bytes go, and `state.imp.028`
+
+*Decided by the consultant, at the call `question ferrum-state` for the showcase's step 7 (Q236). Binding text: `docs/parity/ferrum-state/raw/improvements.jsonl` row `state.imp.028`.*
+
+**Question.** Q236, raised at the showcase's step 4: a state reached by typing keeps about three times the bytes cm6's keeps. Step 6's data (`docs/showcase/data/ferrum-state/0.2.0/memory-*`, two runs, identical medians) gives `typed_states_bytes` per kept state of 3,087 against 900 (`typical-latin`), 3,622 against 1,322 (`large-latin`), 3,729 against 790 (`typical-han`) and 3,322 against 1,078 (`large-han`), which is 2.7 to 4.7 times. The state that holds the opened document is not worse: `state_bytes` 7,536 against 7,640, 250,544 against 345,424, 5,760 against 5,456, 154,336 against 126,672. Step 7 traces the bytes first.
+
+**What I ran.** A probe of my own, not data: a package outside the repository that depends on `crates/ferrum-state` (no change since the tag `ferrum-state-v0.2.0`) and on the showcase's runner library. Its global allocator records each block allocated while one typing of the block runs, with its backtrace, and forgets each block freed. It runs the memory scenario's typing once, drops it, then types again with every state kept, and groups the blocks still live by size and by the first frames of `ferrum_state`. Its totals equal step 6's figures exactly: requested bytes 411,896, 483,656, 233,336, 205,616 and blocks 1,107, 1,383, 383, 511, against `typed_states_requested_bytes` and `typed_states_blocks`. Per kept state, in requested bytes:
+
+| Block | `typical-latin` | `large-latin` | `typical-han` | `large-han` | Where |
+|---|---|---|---|---|---|
+| table of absent facets | 2,048 | 2,048 | 2,048 | 2,048 | `Absent::default_of`, `state.rs:93`, from `to_text` reading `LINE_SEPARATOR` (`state.rs:385` → `:439` → `:976`) |
+| copy of the leaf's 32 line pointers | 512 | 512 | 512 | 512 | `Text::decompose` `text.rs:583` or `append_text` `text.rs:96` |
+| the changed line, new | about 60 | about 760 | about 820 | about 150 | `join`, `text.rs:68` |
+| path of branch nodes | 32 | 328 + 112 | none | 192 + 56 | `Chunker::add` `text.rs:166`, slice copy, `Text::node` `text.rs:518` |
+| `StateInner`, leaf `Arc`, selection | 176 + 56 + 56 | the same | the same | the same | `state.rs:900`, `text.rs:512`, `selection.rs` |
+| total | 2,984 | 3,504 | 3,645 | 3,212 | |
+
+The table is one block per state from which a transaction is made, 137 of 138 kept states (the last starts no transaction), and it is held for as long as the state lives. It is what step 5d's `method.md` "Memory" deduced, untraced, for the 2,064 bytes a state frees beyond its growth: traced now.
+
+**Decision** [high on the trace and the classification; medium on the timing].
+1. **The table is Ferrum's own cost, not cm6's floor and not D1's or D2's.** cm6 returns a facet's default from the facet object and keeps nothing (`mirrors/cm6/state/src/state.ts:194-196`). Ferrum keeps the facet alive in the state because `facet` returns a reference tied to the state alone. That is needed for a facet an application defines, never for a built-in one, which is a static of the process (N6). A table of 64 buckets allocated whole is sized for many facets, and the common case reads one. Recovering it is the register row `state.imp.028`, `scheduled`: the observable behavior is unchanged, so no reference is needed beyond the fixtures, and the memory runner shows the gain.
+2. **Its point is `ferrum-state`'s next delta that changes its code, before `ferrum-view`'s implementation stage starts.** Nothing keeps states in numbers yet. The showcase shows 0.2.0 as tagged, and a release made now would make step 6's data stale for 2 KB per kept state that no person feels. `ferrum-view` is the first crate to hold states across keystrokes (a `ViewUpdate` keeps the state before), so the fix lands before it does.
+3. **The rest is accepted.** Without the table, a kept state holds 1.1 to 1.2 times cm6's bytes on three documents. The remainder is the copy of the leaf's 32 line pointers (16 bytes each in Rust, a compressed pointer of 4 in V8) and the changed line, which Ferrum copies whole in UTF-8. On `typical-han` it is 2.1 times: the line typed into is about 800 bytes in UTF-8, and cm6's 790 bytes per state cannot hold a flat copy of that line together with its state's objects. That V8 shares the old line (a cons string) is a deduction, not verified in V8. Recovering it means changing `Text`'s representation (thinner pointers, shared line prefixes) for about 380 bytes per kept state. That cost is recorded in the row's note with the reopening condition, and not scheduled.
+4. **The page states the cost with the row** (`docs/showcase/plan.md` "Costs"): typed states 2.7 to 4.7 times cm6's, its cause, and `state.imp.028` scheduled.
+
+**Lost.**
+- *Fix it now in a 0.2.1.* It would mean a release delta with its gates, and the showcase's memory data run again, before step 8b. Nothing anyone runs is waiting on it.
+- *Decline it.* The cost is Ferrum's own and below cm6. Its fix changes no behavior, so imitation is no reason to keep it, and neither is anything else.
+- *Change `facet`'s signature* so that the reference borrows from the facet too. That is a change of public API with a cost to every caller, decided, if ever, by the delta that makes the row; the row says what must be true, not how.
+
+**Confidence.** High on the trace: the probe's totals equal the data's to the byte and the block. Medium that a delta before `ferrum-view`'s implementation is the right moment: a consumer that keeps states earlier would move it forward.
+
+**Reopens it.** A consumer that keeps many states before that delta (it moves the point forward), or the delta's memory run showing the table's bytes still there.
+
+**Checked against.** `docs/showcase/data/ferrum-state/0.2.0/memory-{ferrum,cm6}/{1,2}/out/*/*.json`, read with `python3` (`typed_states_bytes`, `_requested_bytes`, `_blocks`, `_kept`, `state_bytes`). The probe's output, as summarized in the table, run in this call. `crates/ferrum-state/src/state.rs:53-104` (`StateInner`, `Absent`), `:385`, `:439`, `:976`. `mirrors/cm6/state/src/state.ts:194-196`. `tools/release.py` `check`: a `scheduled` row is named by the next release entry. `tools/impl_check.py` and `tools/bench_report.py` read `adopted` rows only, so a `scheduled` row changes no gate.
