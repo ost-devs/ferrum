@@ -85,6 +85,14 @@ export function keystroke(state, key) {
   return state.update(state.replaceSelection(state.toText(key)), {userEvent: "input.type", scrollIntoView: true}).state
 }
 
+// The same keystroke, its transaction returned (its new state is `.state`): the parallel-work scenario's changes
+// variant sends the transaction's changes to its worker (cm6/parallel.mjs).
+export function keystrokeTransaction(state, key) {
+  if (key == "\n")
+    return state.update(state.replaceSelection(state.lineBreak), {scrollIntoView: true, userEvent: "input"})
+  return state.update(state.replaceSelection(state.toText(key)), {userEvent: "input.type", scrollIntoView: true})
+}
+
 // The ranges of the many-cursors scenario: each occurrence of the document's `word` (documents.json, written by
 // measure.py), from its start to its end, its code point positions converted to UTF-16 code units; each range's text
 // is checked to be the word.

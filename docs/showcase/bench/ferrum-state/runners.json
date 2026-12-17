@@ -285,6 +285,21 @@
   ]
  },
  {
+  "name": "parallel-cm6-changes",
+  "side": "cm6",
+  "command": "set -e; mkdir -p out/parallel-cm6-changes; python3 cm6/g8_word.py --root \"$SHOWCASE_TREE\" --out out/parallel-cm6-changes/g8-word.json; for d in large-latin large-han g8-100n; do node cm6/parallel.mjs --variant changes --root \"$SHOWCASE_TREE\" --doc $d --g8-word out/parallel-cm6-changes/g8-word.json --pace-ns 238660000 --out out/parallel-cm6-changes/$d.json --samples out/parallel-cm6-changes/$d.txt; done",
+  "cwd": "docs/showcase/bench/ferrum-state",
+  "outputs": [
+   "out/parallel-cm6-changes/g8-word.json",
+   "out/parallel-cm6-changes/large-latin.json",
+   "out/parallel-cm6-changes/large-latin.txt",
+   "out/parallel-cm6-changes/large-han.json",
+   "out/parallel-cm6-changes/large-han.txt",
+   "out/parallel-cm6-changes/g8-100n.json",
+   "out/parallel-cm6-changes/g8-100n.txt"
+  ]
+ },
+ {
   "name": "clusters",
   "side": "both",
   "command": "set -e; cargo build -q --release --locked --manifest-path rust/Cargo.toml --target-dir \"$SHOWCASE_TREE/target/showcase\"; mkdir -p out/clusters; trap 'rm -f out/clusters/notes.jsonl' EXIT; python3 cm6/clusters_notes.py --root \"$SHOWCASE_TREE\" --out out/clusters/notes.jsonl; node cm6/clusters.mjs --notes out/clusters/notes.jsonl --out out/clusters/cm6.json; \"$SHOWCASE_TREE/target/showcase/release/clusters\" --notes out/clusters/notes.jsonl --out out/clusters/ferrum.json; python3 cm6/clusters_compare.py --root \"$SHOWCASE_TREE\" --cm6 out/clusters/cm6.json --ferrum out/clusters/ferrum.json --notes out/clusters/notes.jsonl --out out/clusters/compare.json",
