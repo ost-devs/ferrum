@@ -3824,3 +3824,30 @@ Two classes repeat:
 **Measured by.** E209.
 
 **Checked against.** `tools/showcase.py` `_stats` (the band's formula, which `summary.json` uses); the runners' probe flags, `cm6/memory.mjs` `--third` (lines 3, 96-100) and `rust/src/bin/memory.rs` `--third` (lines 3, 15, 297), at HEAD; the pilot's outputs and the G8 comparison named above, run in this call.
+
+## 2026-12-17 · Which cm6 a G8 time is measured against (Q235 of `ferrum-state`; the showcase's step 4, its third item)
+
+*Decided by the consultant, at the method call on M101. Binding text: `docs/workflow/conformance.md` G8, its first item; `docs/showcase/plan.md` step 7.*
+
+**Question.** The crate's G8 record at the tag timed cm6 from its TypeScript source, transpiled by `tsx` through the harness. The showcase's pilot ran the same `g8.ts` unchanged against the published package 6.7.6. cm6's times differ between the two: median 0.92 of the tag's, and 172 of 720 pairs at less than half. Ferrum's do not. G8 names no build. Against which cm6 are the verdict, `state.imp.027` and the showcase's "all measurements" read?
+
+**What I read and ran.** Q235 as raised. `docs/workflow/conformance.md` G8: the verdict reads growth class ("growth worse than cm6's class is `NONCONFORMANT`"), not a constant factor. `docs/showcase/bench/ferrum-state/method.md` "G8": `g8.ts` loads the CommonJS build, and the ES and CommonJS builds hold the same code once module bindings are named alike (its probe `builds.mjs`: 0 exports differ). In this call, `tools/bench_report.py --json` on the committed records (unchanged since b12454b) against the pilot's `entries.json`, comparing the growth exponents `k_after` (Ferrum) and `k_cm6` per entry. Six entries change by more than 0.15 or change which side grows faster by more than 0.15. Four are cm6's build: `char.code_point_at` 0.18 to 0.45, `char.find_cluster_break` 0.23 to 0.44, `selection_range.from_json` 0.04 to 0.19, `transaction.new_selection` 0.25 to 0.04. Ferrum stays at or below cm6 in all four (0.00, 0.00, −0.00, 0.05 in the pilot). Two are Ferrum's side moving between sessions: `line.text` −0.28 to 0.27, and `range_cursor.goto` 1.27 to 1.18.
+
+**Decision** [high on items 1 and 2, medium-high on 3].
+1. **The verdict's G8 stands.** It reads growth. No entry's comparison of Ferrum's growth with cm6's turns against Ferrum because of cm6's build. Where cm6's exponent moved, Ferrum's stays at or below it in both records. There is no re-run.
+2. **Constant factors are read against the published build.** That is the cm6 applications run (`docs/showcase/plan.md` "cm6 as applications run it"). `state.imp.027` at step 7, `bench_report`'s lists of entries slower than cm6, and the showcase's "all measurements" read step 6's G8, not the record at the tag. Measured against the source build, cm6 is slower than anyone runs it, and the error favours Ferrum, which is the hidden kind.
+3. **Every later crate's G8 times cm6's published build of the pinned version.** An entry that needs what that build does not export, or a build that cannot load headless, runs on the harness's source, and its record says so. One G8 run per side then serves both the verdict and the showcase. It never meets a second build at the showcase's step. This binds `ferrum-view`'s G8, whose package may touch the DOM when it loads; the exception covers that, and the record shows how often it was used.
+4. **No second timing of the ES build.** The builds hold the same code (the probe above). A second timing would measure the loader, which no G8 entry times.
+5. **The cause of the source build's slowness stays untraced.** No item here rests on it: each choice follows from which cm6 applications run.
+
+**Lost.**
+- *Keep the harness's source for G8 and the published build for the showcase.* That gives two records of one benchmark, and a list of slower entries that changes with the reader. It is the confusion Q235 found.
+- *Re-run the verdict's G8 against the published build.* About 12 minutes of runs to confirm item 1, which the exponents already show.
+
+**Confidence.** High that the verdict stands, from the exponents of both records. Medium-high on item 3: whether `@codemirror/view`'s published build loads headless is not verified. Its S0 will show it, and the exception clause carries it either way.
+
+**Reopens it.** A G8 entry of `ferrum-state` whose growth class, read against step 6's data, is worse than cm6's.
+
+**Measured by.** E210.
+
+**Checked against.** `docs/workflow/conformance.md` G8 at HEAD; `tools/bench_report.py` `--cm6`, `--after`, `--json`, and the `k_after` and `k_cm6` fields of its entries, run in this call on `docs/parity/ferrum-state/bench/cm6.jsonl` and `rust.jsonl` against `docs/showcase/data/ferrum-state/pilot/entries.json`.

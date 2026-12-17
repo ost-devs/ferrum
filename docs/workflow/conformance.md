@@ -100,7 +100,7 @@ Mechanical gates run first, for the whole crate, by the orchestrator, each as a 
 - ids are deterministic if D6 requires it.
 
 **G8. Cost.**
-- Every item whose cost class is local or logarithmic is measured on inputs of size n, 10n and 100n (release build) and compared with cm6 on the same inputs. Growth worse than cm6's class is `NONCONFORMANT`. Where cm6's call is flat because it hands its work to the caller's next step (it returns an internal array the caller then serializes, or the engine defers a copy until the result is read), the class is read on the call followed by that step, timed on both sides, and the call alone is reported beside it: what a caller waits for is the pair (Q144).
+- Every item whose cost class is local or logarithmic is measured on inputs of size n, 10n and 100n (release build) and compared with cm6 on the same inputs, cm6 timed as its published build of the pinned version, which applications run (an entry that needs what that build does not export, or that the build cannot load headless, runs on the harness's source and its record says so; Q235 of `ferrum-state`). Growth worse than cm6's class is `NONCONFORMANT`. Where cm6's call is flat because it hands its work to the caller's next step (it returns an internal array the caller then serializes, or the engine defers a copy until the result is read), the class is read on the call followed by that step, timed on both sides, and the call alone is reported beside it: what a caller waits for is the pair (Q144).
 - Grep for whole-document materialization in operations cm6 performs locally.
 
 **G9. Rules.**
