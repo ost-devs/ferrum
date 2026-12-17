@@ -216,5 +216,72 @@
   "outputs": [
    "out/g8-cm6/cm6.jsonl"
   ]
+ },
+ {
+  "name": "cold-start-ferrum",
+  "side": "ferrum",
+  "command": "set -e; cargo build -q --release --locked --manifest-path rust/Cargo.toml --target-dir \"$SHOWCASE_TREE/target/showcase\"; mkdir -p out/cold-start-ferrum; \"$SHOWCASE_TREE/target/showcase/release/coldstart\" --side ferrum --bin-dir \"$SHOWCASE_TREE/target/showcase/release\" --root \"$SHOWCASE_TREE\" --doc typical-latin --keys out/cold-start-ferrum/keys.txt --out out/cold-start-ferrum/typical-latin.json --samples out/cold-start-ferrum/typical-latin.txt",
+  "cwd": "docs/showcase/bench/ferrum-state",
+  "outputs": [
+   "out/cold-start-ferrum/keys.txt",
+   "out/cold-start-ferrum/typical-latin.json",
+   "out/cold-start-ferrum/typical-latin.txt"
+  ]
+ },
+ {
+  "name": "cold-start-cm6",
+  "side": "cm6",
+  "command": "set -e; cargo build -q --release --locked --manifest-path rust/Cargo.toml --target-dir \"$SHOWCASE_TREE/target/showcase\"; mkdir -p out/cold-start-cm6; \"$SHOWCASE_TREE/target/showcase/release/coldstart\" --side cm6 --node \"$(command -v node)\" --root \"$SHOWCASE_TREE\" --doc typical-latin --keys out/cold-start-cm6/keys.txt --out out/cold-start-cm6/typical-latin.json --samples out/cold-start-cm6/typical-latin.txt",
+  "cwd": "docs/showcase/bench/ferrum-state",
+  "outputs": [
+   "out/cold-start-cm6/keys.txt",
+   "out/cold-start-cm6/typical-latin.json",
+   "out/cold-start-cm6/typical-latin.txt"
+  ]
+ },
+ {
+  "name": "parallel-ferrum",
+  "side": "ferrum",
+  "command": "set -e; cargo build -q --release --locked --manifest-path rust/Cargo.toml --target-dir \"$SHOWCASE_TREE/target/showcase\"; mkdir -p out/parallel-ferrum; python3 cm6/g8_word.py --root \"$SHOWCASE_TREE\" --out out/parallel-ferrum/g8-word.json; for d in large-latin large-han g8-100n; do \"$SHOWCASE_TREE/target/showcase/release/parallel\" --root \"$SHOWCASE_TREE\" --doc $d --g8-word out/parallel-ferrum/g8-word.json --pace-ns 238660000 --out out/parallel-ferrum/$d.json --samples out/parallel-ferrum/$d.txt; done",
+  "cwd": "docs/showcase/bench/ferrum-state",
+  "outputs": [
+   "out/parallel-ferrum/g8-word.json",
+   "out/parallel-ferrum/large-latin.json",
+   "out/parallel-ferrum/large-latin.txt",
+   "out/parallel-ferrum/large-han.json",
+   "out/parallel-ferrum/large-han.txt",
+   "out/parallel-ferrum/g8-100n.json",
+   "out/parallel-ferrum/g8-100n.txt"
+  ]
+ },
+ {
+  "name": "parallel-cm6-main",
+  "side": "cm6",
+  "command": "set -e; mkdir -p out/parallel-cm6-main; python3 cm6/g8_word.py --root \"$SHOWCASE_TREE\" --out out/parallel-cm6-main/g8-word.json; for d in large-latin large-han g8-100n; do node cm6/parallel.mjs --variant main --slice-ns 25000000 --root \"$SHOWCASE_TREE\" --doc $d --g8-word out/parallel-cm6-main/g8-word.json --pace-ns 238660000 --out out/parallel-cm6-main/$d.json --samples out/parallel-cm6-main/$d.txt; done",
+  "cwd": "docs/showcase/bench/ferrum-state",
+  "outputs": [
+   "out/parallel-cm6-main/g8-word.json",
+   "out/parallel-cm6-main/large-latin.json",
+   "out/parallel-cm6-main/large-latin.txt",
+   "out/parallel-cm6-main/large-han.json",
+   "out/parallel-cm6-main/large-han.txt",
+   "out/parallel-cm6-main/g8-100n.json",
+   "out/parallel-cm6-main/g8-100n.txt"
+  ]
+ },
+ {
+  "name": "parallel-cm6-worker",
+  "side": "cm6",
+  "command": "set -e; mkdir -p out/parallel-cm6-worker; python3 cm6/g8_word.py --root \"$SHOWCASE_TREE\" --out out/parallel-cm6-worker/g8-word.json; for d in large-latin large-han g8-100n; do node cm6/parallel.mjs --variant worker --root \"$SHOWCASE_TREE\" --doc $d --g8-word out/parallel-cm6-worker/g8-word.json --pace-ns 238660000 --out out/parallel-cm6-worker/$d.json --samples out/parallel-cm6-worker/$d.txt; done",
+  "cwd": "docs/showcase/bench/ferrum-state",
+  "outputs": [
+   "out/parallel-cm6-worker/g8-word.json",
+   "out/parallel-cm6-worker/large-latin.json",
+   "out/parallel-cm6-worker/large-latin.txt",
+   "out/parallel-cm6-worker/large-han.json",
+   "out/parallel-cm6-worker/large-han.txt",
+   "out/parallel-cm6-worker/g8-100n.json",
+   "out/parallel-cm6-worker/g8-100n.txt"
+  ]
  }
 ]

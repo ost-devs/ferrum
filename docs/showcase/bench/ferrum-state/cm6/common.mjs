@@ -188,3 +188,84 @@ export function writeSamples(path, samples) {
 
 // Least keystrokes timed after the first typing, and least openings after the first (method.md, "Statistics").
 export const STEADY_AT_LEAST = 1000
+
+// The text of G8's largest document: line i is `line <i> of the document`, for i from 0 to n - 1
+// (crates/ferrum-state/benches/g8.rs, fn lines, and docs/parity/ferrum-state/bench/g8.ts; its 100n is 100 times the
+// base L, 1,000,000 lines), joined by line breaks. g8_word.py builds the same text by the same rule.
+export function g8Text(n) {
+  const lines = []
+  for (let i = 0; i < n; i++) lines.push(`line ${i} of the document`)
+  return lines.join("\n")
+}
+
+// The lines of G8's largest document (g8.ts's 100n of the base L).
+export const G8_LINES = 1000000
+
+const ALPHABETIC = /\p{Alphabetic}/u
+
+function alphabeticBefore(line, i) {
+  if (i == 0) return false
+  let c = line.charCodeAt(i - 1)
+  let cp = c
+  if (c >= 0xdc00 && c <= 0xdfff && i >= 2) cp = line.codePointAt(i - 2)
+  return ALPHABETIC.test(String.fromCodePoint(cp))
+}
+
+function alphabeticAt(line, j) {
+  if (j >= line.length) return false
+  return ALPHABETIC.test(String.fromCodePoint(line.codePointAt(j)))
+}
+
+// The occurrences of `word` in one line, each pushed to `out` as `base` plus its offset in the line, found left to
+// right without overlap. With `wholeRun` (a document of dominant script Latin), a match is kept only when the code
+// point before it and the one after it, where there is one, are not alphabetic (/\p{Alphabetic}/u, the Unicode
+// property Alphabetic), so that it is a whole run of letters; otherwise (Han) every match is kept. The search of the
+// parallel-work scenario (method.md, "Parallel work"); find_word in ../rust/src/lib.rs does the same in UTF-8.
+export function findWord(line, word, wholeRun, base, out) {
+  for (let i = line.indexOf(word); i >= 0; i = line.indexOf(word, i + word.length)) {
+    if (wholeRun && (alphabeticBefore(line, i) || alphabeticAt(line, i + word.length))) continue
+    out.push(base + i)
+  }
+}
+
+// One search of a document, resumable: its lines read through iterLines, each searched with findWord; `step(stop)`
+// reads lines until they end, returning true, or until `stop()` returns true, which it asks every `every` lines,
+// returning false. `found` holds the occurrences' positions, in UTF-16 code units from the document's start (a line
+// break counts 1).
+export class Search {
+  constructor(doc, word, wholeRun) {
+    this.it = doc.iterLines()
+    this.word = word
+    this.wholeRun = wholeRun
+    this.base = 0
+    this.found = []
+  }
+  step(stop, every) {
+    const {it, word, wholeRun, found} = this
+    let n = 0
+    while (!it.next().done) {
+      const line = it.value
+      findWord(line, word, wholeRun, this.base, found)
+      this.base += line.length + 1
+      if (++n == every) {
+        n = 0
+        if (stop()) return false
+      }
+    }
+    return true
+  }
+}
+
+// One search of a text sent as a string (the worker's copy): its lines cut at each "\n", each searched with
+// findWord, as Search does.
+export function searchText(text, word, wholeRun) {
+  const found = []
+  let from = 0
+  for (;;) {
+    const end = text.indexOf("\n", from)
+    const line = end < 0 ? text.slice(from) : text.slice(from, end)
+    findWord(line, word, wholeRun, from, found)
+    if (end < 0) return found
+    from = end + 1
+  }
+}

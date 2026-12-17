@@ -273,3 +273,47 @@ pub fn write_samples(path: &str, samples: &[u64]) {
 
 /// Least keystrokes timed after the first typing, and least openings after the first (method.md, "Statistics").
 pub const STEADY_AT_LEAST: usize = 1000;
+
+/// The lines of G8's largest document: line i is `line <i> of the document`, for i from 0 to `n - 1`
+/// (`crates/ferrum-state/benches/g8.rs`, `fn lines`; its 100n is 100 times the base `L`, 1,000,000 lines), joined by
+/// line breaks: the text `Text::of` of those lines holds. `../cm6/g8_word.py` builds the same text by the same rule.
+pub fn g8_text(n: usize) -> String {
+    let lines: Vec<String> = (0..n).map(|i| format!("line {i} of the document")).collect();
+    lines.join("\n")
+}
+
+/// The lines of G8's largest document (`g8.rs`'s 100n of the base `L`).
+pub const G8_LINES: usize = 1_000_000;
+
+/// The occurrences of `word` in one line, each pushed to `out` as `base` plus its offset in the line, found left to
+/// right without overlap. With `whole_run` (a document of dominant script Latin), a match is kept only when the code
+/// point before it and the one after it, where there is one, are not alphabetic (`char::is_alphabetic`, the Unicode
+/// property Alphabetic), so that it is a whole run of letters; otherwise (Han) every match is kept. The search of the
+/// parallel-work scenario (method.md, "Parallel work"); `findWord` in `../cm6/common.mjs` does the same in UTF-16.
+#[inline]
+pub fn find_word(line: &str, word: &str, whole_run: bool, base: usize, out: &mut Vec<usize>) {
+    for (i, _) in line.match_indices(word) {
+        if whole_run {
+            let before = line[..i].chars().next_back().is_some_and(char::is_alphabetic);
+            let after = line[i + word.len()..].chars().next().is_some_and(char::is_alphabetic);
+            if before || after {
+                continue;
+            }
+        }
+        out.push(base + i);
+    }
+}
+
+/// One search of a document: its lines read through `iter_lines` (cm6's `Text.iterLines`), each searched with
+/// `find_word`; the occurrences' positions, in UTF-8 bytes from the document's start (a line break counts 1).
+pub fn search(doc: &ferrum_state::Text, word: &str, whole_run: bool) -> Vec<usize> {
+    let mut out = Vec::new();
+    let mut base = 0;
+    let mut it = doc.iter_lines(None);
+    while !it.next(0).done() {
+        let line = it.value();
+        find_word(line, word, whole_run, base, &mut out);
+        base += line.len() + 1;
+    }
+    out
+}
