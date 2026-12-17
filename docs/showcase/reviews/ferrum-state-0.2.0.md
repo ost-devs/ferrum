@@ -105,3 +105,24 @@ Empty boxes in the correctness cases on the screenshots (Devanagari, emoji, Hang
 | Total | 14 | 13 | 1 |
 
 Read and found to hold (no finding): the typical and large scenarios' verdicts against `summary.json` and their bands; the note and block sizes and their ranges with one source left out (`distribution.json` `picked_percentiles`); the four correctness cases against `correctness.json` (F0053, F0052, F0022, F7008: the boxes match `cm6` and `ferrum`) and its `counts`; the zero count on the corpus (`compare.json`); "mostly a table of facet defaults" (Q236's table: 2,048 of 2,984 to 3,645 requested bytes per kept state); "on [cm6] the slowest keystroke of the first block is past the keystroke target" (`first.max_ns` 2.08 to 2.15 ms Latin, 1.82 to 1.86 ms Han, both rounds); the average typist's pace (`method.md` "Parallel work", the CHI 2018 study); the conditions in words against `stamp.json`; the register rows' status and points against `docs/decisions/ferrum-state.md` from line 3502.
+
+## Step 10, the findings read again (run R10, stopped at its report line: its account as it reported it)
+
+Stopped at its report line (98,663 tokens against 60,000), nothing written to the review file, nothing committed. Its account, as it reported it:
+
+**Per finding, on the page at 84d3ff6.**
+- R1. Not read: the screenshots were not looked at. The page text does put "Typical note, Latin script" or "Han script" above each card.
+- R2. Resolved. The table now reads "From the program's first statement to the note opened (on cm6, the engine's loading included) | 62.7 µs | 7.62 ms" and "Opening the note once the engine is loaded … (on cm6, the difference of the two medians above) | 62.7 µs | 1.04 ms", with "these rows overlap and do not add up". 7.62 − 6.58 = 1.04; `started.engine_loaded.steady.median_ns.mean` is 6,578,602.
+- R3. Resolved on the large notes; the framing is left to Q17. It still stands on the extreme section "Work beside typing on a constructed note" (verified): the page says "It shows how each way scales" and gives "about 4.1×" and "about 3.1×", but `parallel-cm6-main/{1,2}/out/parallel-cm6-main/g8-100n.json` also ended 0 of 7,649 and 0 of 7,652 slices for a keystroke, and the search median (142 ms) is under the 239 ms pace. The note saying no keystroke met the search is not on that section.
+- R4. Partly resolved, partly stands (verified). Each typical note's slowest keystroke now shows both rounds' values. Stands: "Ferrum about 47× faster" and "cm6 92%" on the typical Han note: the per-round ratios are 1.58 ms / 18.9 µs ≈ 84× and 253 µs / 20.4 µs ≈ 12×, the per-round shares of the target 158% and 25%. Stands: the pauses table gives the large notes' slowest (767 µs, 1.09 ms) without their rounds (1.85 ms and 335 µs for large Han). Readability: "one keystroke per round holds no more precision than its ratio shows" is hard for a new reader to parse.
+- R5. Resolved for times; became another on memory (verified from code): the memory cards say "within the band of … that the two rounds' spread sets", but `docs/showcase/page/build.py` `memory()` sets the band as `max(1.25, 1 + 2·max(spread over ten constructions))`, so the reason given is not what sets it.
+- R6. Resolved.
+- R7. Resolved, and became another (verified against Q236, decision item 3): "The rest is accepted, not scheduled: without the table a kept state still holds more than cm6's, most on the typical Han note …". The decision gives 1.1 to 1.2 times cm6's on three documents, inside the page's own 1.25× floor, and 2.1 times on `typical-han`, from the consultant's probe, not from a run: "still holds more" on every note says more than the band allows, and the page does not say these figures are traced, not measured.
+- R8. Resolved. R9. Resolved. R10. Resolved. R11. Resolved.
+- R12. Stands as Q16 (text unchanged).
+- R13. Not read on the screenshot; the CSS and JS for a "Wider than the screen: scroll sideways" hint were added.
+- R14. Resolved.
+
+**Extreme labels (9582eb7).** Every class matches the rule, with one finding, verified, (c)/(a): `char.code_point_size` is labeled "within real notes" at n and "extreme" at 10n and 100n, as characters on one line; but `g8.rs` at the tag, lines 266–268, builds `chars(n)` only to take one `char` from it and times `code_point_size(c)` on that single code point: nothing of size n reaches the timed operation.
+
+**Files.** Page text extract `.scratch/showcase/review-10/page.txt`; labels extract `.scratch/showcase/review-10/labels.txt`; tiles `.scratch/showcase/review-10/d00.png` to `d12.png`, `m00.png` to `m39.png` (cut, not read).
