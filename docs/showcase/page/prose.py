@@ -1,7 +1,7 @@
 """The page's prose that holds no number (docs/showcase/plan.md, steps 8a and 8b): each paragraph by its id.
 
 Tokens the build replaces with a literal element (build.py, LITERALS): [V8], [cm6], [CodeMirror 6], [UTF-8], [UTF-16],
-[UAX #29], [1 ms], [1 ns], [8.3 ms], [120 Hz], [99th], [D6], [state.imp.001], [state.imp.010], [state.imp.026] to [state.imp.029], [1.25×]. Every number a paragraph needs is
+[UAX #29], [1 ms], [1 ns], [8.3 ms], [120 Hz], [99th], [D6], [state.imp.001], [state.imp.010], [state.imp.026] to [state.imp.029], [1.25×], [Q236]. Every number a paragraph needs is
 written by build.py, bound to its data key, never here.
 """
 
@@ -110,7 +110,7 @@ P = {
         "changes, which holds a second copy of the text."),
     "costs": "What Ferrum costs where it costs more, from the same data.",
     "costs-slower": ("Where Ferrum is slower, or uses more memory, than [cm6] beyond the band ([1.25×] at least, "
-                     "wider where the run's two rounds differ more):"),
+                     "wider where the run's two rounds differ more for a time, or the constructions for memory):"),
     "costs-over": "Where a Ferrum figure is above its target:",
     "costs-buys": (
         "None of the time costs above buys anything this page can show. The register row [state.imp.027], "
@@ -118,8 +118,10 @@ P = {
         "the notes people edit. The keystroke at hundreds of cursors, past the target on both engines, is "
         "weighed by the row [state.imp.029]. The memory the kept states take is mostly a table of facet defaults "
         "that every state an edit is made from keeps and does not need; the row [state.imp.028] removes that "
-        "table. The rest is accepted, not scheduled: without the table a kept state still holds more than "
-        "[cm6]'s, most on the typical Han note, since Ferrum copies the line typed into whole in each state. "
+        "table. The rest is accepted, not scheduled. What a kept state would hold without the table is "
+        "traced, not measured by this page: a trace of the bytes the states request, in the decision on "
+        "[Q236], puts it within the band of [cm6]'s on three notes and beyond it on the typical Han note, "
+        "where Ferrum copies the line typed into whole, in [UTF-8], in each state. "
         "Under All measurements, one operation on a single very long line, long.replace, is far slower than "
         "[cm6]'s edit alone; with the edited line then read the two come much closer. It is weighed by the "
         "row [state.imp.010], not by [state.imp.027]."),
@@ -132,9 +134,11 @@ P = {
         "Keystrokes, pastes and openings are timed one after another with no pause between them, as no person "
         "types; the work beside typing is the one scenario paced like a person."),
     "cond-corpus": (
-        "The notes come from public collections of Markdown notes, mostly programmers' and students' notes, "
-        "whose lines are shorter than a prose writer's. Each source weighs the same, so that no author's way "
-        "of splitting text into files sets the sizes."),
+        "The notes come from public collections of Markdown notes, mostly programmers' and students' notes. "
+        "Each source weighs the same, so that no author's way of splitting text into files sets the sizes."),
+    "cond-corpus-prose": (
+        "More sources of prose notes, which write a paragraph as one long line, join the corpus before the "
+        "version of this page that shows the view crate, where a figure grows with a line's length."),
     "all-measurements": (
         "Every timed operation of the crate's own benchmark, on both engines at each of its three sizes, the "
         "work beside typing on a constructed note far larger than any real one, and the complete record of the "
@@ -155,8 +159,9 @@ P = {
         "size is built, or when its input does not depend on n. The corpus's largest values:"),
     "all-par-extreme": (
         "The scenario of Work beside typing, run on the benchmark's own document at its largest size: a note "
-        "with far more lines than any note of the corpus. It shows how each way scales, not what a person "
-        "editing a real note meets."),
+        "with far more lines than any note of the corpus. It shows how each way's cost on the thread that "
+        "handles typing grows with the note, and what a keystroke meets once that cost lasts long enough, not "
+        "what a person editing a real note meets."),
     "footer": (
         "Built by docs/showcase/page/build.py from committed data: one run's outputs, the corpus's measurement and "
         "the fixtures' comparison. Every number is bound to its data key and checked by tools/showcase.py."),

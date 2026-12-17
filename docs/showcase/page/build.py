@@ -81,6 +81,9 @@ LITERALS = {
     "[state.imp.029]": lit("state.imp.029", "a register row's id"),
     "[state.imp.010]": lit("state.imp.010", "a register row's id"),
     "[1.25×]": lit("1.25×", "the floor of tools/bench_report.py's band, max(1.25, 1 + 2s)"),
+    "[Q236]": ('<a href="../../decisions/ferrum-state.md">'
+               + lit("Q236", "a question's id; its decision is docs/decisions/ferrum-state.md \"2026-12-17 · Q236\"")
+               + '</a>'),
     "[1 ns]": lit("1 ns", "tools/bench_report.py's threshold for a time near the clock's resolution (floor)"),
 }
 
@@ -127,9 +130,13 @@ def ratio(expr, rough=False):
     return f'about {num(expr, "sig2")}×' if rough else num(expr, "ratio1")
 
 
-def verdict(fm, fb, cm, cb, band_expr=None, rough=False):
+ROUNDS_SPREAD = "the two rounds' spread"
+
+
+def verdict(fm, fb, cm, cb, band_expr=None, rough=False, spread=ROUNDS_SPREAD):
     """The verdict's words with the ratio and the band bound to their keys. Within the band, the words say what set
-    it: the floor, where the rounds' spread allows less, or the spread."""
+    it: the floor, where the spread allows less, or the spread; `spread` names what the band's spread is taken over
+    (the two rounds for a time; the ten constructions for memory, as memory() sets its band)."""
     if band_expr is None:
         band_expr = E("max(%s, %s)", fb, cb)
     j = _judge_expr(fm, cm, band_expr)
@@ -139,9 +146,51 @@ def verdict(fm, fb, cm, cb, band_expr=None, rough=False):
         return f'<p class="v slower">Ferrum {ratio(E("%s / %s", fm, cm), rough)} slower</p>', j
     if V(band_expr) <= BAND_FLOOR:
         return (f'<p class="v same">About the same: within {num(band_expr, "ratio2")}, the smallest difference '
-                f'the page counts; the two rounds\' spread alone would allow less</p>'), j
+                f'the page counts; {spread} alone would allow less</p>'), j
     return (f'<p class="v same">About the same: within the band of {num(band_expr, "ratio2")} '
-            f'that the two rounds\' spread sets</p>'), j
+            f'that {spread} sets</p>'), j
+
+
+def rounds(r, doc, path, f="time-ns"):
+    """One output's number in each of the run's two rounds, both bound: "a and b"."""
+    return num(RK(r, 1, doc, path), f) + " and " + num(RK(r, 2, doc, path), f)
+
+
+def per_round(fr, cr, doc, path, target, what, section):
+    """A figure that is one value per round (a slowest keystroke): bars of each round's value on each side, and its
+    comparison as the range of the two rounds' ratios and of their shares of the target, never a ratio of means.
+    A verdict only where both rounds' ratios lie beyond the band's floor on the same side."""
+    f1, f2 = RK(fr, 1, doc, path), RK(fr, 2, doc, path)
+    c1, c2 = RK(cr, 1, doc, path), RK(cr, 2, doc, path)
+    out = bars(f"{section}-{doc}", [("Ferrum, first round", f1, "fe"), ("Ferrum, second round", f2, "fe"),
+                                    (T("[cm6], first round"), c1, "cm"), (T("[cm6], second round"), c2, "cm")])
+    up = E("min(%s / %s, %s / %s)", c1, f1, c2, f2)        # cm6 over Ferrum, the smaller round
+    hi = E("max(%s / %s, %s / %s)", c1, f1, c2, f2)
+    dn = E("min(%s / %s, %s / %s)", f1, c1, f2, c2)        # Ferrum over cm6, the smaller round
+    dhi = E("max(%s / %s, %s / %s)", f1, c1, f2, c2)
+    if V(up) > BAND_FLOOR:
+        j = "faster"
+        out += (f'<p class="v faster">Ferrum faster in each round: between about {num(up, "sig2")}× and '
+                f'{num(hi, "sig2")}×</p>')
+    elif V(dn) > BAND_FLOOR:
+        j = "slower"
+        out += (f'<p class="v slower">Ferrum slower in each round: between about {num(dn, "sig2")}× and '
+                f'{num(dhi, "sig2")}×</p>')
+    else:
+        j = "same"
+        out += (f'<p class="v same">No verdict: the two rounds are not both beyond {T("[1.25×]")} on the same '
+                f'side ({T("[cm6]")}\'s over Ferrum\'s, {num(E("%s / %s", c1, f1), "sig2")}× and '
+                f'{num(E("%s / %s", c2, f2), "sig2")}×)</p>')
+    sh = lambda a, b: (num(E("min(%s, %s) / " + str(target[0]) + " * 100", a, b), "sig2") + "% to "
+                       + num(E("max(%s, %s) / " + str(target[0]) + " * 100", a, b), "sig2") + "%")
+    out += f'<p class="t">{T(target[1])}, round by round: Ferrum {sh(f1, f2)}, {T("[cm6]")} {sh(c1, c2)}</p>'
+    if max(V(f1), V(f2)) > KEY_NS and target[0] == KEY_NS:
+        OVER.append((section, f'{what}: Ferrum {num(f1, "time-ns")} and {num(f2, "time-ns")} in the two rounds, '
+                              f'against the {T("[1 ms]")} target'))
+    if j == "slower":
+        COSTS.append((section, f'{what}: Ferrum {num(f1, "time-ns")} and {num(f2, "time-ns")}, {T("[cm6]")} '
+                               f'{num(c1, "time-ns")} and {num(c2, "time-ns")} in the two rounds'))
+    return out
 
 
 def _judge_expr(fm, cm, band_expr):
@@ -301,29 +350,32 @@ def scenario_rows(size):
 
 def pauses():
     out = ['<div class="table-wrap"><table class="tbl"><thead><tr><th>Note</th><th>Side</th>'
-           '<th>Median</th><th>Slowest in a hundred</th><th>Slowest</th></tr></thead><tbody>']
+           '<th>Median</th><th>Slowest in a hundred</th><th>Slowest, each round</th></tr></thead><tbody>']
     for d in DOCS:
         for side, r in (("Ferrum", "typing-ferrum"), (T("[cm6]"), "typing-cm6")):
             cells = "".join(f'<td>{num(SK(r, d, "steady." + s + ".mean"), "time-ns")}</td>'
-                            for s in ("median_ns", "p99_ns", "max_ns"))
+                            for s in ("median_ns", "p99_ns"))
+            cells += f'<td>{rounds(r, d, "steady.max_ns")}</td>'
             out.append(f'<tr><td>{doc_label(d)}</td><td>{side}</td>{cells}</tr>')
-    out.append('</tbody></table></div><p class="c">Each figure is the mean of the two rounds\'. A slowest '
-               'keystroke is one keystroke per round, and it moves more between rounds than a median does.</p>')
+    out.append('</tbody></table></div><p class="c">The median and the slowest in a hundred are the mean of the two '
+               'rounds\'. The slowest is a single keystroke in each round, so each round\'s is shown: the two can '
+               'differ widely.</p>')
     charts = []
     for d in ("typical-latin", "typical-han"):
         charts.append(f'<div class="col"><h4>{doc_label(d)}: the slowest keystroke in a hundred</h4>'
                       + pair(f"p99-{d}", "typing-ferrum", "typing-cm6", d, "steady.p99_ns", KEY_T,
                              f"The slowest keystroke in a hundred, {doc_label(d, True)}", "pauses")
                       + "</div>")
-        rounds = lambda r: (num(RK(r, 1, d, "steady.max_ns"), "time-ns") + " and "
-                            + num(RK(r, 2, d, "steady.max_ns"), "time-ns"))
-        charts.append(f'<div class="col"><h4>{doc_label(d)}: the slowest keystroke</h4>'
-                      + pair(f"max-{d}", "typing-ferrum", "typing-cm6", d, "steady.max_ns", KEY_T,
-                             f"The slowest keystroke, {doc_label(d, True)}", "pauses", rough=True)
-                      + f'<p class="c">The slowest keystroke of each round: Ferrum {rounds("typing-ferrum")}; '
-                        f'{T("[cm6]")} {rounds("typing-cm6")}. The figure is their mean; one keystroke per round '
-                        f'holds no more precision than its ratio shows.</p></div>')
-    return f'<div class="duo">{"".join(charts)}</div>' + "".join(out)
+    slowest = []
+    for d in DOCS:
+        slowest.append(f'<div class="col"><h4>{doc_label(d)}: the slowest keystroke</h4>'
+                       + per_round("typing-ferrum", "typing-cm6", d, "steady.max_ns", KEY_T,
+                                   f"The slowest keystroke, {doc_label(d, True)}", "max")
+                       + "</div>")
+    return (f'<div class="duo">{"".join(charts)}</div>'
+            f'<h3>The slowest keystroke, round by round</h3><p class="sub">The slowest keystroke is one keystroke in '
+            f'each round, so its two rounds are shown apart, and the comparison is each round\'s ratio, never the '
+            f'ratio of their means.</p><div class="quad">{"".join(slowest)}</div>' + "".join(out))
 
 
 def mem_keys(side, doc, fig):
@@ -346,7 +398,8 @@ def memory():
             fk, ck = mem_keys("ferrum", d, fig), mem_keys("cm6", d, fig)
             band = f"max(1.25, 1 + 2 * max({spread_expr(fk)}, {spread_expr(ck)}))"
             cell = bars(f"mem-{fig}-{d}", [("Ferrum", fm, "fe"), (T("[cm6]"), cm, "cm")], "bytes")
-            v, j = verdict(fm, None, cm, None, band)
+            v, j = verdict(fm, None, cm, None, band,
+                           spread="the larger spread over each side's ten constructions")
             v = v.replace(" faster<", " smaller<").replace(" slower<", " larger<")
             cell += v
             rng = lambda ks: (num("min(%s)" % ", ".join("{%s}" % k for k in ks), "bytes") + " to "
@@ -429,17 +482,18 @@ def cold_start():
         for side, r in (("Ferrum", "typing-ferrum"), (T("[cm6]"), "typing-cm6")):
             out.append(f'<tr><td>{SCRIPT_OF[dd.split("-")[1]]}</td><td>{side}</td>'
                        f'<td>{num(SK(r, dd, "first.median_ns.mean"), "time-ns")}</td>'
-                       f'<td>{num(SK(r, dd, "first.max_ns.mean"), "time-ns")}</td>'
+                       f'<td>{rounds(r, dd, "first.max_ns")}</td>'
                        f'<td>{num(SK(r, dd, "steady.median_ns.mean"), "time-ns")}</td>'
-                       f'<td>{num(SK(r, dd, "steady.max_ns.mean"), "time-ns")}</td></tr>')
-            fmx = SK(r, dd, "first.max_ns.mean")
-            if r == "typing-ferrum" and V(fmx) > KEY_NS:
+                       f'<td>{rounds(r, dd, "steady.max_ns")}</td></tr>')
+            f1, f2 = RK(r, 1, dd, "first.max_ns"), RK(r, 2, dd, "first.max_ns")
+            if r == "typing-ferrum" and max(V(f1), V(f2)) > KEY_NS:
                 OVER.append(("cold", f'The slowest of the first block\'s keystrokes on {side}, '
-                                     f'{doc_label(dd, True)}: {num(fmx, "time-ns")}, against the '
-                                     f'{T("[1 ms]")} target'))
+                                     f'{doc_label(dd, True)}: {num(f1, "time-ns")} and {num(f2, "time-ns")} in '
+                                     f'the two rounds, against the {T("[1 ms]")} target'))
     out.append('</tbody></table></div><p class="c">From the typing runs, not from the cold starts: the first '
                'typing of the block in each run\'s process, which has already opened its note, against the '
-               'typings after it.</p>')
+               'typings after it. A median is the mean of the two rounds\'; a slowest is one keystroke in each '
+               'round, both shown.</p>')
     return "".join(out)
 
 
@@ -448,62 +502,92 @@ PAR = [("Ferrum, a second thread sharing the state", "parallel-ferrum", "fe"),
        ("[cm6], a worker sent a copy of the text", "parallel-cm6-worker", "cm2"),
        ("[cm6], a worker kept current by each edit", "parallel-cm6-changes", "cm3")]
 
+# What each way's thread that handles typing spends on the work beside typing (docs/decisions/method.md, Q17, item 2):
+# the output's record, what one of its items is, and what the thread does in it
+# (docs/showcase/bench/ferrum-state/method.md "Parallel work").
+TYPING_COST = {
+    "parallel-ferrum": ("handoffs", "per search", "handing the state over"),
+    "parallel-cm6-main": ("searches", "per search", "the search itself"),
+    "parallel-cm6-worker": ("copies", "per search", "copying the text and sending it"),
+    "parallel-cm6-changes": ("sends", "per change", "sending the edit's changes"),
+}
+
+
+def cost_key(r, d, stat="time.median_ns"):
+    return SK(r, d, f"{TYPING_COST[r][0]}.{stat}")
+
+
+def cost_verdicts(d, rough=False, section="parallel"):
+    """Bars of each way's typing-thread cost on d, and Ferrum's against each cm6 way's."""
+    rows = [(T(f"{lbl}: {TYPING_COST[r][2]}, {TYPING_COST[r][1]}"), cost_key(r, d) + ".mean", cls)
+            for lbl, r, cls in PAR]
+    cell = bars(f"par-cost-{d}", rows)
+    fm, fb = cost_key("parallel-ferrum", d) + ".mean", cost_key("parallel-ferrum", d) + ".band"
+    for lbl, r, _ in PAR[1:]:
+        cm, cb = cost_key(r, d) + ".mean", cost_key(r, d) + ".band"
+        v, j = verdict(fm, fb, cm, cb, rough=rough)
+        if j == "slower":
+            COSTS.append((section, f'The typing thread\'s time on the work beside typing, {doc_label(d, True)}, '
+                                   f'against {T(lbl)}'))
+        v = v.replace(">Ferrum ", ">Ferrum's typing thread spends ", 1).replace(
+            " faster</p>", " less time</p>", 1).replace(" slower</p>", " more time</p>", 1)
+        v = re.sub(r'(<p class="v \w+">)', lambda m_: m_.group(1) + f"Against {T(lbl)}: ", v, count=1)
+        v = v.replace(": About the same:", ": about the same,", 1)
+        cell += v.replace('<p class="v', f'<p data-against="{esc(r)}" class="v', 1)
+    cell += (f'<p class="c">Medians of Ferrum\'s {num(cost_key("parallel-ferrum", d, "count.mean"), "int")} '
+             f'handoffs, the one thread\'s {num(cost_key("parallel-cm6-main", d, "count.mean"), "int")} searches, '
+             f'the copying worker\'s {num(cost_key("parallel-cm6-worker", d, "count.mean"), "int")} copies and '
+             f'the kept-current worker\'s {num(cost_key("parallel-cm6-changes", d, "count.mean"), "int")} sends. A handoff, a search and a '
+             f'copy are one per search; a send is one per change, each keystroke and each return to the opened '
+             f'note for the next typing.</p>')
+    return cell
+
 
 def parallel():
-    out = ['<div class="duo">']
+    out = ['<h3>What the work costs the thread that handles typing</h3><div class="duo">']
     for d in ("large-latin", "large-han"):
-        rows = [(T(lbl), SK(r, d, "steady.median_ns.mean"), cls) for lbl, r, cls in PAR]
-        cell = f'<h4>{doc_label(d)}</h4>' + bars(f"par-{d}", rows)
-        fm, fb = SK("parallel-ferrum", d, "steady.median_ns.mean"), SK("parallel-ferrum", d, "steady.median_ns.band")
-        for lbl, r, _ in PAR[1:]:
-            cm, cb = SK(r, d, "steady.median_ns.mean"), SK(r, d, "steady.median_ns.band")
-            v, j = verdict(fm, fb, cm, cb)
-            cell += v.replace('<p class="v', f'<p data-against="{esc(r)}" class="v').replace(
-                "</p>", f' than {T(lbl)}</p>', 1)
-            if j == "slower":
-                COSTS.append(("parallel", f'Keystrokes during a search, {doc_label(d, True)}, against {T(lbl)}'))
-        cell += (f'<p class="c">Median keystroke of {num(SK("parallel-ferrum", d, "steady.count.mean"), "int")}, '
-                 f'one every {num(SK("parallel-ferrum", d, "pace_ns.mean"), "time-ns")}, each from its arrival '
-                 f'to its new state, while the note is searched for every occurrence of a word '
-                 f'({num(SK("parallel-ferrum", d, "word_count.mean"), "int")} of them) after each change</p>')
+        cell = f'<h4>{doc_label(d)}</h4>' + cost_verdicts(d)
+        cell += (f'<p class="c">The worker kept current is first sent the whole note once, '
+                 f'{num(SK("parallel-cm6-changes", d, "initial_copy_ns.mean"), "time-ns")}, and holds a second '
+                 f'copy of the text.</p>')
         out.append(f'<div class="col">{cell}</div>')
     out.append("</div>")
-    out.append(par_table(("large-latin", "large-han")))
     m = "parallel-cm6-main"
     sl = lambda d: (f'{num(SK(m, d, "slices.ended_for_keystroke.mean"), "int")} of its '
                     f'{num(SK(m, d, "slices.count.mean"), "int")} slices on the {SCRIPT_OF[d.split("-")[1]]} note')
-    typ = lambda d: num(E("%s / %s", SK("typing-cm6", d, "steady.median_ns.mean"),
-                          SK("typing-ferrum", d, "steady.median_ns.mean")), "ratio1")
-    out.append(f'<p class="note">At this pace no keystroke met the search. On {T("[cm6]")}\'s one thread, '
+    out.append(f'<h3>The keystrokes while the work runs</h3>'
+               f'<p class="note">At this pace no keystroke met the search. On {T("[cm6]")}\'s one thread, '
                f'{sl("large-latin")} and {sl("large-han")} ended because a keystroke was due: the slowest search '
                f'took {num(SK(m, "large-latin", "searches.time.max_ns.mean"), "time-ns")} (Latin) and '
                f'{num(SK(m, "large-han", "searches.time.max_ns.mean"), "time-ns")} (Han), against a keystroke '
                f'every {num(SK(m, "large-latin", "pace_ns.mean"), "time-ns")}. The other ways search on another '
-               f'thread. So the figures above are each way\'s keystroke with its own costs, not a wait for the '
-               f'search: on the same notes, Ferrum\'s keystroke under Typing a block of text is {typ("large-latin")} '
-               f'(Latin) and {typ("large-han")} (Han) faster than {T("[cm6]")}\'s. What a keystroke meets when a '
-               f'search runs as it arrives is not measured here.</p>')
-    out.append(f'<p class="c">The worker kept current is first sent the whole note once: '
-               f'{num(SK("parallel-cm6-changes", "large-latin", "initial_copy_ns.mean"), "time-ns")} '
-               f'(Latin), {num(SK("parallel-cm6-changes", "large-han", "initial_copy_ns.mean"), "time-ns")} (Han), '
-               f'and holds a second copy of the text.</p>')
+               f'thread. So the keystrokes\' times below are each way\'s keystroke with its own costs, not a wait for the '
+               f'search, and no '
+               f'ratio of them is given here: Typing a block of text already compares the keystroke. What a '
+               f'keystroke meets when a search runs as it arrives is not measured here.</p>')
+    out.append(par_table(("large-latin", "large-han")))
+    out.append(f'<p class="c">Each keystroke is timed from its arrival to its new state, one every '
+               f'{num(SK("parallel-ferrum", "large-latin", "pace_ns.mean"), "time-ns")}, while the note is '
+               f'searched for every occurrence of a word ({num(SK("parallel-ferrum", "large-latin", "word_count.mean"), "int")} '
+               f'of them in the Latin note, {num(SK("parallel-ferrum", "large-han", "word_count.mean"), "int")} in '
+               f'the Han note) after each change. A median and a slowest in a hundred are the mean of the two '
+               f'rounds\'; a slowest is one keystroke in each round, both shown.</p>')
     return "".join(out)
 
 
 def par_table(docs, label=doc_label):
-    """Every way's keystrokes and costs during the search, on each of docs."""
+    """Every way's keystrokes during the search and its typing thread's cost, on each of docs."""
     out = ['<div class="table-wrap"><table class="tbl"><thead><tr><th>Note</th><th>Way</th>'
-           '<th>Keystroke: median</th><th>Slowest in a hundred</th><th>Slowest</th>'
-           '<th>One search</th><th>Main thread\'s cost per change</th></tr></thead><tbody>']
+           '<th>Keystroke: median</th><th>Slowest in a hundred</th><th>Slowest, each round</th>'
+           '<th>One search</th><th>The typing thread\'s cost</th></tr></thead><tbody>']
     for d in docs:
         for lbl, r, _ in PAR:
-            cost = {"parallel-ferrum": ("handoffs.time.median_ns", "hand the state over"),
-                    "parallel-cm6-worker": ("copies.time.median_ns", "copy and send the text"),
-                    "parallel-cm6-changes": ("sends.time.median_ns", "send the edit's changes")}.get(r)
-            c = (f'{num(SK(r, d, cost[0] + ".mean"), "time-ns")} to {cost[1]}' if cost
-                 else "none: the search runs between keystrokes")
+            rec, per, what = TYPING_COST[r]
+            c = (f'{num(cost_key(r, d) + ".mean", "time-ns")} {per}, {what}' if r != "parallel-cm6-main"
+                 else f'the search itself, between keystrokes')
             cells = "".join(f'<td>{num(SK(r, d, "steady." + s + ".mean"), "time-ns")}</td>'
-                            for s in ("median_ns", "p99_ns", "max_ns"))
+                            for s in ("median_ns", "p99_ns"))
+            cells += f'<td>{rounds(r, d, "steady.max_ns")}</td>'
             out.append(f'<tr><td>{label(d)}</td><td>{T(lbl)}</td>{cells}'
                        f'<td>{num(SK(r, d, "searches.time.median_ns.mean"), "time-ns")}</td><td>{c}</td></tr>')
     out.append("</tbody></table></div>")
@@ -667,6 +751,17 @@ NEITHER = {
     "number": "n only sets a number it passes (a position, a length or a value); nothing of that size is built",
     "independent": "its input does not depend on n",
 }
+# The entries whose timed call receives one part of what their builders made from n, so that the timed input does not
+# depend on n (docs/decisions/method.md, "2026-12-17 · What follows the showcase's step 10 stop-loss (M102)", "The
+# label"): each with the lines of the tag's g8.rs it rests on, (line number, the line's text stripped). The build
+# stops when the tag's g8.rs no longer holds a line, so that the exception is checked against the source.
+PART_OF_N = {
+    "char.code_point_size": (
+        (267, "let c = code_point_at(&chars(n), n / 2).unwrap();"),   # one code point taken from chars(n)
+        (268, "r(move || code_point_size(bb(c)))"),                    # the timed call receives that code point
+    ),
+}
+PART_WORDS = {"char.code_point_size": "the timed call receives one code point taken from what n builds"}
 
 
 def _element_kind(window):
@@ -719,7 +814,8 @@ def _args(text, at):
 def g8_dimensions():
     """Each G8 entry's class, read from the tag's g8.rs, never from a list of names: the kinds of input it builds
     from n, through the input functions it calls with n (each function's kinds read from its own body, down to the
-    collections built n times) and the collections it builds itself. One measured dimension gives a label against
+    collections built n times) and the collections it builds itself; an entry of PART_OF_N, whose timed call receives
+    one part of what n builds, is `independent` once its g8.rs lines are checked. One measured dimension gives a label against
     the corpus; one unmeasured kind, `unmeasured`; n used with nothing built from it, `number`; a closure that takes
     `_` or never reads n, `independent`. An entry that builds two kinds from n stops the build (Q15 reopens)."""
     st = json.load(open(os.path.join(RUN, "stamp.json"), encoding="utf-8"))
@@ -767,6 +863,14 @@ def g8_dimensions():
         else:
             (k,) = ks
             classes[name] = ("label", k) if k in DIMS else ("unmeasured", k)
+    lines = src.split("\n")
+    for name, held in PART_OF_N.items():
+        for no, text in held:
+            if no > len(lines) or lines[no - 1].strip() != text:
+                raise SystemExit(f"build.py: {name}: g8.rs at {st['tag']} no longer holds line {no} {text!r} "
+                                 f"(PART_OF_N); its class must be read again")
+        assert name in classes, f"build.py: {name} (PART_OF_N) is no entry of g8.rs"
+        classes[name] = ("independent", "part")
     return classes
 
 
@@ -829,6 +933,8 @@ def g8_tables():
                 cls, kind = dim
                 if cls == "unmeasured":
                     what, label = NEITHER[cls].format(what=UNMEASURED[kind]), ""
+                elif cls == "independent" and kind == "part":
+                    what, label = f'{NEITHER[cls]}: {PART_WORDS[e["entry"]]}', ""
                 elif cls != "label":
                     what, label = NEITHER[cls], ""
                 else:
@@ -859,34 +965,65 @@ def g8_rule():
 
 
 def parallel_extreme():
+    """The work beside typing on G8's largest document, each way read apart from its own outputs, both rounds
+    (docs/decisions/method.md, Q17, item 4): a keystroke ratio only for a way whose outputs show that a keystroke met
+    the work, and roughly (R9)."""
     d = "g8-100n"
     w = lambda r, p: f"{RUN_KEY}{r}/1/out/{r}/g8-word.json:{p}"
     lines = w("parallel-ferrum", "lines")
     big = V(lines) > V(f"{CORPUS_DIST}:overall.lines.max")
     assert big, "the constructed note is no longer above the corpus's largest"
-    rows = [(T(lbl), SK(r, d, "steady.median_ns.mean"), cls) for lbl, r, cls in PAR]
-    fm, fb = SK("parallel-ferrum", d, "steady.median_ns.mean"), SK("parallel-ferrum", d, "steady.median_ns.band")
-    cell = bars("par-g8-100n", rows)
-    for lbl, r, _ in PAR[1:]:
-        cm, cb = SK(r, d, "steady.median_ns.mean"), SK(r, d, "steady.median_ns.band")
-        v, _ = verdict(fm, fb, cm, cb, rough=True)
-        cell += v.replace('<p class="v', f'<p data-against="{esc(r)}" class="v').replace(
-            "</p>", f' than {T(lbl)}</p>', 1)
-    wk = "parallel-cm6-worker"
-    cell += (f'<p class="c">The ratios are given roughly. The worker sent a copy moved most between the two rounds: '
-             f'its median keystroke was {num(RK(wk, 1, d, "steady.median_ns"), "time-ns")} in one and '
-             f'{num(RK(wk, 2, d, "steady.median_ns"), "time-ns")} in the other, a band of '
-             f'{num(SK(wk, d, "steady.median_ns.band"), "ratio2")}.</p>')
+    fe, m, wk, ch = "parallel-ferrum", "parallel-cm6-main", "parallel-cm6-worker", "parallel-cm6-changes"
+    key = lambda r: rounds(r, d, "steady.median_ns")
+    # The main way: whether a keystroke met the search is its slices ended for a keystroke, in each round.
+    ended = [V(RK(m, i, d, "slices.ended_for_keystroke")) for i in (1, 2)]
+    assert ended == [0, 0], "a keystroke met the search on the one thread: the words below no longer hold"
+    # The copying worker: its keystrokes against the kept-current worker's, whose typing thread makes no copy;
+    # a keystroke that arrives during a copy waits for its end (method.md "Parallel work", "The pace").
+    for i in (1, 2):
+        assert V(RK(wk, i, d, "steady.median_ns")) > 10 * V(RK(ch, i, d, "steady.median_ns")), \
+            "the copying worker's keystrokes no longer show the wait for the copy"
+    ways = [
+        (PAR[0][0], f'The typing thread hands the state over, {rounds(fe, d, "handoffs.time.median_ns")} per search '
+                    f'(the median of each round), and the search runs on the second thread. Keystroke median '
+                    f'{key(fe)}.'),
+        (PAR[1][0], f'The search itself is on the typing thread: {rounds(m, d, "searches.time.median_ns")} per search '
+                    f'(the median of each round), against a keystroke every '
+                    f'{num(RK(m, 1, d, "pace_ns"), "time-ns")}. No keystroke met it: '
+                    f'{num(RK(m, 1, d, "slices.ended_for_keystroke"), "int")} of '
+                    f'{num(RK(m, 1, d, "slices.count"), "int")} slices in one round and '
+                    f'{num(RK(m, 2, d, "slices.ended_for_keystroke"), "int")} of '
+                    f'{num(RK(m, 2, d, "slices.count"), "int")} in the other ended because a keystroke was due. '
+                    f'Keystroke median {key(m)}, with no wait for the search, so no ratio of it is given here.'),
+        (PAR[2][0], f'The typing thread copies the text and sends it, {rounds(wk, d, "copies.time.median_ns")} per '
+                    f'search (the median of each round), and a keystroke that arrives during a copy waits for its '
+                    f'end. Keystroke median {key(wk)}, slowest in a hundred '
+                    f'{rounds(wk, d, "steady.p99_ns")}, where the same keystrokes on the worker kept current, whose '
+                    f'typing thread makes no copy while typing, had a median of {key(ch)}: keystrokes met the copy. The outputs do '
+                    f'not count how many. Against it, Ferrum\'s median keystroke was about '
+                    f'{num(E("%s / %s", RK(wk, 1, d, "steady.median_ns"), RK(fe, 1, d, "steady.median_ns")), "sig2")}× '
+                    f'faster in one round and about '
+                    f'{num(E("%s / %s", RK(wk, 2, d, "steady.median_ns"), RK(fe, 2, d, "steady.median_ns")), "sig2")}× '
+                    f'in the other: a rough figure, as the two rounds show.'),
+        (PAR[3][0], f'The typing thread sends each edit\'s changes, {rounds(ch, d, "sends.time.median_ns")} per change '
+                    f'(the median of each round), after sending the whole note once, '
+                    f'{rounds(ch, d, "initial_copy_ns")}; the worker holds a second copy of the text. Keystroke '
+                    f'median {key(ch)}. The outputs do not show whether a keystroke arrived during a send, so no '
+                    f'ratio of the keystrokes is given here.'),
+    ]
+    items = "".join(f'<li><strong>{T(lbl)}.</strong> {txt}</li>' for lbl, txt in ways)
     return (f'<article class="scenario"><h3>Work beside typing on a constructed note '
             f'<span class="lab ext">extreme</span></h3>{para("all-par-extreme", "sub")}'
             f'<p class="c">{num(lines, "int")} lines, {num(w("parallel-ferrum", "code_points"), "int")} '
             f'characters, all ASCII; the word searched for, &ldquo;{esc(V(w("parallel-ferrum", "word.text")))}&rdquo;, '
             f'occurs {num(w("parallel-ferrum", "word.count"), "int")} times. The largest note of the corpus has '
             f'{num(CORPUS_DIST + ":overall.lines.max", "int")} lines.</p>'
-            f'<div class="col">{cell}</div>'
+            f'<h4>What the work costs the thread that handles typing</h4>'
+            f'<div class="col">{cost_verdicts(d, rough=True, section="parallel-extreme")}</div>'
+            f'<p class="c">On this constructed note the ratios are given roughly, to two figures.</p>'
+            f'<h4>Each way, round by round</h4><ul class="conds">{items}</ul>'
             + par_table((d,), lambda _: "Constructed")
-            + f'<p class="c">The worker kept current is first sent the whole note once: '
-              f'{num(SK("parallel-cm6-changes", d, "initial_copy_ns.mean"), "time-ns")}.</p></article>')
+            + '</article>')
 
 
 def all_measurements():
@@ -953,7 +1090,11 @@ def conditions_words():
             f'{para("cond-back-to-back", "li").replace("<p", "<li").replace("</p>", "</li>")}'
             f'{para("cond-corpus", "li").replace("<p", "<li").replace("</p>", " ")[:-1]}'
             f' The corpus holds {num(CORPUS_DIST + ":totals.sources", "int")} sources and '
-            f'{num(CORPUS_DIST + ":totals.notes", "int")} notes.</li>'
+            f'{num(CORPUS_DIST + ":totals.notes", "int")} notes. Their lines are short: in the median note, half '
+            f'of the lines, blank ones included, hold at most {num(CORPUS_DIST + ":overall.line_chars_p50.p50", "int")} '
+            f'characters, and nine in ten at most {num(CORPUS_DIST + ":overall.line_chars_p90.p50", "int")} (each '
+            f'the median over the notes, weighted as the sizes are, of a note\'s own figure). '
+            f'{T(prose.P["cond-corpus-prose"])}</li>'
             f'</ul>')
 
 
