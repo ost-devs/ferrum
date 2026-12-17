@@ -3793,3 +3793,34 @@ Two classes repeat:
 **Measured by.** E208, as written: steps 5a, 5b and 5c within 0.75 to 1.25 of their figures, none at its report line.
 
 **Checked against.** `tools/ledger.py` `watch` (`--estimate`, `--report`, `--stop`, from its usage text); ledger rows `3` (143,214) and `4` (127,956 at its end, 113,425 at its line from its account); `.claude/skills/ferrum-run/notes.md` lines 11 and 13, and `docs/showcase/plan.md:36` as they stood at b6f7afe; the escape recorded with this entry (`python3 tools/ledger.py report showcase`).
+
+## 2026-12-17 · cm6's memory figure that moves between constructions, and the pilot's noise (Q7 of the showcase; the showcase's step 4, its sixth item)
+
+*Decided by the consultant, at the method call on M101. Binding text: `docs/showcase/plan.md`, the standing rule "Memory: what the state alone keeps alive", and step 5c, item (iii).*
+
+**Question.** Q7: on `typical-han`, cm6's state counts 7,008 bytes at the second construction and 10,472 at the third (+49%), and its typed states move 11%. The decision on Q6 reopens "if the second construction is not steady beyond what step 4 accepts", and no bound was set. Step 4 also judges the pilot's noise.
+
+**What I read.** `docs/showcase/bench/ferrum-state/method.md` at 9dbe376, "Statistics" and the probe "the third construction beside the second" (its pasted output). The pilot (`docs/showcase/data/ferrum-state/pilot/`), `steady` of every opening and typing output, read by `python3` in this call. `tools/showcase.py` `_stats` (`s = (hi - lo) / lo`, `band = max(1.25, 1 + 2s)`). The pilot's G8 against the record at the tag: `tools/bench_report.py --json` on the committed `bench/cm6.jsonl` and `bench/rust.jsonl` (unchanged since b12454b), against the pilot's `entries.json`.
+- *Memory, second against third.* Ferrum moves at most 0.6% on every document. cm6 moves by −608, +3,320, +3,464 and −9,640 bytes on its four states (`typical-latin`, `large-latin`, `typical-han`, `large-han`). The size of the move does not grow with the document, and its sign changes. On a state of 7,008 bytes a move of 3,464 is half the figure; on 347,152 it is 1%.
+- *Time within a run.* Every opening and typing output holds 1,000 to 1,104 steady samples. cm6's 99th percentile is 3 to 5 times its median, Ferrum's 1.2 to 3 times. That is the editor's behaviour (collections and compilation on cm6's side), which the pauses scenario shows. It is not noise in the median.
+- *Time between sessions.* Ferrum's G8 times, pilot over tag, over 720 entry and size pairs: median 0.988, 10th percentile 0.918, 90th 1.136. 37 pairs (5%) fall outside 0.8 to 1.25. One growth exponent moved by 0.55 (`line.text`, −0.28 at the tag, 0.27 in the pilot), on an entry timed in tens of nanoseconds. The load was 0.83 before and 1.17 after on four cores, which is about the runner's own thread.
+
+**Decision** [medium-high].
+1. **The move is not the state's.** It does not grow with the document, so it is not what the state keeps. The decision on Q6 stands. What V8 allocates in that window is not verified, and nothing here rests on it.
+2. **A memory figure is the median of five constructions after the first, in one process,** with the five values beside it. The probe flag `--third` goes, since the five replace it. Each construction takes well under a second (the pilot's memory runners ran in 0.06 and 0.48 s for four documents), so five cost nothing that matters.
+3. **Memory gets the same band as time, from its own spread.** Two memory figures differ only beyond `max(1.25, 1 + 2s)`, where `s` is the larger of the two sides' `(largest − smallest) / smallest` over every construction of both runs. That is `_stats`'s formula over ten values instead of two. Within the band the page says "about the same", and every median is shown with its range. This answers Q7's "what step 4 accepts" without a bound picked by hand: a figure as unsteady as `typical-han`'s widens its own band, so no ratio is claimed beyond what the constructions support.
+4. **Time keeps its rule.** Step 6 runs twice and the band is `max(1.25, 1 + 2s)`. Ferrum's session-to-session spread sits inside the floor of 1.25 for 95% of G8's pairs, and two runs show the rest through `s`. The pilot shows no reason for more runs. A load of about 1 is the runner itself; "alone on the machine" stays the condition.
+5. **Step 5c makes the runner change** (item (iii)), and its figure goes from 100,000 to 125,000. It already writes in the runners' directory after 5b, and the change is two small loops and one probe section. A run of its own would pay a writer's base, about 25,000, for that alone.
+
+**Lost.**
+- *A bound on the second-to-third move, say 10%.* `typical-han` would fail it, and the page could then show no memory figure for a typical document, or show one under a footnote. A bound only says yes or no; a band carries the spread into what the page may claim.
+- *The minimum of the constructions.* It would give each side its luckiest window. Measured that way, cm6's `typical-han` would be 7,008 at best, and no reader could see the spread behind it.
+- *Explaining V8's allocation first.* It would cost a probe whose result changes nothing the page claims, once the band carries the spread.
+
+**Confidence.** Medium-high. One process per document, and two constructions seen. Step 6's two processes and ten constructions per side test it.
+
+**Reopens it.** E209 refuted: a comparison that reads one way from run 1 and another from run 2. Or a spread that grows with the document, which would make part of it the state's.
+
+**Measured by.** E209.
+
+**Checked against.** `tools/showcase.py` `_stats` (the band's formula, which `summary.json` uses); the runners' probe flags, `cm6/memory.mjs` `--third` (lines 3, 96-100) and `rust/src/bin/memory.rs` `--third` (lines 3, 15, 297), at HEAD; the pilot's outputs and the G8 comparison named above, run in this call.
