@@ -18,9 +18,24 @@ The sections of the runs of this role not yet merged, and what every run of the 
 
 **Report.** End with: your commits and their paths; the checks your section names, run last, with their output pasted; the questions you raised; and the two lines of `CLAUDE.md` "Reporting from a card" (what you looked up outside this card and where; what in it you did not use).
 
-## Step 5a, run S5a: pasting, many cursors, saving and restoring
+## Step 5a, run S5a-c: pasting, many cursors, saving and restoring (continued)
+
+**Continues:** 5a
 
 **Redoes:** none
+
+**From the stopped run.** Run S5a stopped at its report line with nothing written; its account is `.scratch/showcase/step5a-account.md`, whose facts you use as they stand and do not look up again:
+
+From `.scratch/showcase/step5a-account.md`:
+```
+1. No pinned Unicode file gives General_Category, which the Latin rule needs: docs/showcase/corpus/sources.json pins GraphemeBreakProperty, GraphemeBreakTest, emoji-data, DerivedCoreProperties, Scripts. Python's unicodedata here is 15.1.0 (Python 3.13.5), not 17.0.0.
+2. One-line block pasted with one cursor: cm6's doPaste (mirrors/cm6/view/src/input.ts:488) builds changeByRange (byLine, :491, :503 to :508), not replaceSelection (:510); block-han is one line. Raised as Q8 of docs/showcase/questions.md.
+3. The many-cursors and saving states need allowMultipleSelections on both sides, else create keeps only the main range (mirrors/cm6/state/src/state.ts:251; crates/ferrum-state/src/state.rs:594); Ferrum: EditorState::ALLOW_MULTIPLE_SELECTIONS.of(true) (crates/ferrum-state/src/facet.rs:436); fromJSON and from_json need it in their config (state.ts:222; state.rs:500).
+4. The many-cursors keystroke is step 3's: applyDefaultInsert's condition at mirrors/cm6/view/src/domchange.ts:239 holds for the first keystroke over the selected words and each after it over empty cursors, :244 builds replaceSelection; each side's existing keystroke function serves as it is.
+
+```
+
+Its download `.scratch/showcase/s5a/dl/DerivedGeneralCategory.txt` is the UCD 17.0.0 file of that name from its extracted directory, sha256 `d62e5bab70ca74f099343f71224fa051cb1fdd61a1ab45c0488c44cfc0b6102e`: pin it in `docs/showcase/corpus/sources.json` beside the Unicode files already pinned there, fetched by `measure.py` as they are, and take the Latin rule's general category from it. The many-cursors and saving states, and `fromJSON`/`from_json`, carry `allowMultipleSelections` (`EditorState.allowMultipleSelections.of(true)`; `EditorState::ALLOW_MULTIPLE_SELECTIONS.of(true)`). Order: the word, then many cursors, then saving and restoring, each committed as it passes; the pasting runners last, building the transaction Q8 of `docs/showcase/questions.md` decides if it is decided when you reach them (`docs/decisions/method.md`, the entry naming Q8); if not, leave pasting out and say so. Read of `measure.py`, the runners and `method.md` only what the item at hand changes.
 
 **Assignment.** `docs/showcase/plan.md` "Step 5a. The runners: pasting, many cursors, saving and restoring.", as it says, under its standing rules (the "Cards" rule of "Who and how" above all: runners committed as soon as they build and a smoke of each passes on one document, then `method.md` apart). The decision behind the word: `docs/decisions/method.md` lines 3686 to 3719 (`sed -n '3686,3719p'`); behind the texts and memory, lines 3496 to 3533 and 3558 to 3583. What the plan leaves to this card:
 - **Where you start.** Step 3's runners are committed under `docs/showcase/bench/ferrum-state/` (`runners.json`, `docs/showcase/bench/ferrum-state/rust/`, `docs/showcase/bench/ferrum-state/cm6/`, and `docs/showcase/bench/ferrum-state/method.md`): read `method.md`'s headings and the sections your measures extend, and the typing runner on each side, whose timing, repetition to 1,000 keystrokes and `first`/`steady` records the many-cursors runner reuses. No document entry of `docs/showcase/corpus/documents.json` has a `word` yet.
@@ -30,7 +45,7 @@ The sections of the runs of this role not yet merged, and what every run of the 
 - **Another context may edit `docs/showcase/questions.md` while you run** (a consultant's call deciding Q7): edit it with the Edit tool only, and commit it right after your edit.
 - **Not yours:** the pilot `run` and its data (the orchestrator's, into `.scratch/showcase/pilot-5a`), anything under `crates/` or `docs/parity/`.
 
-**Write:** `docs/showcase/bench/ferrum-state/` (its `runners.json` and `method.md`, the files under `docs/showcase/bench/ferrum-state/rust/` and `docs/showcase/bench/ferrum-state/cm6/`), `docs/showcase/corpus/measure.py`, `docs/showcase/corpus/documents.json`, `docs/showcase/corpus/distribution.json` (rewritten by the same run, unchanged), and `docs/showcase/questions.md`. Build output under `.scratch/showcase/target`; probes' output and drafts under `.scratch/showcase/`.
+**Write:** `docs/showcase/bench/ferrum-state/` (its `runners.json` and `method.md`, the files under `docs/showcase/bench/ferrum-state/rust/` and `docs/showcase/bench/ferrum-state/cm6/`), `docs/showcase/corpus/measure.py`, `docs/showcase/corpus/sources.json`, `docs/showcase/corpus/documents.json`, `docs/showcase/corpus/distribution.json` (rewritten by the same run, unchanged), and `docs/showcase/questions.md`. Build output under `.scratch/showcase/target`; probes' output and drafts under `.scratch/showcase/`.
 
 **Checks, run on your own output before each commit, each output pasted in your report:**
 - `cargo build -q --release --locked --manifest-path docs/showcase/bench/ferrum-state/rust/Cargo.toml --target-dir .scratch/showcase/target`, and `node --check` on each `.mjs` file under `docs/showcase/bench/ferrum-state/cm6/`.
