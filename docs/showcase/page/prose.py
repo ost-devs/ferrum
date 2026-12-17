@@ -1,7 +1,7 @@
 """The page's prose that holds no number (docs/showcase/plan.md, steps 8a and 8b): each paragraph by its id.
 
 Tokens the build replaces with a literal element (build.py, LITERALS): [V8], [cm6], [CodeMirror 6], [UTF-8], [UTF-16],
-[UAX #29], [1 ms], [1 ns], [8.3 ms], [120 Hz], [99th], [D6], [state.imp.001], [state.imp.026] to [state.imp.029]. Every number a paragraph needs is
+[UAX #29], [1 ms], [1 ns], [8.3 ms], [120 Hz], [99th], [D6], [state.imp.001], [state.imp.010], [state.imp.026] to [state.imp.029], [1.25×]. Every number a paragraph needs is
 written by build.py, bound to its data key, never here.
 """
 
@@ -24,8 +24,8 @@ P = {
         "A note of median size. Each figure is the engine's time for one operation, the "
         "median of many, set against what a person would feel: [1 ms] for a keystroke in the core, the "
         "maintainer's target, and, for opening, saving and restoring, the length of one frame of a [120 Hz] "
-        "display, [8.3 ms], as a scale. The verdict under each pair counts only a difference larger than the "
-        "spread between the run's two rounds."),
+        "display, [8.3 ms], as a scale. The verdict under each pair counts a difference only beyond a band: "
+        "[1.25×] at least, wider where the run's two rounds differ more."),
     "blocks": (
         "The notes are real notes from a corpus of public Markdown note collections, picked by size: the "
         "typical note is the one closest in size to the median, the large one the one closest to the [99th] "
@@ -37,16 +37,18 @@ P = {
         "and each size below shows how far."),
     "open-typical": "Building the editor's state from the note's text, as an application does when it opens a file.",
     "type-typical": (
-        "The block is typed one keystroke at a time at the end of the note's middle line, each keystroke the "
-        "transaction [cm6]'s view builds for typed text. On the Han note each character is one keystroke; a "
+        "The block is typed one keystroke at a time at the end of the note's middle line: each character "
+        "through the transaction [cm6]'s view builds for typed text, each line break through the one [cm6]'s "
+        "insertNewline command builds (a new line with no indentation). On the Han note each character is one keystroke; a "
         "person writing Chinese uses an input method, which commits a word or a phrase at a time: fewer, larger "
         "edits."),
     "paste-block-typical": "The same block pasted in one go at the same place, through the transaction "
                            "[cm6]'s view builds for a paste.",
     "paste-typical-typical": "A whole typical note of the same script pasted at the same place.",
     "cursors-typical": (
-        "Every occurrence of the note's most frequent word is selected, and the word is typed again at all of "
-        "them at once."),
+        "Every occurrence of a frequent word of the note is selected, and the word is typed again at all of "
+        "them at once. On the Latin note the word is the most frequent run of four letters or more; on the Han "
+        "note, which puts no spaces between words, the most frequent pair of Han characters."),
     "save-typical": (
         "The editor's state, with every occurrence of that word selected, written to JSON text, as an "
         "application does to restore a session later."),
@@ -107,14 +109,20 @@ P = {
         "keystroke is due; in a worker sent a copy of the text; and in a worker kept current by each edit's "
         "changes, which holds a second copy of the text."),
     "costs": "What Ferrum costs where it costs more, from the same data.",
-    "costs-slower": "Where Ferrum is slower, or uses more memory, than [cm6] beyond the spread of the runs:",
+    "costs-slower": ("Where Ferrum is slower, or uses more memory, than [cm6] beyond the band ([1.25×] at least, "
+                     "wider where the run's two rounds differ more):"),
     "costs-over": "Where a Ferrum figure is above its target:",
     "costs-buys": (
         "None of the time costs above buys anything this page can show. The register row [state.imp.027], "
         "which weighed Ferrum's operations that are slower than [cm6], is declined: no person perceives them on "
         "the notes people edit. The keystroke at hundreds of cursors, past the target on both engines, is "
         "weighed by the row [state.imp.029]. The memory the kept states take is mostly a table of facet defaults "
-        "that every state an edit is made from keeps and does not need; the row [state.imp.028] removes it."),
+        "that every state an edit is made from keeps and does not need; the row [state.imp.028] removes that "
+        "table. The rest is accepted, not scheduled: without the table a kept state still holds more than "
+        "[cm6]'s, most on the typical Han note, since Ferrum copies the line typed into whole in each state. "
+        "Under All measurements, one operation on a single very long line, long.replace, is far slower than "
+        "[cm6]'s edit alone; with the edited line then read the two come much closer. It is weighed by the "
+        "row [state.imp.010], not by [state.imp.027]."),
     "costs-register": (
         "Each cost is weighed in a row of Ferrum's register of improvements, where every way Ferrum could do "
         "better is recorded and given a status. Where those rows stand:"),
@@ -135,7 +143,7 @@ P = {
     "all-g8": (
         "Each operation is timed alone, many times, on an input built from its size n by a fixed rule, the same "
         "on both sides; the figure is the median, averaged over the run's two rounds. The verdict counts a "
-        "difference only beyond the band the two rounds' spread allows, as above. Open a group to see its "
+        "difference only beyond the band, as above. Open a group to see its "
         "operations."),
     "all-g8-extremes": (
         "A size is labeled extreme when its input is larger, in what its n counts, than anything in the corpus "
@@ -169,6 +177,9 @@ REGISTER = [
      "[cm6]'s or about the same, except the two slower medians listed above, each a small fraction of the "
      "keystroke target; recovering them would change proven code for no gain anyone can name. Reopened if a keystroke of ferrum-view's version of this page is slower than [cm6]'s beyond the "
      "band with these operations on its profile."),
+    ("[state.imp.010]", "A document structure that keeps very long lines cheap", "candidate",
+     "Weighed where ferrum-view's benchmark measures the whole keystroke on a document that holds a very long "
+     "line, before the facade crate."),
     ("[state.imp.029]", "Typing with many cursors in a large note within the keystroke target", "candidate",
      "Weighed in the same delta, where a way to give change_by_range's result for every callback with less than "
      "quadratic work is sought; at the latest at the specification of ferrum-commands."),

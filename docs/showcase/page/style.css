@@ -56,6 +56,12 @@ section:last-of-type { border-bottom: 0; }
 .block { margin: 0; padding: 10px 14px; background: #fff; border-left: 3px solid var(--fe); font-size: 15px;
   border-radius: 6px; overflow-wrap: anywhere; }
 .table-wrap { overflow-x: auto; margin: 14px 0; }
+.table-wrap.scrolls { background: linear-gradient(to left, rgba(0,0,0,.10), rgba(0,0,0,0) 14px) right / 14px 100% no-repeat; }
+.table-wrap.scrolls::before { content: "Wider than the screen: scroll sideways for every column \2192"; display: block;
+  position: sticky; left: 0; font-size: 12px; color: var(--soft); margin: 0 0 4px; }
+.which { font-size: 13px; font-weight: 600; color: var(--soft); margin: 10px 0 2px; text-transform: uppercase;
+  letter-spacing: .04em; }
+.note { font-size: 14px; background: var(--wash); border-radius: var(--radius); padding: 10px 14px; margin: 12px 0; }
 .tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
 .tbl th, .tbl td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .tbl th { color: var(--soft); font-weight: 600; font-size: 13px; }

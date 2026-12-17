@@ -11,3 +11,15 @@
   pick.addEventListener("change", show);
   show();
 })();
+// Shows, above a table wider than the screen, that it scrolls sideways (step 10, R13).
+(function () {
+  function mark() {
+    document.querySelectorAll(".table-wrap").forEach(function (w) {
+      w.classList.toggle("scrolls", w.scrollWidth > w.clientWidth + 1);
+    });
+  }
+  window.addEventListener("resize", mark);
+  document.addEventListener("toggle", mark, true);
+  document.getElementById("crate").addEventListener("change", mark);
+  mark();
+})();

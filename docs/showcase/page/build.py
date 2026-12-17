@@ -79,6 +79,8 @@ LITERALS = {
     "[state.imp.027]": lit("state.imp.027", "a register row's id"),
     "[state.imp.028]": lit("state.imp.028", "a register row's id"),
     "[state.imp.029]": lit("state.imp.029", "a register row's id"),
+    "[state.imp.010]": lit("state.imp.010", "a register row's id"),
+    "[1.25×]": lit("1.25×", "the floor of tools/bench_report.py's band, max(1.25, 1 + 2s)"),
     "[1 ns]": lit("1 ns", "tools/bench_report.py's threshold for a time near the clock's resolution (floor)"),
 }
 
@@ -116,17 +118,30 @@ COSTS = []      # (section, html) of each comparison where Ferrum is slower beyo
 OVER = []       # (section, html) of each Ferrum figure above its target
 
 
-def verdict(fm, fb, cm, cb, band_expr=None):
-    """The verdict's words with the ratio and the band bound to their keys."""
+BAND_FLOOR = 1.25   # tools/bench_report.py's band, max(1.25, 1 + 2s): its floor
+
+
+def ratio(expr, rough=False):
+    """A ratio; rough, to two figures with "about", where the figure is one value per round (a slowest keystroke)
+    and the rounds differ widely."""
+    return f'about {num(expr, "sig2")}×' if rough else num(expr, "ratio1")
+
+
+def verdict(fm, fb, cm, cb, band_expr=None, rough=False):
+    """The verdict's words with the ratio and the band bound to their keys. Within the band, the words say what set
+    it: the floor, where the rounds' spread allows less, or the spread."""
     if band_expr is None:
         band_expr = E("max(%s, %s)", fb, cb)
     j = _judge_expr(fm, cm, band_expr)
     if j == "faster":
-        return f'<p class="v faster">Ferrum {num(E("%s / %s", cm, fm), "ratio1")} faster</p>', j
+        return f'<p class="v faster">Ferrum {ratio(E("%s / %s", cm, fm), rough)} faster</p>', j
     if j == "slower":
-        return f'<p class="v slower">Ferrum {num(E("%s / %s", fm, cm), "ratio1")} slower</p>', j
+        return f'<p class="v slower">Ferrum {ratio(E("%s / %s", fm, cm), rough)} slower</p>', j
+    if V(band_expr) <= BAND_FLOOR:
+        return (f'<p class="v same">About the same: within {num(band_expr, "ratio2")}, the smallest difference '
+                f'the page counts; the two rounds\' spread alone would allow less</p>'), j
     return (f'<p class="v same">About the same: within the band of {num(band_expr, "ratio2")} '
-            f'that the runs\' spread allows</p>'), j
+            f'that the two rounds\' spread sets</p>'), j
 
 
 def _judge_expr(fm, cm, band_expr):
@@ -154,13 +169,13 @@ def share(k, target):
     return num(E("%s / " + str(target) + " * 100", k), "sig2") + "%"
 
 
-def pair(chart_id, fr, cr, out, path, target=None, what="", section="", fout=None, cout=None):
+def pair(chart_id, fr, cr, out, path, target=None, what="", section="", fout=None, cout=None, rough=False):
     """Ferrum's and cm6's figure at the same path of two runners' outputs: bars, verdict, share of the target."""
     fb_ = SK(fr, fout or out, path)
     cb_ = SK(cr, cout or out, path)
     fm, fb, cm, cb = fb_ + ".mean", fb_ + ".band", cb_ + ".mean", cb_ + ".band"
     html_ = bars(chart_id, [("Ferrum", fm, "fe"), (T("[cm6]"), cm, "cm")])
-    v, j = verdict(fm, fb, cm, cb)
+    v, j = verdict(fm, fb, cm, cb, rough=rough)
     html_ += v
     if target:
         tk, tname = target
@@ -240,8 +255,8 @@ def scenario_rows(size):
 
     def scen(title, pid, cells):
         out.append(f'<article class="scenario"><h3>{title}</h3>{para(pid, "sub")}<div class="duo">')
-        for c in cells:
-            out.append(f'<div class="col">{c}</div>')
+        for d, c in zip(docs, cells):
+            out.append(f'<div class="col"><p class="which">{doc_label(d)}</p>{c}</div>')
         out.append("</div></article>")
 
     scen("Opening the note", f"open-{sect}", [
@@ -292,17 +307,22 @@ def pauses():
             cells = "".join(f'<td>{num(SK(r, d, "steady." + s + ".mean"), "time-ns")}</td>'
                             for s in ("median_ns", "p99_ns", "max_ns"))
             out.append(f'<tr><td>{doc_label(d)}</td><td>{side}</td>{cells}</tr>')
-    out.append("</tbody></table></div>")
+    out.append('</tbody></table></div><p class="c">Each figure is the mean of the two rounds\'. A slowest '
+               'keystroke is one keystroke per round, and it moves more between rounds than a median does.</p>')
     charts = []
     for d in ("typical-latin", "typical-han"):
         charts.append(f'<div class="col"><h4>{doc_label(d)}: the slowest keystroke in a hundred</h4>'
                       + pair(f"p99-{d}", "typing-ferrum", "typing-cm6", d, "steady.p99_ns", KEY_T,
                              f"The slowest keystroke in a hundred, {doc_label(d, True)}", "pauses")
                       + "</div>")
+        rounds = lambda r: (num(RK(r, 1, d, "steady.max_ns"), "time-ns") + " and "
+                            + num(RK(r, 2, d, "steady.max_ns"), "time-ns"))
         charts.append(f'<div class="col"><h4>{doc_label(d)}: the slowest keystroke</h4>'
                       + pair(f"max-{d}", "typing-ferrum", "typing-cm6", d, "steady.max_ns", KEY_T,
-                             f"The slowest keystroke, {doc_label(d, True)}", "pauses")
-                      + "</div>")
+                             f"The slowest keystroke, {doc_label(d, True)}", "pauses", rough=True)
+                      + f'<p class="c">The slowest keystroke of each round: Ferrum {rounds("typing-ferrum")}; '
+                        f'{T("[cm6]")} {rounds("typing-cm6")}. The figure is their mean; one keystroke per round '
+                        f'holds no more precision than its ratio shows.</p></div>')
     return f'<div class="duo">{"".join(charts)}</div>' + "".join(out)
 
 
@@ -369,13 +389,13 @@ def cold_start():
         ("of which the runtime's own empty start (labeled the runtime's)", "runtime_empty.wall.steady.median_ns"),
         ("The program's own time: from its first statement to the note opened and the block typed",
          "started.inside.steady.median_ns"),
-        ("of which opening the note", "started.opened.steady.median_ns"),
     ]
     out = ['<div class="duo">']
     out.append('<div class="col"><h4>The program\'s own time</h4>'
                + pair("cold-inside", fs, cs, d, "started.inside.steady.median_ns", None,
                       "The program's own time at a cold start", "cold")
-               + f'<p class="c">Median of {num(k(fs, "started.inside.steady.count"), "int")} starts, '
+               + f'<p class="c">On the {doc_label(d, True)}, with its block: median of '
+                 f'{num(k(fs, "started.inside.steady.count"), "int")} starts, '
                  f'each typing {num(k(fs, "keystrokes"), "int")} keystrokes</p></div>')
     out.append('<div class="col"><h4>The runtime\'s own empty start</h4>'
                + bars("cold-runtime", [("Rust program", k(fs, "runtime_empty.wall.steady.median_ns"), "fe"),
@@ -387,9 +407,19 @@ def cold_start():
                f'<th>{T("[cm6]")}</th></tr></thead><tbody>')
     for label, p in rows:
         out.append(f'<tr><td>{label}</td><td>{num(k(fs, p), "time-ns")}</td><td>{num(k(cs, p), "time-ns")}</td></tr>')
-    out.append(f'<tr><td>of which loading the engine (Ferrum\'s is mapped with the program, before its first '
-               f'statement)</td><td>—</td><td>{num(k(cs, "started.engine_loaded.steady.median_ns"), "time-ns")}</td></tr>')
-    out.append("</tbody></table></div>")
+    out.append(f'<tr><td>From the program\'s first statement to the engine loaded (Ferrum\'s is mapped with the '
+               f'program, before its first statement)</td><td>—</td>'
+               f'<td>{num(k(cs, "started.engine_loaded.steady.median_ns"), "time-ns")}</td></tr>')
+    out.append(f'<tr><td>From the program\'s first statement to the note opened (on {T("[cm6]")}, the engine\'s '
+               f'loading included)</td><td>{num(k(fs, "started.opened.steady.median_ns"), "time-ns")}</td>'
+               f'<td>{num(k(cs, "started.opened.steady.median_ns"), "time-ns")}</td></tr>')
+    out.append(f'<tr><td>Opening the note once the engine is loaded: the file read and the state built (on '
+               f'{T("[cm6]")}, the difference of the two medians above)</td>'
+               f'<td>{num(k(fs, "started.opened.steady.median_ns"), "time-ns")}</td>'
+               f'<td>{num(E("%s - %s", k(cs, "started.opened.steady.median_ns"), k(cs, "started.engine_loaded.steady.median_ns")), "time-ns")}</td></tr>')
+    out.append(f'</tbody></table></div><p class="c">Every figure of this table is on the {doc_label(d, True)}. '
+               f'Each row from the first statement runs to a later point of the same start, so these rows '
+               f'overlap and do not add up.</p>')
     # first keystrokes against steady ones
     out.append(f'<h4>The first keystrokes of a session against later ones</h4>{para("cold-first", "sub")}'
                '<div class="table-wrap"><table class="tbl"><thead><tr><th>Typical note</th><th>Side</th>'
@@ -407,7 +437,9 @@ def cold_start():
                 OVER.append(("cold", f'The slowest of the first block\'s keystrokes on {side}, '
                                      f'{doc_label(dd, True)}: {num(fmx, "time-ns")}, against the '
                                      f'{T("[1 ms]")} target'))
-    out.append("</tbody></table></div>")
+    out.append('</tbody></table></div><p class="c">From the typing runs, not from the cold starts: the first '
+               'typing of the block in each run\'s process, which has already opened its note, against the '
+               'typings after it.</p>')
     return "".join(out)
 
 
@@ -437,6 +469,20 @@ def parallel():
         out.append(f'<div class="col">{cell}</div>')
     out.append("</div>")
     out.append(par_table(("large-latin", "large-han")))
+    m = "parallel-cm6-main"
+    sl = lambda d: (f'{num(SK(m, d, "slices.ended_for_keystroke.mean"), "int")} of its '
+                    f'{num(SK(m, d, "slices.count.mean"), "int")} slices on the {SCRIPT_OF[d.split("-")[1]]} note')
+    typ = lambda d: num(E("%s / %s", SK("typing-cm6", d, "steady.median_ns.mean"),
+                          SK("typing-ferrum", d, "steady.median_ns.mean")), "ratio1")
+    out.append(f'<p class="note">At this pace no keystroke met the search. On {T("[cm6]")}\'s one thread, '
+               f'{sl("large-latin")} and {sl("large-han")} ended because a keystroke was due: the slowest search '
+               f'took {num(SK(m, "large-latin", "searches.time.max_ns.mean"), "time-ns")} (Latin) and '
+               f'{num(SK(m, "large-han", "searches.time.max_ns.mean"), "time-ns")} (Han), against a keystroke '
+               f'every {num(SK(m, "large-latin", "pace_ns.mean"), "time-ns")}. The other ways search on another '
+               f'thread. So the figures above are each way\'s keystroke with its own costs, not a wait for the '
+               f'search: on the same notes, Ferrum\'s keystroke under Typing a block of text is {typ("large-latin")} '
+               f'(Latin) and {typ("large-han")} (Han) faster than {T("[cm6]")}\'s. What a keystroke meets when a '
+               f'search runs as it arrives is not measured here.</p>')
     out.append(f'<p class="c">The worker kept current is first sent the whole note once: '
                f'{num(SK("parallel-cm6-changes", "large-latin", "initial_copy_ns.mean"), "time-ns")} '
                f'(Latin), {num(SK("parallel-cm6-changes", "large-han", "initial_copy_ns.mean"), "time-ns")} (Han), '
@@ -576,10 +622,14 @@ def correctness():
     out.append('<div class="table-wrap"><table class="tbl"><thead><tr><th>Main script of the note</th>'
                '<th>Notes</th><th>Lines</th><th>Places where the two differ</th></tr></thead><tbody>')
     for s in sorted(by, key=lambda s: -by[s]["notes"]):
+        p = lambda f: SK("clusters", "compare", f"by_dominant_script['{s}'].{f}.mean")
+        name = s
         if s == "(none)":
-            continue
-        p = lambda f: SK("clusters", "compare", f"by_dominant_script.{s}.{f}.mean")
-        out.append(f'<tr><td>{esc(s)}</td><td>{num(p("notes"), "int")}</td><td>{num(p("lines"), "int")}</td>'
+            none = [r for r in json.load(open(os.path.join(DATA, *CORPUS_DIST.split("/")), encoding="utf-8"))["notes"]
+                    if not r["dominant_script"]]
+            name = ("None: no letter of any one script"
+                    + (" (empty notes, and notes of a single character)" if max(r["chars"] for r in none) <= 1 else ""))
+        out.append(f'<tr><td>{esc(name)}</td><td>{num(p("notes"), "int")}</td><td>{num(p("lines"), "int")}</td>'
                    f'<td>{num(E("%s + %s", p("cm6_stops_inside_ferrum_cluster"), p("ferrum_stops_inside_cm6_cluster")), "int")}</td></tr>')
     out.append("</tbody></table></div>")
     out.append(para("corr-cases", "sub"))
@@ -720,6 +770,13 @@ def g8_dimensions():
     return classes
 
 
+# Words under an entry whose gap a register row weighs outside the costs above (docs/decisions/ferrum-state.md,
+# "2026-12-17 · `state.imp.027`, `.026` and `.029`", decision item 1).
+G8_NOTES = {
+    "long.replace": "The edit alone, on one very long line. Read the edited line too, "
+                    "and the two sides come much closer: see long.replace.read. Weighed by the register row "
+                    "[state.imp.010], a document structure that keeps very long lines cheap, a candidate.",
+}
 G8_COUNTS = {}   # the count of entries in each class, filled by g8_tables and printed by main
 
 
@@ -762,6 +819,8 @@ def g8_tables():
             name = f'<code>{esc(e["entry"])}</code>'
             if e["cm6_entry"] and e["cm6_entry"] != e["entry"]:
                 name += f'<br><span class="c">against {T("[cm6]")}\'s <code>{esc(e["cm6_entry"])}</code></span>'
+            if e["entry"] in G8_NOTES:
+                name += f'<br><span class="c">{T(G8_NOTES[e["entry"]])}</span>'
             if e["floor"]:
                 name += (f'<br><span class="c">a time under {T("[1 ns]")} at its smallest or largest size: near the clock\'s '
                          f'resolution, its ratio is less precise</span>')
@@ -810,9 +869,14 @@ def parallel_extreme():
     cell = bars("par-g8-100n", rows)
     for lbl, r, _ in PAR[1:]:
         cm, cb = SK(r, d, "steady.median_ns.mean"), SK(r, d, "steady.median_ns.band")
-        v, _ = verdict(fm, fb, cm, cb)
+        v, _ = verdict(fm, fb, cm, cb, rough=True)
         cell += v.replace('<p class="v', f'<p data-against="{esc(r)}" class="v').replace(
             "</p>", f' than {T(lbl)}</p>', 1)
+    wk = "parallel-cm6-worker"
+    cell += (f'<p class="c">The ratios are given roughly. The worker sent a copy moved most between the two rounds: '
+             f'its median keystroke was {num(RK(wk, 1, d, "steady.median_ns"), "time-ns")} in one and '
+             f'{num(RK(wk, 2, d, "steady.median_ns"), "time-ns")} in the other, a band of '
+             f'{num(SK(wk, d, "steady.median_ns.band"), "ratio2")}.</p>')
     return (f'<article class="scenario"><h3>Work beside typing on a constructed note '
             f'<span class="lab ext">extreme</span></h3>{para("all-par-extreme", "sub")}'
             f'<p class="c">{num(lines, "int")} lines, {num(w("parallel-ferrum", "code_points"), "int")} '
