@@ -3682,3 +3682,37 @@ Two classes repeat:
 **Reopens it.** The trace showing the bytes are the runner's, not the state's.
 
 **Checked against.** The pilot files named above, as read in this call; `crates/ferrum-state/src/text.rs:24` (`TextLeaf`) and `crates/ferrum-state/src/state.rs:53-66` (`StateInner`), read only for Q236's "Open because".
+
+## 2026-12-17 · The many-cursors word in a script without spaces, and what the scenario types (the showcase's step 4, its seventh item)
+
+*Decided by the consultant, at the second call `question showcase` for step 4. Binding text: `docs/showcase/plan.md`, step 5a (its paths, *Many cursors*, *The word*) and step 5b (*Parallel work*).*
+
+**Question.** Step 5a places a cursor at each occurrence of "the document's most frequent word of four or more letters" and types "a word" at all of them; step 5b searches for that word. In Han text words are not separated by spaces, so "a word of four or more letters" has no reading there. The plan also left open what a word is in Latin text, whether a cursor sits at or over an occurrence, what is typed, and how many keystrokes are timed.
+
+**What I checked.**
+- *The transaction.* With several ranges, typed text reaches `applyDefaultInsert` (`mirrors/cm6/view/src/domchange.ts:225`). A change at the main cursor, or over the main selection, meets the condition at `:239` (`change.from >= sel.from && change.to <= sel.to`, the length test true for an empty main range or a change that covers it), and `:244` builds `startState.replaceSelection(...)`, which changes every range. So a keystroke with many cursors is the same transaction as step 3's, applied to all ranges. The plan cited `input.ts` for it, which holds the paste path (`doPaste`, `input.ts:495-510`), not typing.
+- *Candidates on the four documents*, from a `python3` script run in this call over `docs/showcase/corpus/documents/*.txt` (not committed; the binding counts are `measure.py`'s, written by step 5a). The most frequent letter run of four or more: `typical-latin` "repository" 16, `large-latin` "class" 193. On the Han documents, the same rule finds Latin words: `typical-han` "date" 2, `large-han` "HTTP" 16. The most frequent pair of consecutive Han code points: `typical-han` 笔记 ("notes") 16, `large-han` 服务 ("service") 270, the same counts left to right without overlap. The most frequent single Han character: 的, a grammatical particle, 23 and 1,353 times.
+
+**Decision** [high on the transaction and the repetition; medium-high on the Han pair].
+1. **On a Han document the word is the most frequent pair of consecutive Han code points.** Its occurrences are found left to right without overlap within each run of Han, and the pick counts them the same way. The first in the document wins a tie.
+   - Most words of written Chinese are two characters long, and on both Han documents the pair the rule picks is a word a person would select (笔记, 服务), with counts of the same order as the Latin documents' (16 and 270 against 16 and 193).
+   - The Latin rule applied to a Han document measures the Latin inside it (2 cursors on `typical-han`). That hides the script the documents were picked to show.
+   - A single character picks a particle no person multi-selects, with cursor counts no editing session has.
+2. **On a Latin document a word is a maximal run of letters** (general category L), compared exactly. Its occurrences are those runs. This states what the plan assumed, so that both runners and the page agree.
+3. **The word is data of the corpus.** `measure.py` writes it into each document's entry of `documents.json` (its text, its rule, its occurrences). Both runners read it, and the page shows it. A rule written twice, once in JavaScript and once in Rust, could disagree silently. Written once by the tool that already picks the documents by rule, it cannot. G8's largest document is no corpus note, so its word comes from the same function of `measure.py`, run by step 5b.
+4. **The occurrences are selected and the word is typed over them.** Selecting every occurrence and typing is how a person renames a term. The first keystroke replaces every occurrence with the word's first cluster, and the document ends as it began, so no text is chosen by hand. "A cursor at each occurrence" was the plan's wording. It is not a different scenario for `ferrum-state`: the transaction is the same `replaceSelection`, over the same number of ranges.
+5. **Repeated to 1,000 timed keystrokes, as step 3's typing.** A word is 2 to 10 keystrokes. A 99th percentile needs the repetition step 3 uses (`docs/decisions/method.md`, "The showcase's texts"), and E200 measures it.
+
+**Lost.**
+- *A dictionary segmenter (jieba or another).* It finds words more faithfully, but it is a dependency and a choice of dictionary for a figure that depends only on the number and positions of the ranges. On these documents the pair rule already picks real words.
+- *UAX #29 word boundaries.* They break Han text at every ideograph, so the rule of four letters falls back to the Latin inside the document.
+- *Empty cursors at each occurrence's start, typing a new word.* That needs a word chosen by hand, and it inserts beside the term rather than renaming it.
+- *Each runner computing the word.* Two implementations, and a disagreement shows only as different cursor counts, which the page would print as data.
+
+**Confidence.** High on points 2 to 5. Medium-high on point 1: the pair rule is a heuristic, and it rests on what Chinese text is. For a Japanese document (Hiragana mixed with Han), it would need checking before it is used.
+
+**Reopens it.** A Han document whose picked pair is not a word (a pair across two words), seen by the reviewer of step 9 or by the page's writer. A third script without spaces entering the documents.
+
+**Measured by.** E207.
+
+**Checked against.** `mirrors/cm6/view/src/domchange.ts:225` (`applyDefaultInsert`), `:239`, `:244`, and `mirrors/cm6/view/src/input.ts:495-510` (`doPaste`), read in this call. `docs/showcase/corpus/measure.py` `main` (writes `documents.json` at `:705`, `--offline` at `:492`) and its `Unicode` class (the Script property), which step 5a extends. `.scratch/showcase/corpus/src` and `ucd` exist, so the `--offline` run can repeat. `python3 .claude/hooks/guard.py paths showcase-writer docs/showcase/corpus/measure.py docs/showcase/corpus/documents.json …` (with `distribution.json`, `method.md`, `runners.json`, `questions.md` and a path under `.scratch/showcase/`): "7 path(s) checked against showcase-writer: 0 outside". `crates/ferrum-state/benches/g8.rs:96-102` (`lines`, `doc`): G8's document is lines `line <i> of the document`, no corpus note.
