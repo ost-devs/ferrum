@@ -327,6 +327,7 @@ REPORT_LINE = """Your run has reached its report line ({last:,} tokens; your car
 - If every item of your card is written and only its checks and its commit remain, run those checks, commit as your card says, and nothing else.
 - Otherwise start no new item and no new edit. Leave what you wrote as it is, uncommitted; the orchestrator runs your card's checks on it.
 - If your output is the record of decisions (the consultant): a decision you have already reached counts as written work, not as a new item. Record it now, binding text and entry, and commit it; take up no decision you have not reached (M67).
+- If your output is a record of findings or verdicts (a reviewer, a verifier): a finding or verdict you have already confirmed counts as written work, not as a new item. Write each now to your card's file and commit as your card says; read nothing more to confirm another (M102).
 Then end your run with your report, and begin it with your account:
 1. each item of your card, by its number or name: committed (the commit), written and not committed, started (what is written and what is missing), or not started;
 2. the checks you ran last and their result;
