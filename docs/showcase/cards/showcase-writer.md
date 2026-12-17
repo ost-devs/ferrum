@@ -1,7 +1,5 @@
 # showcase: showcase-writer card
 
-<!-- refs:planned docs/showcase/data/ferrum-state/pilot -->
-
 The sections of the runs of this role not yet merged, and what every run of the role for the current version shares (`docs/workflow/README.md` §5 "Context"). A merged run's section leaves this file in the commit that merges it (M64).
 
 **Every run of the first version (`ferrum-state` 0.2.0).**
@@ -19,3 +17,25 @@ The sections of the runs of this role not yet merged, and what every run of the 
 **Questions.** A choice of fairness, scope or wording that the plan, the brief and this card do not settle is a question in the shape of `CLAUDE.md` "Raising a question" (no options, no recommendation), written where your section says; you go on with what it does not block.
 
 **Report.** End with: your commits and their paths; the checks your section names, run last, with their output pasted; the questions you raised; and the two lines of `CLAUDE.md` "Reporting from a card" (what you looked up outside this card and where; what in it you did not use).
+
+## Step 5a, run S5a: pasting, many cursors, saving and restoring
+
+**Redoes:** none
+
+**Assignment.** `docs/showcase/plan.md` "Step 5a. The runners: pasting, many cursors, saving and restoring.", as it says, under its standing rules (the "Cards" rule of "Who and how" above all: runners committed as soon as they build and a smoke of each passes on one document, then `method.md` apart). The decision behind the word: `docs/decisions/method.md` lines 3686 to 3719 (`sed -n '3686,3719p'`); behind the texts and memory, lines 3496 to 3533 and 3558 to 3583. What the plan leaves to this card:
+- **Where you start.** Step 3's runners are committed under `docs/showcase/bench/ferrum-state/` (`runners.json`, `docs/showcase/bench/ferrum-state/rust/`, `docs/showcase/bench/ferrum-state/cm6/`, and `docs/showcase/bench/ferrum-state/method.md`): read `method.md`'s headings and the sections your measures extend, and the typing runner on each side, whose timing, repetition to 1,000 keystrokes and `first`/`steady` records the many-cursors runner reuses. No document entry of `docs/showcase/corpus/documents.json` has a `word` yet.
+- **The word in `documents.json`.** `measure.py` writes, in each document's entry, `word` with its text, its rule, its count of occurrences, and each occurrence's position in code points from the document's start, so that each side converts positions to its own unit the way the typing runner does. `python3 docs/showcase/corpus/measure.py --offline` run twice writes the same files; nothing but `documents.json` and what `measure.py` itself changes may differ from bb96625's output (`git diff --stat docs/showcase/corpus` names them).
+- **What each output records.** Every output of the many-cursors and pasting runners records the count of cursors, `typed_doc_ok`, and `first` and `steady` as the typing runner records them; the saving and restoring output records each way's time and that the restored state's document and selection equal the saved one's.
+- **`method.md`** grows measure by measure in the form the file already uses, each claim with the probe or citation that shows it, each new probe's output pasted from `.scratch/showcase/`. A measure you cannot make fair is a question in `docs/showcase/questions.md` (the next id is Q8, as its header says).
+- **Another context may edit `docs/showcase/questions.md` while you run** (a consultant's call deciding Q7): edit it with the Edit tool only, and commit it right after your edit.
+- **Not yours:** the pilot `run` and its data (the orchestrator's, into `.scratch/showcase/pilot-5a`), anything under `crates/` or `docs/parity/`.
+
+**Write:** `docs/showcase/bench/ferrum-state/` (its `runners.json` and `method.md`, the files under `docs/showcase/bench/ferrum-state/rust/` and `docs/showcase/bench/ferrum-state/cm6/`), `docs/showcase/corpus/measure.py`, `docs/showcase/corpus/documents.json`, `docs/showcase/corpus/distribution.json` (rewritten by the same run, unchanged), and `docs/showcase/questions.md`. Build output under `.scratch/showcase/target`; probes' output and drafts under `.scratch/showcase/`.
+
+**Checks, run on your own output before each commit, each output pasted in your report:**
+- `cargo build -q --release --locked --manifest-path docs/showcase/bench/ferrum-state/rust/Cargo.toml --target-dir .scratch/showcase/target`, and `node --check` on each `.mjs` file under `docs/showcase/bench/ferrum-state/cm6/`.
+- `python3 docs/showcase/corpus/measure.py --offline` twice, then `git status --porcelain docs/showcase/corpus` after the commit: empty.
+- Each new runner run on one document, its output's fields named, and on every document each side's count of cursors against `documents.json` `word`'s count of occurrences.
+- `python3 tools/check_refs.py docs/showcase --quiet`: 0 findings.
+
+**Commit,** in two, `git add --` each set first: the runners and the word, `git commit -m 'showcase: step 5a, the runners and the word' -- docs/showcase/bench/ferrum-state docs/showcase/corpus docs/showcase/questions.md`; then `git commit -m 'showcase: step 5a, method' -- docs/showcase/bench/ferrum-state/method.md docs/showcase/questions.md`.
