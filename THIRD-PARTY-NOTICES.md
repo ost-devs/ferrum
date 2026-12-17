@@ -116,7 +116,7 @@ SPDX-License-Identifier: Unicode-3.0
 
 ## Notes of the showcase's corpus
 
-The showcase (`docs/showcase/README.md`) times its scenarios on notes people wrote. `docs/showcase/corpus/documents/` holds, byte for byte, text from the public repositories below, each under the MIT License; `docs/showcase/corpus/documents.json` names, for each file, the repository, its commit and the note it comes from. Other repositories the corpus measures (`docs/showcase/corpus/sources.json`) are read and measured, and none of their text is copied here.
+The showcase (`docs/showcase/README.md`) times its scenarios on notes people wrote. `docs/showcase/corpus/documents/` holds, byte for byte, text from the public repositories below, each under the MIT License; `docs/showcase/corpus/documents.json` names, for each file, the repository, its commit and the note it comes from. A repository below whose text no current file holds keeps its notice for the text the repository's history holds. Other repositories the corpus measures (`docs/showcase/corpus/sources.json`) are read and measured, and none of their text is copied here.
 
 ### jbranchaud/til
 
@@ -183,6 +183,96 @@ From <https://github.com/aleroses/notes>, at commit `f8462a53addc506b04a522b015e
 MIT License
 
 Copyright (c) 2022-2026 Ale Roses
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+(Text copied from `LICENSE` of the repository at that commit.)
+
+### ChristianLempa/cheat-sheets
+
+From <https://github.com/ChristianLempa/cheat-sheets>, at commit `6678bcae0bd49eae96dbe07ed51d2c472c5300a0`.
+
+```
+MIT License
+
+Copyright (c) 2021 Christian
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+(Text copied from `LICENSE` of the repository at that commit.)
+
+### oldwinter/knowledge-garden
+
+From <https://github.com/oldwinter/knowledge-garden>, at commit `f37f4db8d1a7f59ca46923132f0a4eb63fa6d701`.
+
+```
+MIT License
+
+Copyright (c) 2022 oldwinter
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+(Text copied from `LICENSE` of the repository at that commit.)
+
+### nolebase/nolebase
+
+From <https://github.com/nolebase/nolebase>, at commit `c5c02b00675486173980386ba97a1dadaf92ec16`.
+
+```
+MIT License
+
+Copyright (c) 2022 Ayaka Rizumu
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

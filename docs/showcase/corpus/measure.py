@@ -6,15 +6,40 @@
 Reads docs/showcase/corpus/sources.json; fetches each source at its pinned commit, and the pinned Unicode data, into
 .scratch/showcase/corpus/ (git, partial and sparse: only the '*.md' blobs and the license file); measures every note
 in a fixed order (sources by id lowercased, notes by path as UTF-8 bytes) and writes, in docs/showcase/corpus/:
-  distribution.json  one row per note, and the percentiles 10, 50, 90, 99 and the maximum of each measure, overall
-                     and per source; paragraph lengths over all paragraphs; code points by Unicode script
-  documents.json     the scenario documents and texts, the rule that picked each, its source and its measures
-  documents/         the picked texts, byte for byte as the source's commit holds them (from MIT or Apache-2.0
-                     sources only)
+  distribution.json  one row per note; the percentiles 10, 50, 90, 99 and the maximum of each measure, overall
+                     (weighted by source) and per source; block lengths, overall (weighted by source) and per
+                     source; code points by Unicode script; the weight of each dominant script; and, for each
+                     percentile a document or block is picked at, its value with each source left out in turn
+  documents.json     the four scenario documents and the two blocks, the rule that picked each, its source, the
+                     weighted percentile it stands at, its target's range with one source left out, its measures
+  documents/         the picked texts, one file per entry, byte for byte as the source's commit holds them (from
+                     MIT or Apache-2.0 sources only); a file no entry names is removed
 The output depends only on sources.json and the pinned bytes: a second run writes the same files. --offline uses
 what .scratch/ already holds and fails if something is missing. Exit 1 when a pinned file's hash differs, when the
 grapheme segmentation fails a line of GraphemeBreakTest.txt, or when a committed document's source has no notice
 in THIRD-PARTY-NOTICES.md.
+
+Weights and picks (docs/showcase/plan.md, "Standing rules for every version", "The sizes people edit"; decided in
+docs/decisions/method.md, "The showcase's documents: each source weighs the same, and size and script vary apart"
+and "The showcase's texts: a block of text, typed and pasted"):
+- Weights. Each source weighs the same, its weight shared equally among its notes (among its blocks, for the
+  lengths of blocks; among its notes that hold a value, for a measure some notes lack). The weights are integers
+  (the least common multiple of the sources' counts, divided by the source's count), so no rounding decides a rank.
+  Within one source every note weighs the same, so a source's own percentiles are the plain nearest rank.
+- One source left out. Each percentile a document or block is picked at is computed again with each source left
+  out in turn (the others still weighing the same); the lowest and highest of those values, and the source left out
+  for each (the first in order on a tie), are its range.
+- Scripts. A note's or a block's script is its dominant script (below). A script's weight is the sum of the weights
+  of the notes it dominates, in sources' worth (each source weighs 1). The two scripts picked are the two with the
+  most weight among the notes of committable (MIT or Apache-2.0) sources, ties by name.
+- Documents. The typical document is the 50th weighted percentile of notes by bytes, the large one the 99th. In
+  each of the two scripts, each is the committable note of that dominant script closest in bytes to its percentile
+  (the first in order on a tie). No notes are joined. The typical document of the script with the most weight is
+  the headline.
+- Blocks. For each of the two scripts, the block of a committable note whose own dominant script is that script,
+  closest in bytes to the 50th weighted percentile of blocks (the first in order, note then block, on a tie). It is
+  the text pasted into, and typed into, the documents of that script.
+- Ids name the size or the block, then the script, lowercased: typical-latin, large-han, block-latin, ...
 
 Definitions (also written into distribution.json):
 - Lines: the text split as cm6 splits a document by default, on /\\r\\n?|\\n/ (mirrors/cm6/state/src/change.ts:3,
@@ -25,13 +50,19 @@ Definitions (also written into distribution.json):
   against GraphemeBreakTest.txt. A cluster's size is its code points.
 - Regional-indicator run: the longest run of consecutive code points U+1F1E6..U+1F1FF.
 - Scripts: the Unicode Script property of each code point (Scripts.txt; unlisted code points are Unknown).
-- Paragraph: a maximal run of non-blank lines, outside a leading YAML front matter block ('---' to '---' or '...')
-  and outside fenced code blocks (``` or ~~~, fence lines included), not containing an ATX heading line (one to six
-  '#' after at most three spaces, then a space or the line's end: a heading ends a paragraph and belongs to none).
-  Its text is its lines joined by '\\n'; its length is that text's UTF-8 bytes (and code points).
-- Percentile p of n values: the nearest rank, the value at rank ceil(p * n / 100) of the values sorted ascending.
+- Paragraph, called a block on the page: a maximal run of non-blank lines, outside a leading YAML front matter block
+  ('---' to '---' or '...') and outside fenced code blocks (``` or ~~~, fence lines included), not containing an ATX
+  heading line (one to six '#' after at most three spaces, then a space or the line's end: a heading ends a block
+  and belongs to none). So a block is prose, a list, a table or a quote. Its text is its lines joined by '\\n'; its
+  length is that text's UTF-8 bytes (and code points).
+- Dominant script: the Script with the most code points in the text, Common, Inherited and Unknown left out (ties
+  by name); none when the text has no other.
+- Percentile p of weighted values: the smallest value at or below which lies at least p% of the total weight (the
+  nearest rank with weights; with equal weights, the value at rank ceil(p * n / 100) of n values sorted ascending).
+- The percentile a value stands at: the share, in percent, of the total weight at or below it.
 """
 import bisect
+import functools
 import hashlib
 import json
 import math
@@ -41,6 +72,7 @@ import subprocess
 import sys
 import urllib.request
 from collections import Counter
+from fractions import Fraction
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
@@ -339,8 +371,6 @@ def measure(uni, raw):
     pbytes = [len(x.encode('utf-8')) for x in paras]
     non_ascii_chars = sum(1 for c in text if ord(c) > 0x7F)
     non_ascii_bytes = sum(1 for b in raw if b > 0x7F)
-    dominant = [s for s, _ in sorted(scripts.items(), key=lambda kv: (-kv[1], kv[0]))
-                if s not in ('Common', 'Inherited', 'Unknown')]
     row = {
         'bytes': len(raw),
         'chars': len(text),
@@ -358,7 +388,7 @@ def measure(uni, raw):
         'paragraphs': len(paras),
         'paragraph_bytes_p50': pct(pbytes, 50),
         'paragraph_bytes_max': max(pbytes, default=None),
-        'dominant_script': dominant[0] if dominant else None,
+        'dominant_script': dominant(scripts),
         'scripts': dict(sorted(scripts.items())),
     }
     return row, paras
@@ -369,48 +399,66 @@ MEASURES = ('bytes', 'chars', 'utf16', 'lines', 'line_chars_p50', 'line_chars_p9
             'ri_run_max_cp', 'paragraphs', 'paragraph_bytes_p50', 'paragraph_bytes_max')
 
 
+def weighted(pairs):
+    """[(value, weight)] sorted by value, and the total weight, of [(value, source)]: each source present weighs the
+    same, its weight shared equally among its pairs. Integer weights, so that no rounding decides a rank."""
+    counts = Counter(g for _, g in pairs)
+    unit = functools.reduce(math.lcm, counts.values(), 1)
+    return sorted((v, unit // counts[g]) for v, g in pairs), unit * len(counts)
+
+
+def wpct(pairs, p):
+    """The smallest value at or below which lies at least p% of the total weight."""
+    if not pairs:
+        return None
+    vw, total = weighted(pairs)
+    cum = 0
+    for v, w in vw:
+        cum += w
+        if cum * 100 >= p * total:
+            return v
+    return vw[-1][0]
+
+
+def wrank(pairs, x):
+    """The share of the total weight at or below x, in percent (the weighted percentile x stands at)."""
+    vw, total = weighted(pairs)
+    return round(100 * sum(w for v, w in vw if v <= x) / total, 2)
+
+
+def left_out(pairs, p, order):
+    """The p-th weighted percentile with each source of `order` left out in turn: each value, the lowest and the
+    highest, and the source left out for each (the first in `order` on a tie)."""
+    each = {s: wpct([x for x in pairs if x[1] != s], p) for s in order}
+    lo = min(order, key=lambda s: (each[s], order.index(s)))
+    hi = min(order, key=lambda s: (-each[s], order.index(s)))
+    return {'lowest': {'value': each[lo], 'source_left_out': lo},
+            'highest': {'value': each[hi], 'source_left_out': hi},
+            'each': each}
+
+
 def summary(rows):
-    """Each measure's percentiles, maximum and count, and the first note in order that holds the maximum."""
+    """Each measure's weighted percentiles, maximum and count, and the first note in order that holds the maximum."""
     out = {}
     for m in MEASURES:
-        vals = [r[m] for r in rows if r[m] is not None]
-        top = max(vals, default=None)
+        pairs = [(r[m], r['source']) for r in rows if r[m] is not None]
+        top = max((v for v, _ in pairs), default=None)
         at = next((r for r in rows if r[m] is not None and r[m] == top), None)
-        out[m] = {**{'p%d' % p: pct(vals, p) for p in PERCENTILES}, 'max': top, 'n': len(vals),
+        out[m] = {**{'p%d' % p: wpct(pairs, p) for p in PERCENTILES}, 'max': top, 'n': len(pairs),
                   'max_at': {'source': at['source'], 'path': at['path']} if at else None}
     return out
 
 
-def para_summary(lengths):
-    return {**{'p%d' % p: pct(lengths, p) for p in PERCENTILES}, 'max': max(lengths, default=None),
-            'n': len(lengths)}
+def para_summary(pairs):
+    return {**{'p%d' % p: wpct(pairs, p) for p in PERCENTILES}, 'max': max((v for v, _ in pairs), default=None),
+            'n': len(pairs)}
 
 
-def rank_of(values, x):
-    """The share of values at or below x, in percent (the percentile x stands at)."""
-    return round(100 * sum(1 for v in values if v <= x) / len(values), 2)
-
-
-# ---- picking the documents ---------------------------------------------------------------------------------------
-
-def pick_note(rows, texts, target):
-    """The committable note closest to `target` bytes (the first in order on a tie), or, when none lies within 10%,
-    committable notes joined in order: a note is added unless it would carry the total above 110% of the target,
-    until the total reaches 90% of it."""
-    cand = [(abs(r['bytes'] - target), i) for i, r in enumerate(rows) if r['committable']]
-    d, i = min(cand)
-    if d <= 0.10 * target:
-        return [i], texts[i]
-    parts, total = [], 0
-    for i in sorted(i for _, i in cand):
-        n = len(texts[i]) + (1 if parts else 0)
-        if total + n > 1.10 * target:
-            continue
-        parts.append(i)
-        total += n
-        if total >= 0.90 * target:
-            break
-    return parts, b'\n'.join(texts[i] for i in parts)
+def dominant(scripts):
+    """The Script with the most code points of a Counter of scripts, Common, Inherited and Unknown left out."""
+    best = [s for s, _ in sorted(scripts.items(), key=lambda kv: (-kv[1], kv[0]))
+            if s not in ('Common', 'Inherited', 'Unknown')]
+    return best[0] if best else None
 
 
 def notices_name(src_id):
@@ -478,10 +526,12 @@ def main():
                          'notes': n, 'skipped_not_utf8': skipped})
         print('%-32s %5d notes %s' % (src['id'], n, ('(%d skipped)' % len(skipped)) if skipped else ''))
 
+    order = [s['id'] for s in srcs if any(r['source'] == s['id'] for r in rows)]
     by_src = {}
     for i, r in enumerate(rows):
         by_src.setdefault(r['source'], []).append(i)
-    plen = [len(p.encode('utf-8')) for ps in paras for p in ps]
+    note_bytes = [(r['bytes'], r['source']) for r in rows]
+    block_bytes = [(len(p.encode('utf-8')), rows[i]['source']) for i, ps in enumerate(paras) for p in ps]
     scripts_all, scripts_src, dominant_all, dominant_src = Counter(), {}, Counter(), {}
     for r in rows:
         scripts_all.update(r['scripts'])
@@ -491,6 +541,33 @@ def main():
 
     def ordered(c):
         return dict(sorted(c.items(), key=lambda kv: (-kv[1], kv[0])))
+
+    # the weight of each dominant script, in sources' worth: a note weighs 1 / the notes of its source
+    w_all, w_com = Counter(), Counter()
+    for r in rows:
+        w = Fraction(1, len(by_src[r['source']]))
+        w_all[r['dominant_script'] or '(none)'] += w
+        if r['committable']:
+            w_com[r['dominant_script'] or '(none)'] += w
+    picked = [s for s, _ in sorted(w_com.items(), key=lambda kv: (-kv[1], kv[0])) if s != '(none)'][:2]
+    if len(picked) < 2:
+        fail('fewer than two dominant scripts among the notes of committable sources')
+    committable_sources = sum(1 for s in order if rows[by_src[s][0]]['committable'])
+
+    def worth(c):
+        return {s: round(float(w), 4) for s, w in sorted(c.items(), key=lambda kv: (-kv[1], kv[0]))}
+
+    def spread(pairs, p):
+        lo = left_out(pairs, p, order)
+        return {'lowest': lo['lowest'], 'highest': lo['highest'], 'each': lo['each']}
+
+    overall = summary(rows)
+    blocks_overall = para_summary(block_bytes)
+    picked_pct = {
+        'bytes_p50': {'value': overall['bytes']['p50'], 'one_source_left_out': spread(note_bytes, 50)},
+        'bytes_p99': {'value': overall['bytes']['p99'], 'one_source_left_out': spread(note_bytes, 99)},
+        'block_bytes_p50': {'value': blocks_overall['p50'], 'one_source_left_out': spread(block_bytes, 50)},
+    }
 
     head = {
         'about': 'The measurement of the showcase corpus of notes, written by docs/showcase/corpus/measure.py from '
@@ -505,79 +582,113 @@ def main():
                               '17.0.0)',
             'ri_run_max_cp': 'the note\'s longest run of regional indicators U+1F1E6..U+1F1FF, in code points',
             'non_ascii_*_share': 'bytes above 0x7F over bytes; code points above U+007F over code points',
-            'paragraph_bytes_*': 'UTF-8 bytes of a paragraph (measure.py\'s docstring), lines joined by \\n',
-            'percentile': 'nearest rank: the value at rank ceil(p * n / 100) of n values sorted ascending',
-            'dominant_script': 'the Script with most code points in the note, Common, Inherited and Unknown left out',
+            'paragraph_bytes_*': 'UTF-8 bytes of a paragraph, called a block on the page (measure.py\'s docstring: '
+                                 'lines between blank lines, headings and code fences, so prose, a list, a table or '
+                                 'a quote), lines joined by \\n',
+            'weights': 'each source weighs the same, its weight shared equally among its notes (among its blocks for '
+                       'paragraph_bytes; among its notes that hold a value for a measure some notes lack); overall '
+                       'and paragraph_bytes.overall are weighted so; within one source every note weighs the same, '
+                       'so by_source is unweighted (docs/decisions/method.md, "The showcase\'s documents: each '
+                       'source weighs the same, and size and script vary apart")',
+            'percentile': 'the smallest value at or below which lies at least p% of the total weight (the nearest '
+                          'rank with weights; with equal weights, the value at rank ceil(p * n / 100) of n values '
+                          'sorted ascending)',
+            'dominant_script': 'the Script with most code points in the note (or block), Common, Inherited and '
+                               'Unknown left out, ties by name; (none) when the text has no other',
+            'dominant_script_weights': 'the summed weights of the notes each script dominates, in sources\' worth '
+                                       '(each source weighs 1), over all notes and over the notes of committable '
+                                       '(MIT or Apache-2.0) sources; picked: the two scripts with the most weight '
+                                       'among committable notes, (none) excluded, ties by name',
+            'one_source_left_out': 'the percentile computed again with each source left out in turn, the others '
+                                   'still weighing the same: each value, and the lowest and the highest with the '
+                                   'source left out for each (the first in sources order on a tie)',
+            'stands_at_weighted_percentile_*': 'the share, in percent, of the total weight at or below the value',
         },
         'sources': src_info,
         'totals': {'sources': len(srcs), 'notes': len(rows), 'bytes': sum(r['bytes'] for r in rows),
-                   'paragraphs': len(plen)},
-        'overall': summary(rows),
+                   'paragraphs': len(block_bytes)},
+        'overall': overall,
         'by_source': {s: summary([rows[i] for i in ix]) for s, ix in by_src.items()},
         'paragraph_bytes': {
-            'overall': para_summary(plen),
-            'by_source': {s: para_summary([len(p.encode('utf-8')) for i in ix for p in paras[i]])
+            'overall': blocks_overall,
+            'by_source': {s: para_summary([(len(p.encode('utf-8')), s) for i in ix for p in paras[i]])
                           for s, ix in by_src.items()},
         },
         'scripts_code_points': {'overall': ordered(scripts_all),
                                 'by_source': {s: ordered(c) for s, c in scripts_src.items()}},
         'notes_by_dominant_script': {'overall': ordered(dominant_all),
                                      'by_source': {s: ordered(c) for s, c in dominant_src.items()}},
+        'dominant_script_weights': {'overall': worth(w_all), 'committable': worth(w_com),
+                                    'committable_sources': committable_sources, 'picked': picked},
+        'picked_percentiles': picked_pct,
     }
 
-    # documents
+    # documents and blocks
     docs_dir = os.path.join(HERE, 'documents')
     os.makedirs(docs_dir, exist_ok=True)
-    allbytes = [r['bytes'] for r in rows]
-    documents, missing = [], []
-    for name, p in (('typical', 50), ('large', 99)):
-        target = head['overall']['bytes']['p%d' % p]
-        parts, text = pick_note(rows, texts, target)
-        fname = name + '.txt'
-        write(os.path.join(docs_dir, fname), text)
-        m, _ = measure(uni, text)
+    src_of = {s['id']: s for s in srcs}
+
+    def origin(i, **extra):
+        s = src_of[rows[i]['source']]
+        return {'source': s['id'], 'path': rows[i]['path'], 'commit': s['commit'], 'license': s['license']['spdx'],
+                **extra}
+
+    def target_range(key):
+        lo = picked_pct[key]['one_source_left_out']
+        return {'lowest': lo['lowest'], 'highest': lo['highest']}
+
+    documents, files, missing = [], {}, []
+    for script in picked:
+        for size, p in (('typical', 50), ('large', 99)):
+            target = overall['bytes']['p%d' % p]
+            cand = [(abs(r['bytes'] - target), i) for i, r in enumerate(rows)
+                    if r['committable'] and r['dominant_script'] == script]
+            if not cand:
+                fail('no committable note of dominant script %s' % script)
+            _, i = min(cand)
+            did = '%s-%s' % (size, script.lower())
+            files[did + '.txt'] = texts[i]
+            documents.append({
+                'id': did, 'file': 'docs/showcase/corpus/documents/%s.txt' % did,
+                'kind': 'document', 'size': size, 'script': script,
+                'headline': size == 'typical' and script == picked[0],
+                'rule': 'the committable note (MIT or Apache-2.0 source) of dominant script %s whose bytes are '
+                        'closest to the %dth weighted percentile of notes by bytes (each source weighing the same), '
+                        'the first in measure.py\'s order on a tie' % (script, p),
+                'percentile': p, 'target_bytes': target,
+                'target_range_one_source_left_out': target_range('bytes_p%d' % p),
+                'from': [origin(i)],
+                'stands_at_weighted_percentile_of_bytes': wrank(note_bytes, rows[i]['bytes']),
+                'measures': {k: rows[i][k] for k in MEASURES + ('dominant_script', 'scripts')},
+            })
+    btarget = blocks_overall['p50']
+    bcand = sorted((abs(len(b.encode('utf-8')) - btarget), i, j)
+                   for i, ps in enumerate(paras) if rows[i]['committable'] for j, b in enumerate(ps))
+    for script in picked:
+        for _, i, j in bcand:
+            btext = paras[i][j].encode('utf-8')
+            bm, _ = measure(uni, btext)
+            if bm['dominant_script'] == script:
+                break
+        else:
+            fail('no block of dominant script %s in a committable note' % script)
+        did = 'block-%s' % script.lower()
+        files[did + '.txt'] = btext
         documents.append({
-            'id': name, 'file': 'docs/showcase/corpus/documents/' + fname,
-            'rule': 'the committable note (MIT or Apache-2.0 source) whose bytes are closest to the %dth percentile '
-                    'of notes by bytes, the first in measure.py\'s order on a tie; joined notes when none lies '
-                    'within 10%%' % p,
-            'percentile': p, 'target_bytes': target, 'joined': len(parts) > 1,
-            'from': [{'source': rows[i]['source'], 'path': rows[i]['path'],
-                      'commit': next(s['commit'] for s in srcs if s['id'] == rows[i]['source']),
-                      'license': next(s['license']['spdx'] for s in srcs if s['id'] == rows[i]['source'])}
-                     for i in parts],
-            'stands_at_percentile_of_bytes': rank_of(allbytes, m['bytes']),
-            'measures': {k: m[k] for k in MEASURES + ('dominant_script', 'scripts')},
+            'id': did, 'file': 'docs/showcase/corpus/documents/%s.txt' % did,
+            'kind': 'block', 'size': 'block', 'script': script, 'headline': False,
+            'rule': 'the block of a committable note (MIT or Apache-2.0 source), of dominant script %s in its own '
+                    'text, whose bytes are closest to the 50th weighted percentile of blocks by bytes (each source '
+                    'weighing the same), the first in measure.py\'s order (note, then block) on a tie; its lines '
+                    'joined by \\n; pasted into and typed into the documents of script %s' % (script, script),
+            'percentile': 50, 'target_bytes': btarget,
+            'target_range_one_source_left_out': target_range('block_bytes_p50'),
+            'from': [origin(i, block_index=j)],
+            'stands_at_weighted_percentile_of_block_bytes': wrank(block_bytes, len(btext)),
+            'measures': {k: bm[k] for k in ('bytes', 'chars', 'utf16', 'lines', 'line_chars_max', 'line_bytes_max',
+                                            'line_utf16_max', 'non_ascii_byte_share', 'non_ascii_char_share',
+                                            'cluster_max_cp', 'dominant_script', 'scripts')},
         })
-    ptarget = head['paragraph_bytes']['overall']['p50']
-    best = min((abs(len(p.encode('utf-8')) - ptarget), i, j)
-               for i, ps in enumerate(paras) if rows[i]['committable'] for j, p in enumerate(ps))
-    _, i, j = best
-    ptext = paras[i][j].encode('utf-8')
-    write(os.path.join(docs_dir, 'paragraph.txt'), ptext)
-    pm, _ = measure(uni, ptext)
-    src = next(s for s in srcs if s['id'] == rows[i]['source'])
-    para_from = [{'source': src['id'], 'path': rows[i]['path'], 'commit': src['commit'],
-                  'license': src['license']['spdx'], 'paragraph_index': j}]
-    para_measures = {k: pm[k] for k in ('bytes', 'chars', 'utf16', 'lines', 'non_ascii_byte_share',
-                                        'non_ascii_char_share', 'cluster_max_cp', 'dominant_script', 'scripts')}
-    documents.append({
-        'id': 'paragraph', 'file': 'docs/showcase/corpus/documents/paragraph.txt',
-        'rule': 'the paragraph of a committable note whose bytes are closest to the 50th percentile of paragraph '
-                'length over all paragraphs of the corpus, the first in measure.py\'s order (note, then paragraph) '
-                'on a tie; its lines joined by \\n',
-        'percentile': 50, 'target_bytes': ptarget, 'joined': False, 'from': para_from,
-        'stands_at_percentile_of_paragraph_bytes': rank_of(plen, len(ptext)),
-        'measures': para_measures,
-    })
-    documents.append({
-        'id': 'typed', 'file': 'docs/showcase/corpus/documents/paragraph.txt',
-        'rule': 'the text of the document "paragraph": docs/showcase/plan.md step 2 names the typed text without a '
-                'rule of its own; open as Q2 of docs/showcase/questions.md',
-        'percentile': 50, 'target_bytes': ptarget, 'joined': False, 'from': para_from,
-        'stands_at_percentile_of_paragraph_bytes': rank_of(plen, len(ptext)),
-        'measures': para_measures,
-    })
     for doc in documents:
         for f in doc['from']:
             if f['license'] not in COMMITTABLE:
@@ -585,23 +696,40 @@ def main():
             if not notices_name(f['source']):
                 missing.append(f['source'])
 
+    for name, data in files.items():
+        write(os.path.join(docs_dir, name), data)
+    for name in sorted(os.listdir(docs_dir)):
+        if name not in files:
+            os.remove(os.path.join(docs_dir, name))
     write(os.path.join(HERE, 'distribution.json'), dump_rows(head, rows))
     write(os.path.join(HERE, 'documents.json'), dump({
-        'about': 'The scenario documents and texts of the showcase, picked from the corpus by measure.py by the rule '
-                 'each names (docs/showcase/plan.md, "Standing rules for every version", "The sizes people edit"). '
-                 'A document is the source\'s bytes as its commit holds them; a paragraph is its lines, as the note '
-                 'holds them, joined by \\n. Files end in .txt so that the '
-                 'repository\'s Markdown checks do not read them as its own documents. Do not edit by hand.',
+        'about': 'The scenario documents and blocks of the showcase, picked from the corpus by measure.py by the '
+                 'rule each names (docs/showcase/plan.md, "Standing rules for every version", "The sizes people '
+                 'edit"; docs/decisions/method.md, "The showcase\'s documents: each source weighs the same, and size '
+                 'and script vary apart" and "The showcase\'s texts: a block of text, typed and pasted"). A document '
+                 'is the source\'s bytes as its commit holds them; a block is its lines, as the note holds them, '
+                 'joined by \\n. Files end in .txt so that the repository\'s Markdown checks do not read them as its '
+                 'own documents. Do not edit by hand.',
+        'scripts': picked,
         'documents': documents,
     }))
-    print('notes %d, paragraphs %d, GraphemeBreakTest lines %d' % (len(rows), len(plen), tested))
+    print('notes %d, blocks %d, GraphemeBreakTest lines %d; scripts picked %s' % (len(rows), len(block_bytes),
+                                                                                 tested, ', '.join(picked)))
+    for k, v in picked_pct.items():
+        lo = v['one_source_left_out']
+        print('%-15s %7d  one source left out: %d (without %s) to %d (without %s)'
+              % (k, v['value'], lo['lowest']['value'], lo['lowest']['source_left_out'], lo['highest']['value'],
+                 lo['highest']['source_left_out']))
     for doc in documents:
-        print('%-9s %7d bytes  target %7d (p%d)  from %s' % (doc['id'], doc['measures']['bytes'],
-                                                              doc['target_bytes'], doc['percentile'],
-                                                              ', '.join(f['source'] for f in doc['from'])))
+        f, m, r = doc['from'][0], doc['measures'], doc['target_range_one_source_left_out']
+        at = doc.get('stands_at_weighted_percentile_of_bytes', doc.get('stands_at_weighted_percentile_of_block_bytes'))
+        print('%-14s %7d bytes %5d lines  %-5s %-28s %-10s  target p%d %d, stands at %.2f, range %d (without %s) '
+              'to %d (without %s)%s'
+              % (doc['id'], m['bytes'], m['lines'], doc['script'], f['source'], f['license'], doc['percentile'],
+                 doc['target_bytes'], at, r['lowest']['value'], r['lowest']['source_left_out'],
+                 r['highest']['value'], r['highest']['source_left_out'], '  headline' if doc['headline'] else ''))
     if missing:
         fail('THIRD-PARTY-NOTICES.md has no notice naming https://github.com/%s' % ', '.join(sorted(set(missing))))
-
 
 if __name__ == '__main__':
     main()

@@ -8,9 +8,13 @@
     "cluster_max_cp": "the code points of the note's longest UAX #29 extended grapheme cluster (Unicode 17.0.0)",
     "ri_run_max_cp": "the note's longest run of regional indicators U+1F1E6..U+1F1FF, in code points",
     "non_ascii_*_share": "bytes above 0x7F over bytes; code points above U+007F over code points",
-    "paragraph_bytes_*": "UTF-8 bytes of a paragraph (measure.py's docstring), lines joined by \\n",
-    "percentile": "nearest rank: the value at rank ceil(p * n / 100) of n values sorted ascending",
-    "dominant_script": "the Script with most code points in the note, Common, Inherited and Unknown left out"
+    "paragraph_bytes_*": "UTF-8 bytes of a paragraph, called a block on the page (measure.py's docstring: lines between blank lines, headings and code fences, so prose, a list, a table or a quote), lines joined by \\n",
+    "weights": "each source weighs the same, its weight shared equally among its notes (among its blocks for paragraph_bytes; among its notes that hold a value for a measure some notes lack); overall and paragraph_bytes.overall are weighted so; within one source every note weighs the same, so by_source is unweighted (docs/decisions/method.md, \"The showcase's documents: each source weighs the same, and size and script vary apart\")",
+    "percentile": "the smallest value at or below which lies at least p% of the total weight (the nearest rank with weights; with equal weights, the value at rank ceil(p * n / 100) of n values sorted ascending)",
+    "dominant_script": "the Script with most code points in the note (or block), Common, Inherited and Unknown left out, ties by name; (none) when the text has no other",
+    "dominant_script_weights": "the summed weights of the notes each script dominates, in sources' worth (each source weighs 1), over all notes and over the notes of committable (MIT or Apache-2.0) sources; picked: the two scripts with the most weight among committable notes, (none) excluded, ties by name",
+    "one_source_left_out": "the percentile computed again with each source left out in turn, the others still weighing the same: each value, and the lowest and the highest with the source left out for each (the first in sources order on a tie)",
+    "stands_at_weighted_percentile_*": "the share, in percent, of the total weight at or below the value"
   },
   "sources": [
     {
@@ -184,10 +188,10 @@
   },
   "overall": {
     "bytes": {
-      "p10": 279,
-      "p50": 1266,
-      "p90": 10503,
-      "p99": 99594,
+      "p10": 151,
+      "p50": 2079,
+      "p90": 15507,
+      "p99": 113029,
       "max": 1017959,
       "n": 6896,
       "max_at": {
@@ -196,10 +200,10 @@
       }
     },
     "chars": {
-      "p10": 218,
-      "p50": 1164,
-      "p90": 8061,
-      "p99": 64266,
+      "p10": 129,
+      "p50": 1593,
+      "p90": 11573,
+      "p99": 74022,
       "max": 978900,
       "n": 6896,
       "max_at": {
@@ -208,10 +212,10 @@
       }
     },
     "utf16": {
-      "p10": 218,
-      "p50": 1164,
-      "p90": 8061,
-      "p99": 64266,
+      "p10": 130,
+      "p50": 1593,
+      "p90": 11573,
+      "p99": 74022,
       "max": 979761,
       "n": 6896,
       "max_at": {
@@ -220,10 +224,10 @@
       }
     },
     "lines": {
-      "p10": 9,
-      "p50": 31,
-      "p90": 201,
-      "p99": 1581,
+      "p10": 6,
+      "p50": 45,
+      "p90": 276,
+      "p99": 1839,
       "max": 42354,
       "n": 6896,
       "max_at": {
@@ -232,10 +236,10 @@
       }
     },
     "line_chars_p50": {
-      "p10": 3,
+      "p10": 0,
       "p50": 14,
-      "p90": 39,
-      "p99": 90,
+      "p90": 37,
+      "p99": 92,
       "max": 237,
       "n": 6896,
       "max_at": {
@@ -244,10 +248,10 @@
       }
     },
     "line_chars_p90": {
-      "p10": 35,
-      "p50": 77,
-      "p90": 278,
-      "p99": 623,
+      "p10": 33,
+      "p50": 79,
+      "p90": 223,
+      "p99": 536,
       "max": 1656,
       "n": 6896,
       "max_at": {
@@ -256,10 +260,10 @@
       }
     },
     "line_chars_max": {
-      "p10": 64,
-      "p50": 122,
-      "p90": 528,
-      "p99": 1019,
+      "p10": 50,
+      "p50": 150,
+      "p90": 478,
+      "p99": 970,
       "max": 11110,
       "n": 6896,
       "max_at": {
@@ -268,10 +272,10 @@
       }
     },
     "line_bytes_max": {
-      "p10": 75,
-      "p50": 159,
-      "p90": 676,
-      "p99": 1516,
+      "p10": 63,
+      "p50": 218,
+      "p90": 687,
+      "p99": 1581,
       "max": 11110,
       "n": 6896,
       "max_at": {
@@ -280,10 +284,10 @@
       }
     },
     "line_utf16_max": {
-      "p10": 64,
-      "p50": 122,
-      "p90": 528,
-      "p99": 1019,
+      "p10": 50,
+      "p50": 150,
+      "p90": 478,
+      "p99": 970,
       "max": 11110,
       "n": 6896,
       "max_at": {
@@ -293,9 +297,9 @@
     },
     "non_ascii_byte_share": {
       "p10": 0.0,
-      "p50": 0.003606,
-      "p90": 0.760437,
-      "p99": 0.963505,
+      "p50": 0.03376,
+      "p90": 0.796264,
+      "p99": 0.961341,
       "max": 0.995094,
       "n": 6896,
       "max_at": {
@@ -305,9 +309,9 @@
     },
     "non_ascii_char_share": {
       "p10": 0.0,
-      "p50": 0.001267,
-      "p90": 0.523077,
-      "p99": 0.897979,
+      "p50": 0.013881,
+      "p90": 0.618929,
+      "p99": 0.892358,
       "max": 0.985425,
       "n": 6896,
       "max_at": {
@@ -318,8 +322,8 @@
     "cluster_max_cp": {
       "p10": 1,
       "p50": 1,
-      "p90": 1,
-      "p99": 2,
+      "p90": 2,
+      "p99": 3,
       "max": 8,
       "n": 6896,
       "max_at": {
@@ -340,10 +344,10 @@
       }
     },
     "paragraphs": {
-      "p10": 2,
-      "p50": 5,
-      "p90": 34,
-      "p99": 296,
+      "p10": 1,
+      "p50": 6,
+      "p90": 47,
+      "p99": 348,
       "max": 2285,
       "n": 6896,
       "max_at": {
@@ -352,10 +356,10 @@
       }
     },
     "paragraph_bytes_p50": {
-      "p10": 46,
-      "p50": 119,
-      "p90": 288,
-      "p99": 792,
+      "p10": 40,
+      "p50": 123,
+      "p90": 362,
+      "p99": 1380,
       "max": 44580,
       "n": 6672,
       "max_at": {
@@ -364,10 +368,10 @@
       }
     },
     "paragraph_bytes_max": {
-      "p10": 125,
-      "p50": 333,
-      "p90": 1455,
-      "p99": 6596,
+      "p10": 97,
+      "p50": 460,
+      "p90": 1985,
+      "p99": 6935,
       "max": 44580,
       "n": 6672,
       "max_at": {
@@ -3872,10 +3876,10 @@
   },
   "paragraph_bytes": {
     "overall": {
-      "p10": 30,
-      "p50": 146,
-      "p90": 554,
-      "p99": 1663,
+      "p10": 19,
+      "p50": 140,
+      "p90": 541,
+      "p99": 1887,
       "max": 44580,
       "n": 137912
     },
@@ -4263,6 +4267,131 @@
       "zhangjunhd/reading-notes": {
         "Han": 373,
         "Latin": 62
+      }
+    }
+  },
+  "dominant_script_weights": {
+    "overall": {
+      "Latin": 13.3434,
+      "Han": 1.7422,
+      "Cyrillic": 1.4583,
+      "Hiragana": 0.7682,
+      "Hangul": 0.4442,
+      "(none)": 0.2098,
+      "Katakana": 0.0339
+    },
+    "committable": {
+      "Latin": 8.9892,
+      "Han": 1.7422,
+      "Hiragana": 0.7682,
+      "Hangul": 0.4442,
+      "Katakana": 0.0339,
+      "(none)": 0.0223
+    },
+    "committable_sources": 12,
+    "picked": [
+      "Latin",
+      "Han"
+    ]
+  },
+  "picked_percentiles": {
+    "bytes_p50": {
+      "value": 2079,
+      "one_source_left_out": {
+        "lowest": {
+          "value": 1828,
+          "source_left_out": "hiro8903/til"
+        },
+        "highest": {
+          "value": 2260,
+          "source_left_out": "jbranchaud/til"
+        },
+        "each": {
+          "aleroses/notes": 2011,
+          "ChristianLempa/cheat-sheets": 2139,
+          "cloudbonus/obsidian-vault": 1925,
+          "daangn/digital-garden": 2250,
+          "danieltyukov/tue-notes": 2150,
+          "hiro8903/til": 1828,
+          "Integerous/TIL": 2037,
+          "jbranchaud/til": 2260,
+          "jessesquires/TIL": 2150,
+          "KREDOOM/Source-Engine-1": 1828,
+          "LBeukennoot/dnd-icewind-dale": 2221,
+          "lyz-code/blue-book": 2041,
+          "nolebase/nolebase": 2123,
+          "oldwinter/knowledge-garden": 2180,
+          "simonw/til": 2019,
+          "stefanlesser/nature-of-order": 2108,
+          "takumi272/MyBrain-Site": 1989,
+          "zhangjunhd/reading-notes": 1862
+        }
+      }
+    },
+    "bytes_p99": {
+      "value": 113029,
+      "one_source_left_out": {
+        "lowest": {
+          "value": 71402,
+          "source_left_out": "zhangjunhd/reading-notes"
+        },
+        "highest": {
+          "value": 113029,
+          "source_left_out": "ChristianLempa/cheat-sheets"
+        },
+        "each": {
+          "aleroses/notes": 97614,
+          "ChristianLempa/cheat-sheets": 113029,
+          "cloudbonus/obsidian-vault": 102634,
+          "daangn/digital-garden": 113029,
+          "danieltyukov/tue-notes": 113029,
+          "hiro8903/til": 113029,
+          "Integerous/TIL": 113029,
+          "jbranchaud/til": 113029,
+          "jessesquires/TIL": 113029,
+          "KREDOOM/Source-Engine-1": 113029,
+          "LBeukennoot/dnd-icewind-dale": 113029,
+          "lyz-code/blue-book": 113029,
+          "nolebase/nolebase": 113029,
+          "oldwinter/knowledge-garden": 113029,
+          "simonw/til": 113029,
+          "stefanlesser/nature-of-order": 113029,
+          "takumi272/MyBrain-Site": 113029,
+          "zhangjunhd/reading-notes": 71402
+        }
+      }
+    },
+    "block_bytes_p50": {
+      "value": 140,
+      "one_source_left_out": {
+        "lowest": {
+          "value": 130,
+          "source_left_out": "ChristianLempa/cheat-sheets"
+        },
+        "highest": {
+          "value": 146,
+          "source_left_out": "daangn/digital-garden"
+        },
+        "each": {
+          "aleroses/notes": 144,
+          "ChristianLempa/cheat-sheets": 130,
+          "cloudbonus/obsidian-vault": 137,
+          "daangn/digital-garden": 146,
+          "danieltyukov/tue-notes": 139,
+          "hiro8903/til": 139,
+          "Integerous/TIL": 138,
+          "jbranchaud/til": 141,
+          "jessesquires/TIL": 137,
+          "KREDOOM/Source-Engine-1": 140,
+          "LBeukennoot/dnd-icewind-dale": 146,
+          "lyz-code/blue-book": 141,
+          "nolebase/nolebase": 143,
+          "oldwinter/knowledge-garden": 142,
+          "simonw/til": 143,
+          "stefanlesser/nature-of-order": 137,
+          "takumi272/MyBrain-Site": 144,
+          "zhangjunhd/reading-notes": 136
+        }
       }
     }
   },
