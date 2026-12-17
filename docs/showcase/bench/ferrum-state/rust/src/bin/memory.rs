@@ -10,10 +10,19 @@
 //! from `mallinfo2`'s count of such blocks (`construct`). The probes `alloc` and `state` show the count equal to the
 //! growth of `mallinfo2`'s bytes in use, on sizes that are not multiples of 16 and on the runner's states.
 //!
+//! A figure is what dropping it frees, as on cm6's side (`docs/showcase/plan.md`, "Memory: what the state alone keeps
+//! alive"; Q13): what is live with the typed states held, less once they are dropped while the state they were typed
+//! from is still held (`typed_states_*`); then with the state held, less once it is dropped (`state_*`).
 //! A first construction is made and dropped, as on cm6's side (`../cm6/memory.mjs`), so that what the engine keeps
 //! after a first use (a lazily built static) is counted apart. Then five identical constructions (the second to the
 //! sixth), each dropped before the next; each figure is the median of the five, the five beside it in
-//! `<figure>_constructions`, in the order made.
+//! `<figure>_constructions`, in the order made; what each leaves once dropped (live after it, less before it) is the
+//! engine's, in `engine_residue_bytes_constructions`. A figure not above zero exits non-zero and writes nothing.
+//!
+//!     memory --root <tree> --doc <id> --out <file.json> --growth
+//!
+//! adds, beside each figure of bytes held, the growth from the baseline before the construction
+//! (`<figure>_growth_constructions`), the measure the runner used before Q13; `runners.json` does not pass it.
 //!
 //!     memory --probe alloc
 //!     memory --probe source --root <tree> --doc <id>
@@ -167,23 +176,49 @@ fn type_all(root: &std::path::Path, block_file: &str, state: &EditorState, kept:
     keys.len()
 }
 
-/// One construction: the state that holds the document, then the states of one typing of the block kept. Returns the
-/// state (kept by the caller), what holding it adds, what the typed states add, and how many there are.
+/// One construction: the state that holds the document, then the states of one typing of the block kept in `kept`;
+/// then the typed states dropped, then the state. Returns what dropping the state frees, what dropping the typed
+/// states frees (the state still held), the growth from the baseline of each (the state, then the typed states), what
+/// the construction leaves once all is dropped (bytes held), and how many typed states there are.
 /// A block the allocator serves by `mmap` carries a second header word, which `malloc_usable_size` leaves out (the
 /// probe `alloc`, size 200,001); the count adds it for each such block, as `mallinfo2` counts them (`hblks`).
-fn construct(root: &std::path::Path, doc_file: &str, block_file: &str, kept: &mut Vec<EditorState>) -> (EditorState, Live, Live, usize) {
-    let (base, base_m) = (live(), in_use().1);
+fn construct(root: &std::path::Path, doc_file: &str, block_file: &str, kept: &mut Vec<EditorState>) -> Construction {
+    let at = || {
+        let mut l = live();
+        l.mmapped = in_use().1;
+        l
+    };
+    let with_headers = |mut d: Live| {
+        d.held += d.mmapped * HEADER as i64;
+        d
+    };
+    let base = at();
     let state = build(root, doc_file);
-    let (held, held_m) = (live(), in_use().1);
+    let held = at();
     let n = type_all(root, block_file, &state, kept);
-    let (typed, typed_m) = (live(), in_use().1);
-    let mut h = held - base;
-    let mut t = typed - held;
-    h.mmapped = held_m - base_m;
-    t.mmapped = typed_m - held_m;
-    h.held += h.mmapped * HEADER as i64;
-    t.held += t.mmapped * HEADER as i64;
-    (state, h, t, n)
+    let typed = at();
+    kept.clear();
+    let typed_dropped = at();
+    drop(state);
+    let dropped = at();
+    Construction {
+        state: with_headers(typed_dropped - dropped),
+        typed: with_headers(typed - typed_dropped),
+        state_growth: with_headers(held - base),
+        typed_growth: with_headers(typed - held),
+        residue: with_headers(dropped - base).held,
+        count: n,
+    }
+}
+
+/// What one construction measured (`construct`).
+struct Construction {
+    state: Live,
+    typed: Live,
+    state_growth: Live,
+    typed_growth: Live,
+    residue: i64,
+    count: usize,
 }
 
 fn figures(state: Live, typed: Live) -> serde_json::Value {
@@ -252,9 +287,7 @@ fn probe(args: &[String]) {
     } else if section == "state" {
         let block_file = block_of(&root, &doc)["file"].as_str().unwrap().to_string();
         let mut kept = Vec::with_capacity(1024);
-        let first = construct(&root, &doc_file, &block_file, &mut kept);
-        drop(first);
-        kept.clear();
+        construct(&root, &doc_file, &block_file, &mut kept);
         let (b, bm) = (live(), in_use());
         let state = build(&root, &doc_file);
         let (h, hm) = (live(), in_use());
@@ -306,22 +339,17 @@ fn main() {
 
     // first use: the whole measure once, dropped (what the engine keeps after a first use is counted apart)
     let before = live();
-    drop(construct(&root, &doc_file, &block_file, &mut kept));
-    kept.clear();
+    construct(&root, &doc_file, &block_file, &mut kept);
     let first_use = live() - before;
 
     // the measure: five constructions after the first, each dropped before the next
     const CONSTRUCTIONS: usize = 5;
-    let mut runs: Vec<(Live, Live)> = Vec::with_capacity(CONSTRUCTIONS);
-    let mut kept_len = None;
+    let mut runs: Vec<Construction> = Vec::with_capacity(CONSTRUCTIONS);
     for _ in 0..CONSTRUCTIONS {
-        let (state, held, typed, n) = construct(&root, &doc_file, &block_file, &mut kept);
-        assert!(kept_len.is_none_or(|k| k == n), "constructions typed different counts of keys");
-        kept_len = Some(n);
+        let c = construct(&root, &doc_file, &block_file, &mut kept);
+        assert!(runs.first().is_none_or(|r| r.count == c.count), "constructions typed different counts of keys");
         assert_eq!(kept.capacity(), kept_capacity);
-        drop(state);
-        kept.clear();
-        runs.push((held, typed));
+        runs.push(c);
     }
     let final_rss = rss();
 
@@ -332,7 +360,7 @@ fn main() {
         "block": block_id,
         "unit": "UTF-8 byte",
         "doc_length": doc_length,
-        "counted_by": "a global allocator wrapping the system allocator (glibc malloc): for each live block, its usable size (malloc_usable_size) plus the allocator's header word; the bytes requested and the blocks beside",
+        "counted_by": "what dropping frees of the live blocks, counted by a global allocator wrapping the system allocator (glibc malloc): for each live block, its usable size (malloc_usable_size) plus the allocator's header word; the bytes requested and the blocks beside",
         "runtime": {
             "heap_bytes_at_start": runtime.held,
             "heap_requested_bytes_at_start": runtime.requested,
@@ -343,16 +371,31 @@ fn main() {
         "first_use_kept_requested_bytes": first_use.requested,
         "first_use_kept_blocks": first_use.blocks,
         "constructions": CONSTRUCTIONS,
-        "typed_states_kept": kept_len.unwrap(),
+        "typed_states_kept": runs[0].count,
         "rss_bytes_at_end": final_rss,
     });
-    let all: Vec<serde_json::Value> = runs.iter().map(|&(h, t)| figures(h, t)).collect();
+    let all: Vec<serde_json::Value> = runs.iter().map(|c| figures(c.state, c.typed)).collect();
     for k in all[0].as_object().unwrap().keys() {
         let values: Vec<i64> = all.iter().map(|f| f[k].as_i64().unwrap()).collect();
         let mut sorted = values.clone();
         sorted.sort();
         out_json[k] = json!(sorted[(sorted.len() - 1) / 2]);
         out_json[format!("{k}_constructions")] = json!(values);
+    }
+    out_json["engine_residue_bytes_constructions"] = json!(runs.iter().map(|c| c.residue).collect::<Vec<_>>());
+    if args.iter().any(|a| a == "--growth") {
+        out_json["state_growth_bytes_constructions"] = json!(runs.iter().map(|c| c.state_growth.held).collect::<Vec<_>>());
+        out_json["typed_states_growth_bytes_constructions"] =
+            json!(runs.iter().map(|c| c.typed_growth.held).collect::<Vec<_>>());
+    }
+    // every figure of bytes and blocks above zero, in every construction
+    let not_above: Vec<&str> = ["state_bytes", "state_requested_bytes", "state_blocks", "typed_states_bytes", "typed_states_requested_bytes", "typed_states_blocks"]
+        .into_iter()
+        .filter(|k| out_json[format!("{k}_constructions")].as_array().unwrap().iter().any(|v| v.as_i64().unwrap() <= 0))
+        .collect();
+    if !not_above.is_empty() {
+        eprintln!("{id}: a figure not above zero: {not_above:?}");
+        std::process::exit(1);
     }
     write(&out, &out_json);
     drop(kept);

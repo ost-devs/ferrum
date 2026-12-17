@@ -78,7 +78,7 @@
  {
   "name": "memory-cm6",
   "side": "cm6",
-  "command": "set -e; mkdir -p out/memory-cm6; for d in typical-latin large-latin typical-han large-han; do node --expose-gc cm6/memory.mjs --root \"$SHOWCASE_TREE\" --doc $d --out out/memory-cm6/$d.json; done",
+  "command": "set -e; mkdir -p out/memory-cm6; for d in typical-latin large-latin typical-han large-han; do node --expose-gc --no-concurrent-recompilation --no-concurrent-osr cm6/memory.mjs --root \"$SHOWCASE_TREE\" --doc $d --out out/memory-cm6/$d.json; done",
   "cwd": "docs/showcase/bench/ferrum-state",
   "outputs": [
    "out/memory-cm6/typical-latin.json",
