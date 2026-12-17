@@ -3511,8 +3511,8 @@ All four are items of `state.imp.001` (UAX #29 clusters). `count_column` calls `
 |---|---|---|---|---|---|
 | table of absent facets | 2,048 | 2,048 | 2,048 | 2,048 | `Absent::default_of`, `state.rs:93`, from `to_text` reading `LINE_SEPARATOR` (`state.rs:385` → `:439` → `:976`) |
 | copy of the leaf's 32 line pointers | 512 | 512 | 512 | 512 | `Text::decompose` `text.rs:583` or `append_text` `text.rs:96` |
-| the changed line, new | about 60 | about 760 | about 820 | about 150 | `join`, `text.rs:68` |
-| path of branch nodes | 32 | 328 + 112 | none | 192 + 56 | `Chunker::add` `text.rs:166`, slice copy, `Text::node` `text.rs:518` |
+| the changed line, new | about 60 | about 200 | about 830 | about 150 | `join`, `text.rs:68` |
+| path of branch nodes | 32 + 56 | 328 + 112 + 32 | none | 192 + 56 | `Chunker::add` `text.rs:166`, slice copy, `Text::node` `text.rs:518` |
 | `StateInner`, leaf `Arc`, selection | 176 + 56 + 56 | the same | the same | the same | `state.rs:900`, `text.rs:512`, `selection.rs` |
 | total | 2,984 | 3,504 | 3,645 | 3,212 | |
 
