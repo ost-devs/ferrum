@@ -1,15 +1,16 @@
 // Memory on cm6's side, one document per process (docs/showcase/bench/ferrum-state/method.md, "Memory").
 //
-//   node --expose-gc memory.mjs --root <tree> --doc <id> --out <file.json> [--third] [--keep-last-match]
+//   node --expose-gc memory.mjs --root <tree> --doc <id> --out <file.json> [--keep-last-match]
 //
 // What a state holds is the growth of V8's used heap (process.memoryUsage().heapUsed) after forced full
 // collections. The runtime's own figures are taken first, before @codemirror/state is loaded (a dynamic import).
-// Each measure is the second of two identical constructions, the first dropped, so that what the engine and V8 keep
-// after a first use (compiled code, feedback, caches) is counted apart and not as the state's. The work is done
-// inside functions, so that no temporary of the module's own frame keeps an input alive.
-// Two flags serve the probes of method.md and are not passed by runners.json: --third adds a third construction after
-// the second is dropped, measured the same way; --keep-last-match leaves RegExp.input as the program leaves it before
-// each collection, to show what clearing it changes.
+// A first construction is made and dropped, so that what the engine and V8 keep after a first use (compiled code,
+// feedback, caches) is counted apart and not as the state's. Then five identical constructions (the second to the
+// sixth), each dropped before the next; each figure is the median of the five, the five beside it in
+// `<figure>_constructions`, in the order made. The work is done inside functions, so that no temporary of the
+// module's own frame keeps an input alive.
+// One flag serves the probes of method.md and is not passed by runners.json: --keep-last-match leaves RegExp.input
+// as the program leaves it before each collection, to show what clearing it changes.
 
 import {readFileSync} from "node:fs"
 import {join} from "node:path"
@@ -79,9 +80,27 @@ construct()
 kept.fill(null)
 const firstUse = heap() - before
 
-// the measure: the second construction
-let second = construct()
+// the measure: five constructions after the first, each dropped before the next
+const CONSTRUCTIONS = 5
+const median = (xs) => [...xs].sort((a, b) => a - b)[(xs.length - 1) / 2]
+// one construction measured, its state dropped on return so that no frame of the loop keeps it
+function once() {
+  const c = construct()
+  return {count: c.count, figures: c.figures}
+}
+const runs = []
+let count = null
+for (let i = 0; i < CONSTRUCTIONS; i++) {
+  const c = once()
+  if (count != null && c.count != count) throw new Error("constructions typed different counts of keys")
+  count = c.count
+  runs.push(c.figures)
+  kept.fill(null)
+}
 const finalRss = process.memoryUsage().rss
+const fig = (get) => runs.map(get)
+const st = fig(f => f.state_bytes), ty = fig(f => f.typed_states_bytes)
+const exS = fig(f => f.external_bytes_growth.state), exT = fig(f => f.external_bytes_growth.typed_states)
 const out = {
   side: "cm6", scenario: "memory", document: id, block: blockId, unit: "UTF-16 code unit", doc_length: docLength,
   counted_by: "V8's used heap (process.memoryUsage().heapUsed) after forced full collections (--expose-gc)" +
@@ -89,15 +108,13 @@ const out = {
   runtime: {heap_bytes_at_start: runtimeHeap, rss_bytes_at_start: runtimeRss},
   engine_loaded_heap_bytes: engineHeap,
   first_use_kept_bytes: firstUse,
-  typed_states_kept: second.count,
-  ...second.figures,
+  constructions: CONSTRUCTIONS,
+  typed_states_kept: count,
+  state_bytes: median(st), state_bytes_constructions: st,
+  typed_states_bytes: median(ty), typed_states_bytes_constructions: ty,
+  external_bytes_growth: {state: median(exS), state_constructions: exS,
+                          typed_states: median(exT), typed_states_constructions: exT},
   rss_bytes_at_end: finalRss,
-}
-if (process.argv.includes("--third")) {
-  // the second dropped, then the same construction again
-  second = null
-  kept.fill(null)
-  out.third = construct().figures
 }
 write(outPath, out)
 if (kept[0] === undefined) console.log("unreachable")

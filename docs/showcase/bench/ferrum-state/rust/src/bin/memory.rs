@@ -1,6 +1,6 @@
 //! Memory on Ferrum's side, one document per process (`docs/showcase/bench/ferrum-state/method.md`, "Memory").
 //!
-//!     memory --root <tree> --doc <id> --out <file.json> [--third]
+//!     memory --root <tree> --doc <id> --out <file.json>
 //!
 //! What is live on the heap is counted by a global allocator that wraps the system allocator (glibc's `malloc` on
 //! the machines the showcase runs on). For each live block it counts what the allocator holds for it: the usable
@@ -10,10 +10,10 @@
 //! from `mallinfo2`'s count of such blocks (`construct`). The probes `alloc` and `state` show the count equal to the
 //! growth of `mallinfo2`'s bytes in use, on sizes that are not multiples of 16 and on the runner's states.
 //!
-//! Each measure is the second of two identical constructions, the first dropped, as on cm6's side
-//! (`../cm6/memory.mjs`), so that what the engine keeps after a first use (a lazily built static) is counted apart.
-//! `--third` adds a third construction after the second is dropped, measured the same way (the probe that shows
-//! whether the second is steady).
+//! A first construction is made and dropped, as on cm6's side (`../cm6/memory.mjs`), so that what the engine keeps
+//! after a first use (a lazily built static) is counted apart. Then five identical constructions (the second to the
+//! sixth), each dropped before the next; each figure is the median of the five, the five beside it in
+//! `<figure>_constructions`, in the order made.
 //!
 //!     memory --probe alloc
 //!     memory --probe source --root <tree> --doc <id>
@@ -294,7 +294,6 @@ fn main() {
     let root = root(&args);
     let id = arg(&args, "--doc").to_string();
     let out = arg(&args, "--out").to_string();
-    let third = args.iter().any(|a| a == "--third");
     let (doc_file, block_file, block_id) = {
         let doc = entry(&root, &id);
         let b = block_of(&root, &doc);
@@ -311,9 +310,19 @@ fn main() {
     kept.clear();
     let first_use = live() - before;
 
-    // the measure: the second construction
-    let (state, held, typed, kept_len) = construct(&root, &doc_file, &block_file, &mut kept);
-    assert_eq!(kept.capacity(), kept_capacity);
+    // the measure: five constructions after the first, each dropped before the next
+    const CONSTRUCTIONS: usize = 5;
+    let mut runs: Vec<(Live, Live)> = Vec::with_capacity(CONSTRUCTIONS);
+    let mut kept_len = None;
+    for _ in 0..CONSTRUCTIONS {
+        let (state, held, typed, n) = construct(&root, &doc_file, &block_file, &mut kept);
+        assert!(kept_len.is_none_or(|k| k == n), "constructions typed different counts of keys");
+        kept_len = Some(n);
+        assert_eq!(kept.capacity(), kept_capacity);
+        drop(state);
+        kept.clear();
+        runs.push((held, typed));
+    }
     let final_rss = rss();
 
     let mut out_json = json!({
@@ -333,21 +342,17 @@ fn main() {
         "first_use_kept_bytes": first_use.held,
         "first_use_kept_requested_bytes": first_use.requested,
         "first_use_kept_blocks": first_use.blocks,
-        "typed_states_kept": kept_len,
+        "constructions": CONSTRUCTIONS,
+        "typed_states_kept": kept_len.unwrap(),
         "rss_bytes_at_end": final_rss,
     });
-    for (k, v) in figures(held, typed).as_object().unwrap() {
-        out_json[k] = v.clone();
-    }
-    if third {
-        // the second dropped, then the same construction again
-        drop(state);
-        kept.clear();
-        let (state3, held3, typed3, _) = construct(&root, &doc_file, &block_file, &mut kept);
-        out_json["third"] = figures(held3, typed3);
-        drop(state3);
-    } else {
-        drop(state);
+    let all: Vec<serde_json::Value> = runs.iter().map(|&(h, t)| figures(h, t)).collect();
+    for k in all[0].as_object().unwrap().keys() {
+        let values: Vec<i64> = all.iter().map(|f| f[k].as_i64().unwrap()).collect();
+        let mut sorted = values.clone();
+        sorted.sort();
+        out_json[k] = json!(sorted[(sorted.len() - 1) / 2]);
+        out_json[format!("{k}_constructions")] = json!(values);
     }
     write(&out, &out_json);
     drop(kept);
