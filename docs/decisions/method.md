@@ -3716,3 +3716,33 @@ Two classes repeat:
 **Measured by.** E207.
 
 **Checked against.** `mirrors/cm6/view/src/domchange.ts:225` (`applyDefaultInsert`), `:239`, `:244`, and `mirrors/cm6/view/src/input.ts:495-510` (`doPaste`), read in this call. `docs/showcase/corpus/measure.py` `main` (writes `documents.json` at `:705`, `--offline` at `:492`) and its `Unicode` class (the Script property), which step 5a extends. `.scratch/showcase/corpus/src` and `ucd` exist, so the `--offline` run can repeat. `python3 .claude/hooks/guard.py paths showcase-writer docs/showcase/corpus/measure.py docs/showcase/corpus/documents.json …` (with `distribution.json`, `method.md`, `runners.json`, `questions.md` and a path under `.scratch/showcase/`): "7 path(s) checked against showcase-writer: 0 outside". `crates/ferrum-state/benches/g8.rs:96-102` (`lines`, `doc`): G8's document is lines `line <i> of the document`, no corpus note.
+
+## 2026-12-17 · The figures of the showcase's steps 5 to 10, refitted from the runs of steps 1 to 3 (the showcase's step 4, its eighth item)
+
+*Decided by the consultant, at the second call `question showcase` for step 4. Binding text: `docs/showcase/plan.md`, the line of the order of the steps, steps 5a, 5b, 5c and 8a.*
+
+**Question.** Step 4 refits the figures of steps 5 to 10 from the timelines of steps 1 to 3. Every figure was written before any `showcase-writer` run had been measured.
+
+**What I read.** The timelines of the seven `showcase-writer` runs (`.scratch/showcase/step4-timelines.md`, from `python3 tools/ledger.py usage <transcript> --timeline`), and their step rows (`python3 tools/ledger.py report showcase`):
+- *The base.* Every run starts at 10,402 to 10,546 tokens and reaches 32,491 to 43,501 after five requests. In each, the fourth request added 13,941 to 20,105 tokens by searching `docs/decisions/method.md`. The orchestrator now names the lines its prompts need (`.claude/skills/ferrum-run/notes.md`), so the base is about 25,000.
+- *Where runner runs end.* Steps 3, 3-c and 3-d, which wrote runners and `method.md`, ended at 143,214, 128,217 and 164,493. The corpus runs ended at 146,116 (step 2) and 160,543 (steps 2b and 2b-c). The tool run (step 1) ended at 160,387 against 120,000.
+- *Ratios to the figures.* Step 1 1.34, step 2 0.81, steps 2b and 2b-c 1.78, step 3 with its continuations 2.42. Step 3 paid the one-time costs of the layout, the packages and the memory investigation.
+
+**Decision** [medium: one stage of one role, seven runs].
+1. **Step 5a: 150,000** (was 140,000). It reads the committed runners (about 45,000 bytes of code) and `method.md` (32 KB), extends `measure.py` for the word (the entry before this one), and writes three scenario pairs. The runner runs above ended between 128,000 and 165,000 with a base about 15,000 higher than now.
+2. **Step 5b splits: 5b, cold start and parallel work, 160,000; 5c, correctness, 100,000.** One run of the three items would land well above 140,000, the line above which a card is split by kind of work (`docs/workflow/README.md` §5, "Budgets"). Correctness reads the crate's fixtures and the corpus notes, which the timing runners never need. Parallel work needs threads, `worker_threads` and cm6's slice, which correctness never reads. 5c runs after 5b because both write `runners.json`.
+3. **Step 8a keeps 180,000 and commits in two.** It commits `build.py` once the front's figures render with `check` passing, then the prose apart. This is the same cause as M100: one commit at the end loses the run's work at its line. There is no run of the page's kind to refit from. Steps 8b, 9 and 10 keep their figures for the same reason, and are refitted from 8a's timeline at the call that follows it, if one is called.
+4. **E197 is refuted before its point.** It expected steps 1 to 10 to fit within 1,440,000, the sum of the figures. Steps 1 to 3 already took 902,937 (the step rows). The figures from 5a on add 1,070,000. The premise that failed: figures set before a run of the role was measured. E208 measures the refit.
+5. **E204 is refuted on its price.** Run 3-d ended at 164,493, above its report line of 150,000, with every item committed (9dbe376). The estimate of 100,000 for the base it carried was the unmeasured part named at M100, and the timelines now measure it.
+
+**Lost.**
+- *Keeping 5b whole at a larger figure.* One run then holds three kinds of reading. At its line it would stop with the last of them unwritten.
+- *Splitting 8a.* The front's prose and its figures are one design, and a second run would read the page whole again. Committing in two gives the protection without that cost.
+
+**Confidence.** Medium. Seven runs of one role, two of them reading more than they will now.
+
+**Reopens it.** Step 5a's run ending outside 0.75 to 1.25 of 150,000. A refit inside the stage is the exception M62 allows only on a figure set before its input existed, which this one now is not.
+
+**Measured by.** E208.
+
+**Checked against.** `.scratch/showcase/step4-timelines.md` (its table: request 1, after five requests, first commit, end, the largest additions); `python3 tools/ledger.py report showcase`, "Tokens per step", as run in this call; `docs/workflow/README.md` §5 "Budgets", the split line of about 140,000 and the refit rule of M62.
