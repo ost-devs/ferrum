@@ -1,18 +1,22 @@
 # What the runners of `ferrum-state` 0.2.0 measure, on each side
 
-The method of the showcase's runners for `ferrum-state` 0.2.0 (`docs/showcase/plan.md`, step 3 and the standing rules "How it is timed"): for each measure, what each side counts and why the two count the same thing, with the probe that shows it and its output. The page (`docs/showcase/README.md`) states each figure's conditions from here.
+The method of the showcase's runners for `ferrum-state` 0.2.0 (`docs/showcase/plan.md`, steps 3 and 5a and the standing rules "How it is timed"): for each measure, what each side counts and why the two count the same thing, with the probe that shows it and its output. The page (`docs/showcase/README.md`) states each figure's conditions from here.
 
 - **Versions.** Ferrum: `crates/ferrum-state` at tag `ferrum-state-v0.2.0` (be5b6a3); every `crates/ferrum-state/src/...:line` below is a line at that tag. cm6: the published npm package `@codemirror/state` 6.7.6 with `@marijn/find-cluster-break` 1.0.4, installed by `docs/showcase/bench/ferrum-state/cm6/package-lock.json`, on Node v22.23.5. A `mirrors/cm6/...:line` is a line at the pin of `mirrors/mirrors.json` (`state` 6.7.6, `view` 6.43.15, `commands` 6.11.1).
 - **The probes' outputs below** were made on 2026-12-17 from the repository at fd9ac71 with the runners and probes of this file's commit, with `--root` the repository itself (its `crates/` and `docs/showcase/corpus/` are the tag's tree's: `git diff be5b6a3 fd9ac71 -- crates/` is empty). Each probe ran in a process of its own, one document per process. They are smoke runs that show what a runner counts; the figures the page shows come from the runs of `tools/showcase.py run`, never from here.
 
 ## The runners
 
-`docs/showcase/bench/ferrum-state/runners.json` holds eight entries, each one shell command run in `docs/showcase/bench/ferrum-state` of the tag's tree (`$SHOWCASE_TREE`, made by `tools/showcase.py run`).
+`docs/showcase/bench/ferrum-state/runners.json` holds fourteen entries, each one shell command run in `docs/showcase/bench/ferrum-state` of the tag's tree (`$SHOWCASE_TREE`, made by `tools/showcase.py run`).
 
 | Entry | Process | Writes |
 |---|---|---|
 | `opening-ferrum`, `typing-ferrum` | `rust/src/bin/scenario.rs`, one process per document | `out/<entry>/<document>.json` and the samples, one time in ns per line, `<document>.txt` |
 | `opening-cm6`, `typing-cm6` | `node cm6/scenario.mjs`, one process per document | the same |
+| `many-cursors-ferrum`, `saving-ferrum` | `rust/src/bin/scenario.rs`, one process per document | `out/<entry>/<document>.json` and the samples `<document>.txt` (for `saving`, the saving times, then the restoring times) |
+| `many-cursors-cm6`, `saving-cm6` | `node cm6/scenario.mjs`, one process per document | the same |
+| `pasting-ferrum` | `rust/src/bin/scenario.rs`, one process per document and pasted text | `out/pasting-ferrum/<document>-<block or typical>.json` and the samples `<document>-<block or typical>.txt` |
+| `pasting-cm6` | `node cm6/scenario.mjs`, one process per document and pasted text | the same, under `out/pasting-cm6/` |
 | `memory-ferrum` | `rust/src/bin/memory.rs`, one process per document | `out/memory-ferrum/<document>.json` |
 | `memory-cm6` | `node --expose-gc cm6/memory.mjs`, one process per document | `out/memory-cm6/<document>.json` |
 | `g8-ferrum` | `cargo bench -q -p ferrum-state --bench g8` at the tree's root | `out/g8-ferrum/rust.jsonl` |
@@ -90,9 +94,106 @@ large-han | code points 48346 48346 | middle 24173 24173 | line 359 359 cp 61 61
 
 **Han typing.** Each Han character of `block-han` is typed here as one keystroke, one transaction. A person typing Chinese uses an input method, which composes a word or a phrase and commits it: fewer, larger transactions, which cm6 marks `input.type.compose` while composition lasts (`mirrors/cm6/view/src/domchange.ts:287` to `:293`). The runner does not model an input method; the page labels the Han figures as one character per keystroke.
 
+## The word
+
+The many-cursors and the saving scenarios select every occurrence of the document's word (`docs/decisions/method.md`, "The many-cursors word in a script without spaces, and what the scenario types"). The word is the corpus's: `docs/showcase/corpus/measure.py` (`word`) writes it into each document's entry of `docs/showcase/corpus/documents.json`, with its text, its rule, its count of occurrences and each occurrence's start in code points from the document's start. Neither runner computes it, so both place their ranges at the same occurrences.
+- *On a document of dominant script Latin,* the most frequent maximal run of letters of four or more code points, compared exactly; a letter is a code point of General_Category L (Lu, Ll, Lt, Lm, Lo), read from the UCD 17.0.0 file `DerivedGeneralCategory.txt`, pinned in `docs/showcase/corpus/sources.json` beside the other Unicode files `measure.py` reads.
+- *On a document of dominant script Han,* the most frequent pair of consecutive code points of script Han (`Scripts.txt`), its occurrences found left to right without overlap within each maximal run of Han code points, and counted the same way to pick it.
+- *On a tie,* the word whose first occurrence comes first in the document.
+
+Each side converts the code point positions to its own unit by walking the text, and checks that each range's text is the word (`word_ranges` in `rust/src/lib.rs`, `wordRanges` in `cm6/common.mjs`). `measure.py --offline` printed, on 2026-12-17 at 461fdca:
+
+```
+typical-latin  word 'repository', 10 code points, 16 occurrences
+large-latin    word 'class', 5 code points, 193 occurrences
+typical-han    word '笔记', 2 code points, 16 occurrences
+large-han      word '服务', 2 code points, 270 occurrences
+```
+
+## Many cursors, pasting, saving: the smoke runs
+
+The outputs quoted in the three sections below were made on 2026-12-17 from the repository at 10226d4 (`git diff be5b6a3 10226d4 -- crates/` is empty), each runner of `runners.json` run with `$SHOWCASE_TREE` the repository itself and its `out/` under `.scratch/`; the JSON probe under "Saving and restoring" ran at 9d1afb8, which adds only the probe's two files. Like the probes above, they show what a runner counts; the page's figures come from `tools/showcase.py run`.
+
+## Many cursors
+
+**The state.** The document with one range over each occurrence of the word, anchor at its start and head at its end, the first occurrence the main range (`selected`: `EditorSelection.create(ranges, 0)` of `EditorSelection.range(from, to)`; `EditorSelection::create(&ranges, 0)` of `EditorSelection::range(from, to, None, None, 0)`). The state carries `allowMultipleSelections` on both sides (`multiple`: `EditorState.allowMultipleSelections.of(true)`; `EditorState::ALLOW_MULTIPLE_SELECTIONS.of(true)`, `crates/ferrum-state/src/state.rs:605`): without it, `create` keeps only the main range (`mirrors/cm6/state/src/state.ts:251`, `selection.asSingle()`; `crates/ferrum-state/src/state.rs:595`).
+
+**One keystroke** is one grapheme cluster of the word (`clusters`, as under "Typing"), and its transaction is step 3's `keystroke`, unchanged. With several ranges, typed text still reaches `applyDefaultInsert`: a change at or over the main selection meets the condition at `mirrors/cm6/view/src/domchange.ts:239`, and `:244` builds `startState.replaceSelection(...)`, which changes every range (`replaceSelection`, `mirrors/cm6/state/src/state.ts:129`, a `changeByRange` over all ranges; `replace_selection`, `crates/ferrum-state/src/state.rs:297`). The first keystroke replaces every occurrence with the word's first cluster, each later one inserts at every cursor, and the document ends as it began.
+
+**What is timed, and how often:** as under "Typing". Each keystroke alone; the word typed from the selected state, then again from the same state, until at least 1,000 keystrokes after the first typing; the first typing apart (`first`, `first_ns`). After each typing the runner checks (`typed_doc_ok`) that the document equals the original, that the selection holds as many ranges as there were occurrences, its main index 0, and that each range is a cursor at its occurrence's end: a state that had kept only the main range would end with the same document, and fails this check. The output records the count of cursors of the selected state (`cursors`) beside the corpus's count (`word_count`).
+
+```
+typical-latin | word repository count 16 | cursors 16 16 | keys same True 10 | steady 1000 1000 | first 10 10 | ok True True
+large-latin | word class count 193 | cursors 193 193 | keys same True 5 | steady 1000 1000 | first 5 5 | ok True True
+typical-han | word 笔记 count 16 | cursors 16 16 | keys same True 2 | steady 1000 1000 | first 2 2 | ok True True
+large-han | word 服务 count 270 | cursors 270 270 | keys same True 2 | steady 1000 1000 | first 2 2 | ok True True
+```
+
+(Ferrum's figure first; `count`, `documents.json`'s `word.count`; `cursors`, each side's `cursors`; `keys same`, whether the two `keys` lists are equal, and their length; `steady` and `first`, the counts; `ok`, `typed_doc_ok`. Read from the outputs by a script in `.scratch/showcase/`, output `.scratch/showcase/s5a-c/probe-compare.txt`.)
+
+## Pasting
+
+**What is pasted, and where.** Into each document, two texts, each in a process of its own: the block of the document's script (`--paste block`) and the typical document of that script whole (`--paste typical`), at the place step 3 types (the end of the middle line, one cursor: `middle`, `opened`).
+
+**The transaction** is the one `@codemirror/view` builds for a paste, `doPaste` (`mirrors/cm6/view/src/input.ts:488`), outside its line-wise branch, which runs only after a line-wise copy in the same editor (`:492`, `lastLinewiseCopy`); the default `clipboardInputFilter` is empty, so the text goes in as given (`docs/decisions/method.md`, "The transaction of the showcase's paste (Q8 of the showcase)"). `doPaste` converts the text (`state.toText(input)`, `:490`) and compares its line count with the number of ranges (`byLine`, `:491`):
+- *as many lines as ranges* (here, a one-line text with one cursor): `changeByRange`, each range replaced by its line and a cursor at `range.from + line.length` with `assoc` -1 (`:503` to `:508`);
+- *otherwise*: `replaceSelection(text)` (`:510`);
+- dispatched with `{userEvent: "input.paste", scrollIntoView: true}` (`:512` to `:514`).
+
+Both sides make the same test and the same calls (`paste` in `cm6/common.mjs` and in `rust/src/lib.rs`): Ferrum's `to_text` (`crates/ferrum-state/src/state.rs:384`), `Text::lines`, `change_by_range` (`:338`) with a `RangeChange` whose changes replace the range by `line.text()` and whose range is `EditorSelection::cursor(range.from() + line.len(), -1, None, None)`, or `replace_selection` (`:297`), then `update` with `user_event: "input.paste"` and `scroll_into_view: true`. Each output names the branch taken (`transaction`, from `paste_branch` and `pasteBranch`, computed outside the clock with the same test). `block-han` is one line, so it takes `changeByRange`; the other texts take `replaceSelection`.
+
+**What is timed, and how often.** Each paste alone, from the opened state: the text's conversion, the transaction, the new state, and on Ferrum's side the release of what the paste leaves, as a keystroke under "Typing". The process's first paste apart (`first`, `first_ns`), then 1,000 more (`steady`). Each paste's document and cursor are checked (`typed_doc_ok`): the document with the text inserted at the line's end, one cursor, empty, after the text, with `assoc` -1.
+
+```
+typical-latin block | pasted block-latin | lines 3 3 | len 140 138 | cursors 1 1 | replaceSelection replaceSelection | steady 1000 1000 | first 1 1 | ok True True
+typical-latin typical | pasted typical-latin | lines 49 49 | len 2079 2079 | cursors 1 1 | replaceSelection replaceSelection | steady 1000 1000 | first 1 1 | ok True True
+large-latin block | pasted block-latin | lines 3 3 | len 140 138 | cursors 1 1 | replaceSelection replaceSelection | steady 1000 1000 | first 1 1 | ok True True
+large-latin typical | pasted typical-latin | lines 49 49 | len 2079 2079 | cursors 1 1 | replaceSelection replaceSelection | steady 1000 1000 | first 1 1 | ok True True
+typical-han block | pasted block-han | lines 1 1 | len 140 64 | cursors 1 1 | changeByRange changeByRange | steady 1000 1000 | first 1 1 | ok True True
+typical-han typical | pasted typical-han | lines 22 22 | len 2075 841 | cursors 1 1 | replaceSelection replaceSelection | steady 1000 1000 | first 1 1 | ok True True
+large-han block | pasted block-han | lines 1 1 | len 140 64 | cursors 1 1 | changeByRange changeByRange | steady 1000 1000 | first 1 1 | ok True True
+large-han typical | pasted typical-han | lines 22 22 | len 2075 841 | cursors 1 1 | replaceSelection replaceSelection | steady 1000 1000 | first 1 1 | ok True True
+```
+
+(Ferrum's figure first; `lines`, `pasted_lines`; `len`, `pasted_length` in the side's unit; `cursors`; the two `transaction`s; `steady` and `first`, the counts; `ok`, `typed_doc_ok`. Same script and output file as under "Many cursors".) A pasted Han block is one person's paste of a phrase, not an input method's composition: the paste path is the one above whatever the script.
+
+## Saving and restoring
+
+**The state saved** is the many-cursors scenario's selected state (every occurrence of the word selected, multiple selections allowed), built once per process.
+
+**What is timed.** Each way alone, the process's first apart (`first_ns`), then 1,000 more of each (`steady`):
+- *saving* (`save`): cm6's `JSON.stringify(state.toJSON())` (`toJSON`, `mirrors/cm6/state/src/state.ts:205`: the document as one string, `sliceDoc()`, and `selection.toJSON()`); Ferrum's `serde_json::to_string(&state.to_json(&[]))` (`to_json`, `crates/ferrum-state/src/state.rs:453`: the same two members);
+- *restoring* (`restore`): cm6's `EditorState.fromJSON(JSON.parse(text), config)` (`mirrors/cm6/state/src/state.ts:222`), Ferrum's `EditorState::from_json(&serde_json::from_str(text)?, config, &[])` (`crates/ferrum-state/src/state.rs:500`), each with no fields. `config` carries `allowMultipleSelections` on both sides, since `fromJSON` builds the state through `create` with the configuration it is given; it is built before the clock starts (cm6's `{extensions}` object around an extension made once; Ferrum's `EditorStateConfig` with `multiple()`).
+
+The text and the restored state are dropped after their clocks stop on Ferrum's side; on cm6's side V8 collects them later, as under "Typing". After each round the runner checks (`restored_ok`) that the restored state's document equals the saved one's and that its selection is equal (`EditorSelection.eq`, `mirrors/cm6/state/src/selection.ts:136`: the count of ranges, the main index, and each range's anchor, head and goal column, `:92`; Ferrum's `PartialEq for EditorSelection`, `crates/ferrum-state/src/selection.rs:417`, the same members, `:182`).
+
+**The two texts hold the same value.** Ferrum's positions are UTF-8 bytes and cm6's UTF-16 code units, and Ferrum's text writes the selection's `main` before its `ranges` where cm6's writes `ranges` first; otherwise the texts hold the same value. The probe `cm6/probes/json-units.mjs` converts each position of cm6's saved text to UTF-8 bytes and compares the value with the text Ferrum's side saves (written by `rust/src/bin/json_text.rs`):
+
+```
+$ .scratch/showcase/target/release/json_text --root . --dir .scratch/showcase/s5a-c/json
+$ node probes/json-units.mjs --root /ferrum --ferrum /ferrum/.scratch/showcase/s5a-c/json   # in cm6/
+typical-latin | bytes cm6 2607 ferrum 2607 | same value, positions in UTF-8 bytes: true | ranges 16 main 0 | keys cm6 ranges,main ferrum main,ranges
+large-latin | bytes cm6 126368 ferrum 126378 | same value, positions in UTF-8 bytes: true | ranges 193 main 0 | keys cm6 ranges,main ferrum main,ranges
+typical-han | bytes cm6 2556 ferrum 2584 | same value, positions in UTF-8 bytes: true | ranges 16 main 0 | keys cm6 ranges,main ferrum main,ranges
+large-han | bytes cm6 122700 ferrum 122924 | same value, positions in UTF-8 bytes: true | ranges 270 main 0 | keys cm6 ranges,main ferrum main,ranges
+```
+
+(Output saved at `.scratch/showcase/s5a-c/probe-json-units.txt`.) Each output records its text's UTF-8 bytes (`json_utf8_bytes`). A Han document's text is longer on Ferrum's side by the digits of its larger positions.
+
+The smoke runs:
+
+```
+typical-latin | cursors 16 16 | saving steady 1000 1000 | restoring steady 1000 1000 | restored ok True True
+large-latin | cursors 193 193 | saving steady 1000 1000 | restoring steady 1000 1000 | restored ok True True
+typical-han | cursors 16 16 | saving steady 1000 1000 | restoring steady 1000 1000 | restored ok True True
+large-han | cursors 270 270 | saving steady 1000 1000 | restoring steady 1000 1000 | restored ok True True
+```
+
+(Ferrum's figure first; `cursors`; the counts of `saving.steady` and `restoring.steady`; `restored_ok`. Same script and output file as under "Many cursors".)
+
 ## Clocks
 
-Each keystroke and each opening is timed by reading the clock before and after it: `std::time::Instant::now()` and `elapsed()` on Ferrum's side, `process.hrtime.bigint()` on cm6's (`now` in `cm6/common.mjs`), both in ns. Both read the system's monotonic clock: a value each prints lies between two readings of `CLOCK_MONOTONIC` taken around its process.
+Each keystroke, opening, paste, saving and restoring is timed by reading the clock before and after it: `std::time::Instant::now()` and `elapsed()` on Ferrum's side, `process.hrtime.bigint()` on cm6's (`now` in `cm6/common.mjs`), both in ns. Both read the system's monotonic clock: a value each prints lies between two readings of `CLOCK_MONOTONIC` taken around its process.
 
 ```
 $ python3 cm6/probes/clock.py <target>/release/clock
@@ -113,7 +214,7 @@ large-han clock 21 56 19 49
 
 ## Statistics
 
-Each output holds every time (the samples file) and, over the steady times, the median and the 99th percentile by nearest rank (the value at rank `ceil(p / 100 * n)`), the slowest, the mean and the count (`stats`, the same function on both sides). The first opening and the first typing of the process are apart: on cm6's side they include compiling the engine's code as it runs.
+Each output holds every time (the samples file) and, over the steady times, the median and the 99th percentile by nearest rank (the value at rank `ceil(p / 100 * n)`), the slowest, the mean and the count (`stats`, the same function on both sides). The first opening, typing, paste, saving and restoring of the process are apart: on cm6's side they include compiling the engine's code as it runs.
 
 ## Memory
 
