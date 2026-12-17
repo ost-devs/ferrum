@@ -3,9 +3,9 @@
 
     python3 docs/showcase/page/build.py
 
-Every number on the page is an element bound to its data key (`data-k`, with `data-f` its format) under
-docs/showcase/data/ferrum-state/0.2.0, formatted by `tools/showcase.py`'s own `fmt` and read by its own `value`, so
-that `python3 tools/showcase.py check docs/showcase/site/index.html --data docs/showcase/data/ferrum-state/0.2.0`
+Every number on the page is an element bound to its data key (`data-k`, with `data-f` its format) under the
+data root docs/showcase (a run's outputs under data/<crate>/<version>/, the corpus, a crate's correctness.json), formatted by `tools/showcase.py`'s own `fmt` and read by its own `value`, so
+that `python3 tools/showcase.py check docs/showcase/site/index.html --data docs/showcase`
 computes each again. A text that holds a digit and is no figure (a name such as cm6 or UTF-8, a target of
 docs/foundation/ferrum-foundation.md §1) is marked `data-literal` with its reason. Words that judge a comparison
 (faster, slower, about the same) are computed here from the same values and the band of tools/bench_report.py,
@@ -27,7 +27,9 @@ from showcase import fmt, value  # noqa: E402
 sys.path.insert(0, HERE)
 import prose  # noqa: E402
 
-DATA = os.path.join(ROOT, "docs", "showcase", "data", "ferrum-state", "0.2.0")
+DATA = os.path.join(ROOT, "docs", "showcase")      # the page's data root: every key names its file from here
+RUN_KEY = "data/ferrum-state/0.2.0/"                 # the run's directory, as a key names it
+RUN = os.path.join(DATA, *RUN_KEY.strip("/").split("/"))
 OUT = os.path.join(ROOT, "docs", "showcase", "site", "index.html")
 CORRECTNESS = os.path.join(ROOT, "docs", "showcase", "bench", "ferrum-state", "correctness.json")
 STYLE = os.path.join(HERE, "style.css")
@@ -91,12 +93,12 @@ def para(pid, cls="lede"):
 
 def SK(runner, out, path):
     """A key into summary.json: the statistics of one output's number over the run's rounds."""
-    return f"summary.json:{runner}['out/{runner}/{out}.json'].{path}"
+    return f"{RUN_KEY}summary.json:{runner}['out/{runner}/{out}.json'].{path}"
 
 
 def RK(runner, rnd, out, path):
     """A key into one round's output."""
-    return f"{runner}/{rnd}/out/{runner}/{out}.json:{path}"
+    return f"{RUN_KEY}{runner}/{rnd}/out/{runner}/{out}.json:{path}"
 
 
 def E(template, *keys):
@@ -193,7 +195,7 @@ def doc_facts(doc):
 def block_text(doc):
     """The block typed into doc, from the run's own keys; a digit in it bound to its key."""
     script = doc.split("-")[1]
-    keys_file = os.path.join(DATA, "typing-ferrum", "1", "out", "typing-ferrum", f"{doc}.json")
+    keys_file = os.path.join(RUN, "typing-ferrum", "1", "out", "typing-ferrum", f"{doc}.json")
     keys = json.load(open(keys_file, encoding="utf-8"))["keys"]
     out = []
     for i, ch in enumerate(keys):
@@ -512,7 +514,7 @@ def correctness_cases():
 
 def correctness():
     cmp_ = lambda p: SK("clusters", "compare", p + ".mean")
-    by = json.load(open(os.path.join(DATA, "clusters", "1", "out", "clusters", "compare.json"),
+    by = json.load(open(os.path.join(RUN, "clusters", "1", "out", "clusters", "compare.json"),
                         encoding="utf-8"))["by_dominant_script"]
     out = [f'<div class="big"><p class="figure">{num(cmp_("cm6_stops_inside_ferrum_cluster"), "int")}</p>'
            f'<p>places where {T("[cm6]")} stops inside what Ferrum keeps as one character, among '
@@ -559,7 +561,7 @@ def stamp_path(at):
 
 
 def stamp_table():
-    st = json.load(open(os.path.join(DATA, "stamp.json"), encoding="utf-8"))
+    st = json.load(open(os.path.join(RUN, "stamp.json"), encoding="utf-8"))
     out = ['<div class="table-wrap"><table class="tbl stamp"><thead><tr><th>Condition</th><th>Value</th></tr>'
            '</thead><tbody>']
     for at in stamp_leaves(st):
@@ -569,13 +571,13 @@ def stamp_table():
                 name.append(lit(f"[{a}]", "a position in a list of the stamp"))
             else:
                 name.append(lit(a, "a name in the stamp") if any(ch.isdigit() for ch in a) else esc(a))
-        out.append(f'<tr><td>{" ".join(name)}</td><td>{num("stamp.json:" + stamp_path(at))}</td></tr>')
+        out.append(f'<tr><td>{" ".join(name)}</td><td>{num(RUN_KEY + "stamp.json:" + stamp_path(at))}</td></tr>')
     out.append("</tbody></table></div>")
     return "".join(out)
 
 
 def conditions_words():
-    s = lambda p: "stamp.json:" + p
+    s = lambda p: RUN_KEY + "stamp.json:" + p
     return (f'<ul class="conds">'
             f'<li>One machine: {num(s("cpu"))}, {num(s("cores"), "int")} cores, {num(s("memory_bytes"), "bytes")} '
             f'of memory, {num(s("kernel"))}; load average before the run {num(s("load_before[0]"), "fixed2")}, '
@@ -619,7 +621,7 @@ def costs():
 
 
 def page():
-    st = "stamp.json:"
+    st = RUN_KEY + "stamp.json:"
     parts = []
     parts.append(section("typical", "Everyday editing: the typical note",
                          para("blocks", "sub") + '<div class="duo">'
