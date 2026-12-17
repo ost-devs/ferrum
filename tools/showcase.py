@@ -86,7 +86,8 @@ run: how every measurement of the page is made. It makes the tree of <tag> with
 `python3 tools/at_commit.py <tag> .scratch/showcase/tree-<tag> --carry docs/showcase` (the tag's code, HEAD's tools
 and the working tree's docs/showcase), fails unless the tree's HEAD is the tag's commit, and reads the runners from
 <runners.json> (default `docs/showcase/bench/<crate>/runners.json`): a JSON list of objects `name` (unique),
-`side` (`ferrum` or `cm6`), `command` (a shell command), `cwd` (from the tree's root) and `outputs` (paths from
+`side` (`ferrum`, `cm6`, or `both` for a runner that times nothing and runs the two sides together, such as one
+that compares their results), `command` (a shell command), `cwd` (from the tree's root) and `outputs` (paths from
 `cwd`). It runs them <k> times (default 2), each round in an order that alternates the sides and starts each round
 with the other side, with SHOWCASE_TREE, SHOWCASE_CRATE and SHOWCASE_ROUND (1-based) in the environment; before a
 run it deletes the runner's outputs, and fails when a runner exits non-zero or leaves an output missing. <dir>
@@ -100,9 +101,10 @@ run it deletes the runner's outputs, and fails when a runner exits non-zero or l
                             load averages), wall_s (each runner's wall time per round, in seconds)
   summary.json              per runner and output (.json and .jsonl outputs that are not G8 records), the output's
                             structure with each number present in every round at the same path replaced by `mean`,
-                            `s` = (max - min) / min of its rounds (0 for one round; with two, as
-                            `tools/bench_report.py` computes it) and `band` = max(1.25, 1 + 2s); a list keeps its
-                            indices, null where an item holds no such number
+                            `s` = (max - min) / min of its rounds (0 for one round or equal values; with two, as
+                            `tools/bench_report.py` computes it) and `band` = max(1.25, 1 + 2s), both null when
+                            the values differ and the smallest is not above zero (no spread is relative to it); a
+                            list keeps its indices, null where an item holds no such number
   entries.json              when G8 records ran on both sides: `tools/bench_report.py <crate> --cm6 ... --after ...
                             --json`, run from the tree, its page written under .scratch/showcase/bench_report/
 It fails, before and after the runs, when a tracked file outside docs/showcase/ and tools/ differs in the tree from
@@ -887,9 +889,16 @@ def _opt(args, k, default=None):
 
 
 def _stats(vals):
+    """Mean, s and band of a list of numbers; s and band None where the values differ and the smallest is not above
+    zero, since a spread relative to it means nothing (Q13 of the showcase, docs/decisions/method.md)."""
     lo, hi = min(vals), max(vals)
-    s = (hi - lo) / max(lo, 1e-3) if len(vals) > 1 else 0.0
-    return {"mean": sum(vals) / len(vals), "s": s, "band": max(1.25, 1 + 2 * s)}
+    mean = sum(vals) / len(vals)
+    if hi == lo or len(vals) < 2:
+        return {"mean": mean, "s": 0.0, "band": 1.25}
+    if lo <= 0:
+        return {"mean": mean, "s": None, "band": None}
+    s = (hi - lo) / lo
+    return {"mean": mean, "s": s, "band": max(1.25, 1 + 2 * s)}
 
 
 def combine(nodes):
@@ -992,8 +1001,8 @@ def cmd_run(args):
         miss = [f for f in ("name", "side", "command", "cwd", "outputs") if f not in r]
         if miss:
             sys.exit(f"runner {r.get('name')!r}: no {', '.join(miss)}")
-        if r["side"] not in ("ferrum", "cm6"):
-            sys.exit(f"runner {r['name']}: side {r['side']!r} is not ferrum or cm6")
+        if r["side"] not in ("ferrum", "cm6", "both"):
+            sys.exit(f"runner {r['name']}: side {r['side']!r} is not ferrum, cm6 or both")
         for p in [r["cwd"]] + r["outputs"]:
             if os.path.isabs(p) or ".." in p.split("/"):
                 sys.exit(f"runner {r['name']}: {p!r} is not a path inside the tree")

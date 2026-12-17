@@ -3917,4 +3917,80 @@ Two classes repeat:
 
 **Reopens it.** The expectation's measurement: medium-effort showcase runs whose defects a later step finds more often than the high-effort ones did. The maintainer also finding at step 12 a claim the reviewer should have flagged. Either goes to the maintainer as a fact, with what `high` would cost.
 
-**Checked against.** `python3 tools/ledger.py report showcase` at cbb7d7d: 10 `showcase-writer` runs at `high` (1,424,279 tokens), and the escapes by the step that made them, two made by a worker run (step 1, b870c42; step 4-c, cd5ed1d). Both definitions' frontmatter (`effort: high` before this commit; their bodies name no level). The plan step this changes is a standing rule. Every later step reads it, and none runs through a tool that reads the level.
+**Checked against.** `python3 tools/ledger.py report showcase` at cbb7d7d: 10 `showcase-writer` runs at `high` (1,424,279 tokens), and the escapes by the step that made them, two made by a worker run (step 1, b870c42; step 4-c, cd5ed1d). Both definitions' frontmatter, `.claude/agents/showcase-writer.md` and `.claude/agents/showcase-reviewer.md` (`effort: high` before this commit; their bodies name no level). The plan step this changes is a standing rule. Every later step reads it, and none runs through a tool that reads the level.
+
+## 2026-12-17 · cm6's memory figure that goes negative: a figure is what dropping the state frees (Q13 of the showcase)
+
+*Decided by the consultant, at the call `question showcase` after step 5c. Binding text: `docs/showcase/plan.md`, the standing rule "Memory: what the state alone keeps alive" and step 5d, its item *Memory*; `tools/showcase.py` `_stats` and its docstring; `tools/README.md`, its row.*
+
+**Question.** At step 5c's runners, cm6's `large-latin` state counted `[347152, 353920, 344680, 387640, -6736]`: the heap after the fifth state was built was smaller than before. On the typical documents the fourth construction was four to five times the others. The band of Q7 divides by the smallest value, so it means nothing then, and `_stats` divided by `max(lo, 1e-3)`, which turns a negative value into a band of about 10^8 without a word.
+
+**What I ran.** A probe of my own, untimed (`.scratch/showcase/q13-probe/probe.mjs` and its outputs, not data), on the four documents, three processes each, beside step 5b's pilot. It measures each of five constructions after a first two ways: the growth from the baseline before the construction (the runners' measure), and what dropping frees (memory in use with the states held, less once they are dropped). Each way ran with two `gc()` calls and with collections repeated until two readings in a row are equal, and with and without `--no-concurrent-recompilation --no-concurrent-osr`.
+- *Growth, as the runners measure.* Still unstable with every setting. The fourth construction stays large even with the flags (`typical-latin` `[17008, 7936, 7944, 32576, 7864]`), so the growth counts code compiled during a construction.
+- *Drop, repeated collections, no flags.* Han documents nearly exact. Latin documents still negative at times (`typical-latin` `[7656, -5200, 7624, 7680, 7960]`).
+- *Drop, repeated collections, flags.* The same values in all three processes: `typical-latin` `[7656, 7656, 7624, 7680, 7960]`, typed `124152` five times; `large-latin` `[345432, 345432, 345440, 345440, 345608]`, typed `182392`; `typical-han` `[5504, 5504, 5472, 5472, 5472]`, typed `50560`; `large-han` `[126688, 126688, 126656, 126656, 126824]`, typed `68992`. That is a spread of at most 4.4%, and no value at or below zero. With two `gc()` calls instead of the repeated ones, the typed figures move by about 800 bytes (1–2%).
+- *The flags do not change what a state holds.* The same figures (126,688; 5,504; 345,432; 68,992; 50,560; 124,152) appear in the undisturbed constructions of the runs without the flags.
+
+**Decision** [high].
+1. **A figure is what dropping the state frees, on both sides.** That is the standing rule's own definition, "what the state alone keeps alive", measured directly. The growth from a baseline was a stand-in for it, and it counts what the engine allocates during a construction and keeps (compiled code). It also loses what V8 frees late from an earlier one. The typed states are measured the same way: dropped while the state they were typed from is held.
+2. **On cm6's side, collections repeat until the heap stops changing, and the optimizing compilers run on the main thread** (`--no-concurrent-recompilation --no-concurrent-osr`, the memory runner only). Code compiled in the background is installed whenever its job ends, which can be between two readings. The flags change when it lands, not what a state holds, so the condition "cm6 as applications run it" still holds for what the page counts. Timed runners keep V8's defaults.
+3. **What each later construction leaves once dropped is recorded as the engine's,** per construction, beside the figures. A reader can then see where the old growth's surplus went.
+4. **A figure at or below zero fails the runner, and `_stats` gives no `s` or band where the values differ and the smallest is not above zero.** A garbage band reads as "about the same", which is a silent error. The data run's memory entries are the new runners', since step 5d changes them before step 6.
+
+**Lost.**
+- *Keep the growth and take the median.* The median of five survives one negative value. The range the page shows beside it, and the band, do not. It would also keep counting compiled code as the state's.
+- *Turn off the optimizers (`--max-opt=0`).* That changes more of V8 than when code lands, and nothing showed it is needed.
+- *A clamp, or a band from the median's neighbours.* This hides the cause instead of measuring the defined quantity.
+
+**Confidence.** High on the measure. The probe agrees across three processes on every document. Medium on Ferrum's side, which the probe did not run. Its allocator count is exact, and step 5d's run shows it.
+
+**Reopens it.** A run showing that the flags change a figure beyond the five constructions' spread, or step 6's spread beyond E214's bound.
+
+**Measured by.** E214.
+
+**Checked against.** `cm6/memory.mjs` `heap`, `construct` and `once`, and `rust/src/bin/memory.rs` `construct` and `main`, at 3f74453. `tools/showcase.py` `_stats` and `combine`: the new `_stats` gives `{'s': None, 'band': None}` on `[-6736, 347152]` and on `[0, 4]`, and `s` 0 on equal values, run in this call. `selftest`: 19 cases, 0 failing. The figures above are the probe's outputs in `.scratch/showcase/q13-probe/out*.txt`, read in this call. `python3 .claude/hooks/guard.py paths showcase-writer` on the paths of step 5d: 0 outside.
+
+## 2026-12-17 · The comparison of the two cluster runners has no step that runs it (Q11 of the showcase)
+
+*Decided by the consultant, at the same call. Binding text: `docs/showcase/plan.md` steps 5c, 5d (its item *Clusters in one runner*) and 6; `tools/showcase.py` `run` (`side` `both`) and its docstring; `tools/README.md`, its row.*
+
+**Question.** The count of step 5c item (ii) compares the outputs of `clusters-cm6` and `clusters-ferrum`. `tools/showcase.py run` gives a runner only its own side, and nothing runs `clusters_compare.py` on a data run's outputs. The notes are fetched from the network in a fresh tag tree.
+
+**Decision** [high].
+1. **One runner, `clusters`, side `both`, runs the two sides and the comparison.** It writes the notes once. The two sides run as separate runners because time is measured that way, and this measure times nothing. A third value of `side`, for a runner that times nothing, is the one change the tool needs. Its outputs are then committed with the data run, where a key binds them. Step 5d makes it, since it already writes `runners.json` and `method.md`.
+2. **Step 5c's own pilot goes.** Step 5d changes both its memory runners (Q13) and its cluster runners, so 5d's pilot covers them. A pilot of runners about to change would cost a run and prove nothing that lasts.
+3. **Step 6 first runs the notes reader in the tag's tree.** It fetches only what is missing, so the two-hour run needs no network. A fetch that failed halfway would lose every runner timed before it.
+
+**Lost.**
+- *A derived step in `run` that reads two runners' outputs.* It is more general, but no other measure needs it now. A `both` runner covers any comparison that times nothing.
+- *The comparison in the page's build.* The build would then need the notes, and through them the network. The page builds from committed data only.
+- *The orchestrator runs the comparison by hand after step 6.* That is a step a tool does exactly, and it would hold an output outside `run`'s stamp.
+
+**Confidence.** High.
+
+**Reopens it.** A measure that must compare runners that are timed.
+
+**Measured by.** E215.
+
+**Checked against.** `tools/showcase.py` `cmd_run` (the side check, the deletion of outputs, `_order`): `_order` on four runners, one of them `both`, gives `['a','b','c','d']` and `['b','c','a','d']` for rounds 0 and 1, run in this call. `docs/showcase/corpus/measure.py` `fetch_source` fetches only a source whose commit is missing. The tag tree's `.scratch/showcase/corpus/` holds only `ucd` today (`ls`, this call). `cm6/clusters_compare.py` takes `--notes` (its docstring).
+
+## 2026-12-17 · On the corpus, cm6 and Ferrum stop at the same places (Q12 of the showcase)
+
+*Decided by the consultant, at the same call. Binding text: `docs/showcase/plan.md` step 8a and the standing rule "The corpus for a crate that lays out text"; `docs/showcase/README.md`, "More than speed".*
+
+**Question.** The smoke of step 5c found no position, among 29,610,732 in 6,896 notes, where the two functions stop differently. The brief asks for "correct results on real text". What does the page say?
+
+**Decision** [high on 1 and 2; medium-high on 3].
+1. **The page shows the count as it is, and says what it means.** On these notes cm6 and Ferrum stop at the same places. The page names the scripts the notes hold (mostly Latin and Han) and those they lack, and claims no gain on real text. A zero is a result: the improvement costs nothing on the text most notes are in. Hiding it, or replacing it with a sample chosen to differ, would mislead the reader.
+2. **The gain is shown in the fixtures' cases, labeled constructed, with the script of each.** The brief's bullet is reworded to keep real text and constructed cases apart.
+3. **A later corpus seeks the people for whom it differs.** The probe of step 5c shows cm6 stopping inside the Devanagari conjunct `क्षि`. That conjuncts are common in Hindi writing is a deduction, not measured. Notes in Indic scripts are sought among the prose sources of the version that shows `ferrum-view`. That version is when cursor motion, where a person meets a cluster, first reaches the page. Doing it now would add a source search and a licence review to a version whose figures do not move the cursor.
+
+**Lost.** *Add Indic notes now.* That delays version one for a measure no figure in it yet uses. *Drop the corpus count.* That loses the evidence that the improvement changes nothing on most text.
+
+**Confidence.** High that the zero is shown as it is. Medium-high on the timing of item 3.
+
+**Reopens it.** The maintainer's judgment at step 12, or a reviewer finding that the page implies a gain on real text.
+
+**Measured by.** E216.
+
+**Checked against.** `docs/showcase/bench/ferrum-state/method.md` "Clusters on real notes" at 3f74453 (its smoke and its probe output). The plan step this changes is 8a. It runs through `tools/showcase.py check`, which binds the count to step 6's `clusters/<round>/out/clusters/compare.json`.
