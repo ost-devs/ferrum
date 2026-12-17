@@ -26,6 +26,10 @@ What it checks, each a failure when it does not hold:
   ids       every behavior (`<prefix>.<Item>.B<n>`), decision row (`<prefix>.cm6.<nnn>.d<n>`), inventory item
             (`<prefix>.cm6.<nnn>`), improvement row (`<prefix>.imp.<nnn>`), fixture (`<chunk>:F<n>`), `D<n>` of
             .claude/rules/decisions.md and `N<n>` of .claude/rules/rust-naming-decisions.md the card names exists.
+  state     (M99) no sentence that tells the run to create a file (`create`, `creates`, `created`, `creating` outside a
+            backtick span, and not conditional: `if missing`, `if absent`, `if it does not exist`, `unless`) names a
+            file (not a directory) that exists at the card's base: an existing file is added to, and a worker told to
+            create it may write it whole.
   covers    every id the card writes after `// covers:` (up to the end of its backtick span or line) is of a kind the
             `// covers:` reading of tools/impl_check.py (`covers`) accepts: a behavior, a decision row, an improvement
             row, or a `D<n>` of .claude/rules/decisions.md.
@@ -198,6 +202,17 @@ def main():
         if not sizes: fail("lines", f"{p}:{lo}: a line of a directory")
         elif not any(1 <= lo <= hi <= n for n in sizes.values()):
             fail("lines", f"{p}:{lo}{'-' + str(hi) if hi != lo else ''}: " + "; ".join(f"{f} has {n} lines" for f, n in sizes.items()))
+
+    # state (M99): a sentence that tells the run to create a file names no file that exists at the card's base; such a
+    # file is appended to or edited, and a worker that trusts "create" may write it whole (the Write tool of newer
+    # models overwrites a file it never read: mirrors/claude-code-docs/en/tools-reference.md, the Write tool)
+    for sent in re.split(r"(?<=[.;:])\s+|\n\s*\n", text):
+        if not re.search(r"\bcreat(?:e|es|ed|ing)\b", re.sub(r"`[^`\n]*`", "", sent), re.I): continue  # a code name such as `File::create` is no instruction
+        if re.search(r"\bif (?:it is |it's )?(?:missing|absent)\b|\bif it does not exist\b|\bunless\b", sent, re.I): continue
+        # path_refs leaves out a file at the root (no `/`), which is where THIRD-PARTY-NOTICES.md is
+        for p in dict.fromkeys(t.strip("(),;'\"") for sp in spans(sent) for t in sp.split()):
+            if PATH.match(p) and not p.endswith("/") and not p.startswith((".scratch/", "target/")) and tree.exists(p):
+                fail("state", f"{p}: the card says to create it, and it exists at the base; say what the run adds to it")
 
     # writes
     wp = []

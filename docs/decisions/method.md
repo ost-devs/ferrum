@@ -3612,3 +3612,28 @@ Two classes repeat:
 **Measured by.** E203, E204.
 
 **Checked against.** `tools/showcase.py` `cmd_run` (`--only`; an output directory that must be empty; `stamp.json` `runners` from `git status --porcelain` of the runners' directory, where `/docs/showcase/**/node_modules/` and `/docs/showcase/**/target/` are gitignored, `.gitignore:16-17`; outputs copied to `<name>/<round>/<output>`, which is the glob the typing check reads). `tools/card_check.py` lines 335 to 370: a section continuing a run that itself continued another must name `**Stop-loss:** M<n>`, found in `docs/workflow/questions.md` or `docs/decisions/method.md`, and must hold a pasted block from the account. `python3 .claude/hooks/guard.py paths showcase-writer` on the fifteen untracked files: 0 outside, and on the paths of 3-d (`rust/src/bin/memory.rs`, `method.md`, `docs/showcase/questions.md`, `.scratch/showcase/`): 0 outside. The orchestrator's checks of item 1, as run in this call: `cargo build -q --release --locked` exits 0; `node --check` passes on the five modules; `cargo tree --locked -p ferrum-state -e normal,build --prefix none` gives the same eight packages in `rust/` and in `.scratch/showcase/tree-ferrum-state-v0.2.0` (HEAD be5b6a3); `check_refs docs/showcase` finds only `STALE` on the card's `refs:planned` `runners.json`.
+
+## 2026-12-17 · A card that says "create" of a file that exists (M99), and E198
+
+*Decided by the consultant, at the method call on M100. Binding text: `tools/card_check.py`, the check `state`, and its row of `tools/README.md`.*
+
+**Question.** The card of the showcase's step 2 told its worker to create `THIRD-PARTY-NOTICES.md` at the root (f119b87). The file existed, holding cm6's and Unicode's notices. The worker read it and added a section. `card_check` passed the card, because it reads paths, lines, write rules, ids and commands, not what a card says about the state of a path.
+
+**Decision** [high]. **`card_check` fails a sentence that tells the run to create a file that exists at the card's base.**
+- *The premise that made it harmless is gone.* The question assumed a worker that trusts "create" and writes the file whole is a rare case, caught by a diff. But the Write tool no longer protects against it. On newer models, the tool overwrites an existing file the run never read (`mirrors/claude-code-docs/en/tools-reference.md`, the Write tool: "Newer models can overwrite a file they never read this session"). Every worker here runs on such a model. So the harm is one ordinary tool call away: a notices file dropped, a record emptied. Nothing in a later step reads for that loss.
+- *The claim can be read from data.* "Create" plus a path is a claim about the tree at the card's base, which `card_check` already holds (`Tree.exists`). Unlike most of the card escapes of `ferrum-state`'s conformance, this is a claim a tool can check, so by my standing rule it goes to the tool and not into a sentence for the orchestrator (M46).
+- *Its scope, tried before adoption.* The word counts outside backtick spans, so a code name such as `File::create` is not an instruction. A sentence that makes it conditional (`if missing`, `if absent`, `if it does not exist`, `unless`) passes. Only files count, not directories. Root files count too: `path_refs` skips a path with no `/`, which is where this file lives. Over all 221 committed versions of every card (`docs/parity/*/cards/*.md`, `docs/showcase/cards/*.md`, each at its own commit with `--rev`), it fails exactly the two versions holding the sentence (8632957, f119b87) and nothing else. An earlier draft also failed the cards that cite `File::create` beside `crates/ferrum-state/benches/g8.rs`, and a verifier's "create it on the first sample" about a directory. Those are the two refinements above. The current cards give the same results as before the check: the showcase card passes, and the three header-only cards of `ferrum-state` fail only on `base`, as they already did.
+
+**E198 settled, refuted, before its point.** It expected no escape of class `card` in the showcase's first version, and three are already in the ledger: this one, the drafts with no place, and the commit form that takes no new file. None of the three is a claim `card_check` read when E198 was written. Each was fixed at its cause: this check, and the card header's lines on `.scratch/showcase/` and on `git add --`. The premise that refuted it is that taking showcase cards through `card_check` covers what it already checked, not the new kinds of claim a new kind of work brings. E205 measures this fix alone.
+
+**Lost.**
+- *No check, and a reopening on a second escape.* That was my first leaning, resting on the Write tool's read-before-overwrite rule. The mirrored page shows that rule no longer binds this model.
+- *A sentence in the orchestrator's notes.* A sentence did not bind a running session at M46, and the claim is data.
+
+**Confidence.** High.
+
+**Reopens it.** A card refused for a sentence that is no instruction to create, which the orchestrator then rewords only to pass. That refinement goes into the tool.
+
+**Measured by.** E205.
+
+**Checked against.** `tools/card_check.py` (`path_refs`, which skips a path without `/`; `spans`; `Tree.exists` at `--rev`), run in this call on every committed card version as described above.
