@@ -1,7 +1,7 @@
 """The page's prose that holds no number (docs/showcase/plan.md, step 8a): each paragraph by its id.
 
 Tokens the build replaces with a literal element (build.py, LITERALS): [V8], [cm6], [CodeMirror 6], [UTF-8], [UTF-16],
-[1 ms], [8.3 ms], [120 Hz], [99th], [D6], [state.imp.001], [state.imp.027]. Every number a paragraph needs is
+[1 ms], [8.3 ms], [120 Hz], [99th], [D6], [state.imp.001], [state.imp.027], [state.imp.028], [state.imp.029]. Every number a paragraph needs is
 written by build.py, bound to its data key, never here.
 """
 
@@ -107,10 +107,10 @@ P = {
     "costs-slower": "Where Ferrum is slower, or uses more memory, than [cm6] beyond the spread of the runs:",
     "costs-over": "Where a Ferrum figure is above its target:",
     "costs-buys": (
-        "None of the time costs above buys anything this page can show; they are weighed under the register "
-        "row [state.imp.027], which records Ferrum's operations that are slower than [cm6]. The states of a "
-        "typed paragraph take more memory on Ferrum on every note measured. With hundreds of cursors, a "
-        "keystroke is past the target on both engines."),
+        "None of the time costs above buys anything this page can show. The register row [state.imp.027], "
+        "which weighed Ferrum's operations that are slower than [cm6], is declined: no person perceives them on "
+        "the notes people edit. The keystroke at hundreds of cursors, past the target on both engines, is "
+        "weighed by the row [state.imp.029], and the memory the kept states take by [state.imp.028]."),
     "conditions": "The conditions of the run, in words. Every value of the run's record is in the table under "
                   "All measurements.",
     "cond-back-to-back": (

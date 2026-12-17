@@ -72,6 +72,8 @@ LITERALS = {
     "[D6]": lit("D6", "a decision's id, .claude/rules/decisions.md"),
     "[state.imp.001]": lit("state.imp.001", "a register row's id"),
     "[state.imp.027]": lit("state.imp.027", "a register row's id"),
+    "[state.imp.028]": lit("state.imp.028", "a register row's id"),
+    "[state.imp.029]": lit("state.imp.029", "a register row's id"),
 }
 
 
