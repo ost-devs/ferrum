@@ -111,6 +111,9 @@ P = {
         "which weighed Ferrum's operations that are slower than [cm6], is declined: no person perceives them on "
         "the notes people edit. The keystroke at hundreds of cursors, past the target on both engines, is "
         "weighed by the row [state.imp.029], and the memory the kept states take by [state.imp.028]."),
+    "costs-register": (
+        "Each cost is weighed in a row of Ferrum's register of improvements, where every way Ferrum could do "
+        "better is recorded and given a status. Where those rows stand:"),
     "conditions": "The conditions of the run, in words. Every value of the run's record is in the table under "
                   "All measurements.",
     "cond-back-to-back": (
@@ -143,3 +146,23 @@ P = {
         "Built by docs/showcase/page/build.py from the committed data of one run. Every number is bound to its "
         "data key and checked by tools/showcase.py."),
 }
+
+# The register rows the showcase's step 7 decided (docs/parity/ferrum-state/raw/improvements.jsonl, their `status`,
+# `when` and `note`): id token, what the row is about, its status, its point or the reason it was declined.
+REGISTER = [
+    ("[state.imp.028]", "A kept state holds no table of facet defaults that it does not need, which is most of "
+     "what a typed state holds beyond [cm6]'s", "scheduled",
+     "In ferrum-state's next delta that changes its code, before ferrum-view's implementation stage starts."),
+    ("[state.imp.026]", "Column arithmetic and cluster stepping at native speed under the [UAX #29] segmentation "
+     "of [state.imp.001]", "scheduled",
+     "In the same delta, the one that makes [state.imp.028]."),
+    ("[state.imp.027]", "Single operations where Ferrum is slower than [cm6], outside [state.imp.026]",
+     "declined",
+     "No person perceives them on the notes people edit: every scenario a person waits on is faster than "
+     "[cm6]'s or about the same, except the two slower medians listed above, each a small fraction of the "
+     "keystroke target; recovering them would change proven code for no gain anyone can name. Reopened if a keystroke of ferrum-view's version of this page is slower than [cm6]'s beyond the "
+     "band with these operations on its profile."),
+    ("[state.imp.029]", "Typing with many cursors in a large note within the keystroke target", "candidate",
+     "Weighed in the same delta, where a way to give change_by_range's result for every callback with less than "
+     "quadratic work is sought; at the latest at the specification of ferrum-commands."),
+]

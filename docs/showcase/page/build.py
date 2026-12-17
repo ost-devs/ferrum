@@ -74,6 +74,8 @@ LITERALS = {
     "[99th]": lit("99th", "the plan's rule for the large note, docs/showcase/plan.md \"Documents\""),
     "[D6]": lit("D6", "a decision's id, .claude/rules/decisions.md"),
     "[state.imp.001]": lit("state.imp.001", "a register row's id"),
+    "[state.imp.026]": lit("state.imp.026", "a register row's id"),
+    "[UAX #29]": lit("UAX #29", "a Unicode standard's name"),
     "[state.imp.027]": lit("state.imp.027", "a register row's id"),
     "[state.imp.028]": lit("state.imp.028", "a register row's id"),
     "[state.imp.029]": lit("state.imp.029", "a register row's id"),
@@ -836,7 +838,15 @@ def costs():
     over = [f"<li>{h}</li>" for _, h in OVER]
     return (f'{para("costs-slower", "sub")}<ul class="costs">{"".join(items)}</ul>'
             f'{para("costs-over", "sub")}<ul class="costs">{"".join(over)}</ul>'
-            f'{para("costs-buys", "sub")}')
+            f'{para("costs-buys", "sub")}{register()}')
+
+
+def register():
+    """The register rows the costs name, with the status step 7 gave each (prose.REGISTER)."""
+    rows = "".join(f'<div class="reg-row"><p class="reg-id">{T(rid)} <span class="lab st-{esc(st)}">{esc(st)}</span>'
+                   f'</p><p class="reg-what">{T(what)}</p><p class="c">{T(why)}</p></div>'
+                   for rid, what, st, why in prose.REGISTER)
+    return f'{para("costs-register", "sub")}<div class="reg">{rows}</div>'
 
 
 def page():
