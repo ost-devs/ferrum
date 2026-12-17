@@ -121,9 +121,24 @@ P = {
         "whose lines are shorter than a prose writer's. Each source weighs the same, so that no author's way "
         "of splitting text into files sets the sizes."),
     "all-measurements": (
-        "Every timed operation of the crate's own benchmark, on both engines and at every size, with "
-        "constructed extremes labeled, belongs here; that level is not built yet. This preview holds the "
-        "complete record of the run's conditions."),
+        "Every timed operation of the crate's own benchmark, on both engines at each of its three sizes, the "
+        "work beside typing on a constructed note far larger than any real one, and the complete record of the "
+        "run's conditions. A single operation is not something a person waits on: the scenarios above are what "
+        "a keystroke, an opening or a save is made of. These figures are for readers who want the detail."),
+    "all-g8": (
+        "Each operation is timed alone, many times, on an input built from its size n by a fixed rule, the same "
+        "on both sides; the figure is the median, averaged over the run's two rounds. The verdict counts a "
+        "difference only beyond the band the two rounds' spread allows, as above. Open a group to see its "
+        "operations."),
+    "all-g8-extremes": (
+        "A size is labeled extreme when its input is larger, in what its n counts, than anything in the corpus "
+        "of real notes; within real notes when some note is at least that large. An operation whose n counts "
+        "something the corpus does not measure (the sections of a change, the ranges of a set, cursors, a "
+        "configuration's inputs) carries neither label. The corpus's largest values:"),
+    "all-par-extreme": (
+        "The scenario of Work beside typing, run on the benchmark's own document at its largest size: a note "
+        "with far more lines than any note of the corpus. It shows how each way scales, not what a person "
+        "editing a real note meets."),
     "footer": (
         "Built by docs/showcase/page/build.py from the committed data of one run. Every number is bound to its "
         "data key and checked by tools/showcase.py."),

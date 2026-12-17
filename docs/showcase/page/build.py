@@ -16,6 +16,7 @@ import html
 import json
 import os
 import re
+import subprocess
 import sys
 import unicodedata
 
@@ -76,6 +77,7 @@ LITERALS = {
     "[state.imp.027]": lit("state.imp.027", "a register row's id"),
     "[state.imp.028]": lit("state.imp.028", "a register row's id"),
     "[state.imp.029]": lit("state.imp.029", "a register row's id"),
+    "[1 ns]": lit("1 ns", "tools/bench_report.py's threshold for a time near the clock's resolution (floor)"),
 }
 
 
@@ -432,10 +434,20 @@ def parallel():
                  f'({num(SK("parallel-ferrum", d, "word_count.mean"), "int")} of them) after each change</p>')
         out.append(f'<div class="col">{cell}</div>')
     out.append("</div>")
-    out.append('<div class="table-wrap"><table class="tbl"><thead><tr><th>Note</th><th>Way</th>'
-               '<th>Keystroke: median</th><th>Slowest in a hundred</th><th>Slowest</th>'
-               '<th>One search</th><th>Main thread\'s cost per change</th></tr></thead><tbody>')
-    for d in ("large-latin", "large-han"):
+    out.append(par_table(("large-latin", "large-han")))
+    out.append(f'<p class="c">The worker kept current is first sent the whole note once: '
+               f'{num(SK("parallel-cm6-changes", "large-latin", "initial_copy_ns.mean"), "time-ns")} '
+               f'(Latin), {num(SK("parallel-cm6-changes", "large-han", "initial_copy_ns.mean"), "time-ns")} (Han), '
+               f'and holds a second copy of the text.</p>')
+    return "".join(out)
+
+
+def par_table(docs, label=doc_label):
+    """Every way's keystrokes and costs during the search, on each of docs."""
+    out = ['<div class="table-wrap"><table class="tbl"><thead><tr><th>Note</th><th>Way</th>'
+           '<th>Keystroke: median</th><th>Slowest in a hundred</th><th>Slowest</th>'
+           '<th>One search</th><th>Main thread\'s cost per change</th></tr></thead><tbody>']
+    for d in docs:
         for lbl, r, _ in PAR:
             cost = {"parallel-ferrum": ("handoffs.time.median_ns", "hand the state over"),
                     "parallel-cm6-worker": ("copies.time.median_ns", "copy and send the text"),
@@ -444,13 +456,9 @@ def parallel():
                  else "none: the search runs between keystrokes")
             cells = "".join(f'<td>{num(SK(r, d, "steady." + s + ".mean"), "time-ns")}</td>'
                             for s in ("median_ns", "p99_ns", "max_ns"))
-            out.append(f'<tr><td>{doc_label(d)}</td><td>{T(lbl)}</td>{cells}'
+            out.append(f'<tr><td>{label(d)}</td><td>{T(lbl)}</td>{cells}'
                        f'<td>{num(SK(r, d, "searches.time.median_ns.mean"), "time-ns")}</td><td>{c}</td></tr>')
     out.append("</tbody></table></div>")
-    out.append(f'<p class="c">The worker kept current is first sent the whole note once: '
-               f'{num(SK("parallel-cm6-changes", "large-latin", "initial_copy_ns.mean"), "time-ns")} '
-               f'(Latin), {num(SK("parallel-cm6-changes", "large-han", "initial_copy_ns.mean"), "time-ns")} (Han), '
-               f'and holds a second copy of the text.</p>')
     return "".join(out)
 
 
@@ -578,6 +586,145 @@ def correctness():
     return "".join(out)
 
 
+# ---------------------------------------------------------------- all measurements
+
+ENTRIES = "entries.json"
+SIZES = ("n", "10n", "100n")
+# What n counts, by the input an entry builds from it (crates/ferrum-state/benches/g8.rs at the tag, `fn entries`),
+# and the corpus's largest value in that dimension (docs/showcase/plan.md "Extremes are labeled by data").
+DIMS = {
+    "lines": ("lines in the document", "overall.lines.max", "lines in one note"),
+    "line": ("characters on one line", "overall.line_chars_max.max", "characters on one line of a note"),
+    "cluster": ("code points before the position, in one cluster or run", "overall.cluster_max_cp.max",
+                "code points in one character (grapheme cluster)"),
+}
+
+
+def g8_dimensions():
+    """Each G8 entry's dimension, read from the tag's g8.rs: an entry whose closure takes `_` builds no input from n;
+    base L with an input from n counts a document's lines; LONG, and S where the input is `chars(n)`, count the
+    characters of one line; BACK counts the code points a backward search crosses; any other input (sections of a
+    change, ranges of a set, cursors, a configuration's inputs, positions) is not a dimension the corpus measures."""
+    st = json.load(open(os.path.join(RUN, "stamp.json"), encoding="utf-8"))
+    src = subprocess.run(["git", "show", f'{st["tag"]}:crates/{st["crate"]}/benches/g8.rs'], cwd=ROOT,
+                         capture_output=True, text=True, check=True).stdout
+    src = src[src.index("fn entries()"):]
+    heads = list(re.finditer(r'e!\(\s*"([^"]+)",\s*"[^"]+",\s*([A-Z_]+),\s*\|(\w+)\|', src))
+    dims = {}
+    for i, m in enumerate(heads):
+        body = src[m.end():heads[i + 1].start() if i + 1 < len(heads) else len(src)]
+        name, base, arg = m.groups()
+        if arg == "_":
+            dims[name] = None
+        elif base == "L":
+            dims[name] = "lines"
+        elif base == "LONG" or (base == "S" and "chars(n)" in body):
+            dims[name] = "line"
+        elif base == "BACK":
+            dims[name] = "cluster"
+        else:
+            dims[name] = "other"
+    return dims
+
+
+def g8_verdict(ek, sz):
+    k = f"{ek}.sizes[size={sz}]."
+    fm, cm, band = k + "after", k + "cm6", k + "band"
+    j = _judge_expr(fm, cm, band)
+    if j == "faster":
+        return f'<td class="v faster">{num(E("%s / %s", cm, fm), "ratio1")} faster</td>'
+    if j == "slower":
+        return f'<td class="v slower">{num(E("%s / %s", fm, cm), "ratio1")} slower</td>'
+    return f'<td class="v same">about the same (band {num(band, "ratio2")})</td>'
+
+
+def g8_tables():
+    entries = json.load(open(os.path.join(RUN, ENTRIES), encoding="utf-8"))
+    dims = g8_dimensions()
+    assert set(dims) == {e["entry"] for e in entries}, "g8.rs and entries.json name different entries"
+    mods = {}
+    for e in entries:
+        assert [z["size"] for z in e["sizes"]] == list(SIZES)
+        mods.setdefault(e["module"], []).append(e)
+    out = []
+    for mod in sorted(mods):
+        slower = any(e["slower_cm6"] for e in mods[mod])
+        rows = []
+        for e in mods[mod]:
+            ek = f'{RUN_KEY}{ENTRIES}:[entry={e["entry"]}]'
+            dim = dims[e["entry"]]
+            name = f'<code>{esc(e["entry"])}</code>'
+            if e["cm6_entry"] and e["cm6_entry"] != e["entry"]:
+                name += f'<br><span class="c">against {T("[cm6]")}\'s <code>{esc(e["cm6_entry"])}</code></span>'
+            if e["floor"]:
+                name += (f'<br><span class="c">a time under {T("[1 ns]")} at its smallest or largest size: near the clock\'s '
+                         f'resolution, its ratio is less precise</span>')
+            for i, sz in enumerate(SIZES):
+                zk = f"{ek}.sizes[size={sz}]."
+                if dim is None:
+                    what, label = "its input does not depend on n", ""
+                elif dim == "other":
+                    what, label = "not a dimension the corpus measures", ""
+                else:
+                    what = DIMS[dim][0]
+                    big = V(zk + "n") > V(f"{CORPUS_DIST}:{DIMS[dim][1]}")
+                    label = ('<span class="lab ext">extreme</span>' if big
+                             else '<span class="lab real">within real notes</span>')
+                first = (f'<td rowspan="{len(SIZES)}" class="op">{name}</td>'
+                         if i == 0 else "")
+                rows.append(f'<tr{" class=first" if i == 0 else ""}>{first}<td>{num(zk + "size")}: '
+                            f'{num(zk + "n", "int")} {label}<br><span class="c">{esc(what)}</span></td>'
+                            f'<td>{num(zk + "after", "time-ns")}</td><td>{num(zk + "cm6", "time-ns")}</td>'
+                            f'{g8_verdict(ek, sz)}</tr>')
+        out.append(f'<details class="g8"><summary><code>{esc(mod)}</code>'
+                   f'{" <span class=\"lab slow\">slower at some size</span>" if slower else ""}</summary>'
+                   f'<div class="table-wrap"><table class="tbl g8t"><thead><tr><th>Operation</th>'
+                   f'<th>Size: n</th><th>Ferrum</th><th>{T("[cm6]")}</th><th>Ferrum against {T("[cm6]")}</th>'
+                   f'</tr></thead><tbody>{"".join(rows)}</tbody></table></div></details>')
+    return "".join(out)
+
+
+def g8_rule():
+    d = lambda k: num(f"{CORPUS_DIST}:{DIMS[k][1]}", "int")
+    return (f'<ul class="conds"><li>{d("lines")} {DIMS["lines"][2]}.</li>'
+            f'<li>{d("line")} {DIMS["line"][2]}.</li>'
+            f'<li>{d("cluster")} {DIMS["cluster"][2]}.</li></ul>')
+
+
+def parallel_extreme():
+    d = "g8-100n"
+    w = lambda r, p: f"{RUN_KEY}{r}/1/out/{r}/g8-word.json:{p}"
+    lines = w("parallel-ferrum", "lines")
+    big = V(lines) > V(f"{CORPUS_DIST}:overall.lines.max")
+    assert big, "the constructed note is no longer above the corpus's largest"
+    rows = [(T(lbl), SK(r, d, "steady.median_ns.mean"), cls) for lbl, r, cls in PAR]
+    fm, fb = SK("parallel-ferrum", d, "steady.median_ns.mean"), SK("parallel-ferrum", d, "steady.median_ns.band")
+    cell = bars("par-g8-100n", rows)
+    for lbl, r, _ in PAR[1:]:
+        cm, cb = SK(r, d, "steady.median_ns.mean"), SK(r, d, "steady.median_ns.band")
+        v, _ = verdict(fm, fb, cm, cb)
+        cell += v.replace('<p class="v', f'<p data-against="{esc(r)}" class="v').replace(
+            "</p>", f' than {T(lbl)}</p>', 1)
+    return (f'<article class="scenario"><h3>Work beside typing on a constructed note '
+            f'<span class="lab ext">extreme</span></h3>{para("all-par-extreme", "sub")}'
+            f'<p class="c">{num(lines, "int")} lines, {num(w("parallel-ferrum", "code_points"), "int")} '
+            f'characters, all ASCII; the word searched for, &ldquo;{esc(V(w("parallel-ferrum", "word.text")))}&rdquo;, '
+            f'occurs {num(w("parallel-ferrum", "word.count"), "int")} times. The largest note of the corpus has '
+            f'{num(CORPUS_DIST + ":overall.lines.max", "int")} lines.</p>'
+            f'<div class="col">{cell}</div>'
+            + par_table((d,), lambda _: "Constructed")
+            + f'<p class="c">The worker kept current is first sent the whole note once: '
+              f'{num(SK("parallel-cm6-changes", d, "initial_copy_ns.mean"), "time-ns")}.</p></article>')
+
+
+def all_measurements():
+    return (f'{para("all-measurements")}'
+            f'<article class="scenario"><h3>Every operation of the crate\'s benchmark</h3>{para("all-g8", "sub")}'
+            f'{para("all-g8-extremes", "sub")}{g8_rule()}{g8_tables()}</article>'
+            f'{parallel_extreme()}'
+            f'<details><summary>Every condition of the run</summary>{stamp_table()}</details>')
+
+
 # ---------------------------------------------------------------- conditions
 
 def stamp_leaves(doc, at=()):
@@ -652,6 +799,33 @@ def headline():
             f'<p class="figure">{T("[1 ms]")}</p></div></div>')
 
 
+def released():
+    """The crates the page shows: each directory data/<crate>/<version>/ of a release (a version, not a pilot)
+    that holds a run's stamp.json, the highest version of each crate."""
+    found = {}
+    base = os.path.join(DATA, "data")
+    for crate in sorted(os.listdir(base)):
+        for ver in os.listdir(os.path.join(base, crate)):
+            if re.fullmatch(r"\d+\.\d+\.\d+", ver) and os.path.isfile(os.path.join(base, crate, ver, "stamp.json")):
+                v = tuple(int(x) for x in ver.split("."))
+                if crate not in found or v > found[crate][0]:
+                    found[crate] = (v, ver)
+    return [(c, found[c][1]) for c in sorted(found)]
+
+
+def crate_pick():
+    """The selector: every released crate, or one. Its sections carry `data-crate`; page.js shows and hides."""
+    crates = released()
+    assert crates == [("ferrum-state", RUN_KEY.split("/")[2])], crates   # the sections below are this crate's
+    opts, rels = ['<option value="all" selected>All released crates</option>'], []
+    for c, ver in crates:
+        st = f"data/{c}/{ver}/stamp.json:"
+        opts.append(f'<option value="{esc(c)}">{esc(V(st + "crate"))}</option>')
+        rels.append(f'<span class="rel" data-crate="{esc(c)}">{num(st + "crate")} released as {num(st + "tag")}</span>')
+    return (f'<div class="crate-pick"><label for="crate">Crate</label><select id="crate">{"".join(opts)}</select>'
+            f'{"".join(rels)}</div>')
+
+
 def section(sid, title, body, intro=True):
     return (f'<section id="{sid}" data-crate="ferrum-state"><h2>{title}</h2>'
             f'{para(sid) if intro else ""}{body}</section>')
@@ -666,7 +840,6 @@ def costs():
 
 
 def page():
-    st = RUN_KEY + "stamp.json:"
     parts = []
     parts.append(section("typical", "Everyday editing: the typical note",
                          para("blocks", "sub") + '<div class="duo">'
@@ -683,8 +856,7 @@ def page():
     parts.append(section("costs", "Costs", costs()))
     parts.append(section("conditions", "How this was measured", conditions_words()))
     parts.append(f'<section id="all-measurements" data-crate="ferrum-state"><h2>All measurements</h2>'
-                 f'{para("all-measurements")}<details><summary>Every condition of the run</summary>'
-                 f'{stamp_table()}</details></section>')
+                 f'{all_measurements()}</section>')
     style = open(STYLE, encoding="utf-8").read()
     script = open(SCRIPT, encoding="utf-8").read()
     nav = "".join(f'<a href="#{i}">{t}</a>' for i, t in (
@@ -706,10 +878,8 @@ def page():
 <p class="kicker">Ferrum · a native Rust editor engine</p>
 <h1>{T(prose.TITLE)}</h1>
 {para("intro")}
-<div class="crate-pick"><label for="crate">Crate</label>
-<select id="crate"><option value="ferrum-state" selected>{esc(V(st + "crate"))}</option></select>
-<span class="rel">released as {num(st + "tag")}</span></div>
-{headline()}
+{crate_pick()}
+<div data-crate="ferrum-state">{headline()}</div>
 {para("scope", "scope")}
 <nav class="toc">{nav}</nav>
 </div>
