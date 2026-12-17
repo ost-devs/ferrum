@@ -3,13 +3,14 @@
   "note_rule": "A note is a regular file of the commit's tree whose name ends in '.md' (any case), under one of the source's 'include' prefixes ('' is the whole tree) and under none of its 'exclude' prefixes, with no path component starting with '.', and, at the tree's root, not one of the repository's own files: README*, CONTRIBUTING*, LICENSE*, CHANGELOG*, CODE_OF_CONDUCT*, SECURITY*, AGENTS*, CLAUDE*, GEMINI*. A note that is not valid UTF-8 is skipped and listed.",
   "unicode": {
     "version": "17.0.0",
-    "why": "The Unicode version of unicode-segmentation 1.13.3 (UNICODE_VERSION in its src/tables.rs), the version ferrum-state's Cargo.lock holds at tag ferrum-state-v0.2.0: grapheme clusters are measured as Ferrum's find_cluster_break keeps them (UAX #29 extended grapheme clusters).",
+    "why": "The Unicode version of unicode-segmentation 1.13.3 (UNICODE_VERSION in its src/tables.rs), the version ferrum-state's Cargo.lock holds at tag ferrum-state-v0.2.0: grapheme clusters are measured as Ferrum's find_cluster_break keeps them (UAX #29 extended grapheme clusters). DerivedGeneralCategory.txt gives the general category the many-cursors word's rule for a Latin document reads (a letter is category L: Lu, Ll, Lt, Lm, Lo).",
     "files": [
       {"url": "https://www.unicode.org/Public/17.0.0/ucd/auxiliary/GraphemeBreakProperty.txt", "sha256": "d6b51d1d2ae5c33b451b7ed994b48f1f4dc62b2272a5831e7fd418514a6bae89"},
       {"url": "https://www.unicode.org/Public/17.0.0/ucd/auxiliary/GraphemeBreakTest.txt", "sha256": "e2d134d2c52919bace503ebb6a551c1855fe1a1faec18478c78fff254a1793ec"},
       {"url": "https://www.unicode.org/Public/17.0.0/ucd/emoji/emoji-data.txt", "sha256": "2cb2bb9455cda83e8481541ecf5b6dfda66a3bb89efa3fa7c5297eccf607b72b"},
       {"url": "https://www.unicode.org/Public/17.0.0/ucd/DerivedCoreProperties.txt", "sha256": "24c7fed1195c482faaefd5c1e7eb821c5ee1fb6de07ecdbaa64b56a99da22c08"},
-      {"url": "https://www.unicode.org/Public/17.0.0/ucd/Scripts.txt", "sha256": "9f5e50d3abaee7d6ce09480f325c706f485ae3240912527e651954d2d6b035bf"}
+      {"url": "https://www.unicode.org/Public/17.0.0/ucd/Scripts.txt", "sha256": "9f5e50d3abaee7d6ce09480f325c706f485ae3240912527e651954d2d6b035bf"},
+      {"url": "https://www.unicode.org/Public/17.0.0/ucd/extracted/DerivedGeneralCategory.txt", "sha256": "d62e5bab70ca74f099343f71224fa051cb1fdd61a1ab45c0488c44cfc0b6102e"}
     ]
   },
   "sources": [

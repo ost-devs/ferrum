@@ -11,7 +11,8 @@ in a fixed order (sources by id lowercased, notes by path as UTF-8 bytes) and wr
                      source; code points by Unicode script; the weight of each dominant script; and, for each
                      percentile a document or block is picked at, its value with each source left out in turn
   documents.json     the four scenario documents and the two blocks, the rule that picked each, its source, the
-                     weighted percentile it stands at, its target's range with one source left out, its measures
+                     weighted percentile it stands at, its target's range with one source left out, its measures;
+                     and, in each document's entry, the many-cursors word (below) with its occurrences
   documents/         the picked texts, one file per entry, byte for byte as the source's commit holds them (from
                      MIT or Apache-2.0 sources only); a file no entry names is removed
 The output depends only on sources.json and the pinned bytes: a second run writes the same files. --offline uses
@@ -40,6 +41,14 @@ and "The showcase's texts: a block of text, typed and pasted"):
   closest in bytes to the 50th weighted percentile of blocks (the first in order, note then block, on a tie). It is
   the text pasted into, and typed into, the documents of that script.
 - Ids name the size or the block, then the script, lowercased: typical-latin, large-han, block-latin, ...
+- The many-cursors word (docs/decisions/method.md, "The many-cursors word in a script without spaces, and what the
+  scenario types"; docs/showcase/plan.md, step 5a, "The word"), written into each document's entry as `word`: its
+  text, its rule, its count of occurrences and each occurrence's start in code points from the document's start.
+  On a document of dominant script Latin, the most frequent maximal run of letters (General_Category L: Lu, Ll, Lt,
+  Lm, Lo; DerivedGeneralCategory.txt) of four or more code points, compared exactly; its occurrences are those runs.
+  On a document of dominant script Han, the most frequent pair of consecutive code points of script Han; its
+  occurrences are found left to right without overlap within each maximal run of Han code points, and the pick
+  counts them the same way. On a tie, the word whose first occurrence comes first in the document, in both.
 
 Definitions (also written into distribution.json):
 - Lines: the text split as cm6 splits a document by default, on /\\r\\n?|\\n/ (mirrors/cm6/state/src/change.ts:3,
@@ -223,6 +232,7 @@ class Unicode:
         self.pict = Table([r for r in ranges(ucd['emoji-data.txt']) if r[2] == 'Extended_Pictographic'], None)
         self.incb = Table(ranges(ucd['DerivedCoreProperties.txt'], 'InCB'), None)
         self.script = Table(ranges(ucd['Scripts.txt']), 'Unknown')
+        self.gc = Table(ranges(ucd['DerivedGeneralCategory.txt']), 'Cn')
 
     def clusters(self, text):
         """The sizes, in code points, of the extended grapheme clusters of `text` (UAX #29, GB3 to GB999)."""
@@ -394,6 +404,63 @@ def measure(uni, raw):
     return row, paras
 
 
+def runs(text, keep):
+    """[(start, run)] of the maximal runs of code points of `text` for which `keep(cp)` holds; start in code points."""
+    out, start = [], None
+    for i, c in enumerate(text):
+        if keep(ord(c)):
+            if start is None:
+                start = i
+        elif start is not None:
+            out.append((start, text[start:i]))
+            start = None
+    if start is not None:
+        out.append((start, text[start:]))
+    return out
+
+
+WORD_RULES = {
+    'Latin': 'the most frequent maximal run of letters (General_Category L) of four or more code points, compared '
+             'exactly; its occurrences are those runs; on a tie, the word whose first occurrence comes first',
+    'Han': 'the most frequent pair of consecutive code points of script Han, its occurrences found left to right '
+           'without overlap within each maximal run of Han code points and counted the same way to pick it; on a '
+           'tie, the pair whose first occurrence comes first',
+}
+
+
+def word(uni, text, script):
+    """The many-cursors word of a document of dominant script `script` (the docstring's rule): {'text', 'rule',
+    'code_points', 'count', 'occurrences'}, each occurrence the code point index of its start in `text`."""
+    count, first, occ = Counter(), {}, {}
+    if script == 'Latin':
+        for start, run in runs(text, lambda cp: uni.gc(cp).startswith('L')):
+            if len(run) >= 4:
+                count[run] += 1
+                first.setdefault(run, start)
+                occ.setdefault(run, []).append(start)
+    elif script == 'Han':
+        for start, run in runs(text, lambda cp: uni.script(cp) == 'Han'):
+            seen = set()
+            for k in range(len(run) - 1):
+                pair = run[k:k + 2]
+                if pair in seen:
+                    continue
+                seen.add(pair)
+                first.setdefault(pair, start + k)
+                at = run.find(pair)
+                while at >= 0:
+                    count[pair] += 1
+                    occ.setdefault(pair, []).append(start + at)
+                    at = run.find(pair, at + 2)
+    else:
+        fail('no word rule for dominant script %s' % script)
+    if not count:
+        fail('no word in a document of dominant script %s' % script)
+    w = min(count, key=lambda x: (-count[x], first[x]))
+    return {'text': w, 'rule': WORD_RULES[script], 'code_points': len(w), 'count': count[w],
+            'occurrences': sorted(occ[w])}
+
+
 MEASURES = ('bytes', 'chars', 'utf16', 'lines', 'line_chars_p50', 'line_chars_p90', 'line_chars_max',
             'line_bytes_max', 'line_utf16_max', 'non_ascii_byte_share', 'non_ascii_char_share', 'cluster_max_cp',
             'ri_run_max_cp', 'paragraphs', 'paragraph_bytes_p50', 'paragraph_bytes_max')
@@ -469,7 +536,10 @@ def notices_name(src_id):
 # ---- output ------------------------------------------------------------------------------------------------------
 
 def dump(obj):
-    return json.dumps(obj, ensure_ascii=False, indent=2) + '\n'
+    """JSON indented by 2, a list of integers on one line (a word's occurrences)."""
+    s = json.dumps(obj, ensure_ascii=False, indent=2)
+    return re.sub(r'\[\s*(-?\d+(?:,\s*-?\d+)*)\s*\]', lambda m: '[' + ', '.join(re.split(r',\s*', m.group(1))) + ']',
+                  s) + '\n'
 
 
 def dump_rows(head, rows):
@@ -660,6 +730,7 @@ def main():
                 'from': [origin(i)],
                 'stands_at_weighted_percentile_of_bytes': wrank(note_bytes, rows[i]['bytes']),
                 'measures': {k: rows[i][k] for k in MEASURES + ('dominant_script', 'scripts')},
+                'word': word(uni, texts[i].decode('utf-8'), script),
             })
     btarget = blocks_overall['p50']
     bcand = sorted((abs(len(b.encode('utf-8')) - btarget), i, j)
@@ -720,6 +791,11 @@ def main():
         print('%-15s %7d  one source left out: %d (without %s) to %d (without %s)'
               % (k, v['value'], lo['lowest']['value'], lo['lowest']['source_left_out'], lo['highest']['value'],
                  lo['highest']['source_left_out']))
+    for doc in documents:
+        if 'word' in doc:
+            print('%-14s word %r, %d code points, %d occurrences' % (doc['id'], doc['word']['text'],
+                                                                     doc['word']['code_points'],
+                                                                     doc['word']['count']))
     for doc in documents:
         f, m, r = doc['from'][0], doc['measures'], doc['target_range_one_source_left_out']
         at = doc.get('stands_at_weighted_percentile_of_bytes', doc.get('stands_at_weighted_percentile_of_block_bytes'))
