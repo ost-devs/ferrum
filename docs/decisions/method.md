@@ -3767,3 +3767,29 @@ Two classes repeat:
 **Reopens it.** A prose source whose typed line would make a keystroke's figure move beyond the band.
 
 **Checked against.** `docs/showcase/bench/ferrum-state/method.md` at 9dbe376; `docs/showcase/corpus/distribution.json` (`overall.line_chars_max`, `by_source.<id>.line_chars_max`) and `documents.json`, read in this call.
+
+## 2026-12-17 · The stop-loss of the showcase's step 4, and what a plan's figure is to the watcher (M101)
+
+*Decided by the consultant, at the method call the stop-loss raised. Binding text: `docs/showcase/plan.md` "Who and how", *Effort* and *Budgets*; `docs/workflow/README.md` §5 "Budgets", the sentence on a plan's figure; `.claude/skills/ferrum-run/notes.md`, the line on a plan's figure.*
+
+**Question.** Step 4 (one consultant call, figure 150,000) stopped at its report line at 113,425 with one of eight items decided; its continuation stopped at its own at about 155,000 with four more. Three items are left, which block step 6. Separately, E208 reads a figure as the size a run is expected to end near, where the plan called a figure "its ceiling". Which reading holds, and why did the step stop twice?
+
+**What I found.** The plan's line said "a step's figure below is its ceiling". `docs/workflow/README.md` §5 "Budgets" uses "ceiling" for two things: a plan's figure, which a card's estimate is checked against, and the watcher's stop at 2 times the estimate. The orchestrator's note of 2026-12-16 (`notes.md`, the line this entry replaces) read the plan's word as the stop: `--stop` the figure, `--estimate` half of it. So every run of the showcase since has had its report line at 0.75 of its figure. The arithmetic matches both stops. Step 3 (180,000) stopped at 143,214, past a line of 135,000; step 4 (150,000) stopped at 113,425, past 112,500 (the accounts, `.scratch/showcase/step4-account.md`, and ledger rows `3`, `4`). My own entry for M100 wrote run 3-d as "200,000 (the watcher's estimate 100,000)", the same reading. My refit of steps 5 to 10 (d6f96a8) then set the figures from where runs ended (128,000 to 165,000), as estimates, and E208 measures them as estimates. The two readings sat in force together, and both texts were mine or followed mine. Under the refit's own data, step 5a watched at 75,000 would meet its report line at 112,500, below where every runner run so far has ended.
+
+**Decision** [high].
+1. **A plan's figure is the estimate the watcher takes,** or the card's own estimate where that is lower. The report line is 1.5 times it and the stop 2 times, as for every run (`docs/workflow/README.md` §5). This is what README §5 meant: an estimate is the centre of a spread whose median came in at 1.14, and the stop at 2 times exists for that spread (M62). A figure used as the stop would make every refit figure half the size it says, and every run would meet its report line inside the spread. The plan's line, README's sentence and the orchestrator's note now say it one way. The note's premise ("step 1 ended at 160,387 against 120,000 with no stop-loss") is no fault under M62: 1.34 of an estimate is a price, not a stop-loss.
+2. **Step 5a's runs are watched at `--estimate 150000 --report 225000 --stop 300000`** from now, its continuation included. A run of 5a that met its report line at 112,500 under the old reading is acted on from its account as §5 says, and E208 reads that run as watched at the wrong line, with this entry as the reason: its tokens count toward the step, its stop does not.
+3. **The three items left are decided in this call,** in the entries that follow: Q7 and the pilot's noise together, then Q235. Each was decided from evidence read here with its committed outputs. The decision entries were read by line range, not whole, as the orchestrator's prompt named them.
+4. **A checkpoint call needs no rule of its own for size.** Its first call would have had 225,000 before its report line. The two calls together came to 289,601 for eight items, with each previous call reading 50,000 to 60,000 bytes of entries whole. That reading is now named by line (`notes.md`, 2026-12-17). M62's refit at the stage's end prices the consultant's showcase calls from their rows.
+
+**Lost.**
+- *Keeping the figure as the stop and doubling every figure.* Same lines, but each figure then names a size no run is expected to reach. E208 and every refit would have to be read through a factor of two, and the rest of the workflow uses the estimate.
+- *A rule splitting a checkpoint by item count.* The stop came from a line set at half its place, not from the number of items.
+
+**Confidence.** High on the reading. The arithmetic of both stops is exact. I do not know whether step 3's first run would have finished within 1.5 times 180,000; its account held an untraced investigation (M100).
+
+**Reopens it.** A run watched at its figure that reaches its stop with items uncommitted, on a step whose figure was refitted from measured runs.
+
+**Measured by.** E208, as written: steps 5a, 5b and 5c within 0.75 to 1.25 of their figures, none at its report line.
+
+**Checked against.** `tools/ledger.py` `watch` (`--estimate`, `--report`, `--stop`, from its usage text); ledger rows `3` (143,214) and `4` (127,956 at its end, 113,425 at its line from its account); `.claude/skills/ferrum-run/notes.md` lines 11 and 13, and `docs/showcase/plan.md:36` as they stood at b6f7afe; the escape recorded with this entry (`python3 tools/ledger.py report showcase`).
