@@ -17,23 +17,3 @@ The sections of the runs of this role not yet merged, and what every run of the 
 **Questions.** A choice of fairness, scope or wording that the plan, the brief and this card do not settle is a question in the shape of `CLAUDE.md` "Raising a question" (no options, no recommendation), written where your section says; you go on with what it does not block.
 
 **Report.** End with: your commits and their paths; the checks your section names, run last, with their output pasted; the questions you raised; and the two lines of `CLAUDE.md` "Reporting from a card" (what you looked up outside this card and where; what in it you did not use).
-
-## Step 5b, run S5b: cold start, parallel work
-
-**Redoes:** none
-
-**Assignment.** `docs/showcase/plan.md` "Step 5b. The runners: cold start, parallel work.", as it says, under its standing rules (the "Cards" rule above all: runners committed as soon as they build and a smoke of each passes, then `method.md` apart). The decision behind both measures: `docs/decisions/method.md` lines 3353 to 3381 (`sed -n '3353,3381p'`); behind D6 (a state shared across threads), `.claude/rules/decisions.md`. What the plan leaves to this card:
-- **Where you start.** The runners of steps 3 and 5a are committed under `docs/showcase/bench/ferrum-state/` (`runners.json`, 14 entries; `docs/showcase/bench/ferrum-state/rust/` with `src/lib.rs` and `src/bin/scenario.rs`; `docs/showcase/bench/ferrum-state/cm6/` with `common.mjs` and `scenario.mjs`). Reuse each side's document loading, `keystroke` and timing as they stand; `method.md`'s sections "Each side's unit", "Typing", "Many cursors", "Clocks" and "Statistics" (`grep -n '^## '` gives their lines) say what they do; read only those you extend.
-- **The word.** Every corpus document's word is `docs/showcase/corpus/documents.json` `word` (`text`, `rule`, `code_points`, `count`, occurrences in code points). For G8's largest document, which is built by rule and is no corpus note (`crates/ferrum-state/benches/g8.rs`, `fn lines` and `fn doc`, the same rules as `g8.ts` of the harness), the word is `word(uni, text, script)` of `docs/showcase/corpus/measure.py` (its line 431), called from Python, never written again in another language; the runner's output records its text and count.
-- **The pace of typing** in the parallel-work scenario is one `method.md` derives and justifies, with its source; a pace you cannot justify is a question in `docs/showcase/questions.md` (the next id is Q9, as its header says).
-- **What each output records.** Cold start: each start's wall time, the time inside the process, and the empty process's of each runtime, with the count of starts. Parallel work: each keystroke's latency from its arrival to its new state, with `first` and `steady` as typing records them, the count of occurrences the search found against the word's count, `typed_doc_ok`, and on cm6's worker side the copy's cost on the main thread apart.
-- **Not yours:** the pilot `run` and its data (the orchestrator's, into `.scratch/showcase/pilot-5b`), anything under `crates/`, `docs/parity/`, `docs/showcase/corpus/`, and `docs/showcase/plan.md`.
-
-**Write:** `docs/showcase/bench/ferrum-state/` (its `runners.json` and `method.md`, the files under `docs/showcase/bench/ferrum-state/rust/` and `docs/showcase/bench/ferrum-state/cm6/`), and `docs/showcase/questions.md`. Build output under `.scratch/showcase/target`; probes' output and drafts under `.scratch/showcase/`.
-
-**Checks, run on your own output before each commit, each output pasted in your report:**
-- `cargo build -q --release --locked --manifest-path docs/showcase/bench/ferrum-state/rust/Cargo.toml --target-dir .scratch/showcase/target`, and `node --check` on each `.mjs` file under `docs/showcase/bench/ferrum-state/cm6/`.
-- Each new runner run alone with its own `runners.json` command (`SHOWCASE_TREE` set to the repository, outputs under `.scratch/showcase/`): exit 0, no output missing, its output's fields named; on every document of parallel work, each side's count of occurrences found against the word's count.
-- `python3 tools/check_refs.py docs/showcase --quiet`: 0 findings.
-
-**Commit,** in two, `git add --` each set first: `git commit -m 'showcase: step 5b, the runners' -- docs/showcase/bench/ferrum-state/runners.json docs/showcase/bench/ferrum-state/rust docs/showcase/bench/ferrum-state/cm6 docs/showcase/questions.md`; then `git commit -m 'showcase: step 5b, method' -- docs/showcase/bench/ferrum-state/method.md docs/showcase/questions.md`.
