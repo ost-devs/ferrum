@@ -1,9 +1,130 @@
-"""The page's prose that holds no number (docs/showcase/plan.md, step 8a): each paragraph by its section's id.
+"""The page's prose that holds no number (docs/showcase/plan.md, step 8a): each paragraph by its id.
 
-Tokens the build replaces with a literal element: [cm6], [CodeMirror 6], [UTF-8], [UTF-16], [1 ms], [8.3 ms],
-[120 Hz]. Every number a paragraph needs is written by `build.py`, bound to its data key, never here.
+Tokens the build replaces with a literal element (build.py, LITERALS): [V8], [cm6], [CodeMirror 6], [UTF-8], [UTF-16],
+[1 ms], [8.3 ms], [120 Hz], [99th], [D6], [state.imp.001], [state.imp.027]. Every number a paragraph needs is
+written by build.py, bound to its data key, never here.
 """
 
 TITLE = "Ferrum against [CodeMirror 6]"
 
-P = {}
+P = {
+    "intro": (
+        "Ferrum is a native Rust engine for text editors that reproduces the behavior of [CodeMirror 6] ([cm6]), "
+        "the editor many web applications embed. This page runs the same editing on both, the way a desktop "
+        "notes editor would use them, and shows what changes for the person typing and for the application "
+        "that embeds the engine: speed, pauses, where the cursor stops, memory, start-up, and work done beside "
+        "typing. Where Ferrum is slower or uses more, the page says so."),
+    "scope": (
+        "What is measured is the state crate: the update of the document, the cursors and the editor's state "
+        "that each keystroke makes. Drawing the text on screen is a later crate's work and is in none of these "
+        "figures. [cm6] runs on Node's [V8] engine, not in a browser. Every number on the page is read from the "
+        "committed data of one run and checked against it."),
+    "typical": (
+        "A note of median size. Each figure is the engine's time for one operation, the "
+        "median of many, set against what a person would feel: [1 ms] for a keystroke in the core, the "
+        "maintainer's target, and, for opening, saving and restoring, the length of one frame of a [120 Hz] "
+        "display, [8.3 ms], as a scale. The verdict under each pair counts only a difference larger than the "
+        "spread between the run's two rounds."),
+    "blocks": (
+        "The notes are real notes from a corpus of public Markdown note collections, picked by size: the "
+        "typical note is the one closest in size to the median, the large one the one closest to the [99th] "
+        "percentile. Each is shown in the two "
+        "scripts most notes are written in, Latin and Han, since the two engines count text in different units "
+        "([cm6] in [UTF-16] units, Ferrum in [UTF-8] bytes). The paragraph typed and pasted is a real paragraph "
+        "of median size from a note of the same script."),
+    "open-typical": "Building the editor's state from the note's text, as an application does when it opens a file.",
+    "type-typical": (
+        "The paragraph is typed one keystroke at a time at the end of the note's middle line, each keystroke the "
+        "transaction [cm6]'s view builds for typed text. On the Han note each character is one keystroke; a "
+        "person writing Chinese uses an input method, which commits a word or a phrase at a time: fewer, larger "
+        "edits."),
+    "paste-block-typical": "The same paragraph pasted in one go at the same place, through the transaction "
+                           "[cm6]'s view builds for a paste.",
+    "paste-typical-typical": "A whole typical note of the same script pasted at the same place.",
+    "cursors-typical": (
+        "Every occurrence of the note's most frequent word is selected, and the word is typed again at all of "
+        "them at once."),
+    "save-typical": (
+        "The editor's state, with every occurrence of that word selected, written to JSON text, as an "
+        "application does to restore a session later."),
+    "restore-typical": "The same text read back into a state.",
+    "large": (
+        "A note larger than almost every note in the corpus. It is the second claim: that editing stays smooth "
+        "as a note grows. The scenarios are the same as above."),
+    "cursors-large": (
+        "A word that occurs hundreds of times: each keystroke changes the note at every cursor. Here both "
+        "engines are past the keystroke target, and on the Han note past a whole frame."),
+    "pauses": (
+        "A median hides the keystrokes that stall. These are the slowest keystroke in a hundred and the "
+        "slowest of all, over the same keystrokes as above. A garbage collection that [V8] runs during a [cm6] "
+        "keystroke is in that keystroke's time; Ferrum frees what a keystroke leaves inside the keystroke, so "
+        "its times hold that work too."),
+    "correctness": (
+        "Much of what a person sees as one character is several code points: an accented letter, an emoji "
+        "with a skin tone, a syllable. An editor's cursor should never stop inside one. Ferrum follows the "
+        "Unicode standard's rules for these boundaries, with one adjustment that keeps some conjuncts whole "
+        "([state.imp.001]); [cm6]'s rule differs on some text. Both "
+        "were run over every line of every note in the corpus. On these notes the two stop at exactly the same "
+        "places: the improvement changes nothing on the text they hold. The notes are mostly in Latin and Han, "
+        "with some Hangul, Japanese kana and Cyrillic. None is written mainly in Devanagari or another Indic "
+        "script, so this count claims no gain for the people who write in them."),
+    "corr-cases": (
+        "Where the rules differ, the difference is real. These cases are constructed, not taken from notes: each "
+        "is a fixture of Ferrum's tests, whose expected result is what [cm6] gives once patched with the "
+        "improvement. Each box is what one step of the cursor crosses, moving forward from the start."),
+    "memory": (
+        "What a note costs to keep, counted as what dropping its state frees. Ferrum's side is the bytes the "
+        "system allocator holds for the live blocks; [cm6]'s is [V8]'s used heap after full collections, object "
+        "headers included. A [cm6] state keeps alive the string it was created from, so that string counts as "
+        "the state's, as it does for an application that hands its text over and keeps no copy. Each figure is "
+        "the median of five constructions, averaged over the two rounds."),
+    "mem-state_bytes": "The state that holds the note, with a cursor in it.",
+    "mem-typed_states_bytes": (
+        "The states made by typing the paragraph, one per keystroke, all kept while the state they were typed "
+        "from is held: what a history of states costs."),
+    "mem-runtime": (
+        "Fixed costs that come before any note. They belong to the runtime and to the engine's first use, not "
+        "to a document, so they are kept apart from the figures above."),
+    "cold-start": (
+        "From a process that has done nothing to the note opened and the paragraph typed. Each start is a new "
+        "process on a machine that has run it before, so its files come from the system's cache. The runtime's "
+        "own start, measured with an empty program on each side, is shown apart: it is Node's or Rust's cost, "
+        "not the engine's. A start inside a browser or Electron is not measured."),
+    "cold-first": (
+        "JavaScript is compiled while it runs, so the first keystrokes of a session cost more on [cm6]; native "
+        "code is compiled before it ships. On [cm6] the slowest keystroke of the first paragraph is past the "
+        "keystroke target."),
+    "parallel": (
+        "An editor also works beside typing: searching a note, indexing it. Here every occurrence of a word is "
+        "searched again after each change while a paragraph is typed at an average typist's pace, and each "
+        "keystroke is timed from the moment it is due to its new state, waits included. Ferrum's states are "
+        "immutable and can be shared, so a second thread searches the same state with no copy ([D6]); the "
+        "thread is the application's, as it would be in a real editor. [cm6] is shown each way an application "
+        "can run it, at its best: on its one thread, with the search cut in slices that end as soon as a "
+        "keystroke is due; in a worker sent a copy of the text; and in a worker kept current by each edit's "
+        "changes, which holds a second copy of the text."),
+    "costs": "What Ferrum costs where it costs more, from the same data.",
+    "costs-slower": "Where Ferrum is slower, or uses more memory, than [cm6] beyond the spread of the runs:",
+    "costs-over": "Where a Ferrum figure is above its target:",
+    "costs-buys": (
+        "None of the time costs above buys anything this page can show; they are weighed under the register "
+        "row [state.imp.027], which records Ferrum's operations that are slower than [cm6]. The states of a "
+        "typed paragraph take more memory on Ferrum on every note measured. With hundreds of cursors, a "
+        "keystroke is past the target on both engines."),
+    "conditions": "The conditions of the run, in words. Every value of the run's record is in the table under "
+                  "All measurements.",
+    "cond-back-to-back": (
+        "Keystrokes, pastes and openings are timed one after another with no pause between them, as no person "
+        "types; the work beside typing is the one scenario paced like a person."),
+    "cond-corpus": (
+        "The notes come from public collections of Markdown notes, mostly programmers' and students' notes, "
+        "whose lines are shorter than a prose writer's. Each source weighs the same, so that no author's way "
+        "of splitting text into files sets the sizes."),
+    "all-measurements": (
+        "Every timed operation of the crate's own benchmark, on both engines and at every size, with "
+        "constructed extremes labeled, belongs here; that level is not built yet. This preview holds the "
+        "complete record of the run's conditions."),
+    "footer": (
+        "Built by docs/showcase/page/build.py from the committed data of one run. Every number is bound to its "
+        "data key and checked by tools/showcase.py."),
+}
