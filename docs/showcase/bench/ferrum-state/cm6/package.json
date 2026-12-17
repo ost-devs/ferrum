@@ -1,0 +1,10 @@
+{
+  "name": "showcase-bench-ferrum-state",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@codemirror/state": "6.7.6",
+    "@marijn/find-cluster-break": "1.0.4",
+    "tsx": "4.23.16"
+  }
+}

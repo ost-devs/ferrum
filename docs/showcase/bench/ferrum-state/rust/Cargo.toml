@@ -1,0 +1,16 @@
+# The showcase's runners on Ferrum's side (docs/showcase/plan.md, "Ferrum as applications build it";
+# docs/showcase/bench/ferrum-state/method.md). A package of its own: the empty [workspace] table keeps it out of the
+# crate's workspace and its gates. Release profile at its defaults. Its Cargo.lock holds each dependency of
+# ferrum-state at the version the root Cargo.lock holds at the tag ferrum-state-v0.2.0.
+[package]
+name = "showcase-ferrum-state"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+ferrum-state = { path = "../../../../../crates/ferrum-state" }
+# documents.json and the outputs; ferrum-state depends on it already, so the lock holds the same version
+serde_json = "1"

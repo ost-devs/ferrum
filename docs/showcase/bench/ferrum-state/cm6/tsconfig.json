@@ -1,0 +1,13 @@
+{
+ "compilerOptions": {
+  "target": "es2022",
+  "module": "esnext",
+  "moduleResolution": "bundler",
+  "baseUrl": ".",
+  "paths": {
+   "@codemirror/state": ["./node_modules/@codemirror/state/dist/index.cjs"]
+  },
+  "skipLibCheck": true,
+  "noEmit": true
+ }
+}

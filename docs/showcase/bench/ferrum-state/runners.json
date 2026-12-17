@@ -1,0 +1,108 @@
+[
+ {
+  "name": "opening-ferrum",
+  "side": "ferrum",
+  "command": "set -e; cargo build -q --release --locked --manifest-path rust/Cargo.toml --target-dir \"$SHOWCASE_TREE/target/showcase\"; mkdir -p out/opening-ferrum; for d in typical-latin large-latin typical-han large-han; do \"$SHOWCASE_TREE/target/showcase/release/scenario\" opening --root \"$SHOWCASE_TREE\" --doc $d --out out/opening-ferrum/$d.json --samples out/opening-ferrum/$d.txt; done",
+  "cwd": "docs/showcase/bench/ferrum-state",
+  "outputs": [
+   "out/opening-ferrum/typical-latin.json",
+   "out/opening-ferrum/typical-latin.txt",
+   "out/opening-ferrum/large-latin.json",
+   "out/opening-ferrum/large-latin.txt",
+   "out/opening-ferrum/typical-han.json",
+   "out/opening-ferrum/typical-han.txt",
+   "out/opening-ferrum/large-han.json",
+   "out/opening-ferrum/large-han.txt"
+  ]
+ },
+ {
+  "name": "opening-cm6",
+  "side": "cm6",
+  "command": "set -e; mkdir -p out/opening-cm6; for d in typical-latin large-latin typical-han large-han; do node cm6/scenario.mjs opening --root \"$SHOWCASE_TREE\" --doc $d --out out/opening-cm6/$d.json --samples out/opening-cm6/$d.txt; done",
+  "cwd": "docs/showcase/bench/ferrum-state",
+  "outputs": [
+   "out/opening-cm6/typical-latin.json",
+   "out/opening-cm6/typical-latin.txt",
+   "out/opening-cm6/large-latin.json",
+   "out/opening-cm6/large-latin.txt",
+   "out/opening-cm6/typical-han.json",
+   "out/opening-cm6/typical-han.txt",
+   "out/opening-cm6/large-han.json",
+   "out/opening-cm6/large-han.txt"
+  ]
+ },
+ {
+  "name": "typing-ferrum",
+  "side": "ferrum",
+  "command": "set -e; cargo build -q --release --locked --manifest-path rust/Cargo.toml --target-dir \"$SHOWCASE_TREE/target/showcase\"; mkdir -p out/typing-ferrum; for d in typical-latin large-latin typical-han large-han; do \"$SHOWCASE_TREE/target/showcase/release/scenario\" typing --root \"$SHOWCASE_TREE\" --doc $d --out out/typing-ferrum/$d.json --samples out/typing-ferrum/$d.txt; done",
+  "cwd": "docs/showcase/bench/ferrum-state",
+  "outputs": [
+   "out/typing-ferrum/typical-latin.json",
+   "out/typing-ferrum/typical-latin.txt",
+   "out/typing-ferrum/large-latin.json",
+   "out/typing-ferrum/large-latin.txt",
+   "out/typing-ferrum/typical-han.json",
+   "out/typing-ferrum/typical-han.txt",
+   "out/typing-ferrum/large-han.json",
+   "out/typing-ferrum/large-han.txt"
+  ]
+ },
+ {
+  "name": "typing-cm6",
+  "side": "cm6",
+  "command": "set -e; mkdir -p out/typing-cm6; for d in typical-latin large-latin typical-han large-han; do node cm6/scenario.mjs typing --root \"$SHOWCASE_TREE\" --doc $d --out out/typing-cm6/$d.json --samples out/typing-cm6/$d.txt; done",
+  "cwd": "docs/showcase/bench/ferrum-state",
+  "outputs": [
+   "out/typing-cm6/typical-latin.json",
+   "out/typing-cm6/typical-latin.txt",
+   "out/typing-cm6/large-latin.json",
+   "out/typing-cm6/large-latin.txt",
+   "out/typing-cm6/typical-han.json",
+   "out/typing-cm6/typical-han.txt",
+   "out/typing-cm6/large-han.json",
+   "out/typing-cm6/large-han.txt"
+  ]
+ },
+ {
+  "name": "memory-ferrum",
+  "side": "ferrum",
+  "command": "set -e; cargo build -q --release --locked --manifest-path rust/Cargo.toml --target-dir \"$SHOWCASE_TREE/target/showcase\"; mkdir -p out/memory-ferrum; for d in typical-latin large-latin typical-han large-han; do \"$SHOWCASE_TREE/target/showcase/release/memory\" --root \"$SHOWCASE_TREE\" --doc $d --out out/memory-ferrum/$d.json; done",
+  "cwd": "docs/showcase/bench/ferrum-state",
+  "outputs": [
+   "out/memory-ferrum/typical-latin.json",
+   "out/memory-ferrum/large-latin.json",
+   "out/memory-ferrum/typical-han.json",
+   "out/memory-ferrum/large-han.json"
+  ]
+ },
+ {
+  "name": "memory-cm6",
+  "side": "cm6",
+  "command": "set -e; mkdir -p out/memory-cm6; for d in typical-latin large-latin typical-han large-han; do node --expose-gc cm6/memory.mjs --root \"$SHOWCASE_TREE\" --doc $d --out out/memory-cm6/$d.json; done",
+  "cwd": "docs/showcase/bench/ferrum-state",
+  "outputs": [
+   "out/memory-cm6/typical-latin.json",
+   "out/memory-cm6/large-latin.json",
+   "out/memory-cm6/typical-han.json",
+   "out/memory-cm6/large-han.json"
+  ]
+ },
+ {
+  "name": "g8-ferrum",
+  "side": "ferrum",
+  "command": "set -e; mkdir -p out/g8-ferrum; (cd \"$SHOWCASE_TREE\" && cargo bench -q -p ferrum-state --bench g8); cp \"$SHOWCASE_TREE/docs/parity/ferrum-state/bench/rust.jsonl\" out/g8-ferrum/rust.jsonl; git -C \"$SHOWCASE_TREE\" checkout -- docs/parity/ferrum-state/bench/rust.jsonl",
+  "cwd": "docs/showcase/bench/ferrum-state",
+  "outputs": [
+   "out/g8-ferrum/rust.jsonl"
+  ]
+ },
+ {
+  "name": "g8-cm6",
+  "side": "cm6",
+  "command": "set -e; mkdir -p out/g8-cm6; node cm6/node_modules/tsx/dist/cli.mjs --tsconfig cm6/tsconfig.json \"$SHOWCASE_TREE/docs/parity/ferrum-state/bench/g8.ts\"; cp \"$SHOWCASE_TREE/docs/parity/ferrum-state/bench/cm6.jsonl\" out/g8-cm6/cm6.jsonl; git -C \"$SHOWCASE_TREE\" checkout -- docs/parity/ferrum-state/bench/cm6.jsonl",
+  "cwd": "docs/showcase/bench/ferrum-state",
+  "outputs": [
+   "out/g8-cm6/cm6.jsonl"
+  ]
+ }
+]
