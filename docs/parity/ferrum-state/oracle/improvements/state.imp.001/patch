@@ -61,3 +61,66 @@
  }
  
  function nextClusterBreak(str, pos, includeExtending) {
+--- node_modules/@marijn/find-cluster-break/src/index.js
++++ node_modules/@marijn/find-cluster-break/src/index.js
+@@ -38,8 +38,59 @@
+ 
+ const ZWJ = 0x200d
+ 
++// Ferrum's reference of the improvement row state.imp.001 (docs/parity/ferrum-state/raw/improvements.jsonl, its
++// `reference`): the extended grapheme clusters of UAX #29 as Intl.Segmenter gives them (Node's ICU), with one
++// tailoring (a ZWJ is not separated from the code point after it unless that code point's Grapheme_Cluster_Break is
++// Control, CR or LF), and, with includeExtending false, a join kept only at CR LF, next to a ZWJ, or between two
++// regional indicators. A pos outside 0..str.length, or not an integer, takes the package's own path below, unchanged
++// (state.cm6.212.d1, state.findClusterBreak.B15).
+ export function findClusterBreak(str, pos, forward = true, includeExtending = true) {
+-  return (forward ? nextClusterBreak : prevClusterBreak)(str, pos, includeExtending)
++  if (!(Number.isInteger(pos) && pos >= 0 && pos <= str.length))
++    return (forward ? nextClusterBreak : prevClusterBreak)(str, pos, includeExtending)
++  let isBreak = clusterBreaks(str, includeExtending)
++  if (forward) {
++    for (let i = pos + 1; i <= str.length; i++) if (isBreak[i]) return i
++  } else {
++    for (let i = pos - 1; i >= 0; i--) if (isBreak[i]) return i
++  }
++  return pos
++}
++
++const segmenter = new Intl.Segmenter("und", {granularity: "grapheme"});
++
++// Grapheme_Cluster_Break Control, CR and LF, as ranges [from, to] (inclusive), from
++// mirrors/unicode-ucd/unicodetools/data/ucd/17.0.0/auxiliary/GraphemeBreakProperty.txt.
++const controlRanges = [
++  [0x0, 0x1F], [0x7F, 0x9F], [0xAD, 0xAD], [0x61C, 0x61C], [0x180E, 0x180E], [0x200B, 0x200B], [0x200E, 0x200F],
++  [0x2028, 0x202E], [0x2060, 0x206F], [0xFEFF, 0xFEFF], [0xFFF0, 0xFFFB], [0x13430, 0x1343F], [0x1BCA0, 0x1BCA3],
++  [0x1D173, 0x1D17A], [0xE0000, 0xE001F], [0xE0080, 0xE00FF], [0xE01F0, 0xE0FFF]
++];
++
++function isControl(code) {
++  for (let [from, to] of controlRanges) if (code >= from && code <= to) return true
++  return false
++}
++
++const CR = 0x0d, LF = 0x0a;
++
++// isBreak[i] is true when i (0..str.length) is a cluster boundary.
++function clusterBreaks(str, includeExtending) {
++  let isBreak = new Array(str.length + 1).fill(false);
++  for (let {index} of segmenter.segment(str)) isBreak[index] = true;
++  isBreak[0] = isBreak[str.length] = true;
++  let prev = -1;
++  for (let i = 0; i < str.length;) {
++    let next = codePointAt(str, i);
++    if (i > 0) {
++      if (prev == ZWJ && !isControl(next)) isBreak[i] = false;
++      if (!includeExtending)
++        isBreak[i] = !(!isBreak[i] && (prev == CR && next == LF || prev == ZWJ || next == ZWJ ||
++                                       isRegionalIndicator(prev) && isRegionalIndicator(next)));
++    }
++    prev = next;
++    i += codePointSize(next);
++  }
++  return isBreak
+ }
+ 
+ function nextClusterBreak(str, pos, includeExtending) {

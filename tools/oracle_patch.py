@@ -96,8 +96,8 @@ def patch_targets(patch):
 def patched(crate, row, patch=None, name=None):
     """A copy of the harness under .scratch/patches/<crate>/<name or row>/ with `patch` applied (default: the decision
     row's oracle/patches/<row>.patch; an empty file applies nothing). The patch writes `cm6/<package>/src/...` or a
-    dependency's file that runs, `node_modules/<package>/...` (`@marijn/find-cluster-break`: `dist/index.cjs`, the
-    tools/README.md row of setup_harness.py): node_modules is a directory of links to the harness's packages, and a
+    dependency's files that run, `node_modules/<package>/...` (`@marijn/find-cluster-break`: `dist/index.cjs` under tsx
+    and `src/index.js` in a browser bundle, every file its `exports` names: the tools/README.md row of setup_harness.py): node_modules is a directory of links to the harness's packages, and a
     package the patch writes is copied first, so that no patch ever writes through a link into the harness itself.
     The package's test files are copied to cm6/<package>/test/, where tools/cm6/run_tests.ts runs them. A patch may
     also write the crate's oracle, `oracle/cm6/<chunk>/<file>` (a model of cm6's arithmetic the oracle holds, patched
