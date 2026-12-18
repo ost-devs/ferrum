@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/decisions/ferrum-view.md` (commit `2a9b1c8`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/decisions/ferrum-view.md` (commit `a8558f3`). O original em inglês é o que vale.
 
 # Decisões: ferrum-view
 
@@ -47,3 +47,24 @@ Decidido pelo consultor, em conversa com o mantenedor.
 **Texto que obriga.** `docs/parity/ferrum-view/plan.md`, linhas T0 e T2 de "Steps, in order".
 
 **Conferido contra (Checked against).** `tools/cm6/setup_harness.py` `--patches` (01117c2): carrega as seções cujo alvo está sob `cm6/<package>/src/` ou `node_modules/`, por `patch -p0`. `.harness/view/harness.json`: os patches são 001, 002, 003, 012, 013, 015, 016, 019 e 021 (018 escreve só o oráculo), e `patched_node_modules` é `@marijn/find-cluster-break`. `exports` de `.harness/view/node_modules/@marijn/find-cluster-break/package.json`: `import` é `./src/index.js`, `require` é `./dist/index.cjs`. A linha `+++` de `docs/parity/ferrum-state/oracle/improvements/state.imp.001/patch` é só `dist/index.cjs`. Execuções de 2026-12-18 na sonda `findClusterBreak("क्ष", 0)`: `npx tsx --tsconfig .harness/view/tsconfig.json` imprimiu 3, e `.harness/view-plain` imprimiu 2. O metafile do bundle do esbuild listou `.harness/view/node_modules/@marijn/find-cluster-break/src/index.js` como sua entrada, e `node` no bundle imprimiu 2. Linhas de `docs/parity/ferrum-view/raw/tests.jsonl` por arquivo de teste, contra `grep -c '\bit('` por arquivo: só `webtest-bidi` difere, com 134 linhas para 136 casos (linhas 72, 80, 103, 114 dentro de `tests(dir)`, chamada em 160-161).
+
+## 2026-12-18 · O que de S1, S2 (a) e S4 o verificador do TypeScript dá antes de qualquer agente ler
+Decidido pelo consultor, em conversa com o mantenedor.
+
+**Pergunta.** O mantenedor leu o plano da etapa como modelado na especificação do `ferrum-state`, com agentes lendo código onde as ferramentas construídas desde então poderiam dar os fatos. É assim, e o que muda?
+
+**Decisão.** T1, que já roda o verificador do TypeScript sobre `mirrors/cm6/*/src` para `used_by`, também escreve dois fatos para cada função de `@codemirror/view`: seu alcance de plataforma (cada identificador declarado em `lib.dom.d.ts`, e as funções do pacote que ela chama, de modo que o alcance transitivo e `reached_from` são junções) e seu esqueleto de ramos (cada lugar em que o código escolhe, repete, retorna cedo ou lança). Cada um tem um teste sobre dados que existem: o alcance lido contra `docview.ts` e `heightmap.ts`, o esqueleto unido ao `raw/behaviors.jsonl` do `ferrum-state`. Uma chamada ao consultor após T1 então reescreve S1, S2 (a) e S4 a partir dessas saídas, e nenhuma execução de S1 começa antes dela.
+
+**Por quê.** Para este pacote, a primeira pergunta de cada item é qual parte dele lê o DOM ou o navegador, e o verificador responde isso para todas as funções em segundos: um protótipo contou 822 funções em 1,7 segundo, 272 delas com leitura direta do DOM (`node` num script avulso com o TypeScript 5.6.3 do harness; não commitado, T1 constrói a ferramenta). O plano dava esse fato, como `platform` e os `reads` e `reached_from` das linhas internas, a sete execuções do `spec-auditor` lendo 13.117 linhas (1.050.000 tokens planejados), um fato que quem escreve prosa obtém de forma menos completa do que uma execução da ferramenta. O mesmo vale em parte para o "um comportamento por ramo, guarda, retorno antecipado" de S2 (a): onde estão os ramos é determinado pelo código; que entrada chega a cada um e o que ele dá de observável é julgamento. Um esqueleto escrito antes faz de um ramo perdido uma junção em vez de uma segunda leitura, que é a maior parte do motivo do listador cego de S4 (cerca de 3.900.000 tokens planejados). O plano de fato perguntou quais partes eram determinadas (o `used_by` de T1, a ferramenta de pareamento de S4), mas perguntou isso de cada passo como o `ferrum-state` o havia moldado, não do que o código deste pacote torna computável. Esse é o atrito de [`docs/workflow/evolution.md`](../workflow/evolution-ptbr.md) §3, "um leitor recuperando o que um escritor sabia", com o próprio código como escritor.
+
+**O que não muda.** Os fixtures continuam programas de `tools/cm6/program.ts` escritos por agentes e provados por replay; a linguagem remove os erros de valor tipado, não o julgamento de quais entradas tentar. A leitura cega mantém o que o esqueleto não consegue mostrar (uma classe de entrada ausente numa linha que roda, W41), e a revisão de T1 dimensiona essa leitura a partir dos números do teste.
+
+**Alternativas.** Rodar o plano como escrito e medir na revisão do piloto: gasta os 1.050.000 tokens de S1 antes da medição, em fatos que uma ferramenta dá melhor. Abandonar S1 por uma ferramenta apenas: `does` e o julgamento de uma função que mistura lógica e DOM continuam sendo de um leitor, e as disposições dependem deles.
+
+**Confiança.** Alta de que o alcance de plataforma é de uma ferramenta: mostrado pelo protótipo. Média sobre quanto de S2 (a) e S4 o esqueleto substitui. Um ramo num auxiliar de outro pacote, ou uma escolha feita por uma tabela ou um callback, não tem entrada no esqueleto; o teste no `ferrum-state` mede isso.
+
+**Reabre.** O teste de (ii) mostra a maioria dos comportamentos do `ferrum-state` sem entrada no esqueleto, ou o teste de (i) mostra o alcance deixando de fora leituras do DOM que passam por valores tipados como `any`.
+
+**Texto que obriga.** `docs/parity/ferrum-view/plan.md`, linhas T1 e T1 review de "Steps, in order"; `docs/progress/ferrum-view.md` "Next".
+
+**Conferido contra (Checked against).** `tools/cm6/used_by.cjs` (rascunho não commitado, linhas 1-40: um language service sobre os mirrors com `lib.dom.d.ts`, o programa que T1 estende). A saída do protótipo, por arquivo e no total, impressa nesta chamada. `python3 .claude/hooks/guard.py paths consultant docs/parity/ferrum-view/plan.md docs/decisions/ferrum-view.md docs/progress/ferrum-view.md`: 0 fora. Nenhuma ferramenta de gate lê ainda as saídas de T1; a revisão de T1 nomeia a que lerá.
