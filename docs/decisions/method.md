@@ -4133,3 +4133,22 @@ The samples count waits rather than arrivals during a copy, and the collector ru
 **Confidence.** High that no keystroke met a send. This is a bound from the runner's code and the outputs. High that about half the copying worker's keystrokes waited, from the samples. Medium-high on deferring the count to the next version. **Reopens it.** The next version's smoke shows a count on the copying worker that disagrees with its samples' waits beyond a few keystrokes. Or the maintainer's judgment at step 12 asks for the count in this version.
 
 **Checked against.** `docs/showcase/bench/ferrum-state/cm6/parallel.mjs` lines 60–200 (`handoff`, `send`, `between`, `changed`, the keystroke loop), read in this call. `docs/showcase/data/ferrum-state/0.2.0/parallel-cm6-{worker,changes}/{1,2}/out/*/g8-100n.{json,txt}`, read by the `python3` above. `docs/showcase/page/build.py` `parallel_extreme` (the sentences at c1e2279). `tools/showcase.py` `expr` (arithmetic of keys, for the share). `python3 .claude/hooks/guard.py paths showcase-writer docs/showcase/bench/ferrum-state/cm6/parallel.mjs docs/showcase/bench/ferrum-state/rust/src/bin/parallel.rs docs/showcase/page/build.py`: 0 outside.
+
+## 2026-12-18 · M103 · The effort of a ledger row is read from the transcript
+Decided by the consultant, in conversation with the maintainer.
+
+**Question.** `ferrum-view`'s T0 row said `effort: high` for an orchestrator run at medium (`docs/decisions/ferrum-view.md` "T0 reopened"). The maintainer named this wrong record as the one real problem of that window. The medium effort was theirs, asked for the showcase.
+
+**Decision.** `tools/ledger.py add step` refuses a `role=orchestrator` row whose `effort` differs from the effort of the last request in this session's transcript (`$CLAUDE_CODE_SESSION_ID`). `ledger.py usage` prints a worker's `effort` from its transcript, as one value or as the list of values when it changed. `.claude/skills/ferrum-run/SKILL.md` step 2 says where each value comes from. When no transcript is found (another machine), the row is taken as typed.
+
+**Why.** The effort was the one field of a step row that came from nobody's data: `tokens` and `consumed` already come from `usage`. A value that is read cannot be mistyped, and the ledger's "Runs by role, model and effort" table is what a review uses to weigh effort against defects.
+
+**Alternatives.** A hook that warns when the session's effort changes mid-stage. It loses: the change was the maintainer's choice, and a warning would treat a choice as an error. A reminder in the skill alone. It loses: a typed value was the cause, and a rule is kept by a check (M46).
+
+**Confidence.** High. The field is written by Claude Code in every request record of the transcripts read (main session and subagents); it is undocumented, so a change of format would make `session_effort` return None and the row would fall back to typed.
+
+**Reopens.** A transcript without the field, or a row whose effort the report shows wrong again.
+
+**Binding text.** `tools/ledger.py` `efforts`, `session_effort`, `usage`, `add`; `.claude/skills/ferrum-run/SKILL.md` step 2.
+
+**Checked against.** `python3 tools/ledger.py usage` on the plan call's transcript (agent-a472b4efa6d9acbef) printed `"effort": "high"`; on the orchestrator transcript 94c22d5e it printed `["high", "medium"]`. `add step … role=orchestrator effort=high` in this session, whose requests are at medium, exited 1 with "this session's requests are at medium", and the ledger was left byte-identical (cmp against a copy).

@@ -35,6 +35,10 @@
 
 Kinds and their keys (date defaults to today; numbers are parsed):
   step     crate stage step role model effort tokens redoes [consumed] [attempts] [note]   one finished worker run or orchestrator step;
+                                                                     effort: read from the transcript, never typed alone: a
+                                                                     role=orchestrator row is refused when it differs from the
+                                                                     last request of this session's transcript
+                                                                     ($CLAUDE_CODE_SESSION_ID); a worker's is `usage`'s effort;
                                                                      redoes: none, or the step of the run whose output this
                                                                      run redoes (its card's **Redoes:** line; M76);
                                                                      [continues]: the step of the stopped run whose items
@@ -120,6 +124,10 @@ def add(kind, pairs):
         sys.exit(f"outcome must be confirmed, refuted, revised or partial, not {row['outcome']}")
     if kind == "expect" and any(r["kind"] == "expect" and r["id"] == row["id"] for r in load()):
         sys.exit(f"expectation {row['id']} exists; the next id is one above the highest in the ledger")
+    if kind == "step" and row["role"] == "orchestrator":
+        # M103: an orchestrator row said high for a run at medium (2026-12-17); the session's own transcript says which
+        seen = session_effort()
+        if seen and seen != row["effort"]: sys.exit(f"effort={row['effort']}: this session's requests are at {seen}")
     if kind == "step" and not str(row["model"]).startswith("claude-"):
         sys.exit(f"model must be a model id (claude-...), not an alias: {row['model']}")
     if kind == "step":
@@ -313,10 +321,32 @@ def timeline(path):
         prev = ctx
 
 
+def efforts(path):
+    """The effort of each request of a transcript, in order: Claude Code writes it as "effort" in the request records
+    (read 2026-12-18 in an orchestrator transcript that went from high to medium within one session, M103)."""
+    out = []
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            m = re.search(r'"effort":"([a-z]+)"', line)
+            if m: out.append(m.group(1))
+    return out
+
+
+def session_effort():
+    """The effort of this session's last request, or None when its transcript is not found (another machine)."""
+    import glob
+    sid = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    if not sid: return None
+    files = glob.glob(os.path.expanduser(f"~/.claude/projects/*/{sid}.jsonl"))  # refs:ignore: Claude Code's location, outside the repository
+    e = efforts(files[0]) if files else []
+    return e[-1] if e else None
+
+
 def usage(path):
     if "--timeline" in sys.argv: return timeline(path)
     n, last, total = sizes(path)
-    out = {"requests": n, "tokens": last, "consumed": total}
+    e = efforts(path)
+    out = {"requests": n, "tokens": last, "consumed": total, "effort": e[-1] if len(set(e)) == 1 else (sorted(set(e)) or None)}
     if "--breakdown" in sys.argv: out["breakdown"] = breakdown(path)
     print(json.dumps(out, indent=1 if "--breakdown" in sys.argv else None))
 
