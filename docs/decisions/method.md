@@ -4152,3 +4152,24 @@ Decided by the consultant, in conversation with the maintainer.
 **Binding text.** `tools/ledger.py` `efforts`, `session_effort`, `usage`, `add`; `.claude/skills/ferrum-run/SKILL.md` step 2.
 
 **Checked against.** `python3 tools/ledger.py usage` on the plan call's transcript (agent-a472b4efa6d9acbef) printed `"effort": "high"`; on the orchestrator transcript 94c22d5e it printed `["high", "medium"]`. `add step … role=orchestrator effort=high` in this session, whose requests are at medium, exited 1 with "this session's requests are at medium", and the ledger was left byte-identical (cmp against a copy).
+
+## 2026-12-18 · Proportion; the showcase paused
+Decided by the consultant, in conversation with the maintainer; the pause and the ceiling's timing are the maintainer's.
+
+**Question.** The maintainer saw the method turn a simple page into a hundred steps, and asked whether any simple piece of work would now cost the engineering of a whole crate.
+
+**Decision.**
+1. `docs/workflow/README.md` §5 "Proportion": a step's process is sized by what an error it lets through would cost unseen. The proof of parity keeps every check. Work outside it (the showcase, pages, documents for people) runs as one card, one run per part, the existing tool checks, one review and the maintainer, under a ceiling for the whole; the consultant is called only for what blocks it.
+2. The showcase is paused by the maintainer at step 12 of its first version. Its progress file is one line. At reopening the consultant plans the next version anew under that rule, with a ceiling near 1,000,000 tokens, which the maintainer accepted for that moment.
+
+**Why.** The showcase cost 5,125,477 tokens in 35 runs: 14 consultant calls (2,164,300, 42%), 18 questions, two stop-losses (M100, M102), and parts redone (2b, 3-c, 3-d, 10b). For comparison, `ferrum-state`'s whole specification cost about 7.4 million without the sample loop it no longer runs (`python3 tools/ledger.py report showcase`, `report ferrum-state`). The cause is mine. I gave a page whose errors a reader sees, and an edit undoes, the process built for parity, where a wrong decision passes conformance unseen. The maintainer's "without exaggeration or lies" asked for one cheap guarantee, which `tools/showcase.py check` gives: every digit comes from a run. It did not ask for three cm6 variants of parallel work, a memory method argued over three questions, or a call of mine between most steps. The method had no rule that scales its fixed cost per step (card, ledger row, expectation, consultant call) to the stakes, so any work outside parity would have inherited it.
+
+**Alternatives.** A token ceiling alone: it caps the cost but keeps the shape that spends it, and the next piece of work outside parity would meet the same process. Dropping the review as well: a public page with a claim nobody but its writer read is the error the maintainer asked to avoid.
+
+**Confidence.** High on the cause, from the ledger. Medium on the ceiling: the next version adds `ferrum-view`'s scenarios, and their size is not measured yet.
+
+**Reopens.** The next version's plan cannot show `ferrum-view` honestly within the ceiling. Or work under the rule lets through an error a reader of the page does not see.
+
+**Binding text.** `docs/workflow/README.md` §5 "Proportion"; the head of `docs/showcase/plan.md`; `docs/progress/showcase.md`.
+
+**Checked against.** `python3 tools/ledger.py report showcase` (per step and per role, read in this call); `docs/showcase/plan.md` "First version" steps 1 to 12, read in this call.
