@@ -2,7 +2,7 @@
 
 Where the work is, and nothing else (`docs/workflow/README.md` §5 "State"): what runs and what remains, never what finished. What each finished run cost and found: its `step` row in `python3 tools/ledger.py report ferrum-view` and its evidence file; why: `docs/decisions/`. How this crate goes through the stage: its `plan.md` under `docs/parity/ferrum-view/`, written at the consultant's plan call.
 
-- **Stage:** specification, steps T0 (reopened 2026-12-18) and T1 of the "Specification" section of `docs/parity/ferrum-view/plan.md`.
+- **Stage:** specification, step T0 (reopened 2026-12-18, T1 after it) of the "Specification" section of `docs/parity/ferrum-view/plan.md`.
 - **Now:** T0's reopened row: `state.imp.001`'s patch to every file of `@marijn/find-cluster-break`'s `exports`, its probe under `tsx` and from a browser bundle; the four `webtest-bidi` rows of `docs/decisions/ferrum-view.md` "T0 reopened" item 1. Then T1 at `high`, from the uncommitted draft `tools/cm6/used_by.cjs` if it serves, judged by its trial.
 - **Next, in order:** S1 facts (7 `spec-auditor` runs, F6 and F7 first) with T2 (the browser runner) beside it; the S1 dispositions; the S2 pilot (`decoration`, `heights`).
 - **Waiting on:** nothing.
