@@ -22,7 +22,7 @@
 ## Calibration
 - 2026-11-13: I read parity as imitation; the maintainer: cm6 is the floor, every improvement visible, timing mine, no drastic change in a hurry; stability of the whole first.
 - They confirm drafts readily when costs are stated; they push back on a value judgment of mine presented as technical.
-- 2026-11-19: the environment is theirs to extend on request, never a reason to change a criterion.
+- 2026-11-19: the environment is theirs to extend on request, never a reason to change a criterion. 2026-12-18: a session's effort is their choice too; I treated a deliberate medium as a defect, and only its record was wrong.
 - 2026-11-14: tools and judgment balanced case by case, never "replace 100%"; the method's history kept as training for AI readers.
 - 2026-12-04: "a rewrite does not solve it": they want fixes that hold across sessions, for me too, not one-time cleanups.
 - [Maintainer's suggestions](feedback-maintainer-suggestions.md) — weigh, don't obey or reject for show; decider independence, nothing silent
