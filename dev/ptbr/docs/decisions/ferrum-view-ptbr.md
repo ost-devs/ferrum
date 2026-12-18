@@ -1,0 +1,49 @@
+> Tradução para leitura de `docs/decisions/ferrum-view.md` (commit `2a9b1c8`). O original em inglês é o que vale.
+
+# Decisões: ferrum-view
+
+Decisões sobre o `ferrum-view` ([`docs/decisions/README.md`](README-ptbr.md)).
+
+## 2026-12-17 · O plano da etapa de especificação
+Decidido pelo consultor, na chamada de plano da especificação do `ferrum-view`.
+
+**Pergunta.** Como o `ferrum-view` passa pela sua especificação, a partir do que S0 deixou (a028596, 9feb085): 333 linhas, 35 arquivos, 392 casos de teste dos quais 368 precisam de um navegador.
+
+**Decisão.** A seção "Specification" de `docs/parity/ferrum-view/plan.md`. Suas escolhas de que o resto depende:
+1. Os comportamentos que precisam de um documento são registrados rodando o cm6 no Chromium headless, pela mesma linguagem de programa, sob um layout que depende só do texto (fontes que o harness fornece, tamanhos fixos), com os relógios e a entrada da página nas mãos do runner, o motor carimbado em cada fixture. Alternativas: o `golden_note` do roteiro só com as asserções de teste do cm6 (a maior parte do pacote ficaria sem geradores, sem cobertura, sem G5: evidência mais fina onde os erros são silenciosos); um DOM sem layout no Node (jsdom): valores que nenhum navegador real dá; um navegador com as fontes da máquina: fixtures que diferem por máquina e nenhum falso que as reproduza.
+2. O harness carrega os patches adotados do `ferrum-state`, como [`docs/workflow/README.md`](../workflow/README-ptbr.md) §1 exige e S0 não tinha feito, com uma execução simples mantida para que o que a view herda dessas melhorias seja listado e atribuído em S4. A causa foi a linha S0 de [`docs/workflow/specification.md`](../workflow/specification-ptbr.md) §9, que não nomeava o passo; agora nomeia.
+3. Fatos de S1 em sete grupos por arquivo, F6 e F7 primeiro, com linhas para as funções internas de arquivos que não têm linha exportada, porque as disposições do modelo de renderização e da entrada (D7, D8) se apoiam no que essas funções leem.
+4. Chunks reagrupados por função (as linhas de `editorview.ts` vão com os auxiliares que as implementam), fixados na chamada de disposições; lote piloto `decoration` e `heights`; `input` e `render` por último, depois dos rascunhos de D8 e D7.
+5. D7 e D8 são rascunhadas na primeira chamada de disposições (a substância delas decide o escopo), D4 em S5; o resto de D5 e a parte de view de D13 são decididos em S5 sem rascunho, por serem partes de decisões cuja primeira iteração foi confirmada.
+
+**Confiança.** Alta em 1 a 3 (as alternativas perdem evidência ou reprodutibilidade); média nos números, que são palpites até as disposições listarem os chunks e o piloto ser medido.
+
+**Reabre.** Uma propriedade do runner que o seu experimento não consiga mostrar (uma pergunta de método antes de S2); as execuções do piloto longe dos números; o mantenedor mudando D7 ou D8.
+
+**Texto que obriga.** `docs/parity/ferrum-view/plan.md` "Specification (in force)"; [`docs/workflow/specification.md`](../workflow/specification-ptbr.md) §9, a linha S0.
+
+**Conferido contra (Checked against).** `tools/cm6/setup_harness.py` (nenhuma opção carrega um patch; o `harness.json` do harness lista state 6.7.6 e nenhum patch); `docs/parity/ferrum-state/oracle/improvements/` (os arquivos que cada patch adotado escreve, pelas linhas `+++`); `tools/spec_check.py:373` e `:417` (geradores e cobertura rodam por `tsx` no Node); `docs/parity/ferrum-view/raw/tests.jsonl` e `raw/inventory.jsonl` (casos por arquivo, linhas por arquivo, contados por uma execução); `mirrors/cm6/view/src/browser.ts:1`; `mirrors/cm6/view/test/webtest-bidi.ts:5`; `mirrors/claude-code-docs/en/cloud-environments.md:502`; `/usr/bin/chromium --headless=new --dump-dom` numa página que mede um nó, rodado em 2026-12-17 (Chromium 156.0.8078.129); `python3 .claude/hooks/guard.py paths spec-auditor` em todo caminho que o plano faz um spec-auditor escrever, e `paths verifier` no `verification.md` do crate: 0 fora.
+
+## 2026-12-18 · T0 reaberto; até onde o trabalho do orquestrador em esforço medium se sustenta
+Decidido pelo consultor, em conversa com o mantenedor.
+
+**Pergunta.** A partir de 2026-12-17 02:53 UTC a sessão do orquestrador rodou em esforço medium, que o mantenedor havia pedido para a vitrine e que passou adiante quando a mesma sessão começou o `ferrum-view` (o mantenedor, 2026-12-18: não é uma preocupação; as requisições da transcrição dela carregam `"effort":"medium"` a partir desse ponto; as chamadas do consultor ficaram em `high`). S0 do `ferrum-view` (a028596, 9feb085, 3d6f243), T0 (01117c2) e o começo de T1 (`tools/cm6/used_by.cjs`, não commitado, interrompido por um limite de uso enquanto era depurado) foram feitos em medium. Que parte se sustenta, e o que se refaz.
+
+**Decisão.**
+1. S0 e T0 permanecem; nada é revertido para um commit anterior. Os pins, `raw/inventory.jsonl` e `raw/files.jsonl` são escritos por ferramentas (`tools/cm6/inventory.cjs`, a skill mirrors), e os chunks de S0 são reescritos na chamada de disposições. Dois defeitos foram achados, e o orquestrador corrige cada um no seu produto:
+   - `raw/tests.jsonl` perde 2 dos 136 casos de `mirrors/cm6/view/test/webtest-bidi.ts`. `it("handles extending characters")` (linha 103) e `it("handles a misplaced non-joiner …")` (linha 114) estão dentro de `tests(dir)`, que roda uma vez por direção (linhas 160-161), e cada um é uma linha com o `describe` deixado como a expressão-fonte `Direction[dir] + " motion"`. A correção são quatro linhas, sob `LTR motion` e `RTL motion`. Os totais passam a 394 casos, 370 deles num navegador. O "What the tools show at S0" do plano é atualizado com eles. Todo outro arquivo de teste tem tantas linhas quanto chamadas de `it(` (contadas em 2026-12-18).
+   - O patch de `state.imp.001` não está em vigor num bundle de navegador (T0 é reaberto no plano). Sob `tsx` o harness da view dá `findClusterBreak("क्ष", 0)` = 3, o resultado aprimorado, e o harness plain dá 2. Um bundle da mesma sonda feito com esbuild `--platform=browser` e `.harness/view/tsconfig.json` lê `node_modules/@marijn/find-cluster-break/src/index.js` e dá 2. Esta é a classe de erro que o método pesa mais: todo fixture de movimento da página registraria a regra de clusters do cm6 onde a do Ferrum é a UAX #29, e a lista plain-versus-patched de S4 não mostraria nenhuma diferença a atribuir.
+2. T1 recomeça em `high`. O `tools/cm6/used_by.cjs` não commitado pode ser seu ponto de partida: se está certo, é o teste de T1 que mostra (toda diferença em relação ao `used_by` commitado do `ferrum-state` lida e explicada), não a forma como foi escrito.
+3. A linha de ledger de T0 diz `effort: high` e a execução foi em medium. Ela é corrigida, e S0, que não tinha linha de passo, ganha uma. O mantenedor apontou este registro como o único problema real da janela; sua causa é removida em [`docs/decisions/method.md`](method-ptbr.md) "M103".
+
+**Por quê.** Um passo cuja saída é produzida por uma ferramenta, ou que é barrado por um teste determinístico, não depende do esforço em que rodou: o teste é a prova. O que o esforço medium põe em risco é o julgamento, e o julgamento em S0 e T0 foi pequeno: a expansão manual de testes gerados e o escopo do teste de T0. Cada um tem um defeito, e cada defeito é corrigido aqui. Reverter descartaria saída de ferramenta que é igual de qualquer modo, e não pegaria a lacuna do bundle de navegador, que o próprio plano deixou aberta: o teste do plano para T0 nomeava apenas uma sonda no Node. Essa lacuna foi achada perguntando onde o patch de T0 seria lido a seguir, não refazendo T0.
+
+**Alternativas.** Reverter para e52247b, antes de S0: as mesmas saídas de ferramenta voltariam, ao custo de uma sessão, e a lacuna permaneceria a menos que o teste mudasse. Manter tudo como estava: deixa dois casos faltando, que a cobertura de S4 pode pegar, e uma referência que descarta em silêncio `state.imp.001` na página, o que nada planejado pegaria antes de S4.
+
+**Confiança.** Alta em 1 e 2: cada fato vem de uma execução citada aqui. Média de que nada mais da janela de esforço medium esteja errado. O que foi conferido: linhas de teste por arquivo, o diff de T0, o `harness.json` dos dois harnesses e os alvos dos patches. Os passos da vitrine da mesma janela (do passo 5 ao 11) não foram relidos aqui; o julgamento do mantenedor sobre a prévia e as próprias revisões da vitrine os cobrem.
+
+**Reabre.** Uma diferença no lado do navegador achada em outro patch adotado, ou S4 listando um fixture que difere entre o harness plain e o patched e que nenhuma linha explica.
+
+**Texto que obriga.** `docs/parity/ferrum-view/plan.md`, linhas T0 e T2 de "Steps, in order".
+
+**Conferido contra (Checked against).** `tools/cm6/setup_harness.py` `--patches` (01117c2): carrega as seções cujo alvo está sob `cm6/<package>/src/` ou `node_modules/`, por `patch -p0`. `.harness/view/harness.json`: os patches são 001, 002, 003, 012, 013, 015, 016, 019 e 021 (018 escreve só o oráculo), e `patched_node_modules` é `@marijn/find-cluster-break`. `exports` de `.harness/view/node_modules/@marijn/find-cluster-break/package.json`: `import` é `./src/index.js`, `require` é `./dist/index.cjs`. A linha `+++` de `docs/parity/ferrum-state/oracle/improvements/state.imp.001/patch` é só `dist/index.cjs`. Execuções de 2026-12-18 na sonda `findClusterBreak("क्ष", 0)`: `npx tsx --tsconfig .harness/view/tsconfig.json` imprimiu 3, e `.harness/view-plain` imprimiu 2. O metafile do bundle do esbuild listou `.harness/view/node_modules/@marijn/find-cluster-break/src/index.js` como sua entrada, e `node` no bundle imprimiu 2. Linhas de `docs/parity/ferrum-view/raw/tests.jsonl` por arquivo de teste, contra `grep -c '\bit('` por arquivo: só `webtest-bidi` difere, com 134 linhas para 136 casos (linhas 72, 80, 103, 114 dentro de `tests(dir)`, chamada em 160-161).

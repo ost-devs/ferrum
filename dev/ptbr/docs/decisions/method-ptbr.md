@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/decisions/method.md` (commit `3fede1a`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/decisions/method.md` (commit `2a9b1c8`). O original em inglês é o que vale.
 
 # Decisões: method
 
@@ -3098,3 +3098,777 @@ Duas classes se repetem:
 **Reabre.** A pesquisa do plano mostrando que o crescimento do heap do V8 depois da coleta não mede o que um documento guarda, por exemplo por causa de strings construídas sob demanda. A medida é então mostrada só para o Ferrum, com esse motivo.
 
 **Conferido contra (Checked against).** Nenhum passo de plano é escrito aqui, e a entrada não repousa em nenhuma execução. Os fatos que cita são D6 em [`.claude/rules/decisions.md`](../../claude/rules/decisions-ptbr.md) e [`docs/foundation/ferrum-foundation.md`](../foundation/ferrum-foundation-ptbr.md) §1 ("fast startup").
+
+## 2026-12-16 · O plano da vitrine
+
+*Decidida pelo consultor, na chamada `plan showcase` que a entrada "2026-12-16 · The showcase: a public page apart from the stages" pediu. Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md); [`.claude/agents/showcase-writer.md`](../../claude/agents/showcase-writer-ptbr.md), [`.claude/agents/showcase-reviewer.md`](../../claude/agents/showcase-reviewer-ptbr.md); `tools/card_check.py` e `tools/check_refs.py` (`PLAN`, `CARD`) para o plano e os cartões da vitrine; [`docs/showcase/questions.md`](../showcase/questions-ptbr.md); `.gitignore`.*
+
+**Pergunta.** Como se constrói a primeira versão da vitrine, para o `ferrum-state` 0.2.0: o que ela lê, quem escreve cada parte, quais checagens a mantêm honesta, em que ordem, a que custo.
+
+**Decisão** [alta sobre a ordem, os papéis e as checagens; média sobre os orçamentos, que nenhuma execução desses tipos precificou, e sobre o corpus, que o passo 4 julga].
+1. **O que se compara.** O crate lançado na sua marca de versão, numa árvore que `tools/at_commit.py` faz com os runners da vitrine carregados nela, contra o cm6 como as aplicações o rodam: o pacote npm publicado, com suas dependências mantidas nas versões do veredicto por um lockfile. O harness roda o cm6 a partir do seu código-fonte TypeScript, o que é certo para fixtures e errado para uma afirmação pública sobre o que uma aplicação recebe; uma página com duas formas de cm6 seria também dois conjuntos de condições. O `@codemirror/state` 6.7.6 declara `@marijn/find-cluster-break` `^1.0.0`, de modo que, sem o lockfile, um 1.x posterior poderia mudar a regra de clusters do cm6 na página e não no veredicto. O runner do Ferrum é um pacote à parte, para que o workspace do crate, seus portões e seu `Cargo.toml` nunca o vejam, com seu lockfile mantido nas versões do lockfile da raiz (D2 nomeia a versão do `unicode-segmentation` que o lockfile da raiz guarda).
+2. **Dois papéis novos, não um reaproveitamento.** O `showcase-writer` escreve a ferramenta de checagem, o corpus, os runners e a página, uma parte por execução. O `showcase-reviewer` lê a página com olhos novos. Nenhum papel existente serve. Um `test-writer` é definido pela cegueira à implementação e pelos testes do cm6, e nenhum dos dois se aplica aqui, e suas regras de escrita alcançam `crates/`. Um `verifier` escreve registros de conformidade, e um `coherence-reviewer` lê documentos atrás de deriva, não afirmações contra dados. O writer pode buscar na web (o corpus) e acionar os dois pesquisadores; não pode escrever sob `crates/` nem `docs/parity/`. A execução que escreve `tools/showcase.py` nunca é a que escreve a página, porque a checagem é o portão da página.
+3. **As checagens de honestidade são de uma ferramenta.** A entrada de 2026-12-16 pediu que uma checagem falhasse diante de qualquer número sem ligação. `tools/showcase.py check` faz mais que isso, porque cada falha adicional que ela encontra é uma que um revisor teria de achar lendo:
+   - recalcula cada número ligado com uma só formatação, que o construtor da página importa;
+   - mantém as chaves do G8 fora da frente;
+   - exige que toda condição da execução seja declarada;
+   - confere que as barras são proporcionais aos seus valores (um eixo truncado é o gráfico mais comum que exagera);
+   - recusa qualquer coisa carregada da rede.
+
+   Os números são renderizados quando a página é construída, não no navegador, para que a checagem os leia no arquivo. Cada falha tem um caso semeado em `selftest`, para que se veja a checagem falhar.
+4. **Tamanhos e extremos a partir de dados.** O documento típico é o percentil 50 do corpus por bytes e o grande é o 99. Uma entrada do G8 é rotulada como extremo quando sua entrada excede o maior valor do corpus na dimensão que seu `n` conta. A entrada de "Todos os tamanhos" dizia que os tamanhos nunca são escolhidos à mão. Uma regra para rotular extremos mantém isso verdadeiro também em "todas as medições", onde uma lista manual de entradas "construídas" seria uma segunda descrição.
+5. **O corpus.** É feito de notas, não de documentação de software, porque o primeiro consumidor edita notas. O texto só é commitado de fontes MIT ou Apache-2.0, com seus avisos. Outras fontes de licença aberta são baixadas em commits fixados e só medidas, nunca copiadas para o repositório. Isso mantém o licenciamento do repositório como o D9 o tem, sem perguntar ao mantenedor sobre uma licença.
+6. **Ordem.**
+   - Primeiro o piloto. Suas três medidas (abrir, digitar, memória) guardam as duas perguntas mais arriscadas: se o crescimento do heap do V8 mede o que um estado guarda, e se o corpus serve. Um checkpoint meu o lê antes de os outros runners serem escritos.
+   - A execução de dados é uma sessão, duas vezes por lado.
+   - Eu peso `state.imp.027` e `state.imp.026` sobre os dados dos cenários, ao lado da primeira execução da página. Suas linhas nomeiam essas execuções como seu ponto de avaliação, o que ninguém tinha agendado.
+   - A revisão vem antes da prévia, e a correção antes de o mantenedor ver a página (E196).
+7. **Trabalho paralelo, afinado.**
+   - O caso de uma thread do cm6 corta seu trabalho em fatias como o pacote de linguagem do próprio cm6 corta o do seu parser. Uma busca rodada inteira faria o cm6 parecer pior do que qualquer aplicação o deixaria ser.
+   - O cenário roda na nota grande e no maior documento do G8, rotulado como extremo. Uma busca numa nota dos tamanhos que as pessoas editam pode levar menos que um quadro dos dois lados, e a página deve então dizê-lo em vez de mostrar só o caso em que as threads importam.
+8. **Orçamentos.** Os tetos dos workers somam 1.440.000 na unidade do ledger (120.000 + 180.000 + 180.000 + 140.000 + 160.000 + 180.000 + 150.000 + 150.000 + 120.000 + 60.000), e duas chamadas do consultor somam 300.000. São precificados por tipo de execução a partir das razões de M43, sem nenhuma execução desses tipos medida ainda. O passo 4 os reajusta pelas linhas do tempo dos passos 1 a 3.
+
+**Perdido.**
+- *Reaproveitar as execuções G8 do delta para "todas as medições".* Não custam nada a mais, mas foram tiradas em outro dia com o cm6 rodado a partir do código-fonte. A página declararia dois conjuntos de condições, e seus dois níveis leriam duas formas diferentes de cm6.
+- *Um único agente que escreve e revisa.* É o defeito que a entrada de 2026-12-16 existe para evitar.
+- *Gráficos desenhados no navegador a partir de dados embutidos.* É mais flexível para o design, mas nenhuma checagem poderia ler os números sem rodar um navegador, e a escala de um gráfico seria só do writer.
+- *Um corpus sintético com a distribuição medida.* Seria fácil de licenciar, mas já não é texto real, e a medida de correção em notas reais (onde o cm6 para dentro de um caractere) não significaria nada.
+- *O runner como membro do workspace do crate.* Os portões do crate o construiriam, e o `Cargo.toml` da raiz mudaria por uma página que não muda nada no crate.
+
+**Confiança.** Alta sobre a ordem, os papéis e as checagens. Média sobre os orçamentos e sobre o corpus.
+
+**Reabre.**
+- O passo 4 achando que nenhum corpus de notas de licença aberta representa o que uma pessoa edita.
+- Uma medida do piloto que não possa ser tornada justa.
+- Um teto cruzado por uma execução de um tipo que o reajuste precificou.
+
+**Medida por.** E197 (os orçamentos) e E198 (`card_check` nos cartões da vitrine), no passo 11; E195 e E196 como registrados antes.
+
+**Conferido contra (Checked against).**
+- `tools/at_commit.py`: sua docstring, para `--carry` de um diretório sobre a cópia do commit.
+- `main` de `tools/bench_report.py`, para `--out`, que é obrigatório (`os.path.dirname` dele) e por isso passado a `.scratch/` até o passo 12; e para `--json`, que escreve as entradas de `compute`.
+- `main` de `tools/card_check.py`, mudado para aceitar `docs/showcase/cards/<role>.md` com `--crate`. Tentado num cartão de teste que nomeia `docs/showcase/corpus/sources.json`, `tools/showcase.py`, `THIRD-PARTY-NOTICES.md` e um commit de `crates/ferrum-state/src/lib.rs`: imprimiu "8 paths, 4 write paths, role showcase-writer" e falhou só em `crates/ferrum-state/src/lib.rs`. Sem `--crate` sai com "a card of the showcase names the crate it reads with --crate <crate>".
+- `check_paths` de `.claude/hooks/guard.py`, sobre cada caminho que o plano faz um worker escrever:
+  - `showcase-writer`: 0 fora, para `docs/showcase/corpus/sources.json`, `docs/showcase/bench/ferrum-state/rust/Cargo.toml`, `docs/showcase/site/index.html`, `tools/showcase.py`, `tools/README.md`, `THIRD-PARTY-NOTICES.md` e `docs/showcase/questions.md`; fora, como pretendido, `crates/ferrum-state/src/lib.rs` e `docs/parity/ferrum-state/bench/g8.ts`.
+  - `showcase-reviewer`: `docs/showcase/reviews/ferrum-state-0.2.0.md` dentro, `docs/showcase/site/index.html` fora.
+- `check_plan` de `tools/check_refs.py`, agora aplicado a `docs/showcase/plan.md`: 0 achados, nenhuma linha acima de 6.000 bytes.
+- Fatos que o plano declara, cada um de uma execução ou de um arquivo:
+  - `npm view @codemirror/state@6.7.6 version dist.tarball dependencies` imprimiu `6.7.6` e `{ '@marijn/find-cluster-break': '^1.0.0' }`.
+  - `npm view @marijn/find-cluster-break versions` termina em `1.0.4`, a versão de `.harness/state/node_modules/@marijn/find-cluster-break/package.json`.
+  - `git rev-list -n1 ferrum-state-v0.2.0` deu `be5b6a3…`, e `git log ferrum-state-v0.2.0..HEAD -- crates/` não imprimiu nada.
+  - O tempo de uma execução G8 por lado está em `docs/parity/ferrum-state/conformance/README.md`, na linha de `g8-growth.txt` (Rust 2 min 52 s, cm6 3 min 22 s).
+  - O código da transação de digitação é `mirrors/cm6/view/src/domchange.ts:188` (`applyDOMChangeInner`, `userEvent = "input.type"` na linha 286).
+  - As fatias do parser estão em `mirrors/cm6/language/src/language.ts:292-298` (`Work`).
+  - As bases da regra dos extremos estão em `crates/ferrum-state/benches/g8.rs:83-94`.
+
+## 2026-12-16 · Os documentos da vitrine: cada fonte pesa o mesmo, e tamanho e escrita variam separados (Q1, Q3 da vitrine)
+
+*Decidida pelo consultor, na chamada `question showcase` depois do passo 2 da vitrine (a5b17dd). Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md) ("Standing rules for every version", "The sizes people edit"; passo 2b; passos 3, 4, 5a, 5b, 8a onde nomeiam um documento); [`docs/showcase/README.md`](../showcase/README-ptbr.md) "The sizes people edit".*
+
+**Pergunta.** Q1: os percentis do corpus juntaram as 6.896 notas de 18 fontes, de modo que o peso de uma fonte era sua contagem de notas; três fontes tinham 54% das notas, e um repositório de TIL (`jbranchaud/til`, 1.938 notas) dava 300 das 586 notas perto do percentil 50. Q3: escolhido só por bytes, o documento típico é inglês ASCII e o grande é 82,6% Han, de modo que comparar os dois muda tamanho e escrita ao mesmo tempo.
+
+**O que conferi.** De `docs/showcase/corpus/distribution.json` em a5b17dd (`notes`, `sources`), por um `python3 -c` sobre suas linhas:
+- *Estabilidade, o critério de que uma afirmação pública precisa.* Cada percentil calculado de novo deixando cada fonte de fora em turnos, sob três ponderações:
+
+  | ponderação | p50 | sua faixa, uma fonte fora | p99 | sua faixa, uma fonte fora |
+  |---|---|---|---|---|
+  | agrupada (passo 2) | 1.266 | 1.183 a 1.878 (até 48% de diferença) | 99.594 | 44.753 a 113.973 (até 55% de diferença) |
+  | cada fonte com o mesmo peso, repartido entre suas notas | 2.079 | 1.828 a 2.260 (12%) | 113.029 | 71.402 a 113.029 (37%) |
+  | a mediana dos percentis das próprias fontes | 2.116 | 1.840 a 2.392 (13%) | 18.830 | 17.709 a 19.951 (6%) |
+
+- *Escritas, ponderadas por fonte.* Das escritas dominantes das notas: latina 74,1%, Han 9,7%, cirílica 8,1%, Hiragana 4,3%, Hangul 2,5%. Contadas só sobre as fontes commitáveis (MIT ou Apache-2.0), em valor de fontes: latina 8,99, Han 1,74, Hiragana 0,77, Hangul 0,44. As duas fontes cirílicas (`cloudbonus/obsidian-vault` CC0-1.0, `KREDOOM/Source-Engine-1` CC-BY-SA-4.0) são só medidas, nunca commitadas.
+- *Candidatas.* A até 10% de 2.079 bytes, 175 notas commitáveis de predominância latina e 44 de predominância Han; a até 10% de 113.029, 8 latinas e 13 Han. Assim cada tamanho pode ser escolhido em cada uma das duas escritas sem juntar notas.
+
+**Decisão** [média-alta sobre a ponderação; alta sobre separar tamanho de escrita].
+1. **Cada fonte pesa o mesmo** (Q1). Seu peso é repartido igualmente entre suas notas, ou entre seus blocos para o comprimento de um bloco. Um percentil é o menor valor em ou abaixo do qual está pelo menos aquela fração do peso total, a regra do posto mais próximo do passo 2 com pesos. Hoje isso dá um tamanho típico de 2.079 bytes e um grande de 113.029. As linhas e percentis por fonte não mudam.
+   - A página fala do que *as pessoas* editam, e o corpus amostra pessoas (18 autores ou equipes), não notas. Pesos iguais estimam as notas que uma pessoa abre, onde agrupar estima as notas desses 18 repositórios, dominadas por quem divide o texto no maior número de arquivos.
+   - A tabela mostra o ganho: uma fonte acrescentada ou removida move o tamanho típico em no máximo 12% em vez de 48%.
+   - O tamanho grande continua sensível (37%), porque um percentil 99 sobre 18 autores repousa nos dois ou três que escrevem notas longas (notas de leitura, transcrições de cursos). Nenhuma ponderação remove isso; mais fontes o reduziriam. Por isso cada percentil usado traz sua faixa com uma fonte fora, e a página a declara.
+2. **Cada tamanho é escolhido em duas escritas** (Q3): as duas escritas dominantes com mais peso entre as notas das fontes commitáveis, latina e Han hoje. Para cada uma, a escolha é a nota commitável daquela escrita mais próxima em bytes do tamanho (a primeira na ordem de `measure.py` num empate). Resultam quatro documentos: típico e grande, cada um nas duas escritas.
+   - Tamanho e escrita passam então a variar separados. Um leitor pode comparar os dois tamanhos numa escrita, e as duas escritas num tamanho.
+   - A escrita é a dimensão em que os lados diferem. O Ferrum conta bytes UTF-8 (D1), de modo que um code point Han são três de suas unidades contra uma do cm6. Clusters são onde `state.imp.001` muda o comportamento. Uma página que mostrasse só texto em inglês esconderia onde o design do Ferrum custa ou ganha.
+   - A manchete é o documento típico da escrita de maior peso. A segunda escrita fica ao lado dela, não abaixo.
+3. **Nenhum outro critério escolhe entre as notas perto de um tamanho** (a segunda parte de Q3). Vence a mais próxima em bytes dentro da escrita. Cada critério extra (linhas, comprimento de linha, parcela não ASCII perto de suas medianas) seria mais uma escolha minha que poderia favorecer um lado. Em vez disso, a página mostra as medidas de cada documento (bytes, linhas, linha mais longa, escrita), e a posição da digitação é fixada por uma regra que não depende do documento (passo 3).
+4. **O corpus fica como o passo 2 o fez para esta versão.** Doze de suas 18 fontes são notas de programadores. A página declara isso como um limite do corpus, com os tipos e escritas das fontes, ao lado das faixas do ponto 1. O passo 4 julga, com o piloto em mãos, se o corpus representa o que uma pessoa edita. Acrescentar fontes agora custaria uma execução antes desse julgamento. Para o `ferrum-state`, cujo custo por digitação cresce devagar com o tamanho, nada nestes dados sugere que as conclusões se moveriam com isso.
+
+**Perdido.**
+- *Agrupado (a leitura do passo 2).* É o menos estável, porque quem divide o texto no maior número de arquivos define os tamanhos, e descreve repositórios, não pessoas.
+- *A mediana dos percentis das próprias fontes.* É a mais estável, e significa "a nota típica de uma pessoa típica, a nota grande de uma pessoa típica". Mas seu tamanho grande, 18.830 bytes, está abaixo do percentil 90 de quatro das 18 fontes (26.004 a 106.560 bytes, `by_source.<id>.bytes.p90`) e abaixo do percentil 99 de nove. Uma afirmação de que a edição continua fluida em notas grandes deve cobrir as pessoas que as têm.
+- *Um teto para as notas de cada fonte.* É um número escolhido à mão, e cai entre agrupar e pesos iguais sem razão para seu valor.
+- *Só bytes, com a escrita declarada na página* (a regra do passo 2). É honesta só nas condições, enquanto a comparação em si continua confundida.
+- *Medidas secundárias perto da mediana.* Ver o ponto 3.
+- *Três escritas.* A terceira por peso com notas commitáveis (Hiragana, 0,77 fonte) acrescenta execuções por um contraste que o Han já dá: três bytes UTF-8 por code point, uma unidade UTF-16.
+
+**Confiança.** Média-alta em pesos iguais por fonte: é a população certa, e se mediu que é mais estável, mas 18 fontes são uma amostra pequena de pessoas. Alta nas duas escritas.
+
+**Reabre.**
+- Uma fonte de outro tipo (não notas de programadores) cuja adição mova um percentil ponderado para fora de sua faixa com uma fonte fora.
+- O passo 4 achando que o corpus não representa o que uma pessoa edita.
+- Uma fonte commitável que mude quais duas escritas têm mais peso, o que é a regra funcionando como escrita, não uma reabertura, a menos que a nova segunda escrita não dê contraste em unidades com a latina.
+
+**Medida por.** E199.
+
+**Conferido contra (Checked against).**
+- `docs/showcase/corpus/measure.py:280` (`pct`, o posto mais próximo), `:396` (`pick_note`, o mais próximo em bytes, depois notas juntadas), `:389` (`rank_of`), e as escolhas de `main` (`for name, p in (('typical', 50), ('large', 99))`). O passo 2b muda essas, e são as funções por que passa sua execução.
+- `docs/showcase/corpus/distribution.json` em a5b17dd: a tabela e os pesos de escrita acima são a saída de `python3 -c` sobre seus `notes`, com peso `1/notes` da fonte da nota. As contagens de candidatas a 10% vêm das mesmas linhas, filtradas por `committable` e `dominant_script`.
+- `.claude/hooks/guard.py` `paths showcase-writer` sobre `docs/showcase/corpus/measure.py`, `docs/showcase/corpus/distribution.json`, `docs/showcase/corpus/documents.json`, um arquivo sob `docs/showcase/corpus/documents/`, [`docs/showcase/questions.md`](../showcase/questions-ptbr.md) e o `method.md` do passo 3 sob `docs/showcase/bench/ferrum-state/`: "6 path(s) checked against showcase-writer: 0 outside". <!-- refs:ignore: the last two are written by steps 2b and 3 -->
+
+## 2026-12-16 · Os textos da vitrine: um bloco de texto, digitado e colado (Q4, Q2 da vitrine)
+
+*Decidida pelo consultor, na chamada `question showcase` depois do passo 2 da vitrine (a5b17dd). Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md) ("The sizes people edit", *Texts*; passos 2b, 3 e 5a).*
+
+**Pergunta.** Q4: o plano nomeia um parágrafo sem defini-lo, e `measure.py` toma como parágrafo qualquer sequência de linhas não vazias fora de front matter, cercas e títulos, de modo que uma lista, uma tabela ou uma citação contam; o parágrafo que escolheu é uma lista numerada de seis perguntas. Q2: o plano nomeia um texto digitado sem regra para seu tamanho; o passo 2 deu a ele o parágrafo.
+
+**O que conferi.**
+- *O que a definição move.* Um script que rodei sobre `paragraphs` de `measure.py` nas fontes que o passo 2 baixou (`.scratch/showcase/corpus/src/`, não commitado) separou os 137.912 blocos pela sua primeira linha: um marcador de lista, `|`, `>`, `<`, ou então prosa. Com cada fonte pesando o mesmo, o comprimento mediano é 140 bytes sobre todos os blocos, 97 sobre a prosa, 212 sobre listas, 389 sobre tabelas e 223 sobre citações. A prosa tem 64% do peso, as listas 19%, as citações 10% e as tabelas 7%.
+- *O que uma pessoa percebe disso.* Para o `ferrum-state`, colar um bloco é uma transação. Entre 97 e 212 bytes, seu custo está muito abaixo da meta de 1 ms dos dois lados (as entradas `text.replace` e de transação do G8 são microssegundos com 1.000 linhas: `docs/decisions/method.md`, "Every size"). A definição muda o rótulo, não o que um leitor aprende.
+- *Digitação.* O cenário de digitação relata a mediana, o percentil 99 e a digitação mais lenta. Um percentil 99 por posto mais próximo de 146 digitações é a segunda mais lenta, e das cerca de 47 de um bloco Han desse tamanho é a mais lenta. Assim as estatísticas não podem repousar numa só digitação de um bloco. No cm6, uma quebra de linha digitada com um keymap é um comando, não uma mudança do DOM. `insertNewline` (`mirrors/cm6/commands/src/commands.ts:810`) é `state.update(state.replaceSelection(state.lineBreak), {scrollIntoView: true, userEvent: "input"})`, uma transação de estado que os dois lados podem montar.
+
+**Decisão** [alta].
+1. **O texto é um bloco, e a página o chama assim** (Q4). A definição de `measure.py` fica: linhas entre linhas em branco, títulos e cercas de código, ou seja, um parágrafo de prosa, uma lista, uma tabela ou uma citação. A página diz "um bloco de texto" e mostra o próprio bloco (é texto commitado).
+   - Colar é de blocos de todo tipo: as pessoas colam listas, tabelas e citações tanto quanto prosa. Uma definição vinda de um parser de Markdown acrescentaria uma dependência e uma escolha (qual parser, quais extensões) por uma mudança que nenhum leitor perceberia.
+   - Chamar uma lista de "parágrafo" era o defeito, e é um defeito de palavras. A página o corrige nomeando o bloco e mostrando-o.
+2. **Um bloco por escrita, tanto para colar quanto para digitar** (Q2). Para cada uma das duas escritas dos documentos, o bloco é o de uma nota commitável daquela escrita, mais próximo em bytes do percentil 50 ponderado dos blocos (o primeiro na ordem de `measure.py` num empate). A escrita de um bloco é a escrita dominante do seu próprio texto. Tanto o colar quanto o digitar num documento usam o bloco da escrita do documento.
+   - Um bloco é o que uma pessoa escreve ou cola de uma vez. Sua mediana é o tamanho que uma pessoa digita entre pausas.
+   - O comprimento do texto digitado não é o que fixa a contagem de digitações cronometradas; a repetição fixa (ponto 3).
+3. **Como se digita** (Q2, as partes que a pergunta deixou implícitas).
+   - *Onde.* No fim da linha que guarda o code point do meio do documento. Code points são a única unidade em que nenhum dos lados conta, e o fim de uma linha é onde o texto é escrito. O comprimento dessa linha, na unidade de cada lado, é dado, porque um estado que reconstrói a linha paga por ela.
+   - *Uma digitação* insere um cluster de grafemas, como a transação que `applyDOMChangeInner` monta para texto digitado com um cursor. Uma quebra de linha do bloco é a transação de `insertNewline`. Num documento Han, cada caractere é uma digitação. A página diz que um método de entrada que confirma uma palavra ou uma frase por vez faz menos transações, maiores.
+   - *Estatísticas.* Cada documento e lado roda num processo próprio. O bloco é digitado de novo a partir do estado aberto até que pelo menos 1.000 digitações sejam cronometradas. Um percentil 99 por posto mais próximo de 1.000 tem dez valores acima dele. A primeira digitação do processo é relatada à parte como as primeiras digitações; a mediana, o percentil 99 e a mais lenta são sobre o resto. Um processo próprio faz "primeira" significar a primeira do processo, o que um processo que rodasse quatro documentos em sequência não faria.
+
+**Perdido.**
+- *Só parágrafos de prosa, vindos de um parser de Markdown.* Está mais perto da palavra "parágrafo", mas não muda nenhuma cifra que um leitor perceba, e traz uma dependência e as escolhas de um parser.
+- *Um texto digitado mais longo que um bloco, para chegar a 1.000 digitações numa só digitação.* Seria um tamanho escolhido à mão, e já não o que uma pessoa digita entre pausas.
+- *O parágrafo único do plano para todo documento.* Digitaria inglês numa nota chinesa.
+- *Digitar na posição exata do meio.* Poderia cair dentro de uma palavra, ou dentro de um caractere multibyte na contagem de um lado. O fim da linha do meio é definido igual nos dois lados.
+
+**Confiança.** Alta. O que a mudaria é um cenário em que o tamanho do bloco importe para uma cifra percebida. Seria o layout do `ferrum-view` para um bloco colado longo, que a próxima versão mede com cenários próprios.
+
+**Medida por.** E200.
+
+**Conferido contra (Checked against).**
+- `docs/showcase/corpus/measure.py:287` (`paragraphs`), a definição mantida. As escolhas de `paragraph` e `typed` em `main`, que o passo 2b substitui pelo bloco por escrita.
+- `mirrors/cm6/commands/src/commands.ts:810` (`insertNewline`) e `mirrors/cm6/view/src/domchange.ts:188` (`applyDOMChangeInner`, `userEvent = "input.type"` na linha 286), para as duas transações que uma digitação é.
+- Os comprimentos de bloco acima vêm de uma execução de um script que chama `measure.paragraphs` sobre as fontes baixadas, com o peso de cada fonte repartido entre seus blocos. O script e sua saída estão no espaço de rascunho da sessão e não são commitados, porque os números decidem só que o efeito da definição está abaixo da percepção. O `distribution.json` do passo 2b dá a mediana que obriga.
+
+## 2026-12-16 · Toda folha do carimbo de uma execução está na página (Q5 da vitrine)
+
+*Decidida pelo consultor, na chamada `question showcase` depois do passo 2 da vitrine. Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md) ("Every number bound"; passos 3 e 8a); `tools/showcase.py` `check` (`STAMP`), inalterado.*
+
+**Pergunta.** A regra STAMP de `check` falha em cada folha do `stamp.json` de uma execução que a página não liga (`tools/showcase.py:584`, `_leaves`; o laço depois de `stamps` em `check`). O plano dizia "um campo". Sob uma leitura de nível superior, ligar a versão de um pacote ligaria `npm`, e o tempo de parede de um runner ligaria `wall_s`. Com algumas dezenas de tempos de parede e cada pacote instalado, a leitura por folha é a da regra?
+
+**Decisão** [alta]. **A leitura por folha fica: todo valor do carimbo está na página.**
+- O carimbo são as condições da execução. A regra de honestidade 4 do README pede que a página as declare, e a regra existe para que nenhuma seja deixada de fora em silêncio. Sob a leitura de nível superior, uma página poderia mostrar o único tempo de parede ou o único pacote que lhe convém e passar. É a omissão que a checagem foi escrita para pegar.
+- Não custa nada cumprir. `build.py` renderiza as condições como uma tabela gerada de cada `stamp.json`, uma linha por folha, de modo que nenhuma folha é escolhida à mão e uma folha nova aparece sozinha. A tabela pertence ao nível de detalhe, ao lado de "todas as medições". A frente declara, em suas próprias palavras ligadas, as condições que um leitor pesa primeiro: a máquina, Node e Rust, a versão do `@codemirror/state`, a carga.
+- *Quais pacotes são condições.* `run` escreve todo pacote que o lockfile de um runner instala e que o lockfile não marca `dev` (`tools/showcase.py:949`, `_npm`). Um pacote que os runners carregam ao rodar, como um loader que transpila TypeScript, muda o código que é cronometrado, então é uma condição. Vai em `dependencies` e é mostrado. Um pacote usado só para construir ou checar tipos vai em `devDependencies`. O cartão do passo 3 diz isso.
+- *Os tempos de parede* são mostrados por runner e arredondados. Mostram ao leitor que a execução foi uma sessão e quanto durou cada parte (uma execução G8 por lado são minutos).
+
+**Perdido.**
+- *Um campo como chave de nível superior.* Não é mais barato em nada, já que a tabela é gerada, e deixa uma página escolher suas condições.
+- *Deixar `wall_s` fora do carimbo.* Isso remove uma condição para agradar a uma página. Os tempos de parede são também a evidência de "uma sessão" que a regra permanente pede.
+
+**Confiança.** Alta.
+
+**Reabre.** Uma folha do carimbo que não possa ser mostrada com verdade como uma condição (um valor que seja um segredo, ou um caminho da máquina), o que seria uma mudança no que `run` escreve, não na checagem.
+
+**Medida por.** E201.
+
+**Conferido contra (Checked against).** `tools/showcase.py:584` (`_leaves`), o laço STAMP de `check` (de `stamps.add(s)` até seu `fail("STAMP", …)`), e `:949` (`_npm`, que pula entradas marcadas `dev`). O caso de checagem do passo 1, `docs/showcase/check-cases/stamp-unbound.html`, falha na única folha `kernel`.
+
+## 2026-12-17 · O que uma cifra de memória conta (Q6 da vitrine)
+
+*Decidida pelo consultor, na chamada de método sobre o stop-loss do passo 3 da vitrine (M100). Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md), a regra permanente "Memory: what the state alone keeps alive", e o item de memória do passo 3, que aponta para ela.*
+
+**Pergunta.** As duas execuções do passo 3 acharam que o crescimento do heap do cm6 se move com três efeitos do V8, cada um maior que o estado de um documento típico: a última correspondência de expressão regular mantém seu sujeito vivo (`RegExp.input`); um temporário do quadro de nível superior do módulo manteve 259.384 bytes depois de o estado ser largado; o código compilado no primeiro uso deixa 160.120 a 211.128 bytes depois de uma primeira construção ser largada (o primeiro uso do Ferrum: 1.864). E uma linha do cm6 mantida sozinha mantém a string inteira de que foi dividida (`large-latin`: 231.240 bytes guardados por uma linha de 998 unidades; 1.368 quando a linha é copiada plana), onde o estado do Ferrum não guarda nenhuma referência à string de quem chama. O plano não dizia qual desses é o custo do estado nem se uma cifra é de uma primeira ou de uma segunda construção. A segunda execução já havia reescrito os dois runners de memória para medir uma segunda construção com o resíduo da primeira à parte.
+
+**Decisão** [alta nos itens 1 a 3; média no tamanho do item 4, que sua sonda mostra].
+1. **Uma cifra é o que o estado sozinho mantém vivo.** O que o estado guarda de sua entrada é o custo do estado. As linhas do cm6 mantêm sua string de origem viva, e uma aplicação que lê um arquivo, entrega o texto a `EditorState.create` e larga sua própria cópia paga essa memória, então ela conta para o cm6. Medir a cópia plana em vez disso mostraria o cm6 como as aplicações não o rodam, o que a regra permanente "cm6 as applications run it" exclui. A página declara a condição que a cifra supõe: a aplicação não guarda cópia do texto. Uma aplicação que guarda uma de qualquer modo a paga nos dois editores, e no cm6 não custaria nada a mais.
+2. **As referências do runtime e do runner não são do estado.** Os temporários do próprio runner ficam confinados a funções que já retornaram. `RegExp.input` é limpo antes de cada coleta: um editor vivo roda outras correspondências o tempo todo, então essa referência é transitória, e cobraria a última divisão de qualquer coisa que calhasse de estar sendo medida.
+3. **Uma segunda construção, com o resíduo da primeira à parte.** Numa aplicação, o primeiro uso do motor acontece uma vez por processo. O estado de um documento é construído muitas vezes (cada digitação faz um). O resíduo da primeira construção (código compilado e feedback de tipos no V8, estáticos construídos sob demanda em Rust) é portanto o primeiro uso do motor. É mostrado à parte e rotulado, ao lado da carga do motor e da partida do runtime, nos dois lados. As cifras de fumaça não dão sinal de que cresça com o documento: 211.128 em `typical-latin` e 209.016 em `large-latin` (`.scratch/showcase/s3c/mc-*.json`, não são dados). Uma terceira construção é registrada ao lado da segunda, para cada documento e lado, para que o checkpoint do passo 4 veja se a segunda é estável (o V8 pode otimizar código durante a segunda construção).
+4. **O lado do Ferrum conta o que seu alocador guarda, não o que foi pedido.** Esta é uma pergunta que ninguém fez. O heap usado do V8 conta cada objeto inteiro, cabeçalho incluído. O alocador do runner (`docs/showcase/bench/ferrum-state/rust/src/bin/memory.rs`, `Counting`) soma `Layout::size()`, os bytes pedidos, e deixa de fora o cabeçalho por bloco e o arredondamento do alocador do sistema. Nas execuções de fumaça, o estado de `typical-latin` são 59 blocos para 4.640 bytes pedidos, e o de `large-latin` 2.832 blocos para 213.712 (`.scratch/showcase/s3c/mf-*.json`). Ali um cabeçalho e um arredondamento por bloco seriam uma parte da cifra grande o bastante para mudar como o Ferrum se compara ao cm6, e o erro favoreceria o Ferrum. É o tipo oculto de erro que as regras de honestidade da vitrine existem para pegar. Então a cifra do Ferrum são os bytes que o alocador do sistema guarda para os blocos vivos, como o próprio alocador os relata, com os bytes pedidos e a contagem de blocos ao lado. Qual interface o relata é escolha do produtor, mostrada por uma sonda sobre blocos de tamanhos que não são múltiplos de 16.
+
+**Perdido.**
+- *As linhas do cm6 copiadas planas, ou a string de origem subtraída.* Isso mede um cm6 que ninguém roda. Faria o cm6 parecer melhor nos documentos grandes do que uma aplicação o acha.
+- *A primeira construção.* Soma 160.000 a 211.000 bytes de custo do motor a cada cifra do cm6, e a todo documento por igual. Cobraria de cada estado o custo por processo do motor.
+- *Bytes pedidos do lado do Ferrum.* São mais baratos, já que nada muda, mas subcontam o Ferrum contra uma medida que conta cabeçalhos do lado do cm6.
+- *Mostrar a memória só para o Ferrum.* A entrada anterior ("Memory, cold start and parallel work in the showcase") reabre diante de evidência de que o crescimento do V8 não mede o que um documento guarda. As sondas mostram que mede: 1,008 a 1,033 bytes de heap por byte guardado (`cm6/probes/memory.mjs`, seção `scale`). Os efeitos achados são referências que se podem nomear e limpar, não uma medida que falha. Aquela entrada se mantém.
+
+**Confiança.** Alta de que esta é a medida justa. Média sobre quão grande é a correção do item 4, até que a sonda a mostre.
+
+**Reabre.** Uma sonda mostrando que a segunda construção não é estável (a terceira difere além do que o passo 4 aceita), ou que o resíduo de primeiro uso cresce com o documento. Qualquer um tornaria parte dele do estado.
+
+**Medida por.** E202.
+
+**Conferido contra (Checked against).** A regra obriga os runners de memória `docs/showcase/bench/ferrum-state/cm6/memory.mjs` (`heap()`, que limpa `RegExp.input`; `build`, `typeAll` e o bloco de primeiro uso) e `rust/src/bin/memory.rs` (`Counting`, que soma `l.size()`; `build`, `type_all`), como a árvore de trabalho os guardava, não commitados, em 2026-12-17. As cifras citadas vêm das saídas de fumaça da segunda execução `.scratch/showcase/s3c/mf-*.json` e `mc-*.json`, lidas nesta chamada (`state_bytes`, `state_allocations`, `first_use_kept_bytes`). As cifras das sondas vêm de seu relato, `.scratch/showcase/step3c-account.md`. O `method.md` levará as saídas das sondas commitadas.
+
+## 2026-12-17 · O stop-loss do passo 3 da vitrine (M100)
+
+*Decidida pelo consultor, na chamada de método que o stop-loss levantou. Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md), a lista do passo 3 "What remains of step 3" e, sob "Who and how", "Cards", com os passos 5a, 5b e 4.*
+
+**Pergunta.** O passo 3 da vitrine (uma execução do `showcase-writer`, cifra 180.000) parou em sua linha de relatório em 143.214 sem nada commitado. Sua continuação, precificada em 80.000, parou na sua em 128.217, de novo sem nada commitado: 271.431 pelo passo. Quinze arquivos de runners e sondas estão não commitados sob `docs/showcase/bench/ferrum-state/`. O que acontece com eles e com os itens restantes, e o que deixou o trabalho de duas execuções se perder na árvore de trabalho?
+
+**Para onde foram os tokens, e por que nada pôde ser commitado.** Lido dos dois relatos (`.scratch/showcase/step3-account.md`, `.scratch/showcase/step3c-account.md`) e das linhas do ledger `3` e `3-c`. Nenhuma linha do tempo foi lida.
+- *Uma cifra fixada antes de existir sua entrada.* O passo 3 foi o primeiro passo de runners, e pagou todo custo feito uma vez: o layout da árvore sob `--carry`, como `tsx` resolve o pacote, um pacote Cargo próprio, uma biblioteca compartilhada de cada lado, as entradas do G8. Seus 180.000 foram um palpite, como toda cifra que o plano escreveu antes do reajuste do passo 4. Os precedentes de memória já dizem que uma cifra escrita antes de existir sua entrada é um palpite.
+- *Uma investigação que ninguém planejou.* O crescimento do heap do cm6 saiu negativo, depois inflado. A primeira execução não achou por quê. A segunda o rastreou a três efeitos do V8, cada um num processo próprio. Esse trabalho era necessário: mudou o que a cifra de memória conta (Q6, a entrada antes desta). Mas a continuação foi precificada em 80.000, a partir de um relato que ainda guardava uma causa não rastreada. Um item cuja causa é desconhecida não pode ser precificado a partir de um relato.
+- *Um commit no fim.* Toda checagem que o cartão nomeava vinha no fim: a execução do piloto, a comparação de `cargo tree`, as saídas de digitação, `check_refs`. Assim, depois da primeira parada, nenhum item tinha uma checagem própria que o orquestrador pudesse rodar. O "o que se sustenta é commitado antes de qualquer execução nova" da regra de stop-loss ([`docs/workflow/README.md`](../workflow/README-ptbr.md) §5) não tinha a que se aplicar, e os runners esperaram por uma segunda execução. Esta é a causa que o método pode remover.
+
+**Decisão** [alta].
+1. **Os arquivos das execuções paradas são commitados agora, pelo orquestrador, antes de qualquer execução.** Primeiro a única linha errada é substituída pelo meu texto exato, escrito no plano: a citação em `rust/src/lib.rs`, onde o comentário de `keystroke` dá `domchange.ts:257` e `:271-285` para linhas que são `:244` e `:296` (`mirrors/cm6/view/src/domchange.ts`, lido nesta chamada). Depois as checagens que os runners podem passar sozinhos: a construção com `--locked`, `node --check` em cada módulo, a comparação de `cargo tree` contra a árvore da marca de versão, as regras de escrita e `check_refs`. Rodei cada uma nesta chamada sobre a árvore de trabalho como está, e cada uma passou, exceto `check_refs`. Essa acha `runners.json` ainda listado como planejado no cartão, o que o orquestrador remove. Leitores posteriores conferem o que os runners fazem: a execução 3-d os lê para o `method.md` e os roda, o piloto os executa, e o passo 4 e o revisor do passo 9 os leem. Commitá-los agora não perde nada e torna barata uma terceira parada.
+2. **Mais uma execução do `showcase-writer`, 3-d, faz o que precisa de um writer, com uma cifra tirada do que resta.** Muda os runners de memória como a decisão de Q6 diz e roda as sondas que essa regra nomeia. Escreve o `method.md` medida por medida, a partir dos fatos dos relatos re-rodados no código commitado. Commita uma vez. Sua cifra é 200.000, com a estimativa do vigia em 100.000. É a base que uma execução deste papel carrega (o agente, o cartão, as regras e o passo do plano, o README da página) mais os runners que descreve (cerca de 45.000 bytes de código), as linhas do cm6 e do Ferrum que cita, a saída das sondas, e seu próprio código e texto. Por continuar uma continuação, seu cartão nomeia `**Stop-loss:** M100` (`tools/card_check.py`, `stop_loss`).
+3. **A execução do piloto é do orquestrador.** É uma execução de ferramenta (`tools/showcase.py run`, `cmd_run`), suas saídas não pedem julgamento para serem produzidas, e seu ruído e suas cifras são julgados no passo 4. A checagem de digitação que o cartão pediu ao worker é um comando sobre as saídas, escrito no plano com os campos que os runners escrevem (`steady.count`, `first.count`, `keystrokes_per_typing`, `typed_doc_ok`, `line.length`, `unit`, lidos da saída de fumaça `.scratch/showcase/s3c/f-typing-typical-han.json`). Um runner que falha vem então a mim com sua saída. Uma quarta execução do passo 3 não é um cartão que o orquestrador escreve sozinho.
+4. **A causa, para os passos seguintes.** Sob "Cards", um passo que escreve runners os commita assim que constroem e uma fumaça de cada um passa em um documento, e só então escreve o `method.md`, que commita à parte. O `run` de piloto de um passo é do orquestrador. Os passos 5a e 5b o dizem, e seus pilotos vão a `.scratch/`: a execução de dados do passo 6 os substitui, e só o piloto do passo 3 é lido num checkpoint.
+5. **O passo 4 ganha um item que ninguém pediu.** As execuções de fumaça mantiveram os estados digitados de `typical-latin` em 413.944 bytes do lado do Ferrum contra 129.688 do lado do cm6 (`.scratch/showcase/s3c/mf-typical-latin.json`, `mc-typical-latin.json`). Isto não são dados, e foram contados antes da correção de Q6. Se o piloto mostrar o mesmo, o Ferrum dá menos que o cm6 em algo que a máquina de uma pessoa paga. O passo 4 decide se é um custo que a página declara, ou um piso do `ferrum-state` a levantar em suas perguntas para o passo 7.
+
+**Perdido.**
+- *Uma execução nova que refaz o passo 3 a partir dos relatos.* Começaria lendo de novo quinze arquivos e dois relatos, e deixaria os mesmos arquivos não commitados até o seu fim.
+- *Dar a investigação de memória a um `cm6-researcher`.* Ela está feita, e seus achados são sondas que o writer commitou com os runners. Só faltam sua re-execução e seu registro por escrito.
+- *O orquestrador escrevendo o `method.md`.* Isso pede julgamento sobre justiça e redação, que é do writer, e o revisor do passo 9 não deve estar lendo a prosa do orquestrador contra as próprias execuções dele.
+- *Subir agora as cifras do plano.* O passo 4 as reajusta a partir das linhas do tempo dos passos 1 a 3 (`python3 tools/ledger.py usage <transcript> --timeline`). Um reajuste a partir de duas execuções paradas seria lido de seus relatos, não de suas transcrições.
+
+**Confiança.** Alta nos itens 1, 3 e 4. Média na cifra da 3-d: a base que uma execução do `showcase-writer` carrega não foi medida. O passo 4 a mede.
+
+**Reabre.** A execução 3-d parando em sua linha. Seu relato decide então, pela mesma regra, o que é commitado. Um passo de runners do 5a ou 5b parado com seus runners não commitados reabre o item 4.
+
+**Medida por.** E203, E204.
+
+**Conferido contra (Checked against).** `tools/showcase.py` `cmd_run` (`--only`; um diretório de saída que deve estar vazio; `runners` de `stamp.json` a partir de `git status --porcelain` do diretório dos runners, onde `/docs/showcase/**/node_modules/` e `/docs/showcase/**/target/` são ignorados pelo git, `.gitignore:16-17`; saídas copiadas para `<name>/<round>/<output>`, que é o glob que a checagem de digitação lê). `tools/card_check.py` linhas 335 a 370: uma seção que continua uma execução que ela mesma continuou outra deve nomear `**Stop-loss:** M<n>`, achado em [`docs/workflow/questions.md`](../workflow/questions-ptbr.md) ou [`docs/decisions/method.md`](method-ptbr.md), e deve guardar um bloco colado do relato. `python3 .claude/hooks/guard.py paths showcase-writer` sobre os quinze arquivos não rastreados: 0 fora, e sobre os caminhos da 3-d (`rust/src/bin/memory.rs`, `method.md`, `docs/showcase/questions.md`, `.scratch/showcase/`): 0 fora. As checagens do orquestrador do item 1, como rodadas nesta chamada: `cargo build -q --release --locked` sai com 0; `node --check` passa nos cinco módulos; `cargo tree --locked -p ferrum-state -e normal,build --prefix none` dá os mesmos oito pacotes em `rust/` e em `.scratch/showcase/tree-ferrum-state-v0.2.0` (HEAD be5b6a3); `check_refs docs/showcase` acha só `STALE` no `runners.json` com `refs:planned` do card.
+
+## 2026-12-17 · Um cartão que diz "criar" de um arquivo que existe (M99), e E198
+
+*Decidida pelo consultor, na chamada de método sobre M100. Texto que obriga: `tools/card_check.py`, a checagem `state`, e sua linha em [`tools/README.md`](../../tools/README-ptbr.md).*
+
+**Pergunta.** O cartão do passo 2 da vitrine mandou seu worker criar `THIRD-PARTY-NOTICES.md` na raiz (f119b87). O arquivo existia, com os avisos do cm6 e do Unicode. O worker o leu e acrescentou uma seção. O `card_check` passou o cartão, porque lê caminhos, linhas, regras de escrita, ids e comandos, não o que um cartão diz sobre o estado de um caminho.
+
+**Decisão** [alta]. **O `card_check` falha numa frase que manda a execução criar um arquivo que existe na base do card.**
+- *A premissa que o tornava inofensivo acabou.* A pergunta supunha que um worker que confia em "criar" e escreve o arquivo inteiro é um caso raro, pego por um diff. Mas a ferramenta Write já não protege contra isso. Em modelos mais novos, a ferramenta sobrescreve um arquivo existente que a execução nunca leu (`mirrors/claude-code-docs/en/tools-reference.md`, a ferramenta Write: "Newer models can overwrite a file they never read this session"). Todo worker aqui roda num modelo assim. Então o dano está a uma chamada de ferramenta comum de distância: um arquivo de avisos largado, um registro esvaziado. Nada num passo posterior lê para essa perda.
+- *A afirmação pode ser lida de dados.* "Criar" mais um caminho é uma afirmação sobre a árvore na base do cartão, que o `card_check` já guarda (`Tree.exists`). Ao contrário da maioria dos escapes de cartão da conformidade do `ferrum-state`, esta é uma afirmação que uma ferramenta pode checar, então pela minha regra permanente vai para a ferramenta e não para uma frase destinada ao orquestrador (M46).
+- *Seu alcance, tentado antes da adoção.* A palavra conta fora de trechos entre crases, de modo que um nome de código como `File::create` não é uma instrução. Uma frase que a torna condicional (`if missing`, `if absent`, `if it does not exist`, `unless`) passa. Só arquivos contam, não diretórios. Arquivos da raiz também contam: `path_refs` pula um caminho sem `/`, que é onde este arquivo mora. Sobre todas as 221 versões commitadas de todo cartão (`docs/parity/*/cards/*.md`, `docs/showcase/cards/*.md`, cada uma em seu próprio commit com `--rev`), falha exatamente nas duas versões que têm a frase (8632957, f119b87) e em nenhuma outra. Um rascunho anterior falhava também os cartões que citam `File::create` ao lado de `crates/ferrum-state/benches/g8.rs`, e o "create it on the first sample" de um verifier sobre um diretório. Essas são as duas refinações acima. Os cartões atuais dão os mesmos resultados de antes da checagem: o cartão da vitrine passa, e os três cartões só de cabeçalho do `ferrum-state` falham só em `base`, como já falhavam.
+
+**E198 resolvida, refutada, antes de seu ponto.** Esperava nenhum escape da classe `card` na primeira versão da vitrine, e três já estão no ledger: este, os rascunhos sem lugar, e a forma de commit que não aceita arquivo novo. Nenhum dos três é uma afirmação que o `card_check` lia quando E198 foi escrita. Cada um foi corrigido na sua causa: esta checagem, e as linhas do cabeçalho do cartão sobre `.scratch/showcase/` e sobre `git add --`. A premissa que a refutou é que passar os cartões da vitrine pelo `card_check` cobre o que ele já checava, não os novos tipos de afirmação que um novo tipo de trabalho traz. E205 mede só esta correção.
+
+**Perdido.**
+- *Nenhuma checagem, e uma reabertura num segundo escape.* Era minha primeira inclinação, apoiada na regra de ler-antes-de-sobrescrever da ferramenta Write. A página espelhada mostra que essa regra já não obriga este modelo.
+- *Uma frase nas notas do orquestrador.* Uma frase não obrigou uma sessão em andamento em M46, e a afirmação é dado.
+
+**Confiança.** Alta.
+
+**Reabre.** Um cartão recusado por uma frase que não é instrução de criar, que o orquestrador então reformula só para passar. Essa refinação entra na ferramenta.
+
+**Medida por.** E205.
+
+**Conferido contra (Checked against).** `tools/card_check.py` (`path_refs`, que pula um caminho sem `/`; `spans`; `Tree.exists` em `--rev`), rodado nesta chamada sobre toda versão commitada de card como descrito acima.
+
+## 2026-12-17 · Uma skill reanexada em tokens, e subagentes numa sessão em nuvem (M97, M98)
+
+*Decidida pelo consultor, na chamada de método sobre M100. Texto que obriga: [`docs/workflow/README.md`](../workflow/README-ptbr.md) §8, as linhas sobre o ciclo de vida de uma skill e sobre a sessão em nuvem; `.claude/hooks/session_refresh.py`, sua nova parte `intent`; [`.claude/settings.json`](../../claude/settings-ptbr.md), o hook `SessionStart` com matcher `compact`; [`.claude/skills/ferrum-run/SKILL.md`](../../claude/skills/ferrum-run/SKILL-ptbr.md) item 1.*
+
+**Perguntas.** M97: a documentação espelhada agora diz que uma compactação reanexa a renderização mais recente de cada skill, mantendo seus primeiros 5.000 tokens, dentro de 25.000 tokens compartilhados por toda skill reanexada e preenchidos a partir da mais nova (`mirrors/claude-code-docs/en/skills.md` "Skill content lifecycle"). O §8 dizia "cortado em 20.000 caracteres", e o hook de M46 repousa nessa frase. M98: o §8 citava uma frase de `claude-code-on-the-web.md` que a página já não tem.
+
+**Decisão** [alta sobre o que o texto diz; média sobre o caso de descarte, que não foi tentado].
+1. **O que o corte perde é o que o hook devolve, agora incluindo a intenção do mantenedor.** A renderização de `/ferrum-run` são suas regras (`SKILL.md` até "In force now", 9.512 bytes no arquivo todo), depois o que ela injeta: a intenção do mantenedor (7.651 bytes), as notas, os arquivos de progresso, o relatório curto do ledger. A 2,1 a 2,7 bytes por token medidos aqui, 5.000 tokens guardam as regras e pouco mais. O hook já imprimia as regras, os arquivos de progresso e as notas depois de toda compactação. Não imprimia a intenção, que o antigo corte de 20.000 caracteres quase sempre mantinha e o novo quase sempre perde. O hook ganha uma terceira parte, `intent`, que imprime [`docs/foundation/maintainer-intent.md`](../foundation/maintainer-intent-ptbr.md) como está. É tentada à mão sobre uma transcrição com `/ferrum-run` (7.797 caracteres, abaixo do limite de 9.500) e sobre uma transcrição ausente (nada impresso). A intenção obriga todo agente, e uma sessão de orquestrador que roda por dias agiria sem ela depois de sua primeira compactação.
+2. **O caso de descarte é declarado, não guardado.** Uma skill é descartada inteira só quando mais de 20.000 tokens de skills foram invocados depois dela. As outras skills deste repositório (`ferrum`, `mirrors`, `consultant-context`, a última invocada pelo consultor em seu próprio contexto) não conseguem preencher isso numa sessão de orquestrador. Mesmo depois de um descarte, o hook acha o comando de `/ferrum-run` numa transcrição que o contém. Só uma transcrição que começa numa compactação depende do marcador de reanexação. O §8 diz que esse caso não foi tentado. Guardá-lo às cegas significaria imprimir as regras do orquestrador em sessões que não são do orquestrador.
+3. **M98: a linha cita o que a página diz agora.** Uma sessão em nuvem aciona subagentes e carrega `.claude/agents/` (`claude-code-on-the-web.md` "Use subagents"). Nada se diz sobre os subagentes de um subagente, o que a primeira execução de etapa numa sessão em nuvem tenta antes de contar com eles.
+
+**Perdido.**
+- *Reinvocar `/ferrum-run` depois de cada compactação.* Atualizaria a renderização da sessão. Mas só o mantenedor ou o modelo pode invocar uma skill, e um hook não pode, de modo que dependeria de uma frase que a sessão compactada pode não guardar (M46).
+- *Mover a intenção para antes das regras na skill.* Os 5.000 tokens cortariam então as regras, e são as regras o que a sessão segue a cada passo.
+
+**Confiança.** Alta nos itens 1 e 3. Média no item 2, não tentado.
+
+**Reabre.** Uma transcrição de orquestrador depois de uma compactação em que o hook não imprimiu nada, ou em que uma skill foi descartada.
+
+**Medida por.** E206.
+
+**Conferido contra (Checked against).** `.claude/hooks/session_refresh.py` (`invoked_at`, `INVOKED`, `rules`, `state`, o novo `intent`), rodado nesta chamada com uma transcrição de uma linha contendo `<command-name>/ferrum-run</command-name>` (partes `intent` 7.797, `rules` 8.817 e `state` 4.437 caracteres) e com uma transcrição ausente (0); [`.claude/skills/ferrum-run/SKILL.md`](../../claude/skills/ferrum-run/SKILL-ptbr.md) (seções "How you work" e "In force now", e os comandos `!` depois dela); `mirrors/claude-code-docs/en/skills.md` "Skill content lifecycle"; `mirrors/claude-code-docs/en/claude-code-on-the-web.md` "Use subagents".
+
+## 2026-12-17 · A memória do piloto onde o Ferrum guarda mais que o cm6 (o passo 4 da vitrine, seu primeiro item)
+
+*Decidida pelo consultor, na chamada `question showcase` para o passo 4. Texto que obriga: `docs/parity/ferrum-state/questions.md` Q236; [`docs/showcase/plan.md`](../showcase/plan-ptbr.md) passo 7.*
+
+**Pergunta.** O passo 4 pergunta, para cada cifra do piloto em que o Ferrum guarda ou toma mais que o cm6 além da faixa, se é um custo que a página declara ou um piso do `ferrum-state` que o cm6 dá e o Ferrum não.
+
+**O que conferi.** As saídas do piloto (`docs/showcase/data/ferrum-state/pilot/`, 449e96d), lidas por `python3` sobre `opening-*`, `typing-*` e `memory-*`:
+- *Tempo.* Abrir, `steady.median_ns`, Ferrum contra cm6: 3.199 contra 8.190 (`typical-latin`), 176.676 contra 245.171, 2.101 contra 5.242, 100.767 contra 96.791 (`large-han`, dentro da faixa). Digitar: 4.790 contra 16.114, 5.676 contra 17.729, 3.140 contra 12.838, 3.675 contra 13.251. Nenhum tempo do Ferrum está além da faixa pelo lado lento.
+- *Memória.* `state_bytes`: Ferrum menor em três documentos, dentro da faixa em `large-han` (152.128 contra 141.120). `typed_states_bytes`: Ferrum 2,4 a 4,1 vezes o cm6 nos quatro (428.176 contra 130.008 em `typical-latin`). Q236 guarda as cifras.
+
+**Decisão** [alta sobre a classificação; o remédio é do passo 7].
+1. **Os dois: um custo que a página declara, e uma pergunta do crate.** A página o mostra sob "Costs", porque um leitor que guarda estados o paga e a regra "Costs" não nomeia exceção. É também uma pergunta do `ferrum-state` (Q236), porque a memória é parte da qualidade que a máquina de uma pessoa recebe, e o cm6 é o piso também ali. Ainda não é tomada como defeito do piso: a pegada estável de um documento aberto, um estado, não é pior, e a causa não foi rastreada. O passo 7 a rastreia primeiro e decide então se registra uma linha de melhoria, a corrige como piso, ou a recusa com um motivo.
+2. **O passo 7 a decide.** É a chamada que já pesa `state.imp.026` e `.027` sobre os dados dos cenários, e lê o crate.
+
+**Perdido.** *Um custo só na página:* passaria em silêncio por um modo em que o crate pode ficar abaixo do cm6. *Um defeito de piso agora:* repousaria numa causa suposta (M63).
+
+**Confiança.** Alta sobre a classificação.
+
+**Reabre.** O rastreio mostrando que os bytes são do runner, não do estado.
+
+**Conferido contra (Checked against).** Os arquivos do piloto nomeados acima, como lidos nesta chamada; `crates/ferrum-state/src/text.rs:24` (`TextLeaf`) e `crates/ferrum-state/src/state.rs:53-66` (`StateInner`), lidos só para o "Open because" de Q236.
+
+## 2026-12-17 · A palavra de muitos cursores numa escrita sem espaços, e o que o cenário digita (o passo 4 da vitrine, seu sétimo item)
+
+*Decidida pelo consultor, na segunda chamada `question showcase` para o passo 4. Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md), passo 5a (seus caminhos, *Many cursors*, *The word*) e passo 5b (*Parallel work*).*
+
+**Pergunta.** O passo 5a põe um cursor em cada ocorrência da "palavra mais frequente do documento de quatro ou mais letras" e digita "uma palavra" em todos; o passo 5b busca essa palavra. Em texto Han as palavras não são separadas por espaços, de modo que "uma palavra de quatro ou mais letras" não tem leitura ali. O plano também deixou em aberto o que é uma palavra em texto latino, se um cursor fica na ocorrência ou sobre ela, o que se digita e quantas digitações são cronometradas.
+
+**O que conferi.**
+- *A transação.* Com vários intervalos, o texto digitado chega a `applyDefaultInsert` (`mirrors/cm6/view/src/domchange.ts:226`). Uma mudança no cursor principal, ou sobre a seleção principal, atende a condição em `:239` (`change.from >= sel.from && change.to <= sel.to`, o teste de comprimento verdadeiro para um intervalo principal vazio ou uma mudança que o cobre), e `:244` monta `startState.replaceSelection(...)`, que muda todo intervalo. Assim uma digitação com vários cursores é a mesma transação do passo 3, aplicada a todos os intervalos. O plano citava `input.ts` para isso, que guarda o caminho de colar (`doPaste`, `mirrors/cm6/view/src/input.ts:488`, suas mudanças em `:495` a `:510`), não a digitação.
+- *Candidatas nos quatro documentos*, de um script `python3` rodado nesta chamada sobre `docs/showcase/corpus/documents/*.txt` (não commitado; as contagens que obrigam são as de `measure.py`, escritas pelo passo 5a). A sequência de letras mais frequente de quatro ou mais: `typical-latin` "repository" 16, `large-latin` "class" 193. Nos documentos Han, a mesma regra acha palavras latinas: `typical-han` "date" 2, `large-han` "HTTP" 16. O par mais frequente de code points Han consecutivos: `typical-han` 笔记 ("notas") 16, `large-han` 服务 ("serviço") 270, as mesmas contagens da esquerda para a direita sem sobreposição. O caractere Han isolado mais frequente: 的, uma partícula gramatical, 23 e 1.353 vezes.
+
+**Decisão** [alta sobre a transação e a repetição; média-alta sobre o par Han].
+1. **Num documento Han a palavra é o par mais frequente de code points Han consecutivos.** Suas ocorrências são achadas da esquerda para a direita sem sobreposição dentro de cada sequência de Han, e a escolha as conta do mesmo modo. A primeira no documento vence um empate.
+   - A maioria das palavras do chinês escrito tem dois caracteres, e nos dois documentos Han o par que a regra escolhe é uma palavra que uma pessoa selecionaria (笔记, 服务), com contagens da mesma ordem das dos documentos latinos (16 e 270 contra 16 e 193).
+   - A regra latina aplicada a um documento Han mede o latim que há dentro dele (2 cursores em `typical-han`). Isso esconde a escrita para a qual os documentos foram escolhidos.
+   - Um caractere isolado escolhe uma partícula que nenhuma pessoa seleciona em vários cursores, com contagens de cursores que nenhuma sessão de edição tem.
+2. **Num documento latino uma palavra é uma sequência máxima de letras** (categoria geral L), comparada exatamente. Suas ocorrências são essas sequências. Isto declara o que o plano supunha, para que os dois runners e a página concordem.
+3. **A palavra é dado do corpus.** `measure.py` a escreve na entrada de cada documento em `documents.json` (seu texto, sua regra, suas ocorrências). Os dois runners a leem, e a página a mostra. Uma regra escrita duas vezes, uma em JavaScript e outra em Rust, poderia discordar em silêncio. Escrita uma vez pela ferramenta que já escolhe os documentos por regra, não pode. O maior documento do G8 não é nota do corpus, então sua palavra vem da mesma função de `measure.py`, rodada pelo passo 5b.
+4. **As ocorrências são selecionadas e a palavra é digitada sobre elas.** Selecionar toda ocorrência e digitar é como uma pessoa renomeia um termo. A primeira digitação substitui toda ocorrência pelo primeiro cluster da palavra, e o documento termina como começou, de modo que nenhum texto é escolhido à mão. "Um cursor em cada ocorrência" era a redação do plano. Não é um cenário diferente para o `ferrum-state`: a transação é o mesmo `replaceSelection`, sobre o mesmo número de intervalos.
+5. **Repetido até 1.000 digitações cronometradas, como a digitação do passo 3.** Uma palavra são 2 a 10 digitações. Um percentil 99 pede a repetição que o passo 3 usa (`docs/decisions/method.md`, "The showcase's texts"), e E200 a mede.
+
+**Perdido.**
+- *Um segmentador de dicionário (jieba ou outro).* Acha palavras com mais fidelidade, mas é uma dependência e uma escolha de dicionário para uma cifra que depende só do número e das posições dos intervalos. Nestes documentos a regra do par já escolhe palavras reais.
+- *Limites de palavra da UAX #29.* Quebram o texto Han a cada ideograma, de modo que a regra das quatro letras recai sobre o latim dentro do documento.
+- *Cursores vazios no início de cada ocorrência, digitando uma palavra nova.* Isso pede uma palavra escolhida à mão, e insere ao lado do termo em vez de renomeá-lo.
+- *Cada runner calculando a palavra.* Duas implementações, e uma discordância só apareceria como contagens de cursores diferentes, que a página imprimiria como dado.
+
+**Confiança.** Alta nos pontos 2 a 5. Média-alta no ponto 1: a regra do par é uma heurística, e repousa no que é o texto chinês. Para um documento japonês (Hiragana misturado com Han), precisaria ser conferida antes de usada.
+
+**Reabre.** Um documento Han cujo par escolhido não é uma palavra (um par entre duas palavras), visto pelo revisor do passo 9 ou pelo writer da página. Uma terceira escrita sem espaços entrando nos documentos.
+
+**Medida por.** E207.
+
+**Conferido contra (Checked against).** `mirrors/cm6/view/src/domchange.ts:226` (`applyDefaultInsert`), `:239`, `:244`, e `mirrors/cm6/view/src/input.ts:488` (`doPaste`), lidos nesta chamada. `main` de `docs/showcase/corpus/measure.py` (escreve `documents.json` em `:705`, `--offline` em `:492`) e sua classe `Unicode` (a propriedade Script), que o passo 5a estende. `.scratch/showcase/corpus/src` e `ucd` existem, de modo que a execução com `--offline` pode se repetir. `python3 .claude/hooks/guard.py paths showcase-writer docs/showcase/corpus/measure.py docs/showcase/corpus/documents.json …` (com `distribution.json`, `method.md`, `runners.json`, `questions.md` e um caminho sob `.scratch/showcase/`): "7 path(s) checked against showcase-writer: 0 outside". `crates/ferrum-state/benches/g8.rs:96-102` (`lines`, `doc`): o documento do G8 são linhas `line <i> of the document`, nenhuma nota do corpus.
+
+## 2026-12-17 · As cifras dos passos 5 a 10 da vitrine, reajustadas a partir das execuções dos passos 1 a 3 (o passo 4 da vitrine, seu oitavo item)
+
+*Decidida pelo consultor, na segunda chamada `question showcase` para o passo 4. Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md), a linha da ordem dos passos, passos 5a, 5b, 5c e 8a.*
+
+**Pergunta.** O passo 4 reajusta as cifras dos passos 5 a 10 a partir das linhas do tempo dos passos 1 a 3. Toda cifra foi escrita antes de qualquer execução do `showcase-writer` ter sido medida.
+
+**O que li.** As linhas do tempo das sete execuções do `showcase-writer` (`.scratch/showcase/step4-timelines.md`, de `python3 tools/ledger.py usage <transcript> --timeline`), e as linhas de seus passos (`python3 tools/ledger.py report showcase`):
+- *A base.* Toda execução começa em 10.402 a 10.546 tokens e chega a 32.491 a 43.501 depois de cinco requisições. Em cada uma, a quarta requisição acrescentou 13.941 a 20.105 tokens ao buscar em `docs/decisions/method.md`. O orquestrador agora nomeia as linhas que seus prompts precisam ([`.claude/skills/ferrum-run/notes.md`](../../claude/skills/ferrum-run/notes-ptbr.md)), de modo que a base é cerca de 25.000.
+- *Onde terminam as execuções de runners.* Os passos 3, 3-c e 3-d, que escreveram runners e `method.md`, terminaram em 143.214, 128.217 e 164.493. As execuções do corpus terminaram em 146.116 (passo 2) e 160.543 (passos 2b e 2b-c). A execução da ferramenta (passo 1) terminou em 160.387 contra 120.000.
+- *Razões para as cifras.* Passo 1 1,34, passo 2 0,81, passos 2b e 2b-c 1,78, passo 3 com suas continuações 2,42. O passo 3 pagou os custos únicos do layout, dos pacotes e da investigação de memória.
+
+**Decisão** [média: um estágio de um papel, sete execuções].
+1. **Passo 5a: 150.000** (era 140.000). Lê os runners commitados (cerca de 45.000 bytes de código) e o `method.md` (32 KB), estende `measure.py` para a palavra (a entrada antes desta), e escreve três pares de cenários. As execuções de runners acima terminaram entre 128.000 e 165.000 com uma base cerca de 15.000 acima da de agora.
+2. **O passo 5b se divide: 5b, partida a frio e trabalho paralelo, 160.000; 5c, correção, 100.000.** Uma execução dos três itens cairia bem acima de 140.000, a linha acima da qual um cartão é dividido por tipo de trabalho ([`docs/workflow/README.md`](../workflow/README-ptbr.md) §5, "Budgets"). A correção lê as fixtures do crate e as notas do corpus, de que os runners de tempo nunca precisam. O trabalho paralelo precisa de threads, `worker_threads` e da fatia do cm6, que a correção nunca lê. O 5c roda depois do 5b porque os dois escrevem `runners.json`.
+3. **O passo 8a mantém 180.000 e commita em dois.** Commita `build.py` quando as cifras da frente renderizam com `check` passando, depois a prosa à parte. É a mesma causa de M100: um commit no fim perde o trabalho da execução na sua linha. Não há execução do tipo da página a partir da qual reajustar. Os passos 8b, 9 e 10 mantêm suas cifras pelo mesmo motivo, e são reajustados a partir da linha do tempo do 8a na chamada que o seguir, se uma for feita.
+4. **E197 é refutada antes de seu ponto.** Esperava que os passos 1 a 10 coubessem em 1.440.000, a soma das cifras. Os passos 1 a 3 já tomaram 902.937 (as linhas de passos). As cifras do 5a em diante somam 1.070.000. A premissa que falhou: cifras fixadas antes de se medir uma execução do papel. E208 mede o reajuste.
+5. **E204 é refutada em seu preço.** A execução 3-d terminou em 164.493, acima de sua linha de relatório de 150.000, com todo item commitado (9dbe376). A estimativa de 100.000 para a base que carregava era a parte não medida nomeada em M100, e as linhas do tempo agora a medem.
+
+**Perdido.**
+- *Manter o 5b inteiro numa cifra maior.* Uma execução guardaria então três tipos de leitura. Na sua linha pararia com o último deles por escrever.
+- *Dividir o 8a.* A prosa e as cifras da frente são um só design, e uma segunda execução leria a página inteira de novo. Commitar em dois dá a proteção sem esse custo.
+
+**Confiança.** Média. Sete execuções de um papel, duas delas lendo mais do que lerão agora.
+
+**Reabre.** A execução do passo 5a terminando fora de 0,75 a 1,25 de 150.000. Um reajuste dentro do estágio é a exceção que M62 permite só sobre uma cifra fixada antes de existir sua entrada, o que esta agora não é.
+
+**Medida por.** E208.
+
+**Conferido contra (Checked against).** `.scratch/showcase/step4-timelines.md` (sua tabela: requisição 1, depois de cinco requisições, primeiro commit, fim, os maiores acréscimos); `python3 tools/ledger.py report showcase`, "Tokens per step", como rodado nesta chamada; [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Budgets", a linha de divisão de cerca de 140.000 e a regra de reajuste de M62.
+
+## 2026-12-17 · O corpus e o `method.md` no checkpoint da vitrine (o passo 4 da vitrine, seu quarto e quinto itens)
+
+*Decidida pelo consultor, na segunda chamada `question showcase` para o passo 4. Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md), a regra permanente "The corpus for a crate that lays out text" e as condições em palavras do passo 8a.*
+
+**Pergunta.** O corpus representa o que uma pessoa edita? O `docs/showcase/bench/ferrum-state/method.md` (9dbe376) torna cada medida justa, medida por medida?
+
+**O que li.** O `method.md` inteiro. `docs/showcase/corpus/distribution.json` por um `python3 -c` nesta chamada: comprimento de linha, `line_chars_max` ponderado sobre as notas, p50 150, p90 478, p99 970; por fonte seu p50 vai de 42 (`daangn/digital-garden`) a 518 (`stefanlesser/nature-of-order`, a única fonte de prosa ensaística). `documents.json`: as linhas digitadas têm 66, 731, 250 e 61 code points ([`method.md`](../showcase/bench/ferrum-state/method-ptbr.md), "Typing").
+
+**Decisão** [média-alta].
+1. **O corpus representa esta versão, com seu limite declarado na página.** Doze de suas 18 fontes são notas de programadores ou de estudantes, cujas linhas são curtas. Um escritor de prosa escreve um parágrafo como uma linha de centenas de caracteres. Para o `ferrum-state` isso importa pouco: o custo de uma digitação cresce com a linha digitada só pela cópia dela (Q236), e as linhas digitadas já chegam a 742 bytes, enquanto os tempos são microssegundos contra uma meta de 1 ms. Para o `ferrum-view`, a quebra de linha e o layout crescem com o comprimento de uma linha, de modo que o corpus ganha fontes de prosa antes da primeira versão que o mostre. É uma regra permanente, escrita agora para que a chamada de plano dessa versão a ache.
+2. **O `method.md` torna cada medida justa como escrito.** Abrir, digitar, relógios, estatísticas, memória e G8 dizem, cada um, o que os dois lados contam, com uma sonda. Uma condição foi deixada para a página declarar, e o passo 8a agora a declara: as digitações são cronometradas em sequência, sem pausa entre elas, como nenhuma pessoa digita. A diferença de tempo no que cada lado libera dentro de uma digitação é declarada no `method.md` e assim fica. Q7 (a terceira construção) e Q235 (a construção que o G8 cronometra) são os outros itens deste checkpoint, ainda abertos.
+3. **E199 é confirmada.** Com uma fonte de fora, o tamanho típico fica entre 1.828 e 2.260 contra 2.079 (12% abaixo, 9% acima), e a faixa do tamanho grande é escrita ao lado (`documents.json`, `target_range_one_source_left_out`). Nenhuma pergunta no passo 4 achou um par de documentos que varie tamanho e escrita ao mesmo tempo.
+
+**Perdido.** *Acrescentar fontes de prosa agora:* uma execução do corpus e uma nova escolha dos quatro documentos, antes dos passos 5a e 5b, por nenhuma cifra que um leitor do `ferrum-state` pudesse perceber. *Pausar entre digitações:* um ritmo escolhido à mão, que o trabalho paralelo do passo 5b deriva para sua própria medida.
+
+**Confiança.** Média-alta: o limite do corpus é conhecido e declarado; seu efeito nas cifras do `ferrum-state` é deduzido dos custos, não medido em prosa.
+
+**Reabre.** Uma fonte de prosa cuja linha digitada faria a cifra de uma digitação se mover além da faixa.
+
+**Conferido contra (Checked against).** [`docs/showcase/bench/ferrum-state/method.md`](../showcase/bench/ferrum-state/method-ptbr.md) em 9dbe376; `docs/showcase/corpus/distribution.json` (`overall.line_chars_max`, `by_source.<id>.line_chars_max`) e `documents.json`, lidos nesta chamada.
+
+## 2026-12-17 · O stop-loss do passo 4 da vitrine, e o que a cifra de um plano é para o vigia (M101)
+
+*Decidida pelo consultor, na chamada de método que o stop-loss levantou. Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md) "Who and how", *Effort* e *Budgets*; [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Budgets", a frase sobre a cifra de um plano; [`.claude/skills/ferrum-run/notes.md`](../../claude/skills/ferrum-run/notes-ptbr.md), a linha sobre a cifra de um plano.*
+
+**Pergunta.** O passo 4 (uma chamada do consultor, cifra 150.000) parou em sua linha de relatório em 113.425 com um de oito itens decididos; sua continuação parou na sua em cerca de 155.000 com mais quatro. Restam três itens, que bloqueiam o passo 6. Em separado, E208 lê uma cifra como o tamanho perto do qual se espera que uma execução termine, onde o plano chamava uma cifra de "seu teto". Qual leitura vale, e por que o passo parou duas vezes?
+
+**O que achei.** A linha do plano dizia "a step's figure below is its ceiling". O §5 "Budgets" de [`docs/workflow/README.md`](../workflow/README-ptbr.md) usa "teto" para duas coisas: a cifra de um plano, contra a qual a estimativa de um cartão é conferida, e a parada do vigia em 2 vezes a estimativa. A nota do orquestrador de 2026-12-16 (`notes.md`, a linha que esta entrada substitui) leu a palavra do plano como a parada: `--stop` a cifra, `--estimate` metade dela. Assim toda execução da vitrine desde então teve sua linha de relatório em 0,75 de sua cifra. A aritmética bate com as duas paradas. O passo 3 (180.000) parou em 143.214, depois de uma linha de 135.000; o passo 4 (150.000) parou em 113.425, depois de 112.500 (os relatos, `.scratch/showcase/step4-account.md`, e as linhas do ledger `3`, `4`). Minha própria entrada de M100 escreveu a execução 3-d como "200.000 (a estimativa do vigia 100.000)", a mesma leitura. Meu reajuste dos passos 5 a 10 (d6f96a8) fixou então as cifras a partir de onde as execuções terminaram (128.000 a 165.000), como estimativas, e E208 as mede como estimativas. As duas leituras ficaram em vigor juntas, e os dois textos eram meus ou seguiam o meu. Com os dados do próprio reajuste, o passo 5a vigiado em 75.000 encontraria sua linha de relatório em 112.500, abaixo de onde toda execução de runners terminou até agora.
+
+**Decisão** [alta].
+1. **A cifra de um plano é a estimativa que o vigia toma,** ou a estimativa do próprio cartão onde for menor. A linha de relatório é 1,5 vez ela e a parada 2 vezes, como para toda execução ([`docs/workflow/README.md`](../workflow/README-ptbr.md) §5). É o que o §5 do README queria dizer: uma estimativa é o centro de uma dispersão cuja mediana deu 1,14, e a parada em 2 vezes existe para essa dispersão (M62). Uma cifra usada como a parada faria toda cifra reajustada ter metade do tamanho que diz, e toda execução encontraria sua linha de relatório dentro da dispersão. A linha do plano, a frase do README e a nota do orquestrador agora o dizem de um só modo. A premissa da nota ("step 1 ended at 160,387 against 120,000 with no stop-loss") não é falha sob M62: 1,34 de uma estimativa é um preço, não um stop-loss.
+2. **As execuções do passo 5a são vigiadas em `--estimate 150000 --report 225000 --stop 300000`** de agora em diante, sua continuação incluída. Uma execução do 5a que encontrou sua linha de relatório em 112.500 sob a leitura antiga é tratada a partir de seu relato como diz o §5 de [`docs/workflow/README.md`](../workflow/README-ptbr.md), e E208 lê essa execução como vigiada na linha errada, com esta entrada como motivo: seus tokens contam para o passo, sua parada não.
+3. **Os três itens restantes são decididos nesta chamada,** nas entradas que seguem: Q7 e o ruído do piloto juntos, depois Q235. Cada um foi decidido a partir de evidência lida aqui com suas saídas commitadas. As entradas de decisão foram lidas por intervalo de linhas, não inteiras, como o prompt do orquestrador as nomeou.
+4. **Uma chamada de checkpoint não precisa de regra própria para o tamanho.** Sua primeira chamada teria tido 225.000 antes de sua linha de relatório. As duas chamadas juntas somaram 289.601 para oito itens, cada chamada anterior lendo 50.000 a 60.000 bytes de entradas inteiras. Essa leitura agora é nomeada por linha (`notes.md`, 2026-12-17). O reajuste de M62 no fim do estágio precifica as chamadas do consultor sobre a vitrine a partir de suas linhas.
+
+**Perdido.**
+- *Manter a cifra como a parada e dobrar toda cifra.* As mesmas linhas, mas cada cifra nomeia então um tamanho que nenhuma execução deve alcançar. E208 e todo reajuste teriam de ser lidos por um fator de dois, e o resto do workflow usa a estimativa.
+- *Uma regra dividindo um checkpoint por contagem de itens.* A parada veio de uma linha fixada na metade do seu lugar, não do número de itens.
+
+**Confiança.** Alta sobre a leitura. A aritmética das duas paradas é exata. Não sei se a primeira execução do passo 3 teria terminado dentro de 1,5 vez 180.000; seu relato guardava uma investigação não rastreada (M100).
+
+**Reabre.** Uma execução vigiada em sua cifra que chegue à sua parada com itens não commitados, num passo cuja cifra foi reajustada a partir de execuções medidas.
+
+**Medida por.** E208, como escrita: os passos 5a, 5b e 5c dentro de 0,75 a 1,25 de suas cifras, nenhum em sua linha de relatório.
+
+**Conferido contra (Checked against).** `tools/ledger.py` `watch` (`--estimate`, `--report`, `--stop`, do seu texto de uso); linhas do ledger `3` (143.214) e `4` (127.956 no fim, 113.425 na linha segundo seu relato); [`.claude/skills/ferrum-run/notes.md`](../../claude/skills/ferrum-run/notes-ptbr.md) linhas 11 e 13, e `docs/showcase/plan.md:36` como estavam em b6f7afe; o escape registrado com esta entrada (`python3 tools/ledger.py report showcase`).
+
+## 2026-12-17 · A cifra de memória do cm6 que se move entre construções, e o ruído do piloto (Q7 da vitrine; o passo 4 da vitrine, seu sexto item)
+
+*Decidida pelo consultor, na chamada de método sobre M101. Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md), a regra permanente "Memory: what the state alone keeps alive", e o passo 5c, item (iii).*
+
+**Pergunta.** Q7: em `typical-han`, o estado do cm6 conta 7.008 bytes na segunda construção e 10.472 na terceira (+49%), e seus estados digitados se movem 11%. A decisão sobre Q6 reabre "se a segunda construção não é estável além do que o passo 4 aceita", e nenhum limite foi fixado. O passo 4 também julga o ruído do piloto.
+
+**O que li.** [`docs/showcase/bench/ferrum-state/method.md`](../showcase/bench/ferrum-state/method-ptbr.md) em 9dbe376, "Statistics" e a sonda "the third construction beside the second" (sua saída colada). O piloto (`docs/showcase/data/ferrum-state/pilot/`), `steady` de toda saída de abertura e de digitação, lido por `python3` nesta chamada. `_stats` de `tools/showcase.py` (`s = (hi - lo) / lo`, `band = max(1.25, 1 + 2s)`). O G8 do piloto contra o registro na marca de versão: `tools/bench_report.py --json` sobre os `bench/cm6.jsonl` e `bench/rust.jsonl` commitados (inalterados desde b12454b), contra o `entries.json` do piloto.
+- *Memória, segunda contra terceira.* O Ferrum se move no máximo 0,6% em todo documento. O cm6 se move −608, +3.320, +3.464 e −9.640 bytes em seus quatro estados (`typical-latin`, `large-latin`, `typical-han`, `large-han`). O tamanho do movimento não cresce com o documento, e seu sinal muda. Num estado de 7.008 bytes um movimento de 3.464 é metade da cifra; em 347.152 é 1%.
+- *Tempo dentro de uma execução.* Toda saída de abertura e digitação guarda 1.000 a 1.104 amostras estáveis. O percentil 99 do cm6 é 3 a 5 vezes sua mediana, o do Ferrum 1,2 a 3 vezes. Esse é o comportamento do editor (coletas e compilação do lado do cm6), que o cenário de pausas mostra. Não é ruído na mediana.
+- *Tempo entre sessões.* Os tempos do G8 do Ferrum, piloto sobre marca de versão, em 720 pares de entrada e tamanho: mediana 0,988, percentil 10 0,918, percentil 90 1,136. 37 pares (5%) caem fora de 0,8 a 1,25. Um expoente de crescimento se moveu 0,55 (`line.text`, −0,28 na marca de versão, 0,27 no piloto), numa entrada cronometrada em dezenas de nanossegundos. A carga era 0,83 antes e 1,17 depois em quatro núcleos, o que é cerca da própria thread do runner.
+
+**Decisão** [média-alta].
+1. **O movimento não é do estado.** Não cresce com o documento, então não é o que o estado guarda. A decisão sobre Q6 se mantém. O que o V8 aloca nessa janela não é verificado, e nada aqui repousa nisso.
+2. **Uma cifra de memória é a mediana de cinco construções depois da primeira, num processo,** com os cinco valores ao lado. A flag de sonda `--third` sai, já que os cinco a substituem. Cada construção leva bem menos de um segundo (os runners de memória do piloto rodaram em 0,06 e 0,48 s para quatro documentos), então cinco não custam nada que importe.
+3. **A memória ganha a mesma faixa do tempo, a partir de sua própria dispersão.** Duas cifras de memória diferem só além de `max(1.25, 1 + 2s)`, onde `s` é o maior dos `(maior − menor) / menor` dos dois lados sobre toda construção das duas execuções. É a fórmula de `_stats` sobre dez valores em vez de dois. Dentro da faixa a página diz "about the same", e toda mediana é mostrada com sua amplitude. Isto responde ao "o que o passo 4 aceita" de Q7 sem um limite escolhido à mão: uma cifra tão instável quanto a de `typical-han` alarga sua própria faixa, de modo que nenhuma razão é afirmada além do que as construções sustentam.
+4. **O tempo mantém sua regra.** O passo 6 roda duas vezes e a faixa é `max(1.25, 1 + 2s)`. A dispersão do Ferrum de sessão para sessão fica dentro do piso de 1,25 em 95% dos pares do G8, e duas execuções mostram o resto por `s`. O piloto não mostra razão para mais execuções. Uma carga de cerca de 1 é o próprio runner; "sozinho na máquina" continua sendo a condição.
+5. **O passo 5c faz a mudança do runner** (item (iii)), e sua cifra vai de 100.000 a 125.000. Ele já escreve no diretório dos runners depois do 5b, e a mudança são dois laços pequenos e uma seção de sonda. Uma execução própria pagaria a base de um writer, cerca de 25.000, só por isso.
+
+**Perdido.**
+- *Um limite para o movimento da segunda à terceira, digamos 10%.* `typical-han` o reprovaria, e a página não poderia então mostrar nenhuma cifra de memória para um documento típico, ou mostraria uma sob uma nota de rodapé. Um limite só diz sim ou não; uma faixa leva a dispersão para o que a página pode afirmar.
+- *O mínimo das construções.* Daria a cada lado sua janela mais sortuda. Medido assim, o `typical-han` do cm6 seria 7.008 no melhor caso, e nenhum leitor veria a dispersão por trás.
+- *Explicar primeiro a alocação do V8.* Custaria uma sonda cujo resultado não muda nada que a página afirma, uma vez que a faixa leva a dispersão.
+
+**Confiança.** Média-alta. Um processo por documento, e duas construções vistas. Os dois processos e dez construções por lado do passo 6 a testam.
+
+**Reabre.** E209 refutada: uma comparação que lê de um modo na execução 1 e de outro na execução 2. Ou uma dispersão que cresce com o documento, o que tornaria parte dela do estado.
+
+**Medida por.** E209.
+
+**Conferido contra (Checked against).** `_stats` de `tools/showcase.py` (a fórmula da faixa, que `summary.json` usa); as flags de sonda dos runners, `--third` de `cm6/memory.mjs` (linhas 3, 96-100) e `--third` de `rust/src/bin/memory.rs` (linhas 3, 15, 297), em HEAD; as saídas do piloto e a comparação do G8 nomeadas acima, rodadas nesta chamada.
+
+## 2026-12-17 · Contra qual cm6 se mede um tempo do G8 (Q235 do `ferrum-state`; o passo 4 da vitrine, seu terceiro item)
+
+*Decidida pelo consultor, na chamada de método sobre M101. Texto que obriga: [`docs/workflow/conformance.md`](../workflow/conformance-ptbr.md) G8, seu primeiro item; [`docs/showcase/plan.md`](../showcase/plan-ptbr.md) passo 7.*
+
+**Pergunta.** O registro G8 do crate na marca de versão cronometrou o cm6 a partir de seu código-fonte TypeScript, transpilado por `tsx` através do harness. O piloto da vitrine rodou o mesmo `g8.ts` inalterado contra o pacote publicado 6.7.6. Os tempos do cm6 diferem entre os dois: mediana 0,92 da marca de versão, e 172 de 720 pares com menos da metade. Os do Ferrum não. O G8 não nomeia nenhuma build. Contra qual cm6 se leem o veredicto, `state.imp.027` e "todas as medições" da vitrine?
+
+**O que li e rodei.** Q235 como levantada. [`docs/workflow/conformance.md`](../workflow/conformance-ptbr.md) G8: o veredicto lê a classe de crescimento ("growth worse than cm6's class is `NONCONFORMANT`"), não um fator constante. [`docs/showcase/bench/ferrum-state/method.md`](../showcase/bench/ferrum-state/method-ptbr.md) "G8": `g8.ts` carrega a build CommonJS, e as builds ES e CommonJS guardam o mesmo código uma vez nomeados igualmente os vínculos de módulo (sua sonda `builds.mjs`: 0 exports diferem). Nesta chamada, `tools/bench_report.py --json` sobre os registros commitados (inalterados desde b12454b) contra o `entries.json` do piloto, comparando os expoentes de crescimento `k_after` (Ferrum) e `k_cm6` por entrada. Seis entradas mudam em mais de 0,15 ou mudam qual lado cresce mais depressa em mais de 0,15. Quatro são a build do cm6: `char.code_point_at` 0,18 a 0,45, `char.find_cluster_break` 0,23 a 0,44, `selection_range.from_json` 0,04 a 0,19, `transaction.new_selection` 0,25 a 0,04. O Ferrum fica igual ou abaixo do cm6 nas quatro (0,00, 0,00, −0,00, 0,05 no piloto). Duas são o lado do Ferrum se movendo entre sessões: `line.text` −0,28 a 0,27, e `range_cursor.goto` 1,27 a 1,18.
+
+**Decisão** [alta nos itens 1 e 2, média-alta no 3].
+1. **O G8 do veredicto se mantém.** Ele lê crescimento. Nenhuma comparação do crescimento do Ferrum com o do cm6 em nenhuma entrada se vira contra o Ferrum por causa da build do cm6. Onde o expoente do cm6 se moveu, o do Ferrum fica igual ou abaixo dele nos dois registros. Não há nova execução.
+2. **Fatores constantes são lidos contra a build publicada.** Esse é o cm6 que as aplicações rodam ([`docs/showcase/plan.md`](../showcase/plan-ptbr.md) "cm6 as applications run it"). `state.imp.027` no passo 7, as listas de `bench_report` de entradas mais lentas que o cm6, e "todas as medições" da vitrine leem o G8 do passo 6, não o registro da marca de versão. Medido contra a build do código-fonte, o cm6 é mais lento do que ninguém o roda, e o erro favorece o Ferrum, que é o tipo oculto.
+3. **O G8 de todo crate posterior cronometra a build publicada do cm6 na versão fixada.** Uma entrada que precisa do que essa build não exporta, ou uma build que não carrega sem interface gráfica, roda no código-fonte do harness, e seu registro o diz. Uma execução G8 por lado serve então ao veredicto e à vitrine. Nunca encontra uma segunda build no passo da vitrine. Isto obriga o G8 do `ferrum-view`, cujo pacote pode tocar o DOM ao carregar; a cláusula de exceção cobre isso, e o registro mostra quantas vezes foi usada.
+4. **Nenhuma segunda cronometragem da build ES.** As builds guardam o mesmo código (a sonda acima). Uma segunda cronometragem mediria o loader, que nenhuma entrada do G8 cronometra.
+5. **A causa da lentidão da build de código-fonte continua não rastreada.** Nenhum item aqui repousa nela: cada escolha decorre de qual cm6 as aplicações rodam.
+
+**Perdido.**
+- *Manter o código-fonte do harness para o G8 e a build publicada para a vitrine.* Isso dá dois registros de um benchmark, e uma lista de entradas mais lentas que muda com o leitor. É a confusão que Q235 achou.
+- *Rodar de novo o G8 do veredicto contra a build publicada.* Cerca de 12 minutos de execuções para confirmar o item 1, que os expoentes já mostram.
+
+**Confiança.** Alta de que o veredicto se mantém, a partir dos expoentes dos dois registros. Média-alta no item 3: não se verificou se a build publicada de `@codemirror/view` carrega sem interface gráfica. Seu S0 o mostrará, e a cláusula de exceção a leva de qualquer modo.
+
+**Reabre.** Uma entrada do G8 do `ferrum-state` cuja classe de crescimento, lida contra os dados do passo 6, seja pior que a do cm6.
+
+**Medida por.** E210.
+
+**Conferido contra (Checked against).** [`docs/workflow/conformance.md`](../workflow/conformance-ptbr.md) G8 em HEAD; `tools/bench_report.py` `--cm6`, `--after`, `--json`, e os campos `k_after` e `k_cm6` de suas entradas, rodado nesta chamada sobre `docs/parity/ferrum-state/bench/cm6.jsonl` e `rust.jsonl` contra `docs/showcase/data/ferrum-state/pilot/entries.json`.
+
+## 2026-12-17 · A transação do colar da vitrine (Q8 da vitrine)
+
+*Decidida pelo consultor, na chamada de método sobre M101, a pedido do orquestrador. Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md) passo 5a, *Pasting*.*
+
+**Pergunta.** O colar do passo 5a foi escrito como um `replaceSelection`. A view do cm6 monta um colar em `doPaste` (`mirrors/cm6/view/src/input.ts:488-514`, lido nesta chamada), que toma outro ramo quando o texto colado tem tantas linhas quanto há intervalos. Um bloco de uma linha colado com um cursor (`block-han`) está nesse caso. Que transação o cenário monta?
+
+**Decisão** [alta].
+1. **O cenário monta o que `doPaste` monta.** Quando a contagem de linhas do texto é igual ao número de intervalos, é `changeByRange`, com cada intervalo substituído por sua linha e o cursor em `range.from + line.length` com `assoc` −1. Caso contrário é `replaceSelection`. Os dois são despachados com `userEvent: "input.paste"` e `scrollIntoView: true`. O runner faz o próprio teste, como `doPaste` faz, nos dois lados. O lado do Ferrum monta o mesmo por meio de seu próprio `change_by_range` ou `replace_selection`, com `user_event` e `scroll_into_view` (`crates/ferrum-state/src/transaction.rs:268`, `:272`). A regra permanente "cm6 as applications run it" já significa isso. A digitação segue a transação da view pelo mesmo motivo (passo 3, `domchange.ts`). O texto do plano é anterior a qualquer leitura de `doPaste`.
+2. **O ramo por linha fica de fora.** Roda só depois de uma cópia por linha no mesmo editor (`lastLinewiseCopy`). O cenário cola texto de outro lugar, e a página o diz. `clipboardInputFilter` é vazio por padrão, de modo que o texto entra como dado.
+
+**Perdido.** *Manter `replaceSelection` para todo colar.* Difere do colar do cm6 no `assoc` do cursor em todo colar de uma linha com um cursor. Um leitor que comparasse com a view do cm6 acharia ali uma transação que o cm6 nunca monta. Casar não custa nada.
+
+**Confiança.** Alta. É a regra já em vigor, aplicada a um caminho lido nesta chamada.
+
+**Reabre.** Nada previsto, a não ser uma mudança em `doPaste` numa fixação posterior.
+
+**Conferido contra (Checked against).** `mirrors/cm6/view/src/input.ts:488-514` (`doPaste`: `byLine`, `linewise`, o despacho); `crates/ferrum-state/src/transaction.rs:268` (`user_event`) e `:272` (`scroll_into_view`), em HEAD.
+
+## 2026-12-17 · O melhor modo do cm6 em cada thread no cenário de trabalho paralelo (Q9 e Q10 da vitrine)
+
+*Decidida pelo consultor, na chamada `question showcase` antes do cartão do passo 5c, sobre Q9 e Q10 levantadas pela execução do passo 5b. Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md) passo 5d, passo 6, passos 8a e 8b; [`docs/showcase/README.md`](../showcase/README-ptbr.md) "More than speed", trabalho paralelo. Aplica o item 3 da entrada "2026-12-16 · Memory, cold start and parallel work in the showcase" e estreita seu "in a worker sent a copy of the text" a uma de duas variantes de worker.*
+
+**Pergunta.** Os runners do passo 5b mostram o cm6 na sua única thread com a busca cortada em fatias de 25 ms em sequência, uma digitação devida durante uma fatia esperando seu fim (Q9), e num worker que recebe o texto inteiro a cada busca (Q10). O `@codemirror/language`, cujo fatiamento o plano nomeou como modelo, agenda seu próprio trabalho de três modos conforme o hospedeiro, e uma aplicação pode manter o texto de um worker em dia com as mudanças de cada transação em vez de uma cópia. Que cm6 as cifras do cenário representam?
+
+**Decisão** [alta sobre o princípio; média-alta sobre a forma de cada runner].
+1. **Cada variante do cm6 é o melhor modo do cm6 naquela thread.** A entrada de 2026-12-16 mostrou o cm6 de dois modos porque mostrar só o mais fraco "would be the exaggeration". A mesma razão alcança o interior de cada variante: uma cifra que faz o cm6 esperar mais do que uma aplicação cuidadosa o faria esperar exagera o que o Ferrum dá.
+2. **A thread principal (Q9).** Uma fatia termina na primeira checagem de relógio em que seu comprimento passou ou a próxima digitação é devida. É o que o `@codemirror/language` faz onde o hospedeiro informa entrada pendente (`isInputPending`, `mirrors/cm6/language/src/language.ts:574`, `:624`), e o que qualquer aplicação pode fazer cedendo a vez. As fatias ficam em sequência, o que termina uma busca o mais cedo possível. A cifra é então a thread principal do cm6 no seu melhor, e a página o diz. Os comprimentos de fatia que o `@codemirror/language` usa onde o hospedeiro não informa entrada pendente (25 a 100 ms, `Work.MinSlice` e `Work.Slice`, `:292`, `:294`) podem ser declarados como código do cm6, nunca como uma espera medida.
+3. **O worker (Q10).** Uma terceira variante mantém o `Text` de um worker em dia com as mudanças de cada transação (`ChangeSet.toJSON`, `fromJSON`, `apply`: `mirrors/cm6/state/src/change.ts:299`, `:358`, `:207`), a forma em que o próprio `@codemirror/collab` do cm6 carrega edições entre réplicas (`mirrors/cm6/collab/src/collab.ts:4-7`, um `Update` guarda um `ChangeSet`). A variante de cópia inteira fica ao lado dela. As duas mostram coisas diferentes: o custo da cópia, que compartilhar um estado evita (o que a entrada anterior credita ao Ferrum), e a melhor latência fora da thread do cm6, que paga em vez disso com uma segunda cópia do texto no worker e o código que a mantém em dia.
+4. **Para onde vão as cifras.** Q9 e Q10 mudam só um documento cuja busca ou cópia dura mais que uma fatia ou o intervalo de uma digitação. Nas execuções de fumaça, esse é `g8-100n` sozinho: uma busca em `large-latin` ou `large-han` leva menos de um milissegundo, uma cópia menos de um ([`docs/showcase/bench/ferrum-state/method.md`](../showcase/bench/ferrum-state/method-ptbr.md) "Parallel work"). `g8-100n` guarda 1.000.000 de linhas, mais que qualquer nota do corpus, então é um extremo pela regra permanente "Extremes are labeled by data". Por "The sizes people edit" de [`docs/showcase/README.md`](../showcase/README-ptbr.md), um extremo aparece só em "todas as medições". O passo 5b do plano o rodou "labeled an extreme" sem dizer para onde vai; o passo 8a agora põe os documentos grandes na frente e o passo 8b põe `g8-100n` em "todas as medições". Ninguém levantou isso; é decidido aqui porque as duas perguntas giram em torno desse documento.
+5. **Os runners mudam antes da execução de dados.** A mudança vai num passo próprio, 5d, depois do 5c. Os itens de correção e memória do passo 5c ficam inalterados, e o passo 6 roda nos runners que o 5d commita. O piloto do passo 5b continua válido para toda entrada menos `parallel-cm6-main`.
+
+**Alternativas e por que perderam.**
+- *Manter fatias de 25 ms em sequência, nunca terminadas por uma digitação.* Nenhum hospedeiro dá isso. Com `requestIdleCallback`, o `@codemirror/language` pausa pelo menos `Work.MinPause` (100 ms, `:296`, `:562`-`:571`) entre as fatias, de modo que uma digitação cai numa fatia com muito menos frequência. Com `isInputPending`, a fatia termina para a digitação. Em `g8-100n`, o runner como escrito mantém a thread principal ocupada quase todo o intervalo entre digitações. Isso exagera a espera do cm6 contra todo hospedeiro.
+- *Reproduzir o agendamento de `ParseWorker` para um hospedeiro nomeado (pausas, o prazo de `requestIdleCallback`, o orçamento de pedaços de 3.000 ms por 30.000 ms, `:303`-`:304`).* O Node não tem nenhuma das duas chamadas, então o prazo ocioso seria invenção nossa. A busca também não é o parser do cm6: uma aplicação que fatia sua própria busca escolhe seu próprio agendamento, e o orçamento do parser deixaria uma busca faminta. O resultado seria uma construção nossa apresentada como do cm6.
+- *Medir os três agendamentos de hospedeiro.* Acrescenta uma entrada de cerca de 14 minutos por rodada para uma cifra que só `g8-100n` muda, e duas das três ainda seriam piores do que uma aplicação pode fazer.
+- *Substituir o worker de cópia inteira pelo worker de mudanças.* O custo da cópia é a única cifra que mostra o que compartilhar um estado poupa, e é o modo simples que uma aplicação usa. Mantê-la custa cerca de 14 minutos por rodada de tempo de máquina e nenhum token de worker.
+- *Mostrar só o worker de cópia inteira.* Em `g8-100n` uma cópia custa à thread principal mais de 100 ms cada vez (as execuções de fumaça, não são dados). Mostrá-lo como a cifra do cm6 fora da thread seria o exagero que a entrada anterior descartou.
+
+**O que custa.** Mais uma entrada no passo 6, cerca de 14,2 minutos por rodada (o `wall_ns` das execuções de fumaça dos três documentos). O passo 6 leva mais de duas horas. A execução do passo 5d, cifra 100.000, contra os 232.241 do 5b para partida a frio e trabalho paralelo juntos (`python3 tools/ledger.py report showcase`).
+
+**Confiança.** Alta de que cada variante deve ser o melhor do cm6. Média-alta nas formas. A forma da thread principal cede a vez sem custo além da checagem do runner a cada 64 linhas, que é pelo menos tão boa quanto qualquer hospedeiro real dá ao cm6. O custo do worker de mudanças na thread principal é a serialização e o envio das mudanças de uma digitação. Nenhuma das formas foi rodada ainda; a fumaça do passo 5d as mostra.
+
+**Reabre.** A fumaça ou o piloto do passo 5d mostrando que os `sends` da variante de mudanças se destacam como custo na thread principal, ou que `replica_ok` não se sustenta ao longo dos retornos ao estado aberto. Reabre-se então a forma da variante, não o princípio. Um crate futuro que traga o parser do cm6 para a página (`ferrum-language`) tornaria o próprio agendamento do `@codemirror/language` o assunto, e a pergunta de hospedeiro de Q9 voltaria ali.
+
+**Conferido contra (Checked against).** Docstring de `run` de `tools/showcase.py`, linhas 86-110 (entradas escolhidas por `--only` por nome, rodadas alternando os lados, saídas apagadas antes e conferidas depois de cada execução): o piloto do passo 5d e o passo 6 rodam por ela. As entradas `parallel-cm6-main` (`--slice-ns 25000000`) e `parallel-cm6-worker` de `docs/showcase/bench/ferrum-state/runners.json`, e `Search.step` de `docs/showcase/bench/ferrum-state/cm6/common.mjs` (seu callback `stop`, checado a cada `every` linhas), em 5904c7d, lidos para a forma da mudança do passo 5d. As saídas de fumaça de [`docs/showcase/bench/ferrum-state/method.md`](../showcase/bench/ferrum-state/method-ptbr.md) "Parallel work", linhas 262-270 (`wall_ns`, `searches`, `copies`, `slices`), para as durações e para onde Q9 e Q10 mudam uma cifra. `mirrors/cm6/language/src/language.ts:288-310`, `:555-625`, e `mirrors/cm6/state/src/change.ts:298-299`, `:355-358`, `:207`, lidos nesta chamada.
+
+## 2026-12-17 · Os workers da vitrine em esforço `medium`
+
+*Decidida pelo mantenedor (suas palavras: `dev/maintainer/instructions/2026-12-18-esforco-medio-na-vitrine.md`); integrada e pesada pelo consultor. Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md) "Who and how", *Effort*; o `effort` de [`.claude/agents/showcase-writer.md`](../../claude/agents/showcase-writer-ptbr.md) e [`.claude/agents/showcase-reviewer.md`](../../claude/agents/showcase-reviewer-ptbr.md); [`.claude/skills/ferrum-run/notes.md`](../../claude/skills/ferrum-run/notes-ptbr.md), sua última linha.*
+
+**Pergunta.** Durante o passo 5b o mantenedor pediu que os workers da vitrine rodassem em `medium` daí em diante, o consultor mantendo seu próprio nível. O plano dizia `high` para todo worker, porque uma execução errada aqui custa uma afirmação que ninguém confere. A instrução se sustenta contra essa razão, e como se faz que obrigue?
+
+**Decisão** [alta].
+1. **Todo worker da vitrine roda em `medium` a partir do passo 5c.** As duas definições da vitrine têm `effort: medium`, de modo que um acionamento que omite o parâmetro o recebe, e o orquestrador o passa a cada acionamento como pede o §5 "Effort" de [`docs/workflow/README.md`](../workflow/README-ptbr.md). A definição do consultor mantém seu nível; minhas chamadas sobre a vitrine não mudam.
+2. **Por que a razão de `high` não pesa mais.** A razão do plano era que alguns erros aqui são silenciosos. Dois leitores posteriores agora os cobrem: o `showcase-reviewer` lê cada afirmação contra os dados e os runners num contexto novo (passo 9), e o mantenedor julga a página antes de ela ser mostrada (passo 12). Os runners também têm checagens que o esforço de uma execução não contorna. Cada passo de runner tem um piloto com `typed_doc_ok`, `found_ok` e as contagens, `card_check` e `guard.py` rodam antes do acionamento, e `check` verifica cada número ligado. Quantos tokens a vitrine gasta contra até onde cada execução raciocina por conta própria é uma troca do mantenedor, e ele a fez. [`docs/foundation/maintainer-intent.md`](../foundation/maintainer-intent-ptbr.md) me pede para pesar uma instrução de como fazer, não para obedecê-la. Pesei e não achei nada na evidência que torne `medium` inseguro para uma página que nenhum portão lê ([`docs/showcase/README.md`](../showcase/README-ptbr.md) "What it is not").
+3. **Onde está o risco.** Está no revisor, o último leitor antes do mantenedor. Uma omissão ali é silenciosa até o passo 12. A expectativa abaixo a mede, junto com a do writer.
+
+**Alternativas e por que perderam.**
+- *Manter o revisor em `high`.* Manteria um leitor em força plena. A instrução nomeia todo worker menos o consultor, e o mantenedor lê a página depois do revisor, então uma afirmação perdida ainda encontra um leitor. A medida abaixo pode trazê-lo de volta se o revisor em `medium` deixar passar o que o mantenedor então achar.
+- *Passar `medium` só no acionamento e deixar as definições em `high`.* Um parâmetro omitido rodaria então um worker em `high`. O precedente é fixar o esforço na definição (`docs/decisions/method.md`, 2026-11-13, "method after the ferrum-state specification").
+
+**Confiança.** Alta. É a instrução do mantenedor sobre seus recursos, pesada contra razões que leitores posteriores cobrem.
+
+**Reabre.** A medida da expectativa: execuções da vitrine em esforço médio cujos defeitos um passo posterior ache com mais frequência que os de esforço alto. O mantenedor também achando no passo 12 uma afirmação que o revisor deveria ter assinalado. Qualquer um vai ao mantenedor como um fato, com o que `high` custaria.
+
+**Conferido contra (Checked against).** `python3 tools/ledger.py report showcase` em cbb7d7d: 10 execuções do `showcase-writer` em `high` (1.424.279 tokens), e os escapes pelo passo que os fez, dois feitos por uma execução de worker (passo 1, b870c42; passo 4-c, cd5ed1d). O frontmatter das duas definições, [`.claude/agents/showcase-writer.md`](../../claude/agents/showcase-writer-ptbr.md) e [`.claude/agents/showcase-reviewer.md`](../../claude/agents/showcase-reviewer-ptbr.md) (`effort: high` antes deste commit; seus corpos não nomeiam nível). O passo do plano que isto muda é uma regra permanente. Todo passo posterior a lê, e nenhum roda por uma ferramenta que leia o nível.
+
+## 2026-12-17 · A cifra de memória do cm6 que fica negativa: uma cifra é o que largar o estado libera (Q13 da vitrine)
+
+*Decidida pelo consultor, na chamada `question showcase` depois do passo 5c. Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md), a regra permanente "Memory: what the state alone keeps alive" e o passo 5d, seu item *Memory*; `tools/showcase.py` `_stats` e sua docstring; [`tools/README.md`](../../tools/README-ptbr.md), sua linha.*
+
+**Pergunta.** Nos runners do passo 5c, o estado de `large-latin` do cm6 contou `[347152, 353920, 344680, 387640, -6736]`: o heap depois de o quinto estado ser construído era menor que antes. Nos documentos típicos a quarta construção foi quatro a cinco vezes as outras. A faixa de Q7 divide pelo menor valor, de modo que nada significa então, e `_stats` dividia por `max(lo, 1e-3)`, o que transforma um valor negativo numa faixa de cerca de 10^8 sem uma palavra.
+
+**O que rodei.** Uma sonda minha, sem cronometragem (`.scratch/showcase/q13-probe/probe.mjs` e suas saídas, não são dados), nos quatro documentos, três processos cada, ao lado do piloto do passo 5b. Mede cada uma de cinco construções depois de uma primeira de dois modos: o crescimento a partir da linha de base antes da construção (a medida dos runners), e o que largar libera (memória em uso com os estados mantidos, menos a de depois de largados). Cada modo rodou com duas chamadas `gc()` e com coletas repetidas até duas leituras seguidas serem iguais, e com e sem `--no-concurrent-recompilation --no-concurrent-osr`.
+- *Crescimento, como os runners medem.* Ainda instável com toda configuração. A quarta construção continua grande mesmo com as flags (`typical-latin` `[17008, 7936, 7944, 32576, 7864]`), de modo que o crescimento conta código compilado durante uma construção.
+- *Largar, coletas repetidas, sem flags.* Documentos Han quase exatos. Documentos latinos ainda negativos às vezes (`typical-latin` `[7656, -5200, 7624, 7680, 7960]`).
+- *Largar, coletas repetidas, flags.* Os mesmos valores nos três processos: `typical-latin` `[7656, 7656, 7624, 7680, 7960]`, digitado `124152` cinco vezes; `large-latin` `[345432, 345432, 345440, 345440, 345608]`, digitado `182392`; `typical-han` `[5504, 5504, 5472, 5472, 5472]`, digitado `50560`; `large-han` `[126688, 126688, 126656, 126656, 126824]`, digitado `68992`. É uma dispersão de no máximo 4,4%, e nenhum valor igual ou abaixo de zero. Com duas chamadas `gc()` em vez das repetidas, as cifras digitadas se movem cerca de 800 bytes (1–2%).
+- *As flags não mudam o que um estado guarda.* As mesmas cifras (126.688; 5.504; 345.432; 68.992; 50.560; 124.152) aparecem nas construções não perturbadas das execuções sem as flags.
+
+**Decisão** [alta].
+1. **Uma cifra é o que largar o estado libera, nos dois lados.** É a própria definição da regra permanente, "what the state alone keeps alive", medida diretamente. O crescimento a partir de uma linha de base era um substituto dela, e conta o que o motor aloca durante uma construção e guarda (código compilado). Também perde o que o V8 libera tarde de uma anterior. Os estados digitados são medidos do mesmo modo: largados enquanto o estado a partir do qual foram digitados é mantido.
+2. **No lado do cm6, as coletas se repetem até o heap parar de mudar, e os compiladores otimizadores rodam na thread principal** (`--no-concurrent-recompilation --no-concurrent-osr`, só o runner de memória). O código compilado em segundo plano é instalado quando seu trabalho termina, o que pode ser entre duas leituras. As flags mudam quando ele chega, não o que um estado guarda, de modo que a condição "cm6 as applications run it" continua valendo para o que a página conta. Os runners cronometrados mantêm os padrões do V8.
+3. **O que cada construção posterior deixa depois de largada é registrado como do motor,** por construção, ao lado das cifras. Um leitor pode ver então para onde foi o excedente do crescimento antigo.
+4. **Uma cifra igual ou abaixo de zero falha o runner, e `_stats` não dá `s` nem faixa onde os valores diferem e o menor não é maior que zero.** Uma faixa lixo lê-se como "about the same", o que é um erro silencioso. As entradas de memória da execução de dados são as dos novos runners, já que o passo 5d as muda antes do passo 6.
+
+**Perdido.**
+- *Manter o crescimento e tomar a mediana.* A mediana de cinco sobrevive a um valor negativo. A amplitude que a página mostra ao lado dela, e a faixa, não. Também continuaria contando código compilado como do estado.
+- *Desligar os otimizadores (`--max-opt=0`).* Muda mais do V8 que o momento em que o código chega, e nada mostrou que seja necessário.
+- *Um clamp, ou uma faixa a partir dos vizinhos da mediana.* Isto esconde a causa em vez de medir a quantidade definida.
+
+**Confiança.** Alta sobre a medida. A sonda concorda entre três processos em todo documento. Média sobre o lado do Ferrum, que a sonda não rodou. Sua contagem de alocador é exata, e a execução do passo 5d a mostra.
+
+**Reabre.** Uma execução mostrando que as flags mudam uma cifra além da dispersão das cinco construções, ou a dispersão do passo 6 além do limite de E214.
+
+**Medida por.** E214.
+
+**Conferido contra (Checked against).** `heap`, `construct` e `once` de `cm6/memory.mjs`, e `construct` e `main` de `rust/src/bin/memory.rs`, em 3f74453. `_stats` e `combine` de `tools/showcase.py`: o novo `_stats` dá `{'s': None, 'band': None}` em `[-6736, 347152]` e em `[0, 4]`, e `s` 0 em valores iguais, rodado nesta chamada. `selftest`: 19 casos, 0 falhando. As cifras acima são as saídas da sonda em `.scratch/showcase/q13-probe/out*.txt`, lidas nesta chamada. `python3 .claude/hooks/guard.py paths showcase-writer` sobre os caminhos do passo 5d: 0 fora.
+
+## 2026-12-17 · A comparação dos dois runners de clusters não tem passo que a rode (Q11 da vitrine)
+
+*Decidida pelo consultor, na mesma chamada. Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md) passos 5c, 5d (seu item *Clusters in one runner*) e 6; `tools/showcase.py` `run` (`side` `both`) e sua docstring; [`tools/README.md`](../../tools/README-ptbr.md), sua linha.*
+
+**Pergunta.** A contagem do item (ii) do passo 5c compara as saídas de `clusters-cm6` e `clusters-ferrum`. `tools/showcase.py run` dá a um runner só seu próprio lado, e nada roda `clusters_compare.py` sobre as saídas de uma execução de dados. As notas são baixadas da rede numa árvore nova da marca de versão.
+
+**Decisão** [alta].
+1. **Um runner, `clusters`, lado `both`, roda os dois lados e a comparação.** Escreve as notas uma vez. Os dois lados rodam como runners separados porque o tempo é medido assim, e esta medida não cronometra nada. Um terceiro valor de `side`, para um runner que não cronometra nada, é a única mudança de que a ferramenta precisa. Suas saídas são então commitadas com a execução de dados, onde uma chave as liga. O passo 5d o faz, já que ele já escreve `runners.json` e `method.md`.
+2. **O piloto próprio do passo 5c some.** O passo 5d muda seus dois runners de memória (Q13) e seus runners de clusters, então o piloto do 5d os cobre. Um piloto de runners prestes a mudar custaria uma execução e não provaria nada que dure.
+3. **O passo 6 primeiro roda o leitor de notas na árvore da marca de versão.** Baixa só o que falta, de modo que a execução de duas horas não precisa de rede. Uma busca que falhasse no meio perderia todo runner cronometrado antes dela.
+
+**Perdido.**
+- *Um passo derivado em `run` que lê as saídas de dois runners.* É mais geral, mas nenhuma outra medida precisa disso agora. Um runner `both` cobre qualquer comparação que não cronometre nada.
+- *A comparação na construção da página.* A construção precisaria então das notas, e por elas da rede. A página é construída só de dados commitados.
+- *O orquestrador roda a comparação à mão depois do passo 6.* É um passo que uma ferramenta faz com exatidão, e deixaria uma saída fora do carimbo de `run`.
+
+**Confiança.** Alta.
+
+**Reabre.** Uma medida que precise comparar runners que são cronometrados.
+
+**Medida por.** E215.
+
+**Conferido contra (Checked against).** `cmd_run` de `tools/showcase.py` (a checagem de `side`, o apagamento das saídas, `_order`): `_order` em quatro runners, um deles `both`, dá `['a','b','c','d']` e `['b','c','a','d']` para as rodadas 0 e 1, rodado nesta chamada. `fetch_source` de `docs/showcase/corpus/measure.py` baixa só uma fonte cujo commit falta. O `.scratch/showcase/corpus/` da árvore da marca de versão guarda hoje só `ucd` (`ls`, esta chamada). `cm6/clusters_compare.py` aceita `--notes` (sua docstring).
+
+## 2026-12-17 · No corpus, cm6 e Ferrum param nos mesmos lugares (Q12 da vitrine)
+
+*Decidida pelo consultor, na mesma chamada. Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md) passo 8a e a regra permanente "The corpus for a crate that lays out text"; [`docs/showcase/README.md`](../showcase/README-ptbr.md), "More than speed".*
+
+**Pergunta.** A fumaça do passo 5c não achou nenhuma posição, entre 29.610.732 em 6.896 notas, em que as duas funções parem de modo diferente. O briefing pede "correct results on real text". O que a página diz?
+
+**Decisão** [alta em 1 e 2; média-alta em 3].
+1. **A página mostra a contagem como é, e diz o que significa.** Nestas notas o cm6 e o Ferrum param nos mesmos lugares. A página nomeia as escritas que as notas têm (sobretudo latina e Han) e as que lhes faltam, e não afirma ganho em texto real. Um zero é um resultado: a melhoria não custa nada no texto em que a maioria das notas está. Escondê-lo, ou trocá-lo por uma amostra escolhida para diferir, enganaria o leitor.
+2. **O ganho é mostrado nos casos das fixtures, rotulados como construídos, com a escrita de cada um.** O marcador do briefing é reformulado para manter separados texto real e casos construídos.
+3. **Um corpus posterior busca as pessoas para quem difere.** A sonda do passo 5c mostra o cm6 parando dentro do conjunto devanágari `क्षि`. Que conjuntos sejam comuns na escrita em hindi é uma dedução, não medida. Notas em escritas índicas são buscadas entre as fontes de prosa da versão que mostrar o `ferrum-view`. Essa versão é quando o movimento do cursor, onde uma pessoa encontra um cluster, chega pela primeira vez à página. Fazê-lo agora acrescentaria uma busca de fontes e uma revisão de licença a uma versão cujas cifras não movem o cursor.
+
+**Perdido.** *Acrescentar notas índicas agora.* Atrasa a versão um por uma medida que nenhuma cifra dela usa ainda. *Largar a contagem do corpus.* Perde a evidência de que a melhoria não muda nada na maior parte do texto.
+
+**Confiança.** Alta de que o zero é mostrado como é. Média-alta no momento do item 3.
+
+**Reabre.** O julgamento do mantenedor no passo 12, ou um revisor achando que a página implica um ganho em texto real.
+
+**Medida por.** E216.
+
+**Conferido contra (Checked against).** [`docs/showcase/bench/ferrum-state/method.md`](../showcase/bench/ferrum-state/method-ptbr.md) "Clusters on real notes" em 3f74453 (sua fumaça e a saída de sua sonda). O passo do plano que isto muda é o 8a. Passa por `tools/showcase.py check`, que liga a contagem ao `clusters/<round>/out/clusters/compare.json` do passo 6.
+
+## 2026-12-17 · O `method.md` "Memory" da vitrine depois do passo 5d: a sonda `state` e os 2.064 bytes
+
+*Decidida pelo consultor, na chamada `question ferrum-state` para o passo 7 da vitrine. Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md) passo 8b.*
+
+**Pergunta.** A saída `--probe state` do Ferrum em [`method.md`](../showcase/bench/ferrum-state/method-ptbr.md) "Memory" é do passo 5c. Não foi rodada de novo depois de o passo 5d mudar a medida de memória para o que largar libera. É um defeito do arquivo, e quem a roda de novo?
+
+**O que rodei.** `memory --probe state` no runner commitado (construído de `docs/showcase/bench/ferrum-state/rust/` em 093aa15), com o cache por thread da glibc desligado, nos quatro documentos. Os bytes pedidos e os blocos são iguais aos do arquivo nas oito linhas, os bytes guardados estão a até 32 (5.424 contra 5.392 no estado de `typical-latin`), e a contagem é igual ao crescimento de `mallinfo2` em toda linha.
+
+**Decisão** [alta].
+1. **Nenhum defeito nos fatos da sonda.** Ela afirma que a contagem do runner é igual ao relato do próprio alocador. Isso vale para qualquer diferença da mesma contagem, sejam quais forem os dois pontos que a cifra lê. Sua saída é o que a sonda commitada dá, de modo que ninguém precisa rodá-la de novo.
+2. **Duas frases estão velhas, e o showcase-writer as corrige no passo 8b.** A sonda não diz que conta crescimento, de modo que um leitor vê sua cifra de estado cerca de 2.064 bytes abaixo da dos dados sem razão dada ao lado. O parágrafo do Ferrum também chama esses bytes de "a deduction, not traced", e a decisão de Q236 agora os rastreou (`docs/decisions/ferrum-state.md`, "2026-12-17 · Q236"). O passo 8b já roda antes da revisão, e o `method.md` é produto desse writer.
+
+**Perdido.** *Uma re-execução transformada em dados agora:* repetiria o que a re-execução acima já mostra. *Editá-lo eu mesmo:* o `method.md` é um produto de trabalho, então seu produtor aplica a decisão.
+
+**Reabre.** Uma re-execução cujas contagens difiram de `mallinfo2` com o cache desligado.
+
+**Conferido contra (Checked against).** `probe` de `docs/showcase/bench/ferrum-state/rust/src/bin/memory.rs` (a seção `state` mede `b`, `h`, `t` como crescimento) e `construct` (o largar dos dados). As oito linhas da sonda, rodadas nesta chamada. `python3 .claude/hooks/guard.py paths showcase-writer docs/showcase/bench/ferrum-state/method.md`: 0 fora.
+
+## 2026-12-17 · As cifras da frente da vitrine que ficam fora do diretório de uma execução (Q14 da vitrine)
+
+*Decidida pelo consultor, na chamada `question showcase` antes do passo 8b. Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md), a regra permanente "The data a page binds" e o passo 8b.*
+
+**Pergunta.** A frente do passo 8a deve mostrar, ao lado de cada tamanho, sua faixa com uma fonte de fora, a contagem de fontes do corpus e as contagens de fixtures de `correctness.json`. Esses números vivem em `docs/showcase/corpus/documents.json`, `docs/showcase/corpus/distribution.json` e `docs/showcase/bench/ferrum-state/correctness.json`, fora de `docs/showcase/data/ferrum-state/0.2.0`, o único diretório com que `check` foi rodada, e `check` falha numa chave fora de seu `--data`. Como a página os liga?
+
+**Decisão** [alta]. A raiz de dados da página é `docs/showcase`: `check` roda com `--data docs/showcase`, e toda chave nomeia seu arquivo a partir dali (`data/ferrum-state/0.2.0/…`, `corpus/…`, `bench/ferrum-state/correctness.json`). Os dados fora de uma execução devem ser os dados que as execuções ao lado leram: `git diff --stat <runners> HEAD` sobre o corpus e o `correctness.json` do crate, a partir do commit `runners` de cada carimbo ligado, não imprime nada em cada checagem que conta; uma versão que muda esses dados roda de novo todo crate cujas cifras estejam ao lado. O passo 8b move as chaves e acrescenta as três cifras à frente.
+
+**Por quê.**
+1. *Os números são dados que a página deve ao leitor.* E199 foi medida para que a página pudesse mostrar quanto um tamanho se move quando uma fonte é deixada de fora (a decisão "The corpus and `method.md` at the showcase's checkpoint", item 3), e uma contagem de fixtures é o que deixa um leitor pesar os casos mostrados. Se são escritos em palavras, o leitor os perde. Se são escritos como literais, a regra "Every number bound" perde o sentido.
+2. *São dados já commitados, escritos por suas próprias ferramentas.* `measure.py` escreve os arquivos do corpus e `correctness.py` escreve `correctness.json`. `check` já exige que um arquivo ligado esteja commitado exatamente como está (UNCOMMITTED). Uma cópia sob o diretório da execução seria um segundo lar para os mesmos números, e não seria o arquivo que seu produtor escreve.
+3. *O diretório de uma execução nunca ia bastar.* O seletor de crate do passo 8b organiza os dados por crate sob `docs/showcase/data/<crate>/`, de modo que uma página que mostra dois crates liga duas execuções, e nenhum diretório de execução guarda os dois. Só uma raiz comum guarda.
+4. *Alargar a raiz não enfraquece nenhuma checagem (rodado, nesta chamada).* `check` na página como o passo 8a a construiu, com `--data docs/showcase/data/ferrum-state/0.2.0`, deu 0 falhas: 629 ligados de 19 arquivos, carimbos 1. Rodei então numa cópia cujas 629 chaves ganharam o prefixo `data/ferrum-state/0.2.0/`, com `--data docs/showcase`, e obtive o mesmo resultado: 0 falhas, 629 ligados de 19 arquivos, carimbos 1. Então a dedução da pergunta não se sustenta: a regra STAMP toma o `stamp.json` mais próximo subindo, e nada entre o diretório da execução e `docs/showcase` guarda um. Acrescentei a essa cópia as duas pontas da faixa do documento latino típico, `totals.sources`, `counts.fixtures` e `counts.by_replay.part`. Imprimiram 1.828, 2.260, 18, 133 e 65, e o resultado foi 0 falhas, 634 ligados de 22 arquivos, carimbos 1: o corpus e `correctness.json` não carregam carimbo, como a ajuda de `check` diz do corpus. Os outros carimbos sob a raiz (`data/ferrum-state/pilot/`, `check-cases/data/run/`) só são alcançados se a página ligar um arquivo deles, e STAMP então falha em cada uma de suas folhas. Isso impede que uma cifra de um piloto escorregue para a página.
+5. *O que a raiz mais larga abre, e sua guarda.* Uma execução é atada a seu código por `stamp.json`. O corpus e `correctness.json` não têm tal laço, e podem mudar depois da execução que os leu. O corpus foi feito para mudar: ganha fontes de prosa antes da versão do `ferrum-view` (a regra permanente "The corpus for a crate that lays out text"). Se mudasse, uma faixa descreveria documentos diferentes dos cronometrados, e nada o mostraria. O `git diff --stat` a partir do commit `runners` do carimbo é a guarda, e custa um comando. Para esta versão não imprime nada: rodei `git diff --stat 44dbe6b HEAD -- docs/showcase/corpus docs/showcase/bench/ferrum-state/correctness.json docs/showcase/bench/ferrum-state/correctness.py` nesta chamada, e não imprimiu nada.
+
+**Perdido.** *Copiar os arquivos para o diretório da execução, ou fazer um runner emiti-los:* os mesmos números teriam dois lares, e a cópia não seria o que o produtor escreve. *`check` com vários `--data`:* uma mudança na ferramenta que não dá nada que a raiz comum não dê, já que todo arquivo está sob `docs/showcase`. *Deixar as cifras fora da frente:* o leitor perde o que E199 foi medida para mostrar. *Fazer da guarda parte de `check`:* quando os carimbos de dois crates nomeiam commits `runners` diferentes, a ferramenta teria de escolher a qual deles cada cifra do corpus pertence, e o comando faz hoje o mesmo trabalho. Se uma versão algum dia passar na checagem com um corpus velho, a guarda passa para a ferramenta.
+
+**Confiança.** Alta. As duas execuções acima mostram que a raiz não muda nada que `check` já verificava. A guarda é deduzida de como se planeja que o corpus mude; nenhuma mudança a testou ainda.
+
+**Reabre.** Uma página que ligue dados sob `docs/showcase` fora dos três tipos nomeados, ou uma versão cujo corpus mude depois de suas execuções.
+
+**Conferido contra (Checked against).** `resolve` de `tools/showcase.py` (o teste "outside --data", contra a raiz) e o laço de carimbos de `check` (sobe de cada arquivo ligado até o `stamp.json` mais próximo, parando em `--data`), lidos antes de escrever a regra. As execuções: `check` em `docs/showcase/site/index.html` em 83446ad com o `--data` antigo, depois na cópia prefixada e na cópia com as cinco ligações acrescentadas, com `--data docs/showcase`. `find docs/showcase -name stamp.json` deu três carimbos, `data/ferrum-state/0.2.0`, `data/ferrum-state/pilot` e `check-cases/data/run`. O `git diff --stat` acima, a partir do commit `runners` de `data/ferrum-state/0.2.0/stamp.json` (44dbe6b), não imprimiu nada. As chaves do passo 8b vêm de `documents.json` (`documents[].target_range_one_source_left_out.lowest|highest.value|source_left_out`), `distribution.json` (`totals.sources`, 18) e `correctness.json` (`counts`: `fixtures` 133, `by_replay`, `by_op`), como lidas nesta chamada.
+
+## 2026-12-17 · O que o n de uma entrada do G8 conta, para os rótulos de "todas as medições" (Q15 da vitrine)
+
+*Decidida pelo consultor, na chamada `question showcase` ao lado do passo 9. Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md), a regra permanente "Extremes are labeled by data" e o passo 10.*
+
+**Pergunta.** A regra permanente rotula uma entrada do G8 como "extreme" ou "within real notes" por "the dimension its `n` counts", e depois mapeia cada constante de base a uma dimensão (`S` aos caracteres de uma linha). Em `g8.rs` em `ferrum-state-v0.2.0`, a maioria das entradas `S` constrói a partir de `n` algo que não é uma linha: as seções de uma mudança, os intervalos de um conjunto, uma posição de 5n. Que leitura vale: a base, ou o que a entrada conta?
+
+**Decisão** [alta]. Vale o que a entrada conta. A constante de base só fixa os tamanhos, e a lista de bases na regra era uma abreviação que supunha que cada base nomeava uma só dimensão; é removida. Cada rótulo é posto contra o maior valor do corpus na dimensão própria da entrada: `char.find_cluster_break.back_regional`, cujo `n` conta uma sequência de indicadores regionais, é posto contra `overall.ri_run_max_cp` (0), não contra o maior cluster (8). Uma entrada sem nenhum dos dois rótulos diz em palavras qual de três razões se aplica: sua entrada conta o que o corpus não mede, seu `n` só fixa um número que ela passa (uma posição, ou o comprimento de um documento sem documento construído), ou sua entrada não depende de `n`. A página em 75f56d1 já segue a primeira parte (`g8_dimensions` de `build.py`); o passo 10 muda a sequência regional e as três razões.
+
+**Por quê.**
+1. *Para que serve um rótulo.* "Within real notes" diz ao leitor que notas que pessoas escreveram chegam àquele tamanho, e "extreme" que nenhuma chega. As duas afirmações são sobre a entrada. Pôr uma contagem de intervalos contra os caracteres de uma linha faria `range_set.update` em 10.000 ler "within real notes" porque existe uma linha de 11.110 caracteres (`overall.line_chars_max.max`). Nenhuma nota do corpus tem 10.000 intervalos de um conjunto: o corpus não os conta. O rótulo afirmaria uma medição que nunca foi feita.
+2. *A regra já dizia isso duas vezes.* Define um extremo por "the dimension its `n` counts", e nomeia "the ranges of a set" como uma dimensão sem nenhum dos dois rótulos. A lista de bases é a única parte que discorda, então a lista era o erro.
+3. *Um número não é um tamanho.* Uma entrada como `range.from` ou `change_set.empty` recebe `n` só como uma posição ou um comprimento (5n, 10n), e não constrói estrutura desse tamanho. O corpus mede os bytes de um documento, mas rotular essas entradas contra ele diria ao leitor que a operação rodou num documento tão grande, e não rodou. Assim elas não levam nenhum dos dois rótulos, e a razão em palavras diz por quê, em vez do "not a dimension the corpus measures" da página, que não é bem verdade para elas.
+4. *A sequência regional.* Seu rótulo continua "extreme" em todo tamanho sob qualquer das comparações, já que `n` (100 em diante) está acima de 8 e de 0. Mas a página nomeia a comparação ao lado do rótulo, e comparar contra os 8 do cluster declara uma comparação que não se aplica a esta entrada. O corpus mede a sequência por si (`ri_run_max_cp`, 0: nenhuma nota guarda um indicador regional), então o rótulo é posto contra isso.
+
+**Perdido.** *A leitura da base:* 71 entradas `S` levariam rótulos sobre uma dimensão que sua entrada não tem (item 1). *Uma razão em palavras para toda entrada sem nenhum dos rótulos:* mais barata por algumas linhas de `build.py`, mas diz algo falso de entradas cujo `n` é uma posição (item 3). *Fixar à mão o rótulo de cada entrada por nome:* as classes devem ser lidas da entrada, para que o `g8.rs` de uma versão posterior seja rotulado pela mesma regra sem uma lista mantida à mão.
+
+**Confiança.** Alta. O propósito da regra a decide, e sua própria segunda frase também. A classificação das entradas vem da execução abaixo.
+
+**Reabre.** Um corpus posterior que meça uma das dimensões agora sem rótulo (os intervalos de um conjunto, os cursores de uma seleção), que então levaria rótulos; ou uma entrada do G8 cuja entrada construa duas dimensões a partir de `n`.
+
+**Conferido contra (Checked against).** `crates/ferrum-state/benches/g8.rs` na marca de versão (`git show ferrum-state-v0.2.0:crates/ferrum-state/benches/g8.rs`). Li as funções de entrada: `lines`, `doc`, `state`, `state_with`, `tr_read`, `tr_fresh`, `tr_spec`, `filtered`, `categorize`, `mid_iter` e `doc_mid` constroem todas um documento de `n` linhas. `sections`, `rset`, `map_mode` e `filter` constroem `n` seções ou intervalos. `chars` constrói uma linha de `n` caracteres. Depois rodei uma classificação de `fn entries` por base e pelas funções de entrada que cada corpo chama com `n`. Toda entrada `L` que recebe `n` chama um dos construtores de linhas. As cinco entradas `S` que chamam `chars(n)` são as que a pergunta lista. Um conjunto de entradas `S` passa só `5 * n` ou `10 * n` como posição ou comprimento (entre elas `change_spec`, `change_set.empty`, `range.from`, `range_set_builder`). `back_regional` constrói `n` indicadores regionais alternados. `g8_dimensions`, `DIMS` e `g8_rule` de `docs/showcase/page/build.py` em 75f56d1 mostram a leitura da página, com `cluster` posto contra `overall.cluster_max_cp`. `overall` de `docs/showcase/corpus/distribution.json`: `lines.max` 42.354, `line_chars_max.max` 11.110, `cluster_max_cp.max` 8, `ri_run_max_cp.max` 0, como lidos nesta chamada. `python3 .claude/hooks/guard.py paths showcase-writer docs/showcase/page/build.py docs/showcase/site/index.html`: 0 fora.
+
+## 2026-12-17 · As linhas do corpus e o trabalho ao lado da digitação que nunca encontrou uma digitação (Q16 e Q17 da vitrine)
+
+*Decidida pelo consultor, na chamada `question showcase` antes do passo 11, sobre Q16 e Q17 levantadas pela execução do writer do passo 10 a partir de R12 e R3 da revisão ([`docs/showcase/reviews/ferrum-state-0.2.0.md`](../showcase/reviews/ferrum-state-0.2.0-ptbr.md)). Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md) passo 8a (as condições em palavras) e passo 10 (a execução que aplica as duas); [`docs/showcase/README.md`](../showcase/README-ptbr.md) "More than speed", trabalho paralelo. Estreita o item 3 de "2026-12-16 · Memory, cold start and parallel work in the showcase".*
+
+**Q16. Pergunta.** A página diz que as notas do corpus têm "lines shorter than a prose writer's"; nada no repositório mede as linhas de um escritor de prosa.
+
+**Decisão** [alta]. A comparação sai da página. A página declara o que o corpus mede de suas linhas (o `overall.line_chars_p50` e o `overall.line_chars_p90` ponderados de `corpus/distribution.json`, ligados) e que notas de prosa, que escrevem um parágrafo como uma linha longa, entram no corpus antes da versão que mostre o `ferrum-view`, onde uma cifra cresce com o comprimento de uma linha. As palavras eram minhas (passo 8a, da entrada de checkpoint "2026-12-17 · The corpus and `method.md` at the showcase's checkpoint", que leu só a única fonte ensaística do corpus, `stefanlesser/nature-of-order`, p50 518, contra o resto): uma afirmação com uma fonte de evidência e nenhuma ligação, o que o item 1 de "Honesty" do README proíbe. O defeito é do plano, corrigido ali.
+
+**Perdido.** *Mantê-la, citando a única fonte ensaística:* um autor não é "a prose writer". *Acrescentar fontes de prosa agora:* uma execução do corpus, uma nova escolha de documentos e uma nova execução de dados por uma condição de que nenhuma cifra da frente do `ferrum-state` depende (a razão da entrada de checkpoint vale).
+
+**Q17. Pergunta.** No ritmo medido (238,66 ms) nenhuma digitação encontrou a busca nas notas grandes (0 de 1.242 e 0 de 1.088 fatias terminaram por uma digitação, nas duas rodadas; busca mais lenta na thread do cm6 2,63 ms em latim, 969 µs em Han, `summary.json`). O README dizia que a medida é "the keystrokes' times during that work". O cenário precisa de outra entrada de runner, ou a página muda?
+
+**Decisão** [média-alta]. Nenhum runner muda, antes da prévia ou para a próxima versão; a página muda, e a frase do README com ela.
+1. *Os dados responderam à pergunta que o cenário fazia.* Nos tamanhos que as pessoas editam, a busca dura cerca de um centésimo do intervalo entre as digitações de um digitador médio, e menos de 3 ms contra a média de ~120 ms dos digitadores rápidos que o `method.md` "Parallel work" cita. Nenhum ritmo em que uma pessoa digita faz uma digitação encontrá-la (uma dedução dessas cifras, não uma execução). Escolher um ritmo, um documento ou uma busca mais pesada para que se encontrem construiria o cenário para mostrar um ganho: o que "Extremes are labeled by data" existe para impedir.
+2. *O que compartilhar um estado dá nestas notas é o custo da thread de digitação.* Por busca ou mudança, a thread que cuida da digitação gasta: Ferrum 1,58 µs entregando o estado (`handoffs`); cm6 em sua única thread, a própria busca, 317 µs (latim) e 115 µs (Han) (`searches`); o worker do cm6, 306 µs e 73 µs copiando o texto (`copies`); o worker de mudanças do cm6, cerca de 13 µs enviando as mudanças (`sends`), depois de uma cópia da nota e com uma segunda cópia do texto mantida. Esses são os veredictos da seção. Num editor real essa thread também faz layout e desenha, de modo que seu tempo importa mesmo quando nenhuma digitação espera; a página pode pô-lo contra o quadro de [`docs/foundation/ferrum-foundation.md`](../foundation/ferrum-foundation-ptbr.md) §1 como outros cenários põem os seus contra as metas.
+3. *Os tempos das digitações ficam, na tabela, como dado, sem razão declarada como efeito do trabalho* onde nenhuma digitação o encontrou: essas razões (3,1×, 3,4× numa thread) são o custo próprio da digitação, já o veredicto "Typing a block of text"; declaradas de novo aqui contariam um ganho duas vezes.
+4. *O extremo segue a mesma regra.* Em `g8-100n` a cópia do worker (mediana de 155,6 ms) é um custo real da thread de digitação, e as medianas das digitações ali (9,7 e 14,0 ms nas duas rodadas) o mostram; a página diz o que os dados mostram e dá as razões grosso modo (R9).
+
+**Perdido.** *Um ritmo tirado da dispersão do estudo, ou o de um digitador rápido:* ainda dezenas de milissegundos contra uma busca de menos de 3 ms nas notas do corpus; uma execução de mais de duas horas por nenhuma cifra diferente. *Um trabalho mais pesado (um índice de toda palavra):* um trabalho escolhido porque dura o bastante. *Manter os veredictos das digitações com a nota ao lado:* a linha de veredicto é o que um leitor leva de uma seção, e creditaria ao D6 a velocidade da digitação.
+
+**Confiança.** Alta em Q16. Média-alta em Q17: os custos são medidos; que nenhum ritmo humano encontra a busca é deduzido das cifras do estudo, não rodado. **Reabre.** Um crate posterior cujo trabalho ao lado da digitação dure dezenas de milissegundos numa nota do corpus (o parse do `ferrum-language`): os tempos das digitações durante o trabalho voltam a ser a medida ali.
+
+**Conferido contra (Checked against).** `docs/showcase/data/ferrum-state/0.2.0/summary.json`, lido por um `python3` nesta chamada: `steady.median_ns`, `searches.time.median_ns`/`max_ns`, `handoffs`, `copies`, `sends`, `slices.ended_for_keystroke` de `parallel-*` em `large-latin`, `large-han`, `g8-100n`, e `steady.median_ns` de `typing-*`. `parallel`, `par_table`, `parallel_extreme` de `docs/showcase/page/build.py` e `cond-corpus`, `parallel` de `docs/showcase/page/prose.py`, para as chaves que a execução do passo 10 liga. [`docs/showcase/bench/ferrum-state/method.md`](../showcase/bench/ferrum-state/method-ptbr.md) "Parallel work" (o ritmo, os digitadores rápidos do estudo).
+
+## 2026-12-17 · O que vem depois do stop-loss do passo 10 da vitrine (M102)
+
+*Decidida pelo consultor, na chamada `method` sobre M102. Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md) passo 10; `tools/ledger.py` `REPORT_LINE` e [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Stop-loss" (a linha de relatório de uma execução cuja saída são achados).*
+
+**Pergunta.** A releitura do passo 10 (execução R10) parou em sua linha de relatório sem nada escrito. Pelo seu relato (`.scratch/showcase/step10-reread-account.md`), cinco achados se mantêm ou se transformaram em outros: R3 sobre a seção do extremo, R4 em parte, R5 sobre memória, R7 sobre o resto depois de `state.imp.028`, e um novo sobre o rótulo de `char.code_point_size`. R1 e R13 não foram lidos nas capturas de tela. O plano fez de uma terceira rodada um stop-loss e não disse nada sobre o que vem depois.
+
+**Decisão** [alta em 1 a 4, média-alta em 5].
+1. *Os achados em vigor são corrigidos antes da prévia, na execução do writer S10b.* Essa execução já muda os mesmos arquivos (`docs/showcase/page/`, `site/index.html`), e a parte de R3 é o extremo de Q17. Uma execução lê `build.py` e `prose.py` uma vez; duas execuções pagariam cada uma essa leitura. A estimativa é 110.000: a execução do passo 10 corrigiu catorze achados por 171.829, e esta tem sete itens.
+2. *O relato vai para o arquivo de revisão literalmente, escrito pelo orquestrador, antes de o writer ser acionado.* O arquivo de revisão é de onde o passo 11 relata (E196). Uma execução nova do revisor só reescreveria texto que já existe, por cerca de 100.000 tokens. Copiá-lo é determinado por dados. O título diz que é o relato de uma execução parada, como relatado.
+3. *R1 e R13 são lidos nas capturas de tela de S10b, pela última execução do revisor.* Essa execução lê as afirmações que o writer mudou, contra a chave ou a linha que o relatório do writer nomeia para cada frase, e as capturas de tela nas duas larguras. Estimativa 80.000.
+4. *Essa leitura encerra o ciclo antes da prévia.* O que achar fica no arquivo de revisão. A mensagem do passo 11 o lista ao mantenedor como pendente, e a rodada que o passo 12 abre o corrige. A prévia é privada e o mantenedor a julga, de modo que nada chega ao público com um exagero conhecido. Uma quarta rodada agora custaria cerca de 200.000 por achados que a rodada do passo 12 corrige de qualquer modo.
+5. *Em sua linha de relatório, uma execução cuja saída são achados ou veredictos escreve e commita cada um que já confirmou.* É a exceção do consultor a M67, dada a revisores e verifiers.
+
+**Por que a causa é, em parte, a linha de relatório.** A mensagem que o vigia escreve dizia, a todo worker menos o consultor: "start no new item and no new edit. Leave what you wrote as it is". Para R10 isso significou que todo achado que confirmou ficou por escrever: 98.663 tokens de leitura sem saída. Essa parte é rastreada, a partir do texto de `REPORT_LINE`. Por que R10 não escreveu cada achado ao confirmá-lo, antes de sua linha, como seu cartão e sua definição pedem, não é rastreado: não li sua transcrição. As próprias correções transformaram R5 e R7 em novos achados porque o writer deu uma razão (o que fixa uma faixa) ou um resto (o que sobra depois de `state.imp.028`) a partir da regra geral, não do código ou das cifras da decisão. Pedir ao writer que nomeie, para cada frase mudada, a chave ou a linha de código em que ela repousa põe essa fonte diante do writer enquanto escreve, e dá ao revisor uma lista para conferir.
+
+**O rótulo.** Conferi: `git show ferrum-state-v0.2.0:crates/ferrum-state/benches/g8.rs`, linhas 266 a 268, `let c = code_point_at(&chars(n), n / 2).unwrap(); r(move || code_point_size(bb(c)))`. A chamada cronometrada toma um code point. A regra de Q15 lê o que n conta a partir da entrada que a entrada constrói, e a entrada cronometrada aqui não cresce com n. Uma lista de exceções nomeadas, cada uma com a linha de `g8.rs` em que repousa e falhando quando essa linha muda, não é a lista mantida à mão que Q15 rejeitou. A classificação continua sendo de uma ferramenta para toda entrada, e a exceção é conferida contra o código-fonte.
+
+**Perdido.** *Corrigir os achados em vigor numa execução de writer própria:* o código da página seria lido duas vezes para os mesmos arquivos. *Uma execução nova do revisor para escrever os achados de R10:* cerca de 100.000 tokens para reescrever texto que existe. *Deixar R4, R5, R7 e o rótulo para o passo 12:* o mantenedor julgaria uma página com exageros conhecidos antes de ela ser mostrada, o que o item 2 de "Honesty" de [`docs/showcase/README.md`](../showcase/README-ptbr.md) existe para impedir. *Repetir até ficar limpa:* o passo 9 e R10 mostram que uma correção pode transformar um achado em outro, então não há limite.
+
+**Reabre.** Um revisor ou verifier que, depois da mensagem mudada, ainda chegue à sua linha com achados confirmados por escrever. Ou uma terceira leitura que ache mais de dois achados nas afirmações que o writer mudou: então a lista de fontes do writer não cumpriu seu papel.
+
+**Conferido contra (Checked against).** `REPORT_LINE` de `tools/ledger.py`, o texto lido nesta chamada. [`.claude/agents/showcase-reviewer.md`](../../claude/agents/showcase-reviewer-ptbr.md) ("Write each finding to the review file when you confirm it"). [`docs/showcase/cards/showcase-reviewer.md`](../showcase/cards/showcase-reviewer-ptbr.md) seção "Step 10, run R10". As linhas do ledger `9`, `10`, `10r` e o escape de 2026-12-17 (`docs/progress/ledger.jsonl`). `python3 .claude/hooks/guard.py paths showcase-writer docs/showcase/page/build.py docs/showcase/page/prose.py docs/showcase/site/index.html docs/showcase/questions.md`: 0 fora. `python3 .claude/hooks/guard.py paths showcase-reviewer docs/showcase/reviews/ferrum-state-0.2.0.md`: 0 fora.
+
+## 2026-12-17 · Q18 · O que as saídas dos modos de worker mostram sobre digitações que encontraram o trabalho na nota construída
+
+*Decidida pelo consultor, na chamada `question showcase` antes do passo 11, sobre Q18 levantada pela execução do writer S10b do passo 10. Texto que obriga: [`docs/showcase/plan.md`](../showcase/plan-ptbr.md) passo 10 (a leitura dos modos de worker no item de Q17), passo 11 (a mensagem da prévia) e a regra permanente "Work beside typing counts the keystrokes that met it". Estreita o item 4 de "2026-12-17 · The corpus's line lengths and the work beside typing that never met a keystroke".*
+
+**Pergunta.** Em `g8-100n` o plano pedia à página que mostrasse, num modo de worker, "keystrokes that arrived during a copy or a send". As saídas de `parallel-cm6-worker` e `parallel-cm6-changes` não guardam tal contagem. A página agora deduz das medianas das digitações que digitações encontraram a cópia, e não dá nenhuma razão de digitação para o worker mantido em dia.
+
+**Decisão** [alta em 1 e 2, média-alta em 3].
+1. *A contagem foi minha redação e o defeito é do plano*, como com Q16. O plano nomeou uma cifra que os runners nunca registraram. O texto do passo 10 agora diz o que as saídas mostram.
+2. *A página muda, na rodada do passo 12, não antes da prévia.*
+   - *O worker mantido em dia.* A página diz "the outputs do not show whether a keystroke arrived during a send". Isso subestima os dados. `changed` de `parallel.mjs` posta um envio logo depois do novo estado de uma digitação. Em `g8-100n` a latência de uma digitação é de no máximo 1,84 ms (rodada 1) e 1,77 ms (rodada 2), contando a primeira digitação, e um envio dura no máximo 311.755 e 96.686 ns. Todo envio termina portanto a menos de 2,2 ms da digitação que ele segue, e a próxima digitação chega 238,66 ms depois. Assim nenhuma digitação encontrou um envio em nenhuma das rodadas, e a página o diz, com as cifras ligadas `first.max_ns`, `steady.max_ns`, `sends.time.max_ns` e `pace_ns`. Nenhuma razão é dada, como agora, sob a regra de Q17.
+   - *O worker que copia.* A dedução da página se mantém, e os dados que contei a confirmam. A página acrescenta a parcela do tempo da execução que a thread de digitação gastou copiando, nas duas rodadas: `copies.count` × `copies.time.mean_ns` / `wall_ns`, 0,536 e 0,537. É ligada, e é um custo da thread como o item 2 de Q17 pede. Não é declarada como parcela de digitações. "The outputs do not count how many" fica até que os runners da próxima versão registrem a contagem.
+   - *Por que não antes da prévia.* O único defeito é uma subestimação, e não é a favor do Ferrum. Uma execução de writer agora editaria a página enquanto o revisor R10c a lê em c1e2279, e o item 4 de M102 encerra as rodadas antes da prévia. A mensagem do passo 11 lista as duas frases como pendentes.
+3. *Os runners mudam para a próxima versão.* Cada runner de trabalho paralelo conta as digitações que chegaram durante o trabalho de sua thread de digitação, e quanto esperaram, por uma definição para todo modo. Isso transforma a dedução da página numa contagem medida. Custa poucas linhas por runner, e não custa tempo extra de execução de dados, porque a próxima versão roda o cenário de novo. Não é feito para esta versão: uma nova execução de dados (cerca de uma hora para as entradas paralelas, as duas rodadas) só substituiria uma dedução que as amostras já confirmam.
+
+**A execução por trás dos itens 2 e 3.** Rodei `python3` nesta chamada sobre as amostras e saídas commitadas de `g8-100n.txt`.
+- *Worker que copia.* 652 de 1.242 digitações esperaram mais de 1 ms na rodada 1, e 682 na rodada 2 (616 e 635 acima de 10 ms). A expressão da parcela de tempo dá 0,536 e 0,537.
+- *Worker mantido em dia.* Uma digitação por rodada esperou mais de 1 ms: a primeira digitação da primeira digitação, 1,84 e 1,77 ms. A maior latência mais o maior envio é 2.155.292 e 1.869.602 ns, contra um ritmo de 238.660.000.
+
+As amostras contam esperas, não chegadas durante uma cópia, e a execução do coletor que o lixo de uma cópia traz é parte do custo da cópia. Essa diferença é o motivo de a contagem pertencer ao runner e não a um limiar sobre as amostras.
+
+**Perdido.**
+- *Uma execução de writer antes da prévia:* colide com a leitura do revisor por uma subestimação que não leva ninguém a crer num ganho.
+- *Uma contagem por limiar sobre as amostras `.txt`, ligada na página:* `check` liga só chaves JSON, e um limiar é uma escolha que a contagem do próprio runner evita.
+- *Uma nova execução de dados agora:* cerca de uma hora de execuções, e uma nova revisão, por uma cifra que as amostras já confirmam.
+
+**Confiança.** Alta de que nenhuma digitação encontrou um envio. É um limite a partir do código do runner e das saídas. Alta de que cerca de metade das digitações do worker que copia esperaram, a partir das amostras. Média-alta em adiar a contagem para a próxima versão. **Reabre.** A fumaça da próxima versão mostra uma contagem no worker que copia que discorda das esperas de suas amostras além de poucas digitações. Ou o julgamento do mantenedor no passo 12 pede a contagem nesta versão.
+
+**Conferido contra (Checked against).** `docs/showcase/bench/ferrum-state/cm6/parallel.mjs` linhas 60–200 (`handoff`, `send`, `between`, `changed`, o laço de digitações), lidas nesta chamada. `docs/showcase/data/ferrum-state/0.2.0/parallel-cm6-{worker,changes}/{1,2}/out/*/g8-100n.{json,txt}`, lidos pelo `python3` acima. `parallel_extreme` de `docs/showcase/page/build.py` (as frases em c1e2279). `expr` de `tools/showcase.py` (aritmética de chaves, para a parcela). `python3 .claude/hooks/guard.py paths showcase-writer docs/showcase/bench/ferrum-state/cm6/parallel.mjs docs/showcase/bench/ferrum-state/rust/src/bin/parallel.rs docs/showcase/page/build.py`: 0 fora.
+
+## 2026-12-18 · M103 · O esforço de uma linha do ledger é lido da transcrição
+Decidido pelo consultor, em conversa com o mantenedor.
+
+**Pergunta.** A linha de T0 do `ferrum-view` dizia `effort: high` para uma execução do orquestrador em medium ([`docs/decisions/ferrum-view.md`](ferrum-view-ptbr.md) "T0 reopened"). O mantenedor apontou este registro errado como o único problema real daquela janela. O esforço medium era dele, pedido para a vitrine.
+
+**Decisão.** `tools/ledger.py add step` recusa uma linha `role=orchestrator` cujo `effort` difere do esforço da última requisição da transcrição desta sessão (`$CLAUDE_CODE_SESSION_ID`). `ledger.py usage` imprime o `effort` de um worker a partir da transcrição dele, como um valor ou como a lista de valores quando mudou. O passo 2 de [`.claude/skills/ferrum-run/SKILL.md`](../../claude/skills/ferrum-run/SKILL-ptbr.md) diz de onde vem cada valor. Quando nenhuma transcrição é encontrada (outra máquina), a linha é aceita como digitada.
+
+**Por quê.** O esforço era o único campo de uma linha de passo que não vinha dos dados de ninguém: `tokens` e `consumed` já vêm de `usage`. Um valor que é lido não pode ser digitado errado, e a tabela "Runs by role, model and effort" do ledger é o que uma revisão usa para pesar esforço contra defeitos.
+
+**Alternativas.** Um hook que avisa quando o esforço da sessão muda no meio de uma etapa. Perde: a mudança foi escolha do mantenedor, e um aviso trataria uma escolha como erro. Um lembrete só na skill. Perde: a causa foi um valor digitado, e uma regra é mantida por uma checagem (M46).
+
+**Confiança.** Alta. O campo é escrito pelo Claude Code em todo registro de requisição das transcrições lidas (sessão principal e subagentes); não é documentado, de modo que uma mudança de formato faria `session_effort` devolver None e a linha voltaria a valer como digitada.
+
+**Reabre.** Uma transcrição sem o campo, ou uma linha cujo esforço o relatório mostre errado de novo.
+
+**Texto que obriga.** `tools/ledger.py` `efforts`, `session_effort`, `usage`, `add`; passo 2 de [`.claude/skills/ferrum-run/SKILL.md`](../../claude/skills/ferrum-run/SKILL-ptbr.md).
+
+**Conferido contra (Checked against).** `python3 tools/ledger.py usage` na transcrição da chamada de plano (agent-a472b4efa6d9acbef) imprimiu `"effort": "high"`; na transcrição do orquestrador 94c22d5e imprimiu `["high", "medium"]`. `add step … role=orchestrator effort=high` nesta sessão, cujas requisições estão em medium, saiu com 1 e "this session's requests are at medium", e o ledger ficou idêntico byte a byte (cmp contra uma cópia).

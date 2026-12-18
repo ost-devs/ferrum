@@ -1,4 +1,4 @@
-> Tradução para leitura de `.claude/agent-memory/consultant/MEMORY.md` (commit `3fede1a`). O original em inglês é o que vale.
+> Tradução para leitura de `.claude/agent-memory/consultant/MEMORY.md` (commit `2a9b1c8`). O original em inglês é o que vale.
 
 # Memória do consultor
 
@@ -24,7 +24,7 @@
 ## Calibração
 - 2026-11-13: Li paridade como imitação; o mantenedor: o cm6 é o piso, toda melhoria visível, o momento é meu, nenhuma mudança drástica às pressas; estabilidade do todo primeiro.
 - Ele confirma rascunhos com facilidade quando os custos são declarados; rebate um juízo de valor meu apresentado como técnico.
-- 2026-11-19: o ambiente é deles para estender sob pedido, nunca um motivo para mudar um critério.
+- 2026-11-19: o ambiente é deles para estender sob pedido, nunca um motivo para mudar um critério. 2026-12-18: o esforço de uma sessão também é escolha deles; tratei um medium deliberado como defeito, e só o registro dele estava errado.
 - 2026-11-14: ferramentas e julgamento equilibrados caso a caso, nunca "substituir 100%"; a história do método guardada como treinamento para leitores IA.
 - 2026-12-04: "reescrever não resolve": eles querem correções que se sustentem entre sessões, para mim também, não limpezas pontuais.
 - [Sugestões do mantenedor](feedback-maintainer-suggestions-ptbr.md) — pesar, não obedecer nem rejeitar para fazer cena; independência de quem decide, nada silencioso
