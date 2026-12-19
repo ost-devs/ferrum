@@ -1,0 +1,111 @@
+done row view.cm6.093
+done row view.cm6.094
+done row view.cm6.095
+done row view.cm6.096
+done row view.cm6.097
+done row view.cm6.098
+done row view.cm6.099
+done row view.cm6.100
+done row view.cm6.101
+done row view.cm6.102
+done row view.cm6.103
+done row view.cm6.104
+done row view.cm6.105
+done row view.cm6.106
+done row view.cm6.107
+done row view.cm6.108
+done row view.cm6.109
+done row view.cm6.110
+done row view.cm6.111
+done row view.cm6.112
+done row view.cm6.113
+done row view.cm6.114
+done row view.cm6.115
+done row view.cm6.116
+done row view.cm6.117
+done row view.cm6.118
+done row view.cm6.119
+done row view.cm6.120
+done row view.cm6.121
+done row view.cm6.272
+done row view.cm6.273
+done row view.cm6.274
+done row view.cm6.171
+done row view.cm6.172
+done row view.cm6.173
+done row view.cm6.174
+done row view.cm6.175
+done row view.cm6.176
+done row view.cm6.177
+done row view.cm6.178
+done row view.cm6.179
+done row view.cm6.180
+done row view.cm6.181
+done row view.cm6.182
+done row view.cm6.183
+done row view.cm6.217
+done row view.cm6.218
+done row view.cm6.219
+done row view.cm6.220
+done row view.cm6.221
+done row view.cm6.222
+done row view.cm6.223
+done row view.cm6.224
+done row view.cm6.225
+done row view.cm6.226
+done row view.cm6.227
+done row view.cm6.228
+done row view.cm6.229
+done row view.cm6.230
+done row view.cm6.231
+done row view.cm6.232
+done row view.cm6.233
+done row view.cm6.234
+done row view.cm6.235
+done row view.cm6.236
+done row view.cm6.237
+done row view.cm6.238
+done row view.cm6.239
+done row view.cm6.240
+done row view.cm6.241
+done row view.cm6.242
+done row view.cm6.243
+done row view.cm6.244
+done file mirrors/cm6/view/src/extension.ts
+done file mirrors/cm6/view/src/keymap.ts
+done file mirrors/cm6/view/src/tooltip.ts
+done unit mirrors/cm6/view/src/extension.ts:91 logException
+done unit mirrors/cm6/view/src/extension.ts:355 getCoveredMargins
+done unit mirrors/cm6/view/src/keymap.ts:102 modifiers
+done unit mirrors/cm6/view/src/keymap.ts:156 buildKeymap
+done unit mirrors/cm6/view/src/keymap.ts:217 runHandlers
+done unit mirrors/cm6/view/src/tooltip.ts:124 fixedRange
+done unit mirrors/cm6/view/src/tooltip.ts:136 windowSpace
+done unit mirrors/cm6/view/src/tooltip.ts:166 tooltipPlugin.constructor
+done unit mirrors/cm6/view/src/tooltip.ts:189 tooltipPlugin.createContainer
+done unit mirrors/cm6/view/src/tooltip.ts:200 tooltipPlugin.observeIntersection
+done unit mirrors/cm6/view/src/tooltip.ts:208 tooltipPlugin.measureSoon
+done unit mirrors/cm6/view/src/tooltip.ts:215 tooltipPlugin.update
+done unit mirrors/cm6/view/src/tooltip.ts:238 tooltipPlugin.createTooltip
+done unit mirrors/cm6/view/src/tooltip.ts:256 tooltipPlugin.destroy
+done unit mirrors/cm6/view/src/tooltip.ts:268 tooltipPlugin.readMeasure
+done unit mirrors/cm6/view/src/tooltip.ts:313 tooltipPlugin.writeMeasure
+done unit mirrors/cm6/view/src/tooltip.ts:381 tooltipPlugin.maybeMeasure
+done unit mirrors/cm6/view/src/tooltip.ts:396 setLeftStyle
+done unit mirrors/cm6/view/src/tooltip.ts:552 HoverTooltipHost.constructor
+done unit mirrors/cm6/view/src/tooltip.ts:558 HoverTooltipHost.createHostedView
+done unit mirrors/cm6/view/src/tooltip.ts:636 HoverPlugin.constructor
+done unit mirrors/cm6/view/src/tooltip.ts:648 HoverPlugin.update
+done unit mirrors/cm6/view/src/tooltip.ts:660 HoverPlugin.checkHover
+done unit mirrors/cm6/view/src/tooltip.ts:670 HoverPlugin.startHover
+done unit mirrors/cm6/view/src/tooltip.ts:718 HoverPlugin.tooltip
+done unit mirrors/cm6/view/src/tooltip.ts:724 HoverPlugin.mousemove
+done unit mirrors/cm6/view/src/tooltip.ts:738 HoverPlugin.mouseleave
+done unit mirrors/cm6/view/src/tooltip.ts:752 HoverPlugin.watchTooltipLeave
+done unit mirrors/cm6/view/src/tooltip.ts:762 HoverPlugin.destroy
+done unit mirrors/cm6/view/src/tooltip.ts:772 isInTooltip
+done unit mirrors/cm6/view/src/tooltip.ts:783 isOverRange
+done question F2.Q1
+done question F2.Q2
+done question F2.Q3
+done question F2.Q4
