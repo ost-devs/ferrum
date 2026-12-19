@@ -191,3 +191,21 @@ behaviors are the ones of `raw/heights-behaviors.jsonl` whose `cm6` cites those 
 UTF-16 positions, whatever `heights-q1` (estimates counting characters) decides for Ferrum. Your check:
 `python3 tools/spec_check.py ferrum-view --chunk heights` passes but for the behaviors of part 2's files, which have
 no fixtures yet: give its failing lines and the count of those behaviors in each.
+
+## heights (b), part 2
+
+**Redoes:** none
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/heights/gen-2.ts -->
+
+Files: `viewstate.ts`, the chunk's `EditorView` members, `dom.ts` `isScrolledToBottom`; your behaviors are the ones of
+`raw/heights-behaviors.jsonl` with no fixtures and no `golden_note` after part 1. Part 1 wrote
+`docs/parity/ferrum-view/oracle/cm6/heights/interp.ts`, `fixtures/heights.jsonl` and `raw/heights-positions.jsonl`:
+extend the interpreter (a new op where part 1's do not reach your entry points, with its header line and its positions
+rows), and append fixtures from your generator `docs/parity/ferrum-view/oracle/cm6/heights/gen-2.ts` with
+`fixtureWriter(path, false)` and explicit ids that continue after part 1's last (`order.json` runs `gen-1.ts`, then
+`gen-2.ts`). The (a) run's page probes `probe-viewstate-a.ts` to `probe-viewstate-e.ts` under
+`docs/parity/ferrum-view/oracle/cm6/heights/` give the inputs that reach each behavior. A viewport depends on whether
+the content was measured in the same call (`view.ViewState.measure.B13`): a program states that in its steps. Line
+gaps on astral text get the fixtures `view.cm6.004.d1` (Q14) names. Your check: `python3 tools/spec_check.py ferrum-view
+--chunk heights` passes on the whole chunk.
