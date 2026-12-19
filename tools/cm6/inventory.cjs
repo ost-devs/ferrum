@@ -24,7 +24,15 @@ const localObjTypes = {}; // name -> [file, decl]
 for (const [f, s] of Object.entries(sf)) for (const st of s.statements) if ((ts.isInterfaceDeclaration(st) || (ts.isTypeAliasDeclaration(st) && ts.isTypeLiteralNode(st.type))) && !exportedNames.has(st.name.text)) localObjTypes[st.name.text] = [f, st];
 const configUses = {}; // local type name -> first owner label
 function refs(t, acc) { if (!t) return; if (ts.isTypeReferenceNode(t) && ts.isIdentifier(t.typeName)) acc.push(t.typeName.text); ts.forEachChild(t, c => refs(c, acc)); }
-function noteParams(owner, fn) { for (const p of fn.parameters || []) { const acc = []; refs(p.type, acc); for (const r of acc) if (localObjTypes[r] && !configUses[r]) configUses[r] = owner; } }
+// a type name in a parameter names the local type only where the file declares it or imports it from its file (a
+// namesake imported from another package is not it: editorview.ts's SelectionRange is @codemirror/state's)
+function localIn(file, r) {
+  if (!localObjTypes[r]) return false;
+  const home = localObjTypes[r][0];
+  if (home === file) return true;
+  return sf[file].statements.some(st => ts.isImportDeclaration(st) && st.moduleSpecifier.text === "./" + home.replace(/\.ts$/, "") && st.importClause && st.importClause.namedBindings && ts.isNamedImports(st.importClause.namedBindings) && st.importClause.namedBindings.elements.some(e => e.name.text === r));
+}
+function noteParams(owner, fn) { const file = fn.getSourceFile().fileName; for (const p of fn.parameters || []) { const acc = []; refs(p.type, acc); for (const r of acc) if (localIn(file, r) && !configUses[r]) configUses[r] = owner; } }
 function members(s, owner, list) {
   for (const m of list) {
     if (ts.isConstructorDeclaration(m)) {
