@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/workflow/learnings.md` (commit `88facf6`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/workflow/learnings.md` (commit `28c3675`). O original em inglês é o que vale.
 
 # Aprendizados do workflow
 
@@ -148,3 +148,7 @@ Delta de aprimoramentos de `ferrum-state`, passo 4a: `tools/gates.py ferrum-stat
 ## W86. Uma linha `cm6 deviation:` escrita a partir de uma execução no cm6 leva duas execuções do implementer, cada uma além da sua linha de relatório (2026-12-15)
 
 O delta de aprimoramentos de `ferrum-state` escreveu duas dessas linhas pela regra de `.claude/agents/implementer.md` (M69 reaberto): a de `TextIterator::next` (`state.imp.016`, Q221) e a de `EditorState::facet` (`state.imp.012`, Q233). Cada uma levou uma execução que parou na sua linha de relatório com o script escrito (IQ, 126.671 tokens contra 80.000; IQ233, 135.019 contra 80.000) e uma execução que a continuou (IQ2, 93.867 contra 60.000; IQ233b, 120.011 contra 70.000, todo item commitado). As duas execuções paradas gastaram seus tokens achando, a partir do código do cm6, quais casos a linha precisava, depois de o primeiro script ter tido poucos; a IQ233b então achou um limite da linha ("first input") sem caso nele, e acrescentou 90 casos (eef39ce). Cada linha custou cerca de 220.000 a 255.000 tokens contra um número de plano de 80.000. Pergunta: M95.
+
+## W87. Uma correção da vitrine transforma um achado em outro, e sua releitura confere antes de escrever (2026-12-17)
+
+O passo 10 da vitrine ([`docs/showcase/plan.md`](../showcase/plan-ptbr.md)) corrigiu doze dos quatorze achados da revisão numa só execução do writer (84d3ff6); sua releitura achou duas das correções afirmando mais do que seus dados, de um modo novo (a faixa de memória de R5, o resto de R7 depois de `state.imp.028`) e a nova regra de rótulos classificando mal uma entrada (`char.code_point_size`), e parou na sua linha de relatório sem nada disso escrito, embora seu cartão pedisse cada achado como confirmado (balanço: `.scratch/showcase/step10-reread-account.md`). Levantado como M102.
