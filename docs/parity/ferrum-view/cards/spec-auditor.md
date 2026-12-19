@@ -112,38 +112,6 @@ for a part that is not the last) passes. Give its first line.
 unfinished ids or `none`, the five findings that most bear on the (b) run or the design, with ids, the check's line;
 then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## decoration (a), continued
-
-**Continues:** S2 pilot, decoration (a)
-
-**Redoes:** none
-
-Files as the stopped run had them: `decoration.ts`, `matchdecorator.ts`, `special-chars.ts`, `highlight-space.ts`,
-`active-line.ts`, `placeholder.ts` (36 rows, 70 units, 137 branch entries). No cm6 test file. Decisions:
-`view.cm6.214.d1` (Q11), `view.cm6.187.d1` (Q12: `supportsTabSize` and the `TabWidget` units are `DROP`).
-`WidgetType`'s `toDOM`, `updateDOM`, `coordsAt` and `destroy` are `CONTRACT` and their Rust form waits on Q29: record
-what cm6 calls them with and does with their results.
-
-The stopped run wrote, in `docs/parity/ferrum-view/raw/decoration-behaviors.jsonl`, 80 behaviors for the rows of
-`decoration.ts` and `matchdecorator.ts`, and its probes under `docs/parity/ferrum-view/oracle/cm6/decoration/`
-(`probe-decoration.ts` under tsx; `probe-page-match.ts` and `probe-page-ext.ts` in the page). They are committed as
-written and no check has passed on them: read each against the card's items as your own, keep their ids, and change
-what the code does not support. The rows it did not start, from its progress file:
-
-From `docs/parity/ferrum-view/raw/decoration.progress`:
-```
-remaining: ["view.cm6.187", "view.cm6.189", "view.cm6.190", "view.cm6.270", "view.cm6.271", "view.cm6.303", "view.cm6.304", "view.cm6.305"]
-```
-
-Your items, all of the chunk: the behaviors of those 8 rows and of their files' units; every entry of
-`decoration.ts` and `matchdecorator.ts` the join does not name (most are cited only through a range wider than 3 lines:
-cite the entry's line); `raw/decoration-skeleton.jsonl`, `raw/decoration-throws.jsonl`,
-`raw/decoration-contracts.jsonl` and `raw/decoration-questions.jsonl`, none written yet. Start with
-`python3 tools/chunk_checks.py ferrum-view decoration --no-text`: its list of unnamed entries
-(`.scratch/chunk-checks/ferrum-view-decoration-unnamed.jsonl`) is the join's part of your work. A probe that needs a
-document runs with `npx tsx --tsconfig .harness/view/tsconfig.json tools/cm6/page_probe.ts <probe.ts>`
-(`probe-page-ext.ts` covers the four files not started: rerun it rather than writing it again).
-
 ## heights (a), part 2
 
 **Redoes:** none
@@ -214,9 +182,14 @@ from a card".
 
 <!-- refs:planned docs/parity/ferrum-view/oracle/cm6/decoration/gen.ts -->
 
-Files as in "decoration (a)". Your generator is `docs/parity/ferrum-view/oracle/cm6/decoration/gen.ts` (one file:
-`order.json` names it). The (a) run's probes under `docs/parity/ferrum-view/oracle/cm6/decoration/` are yours to read
-and keep; they are not generators.
+Files: `decoration.ts`, `matchdecorator.ts`, `special-chars.ts`, `highlight-space.ts`, `active-line.ts`,
+`placeholder.ts`: 111 behaviors in `raw/decoration-behaviors.jsonl`, 9 throws, no cm6 test file. Your generator is
+`docs/parity/ferrum-view/oracle/cm6/decoration/gen.ts` (one file: `order.json` names it). The (a) runs' probes under
+`docs/parity/ferrum-view/oracle/cm6/decoration/` (`probe-decoration.ts` under tsx; `probe-page-*.ts` in the page, run with
+`npx tsx --tsconfig .harness/view/tsconfig.json tools/cm6/page_probe.ts <probe.ts>`) give the inputs that reach each
+behavior: read them, keep them; they are not generators. `raw/decoration-questions.jsonl` holds the (a) runs' open
+questions (`decoration-q1`: a client regexp matching a tab reaches the `TabWidget` branch, whose units are `DROP`):
+a fixture records what cm6 gives, whatever a question decides for Ferrum.
 
 ## heights (b), part 1
 
