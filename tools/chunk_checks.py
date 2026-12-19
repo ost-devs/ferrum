@@ -3,7 +3,7 @@
 paragraph "The skeleton, and the two checks of T3"). tools/spec_check.py runs both for each `--chunk` of a crate
 whose S1 wrote raw/functions.jsonl; run alone:
 
-  python3 tools/chunk_checks.py <crate> <chunk> [--scope] [--no-text] [--functions <functions.jsonl>]
+  python3 tools/chunk_checks.py <crate> <chunk> [--scope] [--no-text] [--files <name>,...] [--functions <functions.jsonl>]
 
 Reads from docs/parity/<crate>/: raw/functions.jsonl (the units and their branch skeleton, by tools/cm6/used_by.cjs
 --functions; `--functions` names another file, as for a crate specified before that tool), raw/files.jsonl,
@@ -38,7 +38,8 @@ stops: their behaviors are the chunk's to write too.
    fixtures' inputs hold (a cluster: a combining mark, ZWJ, a variation selector or emoji modifier after a character,
    two regional indicators, or a Hangul leading jamo followed by a vowel jamo). Fails on each behavior with none.
 
-Exit status 1 when a check fails. The full lists are written to .scratch/chunk-checks/<crate>-<chunk>-*.jsonl.
+`--files` limits the scope to the units of those files (names under the package's src/): a run cut into parts (the plan's
+"S2: the chunks") passes the join on its part's files; the last part runs without it. Exit status 1 when a check fails. The full lists are written to .scratch/chunk-checks/<crate>-<chunk>-*.jsonl.
 """
 import argparse, collections, json, os, re, subprocess, sys, unicodedata
 
@@ -226,12 +227,15 @@ def write(crate, chunk, name, items):
     return os.path.relpath(p, ROOT)
 
 
-def check(crate, chunk, functions=None, text=True, got=None, data=None):
+def check(crate, chunk, functions=None, text=True, got=None, data=None, files=None):
     """Prints both checks for one chunk; returns the list of failures (empty when it passes)."""
     d = data or load(crate, chunk, functions)
     if not d['units']:
         sys.exit(f'{crate}: no units (raw/functions.jsonl, or --functions)')
     units, missing = scope(d, chunk)
+    if files:
+        units = [u for u in units if u['file'].split('/')[-1] in files]
+        missing = [u for u in missing if u['file'].split('/')[-1] in files]
     bad = []
     if missing:
         bad.append(f'{len(missing)} units of files kept in part without a disposition and a reason: '
@@ -264,6 +268,7 @@ def main():
     ap.add_argument('--scope', action='store_true', help='print the units in scope by file and stop')
     ap.add_argument('--no-text', action='store_true', help='skip the text classes (no replay)')
     ap.add_argument('--functions', help='the units file, when the crate has no raw/functions.jsonl')
+    ap.add_argument('--files', help='limit the scope to these files (names under src/, comma-separated)')
     a = ap.parse_args()
     if a.scope:
         d = load(a.crate, a.chunk, a.functions)
@@ -283,7 +288,7 @@ def main():
         for u in missing:
             print(f"no disposition or reason: {u['file']}:{u['line']} {u['symbol']}")
         sys.exit(1 if missing else 0)
-    bad = check(a.crate, a.chunk, a.functions, not a.no_text)
+    bad = check(a.crate, a.chunk, a.functions, not a.no_text, files=set(a.files.split(',')) if a.files else None)
     for b in bad:
         print('FAIL ' + b)
     print('chunk checks ' + ('failed' if bad else 'passed'))
