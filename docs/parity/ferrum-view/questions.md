@@ -40,63 +40,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** The design of `ferrum-view` (S5); the skeleton approval of `ferrum-view`.
 - **Raised by.** The consultant, from Q121 and Q128 of `ferrum-state`, 2026-11-24; the failures that end the process, the consultant at the maintainer's question, 2026-12-16.
 
-## Q7. The pending multi-stroke key prefix is one slot shared by every view of the JavaScript realm, not state of a view
-- **Found.**
-  - mirrors/cm6/view/src/keymap.ts:152 (storedPrefix): one module-level variable `{view, prefix, scope} | null`
-  - mirrors/cm6/view/src/keymap.ts:178-182 (buildKeymap, prefix command): pressing a prefix in any view overwrites the slot and arms a 4000 ms setTimeout that clears it only if it still holds that object
-  - mirrors/cm6/view/src/keymap.ts:222-227 (runHandlers): the stored prefix applies only when its view and scope equal the dispatching ones; any non-modifier key in that view and scope consumes it
-  - mirrors/cm6/view/src/keymap.ts:215, :218, :273 (currentKeyEvent): the event handed to `any` handlers is also a module-level variable
-  - mirrors/cm6/view/src/keymap.ts:134 (Keymaps): the compiled keymaps are cached in a module-level WeakMap keyed by the facet value's array identity
-- **Open because.** cm6's code fixes the observable result (one slot), but the slot's home is a property of cm6's stack: module variables in one JavaScript thread. `.claude/rules/decisions.md` D6 (public values immutable, Send + Sync) and the `ferrum-state` design (no global or thread-local state besides the id counter, docs/parity/ferrum-state/design.md row on `combine`) do not say whether a process-wide mutable slot shared by editors, possibly on several threads, may exist in `ferrum-view`; no decision of docs/decisions/ferrum-view.md covers it.
-- **Bears on it.**
-  - Observable with two views: a prefix pressed in view A, then a prefix pressed in view B, drops A's prefix, so A's next stroke is dispatched as a first stroke (keymap.ts:179, :222). With per-view state A would keep its prefix. Within one view the two forms give the same result.
-  - The expiry is a wall-clock timer of 4000 ms (keymap.ts:154, :180); a replayed program needs a clock it controls to reproduce it (docs/decisions/ferrum-view.md item 1 puts the page's clocks in the runner's hands).
-  - currentKeyEvent is read only during the synchronous dispatch (keymap.ts:203, :218-273); it is not cleared when a command throws (the reset at :273 is skipped), which no later dispatch observes because :218 overwrites it.
-  - The Keymaps cache is not observable except through repeated work: a keymap whose build throws is not cached (keymap.ts:141) and throws again on every keydown, reported through logException by the handler wrapper (mirrors/cm6/view/src/input.ts:290-296).
-- **Blocks.** The extension chunk's behaviors of multi-stroke bindings (S2 `extension`, docs/parity/ferrum-view/plan.md "S2: the chunks") and the design of the keymap state at S5.
-- **Raised by.** spec-auditor, 2026-12-19 (as `F2.Q1`, item `view.cm6.172`)
-
-## Q8. The lock of hover tooltips opened by activateHover is attached to the field's array value by object identity, outside the state
-- **Found.**
-  - mirrors/cm6/view/src/tooltip.ts:822-825 (hoverTooltip): comment "This would be better stored in the state field, but we've set down the type of the field in our interface, so it's indirectly stored by array identity"; `locked` is a WeakMap from the field's array to the `until` callback
-  - mirrors/cm6/view/src/tooltip.ts:701 (HoverPlugin.activateHover): the array dispatched with setHover is put in the map
-  - mirrors/cm6/view/src/tooltip.ts:830-853 (hoverState.update): the lock is looked up by the old value, a true lock clears, a setHover effect drops the lock, and the lock is re-attached to the new array when the value survives (filtering and mapping make new arrays)
-  - mirrors/cm6/view/src/tooltip.ts:728, :742, :756 (HoverPlugin.mousemove, mouseleave, watchTooltipLeave): `locked.has(active)` exempts locked tooltips from closing by the pointer
-  - view.cm6.238 returns the field as `active: StateField<readonly Tooltip[]>` (tooltip.ts:820), the public type the comment refers to
-- **Open because.** D11 (b) (`.claude/rules/decisions.md`) names results that need JavaScript object identity of something that is a value in Rust; here the identity carries state (the lock) beside a public field whose value type cm6 fixed. Whether Ferrum keeps the lock beside the value or inside the field's value is a choice the code leaves: cm6's own comment says it would store it in the field were the type not public. No row or decision settles the field's Rust value type.
-- **Bears on it.**
-  - Observable results: a tooltip opened by activateHover stays open under pointer movement and leaving until `until(tr)` returns true (default never, tooltip.ts:892) or a close effect or setHover arrives; a tooltip opened by hovering closes by the pointer.
-  - Callers read the field: `active` is public (tooltip.ts:863); lint and lsp-client use hoverTooltip (used_by of view.cm6.238), lint calls activateHover (used_by of view.cm6.243).
-  - In Rust, two equal Vec values are not distinguishable by identity unless held behind a shared pointer (the ferrum-state design keeps field values behind Arc and compares unchanged slots by address, docs/parity/ferrum-state/design.md row "facet values"); whether a lock keyed that way survives each update the way cm6's re-attachment at :853 does was not verified.
-- **Blocks.** The tooltip chunk's behaviors of activateHover and of the hover field (S2 `tooltip`), and the hover field's value type at S5.
-- **Raised by.** spec-auditor, 2026-12-19 (as `F2.Q2`, item `view.cm6.243`)
-
-## Q9. Whether a tooltip keeps its view across updates is decided by identity of its create function
-- **Found.**
-  - mirrors/cm6/view/src/tooltip.ts:53-56 (TooltipViewManager.update): an old tooltip is matched to a new one when `other.create == tip.create`; with several matches the last old index wins, and two new tooltips with the same create both get the same old view
-  - mirrors/cm6/view/src/tooltip.ts:57-64: a match keeps the view and calls its update; no match creates a new view, and unmatched old views are removed and destroyed (:66-69)
-  - mirrors/cm6/view/src/tooltip.ts:547-550 (HoverTooltipHost.create): comment "Needs to be static so that host tooltip instances always match"
-  - mirrors/cm6/view/src/tooltip.ts:720 (HoverPlugin.tooltip): the host is found by `t.create == HoverTooltipHost.create`
-  - mirrors/cm6/view/src/tooltip.ts:899 (getTooltip): a tooltip is found by object identity (indexOf)
-- **Open because.** The result rests on JavaScript function and object identity, which D11 (b) (`.claude/rules/decisions.md`) names as a class of deviation when the thing is a value in Rust; the ferrum-state design compares function-valued facet inputs by pointer (`ByAddress`, docs/parity/ferrum-state/design.md row "facet values"), but no row says how a Tooltip's create is represented or compared in ferrum-view.
-- **Bears on it.**
-  - Observable: a kept view receives update calls and keeps its DOM and internal state (the completion list of autocomplete keeps its node and selection; autocomplete's create is made once per field, mirrors/cm6/autocomplete/src/tooltip.ts:317); a recreated view is destroyed and built again, with mount called again (tooltip.ts:251).
-  - Callers that build a new create closure on every state update get a new view each time in cm6; callers that reuse one function keep the view.
-  - getTooltip returns null for a tooltip object that is equal in content but not the same object (tooltip.ts:899); autocomplete calls getTooltip twice (used_by of view.cm6.237).
-- **Blocks.** The tooltip chunk's behaviors of view reuse and getTooltip (S2 `tooltip`), and the Rust form of Tooltip at S5.
-- **Raised by.** spec-auditor, 2026-12-19 (as `F2.Q3`, item `view.cm6.221`)
-
-## Q10. A hover field clears on any effect whose value is that field, whatever the effect's type
-- **Found.**
-  - mirrors/cm6/view/src/tooltip.ts:851 (hoverTooltip, hoverState.update): `if (effect.is(closeHoverTooltipEffect) && !effect.value || effect.value == hoverState) value = []`; by operator precedence the second operand does not test the effect's type
-  - mirrors/cm6/view/src/tooltip.ts:908, :911, :914-916: closeHoverTooltipEffect carries null (closeHoverTooltips) or a field (closeHoverTooltip), so for this package's own effects the two readings agree
-- **Open because.** D11 (`.claude/rules/decisions.md`) reproduces results that look unintended for every input Ferrum's types can express. In the ferrum-state design an effect's value is read only through the type that made it (`effect.value(&ty) -> Option<&T>`, docs/parity/ferrum-state/design.md row on `StateEffect<any>`), so reading the value of an effect of another type, which cm6's clause does, needs that type; whether an effect of another type carrying the field as its value is an input Ferrum's types express is not settled by that row or by any ferrum-view decision.
-- **Bears on it.**
-  - Observable only when some extension defines its own effect type whose value is the StateField returned as `active` and dispatches it: cm6 then closes that hover tooltip. No package in mirrors/cm6/*/src does so: grep of `StateEffect.define<...StateField` finds only closeHoverTooltipEffect (tooltip.ts:908), and the `.active` reads of the field are tooltip.ts:888-889 (activateHover).
-  - With the type test applied to both operands, such an effect would not close the tooltip; for closeHoverTooltip and closeHoverTooltips both readings give the same result.
-- **Blocks.** The tooltip chunk's behavior of closing effects (S2 `tooltip`).
-- **Raised by.** spec-auditor, 2026-12-19 (as `F2.Q4`, item `view.cm6.238`)
-
 ## Q11. MatchDecorator keeps its decorations at their old positions after a document change that touches no part of the new viewport
 - **Found.**
   - mirrors/cm6/view/src/matchdecorator.ts:104-110 (MatchDecorator.updateDeco): changeFrom/changeTo collect only changes whose new range overlaps update.view.viewport
@@ -327,3 +270,10 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Applies to every text the DOM reader or an IME hands back where old and new characters share leading code units (surrogate pairs share the high surrogate for nearby emoji) or leading UTF-8 bytes.
 - **Blocks.** The S1 dispositions call for `findDiff`, `applyDOMChange` and `EditContextManager`, and the position mapping of any later DOM-change or IME fixture.
 - **Raised by.** spec-auditor, 2026-12-19 (as `F7.Q3`, item `mirrors/cm6/view/src/domchange.ts:290 findDiff`)
+
+## Q29. What content that client code builds as a DOM node becomes in a native view
+- **Found.** cm6 lets client code draw content as DOM it builds itself: `WidgetType.toDOM`, `updateDOM`, `coordsAt`, `destroy` (`mirrors/cm6/view/src/decoration.ts:108`, `:124`, `:153`, `:163`), `TooltipView.dom` (`mirrors/cm6/view/src/tooltip.ts:497`), `Panel.dom` (`mirrors/cm6/view/src/panel.ts:34`), `GutterMarker.toDOM` (`mirrors/cm6/view/src/gutter.ts:22`), the dialog's content (`dialog.ts`). The view measures that content (a tooltip's size, `tooltip.ts:268-311`; a widget's height, through the drawn line) and places it.
+- **Open because.** D4 (geometry) and the draft of D7 (classes, attributes, themes, the render model's lines, marks and widget places) do not say what the content itself is in Ferrum: a type of the surface, a description the core holds, or something else. The dispositions of S1 (`docs/decisions/ferrum-view.md` "S1 dispositions (3)") keep the models around this content (`CONTRACT`: the core asks its size and gives its position) and leave its form open.
+- **Bears on it.** It decides the public API of every widget, tooltip, panel, gutter marker and dialog, which the crates above (`language`'s fold widgets, `autocomplete`'s list, `lint`'s and `search`'s panels) and the first consumer's live preview use; it decides whether a widget can be tested headless (cm6's `webtest-draw-decoration.ts` tests widgets' DOM); and whether one widget draws on two surfaces. Undoing it after implementation breaks every client.
+- **Blocks.** The Rust form of `WidgetType`, `TooltipView`, `Panel`, `GutterMarker` and the dialog at S5; nothing in S2, whose fixtures record what cm6 does with the content it measures.
+- **Raised by.** The consultant, at S1 dispositions (3), 2026-12-19.
