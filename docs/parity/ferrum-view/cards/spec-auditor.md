@@ -46,6 +46,9 @@ looks like.
    break, the viewport's edges in a document taller than the editor); text semantics (position unit, surrogate pairs,
    grapheme clusters, CRLF, lone CR, U+2028, tabs, RTL and mixed lines); line wrapping on and off; replaced ranges,
    inline and block widgets; the platform where a branch reads it; identity (does a caller compare with `===`?).
+   An example in a row (a value, a count of updates, a scroll that reaches a branch) is the output of a probe that sets
+   up only what the example states, cited by its file and case; what one probe collects across several steps is not
+   one step's result (Q36).
 3. **Every branch entry the printer lists for a unit in scope** is named by one of your behaviors whose `cm6` cites the
    entry's line or a range of at most 3 lines holding it, or by a line of `raw/<c>-skeleton.jsonl` that says why the
    entry chooses no observable result of its own (both sides give one result; one side is reached only by input D12
@@ -88,7 +91,9 @@ never a design.
 
 **Schemas** (one JSON object per line; ids stable once written):
 - `raw/<c>-behaviors.jsonl`: `id, item_id, text, cm6, hazards[], stack[], consumer_values[], cost, cm6_tests[],
-  fixtures[], golden_note`. `id` `view.<item>.B<n>` (the inventory `item`); `item_id` the inventory id; `cm6`
+  fixtures[], golden_note`. `id` `view.<item>.B<n>` (the inventory `item`), and `view.<item>.<c>.B<n>` for an item whose
+  inventory `chunk` is not `<c>` (a unit of your scope that another chunk's item reaches: ids are one space across the
+  crate, and the other chunk's run cannot see yours; the check fails an id without it, Q34); `item_id` the inventory id; `cm6`
   `mirrors/cm6/view/src/<file>:<line>[-<line>] (<symbol>)`, several separated by `; `, the line or narrow range the
   join reads; `fixtures` `[]` and `golden_note` `null` (the (b) run fills one of them). A behavior missing here is
   missing from Ferrum; a `cm6` citing too wide a range fails the join.
@@ -115,8 +120,11 @@ then the two lines of `CLAUDE.md` "Reporting from a card".
 ## S2 (b): fixtures, every (b) run
 
 Write only, for your chunk `<c>`: `docs/parity/ferrum-view/oracle/cm6/<c>/` (`interp.ts`, your generators, probes),
-`fixtures/<c>.jsonl`, `raw/<c>-positions.jsonl`, and in `raw/<c>-behaviors.jsonl` and `raw/<c>-throws.jsonl` only the
-fields `fixtures` and `golden_note`. `oracle/cm6/order.json` is the orchestrator's: it names your generators, which
+`fixtures/<c>.jsonl`, `raw/<c>-positions.jsonl`, `raw/<c>.progress` (`done`, `remaining` behavior ids, after each
+behavior), and in `raw/<c>-behaviors.jsonl` and `raw/<c>-throws.jsonl` only the fields `fixtures` and `golden_note`, but
+for a row whose `text` your fixtures disprove: correct its `text` to what they show, and add to the row
+`corrected: [{"was": <the old text>, "fixtures": [<ids that show it>], "why": <one line>}]`, listed in your report (S4's
+matcher reads every corrected row, Q36). `oracle/cm6/order.json` is the orchestrator's: it names your generators, which
 `spec_check` runs in that order. A later part extends the `interp.ts` the earlier part wrote and appends to its files.
 
 **Read first**, in this order: the headers of `tools/cm6/program.ts` (the one language: steps, expressions, `out`,

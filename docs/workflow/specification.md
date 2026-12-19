@@ -95,7 +95,7 @@ Schemas (one JSON object per line; `[]` marks arrays):
 
 Ids:
 - inventory: `<crate-short>.cm6.<nnn>`, for example `state.cm6.042`;
-- behaviors: `<crate-short>.<item>.B<n>`;
+- behaviors: `<crate-short>.<item>.B<n>`; in a crate whose S2 writes a behaviors file per chunk, a behavior a chunk writes for an item whose inventory `chunk` is another is `<crate-short>.<item>.<chunk>.B<n>`, since two runs of a batch cannot see each other's files (`tools/chunk_checks.py` check 3);
 - tests: `<file>#<nn>`;
 - fixtures: `F<nnnn>` within their chunk file;
 - questions: `Q<n>` within the crate.

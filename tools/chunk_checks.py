@@ -38,6 +38,11 @@ stops: their behaviors are the chunk's to write too.
    fixtures' inputs hold (a cluster: a combining mark, ZWJ, a variation selector or emoji modifier after a character,
    two regional indicators, or a Hangul leading jamo followed by a vowel jamo). Fails on each behavior with none.
 
+3. Behavior ids. Fails on an id held twice in the chunk's behaviors, on an id another chunk's raw/<c>-behaviors.jsonl
+   also holds, and on a behavior whose item's inventory `chunk` is another chunk and whose id does not end in
+   `.<chunk>.B<n>` (`view.WidgetType.estimatedHeight.decoration.B1`): ids are one space across the crate (the S3
+   join, the replayer, tools/impl_check.py), and two runs of a batch cannot see each other's files (Q34 of ferrum-view).
+
 `--files` limits the scope to the units of those files (names under the package's src/): a run cut into parts (the plan's
 "S2: the chunks") passes the join on its part's files; the last part runs without it. Exit status 1 when a check fails. The full lists are written to .scratch/chunk-checks/<crate>-<chunk>-*.jsonl.
 """
@@ -84,7 +89,10 @@ def load(crate, chunk, functions):
             'files': {r['file']: r for r in jsonl(os.path.join(raw, 'files.jsonl'))},
             'udisp': {(u['file'], u['line'], u['symbol']): u for u in jsonl(os.path.join(raw, 'units.jsonl'))},
             'skel': jsonl(os.path.join(raw, f'{chunk}-skeleton.jsonl')),
-            'fx': jsonl(os.path.join(base, 'fixtures', f'{chunk}.jsonl'))}
+            'fx': jsonl(os.path.join(base, 'fixtures', f'{chunk}.jsonl')),
+            # every other chunk's behavior ids, for check 3 (S3 joins the chunk files into one id space)
+            'others': collections.Counter(b['id'] for f in sorted(os.listdir(raw)) if f.endswith('-behaviors.jsonl')
+                                          and f != f'{chunk}-behaviors.jsonl' for b in jsonl(os.path.join(raw, f)))}
 
 
 def unit_chunk(d, u):
@@ -227,6 +235,18 @@ def write(crate, chunk, name, items):
     return os.path.relpath(p, ROOT)
 
 
+def ids_check(d, chunk):
+    """Check 3: (duplicated within the chunk, also in another chunk's behaviors file, of an item of another chunk whose
+    id lacks the chunk). A behavior id is one in the crate; the runs of a batch cannot see each other's files, so a
+    behavior a chunk writes for an item whose inventory `chunk` is another names its own chunk before `B<n>` (Q34)."""
+    mine = collections.Counter(b['id'] for b in d['beh'])
+    dup = sorted(i for i, n in mine.items() if n > 1)
+    held = sorted(i for i in mine if d['others'].get(i))
+    alien = sorted(b['id'] for b in d['beh'] if d['chunk_of'].get(b['item_id']) not in (chunk, None)
+                   and not re.search(rf'\.{re.escape(chunk)}\.B\d+$', b['id']))
+    return dup, held, alien
+
+
 def check(crate, chunk, functions=None, text=True, got=None, data=None, files=None):
     """Prints both checks for one chunk; returns the list of failures (empty when it passes)."""
     d = data or load(crate, chunk, functions)
@@ -249,6 +269,11 @@ def check(crate, chunk, functions=None, text=True, got=None, data=None, files=No
         p = write(crate, chunk, 'unnamed', unnamed + [{'file': u['file'], 'line': u['line'], 'unit': u['symbol'], 'kind': 'unit'} for u in uncited])
         bad.append(f"{len(unnamed)} skeleton entries and {len(uncited)} units not named (all in {p}): "
                    + ', '.join(f"{e['file'].split('/')[-1]}:{e['line']} {e['kind']}" for e in unnamed[:SHOW]))
+    ids = ids_check(d, chunk)
+    print(f"{chunk} behavior ids: {len(d['beh'])}, duplicated {len(ids[0])}, held by another chunk's file {len(ids[1])}, "
+          f"of another chunk's item without .{chunk}.B<n> {len(ids[2])}")
+    for name, l in zip(('duplicated in this chunk', "held by another chunk's file too", f"of another chunk's item, not named <...>.{chunk}.B<n>"), ids):
+        if l: bad.append(f'{len(l)} behavior ids {name}: ' + ', '.join(l[:SHOW]))
     if text:
         result_ops, positional, rows = text_classes(d, crate, chunk, got)
         none = [r for r in rows if not r['astral']]
