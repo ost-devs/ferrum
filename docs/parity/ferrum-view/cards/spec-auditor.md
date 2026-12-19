@@ -160,22 +160,3 @@ check's last ten lines.
 rows), the behaviors flagged by coincidence with their fixtures, the time per program the check printed, the five
 findings that most bear on the design or the pilot review, with ids; then the two lines of `CLAUDE.md` "Reporting
 from a card".
-
-## heights (b), part 2
-
-**Redoes:** none
-
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/heights/gen-2.ts -->
-
-Files: `viewstate.ts`, the chunk's `EditorView` members, `dom.ts` `isScrolledToBottom`; your behaviors are the ones of
-`raw/heights-behaviors.jsonl` with no fixtures and no `golden_note` after part 1. Part 1 wrote
-`docs/parity/ferrum-view/oracle/cm6/heights/interp.ts`, `docs/parity/ferrum-view/fixtures/heights.jsonl` and
-`docs/parity/ferrum-view/raw/heights-positions.jsonl`:
-extend the interpreter (a new op where part 1's do not reach your entry points, with its header line and its positions
-rows), and append fixtures from your generator `docs/parity/ferrum-view/oracle/cm6/heights/gen-2.ts` with
-`fixtureWriter(path, false)` and explicit ids that continue after part 1's last (`order.json` runs `gen-1.ts`, then
-`gen-2.ts`). The (a) run's page probes `probe-viewstate-a.ts` to `probe-viewstate-e.ts` under
-`docs/parity/ferrum-view/oracle/cm6/heights/` give the inputs that reach each behavior. A viewport depends on whether
-the content was measured in the same call (`view.ViewState.measure.B13`): a program states that in its steps. Line
-gaps on astral text get the fixtures `view.cm6.004.d1` (Q14) names. Your check: `python3 tools/spec_check.py ferrum-view
---chunk heights` passes on the whole chunk.

@@ -50,12 +50,13 @@
 //   changedRange {fromA: arg, toA: arg, fromB: arg, toB: arg}   [new ChangedRange(fromA, toA, fromB, toB)] fromA (pos),
 //                                     toA (pos), fromB (pos), toB (pos)
 // widgets and decorations {api}
-//   widget {key, estimatedHeight?, lineBreaks?}   [a new WidgetType of the chunk's one class HW: eq(other) is
-//                                     key == other.key and estimatedHeight == other.estimatedHeight and lineBreaks ==
-//                                     other.lineBreaks; estimatedHeight and lineBreaks are own properties of the
-//                                     instance only when given, else WidgetType's getters answer (-1 and 0,
+//   widget {key, estimatedHeight?, lineBreaks?, block?, domHeight?}   [a new WidgetType of the chunk's one class HW:
+//                                     eq(other) is key == other.key and estimatedHeight == other.estimatedHeight and
+//                                     lineBreaks == other.lineBreaks; estimatedHeight and lineBreaks are own properties
+//                                     of the instance only when given, else WidgetType's getters answer (-1 and 0,
 //                                     decoration.ts:135, :141); toDOM builds a <div> (block) or <span> whose height is
-//                                     estimatedHeight px when given. `key` is a string read only by eq]
+//                                     domHeight px when given (part 2: a drawn height that differs from the estimate),
+//                                     else estimatedHeight px when given and >= 0. `key` is a string read only by eq]
 //   deco.widget {widget: expr, side?, block?, inlineOrder?}   [Decoration.widget(spec), the spec holding the keys
 //                                     given]
 //   deco.replace {widget?: expr, block?, inclusive?, inclusiveStart?, inclusiveEnd?}   [Decoration.replace(spec), the
@@ -147,15 +148,119 @@
 //   heightRelevantDecoChanges {a: [expr], b: [expr], diff: expr}   [heightRelevantDecoChanges(a, b, diff): the flat
 //                                     list from, to, ...] result (pos), every member
 //
-// Browser ops (tools/cm6/page.ts, registered by browserOps): clock.advance, input.key, input.text, input.compose,
-// input.mouse; part 1's programs use none of them.
+//
+// Part 2: views. A program mounts a view with view.new on the page's <div id="editor"> (600 by 400 px at the page's
+// top left, tools/cm6/browser.ts), or builds it detached (mount false). A mounted view measures only when the runner's
+// clock moves: view.requestMeasure then clock.advance {ms: 16} runs EditorView.measure in the animation frame, as a
+// scroll or resize does in the editor (DOMObserver, domobserver.ts:139-148, calls view.measure; the program is
+// synchronous, so the browser's scroll events are not delivered while it runs and only this route measures). Whether
+// a measure follows a content redraw (mustMeasureContent, viewstate.ts:274; view.ViewState.measure.B13) is stated by
+// the steps: a dispatch or a mount before it leaves the flag set, a measure leaves it false.
+// Positions of part 2: (pos) marks a number in UTF-16 code units of the view's document at the time of the step (the
+// `doc` of view.new and the changes dispatched since). Heights, tops, pixels, scroll offsets, sizes of line gaps in
+// pixels and scales are not positions.
+// values the program builds {harness}
+//   repeat {text, count}             [text.repeat(count)]
+//   log.take {of: expr}              [of.splice(0): the entries an update log holds, which it then drops]
+// the page {harness}
+//   page.style {prop, value}         [the style property prop of <div id="editor"> set to value; undefined]
+//   page.scrollTo {y: arg}           [window.scrollTo(0, y); undefined]
+//   page.scrollEditor {top: arg}     [<div id="editor">.scrollTop = top; undefined] (with page.style overflow, the
+//                                     editor's scrollable ancestor)
+//   page.editorScroll {}             [{scrollTop, scrollHeight, clientHeight} of <div id="editor">]
+//   page.window {}                   [{pageYOffset, scrollHeight: documentElement.scrollHeight, innerHeight}]
+// extensions, effects and selections {api}
+//   ext.lineWrapping {}              [EditorView.lineWrapping]
+//   ext.height {px}                  [EditorView.editorAttributes.of({style: "height: <px>px"})]
+//   ext.contentAttributes {attrs, asFunction?}   [EditorView.contentAttributes.of(attrs), or of(() => attrs) when
+//                                     asFunction is true]
+//   ext.decorations {set: expr, asFunction?}   [EditorView.decorations.of(set), or of(() => set) when asFunction]
+//   ext.outerDecorations {set: expr} [EditorView.outerDecorations.of(set)]
+//   ext.theme {spec}                 [EditorView.theme(spec)]
+//   ext.lineSeparator {sep}          [EditorState.lineSeparator.of(sep)]
+//   ext.updateLog {log: expr}        [EditorView.updateListener.of(u => log.push({viewportChanged, viewportMoved,
+//                                     heightChanged, geometryChanged, docChanged, selectionSet, focusChanged}))]
+//                                     {api, callbacks}
+//   ext.readProbe {log: expr, height: arg, pos: arg}   [a ViewPlugin whose update, at the first update with
+//                                     docChanged, pushes to log {lineBlockAtHeight, elementAtHeight, lineBlockAt,
+//                                     contentHeight, viewportLineBlocks}, each the `capture` form ({ok: v} or {error:
+//                                     {name, message}}) of view.lineBlockAtHeight(height), view.elementAtHeight(height)
+//                                     and view.lineBlockAt(pos) read through block.info, view.contentHeight, and the
+//                                     count of view.viewportLineBlocks] pos (pos); the from, length and to of the
+//                                     block.info results (pos) {api, callbacks}
+//   effect.appendConfig {ext: expr}  [StateEffect.appendConfig.of(ext)]
+//   effect.scrollIntoView {pos: arg, y?}   [EditorView.scrollIntoView(pos, {y}) ({} when y is absent)] pos (pos)
+//   selection.cursor {pos: arg, assoc?}   [EditorSelection.cursor(pos, assoc) (assoc 0 when absent)] pos (pos)
+//   selection.range {anchor: arg, head: arg}   [EditorSelection.range(anchor, head)] anchor (pos), head (pos)
+//   selection.create {ranges: [expr]}   [EditorSelection.create(ranges)]
+// views {api}
+//   view.new {doc: arg, extensions: [expr], mount}   [new EditorView({doc, extensions, parent: <div id="editor">}),
+//                                     without parent when mount is false]
+//   view.destroy {view: expr}        [view.destroy(); undefined]
+//   view.dispatch {view: expr, changes?: arg, selection?: arg, effects?: [expr]}   [view.dispatch({changes,
+//                                     selection, effects}) with the keys given; undefined] changes as ChangeSpec reads
+//                                     them ({from, to?, insert?} or a list of them): from (pos), to (pos); selection
+//                                     an EditorSelection or {anchor, head?}: anchor (pos), head (pos)
+//   view.requestMeasure {view: expr} [view.requestMeasure(); undefined]
+//   view.focus {view: expr}          [view.focus(); undefined]
+//   view.get {view: expr, member}    [view[member] for member one of inView, documentTop, documentPadding, scaleX,
+//                                     scaleY, contentHeight, defaultCharacterWidth, defaultLineHeight, lineWrapping,
+//                                     textDirection, hasFocus]
+//   view.docLength {view: expr}      [view.state.doc.length] result (pos)
+//   view.viewport {view: expr}       [{from, to} of view.viewport] result: from (pos), to (pos)
+//   view.viewportObject {view: expr} [view.viewport itself (for same)] {api, identity}
+//   view.visibleRanges {view: expr}  [view.visibleRanges itself (for same); written as [{from, to}]] result: from
+//                                     (pos), to (pos) of every member
+//   view.viewportLineBlocks {view: expr}   [view.viewportLineBlocks itself (for same and item; block.info reads a
+//                                     member)]
+//   view.lineBlockAt {view: expr, pos: arg}   [view.lineBlockAt(pos): the BlockInfo (block.info reads it)] pos (pos)
+//   view.lineBlockAtHeight {view: expr, height: arg}   [view.lineBlockAtHeight(height): the BlockInfo]
+//   view.elementAtHeight {view: expr, height: arg}   [view.elementAtHeight(height): the BlockInfo]
+//   view.moveToLineBoundary {view: expr, pos: arg, forward, includeWrap}   [view.moveToLineBoundary(
+//                                     EditorSelection.cursor(pos), forward, includeWrap).head] pos (pos), result (pos)
+//   view.scroller {view: expr}       [{scrollTop, scrollLeft, scrollHeight, scrollWidth, clientHeight, clientWidth} of
+//                                     view.scrollDOM]
+//   view.scroll {view: expr, top?: arg, left?: arg}   [view.scrollDOM.scrollTop = top, scrollLeft = left, for the
+//                                     ones given; undefined]
+// the view's ViewState and measuring {internal}
+//   view.measurePending {view: expr} [view.measureScheduled > -1: a measure is scheduled]
+//   vs.get {view: expr, field}       [viewState[field] for field one of pixelViewport (a copy {left, right, top,
+//                                     bottom}), inView, paddingTop, paddingBottom, contentDOMWidth, contentDOMHeight,
+//                                     editorHeight, editorWidth, scaleX, scaleY, scrollOffset, scrolledToBottom,
+//                                     scrollAnchorPos, scrollAnchorHeight, printing, mustMeasureContent,
+//                                     defaultTextDirection, mustEnforceCursorAssoc, visibleTop, visibleBottom, docHeight,
+//                                     contentHeight; scrollParent as "scrollDOM", "window" (null) or "other";
+//                                     scrollTarget as whether it is non-null] scrollAnchorPos (pos, -1 the document's
+//                                     end)
+//   vs.set {view: expr, field, value}   [viewState[field] = value for field printing or mustMeasureContent; undefined]
+//   vs.oracle {view: expr}           [viewState.heightOracle (oracle.fields reads it)]
+//   vs.heightMap {view: expr}        [viewState.heightMap (map.info and the other map ops read it)]
+//   vs.viewports {view: expr}        [[from, to] of each of viewState.viewports] (pos, both)
+//   vs.lineGaps {view: expr}         [viewState.lineGaps itself (for same and item); written as [{from, to, size,
+//                                     displaySize}]] from (pos), to (pos) of every member
+//   vs.lineGapDeco {view: expr}      [for each range of viewState.lineGapDeco: {from, to, size, vertical,
+//                                     estimatedHeight, style}: the widget's size, vertical and estimatedHeight and the
+//                                     style attribute of its toDOM()] from (pos), to (pos)
+//   vs.scaler {view: expr}           [{scale, big, viewports}: big whether it is a BigScaler, viewports its list of
+//                                     {from, to, top, bottom, domTop, domBottom} (null for IdScaler)] from (pos), to
+//                                     (pos) of every viewport
+//   vs.scalerObject {view: expr}     [viewState.scaler itself (for same)] {internal, identity}
+//   vs.scalerMap {view: expr, fn, n: arg}   [viewState.scaler.toDOM(n) or fromDOM(n), fn "toDOM" or "fromDOM"]
+//   vs.scrollAnchorAt {view: expr, offset: arg}   [viewState.scrollAnchorAt(offset): the BlockInfo]
+//   lineGap.same {a: arg, b: arg}    [LineGap.same(A, B), A and B the LineGaps new LineGap(from, to, size,
+//                                     displaySize) of the lists of [from, to, size, displaySize]] from (pos), to (pos)
+//                                     of every member
+//
+// Browser ops (tools/cm6/page.ts, registered by browserOps): clock.advance (part 2's programs), input.key, input.text,
+// input.compose, input.mouse (no program uses them).
 import {Language, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
-import {Decoration, WidgetType, BlockType, BlockInfo, __test} from "@codemirror/view"
-import {Text, EditorState, ChangeSet} from "@codemirror/state"
+import {Decoration, WidgetType, BlockType, BlockInfo, EditorView, ViewPlugin, __test} from "@codemirror/view"
+import {Text, EditorState, ChangeSet, EditorSelection, StateEffect} from "@codemirror/state"
 // not exported by the package: the same module file the package's index.ts loads (esbuild resolves the path, so this
 // is the one module instance, with the one heightChangeFlag)
 import {heightRelevantDecoChanges} from "../../../../../../.harness/view/cm6/view/src/heightmap"
+import {LineGap} from "../../../../../../.harness/view/cm6/view/src/viewstate"
 
 const T = __test as any
 const {HeightMap, HeightOracle, MeasuredHeights, QueryType, ChangedRange} = T
@@ -164,7 +269,8 @@ const isExpr = (x: any) => !!x && typeof x == "object" && !Array.isArray(x) && (
 const val = (p: any, x: any) => { if (isExpr(x)) return p.ev(x); markRead(x); return x }
 
 class HW extends WidgetType {
-  constructor(readonly key: string, h: number | undefined, br: number | undefined, readonly block: boolean) {
+  constructor(readonly key: string, h: number | undefined, br: number | undefined, readonly block: boolean,
+              readonly domHeight?: number) {
     super()
     if (h !== undefined) Object.defineProperty(this, "estimatedHeight", {value: h, enumerable: true})
     if (br !== undefined) Object.defineProperty(this, "lineBreaks", {value: br, enumerable: true})
@@ -172,7 +278,7 @@ class HW extends WidgetType {
   eq(other: HW) { return this.key == other.key && this.estimatedHeight == other.estimatedHeight && this.lineBreaks == other.lineBreaks }
   toDOM() {
     const e = document.createElement(this.block ? "div" : "span")
-    const h = Object.getOwnPropertyDescriptor(this, "estimatedHeight")?.value
+    const h = this.domHeight !== undefined ? this.domHeight : Object.getOwnPropertyDescriptor(this, "estimatedHeight")?.value
     if (h !== undefined && h >= 0) { e.style.display = this.block ? "block" : "inline-block"; e.style.height = h + "px" }
     return e
   }
@@ -217,7 +323,7 @@ o("changes.ranges", ["internal"], (a, p) => {
 })
 o("changedRange", ["internal"], (a, p) => new ChangedRange(val(p, a.fromA), val(p, a.toA), val(p, a.fromB), val(p, a.toB)))
 // widgets and decorations
-o("widget", ["api"], a => new HW(a.key, a.estimatedHeight, a.lineBreaks, !!a.block))
+o("widget", ["api"], a => new HW(a.key, a.estimatedHeight, a.lineBreaks, !!a.block, a.domHeight))
 o("deco.widget", ["api"], (a, p) => Decoration.widget({widget: p.ev(a.widget), ...pick(a, ["side", "block", "inlineOrder"])}))
 o("deco.replace", ["api"], (a, p) => Decoration.replace({...("widget" in a ? {widget: p.ev(a.widget)} : {}), ...pick(a, ["block", "inclusive", "inclusiveStart", "inclusiveEnd"])}))
 o("deco.mark", ["api"], a => Decoration.mark({class: a.class}))
@@ -293,5 +399,123 @@ o("map.same", ["internal", "identity"], (a, p) => p.ev(a.a) === p.ev(a.b))
 o("flag.clear", ["internal"], () => { T.clearHeightChangeFlag(); return undefined })
 o("flag.get", ["internal"], () => T.getHeightChangeFlag())
 o("heightRelevantDecoChanges", ["internal"], (a, p) => heightRelevantDecoChanges(p.evs(a.a), p.evs(a.b), p.ev(a.diff)))
+
+// --- part 2: views
+const editorParent = () => document.getElementById("editor")!
+const cap = (f: () => any) => { try { return {ok: f()} } catch (e: any) { return {error: {name: e?.name ?? "Error", message: String(e?.message ?? e)}} } }
+const VIEW_MEMBERS = ["inView", "documentTop", "documentPadding", "scaleX", "scaleY", "contentHeight", "defaultCharacterWidth",
+  "defaultLineHeight", "lineWrapping", "textDirection", "hasFocus"]
+const VS_FIELDS = ["inView", "paddingTop", "paddingBottom", "contentDOMWidth", "contentDOMHeight", "editorHeight", "editorWidth",
+  "scaleX", "scaleY", "scrollOffset", "scrolledToBottom", "scrollAnchorPos", "scrollAnchorHeight", "printing", "mustMeasureContent",
+  "defaultTextDirection", "mustEnforceCursorAssoc", "visibleTop", "visibleBottom", "docHeight", "contentHeight"]
+const vsOf = (p: any, x: any) => (p.ev(x) as any).viewState
+// values the program builds, the page
+o("repeat", ["harness"], a => String(a.text).repeat(a.count))
+o("log.take", ["harness"], (a, p) => p.ev(a.of).splice(0))
+o("page.style", ["harness"], a => { (editorParent().style as any)[a.prop] = a.value; return undefined })
+o("page.scrollTo", ["harness"], (a, p) => { window.scrollTo(0, val(p, a.y)); return undefined })
+o("page.scrollEditor", ["harness"], (a, p) => { editorParent().scrollTop = val(p, a.top); return undefined })
+o("page.editorScroll", ["harness"], () => { const e = editorParent(); return {scrollTop: e.scrollTop, scrollHeight: e.scrollHeight, clientHeight: e.clientHeight} })
+o("page.window", ["harness"], () => ({pageYOffset: window.pageYOffset, scrollHeight: document.documentElement.scrollHeight, innerHeight: window.innerHeight}))
+// extensions, effects, selections
+o("ext.lineWrapping", ["api"], () => EditorView.lineWrapping)
+o("ext.height", ["api"], a => EditorView.editorAttributes.of({style: `height: ${a.px}px`}))
+o("ext.contentAttributes", ["api"], a => { const attrs = a.attrs; markRead(attrs); return EditorView.contentAttributes.of(a.asFunction ? () => attrs : attrs) })
+o("ext.decorations", ["api"], (a, p) => { const set = p.ev(a.set); return EditorView.decorations.of(a.asFunction ? () => set : set) })
+o("ext.outerDecorations", ["api"], (a, p) => EditorView.outerDecorations.of(p.ev(a.set)))
+o("ext.theme", ["api"], a => { markRead(a.spec); return EditorView.theme(a.spec) })
+o("ext.lineSeparator", ["api"], a => EditorState.lineSeparator.of(a.sep))
+o("ext.updateLog", ["api", "callbacks"], (a, p) => { const log = p.ev(a.log); return EditorView.updateListener.of(u => log.push({
+  viewportChanged: u.viewportChanged, viewportMoved: u.viewportMoved, heightChanged: u.heightChanged, geometryChanged: u.geometryChanged,
+  docChanged: u.docChanged, selectionSet: u.selectionSet, focusChanged: u.focusChanged})) })
+o("ext.readProbe", ["api", "callbacks"], (a, p) => {
+  const log = p.ev(a.log), height = val(p, a.height), pos = val(p, a.pos)
+  let done = false
+  return ViewPlugin.define(view => ({update(u: any) {
+    if (!u.docChanged || done) return
+    done = true
+    log.push({lineBlockAtHeight: cap(() => info(view.lineBlockAtHeight(height))), elementAtHeight: cap(() => info(view.elementAtHeight(height))),
+      lineBlockAt: cap(() => info(view.lineBlockAt(pos))), contentHeight: cap(() => view.contentHeight),
+      viewportLineBlocks: cap(() => view.viewportLineBlocks.length)})
+  }}))
+})
+o("effect.appendConfig", ["api"], (a, p) => StateEffect.appendConfig.of(p.ev(a.ext)))
+o("effect.scrollIntoView", ["api"], (a, p) => EditorView.scrollIntoView(val(p, a.pos), "y" in a ? {y: a.y} : {}))
+o("selection.cursor", ["api"], (a, p) => EditorSelection.cursor(val(p, a.pos), "assoc" in a ? a.assoc : 0))
+o("selection.range", ["api"], (a, p) => EditorSelection.range(val(p, a.anchor), val(p, a.head)))
+o("selection.create", ["api"], (a, p) => EditorSelection.create(p.evs(a.ranges)))
+// views
+o("view.new", ["api"], (a, p) => {
+  const config: any = {doc: val(p, a.doc), extensions: p.evs(a.extensions)}
+  if (a.mount) config.parent = editorParent()
+  return new EditorView(config)
+})
+o("view.destroy", ["api"], (a, p) => { p.ev(a.view).destroy(); return undefined })
+o("view.dispatch", ["api"], (a, p) => {
+  const spec: any = {}
+  if ("changes" in a) spec.changes = val(p, a.changes)
+  if ("selection" in a) spec.selection = val(p, a.selection)
+  if ("effects" in a) spec.effects = p.evs(a.effects)
+  p.ev(a.view).dispatch(spec); return undefined
+})
+o("view.requestMeasure", ["api"], (a, p) => { p.ev(a.view).requestMeasure(); return undefined })
+o("view.focus", ["api"], (a, p) => { p.ev(a.view).focus(); return undefined })
+o("view.get", ["api"], (a, p) => {
+  if (!VIEW_MEMBERS.includes(a.member)) throw new Error("view.get: no member " + a.member)
+  return p.ev(a.view)[a.member]
+})
+o("view.docLength", ["api"], (a, p) => p.ev(a.view).state.doc.length)
+o("view.viewport", ["api"], (a, p) => { const v = p.ev(a.view).viewport; return {from: v.from, to: v.to} })
+o("view.viewportObject", ["api", "identity"], (a, p) => p.ev(a.view).viewport)
+o("view.visibleRanges", ["api"], (a, p) => p.ev(a.view).visibleRanges)
+o("view.viewportLineBlocks", ["api"], (a, p) => p.ev(a.view).viewportLineBlocks)
+o("view.lineBlockAt", ["api"], (a, p) => p.ev(a.view).lineBlockAt(val(p, a.pos)))
+o("view.lineBlockAtHeight", ["api"], (a, p) => p.ev(a.view).lineBlockAtHeight(val(p, a.height)))
+o("view.elementAtHeight", ["api"], (a, p) => p.ev(a.view).elementAtHeight(val(p, a.height)))
+o("view.moveToLineBoundary", ["api"], (a, p) => p.ev(a.view).moveToLineBoundary(EditorSelection.cursor(val(p, a.pos)), a.forward, a.includeWrap).head)
+o("view.scroller", ["api"], (a, p) => { const d = p.ev(a.view).scrollDOM
+  return {scrollTop: d.scrollTop, scrollLeft: d.scrollLeft, scrollHeight: d.scrollHeight, scrollWidth: d.scrollWidth, clientHeight: d.clientHeight, clientWidth: d.clientWidth} })
+o("view.scroll", ["api"], (a, p) => { const d = p.ev(a.view).scrollDOM
+  if ("top" in a) d.scrollTop = val(p, a.top)
+  if ("left" in a) d.scrollLeft = val(p, a.left)
+  return undefined })
+// ViewState
+o("view.measurePending", ["internal"], (a, p) => p.ev(a.view).measureScheduled > -1)
+o("vs.get", ["internal"], (a, p) => {
+  const v = p.ev(a.view), s = v.viewState, f = a.field
+  if (f == "pixelViewport") { const r = s.pixelViewport; return {left: r.left, right: r.right, top: r.top, bottom: r.bottom} }
+  if (f == "scrollParent") return s.scrollParent === v.scrollDOM ? "scrollDOM" : s.scrollParent === null ? "window" : "other"
+  if (f == "scrollTarget") return s.scrollTarget != null
+  if (!VS_FIELDS.includes(f)) throw new Error("vs.get: no field " + f)
+  return s[f]
+})
+o("vs.set", ["internal"], (a, p) => {
+  if (!["printing", "mustMeasureContent"].includes(a.field)) throw new Error("vs.set: no field " + a.field)
+  vsOf(p, a.view)[a.field] = a.value; return undefined
+})
+o("vs.oracle", ["internal"], (a, p) => vsOf(p, a.view).heightOracle)
+o("vs.heightMap", ["internal"], (a, p) => vsOf(p, a.view).heightMap)
+o("vs.viewports", ["internal"], (a, p) => vsOf(p, a.view).viewports.map((v: any) => [v.from, v.to]))
+o("vs.lineGaps", ["internal"], (a, p) => vsOf(p, a.view).lineGaps)
+o("vs.lineGapDeco", ["internal"], (a, p) => {
+  const out: any[] = []
+  for (let c = vsOf(p, a.view).lineGapDeco.iter(); c.value; c.next()) {
+    const w = c.value.spec.widget, d = w.toDOM()
+    out.push({from: c.from, to: c.to, size: w.size, vertical: w.vertical, estimatedHeight: w.estimatedHeight, style: d.getAttribute("style")})
+  }
+  return out
+})
+o("vs.scaler", ["internal"], (a, p) => { const s = vsOf(p, a.view).scaler
+  return {scale: s.scale, big: !!s.viewports, viewports: s.viewports ? s.viewports.map((v: any) => ({from: v.from, to: v.to, top: v.top, bottom: v.bottom, domTop: v.domTop, domBottom: v.domBottom})) : null} })
+o("vs.scalerObject", ["internal", "identity"], (a, p) => vsOf(p, a.view).scaler)
+o("vs.scalerMap", ["internal"], (a, p) => {
+  if (a.fn != "toDOM" && a.fn != "fromDOM") throw new Error("vs.scalerMap: no function " + a.fn)
+  return vsOf(p, a.view).scaler[a.fn](val(p, a.n))
+})
+o("vs.scrollAnchorAt", ["internal"], (a, p) => vsOf(p, a.view).scrollAnchorAt(val(p, a.offset)))
+o("lineGap.same", ["internal"], (a, p) => {
+  const mk = (l: any[]) => l.map(g => new LineGap(g[0], g[1], g[2], g[3]))
+  return LineGap.same(mk(val(p, a.a)), mk(val(p, a.b)))
+})
 
 export const run = lang.run
