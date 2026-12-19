@@ -1,4 +1,4 @@
-> Tradução para leitura de `.claude/agent-memory/consultant/MEMORY.md` (commit `2a9b1c8`). O original em inglês é o que vale.
+> Tradução para leitura de `.claude/agent-memory/consultant/MEMORY.md` (commit `28c3675`). O original em inglês é o que vale.
 
 # Memória do consultor
 
@@ -31,3 +31,4 @@
 - 2026-12-09: um defeito repetido é inadmissível para eles; eu tinha registrado uma causa suposta como fato (M63). Reajustes de orçamento rígidos demais soam como desperdício para eles (M62).
 - 2026-12-12: eles querem varreduras além dos casos que apontam, e julgam uma revisão pelo que ela deixou passar em outros lugares; uma revisão que eu faço sobre texto que eu escrevi não basta para eles (M65).
 - 2026-12-16: li "uma página de benchmark bonita" como um relatório de etapa feito só por uma ferramenta; eles queriam uma vitrine pública do que ganha quem edita, honesta, escrita com julgamento. Velocidade é uma medida entre várias; pergunte para quem é uma página antes de construí-la.
+- 2026-12-18: eles viram excesso de engenharia (vitrine, 5,1M) e um plano com a forma do plano do último crate. Dimensionar o processo pelo que custa um erro não visto; planejar a partir do que o código deste crate torna computável, não das formas de passos anteriores.

@@ -1,4 +1,4 @@
-> Tradução para leitura de `.claude/agent-memory/consultant/precedents-conformance.md` (commit `88facf6`). O original em inglês é o que vale. Frontmatter original: `name: precedents-conformance`, `type: feedback`.
+> Tradução para leitura de `.claude/agent-memory/consultant/precedents-conformance.md` (commit `28c3675`). O original em inglês é o que vale. Frontmatter original: `name: precedents-conformance`, `type: feedback`.
 
 **Descrição:** precedentes sobre veredictos de conformidade: rótulos de hazard, limites de D17, execuções de verifier e de re-verificação, correções de classe, junções G6/G8, aprovar uma especificação ou um veredicto.
 

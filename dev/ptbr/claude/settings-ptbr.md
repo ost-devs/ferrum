@@ -1,4 +1,4 @@
-> Explicação de `.claude/settings.json` (commit `88facf6`). O arquivo é JSON, não texto; aqui está o que cada entrada faz. O original é o que vale.
+> Explicação de `.claude/settings.json` (commit `28c3675`). O arquivo é JSON, não texto; aqui está o que cada entrada faz. O original é o que vale.
 
 ```json
 {
@@ -40,6 +40,11 @@
             "type": "command",
             "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 .claude/hooks/session_refresh.py state",
             "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 .claude/hooks/session_refresh.py intent",
+            "timeout": 30
           }
         ]
       }
@@ -71,6 +76,17 @@
           }
         ]
       }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 .claude/hooks/scratch_dir.py",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   },
   "worktree": {
@@ -79,22 +95,32 @@
 }
 ```
 
-**Permissão.** Proíbe o Claude de editar qualquer arquivo dentro de um mirror (`mirrors/cm6/…`, `mirrors/lezer/…`, `mirrors/marijn/…`). Os mirrors só mudam pela skill `mirrors`. É a garantia mecânica de [`.claude/rules/mirrors.md`](rules/mirrors-ptbr.md): o cm6 é a especificação, então ninguém pode alterá-lo por engano. Proíbe também ler (`Read`) e editar (`Edit`) qualquer arquivo dentro de `dev/ptbr/`, onde ficam as traduções.
+## O que cada entrada faz
 
-**Hook `SessionStart` (só na abertura da sessão, `startup`).** Roda dois comandos em segundo plano (`async`), na raiz do projeto:
-- `python3 .claude/skills/mirrors/fetch_mirrors.py` (limite de 600 s), para atualizar os mirrors.
-- `python3 .claude/hooks/ptbr_sync.py` (limite de 60 s), que mantém em dia as traduções em `dev/ptbr/`.
+### `permissions.deny`
+Três regras de negação:
+- `Edit(/mirrors/*/**)`: nenhuma sessão nem agente edita arquivos dentro de `mirrors/<nome>/`; um mirror só é atualizado pela skill `mirrors` ([`.claude/skills/mirrors/SKILL.md`](skills/mirrors/SKILL-ptbr.md)).
+- `Read(/dev/ptbr/**)` e `Edit(/dev/ptbr/**)`: nenhuma sessão lê nem edita as traduções em `dev/ptbr/` ([`CLAUDE.md`](../CLAUDE-ptbr.md)).
 
-Em ambos, qualquer falha é ignorada (`|| true`) e a saída é descartada, então a sessão nunca fica esperando nem quebra por causa disso.
+### `hooks.SessionStart`
+Roda quando uma sessão começa; cada grupo vale para um tipo de início (`matcher`).
+- `startup` (sessão nova), dois comandos, ambos assíncronos e com a saída descartada (`>/dev/null 2>&1 || true`: uma falha não interrompe a sessão):
+  - [`.claude/skills/mirrors/fetch_mirrors.py`](../../../.claude/skills/mirrors/fetch_mirrors.py) busca os mirrors (limite de 600 s).
+  - [`.claude/hooks/ptbr_sync.py`](../../../.claude/hooks/ptbr_sync.py) sincroniza as traduções de `dev/ptbr/` (limite de 60 s).
+- `compact` (depois de uma compactação do contexto), três comandos, cada um com limite de 30 s, que executam [`.claude/hooks/session_refresh.py`](../../../.claude/hooks/session_refresh.py) com o argumento `rules`, depois `state`, depois `intent` (as regras, o estado do trabalho e a intenção do mantenedor).
 
-**Hook `SessionStart` (depois de uma compactação da conversa, `compact`).** Roda dois comandos, na raiz do projeto, cada um com limite de 30 s (não são assíncronos, e a saída não é descartada):
-- `python3 .claude/hooks/session_refresh.py rules`
-- `python3 .claude/hooks/session_refresh.py state`
+### `hooks.PostToolUse`
+Depois de qualquer ferramenta, roda [`.claude/hooks/stop_line.py`](../../../.claude/hooks/stop_line.py) (limite de 10 s).
 
-**Hook `PostToolUse` (depois de cada uso de ferramenta, sem `matcher`, então para toda ferramenta).** Roda, na raiz do projeto, `python3 .claude/hooks/stop_line.py`, com limite de 10 s (não é assíncrono, e a saída não é descartada). Quando a execução de um worker chega à sua linha de relatório, o vigia do orquestrador (`tools/ledger.py watch`) grava um arquivo em `.scratch/stop-line/<agent id>`; a partir daí, depois de cada chamada de ferramenta daquele agente, o hook acrescenta o texto desse arquivo ao contexto dele, e o worker escreve no seu relatório o relato do que fez (M62). Para a sessão principal, ou para um agente sem esse arquivo, nada acontece.
+### `hooks.PreToolUse`
+Antes de toda chamada da ferramenta `Bash` (`matcher: "Bash"`), roda em sequência:
+- [`.claude/hooks/no_wait_loop.py`](../../../.claude/hooks/no_wait_loop.py) (limite de 10 s), que bloqueia laços de espera.
+- [`.claude/hooks/commit_refs.py`](../../../.claude/hooks/commit_refs.py) (limite de 60 s).
 
-**Hook `PreToolUse` (antes de cada uso da ferramenta `Bash`, `matcher: "Bash"`).** Roda dois comandos, nesta ordem, na raiz do projeto (não são assíncronos):
-- `python3 .claude/hooks/no_wait_loop.py` (limite de 10 s).
-- `python3 .claude/hooks/commit_refs.py` (limite de 60 s).
+### `hooks.SubagentStart`
+Quando um subagente começa, roda [`.claude/hooks/scratch_dir.py`](../../../.claude/hooks/scratch_dir.py) (limite de 10 s).
 
-**`worktree.baseRef: "head"`.** Os worktrees que o Claude Code cria (por exemplo, para workers com `isolation: worktree`) partem do `HEAD` atual do repositório.
+### `worktree.baseRef`
+`"head"`: um worktree novo parte do commit atual (HEAD).
+
+Todos os comandos de hook começam com `cd "$CLAUDE_PROJECT_DIR"`, para rodar da raiz do repositório.

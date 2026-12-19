@@ -1,4 +1,4 @@
-> Tradução para leitura de `README.md` (commit `88facf6`). O original em inglês é o que vale.
+> Tradução para leitura de `README.md` (commit `28c3675`). O original em inglês é o que vale.
 
 # Ferrum
 
