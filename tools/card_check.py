@@ -233,7 +233,9 @@ def main():
     raw = f"docs/parity/{crate}/raw"
     inv = tree.rows(f"{raw}/inventory.jsonl")
     prefix = inv[0]["id"].split(".cm6.")[0] if inv else crate.replace("ferrum-", "")
-    beh = {r["id"] for r in tree.rows(f"{raw}/behaviors.jsonl")}
+    # the crate's behaviors, and a chunk's own before S3 joins them (raw/<chunk>-behaviors.jsonl, tools/spec_check.py)
+    beh_files = [f"{raw}/behaviors.jsonl"] + sorted(f for f in tree.files([raw + "/"]) if re.fullmatch(re.escape(raw) + r"/[\w-]+-behaviors\.jsonl", f))
+    beh = {r["id"] for f in beh_files for r in tree.rows(f)}
     dec = {r["id"] for r in tree.rows(f"{raw}/decisions.jsonl")}
     imp = {r["id"] for r in tree.rows(f"{raw}/improvements.jsonl")}
     items = {r["id"] for r in inv}
@@ -241,7 +243,7 @@ def main():
     rules_n = set(re.findall(r"(?m)^\| (N\d+) \|", tree.text(".claude/rules/rust-naming-decisions.md") or ""))
     P = re.escape(prefix)
     for i in sorted(set(re.findall(rf"\b{P}\.(?!cm6\.|imp\.)[A-Za-z][\w^]*(?:\.[\w^]+)*\.B\d+\b", text))):
-        if i not in beh: fail("ids", f"{i}: no behavior of {raw}/behaviors.jsonl")
+        if i not in beh: fail("ids", f"{i}: no behavior of {raw}/behaviors.jsonl or a chunk's {raw}/<chunk>-behaviors.jsonl")
     for i in sorted(set(re.findall(rf"\b{P}\.cm6\.\d+\.d\d+\b", text))):
         if i not in dec: fail("ids", f"{i}: no row of {raw}/decisions.jsonl")
     for i in sorted(set(re.findall(rf"\b{P}\.cm6\.\d+\b(?!\.d\d)", text))):

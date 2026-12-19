@@ -1,0 +1,41 @@
+{
+ "part": 1,
+ "files": [
+  "heightmap.ts"
+ ],
+ "done": [
+  "unit:HeightOracle",
+  "unit:MeasuredHeights",
+  "unit:heightChangeFlag",
+  "view.cm6.150",
+  "view.cm6.151",
+  "view.cm6.152",
+  "view.cm6.153",
+  "view.cm6.154",
+  "view.cm6.155",
+  "view.cm6.156",
+  "view.cm6.157",
+  "view.cm6.158",
+  "view.cm6.159",
+  "view.cm6.141",
+  "view.cm6.142",
+  "view.cm6.143",
+  "view.cm6.144",
+  "view.cm6.145",
+  "unit:HeightMap",
+  "unit:HeightMapBlock",
+  "unit:HeightMapText",
+  "unit:HeightMapGap",
+  "unit:HeightMapBranch",
+  "unit:mergeGaps",
+  "unit:NodeBuilder",
+  "unit:heightRelevantDecoChanges",
+  "view.cm6.136",
+  "view.cm6.137",
+  "tests:test-heightmap",
+  "skeleton",
+  "throws",
+  "contracts"
+ ],
+ "remaining": []
+}
