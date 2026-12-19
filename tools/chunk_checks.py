@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+"""The two checks an S2 run of a chunk passes before it reports (docs/parity/ferrum-view/plan.md, step T3, and its
+paragraph "The skeleton, and the two checks of T3"). tools/spec_check.py runs both for each `--chunk` of a crate
+whose S1 wrote raw/functions.jsonl; run alone:
+
+  python3 tools/chunk_checks.py <crate> <chunk> [--scope] [--no-text] [--functions <functions.jsonl>]
+
+Reads from docs/parity/<crate>/: raw/functions.jsonl (the units and their branch skeleton, by tools/cm6/used_by.cjs
+--functions; `--functions` names another file, as for a crate specified before that tool), raw/files.jsonl,
+raw/inventory.jsonl, raw/units.jsonl (unit dispositions; may be absent), the chunk's behaviors (raw/<chunk>-behaviors
+.jsonl, else the rows of raw/behaviors.jsonl whose item's `chunk` is the chunk), raw/<chunk>-skeleton.jsonl (`file,
+line, kind, note`: an entry that chooses no observable result of its own), the chunk's positions rows (raw/<chunk>-
+positions.jsonl, else the rows of raw/positions.jsonl with that `chunk`) and fixtures/<chunk>.jsonl.
+
+The scope. A unit is in the chunk's scope when its file's `chunk` in raw/files.jsonl is the chunk (a unit of
+editorview.ts: the `chunk` of the row whose declaration holds it, `held_by`; with none, its file's), and a row not
+disposed DROP reaches it or no row does, unless its line in raw/units.jsonl is disposed DROP. A file any unit of
+which carries a `disposition` in raw/units.jsonl is kept in part: every unit of it must carry a `disposition` and a
+`reason`, and the check fails on each that does not. `--scope` prints the units in scope by file and stops.
+
+1. The skeleton join. Every branch entry (`branches` of a unit in scope) is named by a behavior whose `cm6` cites the
+   entry's line or a range of at most 3 lines holding it, or by a line of raw/<chunk>-skeleton.jsonl at the entry's
+   file and line; every unit in scope with no entry is cited by a behavior (a line or range inside the unit's lines)
+   or by a skeleton line at its first line. Fails on each entry or unit that is not. Prints the counts, the entries
+   named only through a wider range, and the behaviors that name no entry.
+2. The text classes. A fixture is positional when its output holds a number that an op the positions rows mark with
+   `where` "result" returned in its run (tools/cm6/replay.ts --ran with REPLAY_WATCH naming those ops gives, per
+   fixture, the numbers they returned, read through arrays and plain objects). A number the output holds by
+   coincidence (a count equal to a position) also makes it positional: the output's paths are not tied to the
+   op's result fields. Every behavior with a
+   positional fixture must have a fixture whose input holds an astral character (a code point above U+FFFF in any
+   string). Per such behavior it prints which of CRLF, lone CR, U+2028 and a cluster of several code points its
+   fixtures' inputs hold (a cluster: a combining mark, ZWJ, a variation selector or emoji modifier after a character,
+   two regional indicators, or a Hangul leading jamo followed by a vowel jamo). Fails on each behavior with none.
+
+Exit status 1 when a check fails. The full lists are written to .scratch/chunk-checks/<crate>-<chunk>-*.jsonl.
+"""
+import argparse, collections, json, os, re, subprocess, sys, unicodedata
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SHOW = 40
+
+
+def jsonl(path):
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding='utf-8') as f:
+        return [json.loads(l) for l in f.read().split('\n') if l.strip()]
+
+
+def ranges(cm6):
+    """{file: [(a, b)]} from a behavior's `cm6` field: paths, `:a`, `:a-b` continuations of the last path."""
+    out, cur = {}, None
+    for m in re.finditer(r'((?:mirrors/)[\w@/.-]+\.(?:ts|js))?:(\d+)(?:-(\d+))?', cm6 or ''):
+        if m.group(1):
+            cur = m.group(1)
+        if cur:
+            a = int(m.group(2))
+            out.setdefault(cur, []).append((a, int(m.group(3) or a)))
+    return out
+
+
+def dropped(d):
+    return str(d or '').startswith('DROP')
+
+
+def load(crate, chunk, functions):
+    base = os.path.join(ROOT, 'docs', 'parity', crate)
+    raw = os.path.join(base, 'raw')
+    inv = jsonl(os.path.join(raw, 'inventory.jsonl'))
+    chunk_of = {r['id']: r.get('chunk') for r in inv}
+    beh = jsonl(os.path.join(raw, f'{chunk}-behaviors.jsonl'))
+    if not beh:
+        beh = [b for b in jsonl(os.path.join(raw, 'behaviors.jsonl')) if chunk_of.get(b['item_id']) == chunk]
+    pos = jsonl(os.path.join(raw, f'{chunk}-positions.jsonl')) or [p for p in jsonl(os.path.join(raw, 'positions.jsonl')) if p.get('chunk') == chunk]
+    return {'base': base, 'inv': inv, 'chunk_of': chunk_of, 'beh': beh, 'pos': pos,
+            'units': jsonl(functions or os.path.join(raw, 'functions.jsonl')),
+            'files': {r['file']: r for r in jsonl(os.path.join(raw, 'files.jsonl'))},
+            'udisp': {(u['file'], u['line'], u['symbol']): u for u in jsonl(os.path.join(raw, 'units.jsonl'))},
+            'skel': jsonl(os.path.join(raw, f'{chunk}-skeleton.jsonl')),
+            'fx': jsonl(os.path.join(base, 'fixtures', f'{chunk}.jsonl'))}
+
+
+def scope(d, chunk):
+    """The units in scope, and the units of files kept in part that carry no disposition or reason."""
+    disp = {r['id']: r.get('disposition') for r in d['inv']}
+    partial = {f for (f, _, _), u in d['udisp'].items() if u.get('disposition')}
+    missing = [u for k, u in d['udisp'].items() if k[0] in partial and not (u.get('disposition') and u.get('reason'))]
+    out = []
+    for u in d['units']:
+        fc = d['files'].get(u['file'], {}).get('chunk')
+        if u['file'].endswith('/editorview.ts') and u.get('held_by'):
+            fc = d['chunk_of'].get(u['held_by'][0], fc)
+        if fc != chunk:
+            continue
+        if u['reached_from'] and all(dropped(disp.get(r)) for r in u['reached_from']):
+            continue
+        if dropped(d['udisp'].get((u['file'], u['line'], u['symbol']), {}).get('disposition')):
+            continue
+        out.append(u)
+    return out, missing
+
+
+def join(units, behaviors, skel):
+    entries = [{'file': u['file'], 'line': b['line'], 'unit': u['symbol'], 'kind': b['kind']} for u in units for b in u['branches']]
+    cited = [(b['id'], ranges(b.get('cm6'))) for b in behaviors]
+    noted = {(s['file'], s['line']) for s in skel}
+    narrow = collections.defaultdict(set)  # entry index -> behaviors naming it within 3 lines
+    wide = collections.defaultdict(set)
+    for bid, rs in cited:
+        for i, e in enumerate(entries):
+            for a, z in rs.get(e['file'], ()):
+                if a <= e['line'] <= z:
+                    (narrow if z - a < 3 else wide)[i].add(bid)
+    unnamed = [e for i, e in enumerate(entries) if not narrow[i] and (e['file'], e['line']) not in noted]
+    only_wide = [e for i, e in enumerate(entries) if not narrow[i] and wide[i] and (e['file'], e['line']) not in noted]
+    bare = [u for u in units if not u['branches']]
+    uncited = [u for u in bare if (u['file'], u['line']) not in noted
+               and not any(a <= u['end'] and u['line'] <= z for _, rs in cited for a, z in rs.get(u['file'], ()))]
+    naming = {bid for s in narrow.values() for bid in s}
+    unjoined = [b['id'] for b in behaviors if b['id'] not in naming]
+    return entries, unnamed, only_wide, bare, uncited, unjoined
+
+
+def strings(v):
+    if isinstance(v, str):
+        yield v
+    elif isinstance(v, list):
+        for x in v:
+            yield from strings(x)
+    elif isinstance(v, dict):
+        for k, x in v.items():
+            yield k
+            yield from strings(x)
+
+
+def numbers(v, into):
+    if isinstance(v, bool):
+        return into
+    if isinstance(v, (int, float)):
+        into.add(v)
+    elif isinstance(v, list):
+        for x in v:
+            numbers(x, into)
+    elif isinstance(v, dict):
+        for x in v.values():
+            numbers(x, into)
+    return into
+
+
+def cluster(s):
+    for i, c in enumerate(s):
+        o = ord(c)
+        if i and (unicodedata.category(c).startswith('M') or o == 0x200D or 0xFE00 <= o <= 0xFE0F or 0x1F3FB <= o <= 0x1F3FF):
+            return True
+        if 0x1F1E6 <= o <= 0x1F1FF and i + 1 < len(s) and 0x1F1E6 <= ord(s[i + 1]) <= 0x1F1FF:
+            return True
+        if 0x1100 <= o <= 0x115F and i + 1 < len(s) and 0x1160 <= ord(s[i + 1]) <= 0x11A7:
+            return True
+    return False
+
+
+def classes(inp):
+    ss = list(strings(inp))
+    return {'astral': any(ord(c) > 0xFFFF for s in ss for c in s),
+            'CRLF': any('\r\n' in s for s in ss),
+            'lone CR': any(re.search(r'\r(?!\n)', s) for s in ss),
+            'U+2028': any(' ' in s for s in ss),
+            'cluster': any(cluster(s) for s in ss)}
+
+
+def returned(crate, chunk, base, ops):
+    """{fixture id: [numbers the ops returned]}, from tools/cm6/replay.ts --ran."""
+    pkg = json.load(open(os.path.join(base, 'oracle', 'cm6', 'order.json'), encoding='utf-8'))['package']
+    p = subprocess.run(['npx', 'tsx', '--tsconfig', f'.harness/{pkg}/tsconfig.json', 'tools/cm6/replay.ts', crate, '--ran', chunk],
+                       cwd=ROOT, capture_output=True, text=True, env={**os.environ, 'REPLAY_WATCH': ','.join(sorted(ops))})
+    for l in p.stdout.split('\n'):
+        if l.startswith('{'):
+            r = json.loads(l)
+            if 'error' in r:
+                sys.exit(f'replay --ran {chunk}: {r["error"]}')
+            return r['numbers']
+    sys.exit(f'replay --ran {chunk} printed nothing: {p.stderr[-600:]}')
+
+
+def text_classes(d, crate, chunk, got=None):
+    result_ops = {p['op'] for p in d['pos'] if p.get('where') == 'result'}
+    got = got if got is not None else (returned(crate, chunk, d['base'], result_ops) if result_ops and d['fx'] else {})
+    fx = {f['id']: f for f in d['fx']}
+    positional = {f['id'] for f in d['fx'] if numbers(f.get('output'), set()) & set(got.get(f['id'], ()))}
+    rows = []
+    for b in d['beh']:
+        ids = [x.split(':')[-1] for x in b.get('fixtures') or [] if ':' not in x or x.split(':')[0] == chunk]
+        if not any(i in positional for i in ids):
+            continue
+        cls = collections.Counter()
+        for i in ids:
+            if i in fx:
+                cls.update(k for k, v in classes(fx[i]['input']).items() if v)
+        rows.append({'behavior': b['id'], 'fixtures': len(ids), **{k: cls[k] for k in ('astral', 'CRLF', 'lone CR', 'U+2028', 'cluster')}})
+    return result_ops, positional, rows
+
+
+def write(crate, chunk, name, items):
+    d = os.path.join(ROOT, '.scratch', 'chunk-checks')
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, f'{crate}-{chunk}-{name}.jsonl')
+    with open(p, 'w', encoding='utf-8') as f:
+        f.writelines(json.dumps(x, ensure_ascii=False) + '\n' for x in items)
+    return os.path.relpath(p, ROOT)
+
+
+def check(crate, chunk, functions=None, text=True, got=None, data=None):
+    """Prints both checks for one chunk; returns the list of failures (empty when it passes)."""
+    d = data or load(crate, chunk, functions)
+    if not d['units']:
+        sys.exit(f'{crate}: no units (raw/functions.jsonl, or --functions)')
+    units, missing = scope(d, chunk)
+    bad = []
+    if missing:
+        bad.append(f'{len(missing)} units of files kept in part without a disposition and a reason: '
+                   + ', '.join(f"{u['file'].split('/')[-1]}:{u['line']} {u['symbol']}" for u in missing[:SHOW]))
+    entries, unnamed, only_wide, bare, uncited, unjoined = join(units, d['beh'], d['skel'])
+    print(f"{chunk} skeleton join: units in scope {len(units)} ({len(bare)} with no branch), entries {len(entries)}, "
+          f"skeleton notes {len(d['skel'])}, behaviors {len(d['beh'])}; entries not named {len(unnamed)} "
+          f"(named only by a range of more than 3 lines {len(only_wide)}), units with no branch not cited {len(uncited)}, "
+          f"behaviors naming no entry {len(unjoined)}")
+    if unnamed or uncited:
+        p = write(crate, chunk, 'unnamed', unnamed + [{'file': u['file'], 'line': u['line'], 'unit': u['symbol'], 'kind': 'unit'} for u in uncited])
+        bad.append(f"{len(unnamed)} skeleton entries and {len(uncited)} units not named (all in {p}): "
+                   + ', '.join(f"{e['file'].split('/')[-1]}:{e['line']} {e['kind']}" for e in unnamed[:SHOW]))
+    if text:
+        result_ops, positional, rows = text_classes(d, crate, chunk, got)
+        none = [r for r in rows if not r['astral']]
+        print(f"{chunk} text classes: ops with a result position {len(result_ops)}, positional fixtures {len(positional)}, "
+              f"behaviors with one {len(rows)}, without an astral input {len(none)}")
+        for r in rows:
+            print('  ' + r['behavior'] + ': ' + ', '.join(f"{k} {r[k]}" for k in ('astral', 'CRLF', 'lone CR', 'U+2028', 'cluster')) + f" of {r['fixtures']}")
+        if none:
+            bad.append(f"{len(none)} behaviors with a positional fixture and none with an astral input: " + ', '.join(r['behavior'] for r in none[:SHOW]))
+    return bad
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('crate')
+    ap.add_argument('chunk')
+    ap.add_argument('--scope', action='store_true', help='print the units in scope by file and stop')
+    ap.add_argument('--no-text', action='store_true', help='skip the text classes (no replay)')
+    ap.add_argument('--functions', help='the units file, when the crate has no raw/functions.jsonl')
+    a = ap.parse_args()
+    if a.scope:
+        d = load(a.crate, a.chunk, a.functions)
+        units, missing = scope(d, a.chunk)
+        by = collections.defaultdict(list)
+        for u in units:
+            by[u['file']].append(f"{u['line']} {u['symbol']}")
+        for f, us in sorted(by.items()):
+            print(f'{f}: {len(us)}: ' + ', '.join(us))
+        for u in missing:
+            print(f"no disposition or reason: {u['file']}:{u['line']} {u['symbol']}")
+        sys.exit(1 if missing else 0)
+    bad = check(a.crate, a.chunk, a.functions, not a.no_text)
+    for b in bad:
+        print('FAIL ' + b)
+    print('chunk checks ' + ('failed' if bad else 'passed'))
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == '__main__':
+    main()

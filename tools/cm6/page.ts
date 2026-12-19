@@ -91,11 +91,12 @@ export function serve(lang: Language, platform: string, browser: Record<string, 
   const step = (r: IteratorResult<any, any>) => {
     if (!r.done) return {request: JSON.parse(JSON.stringify(r.value))}  // reads every key of the step: the runner uses them
     gen = null
-    return {done: {output: r.value, unread: t ? unreadPaths(raw, t.read, lang.descriptive) : [], ran: [...lang.ran], thrownAt: lang.thrownAt}}
+    return {done: {output: r.value, unread: t ? unreadPaths(raw, t.read, lang.descriptive) : [], ran: [...lang.ran], numbers: [...lang.numbers], thrownAt: lang.thrownAt}}
   }
   ;(globalThis as any).__ferrum = {
     /** Start one input (its JSON as a generator built it or a fixture holds it); `replay`: record every key read. */
-    begin(json: string, replay: boolean): string {
+    begin(json: string, replay: boolean, watch: string[] = []): string {
+      lang.watched = new Set(watch)
       raw = decode(JSON.parse(json)); t = replay ? tracked(raw) : null
       const inp = t ? t.view : raw
       const want = inp && typeof inp == "object" && "platform" in inp ? inp.platform : "linux"

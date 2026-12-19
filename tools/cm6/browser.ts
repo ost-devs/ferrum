@@ -147,7 +147,7 @@ class Cdp {
 }
 
 /** What one input gave in the page: as tools/cm6/replay.ts's `replayOne` gives it in Node. */
-export type One = {output: any, unread: string[], ran: string[], thrownAt: string | null}
+export type One = {output: any, unread: string[], ran: string[], numbers?: number[], thrownAt: string | null}
 
 class Page {
   constructor(readonly cdp: Cdp, readonly session: string, readonly platform: Platform, readonly bundleUrl: string) {}
@@ -176,8 +176,8 @@ class Page {
     // two task turns of the real clock, so that the browser's own events are delivered before the next step
     await this.eval(`new Promise(r => { const c = new MessageChannel(); let n = 0; c.port1.onmessage = () => ++n < 2 ? c.port2.postMessage(0) : r(0); c.port2.postMessage(0) })`, true)
   }
-  async one(input: any, replay: boolean): Promise<One> {
-    let r = JSON.parse(await this.eval(`__ferrum.begin(${JSON.stringify(JSON.stringify(input))}, ${replay})`))
+  async one(input: any, replay: boolean, watch: string[] = []): Promise<One> {
+    let r = JSON.parse(await this.eval(`__ferrum.begin(${JSON.stringify(JSON.stringify(input))}, ${replay}, ${JSON.stringify(watch)})`))
     while (r.request) { await this.perform(r.request); r = JSON.parse(await this.eval(`__ferrum.resume()`)) }
     return r.done
   }
@@ -281,7 +281,7 @@ export class Runner {
   /** The output of one input, as `lang.run(input)` gives it in Node. */
   async run(input: any): Promise<any> { return (await (await this.page(platformOf(input))).one(input, false)).output }
   /** One fixture input replayed with every key read recorded (tools/cm6/replay.ts). */
-  async replayOne(input: any): Promise<One> { return (await this.page(platformOf(input))).one(input, true) }
+  async replayOne(input: any, watch: string[] = []): Promise<One> { return (await this.page(platformOf(input))).one(input, true, watch) }
 
   /** The descriptive key `engine` of a fixture's input (property 3): the browser build, the font file's hash, the
    * platform cm6 detected in that page, the page's Unicode fingerprint (page.ts `assignedCount`) and the patches of

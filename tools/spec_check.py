@@ -6,6 +6,9 @@
 Run from the repository root. Reads docs/parity/<crate>/raw/*.jsonl, fixtures/*.jsonl and
 oracle/cm6/order.json ({"package": <cm6 package>, "chunks": {<chunk>: [generator files, in run order]}}).
 
+With --chunk, for a crate whose S1 wrote raw/functions.jsonl, it also runs the skeleton join and the text classes of
+tools/chunk_checks.py on each chunk named (with --no-run, the join alone).
+
 Without --no-run it also re-runs every generator, in a scratch copy under .scratch/spec-check/ so that no
 tracked file changes, compares each regenerated fixtures/<chunk>.jsonl with the committed one byte for byte, and
 measures which lines and branches of the cm6 package's source the generators reach (V8 coverage, reported by c8).
@@ -548,6 +551,12 @@ def main():
             if not lr["same"]: bad.append("tools/cm6/lang-cases.jsonl is not what tools/cm6/lang-cases.ts gives: run it without --check and commit the file")
             if lr["unrun"]: bad.append(f"ops of tools/cm6/program.ts that no case of tools/cm6/lang-cases.ts runs: {lr['unrun']}")
 
+    # The two checks of an S2 run's chunk (tools/chunk_checks.py), for a crate whose S1 wrote raw/functions.jsonl;
+    # without a run, the join alone (the text classes replay the chunk's fixtures)
+    if only and os.path.exists(os.path.join(base, "raw", "functions.jsonl")):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import chunk_checks
+        for c in only: bad += chunk_checks.check(crate, c, text=run)
     for b in bad: print("FAIL", b)
     print("checks failed:" if bad else "checks passed", len(bad) if bad else "")
     return 1 if bad else 0

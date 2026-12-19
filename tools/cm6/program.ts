@@ -137,7 +137,9 @@ export class Program {
     if (!def) throw new Error("interp: unknown op " + a.op)
     if (def.between) throw new Error(`interp: op ${a.op} runs only as a step of the program, not inside another op`)
     this.lang.ran.add(a.op)
-    return def.run(a, this)
+    const v = def.run(a, this)
+    if (this.lang.watched.has(a.op)) collectNumbers(v, this.lang.numbers)
+    return v
   }
   steps(steps: any[]): void {
     for (const s of steps) {
@@ -197,11 +199,26 @@ export function unreadPaths(inp: any, read: Set<string>, descriptive: readonly s
   return [...new Set(out)]
 }
 
+/** The finite numbers of a value, read through arrays and plain objects to 6 levels (an instance of a class is not
+ * read: what a program shows of it goes through other ops). */
+function collectNumbers(v: any, into: Set<number>, depth = 0): void {
+  if (typeof v == "number") { if (Number.isFinite(v)) into.add(v); return }
+  if (!v || typeof v != "object" || depth > 6) return
+  if (Array.isArray(v)) { for (const x of v) collectNumbers(x, into, depth + 1); return }
+  const proto = Object.getPrototypeOf(v)
+  if (proto === Object.prototype || proto === null) for (const k of Object.keys(v)) collectNumbers(v[k], into, depth + 1)
+}
+
 /** A chunk's interpreter: the language's ops plus the ones the chunk registers. */
 export class Language {
   ops = new Map<string, OpDef>()
   /** The ops the last `evaluate` ran. */
   ran = new Set<string>()
+  /** The ops whose results `numbers` collects: tools/chunk_checks.py names the ops a chunk's positions rows mark
+   * with a result (through tools/cm6/replay.ts --ran and REPLAY_WATCH). Empty: nothing is collected. */
+  watched = new Set<string>()
+  /** The numbers the watched ops returned in the last `evaluate`, read through arrays and plain objects. */
+  numbers = new Set<number>()
   /** Where the last `evaluate` ended in an uncaught throw (`throwSite`), else null. It is not part of the output. */
   thrownAt: string | null = null
   /** `descriptive`: the top-level input keys no op reads. `setup`: builds, from the decoded input, what the chunk's
@@ -277,7 +294,7 @@ export class Language {
   /** Run a decoded input step by step: yields each top-level step whose op runs between steps (see "Ops between
    * steps") before running it, and returns the output. */
   *evaluation(inp: any): Generator<any, {ok: any} | {error: {name: string, message: string}}, void> {
-    this.ran = new Set(); this.thrownAt = null
+    this.ran = new Set(); this.numbers = new Set(); this.thrownAt = null
     const program = Array.isArray(inp?.steps)
     try {
       const p = new Program(this)
@@ -287,7 +304,7 @@ export class Language {
         if ("if" in s && !p.ev(s.if)) { markRead(s); continue }
         const def = this.ops.get(s.op)
         let r
-        if (def?.between) { yield s; this.ran.add(s.op); r = def.run(s, p) }
+        if (def?.between) { yield s; this.ran.add(s.op); r = def.run(s, p); if (this.watched.has(s.op)) collectNumbers(r, this.numbers) }
         else r = p.op(s)
         if (s.as !== undefined && s.op != "map") p.vars[s.as] = r
       }

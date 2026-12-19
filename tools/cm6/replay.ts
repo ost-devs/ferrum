@@ -45,11 +45,11 @@ function literalLeaf(t: any): boolean {
   return true
 }
 
-type One = {output: any, unread: string[], ran: string[], thrownAt: string | null}
+type One = {output: any, unread: string[], ran: string[], numbers?: number[], thrownAt: string | null}
 function replayOne(lang: Language, input: any): One {
   const inp = decode(input), t = tracked(inp)
   const output = lang.evaluate(t.view)
-  return {output, unread: unreadPaths(inp, t.read, lang.descriptive), ran: [...lang.ran], thrownAt: lang.thrownAt}
+  return {output, unread: unreadPaths(inp, t.read, lang.descriptive), ran: [...lang.ran], numbers: [...lang.numbers], thrownAt: lang.thrownAt}
 }
 
 // REPLAY_ORACLE=<dir>: the interpreters are <dir>/<chunk>/interp.ts, a copy of the crate's oracle/cm6/ that a reference
@@ -120,22 +120,26 @@ async function chunkReport(crate: string, chunk: string) {
   return rep
 }
 
-/** With --ran: {chunk, kinds: {op: kinds}, ran: {fixture id: [ops]}, thrown: {fixture id: site}}, for tools/spec_facts.py. */
+/** With --ran: {chunk, kinds: {op: kinds}, ran: {fixture id: [ops]}, thrown: {fixture id: site}}, for tools/spec_facts.py;
+ * with REPLAY_WATCH=<op>,<op>,... also numbers: {fixture id: [the numbers those ops returned]}, for tools/chunk_checks.py. */
 async function ranReport(crate: string, chunk: string) {
   const file = interpPath(crate, chunk)
   const lang: Language | undefined = existsSync(file) ? (await import(pathToFileURL(file).href)).lang : undefined
   if (!(lang instanceof Language)) return {chunk, error: "no interpreter in the language"}
-  const ran: Record<string, string[]> = {}, thrown: Record<string, string> = {}
+  const ran: Record<string, string[]> = {}, thrown: Record<string, string> = {}, numbers: Record<string, number[]> = {}
+  const watch = (process.env.REPLAY_WATCH ?? "").split(",").filter(Boolean)
+  lang.watched = new Set(watch)
   const page = await engineOf(crate, chunk)
   try {
     for (const fx of fixtures(crate, chunk)) {
       const timeout = fx.output && typeof fx.output == "object" && Object.keys(fx.output).length == 1 && typeof fx.output.timeout == "number"
-      const one = timeout ? null : page ? await page.replayOne(fx.input) : replayOne(lang, fx.input)
+      const one = timeout ? null : page ? await page.replayOne(fx.input, watch) : replayOne(lang, fx.input)
       ran[fx.id] = one ? one.ran : []
+      if (watch.length) numbers[fx.id] = one?.numbers ?? []
       if (one && one.thrownAt != null) thrown[fx.id] = one.thrownAt
     }
   } finally { await page?.close() }
-  return {chunk, kinds: Object.fromEntries([...lang.ops].map(([n, d]) => [n, d.kinds])), ran, thrown}
+  return {chunk, kinds: Object.fromEntries([...lang.ops].map(([n, d]) => [n, d.kinds])), ran, thrown, ...(watch.length ? {numbers} : {})}
 }
 
 /** A value as a trace line shows it: a primitive, an array or a plain object as `encode` writes it (members shown
