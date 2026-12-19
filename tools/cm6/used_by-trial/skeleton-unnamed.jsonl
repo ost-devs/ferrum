@@ -1,0 +1,27 @@
+{"file": "mirrors/cm6/state/src/char.ts", "line": 13, "unit": "surrogateLow", "kind": "&&"}
+{"file": "mirrors/cm6/state/src/char.ts", "line": 14, "unit": "surrogateHigh", "kind": "&&"}
+{"file": "mirrors/cm6/state/src/facet.ts", "line": 460, "unit": "Configuration.constructor", "kind": "while"}
+{"file": "mirrors/cm6/state/src/facet.ts", "line": 474, "unit": "Configuration.resolve", "kind": "for-of"}
+{"file": "mirrors/cm6/state/src/facet.ts", "line": 475, "unit": "Configuration.resolve", "kind": "if", "else": true}
+{"file": "mirrors/cm6/state/src/facet.ts", "line": 476, "unit": "Configuration.resolve", "kind": "||"}
+{"file": "mirrors/cm6/state/src/rangeset.ts", "line": 280, "unit": "RangeSet.update", "kind": "while"}
+{"file": "mirrors/cm6/state/src/rangeset.ts", "line": 280, "unit": "RangeSet.update", "kind": "||", "cond": true}
+{"file": "mirrors/cm6/state/src/rangeset.ts", "line": 374, "unit": "RangeSet.compare", "kind": "param-default"}
+{"file": "mirrors/cm6/state/src/rangeset.ts", "line": 400, "unit": "RangeSet.eq", "kind": "for"}
+{"file": "mirrors/cm6/state/src/rangeset.ts", "line": 448, "unit": "RangeSet.of", "kind": "param-default"}
+{"file": "mirrors/cm6/state/src/rangeset.ts", "line": 598, "unit": "LayerCursor.endSide", "kind": "?:"}
+{"file": "mirrors/cm6/state/src/rangeset.ts", "line": 623, "unit": "LayerCursor.forward", "kind": "if"}
+{"file": "mirrors/cm6/state/src/rangeset.ts", "line": 623, "unit": "LayerCursor.forward", "kind": "||"}
+{"file": "mirrors/cm6/state/src/rangeset.ts", "line": 703, "unit": "HeapCursor.forward", "kind": "for-of"}
+{"file": "mirrors/cm6/state/src/rangeset.ts", "line": 704, "unit": "HeapCursor.forward", "kind": "for"}
+{"file": "mirrors/cm6/state/src/rangeset.ts", "line": 705, "unit": "HeapCursor.forward", "kind": "if"}
+{"file": "mirrors/cm6/state/src/rangeset.ts", "line": 705, "unit": "HeapCursor.forward", "kind": "||"}
+{"file": "mirrors/cm6/state/src/rangeset.ts", "line": 766, "unit": "SpanCursor.goto", "kind": "param-default"}
+{"file": "mirrors/cm6/state/src/rangeset.ts", "line": 778, "unit": "SpanCursor.forward", "kind": "while"}
+{"file": "mirrors/cm6/state/src/rangeset.ts", "line": 778, "unit": "SpanCursor.forward", "kind": "&&", "cond": true}
+{"file": "mirrors/cm6/state/src/rangeset.ts", "line": 778, "unit": "SpanCursor.forward", "kind": "||"}
+{"file": "mirrors/cm6/state/src/rangeset.ts", "line": 905, "unit": "remove", "kind": "for"}
+{"file": "mirrors/cm6/state/src/rangeset.ts", "line": 910, "unit": "insert", "kind": "for"}
+{"file": "mirrors/cm6/state/src/rangeset.ts", "line": 916, "unit": "findMinIndex", "kind": "for"}
+{"file": "mirrors/cm6/state/src/rangeset.ts", "line": 917, "unit": "findMinIndex", "kind": "if"}
+{"file": "mirrors/cm6/state/src/rangeset.ts", "line": 917, "unit": "findMinIndex", "kind": "||"}
