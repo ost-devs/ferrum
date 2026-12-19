@@ -1,0 +1,96 @@
+done row view.cm6.122
+done row view.cm6.123
+done row view.cm6.124
+done row view.cm6.125
+done row view.cm6.126
+done row view.cm6.127
+done row view.cm6.128
+done row view.cm6.129
+done row view.cm6.130
+done row view.cm6.131
+done row view.cm6.132
+done row view.cm6.133
+done row view.cm6.134
+done row view.cm6.135
+done row view.cm6.136
+done row view.cm6.137
+done row view.cm6.138
+done row view.cm6.139
+done row view.cm6.140
+done row view.cm6.141
+done row view.cm6.142
+done row view.cm6.143
+done row view.cm6.144
+done row view.cm6.145
+done row view.cm6.146
+done row view.cm6.147
+done row view.cm6.148
+done row view.cm6.149
+done row view.cm6.279
+done row view.cm6.280
+done row view.cm6.281
+done row view.cm6.282
+done row view.cm6.283
+done row view.cm6.284
+done row view.cm6.285
+done row view.cm6.286
+done row view.cm6.287
+done row view.cm6.288
+done row view.cm6.289
+done row view.cm6.290
+done row view.cm6.291
+done row view.cm6.292
+done row view.cm6.293
+done row view.cm6.294
+done row view.cm6.295
+done row view.cm6.296
+done row view.cm6.297
+done row view.cm6.298
+done row view.cm6.299
+done row view.cm6.150
+done row view.cm6.151
+done row view.cm6.152
+done row view.cm6.153
+done row view.cm6.154
+done row view.cm6.155
+done row view.cm6.156
+done row view.cm6.157
+done row view.cm6.158
+done row view.cm6.159
+done row view.cm6.187
+done row view.cm6.189
+done row view.cm6.190
+done row view.cm6.211
+done row view.cm6.212
+done row view.cm6.213
+done row view.cm6.214
+done row view.cm6.270
+done row view.cm6.271
+done row view.cm6.303
+done row view.cm6.304
+done row view.cm6.305
+done file mirrors/cm6/view/src/decoration.ts
+done file mirrors/cm6/view/src/matchdecorator.ts
+done file mirrors/cm6/view/src/special-chars.ts
+done file mirrors/cm6/view/src/highlight-space.ts
+done file mirrors/cm6/view/src/active-line.ts
+done file mirrors/cm6/view/src/placeholder.ts
+done file mirrors/cm6/view/src/heightmap.ts
+done file mirrors/cm6/view/src/viewstate.ts
+done unit mirrors/cm6/view/src/placeholder.ts:10 Placeholder.toDOM
+done unit mirrors/cm6/view/src/placeholder.ts:22 Placeholder.coordsAt
+done unit mirrors/cm6/view/src/special-chars.ts:58 supportsTabSize
+done unit mirrors/cm6/view/src/special-chars.ts:155 SpecialCharWidget.toDOM
+done unit mirrors/cm6/view/src/special-chars.ts:176 TabWidget.toDOM
+done unit mirrors/cm6/view/src/viewstate.ts:11 visiblePixelRange
+done unit mirrors/cm6/view/src/viewstate.ts:39 inWindow
+done unit mirrors/cm6/view/src/viewstate.ts:45 fullPixelRange
+done unit mirrors/cm6/view/src/viewstate.ts:90 LineGapWidget.toDOM
+done unit mirrors/cm6/view/src/viewstate.ts:113 ViewState.pixelViewport
+done unit mirrors/cm6/view/src/viewstate.ts:266 ViewState.measure
+done unit mirrors/cm6/view/src/viewstate.ts:600 ViewState.getScrollOffset
+done unit mirrors/cm6/view/src/heightmap.ts:598 HeightMapBranch.toString
+done question F3.Q1
+done question F3.Q2
+done question F3.Q3
+done question F3.Q4

@@ -92,12 +92,3 @@ that is not your group's, a malformed question. Fix the files until it passes, a
 Counts (rows, files, unit lines, questions), unfinished keys or `none`, the five findings that most bear on the
 dispositions with their keys, the `s1_check.py` line; then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## F3: decorations, heights, the viewport
-
-**Redoes:** none
-Files (`mirrors/cm6/view/src/`): `decoration.ts`, `matchdecorator.ts`, `special-chars.ts`, `highlight-space.ts`,
-`active-line.ts`, `placeholder.ts`, `heightmap.ts`, `viewstate.ts`. 71 rows, 253 units; owed: the 12 with a direct DOM
-read and the 1 no row reaches.
-- Read first: `python3 tools/cm6/unit_facts.py ferrum-view --files decoration.ts,matchdecorator.ts,special-chars.ts,highlight-space.ts,active-line.ts,placeholder.ts,heightmap.ts,viewstate.ts > .scratch/s1-F3-facts.txt`
-- Check: `python3 tools/cm6/s1_check.py ferrum-view --group F3 --files decoration.ts,matchdecorator.ts,special-chars.ts,highlight-space.ts,active-line.ts,placeholder.ts,heightmap.ts,viewstate.ts`
-
