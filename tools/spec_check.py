@@ -301,9 +301,9 @@ def main():
     # test row replaces the row of raw/tests.jsonl with its id
     def opt(name): p = os.path.join(base, "raw", name); return rows(p) if os.path.exists(p) else []
     beh = opt("behaviors.jsonl")
-    home = {}  # a behavior of a chunk's own file -> that chunk: its fixture ids without a "chunk:" prefix are that chunk's
+    owner = {}  # a row of a chunk's own file (by the row, not its id) -> that chunk: its fixture ids without a "chunk:" prefix are that chunk's
     for c in chunks:
-        for b in opt(f"{c}-behaviors.jsonl"): beh.append(b); home[b["id"]] = c
+        for b in opt(f"{c}-behaviors.jsonl"): beh.append(b); owner[id(b)] = c
     filled = {t["id"]: t for c in chunks for t in opt(f"{c}-tests.jsonl")}
     tests = [filled.pop(t["id"], t) for t in opt("tests.jsonl")] + list(filled.values())
     specified = {c for c in chunks if os.path.exists(os.path.join(base, "raw", f"{c}-behaviors.jsonl"))}
@@ -313,7 +313,7 @@ def main():
           or os.path.exists(os.path.join(base, "fixtures", c + ".jsonl")) else [] for c in chunks}
     # with per-chunk files and --chunk, the behavior checks read the named chunks' behaviors and fixtures; ids, the
     # fixtures' citations and their chunk prefixes are resolved against every chunk
-    mine = (lambda b: home.get(b["id"]) in only) if per_chunk and only else (lambda b: True)
+    mine = (lambda b: owner.get(id(b)) in only) if per_chunk and only else (lambda b: True)
     mine_c = (lambda c: c in only) if per_chunk and only else (lambda c: True)
     print(f"rows: inventory {len(inv)}, behaviors {len(beh)}, tests {len(tests)}, fixtures "
           + ", ".join(f"{c} {len(v)}" for c, v in fx.items()) + f" (total {sum(map(len, fx.values()))})")
@@ -339,7 +339,7 @@ def main():
     for b in beh:
         if not mine(b): continue
         if not b.get("fixtures") and not b.get("golden_note"): no_fx.append(b["id"])
-        c = home.get(b["id"]) or chunk_of.get(b["item_id"])
+        c = owner.get(id(b)) or chunk_of.get(b["item_id"])
         for f in b.get("fixtures") or []:
             fid, fc = (f.split(":")[1], f.split(":")[0]) if ":" in f else (f, c)
             if fid not in fx_ids.get(fc, ()): dangling.append(f"{b['id']}->{f}")
@@ -351,7 +351,7 @@ def main():
     row_fx = collections.defaultdict(set)
     for b in beh:
         for f in b.get("fixtures") or []:
-            row_fx[b["id"]].add((f.split(":")[0], f.split(":")[1]) if ":" in f else (home.get(b["id"]) or chunk_of.get(b["item_id"]), f))
+            row_fx[b["id"]].add((f.split(":")[0], f.split(":")[1]) if ":" in f else (owner.get(id(b)) or chunk_of.get(b["item_id"]), f))
     mine_ids = {b["id"] for b in beh if mine(b)}
     not_back = [f"{b}->{c}:{i}" for b, s in row_fx.items() if b in mine_ids for c, i in sorted(s) if (c, i) in fx_beh and b not in fx_beh[(c, i)]]
     not_listed = [f"{c}:{i}->{b}" for (c, i), s in fx_beh.items() if mine_c(c) for b in sorted(s) if b in beh_ids and (c, i) not in row_fx[b]]
@@ -442,8 +442,11 @@ def main():
                               os.path.join("tools", "cm6", "replay.ts"), crate, *todo],
                              cwd=ROOT, capture_output=True, text=True, timeout=3600)
         throw_rows = collections.defaultdict(set)   # "mirrors/…/file.ts:line" -> the fixtures its rows list
-        tp = os.path.join(base, "raw", "throws.jsonl")
-        for t in (rows(tp) if os.path.exists(tp) else []): throw_rows[t["cm6"].split(" ")[0]].update(t.get("fixtures", []))
+        # raw/throws.jsonl, and before S3 joins them each chunk's raw/<chunk>-throws.jsonl, whose fixture ids without
+        # a "chunk:" prefix are that chunk's
+        for t in opt("throws.jsonl"): throw_rows[t["cm6"].split(" ")[0]].update(t.get("fixtures", []))
+        for c in chunks:
+            for t in opt(f"{c}-throws.jsonl"): throw_rows[t["cm6"].split(" ")[0]].update(f if ":" in f else f"{c}:{f}" for f in t.get("fixtures", []))
         reps = {}
         for l in out.stdout.split("\n"):
             if l.startswith("{"): r = json.loads(l); reps[r["chunk"]] = r
@@ -494,7 +497,7 @@ def main():
             a = open(os.path.join(base, "fixtures", c + ".jsonl"), "rb").read()
             b = open(os.path.join(work, "docs", "parity", crate, "fixtures", c + ".jsonl"), "rb").read()
             if engines.get(c) == "browser":
-                # a browser chunk: the build of the browser is recorded (engine.browser) and compared apart, so that
+                # a browser chunk: the build of the browser is recorded (engine.browser, engine.platform.chrome_version) and compared apart, so that
                 # another build fails exactly when an output or the data its outputs depend on change
                 builds = set()
                 def unbuilt(raw):
@@ -502,7 +505,11 @@ def main():
                     for l in raw.decode("utf-8").split("\n"):
                         if not l.strip(): out.append(l); continue
                         r = json.loads(l); e = r.get("input", {}).get("engine") if isinstance(r.get("input"), dict) else None
-                        if isinstance(e, dict) and "browser" in e: builds.add(e.pop("browser"))
+                        if isinstance(e, dict) and "browser" in e:
+                            # the build and what follows from it alone: cm6's chrome_version is the major of the user
+                            # agent tools/cm6/browser.ts sets from the build
+                            v = (e.get("platform") or {}).pop("chrome_version", None)
+                            builds.add(e.pop("browser") + (f" (chrome_version {v})" if v is not None else ""))
                         out.append(json.dumps(r, ensure_ascii=False))
                     return "\n".join(out).encode("utf-8")
                 a, b = unbuilt(a), unbuilt(b)

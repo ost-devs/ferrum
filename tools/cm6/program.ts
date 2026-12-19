@@ -221,6 +221,9 @@ export class Language {
   numbers = new Set<number>()
   /** Where the last `evaluate` ended in an uncaught throw (`throwSite`), else null. It is not part of the output. */
   thrownAt: string | null = null
+  /** The stack of the uncaught throw whose `thrownAt` is "": in the page every frame names the bundle, and
+   * tools/cm6/browser.ts maps them to cm6's sources with the bundle's source map. */
+  thrownStack: string | null = null
   /** `descriptive`: the top-level input keys no op reads. `setup`: builds, from the decoded input, what the chunk's
    * ops need before the steps run (it becomes `p.chunk`); it runs inside the capture, so a throw in it is an output. */
   constructor(readonly chunk: string, readonly descriptive: readonly string[], readonly setup?: (input: any, p: Program) => any) {
@@ -294,7 +297,7 @@ export class Language {
   /** Run a decoded input step by step: yields each top-level step whose op runs between steps (see "Ops between
    * steps") before running it, and returns the output. */
   *evaluation(inp: any): Generator<any, {ok: any} | {error: {name: string, message: string}}, void> {
-    this.ran = new Set(); this.numbers = new Set(); this.thrownAt = null
+    this.ran = new Set(); this.numbers = new Set(); this.thrownAt = null; this.thrownStack = null
     const program = Array.isArray(inp?.steps)
     try {
       const p = new Program(this)
@@ -312,6 +315,7 @@ export class Language {
     } catch (e: any) {
       if (program) { markRead(inp.steps); markRead(inp.out) } else markRead(inp)
       this.thrownAt = throwSite(e)
+      if (!this.thrownAt) this.thrownStack = String(e?.stack ?? "")
       return {error: {name: e?.name ?? "Error", message: String(e?.message ?? e)}}
     }
   }

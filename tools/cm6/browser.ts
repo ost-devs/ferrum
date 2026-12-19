@@ -25,11 +25,12 @@
 //   format, the bundle and its source map kept under .scratch/browser-runner/, so that c8 maps it to cm6's source as it
 //   does a Node run's (property 7).
 import {spawn, type ChildProcess} from "node:child_process"
-import {createRequire} from "node:module"
+import {createRequire, SourceMap} from "node:module"
 import {createHash} from "node:crypto"
 import {mkdirSync, readFileSync, writeFileSync, existsSync} from "node:fs"
 import {basename, dirname, join, resolve} from "node:path"
 import {fileURLToPath, pathToFileURL} from "node:url"
+import {throwSite} from "@harness/program"
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..")
 const FONT_DIR = join(REPO, "tools", "cm6", "browser")
@@ -161,7 +162,8 @@ class Page {
   /** The V8 coverage of the bundle in the realms this page has left, merged (with NODE_V8_COVERAGE set). */
   coverage: any = null
   constructor(readonly cdp: Cdp, readonly session: string, readonly platform: Platform, readonly bundleUrl: string,
-              readonly load: (page: Page) => Promise<void>, readonly merge: (covs: any[]) => any) {}
+              readonly load: (page: Page) => Promise<void>, readonly merge: (covs: any[]) => any,
+              readonly site: (stack: string) => string) {}
   send(method: string, params: any = {}) { return this.cdp.send(method, params, this.session) }
   /** Evaluate an expression in the page; its value (by value), or a thrown Error with the page's message. */
   async eval(expression: string, awaitPromise = false): Promise<any> {
@@ -201,13 +203,32 @@ class Page {
     this.used = true
     let r = JSON.parse(await this.eval(`__ferrum.begin(${JSON.stringify(JSON.stringify(input))}, ${replay}, ${JSON.stringify(watch)})`))
     while (r.request) { await this.perform(r.request); r = JSON.parse(await this.eval(`__ferrum.resume()`)) }
-    return r.done
+    // the stack of an uncaught throw names the bundle, whose source map Chromium does not apply to Error.stack: its
+    // frames are mapped here, so that `thrownAt` is the cm6 site tools/cm6/program.ts `throwSite` gives in Node
+    const {stack, ...done} = r.done
+    if (done.thrownAt === "" && stack) done.thrownAt = this.site(stack)
+    return done
+  }
+}
+
+/** The cm6 site of a stack whose frames name the bundle: its first frame the source map puts in a cm6 package's
+ * source, as `throwSite` writes it; "" when none is there (a throw of the interpreter or of a callback). */
+const siteOf = (map: any) => {
+  const sm = new SourceMap(map)
+  return (stack: string): string => {
+    for (const m of stack.matchAll(/bundle\.js:(\d+):(\d+)/g)) {
+      const e: any = sm.findEntry(Number(m[1]) - 1, Number(m[2]) - 1)
+      const s = e?.originalSource ? throwSite({stack: `${e.originalSource}:${e.originalLine + 1}`}) : ""
+      if (s) return s
+    }
+    return ""
   }
 }
 
 export class Runner {
   private pages = new Map<Platform, Promise<Page>>()
-  private constructor(private child: ChildProcess, readonly cdp: Cdp, private bundle: {code: string, url: string}, readonly version: string, readonly patches: string[], private harness: string) {}
+  private realms = 0
+  private constructor(private child: ChildProcess, readonly cdp: Cdp, private bundle: {code: string, url: string}, readonly version: string, readonly patches: string[], private harness: string, private site: (stack: string) => string) {}
 
   static async open(o: {crate: string, chunk: string | null, tests?: {dir: string, files: string[]}, harness?: string}): Promise<Runner> {
     const base = join(REPO, "docs", "parity", o.crate)
@@ -267,7 +288,7 @@ export class Runner {
     const cdp = new Cdp(child.stdio[3] as any, child.stdio[4] as any, () => err)
     const v = await cdp.send("Browser.getVersion")
     const patches = existsSync(join(harness, "harness.json")) ? JSON.parse(readFileSync(join(harness, "harness.json"), "utf8")).patches ?? [] : []
-    return new Runner(child, cdp, {code, url}, v.product, patches, harness)
+    return new Runner(child, cdp, {code, url}, v.product, patches, harness, siteOf(map))
   }
 
   /** The page of a platform, opened at its first use. */
@@ -280,7 +301,7 @@ export class Runner {
   private async newPage(platform: Platform): Promise<Page> {
     const {targetId} = await this.cdp.send("Target.createTarget", {url: "about:blank"})
     const {sessionId} = await this.cdp.send("Target.attachToTarget", {targetId, flatten: true})
-    const page = new Page(this.cdp, sessionId, platform, this.bundle.url, p => this.loadDocument(p), merger(this.harness))
+    const page = new Page(this.cdp, sessionId, platform, this.bundle.url, p => this.loadDocument(p), merger(this.harness), this.site)
     const major = /\/(\d+)\./.exec(this.version)?.[1] ?? "0"
     await page.send("Page.enable")
     await page.send("Runtime.enable")
@@ -301,7 +322,10 @@ export class Runner {
   private async loadDocument(page: Page): Promise<void> {
     const {frameId} = await page.send("Page.navigate", {url: "about:blank"})
     await page.send("Page.setDocumentContent", {frameId, html: PAGE})
-    await page.eval(this.bundle.code)
+    // precise coverage is started again in each new document: started once, the realms after the first gave V8's
+    // best-effort coverage (function counts, no blocks), which @bcoe/v8-coverage's merge drops beside block coverage
+    // (heights' 281 programs: 567 calls of heightMetrics taken, 2 merged)
+    await page.eval(this.bundle.code.replace(/\n\/\/# sourceMappingURL=/, `\n// realm ${String(++this.realms).padStart(9, "0")}\n//# sourceMappingURL=`))
   }
 
   /** The output of one input, as `lang.run(input)` gives it in Node. */
