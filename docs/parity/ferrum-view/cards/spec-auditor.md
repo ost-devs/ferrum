@@ -6,7 +6,7 @@ you need is here; `docs/parity/ferrum-view/plan.md` "S1 facts: the groups" is th
 
 Write only, for your group `<G>`: `docs/parity/ferrum-view/raw/s1-<G>.jsonl`, `raw/units-<G>.jsonl`,
 `raw/s1-<G>-questions.jsonl`, `raw/s1-<G>.progress` (one line per finished row or unit, so a stopped run can be
-continued). Nothing else, no commit.
+continued), and `.scratch/s1-<G>-facts.txt`. Nothing else, no commit.
 
 ### What the tools already give, and you never write again
 
@@ -18,7 +18,8 @@ continued). Nothing else, no commit.
   that hold it (`held_by`) and that reach it (`reached_from`), and its branch skeleton.
 - `docs/parity/ferrum-view/raw/untyped.jsonl`: every member read through a receiver typed `any`, in every package.
 
-Start by running your section's `unit_facts.py` command and read its output before the source. Then read the source
+Start by running your section's `unit_facts.py` command with its output sent to `.scratch/s1-<G>-facts.txt` (runs of
+other groups write beside yours: a shared path gets overwritten), and read that file before the source. Then read the source
 of your files whole. What the checker cannot see (the header of `tools/cm6/used_by.cjs`, "What the checker cannot
 see" and the `calls` field) is what you still judge: a read through `any`, a call through a callback parameter, a name
 built at run time. Structural uses (`, structural`) and implementations of an interface of the package by a value
@@ -91,41 +92,24 @@ that is not your group's, a malformed question. Fix the files until it passes, a
 Counts (rows, files, unit lines, questions), unfinished keys or `none`, the five findings that most bear on the
 dispositions with their keys, the `s1_check.py` line; then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## F6: the tile tree, the DOM and the platform
-
-**Redoes:** none
-Files (`mirrors/cm6/view/src/`): `docview.ts`, `tile.ts`, `buildtile.ts`, `dom.ts`, `attributes.ts`, `theme.ts`,
-`browser.ts`, `index.ts`; and the parts of `mirrors/marijn/style-mod/src/style-mod.js` that `theme.ts` reads. 9 rows,
-285 units, every one owed.
-- Read first: `python3 tools/cm6/unit_facts.py ferrum-view --files docview.ts,tile.ts,buildtile.ts,dom.ts,attributes.ts,theme.ts,browser.ts,index.ts`
-- Check: `python3 tools/cm6/s1_check.py ferrum-view --group F6 --files docview.ts,tile.ts,buildtile.ts,dom.ts,attributes.ts,theme.ts,browser.ts,index.ts --all-units`
-- The unit rows say what computes from the state and the decorations alone (which content a line holds, how marks
-  nest, where widgets go, which attributes a line or a mark carries) and what builds or reconciles DOM nodes.
-
-## F7: from an event to a transaction
-
-**Redoes:** none
-Files (`mirrors/cm6/view/src/`): `input.ts`, `domchange.ts`, `domobserver.ts`, `domreader.ts`, `editcontext.d.ts`.
-3 rows, 209 units, every one owed.
-- Read first: `python3 tools/cm6/unit_facts.py ferrum-view --files input.ts,domchange.ts,domobserver.ts,domreader.ts,editcontext.d.ts`
-- Check: `python3 tools/cm6/s1_check.py ferrum-view --group F7 --files input.ts,domchange.ts,domobserver.ts,domreader.ts,editcontext.d.ts --all-units`
-- The unit rows say what each event handler computes from the state, what it reads from the DOM or the event, and
-  what the browser delivers (`beforeinput`, composition events, `EditContext`).
-
 ## F1: the view
 
 **Redoes:** none
-Files: `mirrors/cm6/view/src/editorview.ts`. 92 rows, 104 units; owed: the 11 with a direct DOM read.
-- Read first: `python3 tools/cm6/unit_facts.py ferrum-view --files editorview.ts`
+**Continues:** S1 facts F1
+Files: `mirrors/cm6/view/src/editorview.ts`. 92 rows, 104 units; owed: the 12 with a direct DOM read (`EditorView.scrollSnapshot`
+at :955 among them: its destructuring read of `scrollTop` and `scrollLeft` is now listed). A stopped run wrote rows
+view.cm6.001 to view.cm6.030, checked by `s1_check.py`; keep them, and write rows view.cm6.031 to view.cm6.092, the file
+line, the 12 unit lines, your questions and the progress file. Its first line, for the form:
+
+From `docs/parity/ferrum-view/raw/s1-F1.jsonl`:
+```
+{"id": "view.cm6.001", "does": "The view object: holds the current state (through viewState), the DOM elements dom > [announceDOM, scrollDOM > contentDOM] (mirrors/cm6/view/src/editorview.ts:181-194), the plugin instances, the ViewState (heights, viewport), the DocView (drawn content), the DOMObserver and the InputState, and runs the update state machine Idle / Updating / Measuring (mirrors/cm6/view/src/editorview.ts:63-81): update and setState write the DOM, a measure scheduled with requestAnimationFrame then reads layout and may update again until stable.", "platform": "The class row has no unit of its own; each member's reads are on its row (constructor view.cm6.012, update view.cm6.014, requestMeasure view.cm6.017, hasFocus view.cm6.045, destroy view.cm6.048). TypeScript: `declare inputState` (mirrors/cm6/view/src/editorview.ts:149) and `declare private styleModules` (mirrors/cm6/view/src/editorview.ts:160) are type-only field declarations assigned later (constructor :211, mountStyles :580), so the getters composing/compositionStarted guard `!!this.inputState` for calls made before :211.", "used_by_added": []}
+```
+
+The references through `{state, dispatch}` (rows view.cm6.002 and .013) and the implementations of interfaces are now in
+`docs/parity/ferrum-view/raw/used_by.jsonl` (`, structural`, `, implementation`): never add them again.
+- Read first: `python3 tools/cm6/unit_facts.py ferrum-view --files editorview.ts > .scratch/s1-F1-facts.txt`
 - Check: `python3 tools/cm6/s1_check.py ferrum-view --group F1 --files editorview.ts`
-
-## F2: extensions, keymaps, tooltips
-
-**Redoes:** none
-Files (`mirrors/cm6/view/src/`): `extension.ts`, `keymap.ts` with the parts of `mirrors/marijn/w3c-keyname/index.js`
-it reads, `tooltip.ts`. 73 rows, 152 units; owed: the 30 with a direct DOM read and the 3 no row reaches.
-- Read first: `python3 tools/cm6/unit_facts.py ferrum-view --files extension.ts,keymap.ts,tooltip.ts`
-- Check: `python3 tools/cm6/s1_check.py ferrum-view --group F2 --files extension.ts,keymap.ts,tooltip.ts`
 
 ## F3: decorations, heights, the viewport
 
@@ -133,15 +117,16 @@ it reads, `tooltip.ts`. 73 rows, 152 units; owed: the 30 with a direct DOM read 
 Files (`mirrors/cm6/view/src/`): `decoration.ts`, `matchdecorator.ts`, `special-chars.ts`, `highlight-space.ts`,
 `active-line.ts`, `placeholder.ts`, `heightmap.ts`, `viewstate.ts`. 71 rows, 253 units; owed: the 12 with a direct DOM
 read and the 1 no row reaches.
-- Read first: `python3 tools/cm6/unit_facts.py ferrum-view --files decoration.ts,matchdecorator.ts,special-chars.ts,highlight-space.ts,active-line.ts,placeholder.ts,heightmap.ts,viewstate.ts`
+- Read first: `python3 tools/cm6/unit_facts.py ferrum-view --files decoration.ts,matchdecorator.ts,special-chars.ts,highlight-space.ts,active-line.ts,placeholder.ts,heightmap.ts,viewstate.ts > .scratch/s1-F3-facts.txt`
 - Check: `python3 tools/cm6/s1_check.py ferrum-view --group F3 --files decoration.ts,matchdecorator.ts,special-chars.ts,highlight-space.ts,active-line.ts,placeholder.ts,heightmap.ts,viewstate.ts`
 
 ## F4: bidi, cursor motion, layers and selection drawing
 
 **Redoes:** none
 Files (`mirrors/cm6/view/src/`): `bidi.ts`, `cursor.ts`, `layer.ts`, `draw-selection.ts`, `rectangular-selection.ts`,
-`dropcursor.ts`, `scrollpastend.ts`. 39 rows, 123 units; owed: the 31 with a direct DOM read and the 3 no row reaches.
-- Read first: `python3 tools/cm6/unit_facts.py ferrum-view --files bidi.ts,cursor.ts,layer.ts,draw-selection.ts,rectangular-selection.ts,dropcursor.ts,scrollpastend.ts`
+`dropcursor.ts`, `scrollpastend.ts`. 39 rows, 123 units; owed: the 33 with a direct DOM read or reached
+from no row (31 and 3, one of them both).
+- Read first: `python3 tools/cm6/unit_facts.py ferrum-view --files bidi.ts,cursor.ts,layer.ts,draw-selection.ts,rectangular-selection.ts,dropcursor.ts,scrollpastend.ts > .scratch/s1-F4-facts.txt`
 - Check: `python3 tools/cm6/s1_check.py ferrum-view --group F4 --files bidi.ts,cursor.ts,layer.ts,draw-selection.ts,rectangular-selection.ts,dropcursor.ts,scrollpastend.ts`
 
 ## F5: gutters, panels, dialogs
@@ -149,5 +134,5 @@ Files (`mirrors/cm6/view/src/`): `bidi.ts`, `cursor.ts`, `layer.ts`, `draw-selec
 **Redoes:** none
 Files (`mirrors/cm6/view/src/`): `gutter.ts`, `panel.ts`, `dialog.ts`. 46 rows, 88 units; owed: the 22 with a direct
 DOM read.
-- Read first: `python3 tools/cm6/unit_facts.py ferrum-view --files gutter.ts,panel.ts,dialog.ts`
+- Read first: `python3 tools/cm6/unit_facts.py ferrum-view --files gutter.ts,panel.ts,dialog.ts > .scratch/s1-F5-facts.txt`
 - Check: `python3 tools/cm6/s1_check.py ferrum-view --group F5 --files gutter.ts,panel.ts,dialog.ts`
