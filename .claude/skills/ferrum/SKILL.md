@@ -34,7 +34,7 @@ A headless, embeddable Rust editor engine whose core has cm6's architecture and 
 | Each crate has its own plan for each stage; the briefs are short | A procedure fixed before a crate's facts exist was wrong twice for the first crate; the consultant derives the plan from the crate and the ledger | `docs/workflow/README.md` §1, §7; `docs/parity/<crate>/plan.md` |
 
 ## Known open gaps
-- Foundational decisions D3 (syntax backend), D4 (layout contract), D7 (style model), D8 (input, IME, accessibility) and the rest of D5 are open; D1, D2, D6, D9, D10 and D5's `StateCommand` are decided, with D11 onward in `.claude/rules/decisions.md`. The consultant takes each when its evidence exists and before the work that needs it. `ferrum-foundation.md` §6.
+- Foundational decisions D3 (syntax backend), D4 (layout contract) and the rest of D5 are open; D1, D2, D6, D7 (style model), D8 (input, IME, accessibility), D9, D10 and D5's `StateCommand` are decided, with D11 onward in `.claude/rules/decisions.md`. The consultant takes each when its evidence exists and before the work that needs it. `ferrum-foundation.md` §6.
 - Which crates exist and their conformance verdicts: the repository's `README.md`; where the work is: `docs/progress/`. The work runs crate by crate through `/ferrum-run`.
 
 ## Where each topic lives
