@@ -2,9 +2,9 @@
 
 Where the work is, and nothing else (`docs/workflow/README.md` §5 "State"): what runs and what remains, never what finished. What each finished run cost and found: its `step` row in `python3 tools/ledger.py report ferrum-view` and its evidence file; why: `docs/decisions/`. How this crate goes through the stage: its `plan.md` under `docs/parity/ferrum-view/`, written at the consultant's plan call.
 
-- **Stage:** specification, step S2 pilot of the "Specification" section of `docs/parity/ferrum-view/plan.md`.
-- **Now:** the pilot review (consultant), the row "pilot review" of `docs/parity/ferrum-view/plan.md`'s step table.
-- **Next, in order:** the other S2 chunks as the pilot review leaves them, `render` and `input` last, in the parts of `plan.md` "S2: the chunks".
+- **Stage:** specification, step T5 of the "Specification" section of `docs/parity/ferrum-view/plan.md`.
+- **Now:** T5 (orchestrator): property 10 and the browser runner and `tools/spec_check.py` on up to 4 pages at once, with the trial the plan's row names.
+- **Next, in order:** S2 fix (one `spec-auditor`, after T5 for its item (iv)); the other S2 chunks, `render` and `input` last, in the parts of `plan.md` "S2: the chunks".
 - **Waiting on:** nothing.
 - **Read before acting:** `docs/workflow/README.md` whole; `docs/workflow/specification.md`; `docs/foundation/ferrum-foundation.md` §1–§2; `docs/parity/ferrum-view/questions.md`; the rows of `docs/parity/ferrum-state/raw/improvements.jsonl` whose `when` names `ferrum-view`; M96 in `docs/workflow/questions.md`.
 - **Set up a session:** `python3 .claude/skills/mirrors/fetch_mirrors.py` if `mirrors/cm6/` is missing; the Rust of every check is the one `rust-toolchain.toml` pins.
