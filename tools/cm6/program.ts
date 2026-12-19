@@ -86,6 +86,12 @@
 //   callbacks  observes how often or in which order cm6 calls a function the input supplies, beyond what the call returns
 //   harness    touches no cm6 value
 //
+// Ops between steps (a browser chunk, docs/parity/ferrum-view/plan.md "The browser"): an op registered with
+// {between: true} is one the runner performs outside the page (trusted input through the DevTools protocol), so the
+// page must be idle when it runs. It is allowed only as a step of the program itself, never inside another op: there
+// `evaluation` stops, the runner performs it, and the steps go on in the same page. Its value is what its `run` gives
+// once the runner has performed it. `evaluate` (the Node engine) fails on one: no chunk run in Node registers it.
+//
 // Reading every part of an input. Replay records each key that is read and fails on a key nothing read: such a key
 // says something about the run that the run does not do. So the evaluator reads what it skips, with `markRead`: a
 // step whose `if` is false, the steps and `out` after an uncaught throw, the steps and `result` of a `try` that
@@ -95,6 +101,7 @@ import {encode, decode} from "@harness/lib"
 export type Kind = "api" | "internal" | "identity" | "callbacks" | "harness"
 export const KINDS: readonly Kind[] = ["api", "internal", "identity", "callbacks", "harness"]
 type OpFn = (a: any, p: Program) => any
+type OpDef = {kinds: Kind[], run: OpFn, between?: boolean}
 
 /** Read every key of x, at any depth (see "Reading every part of an input"). */
 export function markRead(x: any): void {
@@ -128,6 +135,7 @@ export class Program {
   op(a: any): any {
     const def = this.lang.ops.get(a.op)
     if (!def) throw new Error("interp: unknown op " + a.op)
+    if (def.between) throw new Error(`interp: op ${a.op} runs only as a step of the program, not inside another op`)
     this.lang.ran.add(a.op)
     return def.run(a, this)
   }
@@ -156,9 +164,42 @@ export function throwSite(e: any): string {
   return m ? `mirrors/cm6/${m[1]}/src/${m[2]}:${m[3]}` : ""
 }
 
+/** A view of `root` that records the path of every own key read, at any depth (replay, in Node or in the page). */
+export function tracked(root: any) {
+  const read = new Set<string>(), cache = new WeakMap<object, any>()
+  const wrap = (o: any, path: string): any => {
+    if (!o || typeof o != "object") return o
+    let px = cache.get(o)
+    if (!px) cache.set(o, px = new Proxy(o, {get(t, k, r) {
+      const v = Reflect.get(t, k, r)
+      if (typeof k != "string" || !Object.prototype.hasOwnProperty.call(t, k) || (Array.isArray(t) && k == "length")) return v
+      read.add(path + "/" + k)
+      return wrap(v, path + "/" + k)
+    }}))
+    return px
+  }
+  return {view: wrap(root, ""), read}
+}
+
+/** The keys of `inp` that `read` (of `tracked`) does not hold, outside the descriptive top-level keys; array indexes
+ * are written []. */
+export function unreadPaths(inp: any, read: Set<string>, descriptive: readonly string[]): string[] {
+  const out: string[] = []
+  const walk = (o: any, path: string, shown: string) => {
+    if (!o || typeof o != "object") return
+    for (const k of Object.keys(o)) {
+      if (path == "" && descriptive.includes(k)) continue
+      const at = path + "/" + k, name = shown + "/" + (Array.isArray(o) ? "[]" : k)
+      if (!read.has(at)) out.push(name); else walk(o[k], at, name)
+    }
+  }
+  walk(inp, "", "")
+  return [...new Set(out)]
+}
+
 /** A chunk's interpreter: the language's ops plus the ones the chunk registers. */
 export class Language {
-  ops = new Map<string, {kinds: Kind[], run: OpFn}>()
+  ops = new Map<string, OpDef>()
   /** The ops the last `evaluate` ran. */
   ran = new Set<string>()
   /** Where the last `evaluate` ended in an uncaught throw (`throwSite`), else null. It is not part of the output. */
@@ -227,27 +268,41 @@ export class Language {
     o("array.push", ["harness"], (a, p) => { p.ev(a.of).push(arg(p, a.value)); return undefined })
   }
   /** Register an op of the chunk with its kinds (the list in this file's header). */
-  op(name: string, kinds: Kind[], run: OpFn): this {
+  op(name: string, kinds: Kind[], run: OpFn, opts: {between?: boolean} = {}): this {
     if (this.ops.has(name)) throw new Error(`interp: op ${name} registered twice`)
     for (const k of kinds) if (!KINDS.includes(k)) throw new Error(`interp: op ${name}: unknown kind ${k}`)
-    this.ops.set(name, {kinds, run})
+    this.ops.set(name, {kinds, run, ...(opts.between ? {between: true} : {})})
     return this
   }
-  /** Run a decoded input (replay passes one that records what is read). */
-  evaluate(inp: any): {ok: any} | {error: {name: string, message: string}} {
+  /** Run a decoded input step by step: yields each top-level step whose op runs between steps (see "Ops between
+   * steps") before running it, and returns the output. */
+  *evaluation(inp: any): Generator<any, {ok: any} | {error: {name: string, message: string}}, void> {
     this.ran = new Set(); this.thrownAt = null
     const program = Array.isArray(inp?.steps)
     try {
       const p = new Program(this)
       if (this.setup) p.chunk = this.setup(inp, p)
       if (!program) return {ok: encode(p.ev(inp))}
-      p.steps(inp.steps)
+      for (const s of inp.steps) {
+        if ("if" in s && !p.ev(s.if)) { markRead(s); continue }
+        const def = this.ops.get(s.op)
+        let r
+        if (def?.between) { yield s; this.ran.add(s.op); r = def.run(s, p) }
+        else r = p.op(s)
+        if (s.as !== undefined && s.op != "map") p.vars[s.as] = r
+      }
       return {ok: encode(p.fill(inp.out))}
     } catch (e: any) {
       if (program) { markRead(inp.steps); markRead(inp.out) } else markRead(inp)
       this.thrownAt = throwSite(e)
       return {error: {name: e?.name ?? "Error", message: String(e?.message ?? e)}}
     }
+  }
+  /** Run a decoded input (replay passes one that records what is read). */
+  evaluate(inp: any): {ok: any} | {error: {name: string, message: string}} {
+    const g = this.evaluation(inp), r = g.next()
+    if (!r.done) throw new Error(`interp: op ${r.value.op} runs between steps, in the browser runner only`)
+    return r.value
   }
   /** Run one fixture input, as read from the fixture file or as a generator built it, and return its output. */
   run = (input: any) => this.evaluate(decode(input))

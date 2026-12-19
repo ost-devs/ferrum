@@ -4,7 +4,9 @@
 //   npx tsx --tsconfig .harness/<package>/tsconfig.json tools/cm6/replay.ts <crate> --trace <chunk> <fixture id>
 // (--trace: what every op of one fixture evaluated to on cm6, for finding where a crate's replayer first differs; the
 // lines are described at `traceOne`; the chunk `lang` names the cases of tools/cm6/lang-cases.jsonl)
-// from the repository root. For every fixture of docs/parity/<crate>/fixtures/<chunk>.jsonl it decodes the recorded
+// from the repository root. A chunk that docs/parity/<crate>/oracle/cm6/order.json names under "engines" with
+// "browser" runs in the page of tools/cm6/browser.ts instead, with the same report (a {"timeout": ms} output is not
+// replayed there: the chunk's report fails). For every fixture of docs/parity/<crate>/fixtures/<chunk>.jsonl it decodes the recorded
 // input, wraps it so that every key read by the interpreter or by cm6 is recorded, runs it through the `lang` that
 // docs/parity/<crate>/oracle/cm6/<chunk>/interp.ts exports (tools/cm6/program.ts), and compares the encoded output
 // with the recorded one. A fixture whose recorded output is {"timeout": ms} runs in a child process with that limit
@@ -29,43 +31,12 @@ import {readFileSync, readdirSync, existsSync, writeFileSync} from "node:fs"
 import {resolve, join} from "node:path"
 import {pathToFileURL, fileURLToPath} from "node:url"
 import {decode, encode, runIsolated, isolatedMain} from "@harness/lib"
-import {Language} from "@harness/program"
+import {Language, tracked, unreadPaths} from "@harness/program"
 
 const TEXT_KEYS = ["expr", "call", "code"], OP_KEYS = ["op", "ops", "calls"]
 function jsText(key: string, v: any): boolean {
   if (Array.isArray(v)) return v.some(x => jsText(key, x))
   return typeof v == "string" && (TEXT_KEYS.includes(key) || (OP_KEYS.includes(key) && /[(\s=]/.test(v)))
-}
-
-/** A view of `root` that records the path of every own key read, at any depth. */
-function tracked(root: any) {
-  const read = new Set<string>(), cache = new WeakMap<object, any>()
-  const wrap = (o: any, path: string): any => {
-    if (!o || typeof o != "object") return o
-    let px = cache.get(o)
-    if (!px) cache.set(o, px = new Proxy(o, {get(t, k, r) {
-      const v = Reflect.get(t, k, r)
-      if (typeof k != "string" || !Object.prototype.hasOwnProperty.call(t, k) || (Array.isArray(t) && k == "length")) return v
-      read.add(path + "/" + k)
-      return wrap(v, path + "/" + k)
-    }}))
-    return px
-  }
-  return {view: wrap(root, ""), read}
-}
-
-function unreadPaths(inp: any, read: Set<string>, descriptive: readonly string[]): string[] {
-  const out: string[] = []
-  const walk = (o: any, path: string, shown: string) => {
-    if (!o || typeof o != "object") return
-    for (const k of Object.keys(o)) {
-      if (path == "" && descriptive.includes(k)) continue
-      const at = path + "/" + k, name = shown + "/" + (Array.isArray(o) ? "[]" : k)
-      if (!read.has(at)) out.push(name); else walk(o[k], at, name)
-    }
-  }
-  walk(inp, "", "")
-  return [...new Set(out)]
 }
 
 function literalLeaf(t: any): boolean {
@@ -90,6 +61,14 @@ const interpPath = (crate: string, chunk: string) => process.env.REPLAY_ORACLE ?
 const fixtures = (crate: string, chunk: string): any[] =>
   readFileSync(process.env.REPLAY_FIXTURES ? resolve(process.env.REPLAY_FIXTURES, chunk + ".jsonl") : resolve("docs", "parity", crate, "fixtures", chunk + ".jsonl"), "utf8").split("\n").filter(l => l.trim()).map(l => JSON.parse(l))
 
+/** The browser runner of a chunk order.json runs in the page, else null. */
+async function engineOf(crate: string, chunk: string) {
+  const order = JSON.parse(readFileSync(resolve("docs", "parity", crate, "oracle", "cm6", "order.json"), "utf8"))
+  if ((order.engines ?? {})[chunk] != "browser") return null
+  const {openBrowser} = await import("@harness/browser")
+  return openBrowser({crate, chunk})
+}
+
 async function chunkReport(crate: string, chunk: string) {
   const file = interpPath(crate, chunk)
   if (!existsSync(file)) return {chunk, error: "no interp.ts"}
@@ -108,11 +87,15 @@ async function chunkReport(crate: string, chunk: string) {
     thrown: {} as Record<string, string>, ops: [] as any[]}
   const byOp = new Map<string, {fixtures: number, behaviors: Set<string>}>()
   const written: string[] = []
+  const page = await engineOf(crate, chunk)
+  try {
   for (const fx of fixtures(crate, chunk)) {
     rep.fixtures++
     const limit = fx.output && typeof fx.output == "object" && Object.keys(fx.output).length == 1 && typeof fx.output.timeout == "number" ? fx.output.timeout : null
     let one: One
-    if (limit == null) one = replayOne(lang, fx.input)
+    if (page && limit != null) throw new Error(`fixture ${fx.id}: a {timeout} output is not replayed in the browser runner`)
+    if (page) one = await page.replayOne(fx.input)
+    else if (limit == null) one = replayOne(lang, fx.input)
     else {
       const r = runIsolated(fileURLToPath(import.meta.url), JSON.stringify({crate, chunk, id: fx.id}), limit)
       one = "timeout" in r ? {output: r, unread: [], ran: [], thrownAt: null} : r
@@ -131,6 +114,7 @@ async function chunkReport(crate: string, chunk: string) {
       e.fixtures++; for (const b of fx.behaviors) e.behaviors.add(b)
     }
   }
+  } finally { await page?.close() }
   if (process.env.REPLAY_WRITE) writeFileSync(resolve(process.env.REPLAY_WRITE, chunk + ".jsonl"), written.map(l => l + "\n").join(""))
   rep.ops = [...byOp].sort(([a], [b]) => a < b ? -1 : 1).map(([op, e]) => ({op, kinds: lang.ops.get(op)!.kinds, fixtures: e.fixtures, behaviors: [...e.behaviors].sort()}))
   return rep
@@ -142,12 +126,15 @@ async function ranReport(crate: string, chunk: string) {
   const lang: Language | undefined = existsSync(file) ? (await import(pathToFileURL(file).href)).lang : undefined
   if (!(lang instanceof Language)) return {chunk, error: "no interpreter in the language"}
   const ran: Record<string, string[]> = {}, thrown: Record<string, string> = {}
-  for (const fx of fixtures(crate, chunk)) {
-    const timeout = fx.output && typeof fx.output == "object" && Object.keys(fx.output).length == 1 && typeof fx.output.timeout == "number"
-    const one = timeout ? null : replayOne(lang, fx.input)
-    ran[fx.id] = one ? one.ran : []
-    if (one && one.thrownAt != null) thrown[fx.id] = one.thrownAt
-  }
+  const page = await engineOf(crate, chunk)
+  try {
+    for (const fx of fixtures(crate, chunk)) {
+      const timeout = fx.output && typeof fx.output == "object" && Object.keys(fx.output).length == 1 && typeof fx.output.timeout == "number"
+      const one = timeout ? null : page ? await page.replayOne(fx.input) : replayOne(lang, fx.input)
+      ran[fx.id] = one ? one.ran : []
+      if (one && one.thrownAt != null) thrown[fx.id] = one.thrownAt
+    }
+  } finally { await page?.close() }
   return {chunk, kinds: Object.fromEntries([...lang.ops].map(([n, d]) => [n, d.kinds])), ran, thrown}
 }
 

@@ -234,6 +234,46 @@ def rows(path):
         return [json.loads(l) for l in f.read().split("\n") if l.strip()]  # split on \n only: raw U+2028 in strings
 
 
+def browser_coverage(work, cov, files, pkg):
+    """The coverage of the browser chunks (tools/cm6/browser.ts writes it as coverage-browser-*.json): its script is
+    the page's bundle, so c8 filters it after the source map (--exclude-after-remap), in a run of its own."""
+    bdir, bout = cov + "-browser", os.path.join(work, "cov-report-browser")
+    shutil.rmtree(bdir, ignore_errors=True); os.makedirs(bdir)
+    for f in files: shutil.move(os.path.join(cov, f), os.path.join(bdir, f))
+    subprocess.run(["npx", "--yes", "c8@10", "report", "--temp-directory", bdir, "--reporter=json", "--report-dir", bout,
+                    "--exclude-after-remap", "--allowExternal", "--include", f"**/cm6/{pkg}/src/**"],
+                   cwd=work, capture_output=True, text=True, timeout=900)
+    rep = json.load(open(os.path.join(bout, "coverage-final.json"), encoding="utf-8"))
+    if rep and not any(d["f"] for d in rep.values()):
+        # what c8 gives when the source map's sources do not pass its filter: every line reached, no function
+        sys.exit("browser coverage: no function in any file; are the bundle's source-map sources absolute?")
+    return rep
+
+
+def merge_coverage(a, b):
+    """One istanbul report from two whose statement and branch ids differ (Node's tsx and the page's esbuild map the
+    same file apart): a statement is its line and a branch its start, reached when either report reaches it."""
+    out = {}
+    for path in sorted(set(a) | set(b)):
+        lines, branches = {}, {}
+        for d in (a.get(path), b.get(path)):
+            if not d: continue
+            for k, n in d["s"].items():
+                line = d["statementMap"][k]["start"]["line"]
+                lines[line] = lines.get(line, 0) + n
+            for k, counts in d["b"].items():
+                for i, n in enumerate(counts):
+                    loc = d["branchMap"][k]["locations"][i]["start"]
+                    key = (loc.get("line"), loc.get("column"))
+                    branches[key] = branches.get(key, 0) + n
+        sl = sorted(lines); bl = sorted(branches, key=lambda t: (t[0] or 0, t[1] or 0))
+        out[path] = {"s": {str(i): lines[l] for i, l in enumerate(sl)},
+                     "statementMap": {str(i): {"start": {"line": l}} for i, l in enumerate(sl)},
+                     "b": {str(i): [branches[t]] for i, t in enumerate(bl)},
+                     "branchMap": {str(i): {"locations": [{"start": {"line": t[0], "column": t[1]}}]} for i, t in enumerate(bl)}}
+    return out
+
+
 def main():
     if sys.argv[1:2] in (['-h'], ['--help']):  # the docstring is the usage (tools/README.md)
         print(__doc__)
@@ -245,6 +285,7 @@ def main():
     only = [args[i + 1] for i, a in enumerate(args) if a == "--chunk"]
     base = os.path.join(ROOT, "docs", "parity", crate)
     order = json.load(open(os.path.join(base, "oracle", "cm6", "order.json"), encoding="utf-8"))
+    engines = order.get("engines", {})  # chunk -> "browser" (tools/cm6/browser.ts); absent: Node
     pkg, chunks = order["package"], order["chunks"]
     bad = []
 
@@ -425,6 +466,20 @@ def main():
                 if p.returncode: bad.append(f"generator {c}/{f} failed: {(p.stderr or p.stdout)[-300:]}")
             a = open(os.path.join(base, "fixtures", c + ".jsonl"), "rb").read()
             b = open(os.path.join(work, "docs", "parity", crate, "fixtures", c + ".jsonl"), "rb").read()
+            if engines.get(c) == "browser":
+                # a browser chunk: the build of the browser is recorded (engine.browser) and compared apart, so that
+                # another build fails exactly when an output or the data its outputs depend on change
+                builds = set()
+                def unbuilt(raw):
+                    out = []
+                    for l in raw.decode("utf-8").split("\n"):
+                        if not l.strip(): out.append(l); continue
+                        r = json.loads(l); e = r.get("input", {}).get("engine") if isinstance(r.get("input"), dict) else None
+                        if isinstance(e, dict) and "browser" in e: builds.add(e.pop("browser"))
+                        out.append(json.dumps(r, ensure_ascii=False))
+                    return "\n".join(out).encode("utf-8")
+                a, b = unbuilt(a), unbuilt(b)
+                print(f"browser builds of {c}: {sorted(builds)}" + (" (the committed fixtures and this run differ in build only)" if len(builds) > 1 and a == b else ""))
             print(f"regenerated {c}: {'identical' if a == b else 'DIFFERENT'}")
             if a != b: bad.append(f"fixtures/{c}.jsonl is not what its generators write, in the order of order.json")
         src = os.path.join(ROOT, ".harness", pkg, "cm6", pkg, "src")
@@ -433,6 +488,9 @@ def main():
                         "--exclude-after-remap=false", "--allowExternal", "--include", f"**/cm6/{pkg}/src/**"],
                        cwd=work, capture_output=True, text=True, timeout=900)
         report = json.load(open(os.path.join(out, "coverage-final.json"), encoding="utf-8"))
+        browser = [f for f in os.listdir(cov) if f.startswith("coverage-browser-")] if os.path.isdir(cov) else []
+        if browser:
+            report = merge_coverage(report, browser_coverage(work, cov, browser, pkg))
         sites, dropped = [], 0
         artifacts = module_end_artifacts(cov, f"/cm6/{pkg}/src/")
         for path, d in sorted(report.items()):

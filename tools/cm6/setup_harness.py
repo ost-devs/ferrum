@@ -52,6 +52,8 @@ for p in sorted(seen):
     paths[pkgjson(p)['name']] = [f'{dst}/index.ts']
 paths['@harness/lib'] = [f'{REPO}/tools/cm6/oracle-lib.ts']
 paths['@harness/program'] = [f'{REPO}/tools/cm6/program.ts']
+paths['@harness/page'] = [f'{REPO}/tools/cm6/page.ts']
+paths['@harness/browser'] = [f'{REPO}/tools/cm6/browser.ts']
 json.dump({'name': f'harness-{a.package}', 'private': True}, open(f'{d}/package.json', 'w'))
 json.dump({'compilerOptions': {'target': 'es2022', 'module': 'esnext', 'moduleResolution': 'bundler', 'paths': paths, 'skipLibCheck': True, 'noEmit': True, 'types': ['node'], 'typeRoots': [f'{d}/node_modules/@types']},
            'include': [f'{REPO}/docs/parity/*/oracle/cm6/**/*.ts', f'{REPO}/tools/cm6/*.ts']}, open(f'{d}/tsconfig.json', 'w'), indent=1)

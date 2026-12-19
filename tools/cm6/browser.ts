@@ -1,0 +1,363 @@
+// The browser runner (docs/parity/ferrum-view/plan.md "The browser"): runs a browser chunk's interpreter
+// (tools/cm6/program.ts and the chunk's interp.ts, which calls `browserOps` of tools/cm6/page.ts) in headless
+// Chromium. Imported as "@harness/browser" by a browser chunk's generators and by tools/cm6/replay.ts.
+//
+//   const b = await openBrowser({crate, chunk})
+//   const output = await b.run(input)          // what lang.run(input) gives in Node, run in the page
+//   const engine = await b.stamp("linux")      // the descriptive key `engine` of each fixture's input
+//   await b.close()
+//
+// The page, the same at every run:
+// - Chromium from CHROME_PATH, else /usr/bin/chromium, headless, with the flags of `FLAGS`, and FONTCONFIG_FILE naming
+//   a configuration whose only font directory is tools/cm6/browser/: no glyph comes from a font of the machine. The
+//   one font there is ferrum-test.ttf (tools/cm6/make_font.py: advances 0, 8 or 16 px at 16px by code point,
+//   tools/cm6/browser/font-classes.json), so it renders every family cm6 names (cm6's theme asks for monospace).
+// - A viewport of 800 by 600 CSS pixels at device scale 1, the time zone UTC, the locale en-US, focus emulated (the
+//   page behaves as focused although no window is), the body at margin 0 and font-size 16px, and
+//   <div id="editor"> at the top left, 600 by 400 pixels, where a chunk's setup mounts its view.
+// - The runner's clock (property 4), installed before any script of the page: Date (new Date() and Date.now()),
+//   performance.now, setTimeout, setInterval, requestAnimationFrame and their clear and cancel functions. The clock
+//   starts at 2026-01-01T00:00:00Z (performance.now() 1000) and moves only by the op clock.advance.
+// - One page per platform (property 6): the user agent and navigator.platform of linux, mac or windows, set before
+//   cm6's module runs, with the browser's own major version.
+// - Between ops (page.ts) through the DevTools protocol's Input domain (property 5).
+// - With NODE_V8_COVERAGE set, V8's precise coverage of each page's bundle is written to that directory in Node's
+//   format, the bundle and its source map kept under .scratch/browser-runner/, so that c8 maps it to cm6's source as it
+//   does a Node run's (property 7).
+import {spawn, type ChildProcess} from "node:child_process"
+import {createRequire} from "node:module"
+import {createHash} from "node:crypto"
+import {mkdirSync, readFileSync, writeFileSync, existsSync} from "node:fs"
+import {basename, dirname, join, resolve} from "node:path"
+import {fileURLToPath, pathToFileURL} from "node:url"
+
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..")
+const FONT_DIR = join(REPO, "tools", "cm6", "browser")
+export const FLAGS = ["--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
+  "--font-render-hinting=none", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
+  "--disable-background-networking", "--disable-component-update", "--disable-sync", "--mute-audio",
+  "--disable-features=Translate,MediaRouter,OptimizationHints", "--remote-debugging-pipe"]
+export const PLATFORMS = ["linux", "mac", "windows"] as const
+export type Platform = typeof PLATFORMS[number]
+const UA: Record<Platform, [string, string]> = {
+  linux: ["X11; Linux x86_64", "Linux x86_64"],
+  mac: ["Macintosh; Intel Mac OS X 10_15_7", "MacIntel"],
+  windows: ["Windows NT 10.0; Win64; x64", "Win32"],
+}
+const PAGE = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;font-size:16px}` +
+  `#editor{position:absolute;left:0;top:0;width:600px;height:400px}</style></head><body><div id="editor"></div></body></html>`
+
+const CLOCK = `(() => {
+  const real = {setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame, Date}
+  const EPOCH = 1767225600000
+  let now = 0, seq = 0
+  const timers = new Map(), frames = new Map()
+  window.setTimeout = (fn, ms, ...args) => { const id = ++seq; timers.set(id, {at: now + Math.max(0, +ms || 0), fn, args}); return id }
+  window.setInterval = (fn, ms, ...args) => { const id = ++seq, every = Math.max(1, +ms || 0); timers.set(id, {at: now + every, fn, args, every}); return id }
+  window.clearTimeout = window.clearInterval = id => { timers.delete(id) }
+  window.requestAnimationFrame = fn => { const id = ++seq; frames.set(id, fn); return id }
+  window.cancelAnimationFrame = id => { frames.delete(id) }
+  performance.now = () => 1000 + now
+  class FDate extends real.Date { constructor(...a) { if (a.length) super(...a); else super(EPOCH + now) } static now() { return EPOCH + now } }
+  window.Date = FDate
+  window.__ferrumClock = {real, advance(ms) {
+    const end = now + ms
+    for (;;) {
+      let tid = 0, t = null
+      for (const [id, x] of timers) if (!t || x.at < t.at || (x.at == t.at && id < tid)) { t = x; tid = id }
+      const f = frames.size ? (Math.floor(now / 16) + 1) * 16 : Infinity, ta = t ? t.at : Infinity
+      if (Math.min(f, ta) > end) break
+      if (f <= ta) { now = f; const fs = [...frames.values()]; frames.clear(); for (const fn of fs) fn(1000 + now) }
+      else { now = ta; if (t.every) t.at += t.every; else timers.delete(tid); if (typeof t.fn == "function") t.fn(...t.args) }
+    }
+    now = end
+  }}
+})()`
+
+/** The test globals of a page of cm6's webtest files: describe, it (as __ferrumIt with its file and line), the #workspace
+ * element tempview.ts mounts views in, and __ferrumTests(), which runs every case in file and call order. A case that
+ * returns a promise is awaited on the runner's clock: a real task, then 10 ms of the clock, until it settles or 30 s of
+ * the clock pass ("timeout"). */
+const WEBTEST_GLOBALS = `
+const g = globalThis as any, cases: any[] = [], stack: string[] = []
+g.describe = (name: string, fn: () => void) => { stack.push(name); try { fn() } finally { stack.pop() } }
+g.__ferrumIt = (file: string, line: number, name: string, fn: () => any) => { cases.push({file, line, describe: stack.join(" > "), name, fn}) }
+g.it = () => { throw new Error("it() without its line: the test file was not loaded through the it-lines plugin") }
+// as cm6's test page (@marijn/testtool 0.1.3, testHTML) styles it
+const ws = document.createElement("div"); ws.id = "workspace"; ws.setAttribute("style", "opacity: 0; position: fixed; top: 0; left: 0; width: 20em;")
+document.body.appendChild(ws)
+g.__ferrumTests = async () => {
+  const clock = g.__ferrumClock, out: string[] = []
+  for (const c of cases) {
+    let result = "pass", message: string | undefined
+    try {
+      const r = c.fn()
+      if (r && typeof r.then == "function") {
+        let settled = false, error: any = null
+        r.then(() => { settled = true }, (e: any) => { settled = true; error = e })
+        for (let waited = 0; !settled; waited += 10) {
+          if (waited >= 30000) throw new Error("timeout: the case did not settle in 30 s of the runner's clock")
+          await new Promise(res => clock.real.setTimeout.call(window, res, 0))
+          if (!settled) clock.advance(10)
+        }
+        if (error) throw error
+      }
+    } catch (e: any) { result = "fail"; message = String(e?.message ?? e).split("\\n")[0].replace(/ at \\S+ \\(.*\\)$/, "").slice(0, 400) }
+    out.push(JSON.stringify({file: c.file, line: c.line, describe: c.describe, name: c.name, result, ...(message ? {message} : {})}))
+  }
+  return out.join("\\n")
+}
+`
+
+/** The esbuild that tsx carries (the one that runs every probe), or ESBUILD_PATH. */
+function esbuild(): any {
+  if (process.env.ESBUILD_PATH) return createRequire(import.meta.url)(process.env.ESBUILD_PATH)
+  const loader = [...process.execArgv, ...process.argv].map(a => /^(?:file:\/\/)?(\/.*\/tsx)\/dist\//.exec(a)?.[1]).find(Boolean)
+  if (!loader) throw new Error("browser: run under tsx, or set ESBUILD_PATH to an esbuild package")
+  return createRequire(join(loader, "package.json"))("esbuild")
+}
+
+/** A client of the DevTools protocol over Chromium's pipe (fd 3 to the browser, fd 4 from it, messages ended by NUL). */
+class Cdp {
+  private id = 0
+  private pending = new Map<number, {ok: (v: any) => void, fail: (e: Error) => void, method: string}>()
+  private buf = ""
+  constructor(private out: NodeJS.WritableStream, input: NodeJS.ReadableStream, private stderr: () => string) {
+    input.setEncoding?.("utf8")
+    input.on("data", (d: string) => {
+      this.buf += d
+      let i
+      while ((i = this.buf.indexOf("\0")) >= 0) {
+        const m = JSON.parse(this.buf.slice(0, i)); this.buf = this.buf.slice(i + 1)
+        const p = m.id != null && this.pending.get(m.id)
+        if (!p) continue
+        this.pending.delete(m.id)
+        if (m.error) p.fail(new Error(`${p.method}: ${m.error.message}${m.error.data ? " " + m.error.data : ""}`)); else p.ok(m.result)
+      }
+    })
+    input.on("close", () => { for (const p of this.pending.values()) p.fail(new Error(`browser closed during ${p.method}: ${this.stderr()}`)); this.pending.clear() })
+  }
+  send(method: string, params: any = {}, sessionId?: string): Promise<any> {
+    const id = ++this.id
+    return new Promise((ok, fail) => {
+      this.pending.set(id, {ok, fail, method})
+      this.out.write(JSON.stringify({id, method, params, ...(sessionId ? {sessionId} : {})}) + "\0")
+    })
+  }
+}
+
+/** What one input gave in the page: as tools/cm6/replay.ts's `replayOne` gives it in Node. */
+export type One = {output: any, unread: string[], ran: string[], thrownAt: string | null}
+
+class Page {
+  constructor(readonly cdp: Cdp, readonly session: string, readonly platform: Platform, readonly bundleUrl: string) {}
+  send(method: string, params: any = {}) { return this.cdp.send(method, params, this.session) }
+  /** Evaluate an expression in the page; its value (by value), or a thrown Error with the page's message. */
+  async eval(expression: string, awaitPromise = false): Promise<any> {
+    const r = await this.send("Runtime.evaluate", {expression, returnByValue: true, awaitPromise})
+    if (r.exceptionDetails) throw new Error("page: " + (r.exceptionDetails.exception?.description ?? r.exceptionDetails.text))
+    return r.result.value
+  }
+  async perform(s: any) {
+    const m = s.modifiers ?? 0
+    switch (s.op) {
+      case "input.key": {
+        const base = {key: s.key, code: s.code ?? "", modifiers: m, windowsVirtualKeyCode: s.keyCode ?? 0, nativeVirtualKeyCode: s.keyCode ?? 0}
+        const text = s.text ?? (s.key.length == 1 && !(m & 6) ? s.key : undefined)
+        if (s.type != "up") await this.send("Input.dispatchKeyEvent", {...base, type: text ? "keyDown" : "rawKeyDown", ...(text ? {text, unmodifiedText: text} : {})})
+        if (s.type != "down") await this.send("Input.dispatchKeyEvent", {...base, type: "keyUp"})
+        break
+      }
+      case "input.text": await this.send("Input.insertText", {text: s.text}); break
+      case "input.compose": await this.send("Input.imeSetComposition", {text: s.text, selectionStart: s.start, selectionEnd: s.end}); break
+      case "input.mouse": await this.send("Input.dispatchMouseEvent", {type: s.type, x: s.x, y: s.y, button: s.button ?? "left", clickCount: s.clickCount ?? 1, modifiers: m}); break
+      default: throw new Error(`browser: no runner action for the between op ${s.op}`)
+    }
+    // two task turns of the real clock, so that the browser's own events are delivered before the next step
+    await this.eval(`new Promise(r => { const c = new MessageChannel(); let n = 0; c.port1.onmessage = () => ++n < 2 ? c.port2.postMessage(0) : r(0); c.port2.postMessage(0) })`, true)
+  }
+  async one(input: any, replay: boolean): Promise<One> {
+    let r = JSON.parse(await this.eval(`__ferrum.begin(${JSON.stringify(JSON.stringify(input))}, ${replay})`))
+    while (r.request) { await this.perform(r.request); r = JSON.parse(await this.eval(`__ferrum.resume()`)) }
+    return r.done
+  }
+}
+
+export class Runner {
+  private pages = new Map<Platform, Promise<Page>>()
+  private constructor(private child: ChildProcess, readonly cdp: Cdp, private bundle: {code: string, url: string}, readonly version: string, readonly patches: string[]) {}
+
+  static async open(o: {crate: string, chunk: string | null, tests?: {dir: string, files: string[]}, harness?: string}): Promise<Runner> {
+    const base = join(REPO, "docs", "parity", o.crate)
+    const oracle = process.env.REPLAY_ORACLE ? resolve(process.env.REPLAY_ORACLE) : join(base, "oracle", "cm6")
+    // the package: order.json's, else the crate's name without "ferrum-" (a crate with no chunk yet, for metrics)
+    const orderFile = join(base, "oracle", "cm6", "order.json")
+    const pkg = existsSync(orderFile) ? JSON.parse(readFileSync(orderFile, "utf8")).package : o.crate.replace(/^ferrum-/, "")
+    // cm6's tests run in the copy of the harness that holds them (<copy>/cm6/<package>/test, tools/cm6/run_tests.ts)
+    // (or the harness named: tools/cm6/patch_probe.ts runs ferrum-state's chunks on the view's patched harness)
+    const harness = o.tests ? resolve(o.tests.dir, "..", "..", "..") : o.harness ? resolve(o.harness) : join(REPO, ".harness", pkg)
+    const view = join(harness, "cm6", "view", "src", "browser.ts")
+    const work = join(REPO, ".scratch", "browser-runner", `${o.crate}-${o.tests ? "webtests" : o.chunk ?? "none"}-${process.pid}`)
+    mkdirSync(work, {recursive: true})
+    const entry = join(work, "entry.ts")
+    if (o.tests) writeFileSync(join(work, "testing.ts"), WEBTEST_GLOBALS)
+    writeFileSync(entry, o.tests
+      ? `import ${JSON.stringify(join(work, "testing.ts"))}\n` + o.tests.files.map(f => `import ${JSON.stringify(join(o.tests!.dir, f))}\n`).join("")
+      : (o.chunk ? `import {lang} from ${JSON.stringify(join(oracle, o.chunk, "interp.ts"))}\n`
+      : `import {Language} from "@harness/program"\nimport {browserOps} from ${JSON.stringify(join(REPO, "tools", "cm6", "page.ts"))}\n` +
+        `const lang = browserOps(new Language("none", ["engine"], () => null))\n`) +
+      `import {serve} from ${JSON.stringify(join(REPO, "tools", "cm6", "page.ts"))}\n` +
+      `import browser from ${JSON.stringify(view)}\n` +
+      `serve(lang, (globalThis as any).__ferrumPlatform, browser as any)\n`)
+    const out = join(work, "bundle.js")
+    await esbuild().build({
+      entryPoints: [entry], bundle: true, format: "iife", platform: "browser", target: "es2022", outfile: out,
+      sourcemap: "external", tsconfig: join(harness, "tsconfig.json"), logLevel: "silent",
+      // no tree shaking: code esbuild drops has no range in V8's coverage, and v8-to-istanbul counts a line with no
+      // range as reached (special-chars.ts, which no chunk of the trial imports, came out with no line unreached)
+      treeShaking: false,
+      define: {"process.env.ORACLE_SEED_SALT": JSON.stringify(process.env.ORACLE_SEED_SALT ?? "")},
+      plugins: [{name: "it-lines", setup(b: any) {
+        // each it() call of a test file carries its line, as tools/cm6/run_tests.ts reads it from the stack in Node
+        b.onLoad({filter: /\/webtest-[^/]*\.ts$/}, (a: any) => ({loader: "ts", contents: readFileSync(a.path, "utf8").split("\n")
+          .map((l: string, i: number) => l.replace(/(^|[^\w.$])it\(/g, `$1__ferrumIt(${JSON.stringify(basename(a.path))}, ${i + 1}, `)).join("\n")}))
+      }}, {name: "node-stub", setup(b: any) {
+        b.onResolve({filter: /^node:/}, (a: any) => ({path: a.path, namespace: "node-stub"}))
+        b.onLoad({filter: /.*/, namespace: "node-stub"}, (a: any) => ({loader: "js",
+          contents: `module.exports = new Proxy({}, {get: (t, k) => k == "__esModule" ? false : () => { throw new Error(${JSON.stringify(a.path)} + " is not in the page") }})`}))
+      }}],
+    })
+    const url = pathToFileURL(out).href
+    const code = readFileSync(out, "utf8").replace(/\/\/# sourceMappingURL=.*\n?$/, "") + `\n//# sourceMappingURL=bundle.js.map\n//# sourceURL=${url}\n`
+    writeFileSync(out, code)
+    // absolute sources: v8-to-istanbul passes each source as the map writes it to c8's include filter, which reads a
+    // relative one from c8's working directory, so with esbuild's relative sources no function was ever counted
+    const map = JSON.parse(readFileSync(out + ".map", "utf8"))
+    map.sources = map.sources.map((s: string) => /^[a-z-]+:/.test(s) ? s : resolve(work, s))
+    writeFileSync(out + ".map", JSON.stringify(map))
+    const fc = join(work, "fonts.conf")
+    writeFileSync(fc, `<?xml version="1.0"?>\n<!DOCTYPE fontconfig SYSTEM "fonts.dtd">\n<fontconfig><dir>${FONT_DIR}</dir><cachedir>${join(work, "fc-cache")}</cachedir></fontconfig>\n`)
+    const exe = process.env.CHROME_PATH ?? "/usr/bin/chromium"
+    const child = spawn(exe, [...FLAGS, `--user-data-dir=${join(work, "profile")}`, "about:blank"], {
+      stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"], env: {...process.env, FONTCONFIG_FILE: fc, TZ: "UTC", LANG: "en_US.UTF-8"}})
+    let err = ""
+    child.stderr!.on("data", d => { err = (err + d).slice(-4000) })
+    const cdp = new Cdp(child.stdio[3] as any, child.stdio[4] as any, () => err)
+    const v = await cdp.send("Browser.getVersion")
+    const patches = existsSync(join(harness, "harness.json")) ? JSON.parse(readFileSync(join(harness, "harness.json"), "utf8")).patches ?? [] : []
+    return new Runner(child, cdp, {code, url}, v.product, patches)
+  }
+
+  /** The page of a platform, opened at its first use. */
+  page(platform: Platform = "linux"): Promise<Page> {
+    if (!PLATFORMS.includes(platform)) return Promise.reject(new Error(`browser: no platform ${platform}`))
+    let p = this.pages.get(platform)
+    if (!p) this.pages.set(platform, p = this.newPage(platform))
+    return p
+  }
+  private async newPage(platform: Platform): Promise<Page> {
+    const {targetId} = await this.cdp.send("Target.createTarget", {url: "about:blank"})
+    const {sessionId} = await this.cdp.send("Target.attachToTarget", {targetId, flatten: true})
+    const page = new Page(this.cdp, sessionId, platform, this.bundle.url)
+    const major = /\/(\d+)\./.exec(this.version)?.[1] ?? "0"
+    await page.send("Page.enable")
+    await page.send("Runtime.enable")
+    await page.send("Emulation.setDeviceMetricsOverride", {width: 800, height: 600, deviceScaleFactor: 1, mobile: false})
+    await page.send("Emulation.setUserAgentOverride", {userAgent: `Mozilla/5.0 (${UA[platform][0]}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`, platform: UA[platform][1], acceptLanguage: "en-US"})
+    await page.send("Emulation.setTimezoneOverride", {timezoneId: "UTC"})
+    await page.send("Emulation.setLocaleOverride", {locale: "en-US"})
+    await page.send("Emulation.setFocusEmulationEnabled", {enabled: true})
+    await page.send("Page.addScriptToEvaluateOnNewDocument", {source: CLOCK + `;globalThis.__ferrumPlatform = ${JSON.stringify(platform)}`})
+    const {frameId} = await page.send("Page.navigate", {url: "about:blank"})
+    await page.send("Page.setDocumentContent", {frameId, html: PAGE})
+    if (process.env.NODE_V8_COVERAGE) {
+      await page.send("Profiler.enable")
+      await page.send("Profiler.startPreciseCoverage", {callCount: true, detailed: true})
+    }
+    await page.eval(this.bundle.code)
+    return page
+  }
+
+  /** The output of one input, as `lang.run(input)` gives it in Node. */
+  async run(input: any): Promise<any> { return (await (await this.page(platformOf(input))).one(input, false)).output }
+  /** One fixture input replayed with every key read recorded (tools/cm6/replay.ts). */
+  async replayOne(input: any): Promise<One> { return (await this.page(platformOf(input))).one(input, true) }
+
+  /** The descriptive key `engine` of a fixture's input (property 3): the browser build, the font file's hash, the
+   * platform cm6 detected in that page, the page's Unicode fingerprint (page.ts `assignedCount`) and the patches of
+   * the harness (`harness.json`). */
+  /** The layout the page gives each text class (property 2): per class its sample, the fonts that rendered it
+   * (CSS.getPlatformFontsForNode), and the advance and height of the sample; and cm6's default line height and
+   * character width. */
+  async metrics(platform: Platform = "linux"): Promise<any> {
+    const page = await this.page(platform)
+    const m = JSON.parse(await page.eval("__ferrum.metrics()"))
+    await page.send("DOM.enable"); await page.send("CSS.enable")
+    const {root} = await page.send("DOM.getDocument", {depth: 0})
+    const {nodeIds} = await page.send("DOM.querySelectorAll", {nodeId: root.nodeId, selector: "[data-ferrum-class]"})
+    for (const nodeId of nodeIds) {
+      const {attributes} = await page.send("DOM.getAttributes", {nodeId})
+      const name = attributes[attributes.indexOf("data-ferrum-class") + 1]
+      const {fonts} = await page.send("CSS.getPlatformFontsForNode", {nodeId})
+      m.classes[name].fonts = fonts.map((f: any) => ({family: f.familyName, postScriptName: f.postScriptName, custom: f.isCustomFont, glyphs: f.glyphCount}))
+    }
+    await page.eval("__ferrum.metricsDone()")
+    return {engine: await this.stamp(platform), ...m}
+  }
+
+  async stamp(platform: Platform = "linux"): Promise<any> {
+    const page = JSON.parse(await (await this.page(platform)).eval("__ferrum.stamp()"))
+    const font = "tools/cm6/browser/ferrum-test.ttf"
+    return {browser: this.version, fonts: {[font]: createHash("sha256").update(readFileSync(join(REPO, font))).digest("hex")}, ...page, patches: this.patches}
+  }
+
+  async close(): Promise<void> {
+    if (process.env.NODE_V8_COVERAGE) {
+      let n = 0
+      for (const p of this.pages.values()) {
+        const page = await p
+        const {result} = await page.send("Profiler.takePreciseCoverage")
+        const mine = result.filter((s: any) => s.url == this.bundle.url)
+        mkdirSync(process.env.NODE_V8_COVERAGE, {recursive: true})
+        writeFileSync(join(process.env.NODE_V8_COVERAGE, `coverage-browser-${process.pid}-${Date.now()}-${n++}.json`), JSON.stringify({result: mine}))
+      }
+    }
+    try { await this.cdp.send("Browser.close") } catch {}
+    this.child.kill("SIGKILL")
+  }
+}
+
+const platformOf = (input: any): Platform => input && typeof input == "object" && typeof input.platform == "string" ? input.platform : "linux"
+
+export const openBrowser = (o: {crate: string, chunk: string | null, harness?: string}) => Runner.open(o)
+
+/** cm6's webtest files of a test directory (<copy>/cm6/<package>/test) run in the page of linux: one JSON line per
+ * it() call, in the format of tools/cm6/run_tests.ts. */
+export async function runWebtests(dir: string, files: string[]): Promise<string[]> {
+  const pkg = basename(resolve(dir, ".."))
+  const b = await Runner.open({crate: `ferrum-${pkg}`, chunk: null, tests: {dir, files}})
+  try {
+    const page = await b.page("linux")
+    const out: string = await page.eval("__ferrumTests()", true)
+    return out ? out.split("\n") : []
+  } finally { await b.close() }
+}
+
+// npx tsx --tsconfig .harness/<package>/tsconfig.json tools/cm6/browser.ts metrics <crate>
+// writes docs/parity/<crate>/oracle/cm6/metrics.json: the layout of each text class in the page of linux (property 2)
+if (process.argv[2] == "metrics" && /browser\.ts$/.test(process.argv[1] ?? "")) {
+  const crate = process.argv[3]
+  if (!crate) { console.error("usage: browser.ts metrics <crate>"); process.exit(2) }
+  ;(async () => {
+    const b = await openBrowser({crate, chunk: null})
+    try {
+      const m = await b.metrics("linux")
+      const file = join(REPO, "docs", "parity", crate, "oracle", "cm6", "metrics.json")
+      mkdirSync(dirname(file), {recursive: true})
+      writeFileSync(file, JSON.stringify(m, null, 1) + "\n")
+      const foreign = Object.entries(m.classes).filter(([, c]: any) => c.fonts.some((f: any) => f.postScriptName != "FerrumTest-Regular"))
+      console.log(`wrote ${file.slice(REPO.length + 1)}: ${Object.keys(m.classes).length} classes; rendered by a font other than ferrum-test.ttf: ${foreign.map(([n]) => n).join(", ") || "none"}`)
+      if (foreign.length) process.exitCode = 1
+    } finally { await b.close() }
+  })().catch(e => { console.error(e); process.exit(1) })
+}

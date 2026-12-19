@@ -6,7 +6,9 @@
 //   {file, line, describe, name, result: "pass" | "fail", message?}
 // file is the test file's name, line the line of the it() call in it (the `line` of raw/tests.jsonl), message the
 // first line of what the test threw, without the location `ist` appends (it names the copy, which differs per run).
-// cm6's state tests are synchronous; a test that returns a promise is awaited.
+// cm6's state tests are synchronous; a test that returns a promise is awaited. The files test-*.ts run in Node; the
+// files webtest-*.ts run after them in the page of tools/cm6/browser.ts (`runWebtests`, its header says the page and
+// how a case that returns a promise is awaited on the runner's clock), with the same output.
 import {readdirSync} from "node:fs"
 import {resolve, join, basename} from "node:path"
 import {pathToFileURL} from "node:url"
@@ -26,7 +28,8 @@ g.it = (name: string, fn: () => any) => { cases.push({file: basename(current), l
 
 const dir = resolve(process.argv[2])
 ;(async () => {
-  for (const f of readdirSync(dir).filter(f => /\.ts$/.test(f)).sort()) {
+  const files = readdirSync(dir).filter(f => /\.ts$/.test(f)).sort()
+  for (const f of files.filter(f => /^test-/.test(f))) {
     current = join(dir, f)
     await import(pathToFileURL(current).href)
   }
@@ -34,5 +37,10 @@ const dir = resolve(process.argv[2])
     let result = "pass", message: string | undefined
     try { await c.fn() } catch (e: any) { result = "fail"; message = String(e?.message ?? e).split("\n")[0].replace(/ at \S+ \(.*\)$/, "").slice(0, 400) }
     process.stdout.write(JSON.stringify({file: c.file, line: c.line, describe: c.describe, name: c.name, result, ...(message ? {message} : {})}) + "\n")
+  }
+  const web = files.filter(f => /^webtest-/.test(f))
+  if (web.length) {
+    const {runWebtests} = await import("@harness/browser")
+    for (const line of await runWebtests(dir, web)) process.stdout.write(line + "\n")
   }
 })().catch(e => { console.error(String(e?.stack ?? e)); process.exit(1) })

@@ -1,0 +1,198 @@
+{
+ "engine": {
+  "browser": "Chrome/156.0.8078.129",
+  "fonts": {
+   "tools/cm6/browser/ferrum-test.ttf": "dfe1e116ecd8612242fcabab26884b9ded3dc131d32b182093c4591c1e89ebb5"
+  },
+  "platform": {
+   "mac": false,
+   "windows": false,
+   "linux": true,
+   "ie": false,
+   "ie_version": 0,
+   "gecko": false,
+   "gecko_version": 0,
+   "chrome": true,
+   "chrome_version": 156,
+   "ios": false,
+   "android": false,
+   "webkit": true,
+   "webkit_version": 537,
+   "safari": false,
+   "safari_version": 0,
+   "tabSize": "tab-size"
+  },
+  "unicode": {
+   "assigned": 299382
+  },
+  "patches": [
+   "state.imp.001",
+   "state.imp.002",
+   "state.imp.003",
+   "state.imp.012",
+   "state.imp.013",
+   "state.imp.015",
+   "state.imp.016",
+   "state.imp.019",
+   "state.imp.021"
+  ]
+ },
+ "defaultLineHeight": 22.390625,
+ "defaultCharacterWidth": 8,
+ "classes": {
+  "ascii": {
+   "sample": "a",
+   "advance": 8,
+   "height": 18,
+   "lineHeight": 22.390625,
+   "fonts": [
+    {
+     "family": "Ferrum Test",
+     "postScriptName": "FerrumTest-Regular",
+     "custom": false,
+     "glyphs": 1
+    }
+   ]
+  },
+  "bmp non-ascii": {
+   "sample": "é",
+   "advance": 8,
+   "height": 18,
+   "lineHeight": 22.390625,
+   "fonts": [
+    {
+     "family": "Ferrum Test",
+     "postScriptName": "FerrumTest-Regular",
+     "custom": false,
+     "glyphs": 1
+    }
+   ]
+  },
+  "astral": {
+   "sample": "𝐀",
+   "advance": 8,
+   "height": 18,
+   "lineHeight": 22.390625,
+   "fonts": [
+    {
+     "family": "Ferrum Test",
+     "postScriptName": "FerrumTest-Regular",
+     "custom": false,
+     "glyphs": 1
+    }
+   ]
+  },
+  "cjk": {
+   "sample": "中",
+   "advance": 16,
+   "height": 18,
+   "lineHeight": 22.390625,
+   "fonts": [
+    {
+     "family": "Ferrum Test",
+     "postScriptName": "FerrumTest-Regular",
+     "custom": false,
+     "glyphs": 1
+    }
+   ]
+  },
+  "arabic": {
+   "sample": "بب",
+   "advance": 16,
+   "height": 18,
+   "lineHeight": 22.390625,
+   "fonts": [
+    {
+     "family": "Ferrum Test",
+     "postScriptName": "FerrumTest-Regular",
+     "custom": false,
+     "glyphs": 2
+    }
+   ]
+  },
+  "hebrew": {
+   "sample": "א",
+   "advance": 8,
+   "height": 18,
+   "lineHeight": 22.390625,
+   "fonts": [
+    {
+     "family": "Ferrum Test",
+     "postScriptName": "FerrumTest-Regular",
+     "custom": false,
+     "glyphs": 1
+    }
+   ]
+  },
+  "hangul jamo": {
+   "sample": "가",
+   "advance": 16,
+   "height": 18,
+   "lineHeight": 22.390625,
+   "fonts": [
+    {
+     "family": "Ferrum Test",
+     "postScriptName": "FerrumTest-Regular",
+     "custom": false,
+     "glyphs": 1
+    }
+   ]
+  },
+  "combining mark": {
+   "sample": "á",
+   "advance": 8,
+   "height": 18,
+   "lineHeight": 22.390625,
+   "fonts": [
+    {
+     "family": "Ferrum Test",
+     "postScriptName": "FerrumTest-Regular",
+     "custom": false,
+     "glyphs": 1
+    }
+   ]
+  },
+  "combining mark alone": {
+   "sample": "́",
+   "advance": 0,
+   "height": 18,
+   "lineHeight": 22.390625,
+   "fonts": [
+    {
+     "family": "Ferrum Test",
+     "postScriptName": "FerrumTest-Regular",
+     "custom": false,
+     "glyphs": 1
+    }
+   ]
+  },
+  "emoji": {
+   "sample": "😀",
+   "advance": 16,
+   "height": 18,
+   "lineHeight": 22.390625,
+   "fonts": [
+    {
+     "family": "Ferrum Test",
+     "postScriptName": "FerrumTest-Regular",
+     "custom": false,
+     "glyphs": 1
+    }
+   ]
+  },
+  "tab": {
+   "sample": "\t",
+   "advance": 32,
+   "height": 18,
+   "lineHeight": 22.390625,
+   "fonts": [
+    {
+     "family": "Ferrum Test",
+     "postScriptName": "FerrumTest-Regular",
+     "custom": false,
+     "glyphs": 1
+    }
+   ]
+  }
+ }
+}
