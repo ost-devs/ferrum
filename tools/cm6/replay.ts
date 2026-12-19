@@ -64,7 +64,12 @@ const fixtures = (crate: string, chunk: string): any[] =>
 /** The browser runner of a chunk order.json runs in the page, else null. */
 async function engineOf(crate: string, chunk: string) {
   const order = JSON.parse(readFileSync(resolve("docs", "parity", crate, "oracle", "cm6", "order.json"), "utf8"))
-  if ((order.engines ?? {})[chunk] != "browser") return null
+  if ((order.engines ?? {})[chunk] != "browser") {
+    // "fresh_realm": every program in a realm of its own (property 9 of docs/parity/ferrum-view/plan.md "The browser");
+    // only the browser runner gives it: under tsx a chunk's programs share the process's modules
+    if (order.fresh_realm) throw new Error(`replay: order.json asks a fresh realm per program, and chunk ${chunk} runs under tsx, where programs share one realm`)
+    return null
+  }
   const {openBrowser} = await import("@harness/browser")
   return openBrowser({crate, chunk})
 }

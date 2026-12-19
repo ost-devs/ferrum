@@ -296,8 +296,15 @@ def main():
     bad = []
 
     inv = rows(os.path.join(base, "raw", "inventory.jsonl"))
-    beh = rows(os.path.join(base, "raw", "behaviors.jsonl"))
-    tests = rows(os.path.join(base, "raw", "tests.jsonl"))
+    # before S3 joins them (a crate whose S2 writes a file per chunk, ferrum-view's plan "S2: the chunks"), a chunk's
+    # behaviors and its filled test rows are in raw/<chunk>-behaviors.jsonl and raw/<chunk>-tests.jsonl; a chunk's
+    # test row replaces the row of raw/tests.jsonl with its id
+    def opt(name): p = os.path.join(base, "raw", name); return rows(p) if os.path.exists(p) else []
+    beh = opt("behaviors.jsonl") + [b for c in chunks for b in opt(f"{c}-behaviors.jsonl")]
+    filled = {t["id"]: t for c in chunks for t in opt(f"{c}-tests.jsonl")}
+    tests = [filled.pop(t["id"], t) for t in opt("tests.jsonl")] + list(filled.values())
+    specified = {c for c in chunks if os.path.exists(os.path.join(base, "raw", f"{c}-behaviors.jsonl"))}
+    per_chunk = bool(specified) and not os.path.exists(os.path.join(base, "raw", "behaviors.jsonl"))
     fx = {c: rows(os.path.join(base, "fixtures", c + ".jsonl")) for c in chunks}
     print(f"rows: inventory {len(inv)}, behaviors {len(beh)}, tests {len(tests)}, fixtures "
           + ", ".join(f"{c} {len(v)}" for c, v in fx.items()) + f" (total {sum(map(len, fx.values()))})")
@@ -312,6 +319,8 @@ def main():
     chunk_of = {r["id"]: r.get("chunk") for r in inv}
     by_item = collections.Counter(b["item_id"] for b in beh)
     scope = [r for r in inv if not str(r.get("disposition", "")).startswith("DROP")]
+    if per_chunk:  # only the chunks written so far, and of them the ones named with --chunk
+        scope = [r for r in scope if r.get("chunk") in specified and (not only or r.get("chunk") in only)]
     no_beh = [r["id"] for r in scope if not by_item[r["id"]]]
     if no_beh: bad.append(f"{len(no_beh)} in-scope items without behaviors: {no_beh[:10]}")
     beh_ids = {b["id"] for b in beh}
@@ -338,7 +347,7 @@ def main():
     if not_listed: bad.append(f"{len(not_listed)} fixtures naming a behavior whose row does not list them: {not_listed[:10]}")
     orphan = [f"{c}:{r['id']}->{b}" for c, v in fx.items() for r in v for b in r.get("behaviors", []) if b not in beh_ids]
     if orphan: bad.append(f"{len(orphan)} behavior ids cited by fixtures that do not exist: {orphan[:10]}")
-    unclassified = [t["id"] for t in tests if not t.get("class")]
+    unclassified = [t["id"] for t in tests if not t.get("class") and (not per_chunk or t["id"] in {x["id"] for c in specified if not only or c in only for x in opt(f"{c}-tests.jsonl")})]
     if unclassified: bad.append(f"{len(unclassified)} test cases without a class: {unclassified[:10]}")
     on_disk = {c: sorted(f for f in os.listdir(os.path.join(base, "oracle", "cm6", c)) if f.endswith(".ts"))
                for c in chunks if os.path.isdir(os.path.join(base, "oracle", "cm6", c))}

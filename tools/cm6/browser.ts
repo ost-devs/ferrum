@@ -109,6 +109,12 @@ g.__ferrumTests = async () => {
 }
 `
 
+/** @bcoe/v8-coverage's merge, the one c8 runs on its coverage files, from the runner's harness
+ * (tools/cm6/setup_harness.py installs it): the coverage of the realms a page leaves is merged as it is taken, so that
+ * one file per page is written, as c8 would merge a file per realm (the same counts on the T4 trial). */
+const merger = (harness: string) => (covs: any[]): any =>
+  createRequire(join(harness, "package.json"))("@bcoe/v8-coverage").mergeProcessCovs(covs)
+
 /** The esbuild that tsx carries (the one that runs every probe), or ESBUILD_PATH. */
 function esbuild(): any {
   if (process.env.ESBUILD_PATH) return createRequire(import.meta.url)(process.env.ESBUILD_PATH)
@@ -150,7 +156,12 @@ class Cdp {
 export type One = {output: any, unread: string[], ran: string[], numbers?: number[], thrownAt: string | null}
 
 class Page {
-  constructor(readonly cdp: Cdp, readonly session: string, readonly platform: Platform, readonly bundleUrl: string) {}
+  /** Whether a program ran in the page's current realm: the next one loads a fresh document first (property 9). */
+  used = false
+  /** The V8 coverage of the bundle in the realms this page has left, merged (with NODE_V8_COVERAGE set). */
+  coverage: any = null
+  constructor(readonly cdp: Cdp, readonly session: string, readonly platform: Platform, readonly bundleUrl: string,
+              readonly load: (page: Page) => Promise<void>, readonly merge: (covs: any[]) => any) {}
   send(method: string, params: any = {}) { return this.cdp.send(method, params, this.session) }
   /** Evaluate an expression in the page; its value (by value), or a thrown Error with the page's message. */
   async eval(expression: string, awaitPromise = false): Promise<any> {
@@ -176,7 +187,18 @@ class Page {
     // two task turns of the real clock, so that the browser's own events are delivered before the next step
     await this.eval(`new Promise(r => { const c = new MessageChannel(); let n = 0; c.port1.onmessage = () => ++n < 2 ? c.port2.postMessage(0) : r(0); c.port2.postMessage(0) })`, true)
   }
+  /** The coverage taken since the last take, merged into `coverage` (takePreciseCoverage resets V8's counters). */
+  async takeCoverage(): Promise<void> {
+    if (!process.env.NODE_V8_COVERAGE) return
+    const {result} = await this.send("Profiler.takePreciseCoverage")
+    const mine = {result: result.filter((s: any) => s.url == this.bundleUrl)}
+    this.coverage = this.coverage ? this.merge([this.coverage, mine]) : mine
+  }
   async one(input: any, replay: boolean, watch: string[] = []): Promise<One> {
+    // property 9: each program in a realm no earlier program ran in, so that cm6's module state starts as a page load
+    // leaves it (the bidi analysis' arrays, keymap's pending prefix, module-level facets and plugins)
+    if (this.used) { await this.takeCoverage(); await this.load(this) }
+    this.used = true
     let r = JSON.parse(await this.eval(`__ferrum.begin(${JSON.stringify(JSON.stringify(input))}, ${replay}, ${JSON.stringify(watch)})`))
     while (r.request) { await this.perform(r.request); r = JSON.parse(await this.eval(`__ferrum.resume()`)) }
     return r.done
@@ -185,7 +207,7 @@ class Page {
 
 export class Runner {
   private pages = new Map<Platform, Promise<Page>>()
-  private constructor(private child: ChildProcess, readonly cdp: Cdp, private bundle: {code: string, url: string}, readonly version: string, readonly patches: string[]) {}
+  private constructor(private child: ChildProcess, readonly cdp: Cdp, private bundle: {code: string, url: string}, readonly version: string, readonly patches: string[], private harness: string) {}
 
   static async open(o: {crate: string, chunk: string | null, tests?: {dir: string, files: string[]}, harness?: string}): Promise<Runner> {
     const base = join(REPO, "docs", "parity", o.crate)
@@ -245,7 +267,7 @@ export class Runner {
     const cdp = new Cdp(child.stdio[3] as any, child.stdio[4] as any, () => err)
     const v = await cdp.send("Browser.getVersion")
     const patches = existsSync(join(harness, "harness.json")) ? JSON.parse(readFileSync(join(harness, "harness.json"), "utf8")).patches ?? [] : []
-    return new Runner(child, cdp, {code, url}, v.product, patches)
+    return new Runner(child, cdp, {code, url}, v.product, patches, harness)
   }
 
   /** The page of a platform, opened at its first use. */
@@ -258,7 +280,7 @@ export class Runner {
   private async newPage(platform: Platform): Promise<Page> {
     const {targetId} = await this.cdp.send("Target.createTarget", {url: "about:blank"})
     const {sessionId} = await this.cdp.send("Target.attachToTarget", {targetId, flatten: true})
-    const page = new Page(this.cdp, sessionId, platform, this.bundle.url)
+    const page = new Page(this.cdp, sessionId, platform, this.bundle.url, p => this.loadDocument(p), merger(this.harness))
     const major = /\/(\d+)\./.exec(this.version)?.[1] ?? "0"
     await page.send("Page.enable")
     await page.send("Runtime.enable")
@@ -268,14 +290,18 @@ export class Runner {
     await page.send("Emulation.setLocaleOverride", {locale: "en-US"})
     await page.send("Emulation.setFocusEmulationEnabled", {enabled: true})
     await page.send("Page.addScriptToEvaluateOnNewDocument", {source: CLOCK + `;globalThis.__ferrumPlatform = ${JSON.stringify(platform)}`})
-    const {frameId} = await page.send("Page.navigate", {url: "about:blank"})
-    await page.send("Page.setDocumentContent", {frameId, html: PAGE})
     if (process.env.NODE_V8_COVERAGE) {
       await page.send("Profiler.enable")
       await page.send("Profiler.startPreciseCoverage", {callCount: true, detailed: true})
     }
-    await page.eval(this.bundle.code)
+    await this.loadDocument(page)
     return page
+  }
+  /** A new document in the page, with the clock installed and the bundle run in its realm. */
+  private async loadDocument(page: Page): Promise<void> {
+    const {frameId} = await page.send("Page.navigate", {url: "about:blank"})
+    await page.send("Page.setDocumentContent", {frameId, html: PAGE})
+    await page.eval(this.bundle.code)
   }
 
   /** The output of one input, as `lang.run(input)` gives it in Node. */
@@ -316,10 +342,9 @@ export class Runner {
       let n = 0
       for (const p of this.pages.values()) {
         const page = await p
-        const {result} = await page.send("Profiler.takePreciseCoverage")
-        const mine = result.filter((s: any) => s.url == this.bundle.url)
+        await page.takeCoverage()
         mkdirSync(process.env.NODE_V8_COVERAGE, {recursive: true})
-        writeFileSync(join(process.env.NODE_V8_COVERAGE, `coverage-browser-${process.pid}-${Date.now()}-${n++}.json`), JSON.stringify({result: mine}))
+        writeFileSync(join(process.env.NODE_V8_COVERAGE, `coverage-browser-${process.pid}-${Date.now()}-${n++}.json`), JSON.stringify(page.coverage))
       }
     }
     try { await this.cdp.send("Browser.close") } catch {}

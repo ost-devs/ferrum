@@ -59,7 +59,7 @@ json.dump({'compilerOptions': {'target': 'es2022', 'module': 'esnext', 'moduleRe
            'include': [f'{REPO}/docs/parity/*/oracle/cm6/**/*.ts', f'{REPO}/tools/cm6/*.ts']}, open(f'{d}/tsconfig.json', 'w'), indent=1)
 # ist: the assertion library cm6's own tests import (^1.1.1 beside @marijn/testtool, which cm6's buildhelper runs them
 # with); tools/oracle_patch.py `improve` runs those tests under an improvement's patch (tools/cm6/run_tests.ts)
-pkgs = [f'{k}@{v}' for k, v in sorted(third.items())] + ['typescript@5.6.3', '@types/node@22', 'ist@1.1.7'] + a.npm
+pkgs = [f'{k}@{v}' for k, v in sorted(third.items())] + ['typescript@5.6.3', '@types/node@22', 'ist@1.1.7', '@bcoe/v8-coverage@1.0.2'] + a.npm
 subprocess.run(['npm', 'install', '--silent', '--no-audit', '--no-fund', *pkgs], cwd=d, check=True)
 loaded, nm_written = [], set()
 for crate in a.patches:
