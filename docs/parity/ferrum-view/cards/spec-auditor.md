@@ -161,21 +161,6 @@ rows), the behaviors flagged by coincidence with their fixtures, the time per pr
 findings that most bear on the design or the pilot review, with ids; then the two lines of `CLAUDE.md` "Reporting
 from a card".
 
-## decoration (b)
-
-**Redoes:** none
-
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/decoration/gen.ts -->
-
-Files: `decoration.ts`, `matchdecorator.ts`, `special-chars.ts`, `highlight-space.ts`, `active-line.ts`,
-`placeholder.ts`: 111 behaviors in `raw/decoration-behaviors.jsonl`, 9 throws, no cm6 test file. Your generator is
-`docs/parity/ferrum-view/oracle/cm6/decoration/gen.ts` (one file: `order.json` names it). The (a) runs' probes under
-`docs/parity/ferrum-view/oracle/cm6/decoration/` (`probe-decoration.ts` under tsx; `probe-page-*.ts` in the page, run with
-`npx tsx --tsconfig .harness/view/tsconfig.json tools/cm6/page_probe.ts <probe.ts>`) give the inputs that reach each
-behavior: read them, keep them; they are not generators. `raw/decoration-questions.jsonl` holds the (a) runs' open
-questions (`decoration-q1`: a client regexp matching a tab reaches the `TabWidget` branch, whose units are `DROP`):
-a fixture records what cm6 gives, whatever a question decides for Ferrum.
-
 ## heights (b), part 1
 
 **Redoes:** none

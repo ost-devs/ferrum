@@ -300,12 +300,21 @@ def main():
     # behaviors and its filled test rows are in raw/<chunk>-behaviors.jsonl and raw/<chunk>-tests.jsonl; a chunk's
     # test row replaces the row of raw/tests.jsonl with its id
     def opt(name): p = os.path.join(base, "raw", name); return rows(p) if os.path.exists(p) else []
-    beh = opt("behaviors.jsonl") + [b for c in chunks for b in opt(f"{c}-behaviors.jsonl")]
+    beh = opt("behaviors.jsonl")
+    home = {}  # a behavior of a chunk's own file -> that chunk: its fixture ids without a "chunk:" prefix are that chunk's
+    for c in chunks:
+        for b in opt(f"{c}-behaviors.jsonl"): beh.append(b); home[b["id"]] = c
     filled = {t["id"]: t for c in chunks for t in opt(f"{c}-tests.jsonl")}
     tests = [filled.pop(t["id"], t) for t in opt("tests.jsonl")] + list(filled.values())
     specified = {c for c in chunks if os.path.exists(os.path.join(base, "raw", f"{c}-behaviors.jsonl"))}
     per_chunk = bool(specified) and not os.path.exists(os.path.join(base, "raw", "behaviors.jsonl"))
-    fx = {c: rows(os.path.join(base, "fixtures", c + ".jsonl")) for c in chunks}
+    # with per-chunk files, a chunk whose (b) run has not written its fixtures yet has none, unless --chunk names it
+    fx = {c: rows(os.path.join(base, "fixtures", c + ".jsonl")) if not per_chunk or (only and c in only)
+          or os.path.exists(os.path.join(base, "fixtures", c + ".jsonl")) else [] for c in chunks}
+    # with per-chunk files and --chunk, the behavior checks read the named chunks' behaviors and fixtures; ids, the
+    # fixtures' citations and their chunk prefixes are resolved against every chunk
+    mine = (lambda b: home.get(b["id"]) in only) if per_chunk and only else (lambda b: True)
+    mine_c = (lambda c: c in only) if per_chunk and only else (lambda c: True)
     print(f"rows: inventory {len(inv)}, behaviors {len(beh)}, tests {len(tests)}, fixtures "
           + ", ".join(f"{c} {len(v)}" for c, v in fx.items()) + f" (total {sum(map(len, fx.values()))})")
     print("dispositions:", dict(collections.Counter(r.get("disposition") for r in inv)))
@@ -313,8 +322,9 @@ def main():
     def dup(name, ids):
         d = [i for i, n in collections.Counter(ids).items() if n > 1]
         if d: bad.append(f"duplicate ids in {name}: {d[:10]}")
-    dup("inventory", [r["id"] for r in inv]); dup("behaviors", [r["id"] for r in beh]); dup("tests", [r["id"] for r in tests])
-    for c, v in fx.items(): dup(f"fixtures/{c}", [r["id"] for r in v])
+    dup("inventory", [r["id"] for r in inv]); dup("behaviors", [r["id"] for r in beh if mine(r)]); dup("tests", [r["id"] for r in tests])
+    for c, v in fx.items():
+        if mine_c(c): dup(f"fixtures/{c}", [r["id"] for r in v])
 
     chunk_of = {r["id"]: r.get("chunk") for r in inv}
     by_item = collections.Counter(b["item_id"] for b in beh)
@@ -327,8 +337,9 @@ def main():
     fx_ids = {c: {r["id"] for r in v} for c, v in fx.items()}
     no_fx, dangling = [], []
     for b in beh:
+        if not mine(b): continue
         if not b.get("fixtures") and not b.get("golden_note"): no_fx.append(b["id"])
-        c = chunk_of.get(b["item_id"])
+        c = home.get(b["id"]) or chunk_of.get(b["item_id"])
         for f in b.get("fixtures") or []:
             fid, fc = (f.split(":")[1], f.split(":")[0]) if ":" in f else (f, c)
             if fid not in fx_ids.get(fc, ()): dangling.append(f"{b['id']}->{f}")
@@ -340,12 +351,13 @@ def main():
     row_fx = collections.defaultdict(set)
     for b in beh:
         for f in b.get("fixtures") or []:
-            row_fx[b["id"]].add((f.split(":")[0], f.split(":")[1]) if ":" in f else (chunk_of.get(b["item_id"]), f))
-    not_back = [f"{b}->{c}:{i}" for b, s in row_fx.items() for c, i in sorted(s) if (c, i) in fx_beh and b not in fx_beh[(c, i)]]
-    not_listed = [f"{c}:{i}->{b}" for (c, i), s in fx_beh.items() for b in sorted(s) if b in beh_ids and (c, i) not in row_fx[b]]
+            row_fx[b["id"]].add((f.split(":")[0], f.split(":")[1]) if ":" in f else (home.get(b["id"]) or chunk_of.get(b["item_id"]), f))
+    mine_ids = {b["id"] for b in beh if mine(b)}
+    not_back = [f"{b}->{c}:{i}" for b, s in row_fx.items() if b in mine_ids for c, i in sorted(s) if (c, i) in fx_beh and b not in fx_beh[(c, i)]]
+    not_listed = [f"{c}:{i}->{b}" for (c, i), s in fx_beh.items() if mine_c(c) for b in sorted(s) if b in beh_ids and (c, i) not in row_fx[b]]
     if not_back: bad.append(f"{len(not_back)} fixtures a behavior row lists that do not name the behavior: {not_back[:10]}")
     if not_listed: bad.append(f"{len(not_listed)} fixtures naming a behavior whose row does not list them: {not_listed[:10]}")
-    orphan = [f"{c}:{r['id']}->{b}" for c, v in fx.items() for r in v for b in r.get("behaviors", []) if b not in beh_ids]
+    orphan = [f"{c}:{r['id']}->{b}" for c, v in fx.items() if mine_c(c) for r in v for b in r.get("behaviors", []) if b not in beh_ids]
     if orphan: bad.append(f"{len(orphan)} behavior ids cited by fixtures that do not exist: {orphan[:10]}")
     unclassified = [t["id"] for t in tests if not t.get("class") and (not per_chunk or t["id"] in {x["id"] for c in specified if not only or c in only for x in opt(f"{c}-tests.jsonl")})]
     if unclassified: bad.append(f"{len(unclassified)} test cases without a class: {unclassified[:10]}")
