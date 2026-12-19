@@ -92,25 +92,6 @@ that is not your group's, a malformed question. Fix the files until it passes, a
 Counts (rows, files, unit lines, questions), unfinished keys or `none`, the five findings that most bear on the
 dispositions with their keys, the `s1_check.py` line; then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## F1: the view
-
-**Redoes:** none
-**Continues:** S1 facts F1
-Files: `mirrors/cm6/view/src/editorview.ts`. 92 rows, 104 units; owed: the 12 with a direct DOM read (`EditorView.scrollSnapshot`
-at :955 among them: its destructuring read of `scrollTop` and `scrollLeft` is now listed). A stopped run wrote rows
-view.cm6.001 to view.cm6.030, checked by `s1_check.py`; keep them, and write rows view.cm6.031 to view.cm6.092, the file
-line, the 12 unit lines, your questions and the progress file. Its first line, for the form:
-
-From `docs/parity/ferrum-view/raw/s1-F1.jsonl`:
-```
-{"id": "view.cm6.001", "does": "The view object: holds the current state (through viewState), the DOM elements dom > [announceDOM, scrollDOM > contentDOM] (mirrors/cm6/view/src/editorview.ts:181-194), the plugin instances, the ViewState (heights, viewport), the DocView (drawn content), the DOMObserver and the InputState, and runs the update state machine Idle / Updating / Measuring (mirrors/cm6/view/src/editorview.ts:63-81): update and setState write the DOM, a measure scheduled with requestAnimationFrame then reads layout and may update again until stable.", "platform": "The class row has no unit of its own; each member's reads are on its row (constructor view.cm6.012, update view.cm6.014, requestMeasure view.cm6.017, hasFocus view.cm6.045, destroy view.cm6.048). TypeScript: `declare inputState` (mirrors/cm6/view/src/editorview.ts:149) and `declare private styleModules` (mirrors/cm6/view/src/editorview.ts:160) are type-only field declarations assigned later (constructor :211, mountStyles :580), so the getters composing/compositionStarted guard `!!this.inputState` for calls made before :211.", "used_by_added": []}
-```
-
-The references through `{state, dispatch}` (rows view.cm6.002 and .013) and the implementations of interfaces are now in
-`docs/parity/ferrum-view/raw/used_by.jsonl` (`, structural`, `, implementation`): never add them again.
-- Read first: `python3 tools/cm6/unit_facts.py ferrum-view --files editorview.ts > .scratch/s1-F1-facts.txt`
-- Check: `python3 tools/cm6/s1_check.py ferrum-view --group F1 --files editorview.ts`
-
 ## F3: decorations, heights, the viewport
 
 **Redoes:** none
