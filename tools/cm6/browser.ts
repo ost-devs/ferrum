@@ -4,6 +4,7 @@
 //
 //   const b = await openBrowser({crate, chunk})
 //   const output = await b.run(input)          // what lang.run(input) gives in Node, run in the page
+//   b.run(input, 2000)                         // {"timeout": 2000} if the program is still running after 2 s
 //   const engine = await b.stamp("linux")      // the descriptive key `engine` of each fixture's input
 //   await b.close()
 //
@@ -18,8 +19,13 @@
 // - The runner's clock (property 4), installed before any script of the page: Date (new Date() and Date.now()),
 //   performance.now, setTimeout, setInterval, requestAnimationFrame and their clear and cancel functions. The clock
 //   starts at 2026-01-01T00:00:00Z (performance.now() 1000) and moves only by the op clock.advance.
-// - One page per platform (property 6): the user agent and navigator.platform of linux, mac or windows, set before
-//   cm6's module runs, with the browser's own major version.
+// - Pages per platform (property 6): the user agent and navigator.platform of linux, mac or windows, set before
+//   cm6's module runs, with the browser's own major version. Programs run on up to FERRUM_PAGES pages of a platform at
+//   once (default the machine's cores, at most 4), each in a fresh document (property 9), so a program's output does
+//   not depend on the page it ran on: `run` and `replayOne` may be called without awaiting the one before.
+// - A program that does not end (property 10): every evaluation of a program carries the wall time left of its limit,
+//   and a program the page terminates at its limit gives {"timeout": ms}, as tools/cm6/oracle-lib.ts `runIsolated`
+//   records it under tsx; with no limit given, a program still running after NO_LIMIT ms fails instead.
 // - Between ops (page.ts) through the DevTools protocol's Input domain (property 5).
 // - With NODE_V8_COVERAGE set, V8's precise coverage of each page's bundle is written to that directory in Node's
 //   format, the bundle and its source map kept under .scratch/browser-runner/, so that c8 maps it to cm6's source as it
@@ -27,10 +33,12 @@
 import {spawn, type ChildProcess} from "node:child_process"
 import {createRequire, SourceMap} from "node:module"
 import {createHash} from "node:crypto"
+import {cpus} from "node:os"
 import {mkdirSync, readFileSync, writeFileSync, existsSync} from "node:fs"
 import {basename, dirname, join, resolve} from "node:path"
 import {fileURLToPath, pathToFileURL} from "node:url"
 import {throwSite} from "@harness/program"
+import {flushWrites} from "@harness/lib"
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..")
 const FONT_DIR = join(REPO, "tools", "cm6", "browser")
@@ -127,7 +135,7 @@ function esbuild(): any {
 /** A client of the DevTools protocol over Chromium's pipe (fd 3 to the browser, fd 4 from it, messages ended by NUL). */
 class Cdp {
   private id = 0
-  private pending = new Map<number, {ok: (v: any) => void, fail: (e: Error) => void, method: string}>()
+  private pending = new Map<number, {ok: (v: any) => void, fail: (e: Error) => void, method: string, sessionId?: string}>()
   private buf = ""
   constructor(private out: NodeJS.WritableStream, input: NodeJS.ReadableStream, private stderr: () => string) {
     input.setEncoding?.("utf8")
@@ -136,6 +144,12 @@ class Cdp {
       let i
       while ((i = this.buf.indexOf("\0")) >= 0) {
         const m = JSON.parse(this.buf.slice(0, i)); this.buf = this.buf.slice(i + 1)
+        if (m.method == "Inspector.targetCrashed" && m.sessionId) {
+          // the page's renderer died (out of memory in a program that does not end, for one): no request of that
+          // session will be answered, so each fails now instead of waiting forever
+          for (const [k, q] of this.pending) if (q.sessionId == m.sessionId) { this.pending.delete(k); q.fail(new Crashed(`${q.method}: the page crashed`)) }
+          continue
+        }
         const p = m.id != null && this.pending.get(m.id)
         if (!p) continue
         this.pending.delete(m.id)
@@ -147,7 +161,7 @@ class Cdp {
   send(method: string, params: any = {}, sessionId?: string): Promise<any> {
     const id = ++this.id
     return new Promise((ok, fail) => {
-      this.pending.set(id, {ok, fail, method})
+      this.pending.set(id, {ok, fail, method, sessionId})
       this.out.write(JSON.stringify({id, method, params, ...(sessionId ? {sessionId} : {})}) + "\0")
     })
   }
@@ -155,6 +169,13 @@ class Cdp {
 
 /** What one input gave in the page: as tools/cm6/replay.ts's `replayOne` gives it in Node. */
 export type One = {output: any, unread: string[], ran: string[], numbers?: number[], thrownAt: string | null}
+
+/** The page terminated an evaluation at its time limit (Runtime.evaluate `timeout`). */
+class Terminated extends Error {}
+/** The page's renderer crashed: the page is dropped from its pool. */
+class Crashed extends Error {}
+/** The limit of a program run with none given: past it the run fails, it is not recorded. */
+const NO_LIMIT = 60000
 
 class Page {
   /** Whether a program ran in the page's current realm: the next one loads a fresh document first (property 9). */
@@ -166,8 +187,9 @@ class Page {
               readonly site: (stack: string) => string) {}
   send(method: string, params: any = {}) { return this.cdp.send(method, params, this.session) }
   /** Evaluate an expression in the page; its value (by value), or a thrown Error with the page's message. */
-  async eval(expression: string, awaitPromise = false): Promise<any> {
-    const r = await this.send("Runtime.evaluate", {expression, returnByValue: true, awaitPromise})
+  async eval(expression: string, awaitPromise = false, timeout?: number): Promise<any> {
+    const r = await this.send("Runtime.evaluate", {expression, returnByValue: true, awaitPromise, ...(timeout != null ? {timeout} : {})})
+      .catch((e: any) => { throw /Execution was terminated/.test(String(e?.message)) ? new Terminated(String(e.message)) : e })
     if (r.exceptionDetails) throw new Error("page: " + (r.exceptionDetails.exception?.description ?? r.exceptionDetails.text))
     return r.result.value
   }
@@ -196,13 +218,22 @@ class Page {
     const mine = {result: result.filter((s: any) => s.url == this.bundleUrl)}
     this.coverage = this.coverage ? this.merge([this.coverage, mine]) : mine
   }
-  async one(input: any, replay: boolean, watch: string[] = []): Promise<One> {
+  async one(input: any, replay: boolean, watch: string[] = [], limit?: number): Promise<One> {
     // property 9: each program in a realm no earlier program ran in, so that cm6's module state starts as a page load
     // leaves it (the bidi analysis' arrays, keymap's pending prefix, module-level facets and plugins)
     if (this.used) { await this.takeCoverage(); await this.load(this) }
     this.used = true
-    let r = JSON.parse(await this.eval(`__ferrum.begin(${JSON.stringify(JSON.stringify(input))}, ${replay}, ${JSON.stringify(watch)})`))
-    while (r.request) { await this.perform(r.request); r = JSON.parse(await this.eval(`__ferrum.resume()`)) }
+    const deadline = Date.now() + (limit ?? NO_LIMIT)
+    const ev = (expression: string) => this.eval(expression, false, Math.max(1, deadline - Date.now()))
+    let r
+    try {
+      r = JSON.parse(await ev(`__ferrum.begin(${JSON.stringify(JSON.stringify(input))}, ${replay}, ${JSON.stringify(watch)})`))
+      while (r.request) { await this.perform(r.request); r = JSON.parse(await ev(`__ferrum.resume()`)) }
+    } catch (e) {
+      if (!(e instanceof Terminated)) throw e
+      if (limit == null) throw new Error(`browser: a program ran past ${NO_LIMIT} ms with no limit given (b.run(input, ms) records a timeout)`)
+      return {output: {timeout: limit}, unread: [], ran: [], thrownAt: null}
+    }
     // the stack of an uncaught throw names the bundle, whose source map Chromium does not apply to Error.stack: its
     // frames are mapped here, so that `thrownAt` is the cm6 site tools/cm6/program.ts `throwSite` gives in Node
     const {stack, ...done} = r.done
@@ -228,6 +259,9 @@ const siteOf = (map: any) => {
 export class Runner {
   private pages = new Map<Platform, Promise<Page>>()
   private realms = 0
+  /** The pages programs run on, per platform: the first is `page(platform)`'s; a free page or a waiting run. */
+  private pools = new Map<Platform, {all: Promise<Page>[], free: Page[], waiting: ((p: Page) => void)[]}>()
+  private size = Math.max(1, Number(process.env.FERRUM_PAGES) || Math.min(4, cpus().length))
   private constructor(private child: ChildProcess, readonly cdp: Cdp, private bundle: {code: string, url: string}, readonly version: string, readonly patches: string[], private harness: string, private site: (stack: string) => string) {}
 
   static async open(o: {crate: string, chunk: string | null, tests?: {dir: string, files: string[]}, harness?: string}): Promise<Runner> {
@@ -304,6 +338,7 @@ export class Runner {
     const page = new Page(this.cdp, sessionId, platform, this.bundle.url, p => this.loadDocument(p), merger(this.harness), this.site)
     const major = /\/(\d+)\./.exec(this.version)?.[1] ?? "0"
     await page.send("Page.enable")
+    await page.send("Inspector.enable")  // Inspector.targetCrashed
     await page.send("Runtime.enable")
     await page.send("Emulation.setDeviceMetricsOverride", {width: 800, height: 600, deviceScaleFactor: 1, mobile: false})
     await page.send("Emulation.setUserAgentOverride", {userAgent: `Mozilla/5.0 (${UA[platform][0]}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`, platform: UA[platform][1], acceptLanguage: "en-US"})
@@ -328,10 +363,30 @@ export class Runner {
     await page.eval(this.bundle.code.replace(/\n\/\/# sourceMappingURL=/, `\n// realm ${String(++this.realms).padStart(9, "0")}\n//# sourceMappingURL=`))
   }
 
-  /** The output of one input, as `lang.run(input)` gives it in Node. */
-  async run(input: any): Promise<any> { return (await (await this.page(platformOf(input))).one(input, false)).output }
-  /** One fixture input replayed with every key read recorded (tools/cm6/replay.ts). */
-  async replayOne(input: any, watch: string[] = []): Promise<One> { return (await this.page(platformOf(input))).one(input, true, watch) }
+  /** Run `f` on a page of the platform's pool: a free one, a new one below the pool's size, else the next one freed. */
+  private async withPage<T>(platform: Platform, f: (page: Page) => Promise<T>): Promise<T> {
+    let pool = this.pools.get(platform)
+    if (!pool) this.pools.set(platform, pool = {all: [], free: [], waiting: []})
+    let page: Page
+    if (pool.free.length) page = pool.free.shift()!
+    else if (pool.all.length < this.size) { const p = pool.all.length ? this.newPage(platform) : this.page(platform); pool.all.push(p); page = await p }
+    else page = await new Promise<Page>(r => pool!.waiting.push(r))
+    try { return await f(page) } catch (e) {
+      if (e instanceof Crashed) {  // a crashed page is replaced: the next run that needs one opens a new page
+        const i = (await Promise.all(pool.all)).indexOf(page); if (i >= 0) pool.all.splice(i, 1)
+        if (this.pages.get(platform) && await this.pages.get(platform) === page) this.pages.delete(platform)
+        const w = pool.waiting.shift()
+        if (w) { const np = this.newPage(platform); pool.all.push(np); np.then(w) }  // the run waiting for a page gets a new one
+        page = null as any
+      }
+      throw e
+    } finally { if (page) { const w = pool.waiting.shift(); if (w) w(page); else pool.free.push(page) } }
+  }
+  /** The output of one input, as `lang.run(input)` gives it in Node; with `limit` (ms), {"timeout": limit} when the
+   * program is still running then (property 10). */
+  async run(input: any, limit?: number): Promise<any> { return (await this.withPage(platformOf(input), p => p.one(input, false, [], limit))).output }
+  /** One fixture input replayed with every key read recorded (tools/cm6/replay.ts); `limit` as in `run`. */
+  async replayOne(input: any, watch: string[] = [], limit?: number): Promise<One> { return this.withPage(platformOf(input), p => p.one(input, true, watch, limit)) }
 
   /** The descriptive key `engine` of a fixture's input (property 3): the browser build, the font file's hash, the
    * platform cm6 detected in that page, the page's Unicode fingerprint (page.ts `assignedCount`) and the patches of
@@ -361,18 +416,22 @@ export class Runner {
     return {browser: this.version, fonts: {[font]: createHash("sha256").update(readFileSync(join(REPO, font))).digest("hex")}, ...page, patches: this.patches}
   }
 
+  /** Waits for the fixtures a generator's writers still hold (outputs given as promises), writes each page's coverage,
+   * and closes the browser. */
   async close(): Promise<void> {
-    if (process.env.NODE_V8_COVERAGE) {
-      let n = 0
-      for (const p of this.pages.values()) {
-        const page = await p
-        await page.takeCoverage()
-        mkdirSync(process.env.NODE_V8_COVERAGE, {recursive: true})
-        writeFileSync(join(process.env.NODE_V8_COVERAGE, `coverage-browser-${process.pid}-${Date.now()}-${n++}.json`), JSON.stringify(page.coverage))
+    try { await flushWrites() } finally {
+      if (process.env.NODE_V8_COVERAGE) {
+        let n = 0
+        const all = new Set<Page>([...await Promise.all(this.pages.values()), ...(await Promise.all([...this.pools.values()].flatMap(p => p.all)))])
+        for (const page of all) {
+          await page.takeCoverage()
+          mkdirSync(process.env.NODE_V8_COVERAGE, {recursive: true})
+          writeFileSync(join(process.env.NODE_V8_COVERAGE, `coverage-browser-${process.pid}-${Date.now()}-${n++}.json`), JSON.stringify(page.coverage))
+        }
       }
+      try { await this.cdp.send("Browser.close") } catch {}
+      this.child.kill("SIGKILL")
     }
-    try { await this.cdp.send("Browser.close") } catch {}
-    this.child.kill("SIGKILL")
   }
 }
 

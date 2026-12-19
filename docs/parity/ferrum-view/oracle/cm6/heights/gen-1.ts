@@ -815,7 +815,7 @@ async function main() {
   const write = fixtureWriter(join(BASE, "fixtures", "heights.jsonl"))
   for (const f of built) {
     const input = {engine, ...f.input}
-    write(f.item, f.behaviors, input, await b.run(input))
+    write(f.item, f.behaviors, input, b.run(input))
   }
   await b.close()
 }

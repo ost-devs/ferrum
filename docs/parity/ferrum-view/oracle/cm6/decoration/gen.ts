@@ -65,7 +65,7 @@ async function main() {
   /** One fixture: a program of `steps` and the `out` template. */
   const F = async (item: string, behaviors: string[], name: string, steps: any[], out: any, extra: any = {}) => {
     const input = {steps, out, case: name, ...extra, engine}
-    write(item, behaviors, input, await b.run(input)); n++
+    write(item, behaviors, input, b.run(input)); n++
   }
 
   // ===== decoration.ts: constructors, sides, mapping modes
@@ -685,7 +685,7 @@ async function main() {
   }
   await F("view.cm6.189", ["view.highlightActiveLine.B1", "view.highlightActiveLine.B2"], "al.initAstral",
     [...alSetup("\u{1F600}ne\ntwo"), alSnap("d"), st("cls", classes(decoOf()))], {sameExtension: $("same"), deco: $("d"), classes: $("cls")})
+  await b.close()  // waits for the runs not awaited above
   console.error(`decoration gen: ${n} fixtures, ${((Date.now() - t0) / n).toFixed(0)} ms per program`)
-  await b.close()
 }
 main().catch(e => { console.error(e); process.exit(1) })

@@ -135,7 +135,9 @@ ferrum-state written the same way, for the shape of an `interp.ts` and a generat
 
 **The runner.** Your chunk runs in the page (`order.json` `engines`): a generator opens
 `const b = await openBrowser({crate: "ferrum-view", chunk: "<c>"})`, puts `engine: await b.stamp(<platform>)` in
-each input, writes `fixtureWriter(...)(item_id, behaviors, input, await b.run(input))`, and ends with `b.close()`.
+each input, writes `fixtureWriter(...)(item_id, behaviors, input, b.run(input))` without `await`, so that its programs
+run on several pages at once (the writer keeps the order), and ends with `await b.close()`, which waits for them. A
+program that may not end runs as `b.run(input, ms)` and records `{"timeout": ms}` when the page stops it (property 10).
 Every program runs in a fresh document and JavaScript realm (property 9): module state (the bidi arrays, plugins
 and facets defined at module level) starts as a page load leaves it, so an output depends on its own program
 alone; a state that needs several steps is built by the steps of one program. Time moves only by `clock.advance`;

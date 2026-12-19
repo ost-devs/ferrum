@@ -961,7 +961,7 @@ async function main() {
   for (const f of built) {
     // the run gets the encoded input, as a replay does (NaN and the like reach the page as the interpreter decodes them)
     const input = encode({engine, ...f.input})
-    write(f.item, f.behaviors, input, await b.run(input), "F" + String(id++).padStart(4, "0"))
+    write(f.item, f.behaviors, input, b.run(input), "F" + String(id++).padStart(4, "0"))
   }
   await b.close()
 }

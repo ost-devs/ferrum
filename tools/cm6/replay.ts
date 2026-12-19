@@ -5,12 +5,12 @@
 // (--trace: what every op of one fixture evaluated to on cm6, for finding where a crate's replayer first differs; the
 // lines are described at `traceOne`; the chunk `lang` names the cases of tools/cm6/lang-cases.jsonl)
 // from the repository root. A chunk that docs/parity/<crate>/oracle/cm6/order.json names under "engines" with
-// "browser" runs in the page of tools/cm6/browser.ts instead, with the same report (a {"timeout": ms} output is not
-// replayed there: the chunk's report fails). For every fixture of docs/parity/<crate>/fixtures/<chunk>.jsonl it decodes the recorded
+// "browser" runs in the page of tools/cm6/browser.ts instead, with the same report, its fixtures on the runner's
+// pages at once (a {"timeout": ms} output is replayed there with that limit). For every fixture of docs/parity/<crate>/fixtures/<chunk>.jsonl it decodes the recorded
 // input, wraps it so that every key read by the interpreter or by cm6 is recorded, runs it through the `lang` that
 // docs/parity/<crate>/oracle/cm6/<chunk>/interp.ts exports (tools/cm6/program.ts), and compares the encoded output
-// with the recorded one. A fixture whose recorded output is {"timeout": ms} runs in a child process with that limit
-// (`runIsolated`) and must be cut off again. It prints one JSON line per chunk:
+// with the recorded one. A fixture whose recorded output is {"timeout": ms} runs with that limit, under tsx in a child
+// process (`runIsolated`), and must be cut off again. It prints one JSON line per chunk:
 //   {chunk, error?}            error: the chunk has no interpreter in the language yet
 //   fixtures                   the number replayed
 //   differ: [ids]              the replayed output is not the recorded one
@@ -93,13 +93,18 @@ async function chunkReport(crate: string, chunk: string) {
   const byOp = new Map<string, {fixtures: number, behaviors: Set<string>}>()
   const written: string[] = []
   const page = await engineOf(crate, chunk)
+  const limitOf = (fx: any) => fx.output && typeof fx.output == "object" && Object.keys(fx.output).length == 1 && typeof fx.output.timeout == "number" ? fx.output.timeout : null
+  const all = fixtures(crate, chunk)
+  // in the page every fixture is started at once and the runner's pages take them as they free up; the report reads
+  // them in the file's order, as with one page (a {timeout} fixture runs with its limit: property 10)
+  const started = page ? all.map(fx => page.replayOne(fx.input, [], limitOf(fx) ?? undefined)) : []
+  for (const p of started) p.then(undefined, () => {})  // a failure is thrown where the loop reaches it
   try {
-  for (const fx of fixtures(crate, chunk)) {
+  for (const [i, fx] of all.entries()) {
     rep.fixtures++
-    const limit = fx.output && typeof fx.output == "object" && Object.keys(fx.output).length == 1 && typeof fx.output.timeout == "number" ? fx.output.timeout : null
+    const limit = limitOf(fx)
     let one: One
-    if (page && limit != null) throw new Error(`fixture ${fx.id}: a {timeout} output is not replayed in the browser runner`)
-    if (page) one = await page.replayOne(fx.input)
+    if (page) one = await started[i]
     else if (limit == null) one = replayOne(lang, fx.input)
     else {
       const r = runIsolated(fileURLToPath(import.meta.url), JSON.stringify({crate, chunk, id: fx.id}), limit)
@@ -135,10 +140,14 @@ async function ranReport(crate: string, chunk: string) {
   const watch = (process.env.REPLAY_WATCH ?? "").split(",").filter(Boolean)
   lang.watched = new Set(watch)
   const page = await engineOf(crate, chunk)
+  const isTimeout = (fx: any) => fx.output && typeof fx.output == "object" && Object.keys(fx.output).length == 1 && typeof fx.output.timeout == "number"
+  const all = fixtures(crate, chunk)
+  const started = page ? all.map(fx => isTimeout(fx) ? null : page.replayOne(fx.input, watch)) : []
+  for (const p of started) p?.then(undefined, () => {})
   try {
-    for (const fx of fixtures(crate, chunk)) {
-      const timeout = fx.output && typeof fx.output == "object" && Object.keys(fx.output).length == 1 && typeof fx.output.timeout == "number"
-      const one = timeout ? null : page ? await page.replayOne(fx.input, watch) : replayOne(lang, fx.input)
+    for (const [i, fx] of all.entries()) {
+      const timeout = isTimeout(fx)
+      const one = timeout ? null : page ? await started[i] : replayOne(lang, fx.input)
       ran[fx.id] = one ? one.ran : []
       if (watch.length) numbers[fx.id] = one?.numbers ?? []
       if (one && one.thrownAt != null) thrown[fx.id] = one.thrownAt

@@ -74,13 +74,29 @@ export function capture<T>(f: () => T): {ok: any} | {error: {name: string, messa
   try { return {ok: encode(f())} } catch (e: any) { return {error: {name: e?.name ?? "Error", message: String(e?.message ?? e)}} }
 }
 
+/** The writes of every fixtureWriter still waiting on an output given as a promise. */
+const writing = new Set<Promise<void>>()
+/** Wait for every fixture a writer still holds; rejects with the first output that failed (the browser runner's
+ * `close` calls it, so a generator that does not await its runs still writes them all before it ends). */
+export async function flushWrites(): Promise<void> { while (writing.size) await Promise.all([...writing]) }
+
 /** Append fixtures as JSON Lines: {id, item_id, behaviors, input, output, encoding}. Input and output are written
- * through `encode`; `encoding` names the unit of the positions in them (UTF-16 code units, as cm6 counts). */
+ * through `encode`; `encoding` names the unit of the positions in them (UTF-16 code units, as cm6 counts). The output
+ * may be a promise (a browser chunk's `b.run(input)` not awaited, so that its programs run on several pages at once):
+ * rows are written in the order of the calls, each when its output and every earlier one have come. */
 export function fixtureWriter(path: string, fresh = true) {
   if (fresh) writeFileSync(path, "")
-  let n = 0
+  let n = 0, chain: Promise<void> | null = null
+  const line = (id: string, item_id: string, behaviors: string[], input: any, output: any) =>
+    appendFileSync(path, JSON.stringify({id, item_id, behaviors, input, output: encode(output), encoding: "utf16"}) + "\n")
   return (item_id: string, behaviors: string[], input: any, output: any, id?: string) => {
-    n++; appendFileSync(path, JSON.stringify({id: id ?? `F${String(n).padStart(4, "0")}`, item_id, behaviors, input: encode(input), output: encode(output), encoding: "utf16"}) + "\n")
+    n++
+    const fid = id ?? `F${String(n).padStart(4, "0")}`, enc = encode(input)
+    if (!chain && !(output && typeof output.then == "function")) { line(fid, item_id, behaviors, enc, output); return }
+    if (output && typeof output.then == "function") output.then(undefined, () => {})  // its failure is reported in order, by the chain
+    const p: Promise<void> = (chain ?? Promise.resolve()).then(async () => line(fid, item_id, behaviors, enc, await output))
+    chain = p; writing.add(p)
+    p.then(() => { writing.delete(p); if (chain === p) chain = null }, () => {})  // a failure stays in `writing` for flushWrites
   }
 }
 
