@@ -18,9 +18,12 @@ with none, its file's), and a row not
 disposed DROP reaches it or no row does, unless its line in raw/units.jsonl is disposed DROP. A file any unit of
 which carries a `disposition` in raw/units.jsonl is kept in part: every unit of it must carry a `disposition` and a
 `reason` (every unit of it in raw/functions.jsonl, whether or not raw/units.jsonl has a line for it), and the
-check of a chunk fails on each of its units that does not. `--scope` prints the units in scope by file and stops.
+check of a chunk fails on each of its units that does not. `--scope` prints the units in scope by file, then those
+no row of the chunk reaches (called from other chunks' items, or through a callback such as a widget's `toDOM`), and
+stops: their behaviors are the chunk's to write too.
 
-1. The skeleton join. Every branch entry (`branches` of a unit in scope) is named by a behavior whose `cm6` cites the
+1. The skeleton join, over the chunk's own behaviors only, so that it gives the same result whichever chunks have run
+   (Q31 of ferrum-view). Every branch entry (`branches` of a unit in scope) is named by a behavior whose `cm6` cites the
    entry's line or a range of at most 3 lines holding it, or by a line of raw/<chunk>-skeleton.jsonl at the entry's
    file and line; every unit in scope with no entry is cited by a behavior (a line or range inside the unit's lines)
    or by a skeleton line at its first line. Fails on each entry or unit that is not. Prints the counts, the entries
@@ -270,6 +273,13 @@ def main():
             by[u['file']].append(f"{u['line']} {u['symbol']}")
         for f, us in sorted(by.items()):
             print(f'{f}: {len(us)}: ' + ', '.join(us))
+        disp = {r['id']: r.get('disposition') for r in d['inv']}
+        other = [u for u in units if u['reached_from']
+                 and not any(d['chunk_of'].get(r) == a.chunk and not dropped(disp.get(r)) for r in u['reached_from'])]
+        if other:
+            # its behaviors are this chunk's to write: the join counts the chunk's own behaviors only (Q31)
+            print(f'reached from no row of {a.chunk}, called from other chunks or through a callback: {len(other)}: '
+                  + ', '.join(f"{u['file'].split('/')[-1]}:{u['line']} {u['symbol']}" for u in other))
         for u in missing:
             print(f"no disposition or reason: {u['file']}:{u['line']} {u['symbol']}")
         sys.exit(1 if missing else 0)

@@ -46,6 +46,7 @@ Só o que depende disto:
 - a disposição de `input.ts`, `domchange.ts`, `domobserver.ts` e `domreader.ts`, e de suas unidades;
 - as três linhas de `MouseSelectionStyle`;
 - as linhas de outros arquivos que configuram ou informam a entrada (`domEventHandlers`, `inputHandler`, `mouseSelectionStyle`, os filtros da área de transferência, `focusChangeEffect`, o estado de composição);
+- as linhas dos grupos F3 a F5 que tratam eventos: `WidgetType.ignoreEvent` (e o de cada widget), `dropCursor`, `rectangularSelection` (cuja regra já foi decidida no Q18), `crosshairCursor` e os `domEventHandlers` das calhas;
 - o chunk `input` do S2, já marcado para rodar por último;
 - Q26, Q27 e Q28.
 
@@ -65,6 +66,14 @@ Em `docs/parity/ferrum-view/raw/files.jsonl` (as unidades de cada arquivo recebe
 - `domchange.ts`: `CORE`, split by unit — `applyDOMChangeInner` and `applyDefaultInsert` (the input handler, Android key mapping under the OS flag, composition across cursors, insertion beside atomic ranges) and `findDiff` are reached from the text-input protocol as from `EditContextManager`; `DOMChange`, `domBoundsFor`, reading the DOM selection and `applyDOMChange`'s browser corrections are `DROP`.
 - `domobserver.ts`: `CORE`, split by unit — what `EditContextManager`'s handlers do with a text update, a character-bounds request, a format update and composition start and end is the protocol of D8; the context window of 30,000 code units, its syncing, the `MutationObserver`, selection and scroll listeners and the observers of size and visibility are `DROP` (the surface reports size, visibility and scroll through D4).
 - `domreader.ts`: `DROP` — reads text back from the DOM, which no native surface asks the core to do.
+
+Em `docs/parity/ferrum-view/raw/inventory.jsonl` e `raw/units.jsonl`, as linhas e unidades de outros arquivos que esperam por isto (S1 dispositions (4)), cada uma no chunk `input`:
+
+- `WidgetType.ignoreEvent` and each widget's (`SpecialCharWidget`, `Placeholder`): `CORE`, which events inside a widget the core's handlers take, as cm6 decides it from the event the surface delivers.
+- `dropCursor`: `CONTRACT`, the drop position from the pointer through `posAtCoords` (D4) and the cursor drawn as a layer marker.
+- `rectangularSelection`: `CONTRACT`, the rectangle from pointer positions through `posAtCoords` (D4), with the offset mode of `raw/decisions.jsonl` `view.cm6.215.d1` (Q18).
+- `crosshairCursor`: `CORE`, the modifier key's state turned into a content attribute (its class's form D7's).
+- `LineNumberConfig.domEventHandlers`, `GutterConfig.domEventHandlers`: `CONTRACT`, an event the surface delivers on a gutter element, with the line block under it from the height map.
 
 Em `docs/parity/ferrum-view/raw/decisions.jsonl` e no registro, as três perguntas:
 
