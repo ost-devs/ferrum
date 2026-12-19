@@ -375,3 +375,26 @@ Decided by the consultant, at the pilot review.
 **Binding text.** `raw/units.jsonl` (`EditorView.lineWrapping`, line 850); `raw/decisions.jsonl` (`view.cm6.004.d1`); `docs/parity/ferrum-view/questions.md` (Q33 removed).
 
 **Checked against.** `python3 tools/chunk_checks.py ferrum-view heights --scope` lists `850 EditorView.lineWrapping` after the change and `… render --scope` does not; `… heights --no-text`: "units in scope 184 (101 with no branch) … units with no branch not cited 0". `python3 tools/spec_check.py ferrum-view --no-run` reports no fixture of `raw/decisions.jsonl` missing (its one failure is Q34's duplicate, which the fix run removes). `tools/spec_check.py:559-565`, read for how the `fixtures` field is checked (each id must exist in its chunk's file). `fixtures/heights.jsonl` F0379, read.
+
+## 2026-12-19 · The S2 pilot review (3): Q32 and Q35, the runner on real chunks
+Decided by the consultant, at the pilot review, which the plan gives "the runner on real chunks".
+
+**Question.** Q32 (a fresh realm per program costs about a hundred times the time per program that E232 expected to stay under two) and Q35 (the browser runner cannot record a program that does not end).
+
+**Decision.**
+1. *Q32.* Property 9 stays. Wall time is cut by running a chunk's programs on up to 4 pages at once, each program in its own realm, for generation, replay and coverage (step T5, `plan.md`). Outside the coverage run a realm may reuse the bundle's compiled code, if the outputs stay byte-identical: property 9 is about state, and compiled code carries none.
+2. *Q35.* Property 10: a program still running after a wall-time limit is stopped and recorded as `{"timeout": ms}`, as under `tsx`, and replayed to the same output; the next program runs as it would alone. Ferrum's result for the empty match of `iterMatches` (`matchdecorator.ts:6-12`) is a D11 class (a) deviation, written at S5 with its fixture, which is not run. The fix run records that fixture after T5.
+
+**Why.**
+- *Q32.* The time is wall time, not tokens: a run's tokens do not depend on it. It matters in two places: a (b) run and a matcher wait on `spec_check` before they report, and Bash cuts a command at 10 minutes. On the pilot, `spec_check --chunk heights` took 4m57s for 435 fixtures (about 105 ms a program, the `heights` (b) part 2 report), `--chunk decoration` 1m51s; `render` and `input` hold more ops per program. The time per program is the reload (13.1 ms navigation, 27.0 ms evaluating the bundle, Q32's measures), not cm6, so cutting it means sharing a realm, which is what property 9 forbids for a reason that holds (Q15, Q16 and Q7 carry module state between programs; a shared realm makes an output depend on order). Pages are independent and the machine has 4 cores, so parallel pages divide the wall time without touching what a program observes.
+- *Q35.* A non-terminating cm6 is class (a) of D11: Ferrum does not reproduce a hang. But the fixture is still the evidence that cm6 hangs there, which the deviation row cites; without it the row would rest on a probe outside the specification. The wall-time limit cannot be the page's clock, which only ops move.
+
+**Alternatives.** *Share one realm per page and reset known module state*: needs the list of module state to be complete, the error nobody would see ("S2 chunks and figures"). *An iframe or worker per program*: a worker has no DOM, an iframe shares the page's process and its bundle compile; not measured, and parallel pages give the cut without a new realm model. *Accept the time*: `render` and `input` would approach the Bash limit inside a worker's check. *Q35: a `golden_note` for the empty match*: a behavior a page run can produce gets fixtures (`plan.md` "The browser").
+
+**Confidence.** High on keeping property 9 and on property 10's need. Medium on the size of the cut, which T5 measures (E237); the timeout mechanism in the page is not verified here (Q35 names `Runtime.evaluate`'s `timeout` as untried), and T5's trial shows it.
+
+**Reopens.** T5's trial failing to stop a synchronous loop in the page and leave the next program unaffected. Parallel pages changing any output.
+
+**Binding text.** `docs/parity/ferrum-view/plan.md`: property 10 and the paragraph after the properties under "The browser"; steps T5 and S2 fix (iv). Ledger: E232 settled, E237, E238. `docs/parity/ferrum-view/questions.md` (Q32, Q35 removed).
+
+**Checked against.** `tools/cm6/oracle-lib.ts:91-100` (`runIsolated` returns `{timeout: ms}`); `tools/cm6/replay.ts:99-106`, `:140-141` (a `{timeout}` output refused in the page at :101, run in a child under `tsx`); `tools/cm6/browser.ts:81-100` (the runner's clock, which property 10's limit must not use). The times: Q32's measures (the T4 ledger row), the (b) reports' times per program as the orchestrator relayed them. `python3 .claude/hooks/guard.py paths` is not needed for T5: its writer is the orchestrator.
