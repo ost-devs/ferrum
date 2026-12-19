@@ -194,3 +194,19 @@ from a card".
 Files as in "decoration (a)". Your generator is `docs/parity/ferrum-view/oracle/cm6/decoration/gen.ts` (one file:
 `order.json` names it). The (a) run's probes under `docs/parity/ferrum-view/oracle/cm6/decoration/` are yours to read
 and keep; they are not generators.
+
+## heights (b), part 1
+
+**Redoes:** none
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/heights/interp.ts docs/parity/ferrum-view/oracle/cm6/heights/gen-1.ts -->
+
+Files: `heightmap.ts`, with the chunk's `decoration.ts` rows (`view.cm6.136`, `.137`, `.141` to `.145`); your
+behaviors are the ones of `raw/heights-behaviors.jsonl` whose `cm6` cites those files. Your generator is
+`docs/parity/ferrum-view/oracle/cm6/heights/gen-1.ts` (`order.json` names it); you write
+`docs/parity/ferrum-view/oracle/cm6/heights/interp.ts`, which part 2 extends. The (a) run's probe
+`docs/parity/ferrum-view/oracle/cm6/heights/probe-heightmap-a.ts` builds a `HeightOracle` and a height map through cm6's
+`__test` exports with no view: read it for the inputs that reach each behavior. A fixture records what cm6 gives, in
+UTF-16 positions, whatever `heights-q1` (estimates counting characters) decides for Ferrum. Your check:
+`python3 tools/spec_check.py ferrum-view --chunk heights` passes but for the behaviors of part 2's files, which have
+no fixtures yet: give its failing lines and the count of those behaviors in each.
