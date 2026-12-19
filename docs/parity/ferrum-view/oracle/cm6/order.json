@@ -1,0 +1,9 @@
+{
+  "package": "view",
+  "chunks": {
+    "decoration": ["gen.ts"],
+    "heights": ["gen-1.ts"]
+  },
+  "engines": {"decoration": "browser", "heights": "browser"},
+  "fresh_realm": true
+}

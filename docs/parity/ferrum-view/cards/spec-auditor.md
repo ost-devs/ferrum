@@ -131,3 +131,62 @@ heights and scaling, `dom.ts` `isScrolledToBottom`) runs after you and appends t
 Your check: `python3 tools/chunk_checks.py ferrum-view heights --no-text --files heightmap.ts`. Decisions:
 `view.cm6.150.d1` (Q13, the scaling above 7e6 px, reproduced), `view.cm6.004.d1` (Q14, line gaps in UTF-16 converted
 to bytes). `BlockInfo`'s `top`, `height` and `bottom` are `CONTRACT`, its range fields `CORE`.
+
+## S2 (b): fixtures, every (b) run
+
+Write only, for your chunk `<c>`: `docs/parity/ferrum-view/oracle/cm6/<c>/` (`interp.ts`, your generators, probes),
+`fixtures/<c>.jsonl`, `raw/<c>-positions.jsonl`, and in `raw/<c>-behaviors.jsonl` and `raw/<c>-throws.jsonl` only the
+fields `fixtures` and `golden_note`. `oracle/cm6/order.json` is the orchestrator's: it names your generators, which
+`spec_check` runs in that order. A later part extends the `interp.ts` the earlier part wrote and appends to its files.
+
+**Read first**, in this order: the headers of `tools/cm6/program.ts` (the one language: steps, expressions, `out`,
+the language's ops, kinds, ops between steps), `tools/cm6/page.ts` (the browser ops your `interp.ts` registers with
+`browserOps(lang)` and names in its header: `clock.advance`, `input.*`) and `tools/cm6/browser.ts` (the page, the clock,
+platforms); then your chunk's behaviors file and the (a) run's report the orchestrator gives you. A chunk of
+ferrum-state written the same way, for the shape of an `interp.ts` and a generator: `docs/parity/ferrum-state/oracle/cm6/text/`.
+
+**The runner.** Your chunk runs in the page (`order.json` `engines`): a generator opens
+`const b = await openBrowser({crate: "ferrum-view", chunk: "<c>"})`, puts `engine: await b.stamp(<platform>)` in
+each input, writes `fixtureWriter(...)(item_id, behaviors, input, await b.run(input))`, and ends with `b.close()`.
+Every program runs in a fresh document and JavaScript realm (property 9): module state (the bidi arrays, plugins
+and facets defined at module level) starts as a page load leaves it, so an output depends on its own program
+alone; a state that needs several steps is built by the steps of one program. Time moves only by `clock.advance`;
+input only by the `input.*` ops; the platform by the input's top-level `platform` (`linux` when absent). Geometry is a
+function of the text: `tools/cm6/browser/ferrum-test.ttf` gives advances 0, 8 or 16 px by code point
+(`tools/cm6/browser/font-classes.json`), and `docs/parity/ferrum-view/oracle/cm6/metrics.json` the line height and
+character width the page measures.
+
+**For every behavior** of your chunk (and your part's files), as `docs/workflow/specification.md` §5 item 3 says:
+fixtures that a generator writes by running the program through your `interp.ts`, never by hand; an op per cm6
+entry point with its kinds (`api`, `internal`, `identity`, `callbacks`, `harness`) and its arguments as data; every
+number that is a position, offset or length passing between the program and cm6, results and callback arguments
+included, marked in the op's header line and given its row of `raw/<c>-positions.jsonl` (`chunk, op, where, field,
+text, source, evidence, note`: the schema of `docs/workflow/specification.md` §4) when you write the op; the text
+classes of `docs/workflow/specification.md` §5 item 3 for each behavior whose result is measured on text; the dimensions this package turns on (left
+to right, right to left and mixed lines; wrapping on and off; replaced ranges, inline and block widgets; tabs; the
+viewport's edges in a document taller than the editor; the platform where a branch reads it) where the behavior's
+result turns on them; the consumer values the behavior lists. A behavior no program can reach in the page gets
+`golden_note` with the reason, and stays without fixtures. Each throw of `raw/<c>-throws.jsonl` gets the fixtures
+that reach it. Generators draw from `rng` of `"@harness/lib"` (reseeded by `ORACLE_SEED_SALT`) and state in their
+header the seed, the count and the checklist of `docs/workflow/specification.md` §5 item 5.
+
+**Before you report**: `python3 tools/spec_check.py ferrum-view --chunk <c>` passes (it regenerates your fixtures
+byte for byte, replays them with every key read recorded, runs the skeleton join and the text classes). The text
+classes check matches numbers by value: a behavior it flags gets an astral fixture even when you judge the match a
+coincidence (a count equal to a position); list those behaviors with the fixtures you added for them (Q30). Give the
+check's last ten lines.
+
+**Final report**: counts (ops by kind, generators, fixtures, behaviors with fixtures, with `golden_note`, positions
+rows), the behaviors flagged by coincidence with their fixtures, the time per program the check printed, the five
+findings that most bear on the design or the pilot review, with ids; then the two lines of `CLAUDE.md` "Reporting
+from a card".
+
+## decoration (b)
+
+**Redoes:** none
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/decoration/gen.ts -->
+
+Files as in "decoration (a)". Your generator is `docs/parity/ferrum-view/oracle/cm6/decoration/gen.ts` (one file:
+`order.json` names it). The (a) run's probes under `docs/parity/ferrum-view/oracle/cm6/decoration/` are yours to read
+and keep; they are not generators.
