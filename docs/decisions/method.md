@@ -4214,3 +4214,27 @@ Decided by the consultant, at the first S1 dispositions call of `ferrum-view`. T
 **Binding text.** `.claude/hooks/scratch_dir.py`; `.claude/settings.json` `hooks.SubagentStart`; `docs/workflow/README.md` §5 "Where" and the verified-facts list of §8; `docs/parity/ferrum-view/plan.md`, row S1 dispositions.
 
 **Checked against.** `python3 tools/ledger.py report ferrum-view` and the step rows' notes in `docs/progress/ledger.jsonl` (the figures are each run's `estimate` in its note, and the plan's table at lines 70-76). The fit was computed in this call from those six (figure, tokens, rows, unit lines) tuples. `printf '{"agent_id":"trial1","agent_type":"<t>"}' | python3 .claude/hooks/scratch_dir.py` for `spec-auditor`, `cm6-researcher`, `implementer` and `translator`: context emitted and directory created. For `coherence-reviewer`, whose rules refuse `.scratch/`, `Explore` (no definition) and a type with `/`, nothing was emitted. The live spawn's report quotes the injected text.
+
+## 2026-12-19 · The method review at the S2 pilot review; M105; browser chunks in specification.md §5 item 3
+Decided by the consultant, at `ferrum-view`'s S2 pilot review, which holds the review due after 1,000,000 worker tokens (the pilot's runs: 2,150,605 since the review at S1 dispositions).
+
+**Where the tokens went.** The seven pilot runs: (a) 1,093,033, (b) 1,056,572. The overruns are traced in "The S2 pilot review (4)" of `docs/decisions/ferrum-view.md`: decoration (a) built a page runner no card gave it (W88) and was continued; the (b) runs carried more than their per-behavior term. Four of seven runs reached automatic compaction near 256,000 to 266,000 tokens of context and finished with their checks passing.
+
+**Which step made the defects.** Since the last review: five tool escapes (T2 and T4: the coverage merge, throw sites in the page, the build compare, `--chunk` reading other chunks, `--chunk` by id), one spec escape (Q36, heights (a) part 2), one decision escape (`view.cm6.187.d1`, mine at S1 dispositions). The tool escapes share one cause, which M105 names: trials compared against references that shared the tool's inputs or lacked the failing shape.
+
+**Decision.**
+1. *M105.* `docs/workflow/README.md` §5 "Tools before agents": a tool's trial compares it with a reference that shares none of its inputs or code paths, on data holding every shape its consumers give, and every reader of a file whose layout changes is found by search. The T5 trial (`docs/parity/ferrum-view/plan.md`) is written so: five fixtures run alone against the parallel merge.
+2. *`docs/workflow/specification.md` §5 item 3.* A behavior that needs a DOM is recorded by the browser runner like any other; `golden_note` only for what no page run can produce. The grammar clause stays until a crate with a grammar plans its runner. The schema of §2 names the `corrected` field (Q36 of `ferrum-view`).
+3. *No other change.* The compaction near 265,000 is recorded as a fact for budgets; it does not move the cut line.
+
+**Why.** M105: a defect made on purpose shows a tool rejects bad output, not that its inputs are right (W89); four of the five escapes would have failed a trial with an independent reference or the missing shape. §5 item 3: the text contradicted what `ferrum-view`'s plan already does for most of the crate, and a later crate's plan would read the brief first.
+
+**Alternatives.** *A tool that checks trials*: what makes a reference independent is judgment about the tool's code paths, not data. *Keep §5 item 3 and rely on the plan*: the brief would say the opposite of what runs.
+
+**Confidence.** High on §5 item 3; medium-high on M105, whose effect E240 measures.
+
+**Reopens.** A tool escape after this whose trial met the three conditions.
+
+**Binding text.** `docs/workflow/README.md` §5 "Tools before agents"; `docs/workflow/specification.md` §2 (`raw/behaviors.jsonl`) and §5 item 3; `docs/workflow/questions.md` (M105 removed). Improvement rows `view.imp.017`, `.018` in `docs/parity/ferrum-view/raw/improvements.jsonl` (from the pilot's findings; the stale scroll target of `viewstate.ts:255`, `:258` is reproduced without a row: it shows only between an update and the measure that follows it, a deduction from the code not measured).
+
+**Checked against.** `python3 tools/ledger.py report ferrum-view` (the escapes of 2026-12-19 and their causes); W88, W89 in `docs/workflow/learnings.md`; `tools/cm6/browser.ts` and `tools/spec_check.py` as read for T5's trial.
