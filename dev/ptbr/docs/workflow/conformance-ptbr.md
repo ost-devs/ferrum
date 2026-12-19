@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/workflow/conformance.md` (commit `88facf6`). O original em inglês é o que vale; as seções citadas (§2, G5…) seguem a numeração do original. O modelo de cartão (apêndice) também está traduzido; o orquestrador usa o do original, em inglês.
+> Tradução para leitura de `docs/workflow/conformance.md` (commit `28c3675`). O original em inglês é o que vale.
 
 # Etapa de conformidade
 
@@ -102,7 +102,7 @@ Os portões mecânicos rodam primeiro, para o crate inteiro, pelo orquestrador, 
 - ids são determinísticos se D6 o exigir.
 
 **G8. Custo.**
-- Todo item cuja classe de custo é local ou logarítmica é medido em entradas de tamanho n, 10n e 100n (build release) e comparado com o cm6 nas mesmas entradas. Crescimento pior que a classe do cm6 é `NONCONFORMANT`. Onde a chamada do cm6 é plana porque passa seu trabalho para o próximo passo de quem chama (ela devolve um array interno que quem chama então serializa, ou o motor adia uma cópia até o resultado ser lido), a classe é lida na chamada seguida desse passo, cronometrada dos dois lados, e a chamada sozinha é relatada ao lado: o que quem chama espera é o par (Q144).
+- Todo item cuja classe de custo é local ou logarítmica é medido em entradas de tamanho n, 10n e 100n (build release) e comparado com o cm6 nas mesmas entradas, o cm6 cronometrado como seu build publicado da versão fixada, que as aplicações rodam (uma entrada que precisa do que esse build não exporta, ou que o build não consegue carregar sem interface, roda sobre o código-fonte do harness e seu registro o diz; Q235 do `ferrum-state`). Crescimento pior que a classe do cm6 é `NONCONFORMANT`. Onde a chamada do cm6 é plana porque passa seu trabalho para o próximo passo de quem chama (ela devolve um array interno que quem chama então serializa, ou o motor adia uma cópia até o resultado ser lido), a classe é lida na chamada seguida desse passo, cronometrada dos dois lados, e a chamada sozinha é relatada ao lado: o que quem chama espera é o par (Q144).
 - Grep atrás de materialização do documento inteiro em operações que o cm6 faz localmente.
 
 **G9. Regras.**

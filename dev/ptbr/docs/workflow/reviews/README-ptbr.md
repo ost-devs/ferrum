@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/workflow/reviews/README.md` (commit `0a2827b`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/workflow/reviews/README.md` (commit `28c3675`). O original em inglês é o que vale.
 
 # Revisões de coerência
 

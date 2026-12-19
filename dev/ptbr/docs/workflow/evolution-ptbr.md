@@ -1,10 +1,10 @@
-> Tradução para leitura de `docs/workflow/evolution.md` (commit `88facf6`). O original em inglês é o que vale; as seções citadas (§1, §5…) seguem a numeração do original.
+> Tradução para leitura de `docs/workflow/evolution.md` (commit `28c3675`). O original em inglês é o que vale.
 
 # Como o método evoluiu, e como evoluí-lo
 
 Para o orquestrador e o consultor: os agentes que mudam o modo como o trabalho do Ferrum corre ([`docs/workflow/README.md`](README-ptbr.md#7-o-trabalho-se-aprimora) §7). É um texto de treinamento, não uma história. Mostra, com o que foi medido aqui, como uma fricção foi reconhecida e o que a substituiu, para que a próxima fricção seja reconhecida mais cedo e respondida com o tipo certo de mudança. A intenção do mantenedor por trás dele: [`docs/foundation/maintainer-intent.md`](../foundation/maintainer-intent-ptbr.md) "Como se chega lá (How it is reached)" ("Cada tipo de trabalho vai para quem o faz melhor", "O trabalho se aprimora").
 
-Leia-o em cada revisão do método ([`docs/workflow/README.md`](README-ptbr.md#7-refinando-o-método) §7 item 2 nomeia os cinco pontos), e antes de escrever um cartão para um passo que nenhum crate rodou ainda. A evidência está em outros lugares e não é repetida: observações em [`docs/workflow/learnings.md`](learnings-ptbr.md) (`W<n>`), decisões com suas alternativas em [`docs/decisions/method.md`](../decisions/method-ptbr.md) e `docs/decisions/<crate>.md`, custos e expectativas em `python3 tools/ledger.py report` (`E<n>`). As ferramentas citadas aqui: [`tools/README.md`](../../tools/README-ptbr.md).
+Leia-o em cada revisão do método ([`docs/workflow/README.md`](README-ptbr.md#7-o-trabalho-se-aprimora) §7 item 2 nomeia os cinco pontos), e antes de escrever um cartão para um passo que nenhum crate rodou ainda. A evidência está em outros lugares e não é repetida: observações em [`docs/workflow/learnings.md`](learnings-ptbr.md) (`W<n>`), decisões com suas alternativas em [`docs/decisions/method.md`](../decisions/method-ptbr.md) e `docs/decisions/<crate>.md`, custos e expectativas em `python3 tools/ledger.py report` (`E<n>`). As ferramentas citadas aqui: [`tools/README.md`](../../tools/README-ptbr.md).
 
 ## 1. Os níveis até aqui
 

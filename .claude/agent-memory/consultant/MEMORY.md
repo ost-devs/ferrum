@@ -29,4 +29,5 @@
 - 2026-12-09: a repeated defect is inadmissible to them; I had recorded a supposed cause as fact (M63). Over-strict budget refits read as waste to them (M62).
 - 2026-12-12: they want sweeps beyond the cases they point to, and judge a review by what it missed elsewhere; a review I run on text I wrote is not enough for them (M65).
 - 2026-12-16: I read "a beautiful benchmark page" as a stage report built by a tool alone; they meant a public showcase of what the person editing gains, honest, written with judgment. Speed is one measure among several; ask who a page is for before building it.
+- 2026-12-19: confirming D7, they asked that a rejected alternative (a CSS engine) stay visible as a long-term possibility, not vanish: record a lost option where they read later possibilities (foundation §7), with what keeps its door open.
 - 2026-12-18: they saw over-engineering (showcase, 5.1M) and a plan shaped like the last crate's. Size process to what an unseen error costs; plan from what this crate's code makes computable, not from earlier step shapes.

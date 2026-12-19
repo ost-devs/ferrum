@@ -1,4 +1,4 @@
-> Tradução para leitura de `.claude/agents/rechecker.md` (commit `88facf6`). O original em inglês é o que vale. Frontmatter original: `tools: Read, Grep, Glob, Bash, Write, Edit, Agent(cm6-researcher)`, `model: opus`, `effort: high`; um hook (`.claude/hooks/guard.py`) só o deixa escrever em `.scratch/`, só criar o subagente `cm6-researcher`, e aplica a ordem cega (`blind=recheck`).
+> Tradução para leitura de `.claude/agents/rechecker.md` (commit `28c3675`). O original em inglês é o que vale. Frontmatter original: `tools: Read, Grep, Glob, Bash, Write, Edit, Agent(cm6-researcher)`, `model: opus`, `effort: high`; um hook (`.claude/hooks/guard.py`) só o deixa escrever em `.scratch/`, só criar o subagente `cm6-researcher`, e aplica a ordem cega (`blind=recheck`).
 
 # Agente `rechecker`
 

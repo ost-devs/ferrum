@@ -1,4 +1,4 @@
-> Tradução para leitura de `.claude/agents/test-writer.md` (commit `31d667c`). O original em inglês é o que vale. Frontmatter original: `tools: Read, Grep, Glob, Bash, Write, Edit`, `model: opus`, `effort: high`; um hook (`.claude/hooks/guard.py`) só o deixa escrever em `crates/*/tests/`, `crates/*/benches/`, `docs/parity/*/bench/`, `docs/parity/*/written/`, `docs/parity/*/implementation.md` e `.scratch/`.
+> Tradução para leitura de `.claude/agents/test-writer.md` (commit `28c3675`). O original em inglês é o que vale. Frontmatter original: `tools: Read, Grep, Glob, Bash, Write, Edit`, `model: opus`, `effort: high`; um hook (`.claude/hooks/guard.py`) só o deixa escrever em `crates/*/tests/`, `crates/*/benches/`, `docs/parity/*/bench/`, `docs/parity/*/written/`, `docs/parity/*/implementation.md` e `.scratch/`.
 
 # Agente `test-writer`
 

@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/decisions/ferrum-state.md` (commit `88facf6`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/decisions/ferrum-state.md` (commit `28c3675`). O original em inglês é o que vale.
 
 # Decisões: ferrum-state
 
@@ -3500,3 +3500,68 @@ Todas as quatro são itens de `state.imp.001` (clusters UAX #29). `count_column`
 **Reabre.** Uma ferramenta ou registro cujo "plan step" um leitor não consiga resolver pelos dois commits do cabeçalho.
 
 **Conferido contra (Checked against).** `git tag --points-at be5b6a3` e `619f903` (as duas tags de release); `raw/improvements.jsonl` contado por status (10 adotadas, 4 agendadas, 6 recusadas, 6 candidatas); `git show 3242df0:docs/parity/ferrum-state/cards/verifier.md` (a seção compartilhada); os títulos "Standing rules", "The replayer" e "Positions" de `plan.md`; `python3 tools/check_refs.py docs`.
+
+## 2026-12-17 · Q236: para onde vão os bytes de um estado digitado que é mantido, e `state.imp.028`
+
+*Decidido pelo consultor, na chamada `question ferrum-state` do passo 7 do showcase (Q236). Texto que obriga: `docs/parity/ferrum-state/raw/improvements.jsonl`, linha `state.imp.028`.*
+
+**Pergunta.** Q236, levantada no passo 4 do showcase: um estado alcançado digitando guarda cerca de três vezes os bytes que o do cm6 guarda. Os dados do passo 6 (`docs/showcase/data/ferrum-state/0.2.0/memory-*`, duas execuções, medianas idênticas) dão `typed_states_bytes` por estado mantido de 3.087 contra 900 (`typical-latin`), 3.622 contra 1.322 (`large-latin`), 3.729 contra 790 (`typical-han`) e 3.322 contra 1.078 (`large-han`), ou seja, de 2,7 a 4,7 vezes. O estado que guarda o documento aberto não é pior: `state_bytes` 7.536 contra 7.640, 250.544 contra 345.424, 5.760 contra 5.456, 154.336 contra 126.672. O passo 7 rastreia primeiro os bytes.
+
+**O que rodei.** Uma sonda minha, não dados: um pacote fora do repositório que depende de `crates/ferrum-state` (sem mudança desde a tag `ferrum-state-v0.2.0`) e da biblioteca do runner do showcase. Seu alocador global registra cada bloco alocado enquanto uma digitação do bloco roda, com seu backtrace, e esquece cada bloco liberado. Ele roda uma vez a digitação do cenário de memória, a descarta, depois digita de novo mantendo todos os estados, e agrupa os blocos ainda vivos por tamanho e pelos primeiros frames de `ferrum_state`. Seus totais são iguais aos números do passo 6 exatamente: bytes pedidos 411.896, 483.656, 233.336, 205.616 e blocos 1.107, 1.383, 383, 511, contra `typed_states_requested_bytes` e `typed_states_blocks`. Por estado mantido, em bytes pedidos:
+
+| Bloco | `typical-latin` | `large-latin` | `typical-han` | `large-han` | Onde |
+|---|---|---|---|---|---|
+| tabela de facets ausentes | 2.048 | 2.048 | 2.048 | 2.048 | `Absent::default_of`, `state.rs:93`, a partir de `to_text` lendo `LINE_SEPARATOR` (`state.rs:385` → `:439` → `:976`) |
+| cópia dos 32 ponteiros de linha da folha | 512 | 512 | 512 | 512 | `Text::decompose` `text.rs:583` ou `append_text` `text.rs:96` |
+| a linha mudada, nova | cerca de 60 | cerca de 200 | cerca de 830 | cerca de 150 | `join`, `text.rs:68` |
+| caminho de nós de ramo | 32 + 56 | 328 + 112 + 32 | nenhum | 192 + 56 | `Chunker::add` `text.rs:166`, cópia de fatia, `Text::node` `text.rs:518` |
+| `StateInner`, `Arc` da folha, seleção | 176 + 56 + 56 | o mesmo | o mesmo | o mesmo | `state.rs:900`, `text.rs:512`, `selection.rs` |
+| total | 2.984 | 3.504 | 3.645 | 3.212 | |
+
+A tabela é um bloco por estado a partir do qual se faz uma transação, 137 de 138 estados mantidos (o último não inicia nenhuma transação), e ela é mantida enquanto o estado viver. É o que o "Memory" de `method.md` do passo 5d deduziu, sem rastrear, para os 2.064 bytes que um estado libera além do seu crescimento: agora rastreado.
+
+**Decisão** [alta no rastreio e na classificação; média no momento].
+1. **A tabela é custo do próprio Ferrum, não o piso do cm6 e não de D1 nem de D2.** O cm6 devolve o padrão de uma facet a partir do objeto da facet e não guarda nada (`mirrors/cm6/state/src/state.ts:194-196`). O Ferrum mantém a facet viva no estado porque `facet` devolve uma referência atada só ao estado. Isso é necessário para uma facet que uma aplicação define, nunca para uma embutida, que é um static do processo (N6). Uma tabela de 64 buckets alocada inteira é dimensionada para muitas facets, e o caso comum lê uma. Recuperá-la é a linha do registro `state.imp.028`, `scheduled`: o comportamento observável não muda, então nenhuma referência é necessária além das fixtures, e o runner de memória mostra o ganho.
+2. **Seu ponto é o próximo delta de `ferrum-state` que muda seu código, antes de a etapa de implementação do `ferrum-view` começar.** Nada mantém estados em grande número ainda. O showcase mostra a 0.2.0 como etiquetada, e um release feito agora tornaria obsoletos os dados do passo 6 por 2 KB por estado mantido que nenhuma pessoa sente. O `ferrum-view` é o primeiro crate a guardar estados entre teclas (um `ViewUpdate` guarda o estado anterior), então a correção entra antes dele.
+3. **O resto é aceito.** Sem a tabela, um estado mantido guarda de 1,1 a 1,2 vez os bytes do cm6 em três documentos. O restante é a cópia dos 32 ponteiros de linha da folha (16 bytes cada em Rust, um ponteiro comprimido de 4 no V8) e a linha mudada, que o Ferrum copia inteira em UTF-8. Em `typical-han` é 2,1 vezes: a linha em que se digita tem cerca de 800 bytes em UTF-8, e os 790 bytes por estado do cm6 não comportam uma cópia plana dessa linha junto com os objetos do seu estado. Que o V8 compartilhe a linha antiga (uma cons string) é uma dedução, não verificada no V8. Recuperá-lo significa mudar a representação de `Text` (ponteiros mais finos, prefixos de linha compartilhados) por cerca de 380 bytes por estado mantido. Esse custo fica registrado na nota da linha com a condição de reabertura, e não é agendado.
+4. **A página declara o custo junto com a linha** (`docs/showcase/plan.md` "Costs"): estados digitados de 2,7 a 4,7 vezes os do cm6, sua causa, e `state.imp.028` agendada.
+
+**Perdido.**
+- *Corrigir agora numa 0.2.1.* Significaria um delta de release com seus portões, e os dados de memória do showcase rodados de novo, antes do passo 8b. Nada que alguém rode está esperando por isso.
+- *Recusá-la.* O custo é do próprio Ferrum e fica abaixo do cm6. Sua correção não muda nenhum comportamento, então imitar não é motivo para mantê-lo, e nenhum outro motivo é.
+- *Mudar a assinatura de `facet`* para que a referência tome emprestado da facet também. É uma mudança de API pública com custo para todo chamador, decidida, se algum dia, pelo delta que faz a linha; a linha diz o que deve ser verdade, não como.
+
+**Confiança.** Alta no rastreio: os totais da sonda são iguais aos dos dados, ao byte e ao bloco. Média em que um delta antes da implementação do `ferrum-view` seja o momento certo: um consumidor que guarde estados antes o adiantaria.
+
+**Reabre.** Um consumidor que guarde muitos estados antes desse delta (adianta o ponto), ou a execução de memória do delta mostrando os bytes da tabela ainda ali.
+
+**Conferido contra (Checked against).** `docs/showcase/data/ferrum-state/0.2.0/memory-{ferrum,cm6}/{1,2}/out/*/*.json`, lidos com `python3` (`typed_states_bytes`, `_requested_bytes`, `_blocks`, `_kept`, `state_bytes`). A saída da sonda, como resumida na tabela, rodada nesta chamada. `crates/ferrum-state/src/state.rs:53-104` (`StateInner`, `Absent`), `:385`, `:439`, `:976`. `mirrors/cm6/state/src/state.ts:194-196`. `tools/release.py` `check`: uma linha `scheduled` é nomeada pela próxima entrada de release. `tools/impl_check.py` e `tools/bench_report.py` leem só linhas `adopted`, então uma linha `scheduled` não muda nenhum portão.
+
+## 2026-12-17 · `state.imp.027`, `.026` e `.029`: o que os cenários do showcase mostram que uma pessoa espera
+
+*Decidido pelo consultor, na chamada `question ferrum-state` do passo 7 do showcase. Texto que obriga: `docs/parity/ferrum-state/raw/improvements.jsonl`, linhas `state.imp.027` (recusada), `state.imp.026` (agendada), `state.imp.029` (nova, candidata).*
+
+**Pergunta.** O passo 7 pesa `state.imp.027` (fatores constantes onde o Ferrum é mais lento que o cm6) e `state.imp.026` (passo por coluna e por cluster desde o UAX #29) no seu ponto de avaliação, as execuções de cenário do showcase. Cada uma é agendada, mantida como candidata com um ponto posterior, ou recusada, julgada pelo que uma pessoa percebe nos documentos do corpus. A lentidão é lida do G8 do passo 6 contra o build publicado do cm6 (Q235).
+
+**O que as execuções dão** (`docs/showcase/data/ferrum-state/0.2.0/summary.json`, médias de duas execuções; Ferrum contra cm6, banda `max(1.25, 1 + 2s)`).
+- *Todo cenário nos quatro documentos* (abrir, digitar, colar o bloco e o documento, muitos cursores, salvar e restaurar, partida a frio): Ferrum mais rápido ou quase igual, exceto duas medianas. Digitação `steady.median_ns`: 4.886 contra 16.300 (`typical-latin`), 5.621 contra 18.474, 3.157 contra 13.224, 3.690 contra 13.536. Cada tecla assim chama `Text::replace`, `ChangeSet::apply` e `Transaction::state`, as entradas do caminho de edição de `.027`. Abrir (`EditorState::create` a partir da string, que contém `text.of`): 3.437 contra 8.076, 176.987 contra 246.763, 2.077 contra 5.186, e 102.040 contra 95.576 (`large-han`, quase igual).
+- *As duas medianas fora da banda*: muitos cursores em `typical-latin`, 94.542 contra 71.468 (1,32, banda 1,25; sua média e seu percentil 99 são mais rápidos), e salvar em `typical-han`, 11.084 contra 6.523 (1,70, banda 1,39). Cada uma é menos de 2% da meta de 1 ms por tecla.
+- *G8 contra o build publicado* (`entries.json`): 83 entradas mais lentas em algum tamanho, onde o registro na tag contava 51. `column.count_column` é 2.431 ns contra 1.048 em 100n e `column.find_column` 1.721 contra 779; `char.find_cluster_break` é 43 ns contra 10 em n e mais rápido em 100n. `long.replace` é 4,56 ms contra 138 ns em 100n, mas `long.replace.read`, a mesma edição com a linha lida depois, é 4,56 ms contra 4,52 ms: o cm6 adia a cópia até a leitura.
+- *Muitos cursores nos documentos grandes*: 6,7 ms com 193 cursores (`large-latin`) e 12,0 ms com 270 (`large-han`) por tecla, o mesmo nos dois lados. Uma sonda minha (não dados) sobre os mesmos estados põe 5,9 ms e 11,4 ms disso em `replace_selection`, que passa por `change_by_range`. A atualização e seu novo estado levam 0,70 e 0,56 ms.
+
+**Decisão** [alta em `.027` e `.026`; média no ponto de `.029`].
+1. **`state.imp.027` é recusada.** Nenhuma pessoa a percebe num documento que pessoas editam. Toda operação que uma pessoa espera e que contém essas entradas é mais rápida que a do cm6 ou quase igual, e as duas medianas mais lentas são dezenas de microssegundos. Recuperar os fatores constantes de operações isoladas mudaria código provado sem ganho que alguém saiba nomear. Esse é o motivo, e não é fidelidade ao cm6. `long.replace` pertence a `state.imp.010`, cujo ponto (o G8 do `ferrum-view` com uma linha de 10 MB) permanece. A linha reabre se uma tecla da versão do showcase do `ferrum-view` for mais lenta que a do cm6 além da banda, com essas entradas no seu perfil. Essa versão multiplica leituras de facet e iterações de texto por tecla, então é o primeiro lugar onde esses fatores poderiam se somar.
+2. **`state.imp.026` é agendada** no delta que `state.imp.028` abre, antes da etapa de implementação do `ferrum-view`. Nenhum cenário chama essas funções, e ninguém percebe microssegundos por linha. Mas ela tem uma causa conhecida e um remédio com os mesmos resultados, um delta vem de qualquer modo, e o movimento vertical do `ferrum-view` chama essas funções a cada tecla de seta, então fazê-la ali custa pouco.
+3. **`state.imp.029` é levantada, como candidata.** Ninguém tinha perguntado sobre ela. Digitar sobre toda ocorrência de uma palavra numa nota grande custa de 7 a 12 ms só no estado, o que é mais que um quadro a 120 Hz. O Ferrum está no piso do cm6 ali, então isto é uma melhoria. O trabalho de `changeByRange` cresce com o quadrado dos intervalos (`mirrors/cm6/state/src/state.ts:157-165`). Que essa seja a causa é respaldado pela divisão da sonda, não por um perfil do cm6. Ela permanece candidata porque um `change_by_range` mais rápido deve dar o resultado do cm6 para todo callback, inclusive mudanças sobrepostas e fora de ordem, e nenhum design assim existe ainda. É pesada no mesmo delta, no máximo na especificação do `ferrum-commands`, de onde vem selecionar toda ocorrência.
+4. **A página** (passo 8b) declara as duas medianas mais lentas com `state.imp.027` recusada e seu motivo. Mostra a tecla de muitos cursores nos documentos grandes contra a meta de 1 ms com `state.imp.029`, e o custo de memória com `state.imp.028`.
+
+**Perdido.**
+- *`.027` mantida como candidata até o showcase do `ferrum-view`.* Uma linha que não espera nenhuma pergunta é uma lista que ninguém relê. A condição de reabertura carrega a única dúvida real.
+- *`.026` recusada como `.027`.* É uma correção barata que devolve o que uma melhoria nossa custou, não um punhado de fatores constantes espalhados.
+- *`.029` agendada agora.* O design que mantém o resultado igual ainda não existe. Agendá-la prometeria uma mudança cujo risco ninguém pesou.
+
+**Confiança.** Alta em `.027` e `.026`, lidas de duas execuções e de todo cenário. Média na causa de `.029` no cm6 (a sonda rodou do lado do Ferrum) e no seu ponto.
+
+**Reabre.** Para `.027`, como na sua linha. Para `.026`, um delta que não aconteça antes da implementação do `ferrum-view`. Para `.029`, um perfil que mostre que o tempo não está no laço quadrático.
+
+**Conferido contra (Checked against).** `summary.json` e `entries.json` de `docs/showcase/data/ferrum-state/0.2.0/`, lidos com `python3` nesta chamada (todo número `*_ns` de `opening`, `typing`, `pasting`, `many-cursors`, `saving`, `cold-start` nos dois lados; `slower_cm6` e `sizes` de cada entrada do G8). A sonda de muitos cursores (`word_ranges`, `selected` da biblioteca do runner, 200 teclas, mediana), rodada nesta chamada. `mirrors/cm6/state/src/state.ts:129-165`. `crates/ferrum-state/src/state.rs:344-356` (`change_by_range`, o mesmo laço). `tools/release.py` `check`: a próxima entrada de release nomeia `.026`, `.027` e `.028`.

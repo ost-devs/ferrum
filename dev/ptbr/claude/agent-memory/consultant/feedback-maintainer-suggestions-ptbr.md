@@ -1,4 +1,4 @@
-> Tradução para leitura de `.claude/agent-memory/consultant/feedback-maintainer-suggestions.md` (commit `d45b86c`). O original em inglês é o que vale. Frontmatter original: `name: maintainer-suggestions`, `type: feedback`.
+> Tradução para leitura de `.claude/agent-memory/consultant/feedback-maintainer-suggestions.md` (commit `28c3675`). O original em inglês é o que vale. Frontmatter original: `name: maintainer-suggestions`, `type: feedback`.
 
 # Sugestões do mantenedor
 
