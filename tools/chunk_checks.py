@@ -12,11 +12,13 @@ raw/inventory.jsonl, raw/units.jsonl (unit dispositions; may be absent), the chu
 line, kind, note`: an entry that chooses no observable result of its own), the chunk's positions rows (raw/<chunk>-
 positions.jsonl, else the rows of raw/positions.jsonl with that `chunk`) and fixtures/<chunk>.jsonl.
 
-The scope. A unit is in the chunk's scope when its file's `chunk` in raw/files.jsonl is the chunk (a unit of
-editorview.ts: the `chunk` of the row whose declaration holds it, `held_by`; with none, its file's), and a row not
+The scope. A unit is in the chunk's scope when its chunk is the chunk: its own `chunk` in raw/units.jsonl, else its
+file's in raw/files.jsonl (a unit of editorview.ts: the `chunk` of the row whose declaration holds it, `held_by`;
+with none, its file's), and a row not
 disposed DROP reaches it or no row does, unless its line in raw/units.jsonl is disposed DROP. A file any unit of
 which carries a `disposition` in raw/units.jsonl is kept in part: every unit of it must carry a `disposition` and a
-`reason`, and the check fails on each that does not. `--scope` prints the units in scope by file and stops.
+`reason` (every unit of it in raw/functions.jsonl, whether or not raw/units.jsonl has a line for it), and the
+check of a chunk fails on each of its units that does not. `--scope` prints the units in scope by file and stops.
 
 1. The skeleton join. Every branch entry (`branches` of a unit in scope) is named by a behavior whose `cm6` cites the
    entry's line or a range of at most 3 lines holding it, or by a line of raw/<chunk>-skeleton.jsonl at the entry's
@@ -81,21 +83,32 @@ def load(crate, chunk, functions):
             'fx': jsonl(os.path.join(base, 'fixtures', f'{chunk}.jsonl'))}
 
 
+def unit_chunk(d, u):
+    """A unit's chunk: its own `chunk` in raw/units.jsonl, else (in editorview.ts) its holding row's, else its file's."""
+    own = d['udisp'].get((u['file'], u['line'], u['symbol']), {}).get('chunk')
+    if own:
+        return own
+    fc = d['files'].get(u['file'], {}).get('chunk')
+    if u['file'].endswith('/editorview.ts') and u.get('held_by'):
+        return d['chunk_of'].get(u['held_by'][0], fc)
+    return fc
+
+
 def scope(d, chunk):
-    """The units in scope, and the units of files kept in part that carry no disposition or reason."""
+    """The units in scope, and the chunk's units of files kept in part that carry no disposition or reason."""
     disp = {r['id']: r.get('disposition') for r in d['inv']}
     partial = {f for (f, _, _), u in d['udisp'].items() if u.get('disposition')}
-    missing = [u for k, u in d['udisp'].items() if k[0] in partial and not (u.get('disposition') and u.get('reason'))]
-    out = []
+    out, missing = [], []
     for u in d['units']:
-        fc = d['files'].get(u['file'], {}).get('chunk')
-        if u['file'].endswith('/editorview.ts') and u.get('held_by'):
-            fc = d['chunk_of'].get(u['held_by'][0], fc)
-        if fc != chunk:
+        if unit_chunk(d, u) != chunk:
             continue
+        ud = d['udisp'].get((u['file'], u['line'], u['symbol']), {})
+        # every unit of a file kept in part, as raw/functions.jsonl lists them, with or without a line in raw/units.jsonl
+        if u['file'] in partial and not (ud.get('disposition') and ud.get('reason')):
+            missing.append(u)
         if u['reached_from'] and all(dropped(disp.get(r)) for r in u['reached_from']):
             continue
-        if dropped(d['udisp'].get((u['file'], u['line'], u['symbol']), {}).get('disposition')):
+        if dropped(ud.get('disposition')):
             continue
         out.append(u)
     return out, missing

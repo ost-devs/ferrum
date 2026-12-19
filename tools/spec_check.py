@@ -287,6 +287,9 @@ def main():
     crate = args[0]; run = "--no-run" not in args
     only = [args[i + 1] for i, a in enumerate(args) if a == "--chunk"]
     base = os.path.join(ROOT, "docs", "parity", crate)
+    if not os.path.exists(os.path.join(base, "oracle", "cm6", "order.json")):
+        print(f"{crate}: no oracle/cm6/order.json yet (the S2 runs write it); for a chunk's skeleton join before then: python3 tools/chunk_checks.py {crate} <chunk> --no-text")
+        return 2
     order = json.load(open(os.path.join(base, "oracle", "cm6", "order.json"), encoding="utf-8"))
     engines = order.get("engines", {})  # chunk -> "browser" (tools/cm6/browser.ts); absent: Node
     pkg, chunks = order["package"], order["chunks"]
