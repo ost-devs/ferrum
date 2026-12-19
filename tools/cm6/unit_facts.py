@@ -7,8 +7,9 @@ plan.md, step T1b): the run reads its part of the outputs here instead of the wh
 <file> is a path under the package's src/ (`docview.ts`) or the full mirror path. Reads docs/parity/<crate>/raw/
 inventory.jsonl, functions.jsonl, used_by.jsonl and untyped.jsonl. Prints:
 - for each inventory row of those files: its own units (`held_by`) with their DOM reads by name and line; the units
-  with a direct DOM read that it reaches through `calls` and `values`, each with the first unit on the way from its
-  own units (`dom_reach` overreaches through hub units such as `logException` and `browser.ts`'s flags: a judgment,
+  with a direct DOM read that it reaches through `calls` and `values` (or the earlier row whose set is the same),
+  with the first unit on the way from its
+  own units, grouped by that unit, six names each (`dom_reach` overreaches through hub units such as `logException` and `browser.ts`'s flags: a judgment,
   not a fact); the count of its used_by entries per package; each place in any package where its member name is read
   through a receiver typed any;
 - for each unit of those files: its lines, DOM reads, `untyped`, branches by kind and line, and the count of rows that
@@ -52,10 +53,11 @@ def main():
     for f in a.files.split(','):
         f = f.strip()
         full = f if f.startswith('mirrors/') else f'{pkg_src}/{f}'
-        if not any(u['file'] == full for u in units) and not any(r['file'] == full for r in inv):
-            sys.exit(f'{f}: no unit and no inventory row in {full}')
+        if not os.path.exists(os.path.join(ROOT, full)):
+            sys.exit(f'{f}: no file {full}')
         want.add(full)
     by_id = {uid(u): u for u in units}
+    shown = {}
     out = []
     for r in inv:
         if r['file'] not in want:
@@ -74,9 +76,18 @@ def main():
                     first[t] = first[k] or t
                     todo.append(t)
         reached = [(t, v) for t, v in first.items() if v and by_id[t]['dom']]
-        out.append(f"  reaches {len(reached)} unit(s) with a direct DOM read" + (':' if reached else ''))
-        for t, v in sorted(reached):
-            out.append(f"    {t} via {v}" + (f" (dom {', '.join(sorted({d['name'] for d in by_id[t]['dom']}))})"))
+        key = tuple(sorted(reached))
+        if reached and key in shown:
+            out.append(f"  reaches the same {len(reached)} unit(s) with a direct DOM read as {shown[key]}")
+        else:
+            shown.setdefault(key, r['id'])
+            out.append(f"  reaches {len(reached)} unit(s) with a direct DOM read" + (', by the first unit on the way:' if reached else ''))
+            via = collections.defaultdict(list)
+            for t, v in reached:
+                via[v].append(by_id[t]['symbol'])
+            for v, ts in sorted(via.items(), key=lambda kv: -len(kv[1])):
+                more = f', +{len(ts) - 6}' if len(ts) > 6 else ''
+                out.append(f"    via {v}: {len(ts)} ({', '.join(sorted(ts)[:6])}{more})")
         counts = collections.Counter()
         for s in used.get(r['id'], {}).get('used_by', []):
             p, body = s.split(': ', 1)
