@@ -11,8 +11,10 @@ What is checked: the paths after `--` of the commit (the form every role uses), 
 `--`; of them, the `.md` and `.py` files under docs/, .claude/ and tools/, and README.md and CLAUDE.md at the root, as
 `python3 tools/check_refs.py docs .claude tools` would read them (a decision record makes it check docs/decisions/,
 which check_refs reads only as a directory; learnings, coherence reviews and oracle files are not checked, as there).
-A command with no `git commit`, or whose files include none of these, passes untouched. A failure of the hook itself
-lets the commit through.
+Each `.jsonl` file of the commit under docs/ is also read line by line, and a line that is not JSON blocks the commit:
+a row hand-edited with an unescaped quote (`view.imp.005`, 9e6fca7) stayed unreadable to every tool until a later
+call parsed the file. A command with no `git commit`, or whose files include none of these, passes untouched. A
+failure of the hook itself lets the commit through.
 
 Exit 0 allows the call; exit 2 blocks it and shows stderr to the agent.
 """
@@ -101,6 +103,18 @@ def main() -> int:
             g = subprocess.run(["git", "diff", "--cached", "--name-only"], cwd=ROOT, capture_output=True,
                                text=True).stdout.split()
         paths += g
+    bad = []
+    for p in sorted(set(paths)):
+        f = os.path.join(ROOT, p)
+        if p.endswith(".jsonl") and os.path.normpath(p).startswith("docs/") and os.path.isfile(f):
+            for i, line in enumerate(open(f, encoding="utf-8"), 1):
+                try:
+                    line.strip() and json.loads(line)
+                except ValueError as e:
+                    bad.append(f"{p}:{i}: {e}")
+    if bad:
+        print("Blocked: these lines are not JSON; fix each one, then commit again.\n" + "\n".join(bad), file=sys.stderr)
+        return 2
     args = sorted({w for w in (wanted(p) for p in paths) if w and os.path.exists(os.path.join(ROOT, w))})
     if not args:
         return 0
