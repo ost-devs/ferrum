@@ -132,6 +132,17 @@ Your check: `python3 tools/chunk_checks.py ferrum-view heights --no-text --files
 `view.cm6.150.d1` (Q13, the scaling above 7e6 px, reproduced), `view.cm6.004.d1` (Q14, line gaps in UTF-16 converted
 to bytes). `BlockInfo`'s `top`, `height` and `bottom` are `CONTRACT`, its range fields `CORE`.
 
+## heights (a), part 2
+
+**Redoes:** none
+
+Files: `viewstate.ts`, the `EditorView` members of the viewport, heights and scaling (the rows of `editorview.ts`
+whose `chunk` is `heights`), `dom.ts` `isScrolledToBottom`; part 1 wrote `heightmap.ts`'s behaviors: append to its
+files and keep their ids, and read its behaviors where your units call `heightmap.ts`. No test file of yours: part 1
+filled `test-heightmap.ts`'s rows. Your check is the whole chunk's: `python3 tools/chunk_checks.py ferrum-view heights
+--no-text`. Decisions: `view.cm6.150.d1` (Q13: `BigScaler` above 7e6 px, `viewstate.ts:206-211`, `:698-752`,
+reproduced) and `view.cm6.004.d1` (Q14: line gaps as cm6 computes them, in UTF-16 converted to bytes).
+
 ## S2 (b): fixtures, every (b) run
 
 Write only, for your chunk `<c>`: `docs/parity/ferrum-view/oracle/cm6/<c>/` (`interp.ts`, your generators, probes),
