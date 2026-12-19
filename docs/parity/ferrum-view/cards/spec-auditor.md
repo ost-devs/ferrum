@@ -129,10 +129,3 @@ from no row (31 and 3, one of them both).
 - Read first: `python3 tools/cm6/unit_facts.py ferrum-view --files bidi.ts,cursor.ts,layer.ts,draw-selection.ts,rectangular-selection.ts,dropcursor.ts,scrollpastend.ts > .scratch/s1-F4-facts.txt`
 - Check: `python3 tools/cm6/s1_check.py ferrum-view --group F4 --files bidi.ts,cursor.ts,layer.ts,draw-selection.ts,rectangular-selection.ts,dropcursor.ts,scrollpastend.ts`
 
-## F5: gutters, panels, dialogs
-
-**Redoes:** none
-Files (`mirrors/cm6/view/src/`): `gutter.ts`, `panel.ts`, `dialog.ts`. 46 rows, 88 units; owed: the 22 with a direct
-DOM read.
-- Read first: `python3 tools/cm6/unit_facts.py ferrum-view --files gutter.ts,panel.ts,dialog.ts > .scratch/s1-F5-facts.txt`
-- Check: `python3 tools/cm6/s1_check.py ferrum-view --group F5 --files gutter.ts,panel.ts,dialog.ts`

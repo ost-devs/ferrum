@@ -1,0 +1,74 @@
+done row view.cm6.245
+done row view.cm6.246
+done row view.cm6.247
+done row view.cm6.248
+done row view.cm6.249
+done row view.cm6.250
+done row view.cm6.251
+done row view.cm6.252
+done row view.cm6.253
+done row view.cm6.254
+done row view.cm6.313
+done row view.cm6.314
+done row view.cm6.255
+done row view.cm6.256
+done row view.cm6.315
+done row view.cm6.316
+done row view.cm6.317
+done row view.cm6.318
+done row view.cm6.319
+done row view.cm6.320
+done row view.cm6.321
+done row view.cm6.257
+done row view.cm6.258
+done row view.cm6.259
+done row view.cm6.260
+done row view.cm6.261
+done row view.cm6.262
+done row view.cm6.263
+done row view.cm6.264
+done row view.cm6.265
+done row view.cm6.266
+done row view.cm6.267
+done row view.cm6.268
+done row view.cm6.269
+done row view.cm6.322
+done row view.cm6.323
+done row view.cm6.324
+done row view.cm6.325
+done row view.cm6.326
+done row view.cm6.327
+done row view.cm6.328
+done row view.cm6.329
+done row view.cm6.330
+done row view.cm6.331
+done row view.cm6.332
+done row view.cm6.333
+done file mirrors/cm6/view/src/gutter.ts
+done file mirrors/cm6/view/src/panel.ts
+done file mirrors/cm6/view/src/dialog.ts
+done unit mirrors/cm6/view/src/dialog.ts:43 showDialog
+done unit mirrors/cm6/view/src/dialog.ts:68 getDialog
+done unit mirrors/cm6/view/src/dialog.ts:92 createDialog
+done unit mirrors/cm6/view/src/gutter.ts:132 gutterView.constructor
+done unit mirrors/cm6/view/src/gutter.ts:154 gutterView.getDOMAfter
+done unit mirrors/cm6/view/src/gutter.ts:166 gutterView.update
+done unit mirrors/cm6/view/src/gutter.ts:188 gutterView.syncGutters
+done unit mirrors/cm6/view/src/gutter.ts:224 gutterView.updateGutters
+done unit mirrors/cm6/view/src/gutter.ts:256 gutterView.destroy
+done unit mirrors/cm6/view/src/gutter.ts:262 gutterView.provide
+done unit mirrors/cm6/view/src/gutter.ts:290 UpdateContext.addElement
+done unit mirrors/cm6/view/src/gutter.ts:324 UpdateContext.finish
+done unit mirrors/cm6/view/src/gutter.ts:340 SingleGutterView.constructor
+done unit mirrors/cm6/view/src/gutter.ts:388 GutterElement.constructor
+done unit mirrors/cm6/view/src/gutter.ts:394 GutterElement.update
+done unit mirrors/cm6/view/src/gutter.ts:404 GutterElement.setMarkers
+done unit mirrors/cm6/view/src/gutter.ts:481 NumberMarker.toDOM
+done unit mirrors/cm6/view/src/panel.ts:63 panelPlugin.constructor
+done unit mirrors/cm6/view/src/panel.ts:124 panelPlugin.provide
+done unit mirrors/cm6/view/src/panel.ts:155 PanelGroup.syncDOM
+done unit mirrors/cm6/view/src/panel.ts:183 PanelGroup.syncClasses
+done unit mirrors/cm6/view/src/panel.ts:190 rm
+done question F5.Q1
+done question F5.Q2
+done question F5.Q3
