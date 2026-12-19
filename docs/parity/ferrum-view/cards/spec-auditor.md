@@ -80,10 +80,11 @@ recorded as found, with a question. No row for a behavior no cm6 test covers: it
 
 **Decisions in force**: `.claude/rules/decisions.md` (D1 positions in UTF-8 bytes, D2 the line tree, D6 immutable
 `Send + Sync` values, D11 cm6 as the floor, D12 input excluded by type, D13 errors as panics, D14 Rust forms of
-JavaScript shapes, D15 `@internal` members, D16 improvements, D17 the integer domain); `.claude/rules/rust-naming-decisions.md`
-for names; `docs/parity/ferrum-state/design.md` for the values the view passes to the state. Open: D4 (how the core asks
-a surface for geometry, where bidi order is computed), D7 (style) and D8 (input) as drafts in
-`docs/decisions/ferrum-view.md` "S1 dispositions (2)": write facts they rest on, never a design.
+JavaScript shapes, D15 `@internal` members, D16 improvements, D17 the integer domain, D7 style, D8 input: confirmed by
+the maintainer, what they release in `docs/decisions/ferrum-view.md` "S1 dispositions (5)");
+`.claude/rules/rust-naming-decisions.md` for names; `docs/parity/ferrum-state/design.md` for the values the view passes
+to the state. Open: D4 (how the core asks a surface for geometry, where bidi order is computed): write facts it rests on,
+never a design.
 
 **Schemas** (one JSON object per line; ids stable once written):
 - `raw/<c>-behaviors.jsonl`: `id, item_id, text, cm6, hazards[], stack[], consumer_values[], cost, cm6_tests[],

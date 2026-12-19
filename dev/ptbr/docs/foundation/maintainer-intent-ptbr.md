@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/foundation/maintainer-intent.md` (commit `cdce3f8`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/foundation/maintainer-intent.md` (commit `28c3675`). O original em inglês é o que vale.
 
 # A intenção do mantenedor
 

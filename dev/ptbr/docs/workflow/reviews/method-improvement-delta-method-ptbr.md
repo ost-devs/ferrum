@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/workflow/reviews/method-improvement-delta-method.md` (commit `88facf6`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/workflow/reviews/method-improvement-delta-method.md` (commit `28c3675`). O original em inglês é o que vale.
 
 # Revisão de coerência: método, delta de aprimoramentos de `ferrum-state`
 

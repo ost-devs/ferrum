@@ -1,4 +1,4 @@
-> Tradução para leitura de `.claude/agent-memory/cm6-researcher/MEMORY.md` (commit `baf7610`). O original em inglês é o que vale.
+> Tradução para leitura de `.claude/agent-memory/cm6-researcher/MEMORY.md` (commit `28c3675`). O original em inglês é o que vale.
 
 # Fatos verificados do cm6
 

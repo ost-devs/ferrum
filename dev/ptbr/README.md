@@ -80,4 +80,7 @@ Regras:
 | [`docs/workflow/reviews/method-improvement-delta-roles-and-tools-ptbr.md`](docs/workflow/reviews/method-improvement-delta-roles-and-tools-ptbr.md) | [`docs/workflow/reviews/method-improvement-delta-roles-and-tools.md`](../../docs/workflow/reviews/method-improvement-delta-roles-and-tools.md) |
 | [`docs/workflow/specification-ptbr.md`](docs/workflow/specification-ptbr.md) | [`docs/workflow/specification.md`](../../docs/workflow/specification.md) |
 | [`tools/README-ptbr.md`](tools/README-ptbr.md) | [`tools/README.md`](../../tools/README.md) |
+| [`tools/cm6/used_by-trial/README-ptbr.md`](tools/cm6/used_by-trial/README-ptbr.md) | [`tools/cm6/used_by-trial/README.md`](../../tools/cm6/used_by-trial/README.md) |
+| [`tools/cm6/used_by-trial/skeleton-ptbr.md`](tools/cm6/used_by-trial/skeleton-ptbr.md) | [`tools/cm6/used_by-trial/skeleton.md`](../../tools/cm6/used_by-trial/skeleton.md) |
+| [`tools/cm6/used_by-trial/used_by-ptbr.md`](tools/cm6/used_by-trial/used_by-ptbr.md) | [`tools/cm6/used_by-trial/used_by.md`](../../tools/cm6/used_by-trial/used_by.md) |
 <!-- translations:end -->

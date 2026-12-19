@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/decisions/method.md` (commit `2a9b1c8`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/decisions/method.md` (commit `28c3675`). O original em inglês é o que vale.
 
 # Decisões: method
 
@@ -3872,3 +3872,65 @@ Decidido pelo consultor, em conversa com o mantenedor.
 **Texto que obriga.** `tools/ledger.py` `efforts`, `session_effort`, `usage`, `add`; passo 2 de [`.claude/skills/ferrum-run/SKILL.md`](../../claude/skills/ferrum-run/SKILL-ptbr.md).
 
 **Conferido contra (Checked against).** `python3 tools/ledger.py usage` na transcrição da chamada de plano (agent-a472b4efa6d9acbef) imprimiu `"effort": "high"`; na transcrição do orquestrador 94c22d5e imprimiu `["high", "medium"]`. `add step … role=orchestrator effort=high` nesta sessão, cujas requisições estão em medium, saiu com 1 e "this session's requests are at medium", e o ledger ficou idêntico byte a byte (cmp contra uma cópia).
+
+## 2026-12-18 · Proporção; a vitrine pausada
+Decidido pelo consultor, em conversa com o mantenedor; a pausa e o momento do teto são do mantenedor.
+
+**Pergunta.** O mantenedor viu o método transformar uma página simples em cem passos, e perguntou se algum trabalho simples passaria a custar a engenharia de um crate inteiro.
+
+**Decisão.**
+1. [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Proportion": o processo de um passo é dimensionado pelo que custaria um erro que ele deixasse passar sem ser visto. A prova de paridade mantém todas as checagens. O trabalho fora dela (a vitrine, páginas, documentos para pessoas) roda como um cartão, uma execução por parte, as checagens de ferramenta já existentes, uma revisão e o mantenedor, sob um teto para o conjunto; o consultor é chamado só para o que o bloqueia.
+2. A vitrine é pausada pelo mantenedor no passo 12 da sua primeira versão. O arquivo de progresso dela tem uma linha. Na reabertura o consultor planeja a próxima versão do zero sob essa regra, com um teto perto de 1.000.000 de tokens, que o mantenedor aceitou para aquele momento.
+
+**Por quê.** A vitrine custou 5.125.477 tokens em 35 execuções: 14 chamadas ao consultor (2.164.300, 42%), 18 perguntas, dois stop-losses (M100, M102) e partes refeitas (2b, 3-c, 3-d, 10b). Para comparar, a especificação inteira do `ferrum-state` custou cerca de 7,4 milhões sem o laço de amostras que ela não roda mais (`python3 tools/ledger.py report showcase`, `report ferrum-state`). A causa é minha. Dei a uma página, cujos erros um leitor vê e uma edição desfaz, o processo construído para a paridade, onde uma decisão errada passa pela conformidade sem ser vista. O "sem exagero nem mentiras" do mantenedor pediu uma garantia barata, que `tools/showcase.py check` dá: todo dígito vem de uma execução. Não pediu três variantes de cm6 de trabalho paralelo, um método de memória discutido em três perguntas, nem uma chamada minha entre quase todos os passos. O método não tinha nenhuma regra que escalasse o seu custo fixo por passo (cartão, linha do ledger, expectativa, chamada ao consultor) conforme o que está em jogo, e por isso qualquer trabalho fora da paridade o teria herdado.
+
+**Alternativas.** Só um teto de tokens: limita o custo, mas mantém a forma que o gasta, e o próximo trabalho fora da paridade encontraria o mesmo processo. Largar também a revisão: uma página pública com uma afirmação que ninguém além de quem a escreveu leu é o erro que o mantenedor pediu para evitar.
+
+**Confiança.** Alta quanto à causa, pelo ledger. Média quanto ao teto: a próxima versão acrescenta os cenários do `ferrum-view`, e o tamanho deles ainda não foi medido.
+
+**Reabre.** O plano da próxima versão não consegue mostrar o `ferrum-view` com honestidade dentro do teto. Ou o trabalho sob a regra deixa passar um erro que um leitor da página não vê.
+
+**Texto que obriga.** [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Proportion"; o início de [`docs/showcase/plan.md`](../showcase/plan-ptbr.md); `docs/progress/showcase.md`.
+
+**Conferido contra (Checked against).** `python3 tools/ledger.py report showcase` (por passo e por papel, lido nesta chamada); [`docs/showcase/plan.md`](../showcase/plan-ptbr.md) "First version", passos 1 a 12, lido nesta chamada.
+
+## 2026-12-19 · A revisão do método nas disposições de S1 (S1 dispositions)
+Decidido pelo consultor, na primeira chamada de disposições de S1 do `ferrum-view`. Esta é a revisão devida no primeiro limite de passo depois de 1.000.000 de tokens de workers desde a última (M62, E134).
+
+**Pergunta.** Para onde foram os tokens do intervalo, que passo fez os defeitos que passos posteriores acharam, e o que deve mudar?
+
+**O que foi lido.** `python3 tools/ledger.py report ferrum-view`: as linhas de passo de T1 review, T1b, das sete execuções de fatos de S1, do merge de S1 e de T2, com suas notas, e os escapes e as expectativas abertas. O cartão de fatos de S1 em 4f2edd5^ e em 4f2edd5. O parágrafo de cifras de `docs/parity/ferrum-view/plan.md` "S1 facts: the groups". [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Budgets" e "Where". `.claude/hooks/guard.py`. `mirrors/claude-code-docs/en/hooks.md` "SubagentStart".
+
+**Achados, classificados.**
+1. *As cifras de S1 deixaram de fora o que uma execução escreve por linha: um defeito, meu (T1 review).*
+   - As sete execuções de fatos de S1 custaram 1.537.000 tokens contra cifras de 1.060.000. Contra as cifras do plano, as razões são F7 0,89, F6 1,13, F5 1,17, F2 1,40, F4 1,40, F3 1,47, mediana de 1,28. F1 ficou em 3,03 em duas execuções. (O prompt da chamada deu F7 como 1,19. A cifra do plano é 175.000 e a execução levou 154.893, então 0,89 é a razão que usei.)
+   - O estouro acompanha as linhas que uma execução escreveu, não o que ela leu. Um ajuste por mínimos quadrados das seis execuções inteiras dá cerca de 900 tokens por linha escrita e 3 por linha de unidade acima da cifra, e com esses termos toda execução cai entre 0,90 e 1,17.
+   - [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Budgets" já precifica uma execução que escreve uma linha por unidade com uma cifra por linha. Apliquei isso às unidades de F6 e F7 e não às linhas dos outros grupos. F1, com 92 linhas precificadas em 130.000, precisou de cerca de 213.000 e chegou à sua linha de relatório em 195.000.
+   - Escape do ledger de 2026-12-19, classe `decision`, correção `cause`.
+2. *Um arquivo de trabalho de uma execução perdido por um nome compartilhado: um defeito, na raiz do ambiente.*
+   - O relato de F1 diz que a saída guardada do seu printer foi sobrescrita num lugar de rascunho compartilhado.
+   - Quatro `spec-auditor`s rodaram ao mesmo tempo numa só árvore. O texto de ambiente de todo subagent nomeia o único scratchpad da sessão, e o cartão não nomeava nenhum caminho por execução.
+   - O passo 2b da vitrine perdeu um rascunho pela mesma raiz em 2026-12-17. A correção dele chegou só àquele cartão, então a causa ficou no lugar e voltou.
+   - Escape do ledger de 2026-12-19, classe `card`, correção `cause`.
+3. *Referências que o checador não vê, acrescentadas à mão* (as cerca de 22 implementações de `PluginValue` de F2, as leituras de F5 por variáveis sem tipo): não é defeito. O cartão de S1 atribuiu exatamente isto aos leitores, e o cabeçalho de `used_by.cjs` o lista. O escape de T1b para referências estruturais está rastreado e corrigido na sua causa no ledger, e a sua expectativa E227 é conferida em S6 (a).
+4. *Sem reajuste dentro da etapa* (M62): mantido. As execuções de S1 terminaram; só mudam cifras ainda não escritas.
+
+**Decisão.**
+1. Cada execução de subagent recebe um diretório de trabalho em que nenhuma outra execução escreve. `.claude/hooks/scratch_dir.py`, um hook `SubagentStart` em `.claude/settings.json`, cria `.scratch/<agent type>/<agent id>/` e o nomeia à execução no seu contexto antes do seu prompt. Faz isso só para um agente definido em `.claude/agents/` cujas regras de escrita permitem esse caminho, lidas pelas próprias funções de `guard.py`. [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Where" o declara. É um hook, não uma linha de cartão, porque um cartão é escrito por passo e a primeira correção num cartão não chegou ao seguinte (M46).
+2. As cifras de S2 que a última chamada de disposições escrever levam um termo por linha que a execução escreve, ao lado do termo de leitura (`docs/parity/ferrum-view/plan.md`, linha S1 dispositions).
+3. O escopo de T3 lê disposições de unidade. Isto veio das disposições e está registrado em [`docs/decisions/ferrum-view.md`](ferrum-view-ptbr.md) "S1 dispositions (1)"; a sua expectativa, E231, é listada aqui porque muda uma checagem.
+
+**Alternativas.**
+- Uma frase em toda definição de worker: também obriga na criação, mas são sete textos a manter iguais, e nenhum deles pode nomear um caminho por execução, já que uma definição não conhece o id da sua execução.
+- Uma guarda que recusa escritas fora do diretório da execução: quebraria os cartões que nomeiam caminhos de `.scratch/` para uma continuação ler, e não vê um redirecionamento de shell, que é como a saída de um printer é guardada.
+- Reajustar agora o fator do spec-auditor: proibido dentro de uma etapa (M62), e errado no tipo, já que o termo que falta é por linha escrita, não um fator de leitura maior.
+
+**Confiança.** Alta quanto ao mecanismo do hook: testado ao vivo, com um `cm6-researcher` criado a partir desta chamada. Ele recebeu `.scratch/cm6-researcher/<seu id>/` antes do seu prompt e escreveu ali. Nos agentes de código e nos leitores, que é onde ocorreram as perdas de arquivos de rascunho, o resultado é medido por E229. Média-alta quanto ao termo por linha: seis execuções, um papel, um tipo de saída. A revisão do piloto de S2 o mede (E230).
+
+**Reabre.** Uma execução que perca um arquivo de trabalho depois do hook. Execuções de S2 (a) cuja razão não acompanhe as linhas que escrevem.
+
+**Expectativas.** E229 (o hook), E230 (o termo por linha), E231 (disposições de unidade no escopo de T3). E134: esta revisão de intervalo registrou mudanças com suas medições.
+
+**Texto que obriga.** `.claude/hooks/scratch_dir.py`; `.claude/settings.json` `hooks.SubagentStart`; [`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Where" e a lista de fatos verificados do §8; `docs/parity/ferrum-view/plan.md`, linha S1 dispositions.
+
+**Conferido contra (Checked against).** `python3 tools/ledger.py report ferrum-view` e as notas das linhas de passo em `docs/progress/ledger.jsonl` (as cifras são o `estimate` de cada execução na sua nota, e a tabela do plano nas linhas 70-76). O ajuste foi calculado nesta chamada a partir dessas seis tuplas (cifra, tokens, linhas, linhas de unidade). `printf '{"agent_id":"trial1","agent_type":"<t>"}' | python3 .claude/hooks/scratch_dir.py` para `spec-auditor`, `cm6-researcher`, `implementer` e `translator`: contexto emitido e diretório criado. Para `coherence-reviewer`, cujas regras recusam `.scratch/`, para `Explore` (sem definição) e para um tipo com `/`, nada foi emitido. O relato da criação ao vivo cita o texto injetado.

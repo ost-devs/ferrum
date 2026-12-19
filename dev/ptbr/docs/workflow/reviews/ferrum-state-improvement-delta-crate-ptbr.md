@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/workflow/reviews/ferrum-state-improvement-delta-crate.md` (commit `88facf6`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/workflow/reviews/ferrum-state-improvement-delta-crate.md` (commit `28c3675`). O original em inglês é o que vale.
 
 # Revisão de coerência: `ferrum-state`, delta de aprimoramentos, parte `crate`
 
