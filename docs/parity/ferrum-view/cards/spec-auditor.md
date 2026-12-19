@@ -20,8 +20,9 @@ continued). Nothing else, no commit.
 
 Start by running your section's `unit_facts.py` command and read its output before the source. Then read the source
 of your files whole. What the checker cannot see (the header of `tools/cm6/used_by.cjs`, "What the checker cannot
-see" and the `calls` field) is what you still judge: a read through `any`, a call through a callback parameter, a
-`PluginValue` method the view calls on an instance a `ViewPlugin.define` callback returned, a name built at run time.
+see" and the `calls` field) is what you still judge: a read through `any`, a call through a callback parameter, a name
+built at run time. Structural uses (`, structural`) and implementations of an interface of the package by a value
+that flows where it is expected (`, implementation`: a `PluginValue` returned by `ViewPlugin.define`) the tool lists.
 
 `dom_reach` is an upper bound, never a fact on its own: hub units reach the DOM for nearly everything
 (`logException` reads `window.onerror` and `console`, first on the way for 97 units that read nothing themselves;

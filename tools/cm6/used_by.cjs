@@ -43,6 +43,8 @@
 //     - for an instance of a class of the package passed where the parameter's type is an interface the class
 //       matches without `implements` (`isTypeAssignableTo`: a NodeBuilder given to RangeSet.spans), the class's
 //       members the interface names;
+//     a key of an object destructuring (`let {scrollTop} = this.scrollDOM`) reads that property: a DOM read, a call of
+//     a getter;
 //     a call through a callback parameter, or through an interface on an instance returned from a callback
 //     (`ViewPlugin.define(v => new LayerView(v))`, whose `update` the view calls), is not listed;
 //   values: the units of code outside functions whose value this unit reads: a top-level variable's initializer or
@@ -179,6 +181,75 @@ if (args.resolve) {
   }
   process.exit(0);
 }
+// Structural flows: a member of a class of the package reached through an object type the class matches without
+// naming it. An instance flows where such a type is expected (`isTypeAssignableTo` against the contextual type), or a
+// function over such a type flows where a function over the class is expected (a StateCommand, whose target is
+// {state, dispatch}, put in a keymap whose commands take an EditorView: the view is passed at keymap.ts:235). Then each
+// property of that type stands for the class's member of the same name, and its references are the member's too,
+// tagged `, structural`. Key: "<file>:<position of the member's name>"; value: the type's property declarations.
+const structural = new Map();
+// And the other way: a value from any package flows where an interface or object type of the package is expected (a
+// class instance a `ViewPlugin.define` callback returns, where a PluginValue is expected; an object literal given as a
+// MeasureRequest): each member of the value that the type names implements the type's member, and its declaration is a
+// reference of that member, tagged `, implementation`. Key as above; value: the implementing declarations.
+const implementers = new Map();
+{
+  const checker = program.getTypeChecker(), PKG = path.join(CM6, pkg, "src") + path.sep;
+  const classOf = t => { const sym = t && (t.getSymbol() || t.aliasSymbol), d = sym && sym.declarations && sym.declarations.find(x => ts.isClassLike(x)); return d && d.getSourceFile().fileName.startsWith(PKG) ? d : undefined; };
+  const link = (cls, clsType, want) => {
+    if (!want || !(want.flags & ts.TypeFlags.Object) || classOf(want) || want.getCallSignatures().length || !checker.isTypeAssignableTo(clsType, want)) return;
+    for (const prop of want.getProperties()) {
+      const mine = clsType.getProperty(prop.name), md = mine && mine.declarations && mine.declarations.find(d => d.getSourceFile().fileName.startsWith(PKG));
+      if (!md || !md.name || !prop.declarations) continue;
+      const key = `${md.getSourceFile().fileName}:${md.name.getStart()}`;
+      const set = structural.get(key) || new Map(); structural.set(key, set);
+      for (const d of prop.declarations) if (d.name && !(d.getSourceFile().fileName === md.getSourceFile().fileName && d.pos === md.pos)) set.set(`${d.getSourceFile().fileName}:${d.name.getStart()}`, [d.getSourceFile().fileName, d.name.getStart()]);
+    }
+  };
+  // a type parameter stands for its constraint (`ViewPlugin.define<V extends PluginValue>`); a function or a class
+  // given where one is expected gives its result or its instances where the expected one's result is
+  const implPair = (at, want0) => {
+    const pairs = [[at, want0]];
+    for (const [g1, g2] of [["getCallSignatures", "getCallSignatures"], ["getConstructSignatures", "getConstructSignatures"]]) {
+      const s1 = at[g1]()[0], s2 = want0[g2]()[0];
+      if (s1 && s2) pairs.push([s1.getReturnType(), s2.getReturnType()]);
+    }
+    for (const [at, wantP] of pairs) for (const w0 of wantP.isUnion() ? wantP.types : [wantP]) {
+      const w = w0.flags & ts.TypeFlags.TypeParameter ? checker.getBaseConstraintOfType(w0) : w0;
+      if (!w) continue;
+      const wsym = w.aliasSymbol || w.getSymbol(), wd = wsym && wsym.declarations && wsym.declarations.find(d => ts.isInterfaceDeclaration(d) || ts.isTypeAliasDeclaration(d) || ts.isTypeLiteralNode(d));
+      if (!wd || !wd.getSourceFile().fileName.startsWith(PKG) || !(w.flags & ts.TypeFlags.Object) || at === w || (at.getSymbol() && at.getSymbol() === wsym)) continue;
+      for (const prop of w.getProperties()) {
+        const pd = prop.declarations && prop.declarations.find(d => d.getSourceFile().fileName.startsWith(PKG) && d.name), impl = at.getProperty(prop.name);
+        if (!pd || !impl || !impl.declarations) continue;
+        const key = `${pd.getSourceFile().fileName}:${pd.name.getStart()}`, set = implementers.get(key) || new Map(); implementers.set(key, set);
+        for (const d of impl.declarations) if (d.name && d !== pd && d.getSourceFile().fileName.startsWith(CM6 + path.sep) && !(prop.declarations || []).includes(d)) set.set(`${d.getSourceFile().fileName}:${d.name.getStart()}`, d);
+      }
+    }
+  };
+  for (const f of files) {
+    if (!f.startsWith(CM6 + path.sep) || f.endsWith(".d.ts")) continue;
+    const sf = program.getSourceFile(f);
+    (function visit(n) {
+      if ((ts.isIdentifier(n) || ts.isPropertyAccessExpression(n) || ts.isArrowFunction(n) || ts.isFunctionExpression(n) || ts.isCallExpression(n) || ts.isNewExpression(n) || ts.isObjectLiteralExpression(n) || ts.isClassExpression(n) || n.kind === ts.SyntaxKind.ThisKeyword) && !(n.parent && ts.isPropertyAccessExpression(n.parent) && n.parent.name === n)) {
+        const want = ts.isExpression(n) && checker.getContextualType(n);
+        if (want) {
+          const at = checker.getTypeAtLocation(n), cls = classOf(at);
+          if (cls) link(cls, at, want);
+          implPair(at, want);
+        }
+      }
+      if ((ts.isCallExpression(n) || ts.isNewExpression(n)) && n.arguments) {
+        const sig = checker.getResolvedSignature(n), decl = sig && sig.getDeclaration();
+        if (decl && decl.parameters) n.arguments.forEach((arg, i) => {
+          const pdecl = decl.parameters[i]; if (!pdecl || pdecl.dotDotDotToken) return;
+          implPair(checker.getTypeAtLocation(arg), checker.getTypeAtLocation(pdecl));
+        });
+      }
+      ts.forEachChild(n, visit);
+    })(sf);
+  }
+}
 const rows = fs.readFileSync(args.inventory[0], "utf8").split("\n").filter(l => l.trim()).map(l => JSON.parse(l));
 for (const r of rows) {
   const name = itemName(r.item);
@@ -190,6 +261,14 @@ for (const r of rows) {
   const starts = [[sf.fileName, pos]];
   if (ts.isPropertyDeclaration(decl) && decl.initializer && ts.isIdentifier(decl.initializer)) starts.push([sf.fileName, decl.initializer.getStart(sf)]);
   const refs = starts.flatMap(([f, p]) => (ls.findReferences(f, p) || []).flatMap(sym => sym.references));
+  const viaType = [...(structural.get(`${sf.fileName}:${pos}`) || new Map()).values()];
+  const seen = new Set(refs.map(x => `${x.fileName}:${x.textSpan.start}`));
+  for (const [f, p] of viaType) for (const x of (ls.findReferences(f, p) || []).flatMap(sym => sym.references))
+    if (!seen.has(`${x.fileName}:${x.textSpan.start}`)) { seen.add(`${x.fileName}:${x.textSpan.start}`); refs.push({...x, structural: true}); }
+  for (const d of (implementers.get(`${sf.fileName}:${pos}`) || new Map()).values()) {
+    const k = `${d.getSourceFile().fileName}:${d.name.getStart()}`;
+    if (!seen.has(k)) { seen.add(k); refs.push({fileName: d.getSourceFile().fileName, textSpan: {start: d.name.getStart()}, implementation: true}); }
+  }
   for (const ref of refs) {
     if (ref.isDefinition) continue;
     const f = ref.fileName; if (!f.startsWith(CM6 + path.sep)) continue;
@@ -198,7 +277,7 @@ for (const r of rows) {
     if (inImport(rsf, ref.textSpan.start)) continue;
     const l = rsf.getLineAndCharacterOfPosition(ref.textSpan.start).line + 1;
     if (rsf === sf && ref.textSpan.start >= decl.pos && ref.textSpan.start < decl.end && starts.length > 1) continue;  // the alias's own initializer
-    const e = `${rel(f)}:${l} (${enclosing(rsf, ref.textSpan.start)}${typeOnly(rsf, ref.textSpan.start) ? ", type" : declares(rsf, ref.textSpan.start) ? ", declaration" : ""})`;
+    const e = `${rel(f)}:${l} (${enclosing(rsf, ref.textSpan.start)}${ref.implementation ? "" : typeOnly(rsf, ref.textSpan.start) ? ", type" : declares(rsf, ref.textSpan.start) ? ", declaration" : ""}${ref.structural ? ", structural" : ref.implementation ? ", implementation" : ""})`;
     (byPkg[p] ??= new Set()).add(e);
   }
   const order = Object.keys(byPkg).sort((a, b) => (a === pkg ? -1 : b === pkg ? 1 : a.localeCompare(b)));
@@ -322,8 +401,11 @@ if (args.functions) {
         if (!want || ownClass(want) === cls || !(want.flags & ts.TypeFlags.Object) || !checker.isTypeAssignableTo(at, want)) continue;
         for (const prop of want.getProperties()) for (const m of cls.members) if (m.name && checker.getSymbolAtLocation(m.name) && checker.getSymbolAtLocation(m.name).name === prop.name) for (const t of owner(m)) if (t !== u) u.calls.add(t);
       }
-      if (ts.isIdentifier(n) && !isDeclName(n) && !inType(n, u.node)) {
+      // `let {scrollTop} = dom` or `{scrollTop: t}`: the key reads the property of the destructured value
+      const be = n.parent, bindKey = ts.isIdentifier(n) && be && ts.isBindingElement(be) && ts.isObjectBindingPattern(be.parent) && (be.propertyName ? be.propertyName === n : be.name === n);
+      if (ts.isIdentifier(n) && (bindKey || !isDeclName(n)) && !inType(n, u.node)) {
         let sym = checker.getSymbolAtLocation(n);
+        if (bindKey) sym = checker.getTypeAtLocation(be.parent).getProperty(n.text);
         if (sym && sym.flags & ts.SymbolFlags.Alias) sym = checker.getAliasedSymbol(sym);
         for (const d of (sym && sym.declarations) || []) {
           const df = d.getSourceFile().fileName;
