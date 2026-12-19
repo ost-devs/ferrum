@@ -2,7 +2,7 @@
 
 How `ferrum-view` goes through each stage (`docs/workflow/README.md` §1), written by the consultant from the crate and the ledger; the orchestrator follows it and writes the cards from it. It holds the procedure of the stage that runs, edited in place when a decision changes it; the standing rules every later stage of the crate follows; and a short summary of each closed stage (M64). Why each choice was made: `docs/decisions/ferrum-view.md`. What each run cost and did: `python3 tools/ledger.py report ferrum-view` and the evidence files.
 
-<!-- refs:planned docs/parity/ferrum-view/design.md tools/cm6/unit_facts.py -->
+<!-- refs:planned docs/parity/ferrum-view/design.md -->
 
 ## Specification (in force)
 

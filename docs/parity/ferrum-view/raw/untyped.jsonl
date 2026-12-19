@@ -1,0 +1,1054 @@
+{"file":"mirrors/cm6/autocomplete/src/completion.ts","line":170,"name":"label[0]","receiver":"first","in":"prefixMatch"}
+{"file":"mirrors/cm6/autocomplete/src/completion.ts","line":171,"name":"label[i]","receiver":"rest","in":"prefixMatch"}
+{"file":"mirrors/cm6/autocomplete/src/filter.ts","line":112,"name":"toLowerCase","receiver":"ch","in":"FuzzyMatcher.type"}
+{"file":"mirrors/cm6/autocomplete/src/filter.ts","line":112,"name":"toUpperCase","receiver":"ch","in":"FuzzyMatcher.type"}
+{"file":"mirrors/cm6/autocomplete/src/snippet.ts","line":52,"name":"1","receiver":"m","in":"Snippet.seq"}
+{"file":"mirrors/cm6/autocomplete/src/snippet.ts","line":52,"name":"1","receiver":"m","in":"Snippet.seq"}
+{"file":"mirrors/cm6/autocomplete/src/snippet.ts","line":52,"name":"2","receiver":"m","in":"Snippet.rawName"}
+{"file":"mirrors/cm6/autocomplete/src/snippet.ts","line":52,"name":"3","receiver":"m","in":"Snippet.rawName"}
+{"file":"mirrors/cm6/autocomplete/src/snippet.ts","line":55,"name":"replace","receiver":"rawName","in":"Snippet.name"}
+{"file":"mirrors/cm6/autocomplete/src/snippet.ts","line":55,"name":"1","receiver":"m","in":"Snippet.name"}
+{"file":"mirrors/cm6/autocomplete/src/snippet.ts","line":66,"name":"index","receiver":"m","in":"Snippet.parse"}
+{"file":"mirrors/cm6/autocomplete/src/snippet.ts","line":67,"name":"2","receiver":"m","in":"Snippet.snip"}
+{"file":"mirrors/cm6/autocomplete/src/snippet.ts","line":67,"name":"length","receiver":"(m[1] || \"\")","in":"Snippet.snip"}
+{"file":"mirrors/cm6/autocomplete/src/snippet.ts","line":67,"name":"1","receiver":"m","in":"Snippet.snip"}
+{"file":"mirrors/cm6/autocomplete/src/snippet.ts","line":71,"name":"index","receiver":"m","in":"Snippet.parse"}
+{"file":"mirrors/cm6/autocomplete/src/snippet.ts","line":71,"name":"index","receiver":"m","in":"Snippet.parse"}
+{"file":"mirrors/cm6/autocomplete/src/snippet.ts","line":71,"name":"length","receiver":"name","in":"Snippet.parse"}
+{"file":"mirrors/cm6/autocomplete/src/snippet.ts","line":72,"name":"index","receiver":"m","in":"Snippet.parse"}
+{"file":"mirrors/cm6/autocomplete/src/snippet.ts","line":72,"name":"index","receiver":"m","in":"Snippet.parse"}
+{"file":"mirrors/cm6/autocomplete/src/snippet.ts","line":72,"name":"length","receiver":"m[0]","in":"Snippet.parse"}
+{"file":"mirrors/cm6/autocomplete/src/snippet.ts","line":72,"name":"0","receiver":"m","in":"Snippet.parse"}
+{"file":"mirrors/cm6/autocomplete/src/state.ts","line":42,"name":"matched","receiver":"match","in":"sortOptions.matched"}
+{"file":"mirrors/cm6/autocomplete/src/state.ts","line":42,"name":"matched","receiver":"match","in":"sortOptions.matched"}
+{"file":"mirrors/cm6/autocomplete/src/state.ts","line":43,"name":"score","receiver":"match","in":"sortOptions.score"}
+{"file":"mirrors/cm6/autocomplete/src/state.ts","line":75,"name":"label","receiver":"prev","in":"sortOptions"}
+{"file":"mirrors/cm6/autocomplete/src/state.ts","line":75,"name":"detail","receiver":"prev","in":"sortOptions"}
+{"file":"mirrors/cm6/autocomplete/src/state.ts","line":76,"name":"type","receiver":"prev","in":"sortOptions"}
+{"file":"mirrors/cm6/autocomplete/src/state.ts","line":76,"name":"type","receiver":"prev","in":"sortOptions"}
+{"file":"mirrors/cm6/autocomplete/src/state.ts","line":77,"name":"apply","receiver":"prev","in":"sortOptions"}
+{"file":"mirrors/cm6/autocomplete/src/state.ts","line":77,"name":"boost","receiver":"prev","in":"sortOptions"}
+{"file":"mirrors/cm6/autocomplete/src/state.ts","line":113,"name":"completion","receiver":"options[i]","in":"CompletionDialog.build"}
+{"file":"mirrors/cm6/autocomplete/src/tooltip.ts","line":101,"name":"1","receiver":"match","in":"CompletionTooltip.constructor"}
+{"file":"mirrors/cm6/autocomplete/src/tooltip.ts","line":102,"name":"1","receiver":"match","in":"CompletionTooltip.constructor"}
+{"file":"mirrors/cm6/autocomplete/src/word.ts","line":30,"name":"0","receiver":"m","in":"storeWords"}
+{"file":"mirrors/cm6/autocomplete/src/word.ts","line":30,"name":"index","receiver":"m","in":"storeWords"}
+{"file":"mirrors/cm6/autocomplete/src/word.ts","line":31,"name":"0","receiver":"m","in":"storeWords.label"}
+{"file":"mirrors/cm6/autocomplete/src/word.ts","line":32,"name":"0","receiver":"m","in":"storeWords"}
+{"file":"mirrors/cm6/collab/src/collab.ts","line":97,"name":"map","receiver":"changes","in":"receiveUpdates"}
+{"file":"mirrors/cm6/collab/src/collab.ts","line":103,"name":"compose","receiver":"changes","in":"receiveUpdates"}
+{"file":"mirrors/cm6/collab/src/collab.ts","line":111,"name":"map","receiver":"changes!","in":"receiveUpdates"}
+{"file":"mirrors/cm6/commands/src/commands.ts","line":112,"name":"Segmenter","receiver":"(Intl as any)","in":"segmenter"}
+{"file":"mirrors/cm6/commands/src/commands.ts","line":113,"name":"Segmenter","receiver":"(Intl as any)","in":"segmenter"}
+{"file":"mirrors/cm6/commands/src/commands.ts","line":153,"name":"segment","receiver":"segmenter","in":"moveBySubword.segments"}
+{"file":"mirrors/cm6/commands/src/history.ts","line":90,"name":"map","receiver":"json.done","in":"historyField_.fromJSON"}
+{"file":"mirrors/cm6/commands/src/history.ts","line":90,"name":"done","receiver":"json","in":"historyField_.fromJSON"}
+{"file":"mirrors/cm6/commands/src/history.ts","line":90,"name":"map","receiver":"json.undone","in":"historyField_.fromJSON"}
+{"file":"mirrors/cm6/commands/src/history.ts","line":90,"name":"undone","receiver":"json","in":"historyField_.fromJSON"}
+{"file":"mirrors/cm6/commands/src/history.ts","line":208,"name":"changes","receiver":"json","in":"HistEvent.fromJSON"}
+{"file":"mirrors/cm6/commands/src/history.ts","line":208,"name":"changes","receiver":"json","in":"HistEvent.fromJSON"}
+{"file":"mirrors/cm6/commands/src/history.ts","line":210,"name":"mapped","receiver":"json","in":"HistEvent.fromJSON"}
+{"file":"mirrors/cm6/commands/src/history.ts","line":210,"name":"mapped","receiver":"json","in":"HistEvent.fromJSON"}
+{"file":"mirrors/cm6/commands/src/history.ts","line":211,"name":"startSelection","receiver":"json","in":"HistEvent.fromJSON"}
+{"file":"mirrors/cm6/commands/src/history.ts","line":211,"name":"startSelection","receiver":"json","in":"HistEvent.fromJSON"}
+{"file":"mirrors/cm6/commands/src/history.ts","line":212,"name":"map","receiver":"json.selectionsAfter","in":"HistEvent.fromJSON"}
+{"file":"mirrors/cm6/commands/src/history.ts","line":212,"name":"selectionsAfter","receiver":"json","in":"HistEvent.fromJSON"}
+{"file":"mirrors/cm6/lang-angular/src/angular.ts","line":15,"name":"content","receiver":"t","in":"baseParser.Text"}
+{"file":"mirrors/cm6/lang-angular/src/angular.ts","line":16,"name":"definitionOperator","receiver":"t","in":"baseParser.Is"}
+{"file":"mirrors/cm6/lang-angular/src/angular.ts","line":17,"name":"attributeName","receiver":"t","in":"baseParser.AttributeName"}
+{"file":"mirrors/cm6/lang-angular/src/angular.ts","line":18,"name":"attributeValue","receiver":"t","in":"baseParser.AttributeValue ExpressionAttributeValue StatementAttributeValue"}
+{"file":"mirrors/cm6/lang-angular/src/angular.ts","line":19,"name":"character","receiver":"t","in":"baseParser.Entity"}
+{"file":"mirrors/cm6/lang-angular/src/angular.ts","line":20,"name":"invalid","receiver":"t","in":"baseParser.InvalidEntity"}
+{"file":"mirrors/cm6/lang-angular/src/angular.ts","line":21,"name":"attributeName","receiver":"t","in":"baseParser.BoundAttributeName/Identifier"}
+{"file":"mirrors/cm6/lang-angular/src/angular.ts","line":22,"name":"special","receiver":"t","in":"baseParser.EventName/Identifier"}
+{"file":"mirrors/cm6/lang-angular/src/angular.ts","line":22,"name":"attributeName","receiver":"t","in":"baseParser.EventName/Identifier"}
+{"file":"mirrors/cm6/lang-angular/src/angular.ts","line":23,"name":"variableName","receiver":"t","in":"baseParser.ReferenceName/Identifier"}
+{"file":"mirrors/cm6/lang-angular/src/angular.ts","line":24,"name":"keyword","receiver":"t","in":"baseParser.DirectiveName/Identifier"}
+{"file":"mirrors/cm6/lang-angular/src/angular.ts","line":25,"name":"brace","receiver":"t","in":"baseParser.{{ }}"}
+{"file":"mirrors/cm6/lang-angular/src/angular.ts","line":26,"name":"paren","receiver":"t","in":"baseParser.( )"}
+{"file":"mirrors/cm6/lang-angular/src/angular.ts","line":27,"name":"bracket","receiver":"t","in":"baseParser.[ ]"}
+{"file":"mirrors/cm6/lang-angular/src/angular.ts","line":28,"name":"punctuation","receiver":"t","in":"baseParser.# '*'"}
+{"file":"mirrors/cm6/lang-cpp/src/cpp.ts","line":11,"name":"configure","receiver":"parser","in":"cppLanguage.parser"}
+{"file":"mirrors/cm6/lang-css/src/css.ts","line":11,"name":"configure","receiver":"parser","in":"cssLanguage.parser"}
+{"file":"mirrors/cm6/lang-example/src/index.ts","line":15,"name":"variableName","receiver":"t","in":"EXAMPLELanguage.Identifier"}
+{"file":"mirrors/cm6/lang-example/src/index.ts","line":16,"name":"bool","receiver":"t","in":"EXAMPLELanguage.Boolean"}
+{"file":"mirrors/cm6/lang-example/src/index.ts","line":17,"name":"string","receiver":"t","in":"EXAMPLELanguage.String"}
+{"file":"mirrors/cm6/lang-example/src/index.ts","line":18,"name":"lineComment","receiver":"t","in":"EXAMPLELanguage.LineComment"}
+{"file":"mirrors/cm6/lang-example/src/index.ts","line":19,"name":"paren","receiver":"t","in":"EXAMPLELanguage.( )"}
+{"file":"mirrors/cm6/lang-go/src/go.ts","line":13,"name":"configure","receiver":"parser","in":"goLanguage.parser"}
+{"file":"mirrors/cm6/lang-html/src/complete.ts","line":484,"name":"lastChild","receiver":"before","in":"htmlCompletionFor.last"}
+{"file":"mirrors/cm6/lang-html/src/complete.ts","line":485,"name":"isError","receiver":"last.type","in":"htmlCompletionFor"}
+{"file":"mirrors/cm6/lang-html/src/complete.ts","line":485,"name":"type","receiver":"last","in":"htmlCompletionFor"}
+{"file":"mirrors/cm6/lang-html/src/complete.ts","line":485,"name":"from","receiver":"last","in":"htmlCompletionFor"}
+{"file":"mirrors/cm6/lang-html/src/complete.ts","line":485,"name":"to","receiver":"last","in":"htmlCompletionFor"}
+{"file":"mirrors/cm6/lang-html/src/complete.ts","line":487,"name":"from","receiver":"last","in":"htmlCompletionFor"}
+{"file":"mirrors/cm6/lang-html/src/html.ts","line":60,"name":"configure","receiver":"parser","in":"htmlPlain.parser"}
+{"file":"mirrors/cm6/lang-html/src/html.ts","line":80,"name":"lastChild","receiver":"endElt","in":"htmlPlain.Document"}
+{"file":"mirrors/cm6/lang-html/src/html.ts","line":80,"name":"name","receiver":"close","in":"htmlPlain.Document"}
+{"file":"mirrors/cm6/lang-html/src/html.ts","line":80,"name":"name","receiver":"close","in":"htmlPlain.Document"}
+{"file":"mirrors/cm6/lang-html/src/html.ts","line":81,"name":"from","receiver":"endElt","in":"htmlPlain.Document"}
+{"file":"mirrors/cm6/lang-java/src/java.ts","line":10,"name":"configure","receiver":"parser","in":"javaLanguage.parser"}
+{"file":"mirrors/cm6/lang-javascript/src/complete.ts","line":144,"name":"name","receiver":"originalObj","in":"enumeratePropertyCompletions"}
+{"file":"mirrors/cm6/lang-javascript/src/complete.ts","line":170,"name":"step","receiver":"target","in":"scopeCompletionSource"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":25,"name":"forEach","receiver":"eslint.getRules()","in":"esLint"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":25,"name":"getRules","receiver":"eslint","in":"esLint"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":26,"name":"recommended","receiver":"desc.meta.docs","in":"esLint"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":26,"name":"docs","receiver":"desc.meta","in":"esLint"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":26,"name":"meta","receiver":"desc","in":"esLint"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":26,"name":"name","receiver":"config.rules","in":"esLint"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":26,"name":"rules","receiver":"config","in":"esLint"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":34,"name":"verify","receiver":"eslint","in":"esLint"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":46,"name":"line","receiver":"input","in":"translateDiagnostic.start"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":46,"name":"column","receiver":"input","in":"translateDiagnostic.start"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":49,"name":"endLine","receiver":"input","in":"translateDiagnostic.to"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":49,"name":"endColumn","receiver":"input","in":"translateDiagnostic.to"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":49,"name":"endLine","receiver":"input","in":"translateDiagnostic.to"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":49,"name":"endColumn","receiver":"input","in":"translateDiagnostic.to"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":50,"name":"message","receiver":"input","in":"translateDiagnostic.message"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":51,"name":"ruleId","receiver":"input","in":"translateDiagnostic.source"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":51,"name":"ruleId","receiver":"input","in":"translateDiagnostic.source"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":52,"name":"severity","receiver":"input","in":"translateDiagnostic.severity"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":54,"name":"fix","receiver":"input","in":"translateDiagnostic"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":55,"name":"fix","receiver":"input","in":"translateDiagnostic"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":55,"name":"0","receiver":"range","in":"translateDiagnostic.from"}
+{"file":"mirrors/cm6/lang-javascript/src/eslint.ts","line":55,"name":"1","receiver":"range","in":"translateDiagnostic.to"}
+{"file":"mirrors/cm6/lang-javascript/src/javascript.ts","line":17,"name":"configure","receiver":"parser","in":"javascriptLanguage.parser"}
+{"file":"mirrors/cm6/lang-jinja/src/complete.ts","line":111,"name":"length","receiver":"options","in":"jinjaCompletionSource"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":23,"name":"keyword","receiver":"t","in":"tagLanguage.TagName raw endraw filter endfilter as trans pluralize endtrans with endwith autoescape endautoescape"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":24,"name":"modifier","receiver":"t","in":"tagLanguage.required scoped recursive with without context ignore missing"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":25,"name":"self","receiver":"t","in":"tagLanguage.self"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":26,"name":"standard","receiver":"t","in":"tagLanguage.loop super"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":26,"name":"variableName","receiver":"t","in":"tagLanguage.loop super"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":27,"name":"controlKeyword","receiver":"t","in":"tagLanguage.if elif else endif for endfor call endcall"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":28,"name":"definitionKeyword","receiver":"t","in":"tagLanguage.block endblock set endset macro endmacro import from include"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":29,"name":"blockComment","receiver":"t","in":"tagLanguage.Comment/..."}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":30,"name":"variableName","receiver":"t","in":"tagLanguage.VariableName"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":31,"name":"definition","receiver":"t","in":"tagLanguage.Definition"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":31,"name":"variableName","receiver":"t","in":"tagLanguage.Definition"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":32,"name":"propertyName","receiver":"t","in":"tagLanguage.PropertyName"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":33,"name":"special","receiver":"t","in":"tagLanguage.FilterName"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":33,"name":"variableName","receiver":"t","in":"tagLanguage.FilterName"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":34,"name":"arithmeticOperator","receiver":"t","in":"tagLanguage.ArithOp"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":35,"name":"definitionOperator","receiver":"t","in":"tagLanguage.AssignOp"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":36,"name":"logicOperator","receiver":"t","in":"tagLanguage.not and or"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":37,"name":"compareOperator","receiver":"t","in":"tagLanguage.CompareOp"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":38,"name":"operatorKeyword","receiver":"t","in":"tagLanguage.in is"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":39,"name":"operator","receiver":"t","in":"tagLanguage.FilterOp ConcatOp"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":40,"name":"string","receiver":"t","in":"tagLanguage.StringLiteral"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":41,"name":"number","receiver":"t","in":"tagLanguage.NumberLiteral"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":42,"name":"bool","receiver":"t","in":"tagLanguage.BooleanLiteral"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":43,"name":"brace","receiver":"t","in":"tagLanguage.{% %} {# #} {{ }} { }"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":44,"name":"paren","receiver":"t","in":"tagLanguage.( )"}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":45,"name":"derefOperator","receiver":"t","in":"tagLanguage.."}
+{"file":"mirrors/cm6/lang-jinja/src/jinja.ts","line":46,"name":"punctuation","receiver":"t","in":"tagLanguage.: , ."}
+{"file":"mirrors/cm6/lang-json/src/json.ts","line":7,"name":"configure","receiver":"parser","in":"jsonLanguage.parser"}
+{"file":"mirrors/cm6/lang-json/src/lint.ts","line":28,"name":"1","receiver":"m","in":"getErrorPosition"}
+{"file":"mirrors/cm6/lang-json/src/lint.ts","line":30,"name":"1","receiver":"m","in":"getErrorPosition"}
+{"file":"mirrors/cm6/lang-json/src/lint.ts","line":30,"name":"2","receiver":"m","in":"getErrorPosition"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":4,"name":"definitionKeyword","receiver":"t","in":"lessHighlighting.import charset namespace keyframes media supports when"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":5,"name":"keyword","receiver":"t","in":"lessHighlighting.from to selector"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":6,"name":"namespace","receiver":"t","in":"lessHighlighting.NamespaceName"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":7,"name":"labelName","receiver":"t","in":"lessHighlighting.KeyframeName"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":8,"name":"tagName","receiver":"t","in":"lessHighlighting.TagName"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":9,"name":"className","receiver":"t","in":"lessHighlighting.ClassName"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":10,"name":"constant","receiver":"t","in":"lessHighlighting.PseudoClassName"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":10,"name":"className","receiver":"t","in":"lessHighlighting.PseudoClassName"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":11,"name":"labelName","receiver":"t","in":"lessHighlighting.IdName"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":12,"name":"propertyName","receiver":"t","in":"lessHighlighting.FeatureName PropertyName PropertyVariable"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":13,"name":"attributeName","receiver":"t","in":"lessHighlighting.AttributeName"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":14,"name":"number","receiver":"t","in":"lessHighlighting.NumberLiteral"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":15,"name":"keyword","receiver":"t","in":"lessHighlighting.KeywordQuery"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":16,"name":"operatorKeyword","receiver":"t","in":"lessHighlighting.UnaryQueryOp"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":17,"name":"atom","receiver":"t","in":"lessHighlighting.CallTag ValueName"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":18,"name":"variableName","receiver":"t","in":"lessHighlighting.VariableName"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":19,"name":"special","receiver":"t","in":"lessHighlighting.AtKeyword Interpolation"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":19,"name":"variableName","receiver":"t","in":"lessHighlighting.AtKeyword Interpolation"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":20,"name":"operatorKeyword","receiver":"t","in":"lessHighlighting.Callee"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":21,"name":"unit","receiver":"t","in":"lessHighlighting.Unit"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":22,"name":"definitionOperator","receiver":"t","in":"lessHighlighting.UniversalSelector NestingSelector"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":23,"name":"compareOperator","receiver":"t","in":"lessHighlighting.MatchOp"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":24,"name":"logicOperator","receiver":"t","in":"lessHighlighting.ChildOp SiblingOp, LogicOp"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":25,"name":"arithmeticOperator","receiver":"t","in":"lessHighlighting.BinOp"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":26,"name":"modifier","receiver":"t","in":"lessHighlighting.Important"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":27,"name":"blockComment","receiver":"t","in":"lessHighlighting.Comment LineComment"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":28,"name":"color","receiver":"t","in":"lessHighlighting.ColorLiteral"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":29,"name":"string","receiver":"t","in":"lessHighlighting.ParenthesizedContent StringLiteral"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":30,"name":"special","receiver":"t","in":"lessHighlighting.Escape"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":30,"name":"string","receiver":"t","in":"lessHighlighting.Escape"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":31,"name":"punctuation","receiver":"t","in":"lessHighlighting.: ..."}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":32,"name":"derefOperator","receiver":"t","in":"lessHighlighting.PseudoOp #"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":33,"name":"separator","receiver":"t","in":"lessHighlighting.; ,"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":34,"name":"paren","receiver":"t","in":"lessHighlighting.( )"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":35,"name":"squareBracket","receiver":"t","in":"lessHighlighting.[ ]"}
+{"file":"mirrors/cm6/lang-less/src/highlight.ts","line":36,"name":"brace","receiver":"t","in":"lessHighlighting.{ }"}
+{"file":"mirrors/cm6/lang-lezer/src/lezer.ts","line":9,"name":"configure","receiver":"parser","in":"lezerLanguage.parser"}
+{"file":"mirrors/cm6/lang-liquid/src/complete.ts","line":115,"name":"length","receiver":"options","in":"liquidCompletionSource"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":22,"name":"keyword","receiver":"t","in":"tagLanguage.cycle comment endcomment raw endraw echo increment decrement liquid in with as"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":23,"name":"atom","receiver":"t","in":"tagLanguage.empty forloop tablerowloop"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":24,"name":"controlKeyword","receiver":"t","in":"tagLanguage.if elsif else endif unless endunless case endcase for endfor tablerow endtablerow break continue"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":25,"name":"definitionKeyword","receiver":"t","in":"tagLanguage.assign capture endcapture"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":26,"name":"operatorKeyword","receiver":"t","in":"tagLanguage.contains"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":27,"name":"moduleKeyword","receiver":"t","in":"tagLanguage.render include"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":28,"name":"variableName","receiver":"t","in":"tagLanguage.VariableName"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":29,"name":"keyword","receiver":"t","in":"tagLanguage.TagName"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":30,"name":"function","receiver":"t","in":"tagLanguage.FilterName"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":30,"name":"variableName","receiver":"t","in":"tagLanguage.FilterName"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":31,"name":"propertyName","receiver":"t","in":"tagLanguage.PropertyName"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":32,"name":"attributeName","receiver":"t","in":"tagLanguage.ParameterName"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":33,"name":"compareOperator","receiver":"t","in":"tagLanguage.CompareOp"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":34,"name":"definitionOperator","receiver":"t","in":"tagLanguage.AssignOp"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":35,"name":"logicOperator","receiver":"t","in":"tagLanguage.LogicOp"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":36,"name":"number","receiver":"t","in":"tagLanguage.NumberLiteral"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":37,"name":"string","receiver":"t","in":"tagLanguage.StringLiteral"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":38,"name":"bool","receiver":"t","in":"tagLanguage.BooleanLiteral"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":39,"name":"lineComment","receiver":"t","in":"tagLanguage.InlineComment"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":40,"name":"blockComment","receiver":"t","in":"tagLanguage.CommentText"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":41,"name":"brace","receiver":"t","in":"tagLanguage.{% %} {{ }}"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":42,"name":"bracket","receiver":"t","in":"tagLanguage.[ ]"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":43,"name":"paren","receiver":"t","in":"tagLanguage.( )"}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":44,"name":"derefOperator","receiver":"t","in":"tagLanguage.."}
+{"file":"mirrors/cm6/lang-liquid/src/liquid.ts","line":45,"name":"punctuation","receiver":"t","in":"tagLanguage., .. : |"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":44,"name":"length","receiver":"match[0]","in":"getContext"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":44,"name":"0","receiver":"match","in":"getContext"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":44,"name":"1","receiver":"match","in":"getContext"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":47,"name":"3","receiver":"match","in":"getContext.after"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":47,"name":"length","receiver":"match[0]","in":"getContext.len"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":47,"name":"0","receiver":"match","in":"getContext.len"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":48,"name":"length","receiver":"after","in":"getContext"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":48,"name":"slice","receiver":"after","in":"getContext"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":48,"name":"length","receiver":"after","in":"getContext"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":49,"name":"1","receiver":"match","in":"getContext"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":49,"name":"2","receiver":"match","in":"getContext"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":52,"name":"4","receiver":"match","in":"getContext.after"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":52,"name":"length","receiver":"match[0]","in":"getContext.len"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":52,"name":"0","receiver":"match","in":"getContext.len"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":53,"name":"length","receiver":"after","in":"getContext"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":53,"name":"slice","receiver":"after","in":"getContext"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":53,"name":"length","receiver":"after","in":"getContext"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":54,"name":"2","receiver":"match","in":"getContext.type"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":55,"name":"3","receiver":"match","in":"getContext"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":55,"name":"replace","receiver":"match[3]","in":"getContext"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":55,"name":"3","receiver":"match","in":"getContext"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":56,"name":"1","receiver":"match","in":"getContext"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":220,"name":"from","receiver":"prev","in":"contextNodeForDelete"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":221,"name":"name","receiver":"prev","in":"contextNodeForDelete"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":221,"name":"name","receiver":"prev","in":"contextNodeForDelete"}
+{"file":"mirrors/cm6/lang-markdown/src/commands.ts","line":222,"name":"lastChild","receiver":"prev","in":"contextNodeForDelete"}
+{"file":"mirrors/cm6/lang-markdown/src/markdown.ts","line":10,"name":"configure","receiver":"baseParser","in":"commonmark"}
+{"file":"mirrors/cm6/lang-markdown/src/markdown.ts","line":63,"name":"configure","receiver":"commonmark","in":"extended"}
+{"file":"mirrors/cm6/lang-markdown/src/markdown.ts","line":89,"name":"parser","receiver":"found","in":"getCodeParser"}
+{"file":"mirrors/cm6/lang-php/src/php.ts","line":12,"name":"configure","receiver":"parser","in":"phpLanguage.parser"}
+{"file":"mirrors/cm6/lang-python/src/complete.ts","line":51,"name":"name","receiver":"prev","in":"gatherCompletions.ParamList"}
+{"file":"mirrors/cm6/lang-python/src/python.ts","line":55,"name":"configure","receiver":"parser","in":"pythonLanguage.parser"}
+{"file":"mirrors/cm6/lang-rust/src/rust.ts","line":9,"name":"configure","receiver":"parser","in":"rustLanguage.parser"}
+{"file":"mirrors/cm6/lang-sass/src/sass.ts","line":10,"name":"configure","receiver":"parser","in":"sassLanguage.parser"}
+{"file":"mirrors/cm6/lang-sql/src/complete.ts","line":68,"name":"firstChild","receiver":"statement","in":"getAliases.scan"}
+{"file":"mirrors/cm6/lang-sql/src/complete.ts","line":68,"name":"nextSibling","receiver":"scan","in":"getAliases"}
+{"file":"mirrors/cm6/lang-sql/src/complete.ts","line":69,"name":"name","receiver":"scan","in":"getAliases.kw"}
+{"file":"mirrors/cm6/lang-sql/src/complete.ts","line":69,"name":"from","receiver":"scan","in":"getAliases.kw"}
+{"file":"mirrors/cm6/lang-sql/src/complete.ts","line":69,"name":"to","receiver":"scan","in":"getAliases.kw"}
+{"file":"mirrors/cm6/lang-sql/src/complete.ts","line":73,"name":"nextSibling","receiver":"scan","in":"getAliases"}
+{"file":"mirrors/cm6/lang-sql/src/complete.ts","line":74,"name":"nextSibling","receiver":"scan","in":"getAliases"}
+{"file":"mirrors/cm6/lang-sql/src/complete.ts","line":82,"name":"alias","receiver":"aliases","in":"getAliases"}
+{"file":"mirrors/cm6/lang-sql/src/complete.ts","line":84,"name":"name","receiver":"scan","in":"getAliases"}
+{"file":"mirrors/cm6/lang-sql/src/complete.ts","line":96,"name":"self","receiver":"(namespace as any)","in":"isSelfTag"}
+{"file":"mirrors/cm6/lang-sql/src/complete.ts","line":96,"name":"label","receiver":"(namespace as any).self","in":"isSelfTag"}
+{"file":"mirrors/cm6/lang-sql/src/complete.ts","line":96,"name":"self","receiver":"(namespace as any)","in":"isSelfTag"}
+{"file":"mirrors/cm6/lang-sql/src/complete.ts","line":107,"name":"name","receiver":"children","in":"CompletionLevel.found"}
+{"file":"mirrors/cm6/lang-sql/src/complete.ts","line":110,"name":"name","receiver":"children","in":"CompletionLevel.child"}
+{"file":"mirrors/cm6/lang-sql/src/complete.ts","line":178,"name":"addCompletions","receiver":"(defaultSchema || top)","in":"completeFromSchema"}
+{"file":"mirrors/cm6/lang-sql/src/complete.ts","line":180,"name":"list","receiver":"defaultSchema","in":"completeFromSchema"}
+{"file":"mirrors/cm6/lang-sql/src/complete.ts","line":181,"name":"list","receiver":"(defaultSchema || top).child(defaultTableName)","in":"completeFromSchema"}
+{"file":"mirrors/cm6/lang-sql/src/complete.ts","line":181,"name":"child","receiver":"(defaultSchema || top)","in":"completeFromSchema"}
+{"file":"mirrors/cm6/lang-sql/src/complete.ts","line":186,"name":"parents[0]","receiver":"aliases","in":"completeFromSchema"}
+{"file":"mirrors/cm6/lang-sql/src/complete.ts","line":204,"name":"0","receiver":"quoted","in":"completeFromSchema.openingQuote"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":20,"name":"keyword","receiver":"t","in":"parser.Keyword"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":21,"name":"typeName","receiver":"t","in":"parser.Type"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":22,"name":"standard","receiver":"t","in":"parser.Builtin"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":22,"name":"name","receiver":"t","in":"parser.Builtin"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":23,"name":"number","receiver":"t","in":"parser.Bits"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":24,"name":"string","receiver":"t","in":"parser.Bytes"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":25,"name":"bool","receiver":"t","in":"parser.Bool"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":26,"name":"null","receiver":"t","in":"parser.Null"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":27,"name":"number","receiver":"t","in":"parser.Number"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":28,"name":"string","receiver":"t","in":"parser.String"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":29,"name":"name","receiver":"t","in":"parser.Identifier"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":30,"name":"special","receiver":"t","in":"parser.QuotedIdentifier"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":30,"name":"string","receiver":"t","in":"parser.QuotedIdentifier"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":31,"name":"special","receiver":"t","in":"parser.SpecialVar"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":31,"name":"name","receiver":"t","in":"parser.SpecialVar"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":32,"name":"lineComment","receiver":"t","in":"parser.LineComment"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":33,"name":"blockComment","receiver":"t","in":"parser.BlockComment"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":34,"name":"operator","receiver":"t","in":"parser.Operator"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":35,"name":"punctuation","receiver":"t","in":"parser.Semi Punctuation"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":36,"name":"paren","receiver":"t","in":"parser.( )"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":37,"name":"brace","receiver":"t","in":"parser.{ }"}
+{"file":"mirrors/cm6/lang-sql/src/sql.ts","line":38,"name":"squareBracket","receiver":"t","in":"parser.[ ]"}
+{"file":"mirrors/cm6/lang-sql/src/tokens.ts","line":115,"name":"next","receiver":"(input as any)","in":"readBits"}
+{"file":"mirrors/cm6/lang-sql/src/tokens.ts","line":115,"name":"next","receiver":"(input as any)","in":"readBits"}
+{"file":"mirrors/cm6/lang-sql/src/tokens.ts","line":131,"name":"next","receiver":"(input as any)","in":"readNumber"}
+{"file":"mirrors/cm6/lang-sql/src/tokens.ts","line":131,"name":"next","receiver":"(input as any)","in":"readNumber"}
+{"file":"mirrors/cm6/lang-sql/src/tokens.ts","line":199,"name":"prop","receiver":"(dialect as any)","in":"dialect"}
+{"file":"mirrors/cm6/lang-sql/src/tokens.ts","line":199,"name":"prop","receiver":"((spec.hasOwnProperty(prop) ? spec : defaults) as any)","in":"dialect"}
+{"file":"mirrors/cm6/lang-sql/src/tokens.ts","line":235,"name":"next","receiver":"(input as any)","in":"tokensFor"}
+{"file":"mirrors/cm6/lang-vue/src/vue.ts","line":15,"name":"content","receiver":"t","in":"baseParser.Text"}
+{"file":"mirrors/cm6/lang-vue/src/vue.ts","line":16,"name":"definitionOperator","receiver":"t","in":"baseParser.Is"}
+{"file":"mirrors/cm6/lang-vue/src/vue.ts","line":17,"name":"attributeName","receiver":"t","in":"baseParser.AttributeName"}
+{"file":"mirrors/cm6/lang-vue/src/vue.ts","line":18,"name":"keyword","receiver":"t","in":"baseParser.VueAttributeName"}
+{"file":"mirrors/cm6/lang-vue/src/vue.ts","line":19,"name":"variableName","receiver":"t","in":"baseParser.Identifier"}
+{"file":"mirrors/cm6/lang-vue/src/vue.ts","line":20,"name":"attributeValue","receiver":"t","in":"baseParser.AttributeValue ScriptAttributeValue"}
+{"file":"mirrors/cm6/lang-vue/src/vue.ts","line":21,"name":"character","receiver":"t","in":"baseParser.Entity"}
+{"file":"mirrors/cm6/lang-vue/src/vue.ts","line":22,"name":"brace","receiver":"t","in":"baseParser.{{ }}"}
+{"file":"mirrors/cm6/lang-vue/src/vue.ts","line":23,"name":"punctuation","receiver":"t","in":"baseParser.@ :"}
+{"file":"mirrors/cm6/lang-wast/src/wast.ts","line":17,"name":"keyword","receiver":"t","in":"wastLanguage.Keyword"}
+{"file":"mirrors/cm6/lang-wast/src/wast.ts","line":18,"name":"typeName","receiver":"t","in":"wastLanguage.Type"}
+{"file":"mirrors/cm6/lang-wast/src/wast.ts","line":19,"name":"number","receiver":"t","in":"wastLanguage.Number"}
+{"file":"mirrors/cm6/lang-wast/src/wast.ts","line":20,"name":"string","receiver":"t","in":"wastLanguage.String"}
+{"file":"mirrors/cm6/lang-wast/src/wast.ts","line":21,"name":"variableName","receiver":"t","in":"wastLanguage.Identifier"}
+{"file":"mirrors/cm6/lang-wast/src/wast.ts","line":22,"name":"lineComment","receiver":"t","in":"wastLanguage.LineComment"}
+{"file":"mirrors/cm6/lang-wast/src/wast.ts","line":23,"name":"blockComment","receiver":"t","in":"wastLanguage.BlockComment"}
+{"file":"mirrors/cm6/lang-wast/src/wast.ts","line":24,"name":"paren","receiver":"t","in":"wastLanguage.( )"}
+{"file":"mirrors/cm6/lang-xml/src/complete.ts","line":78,"name":"to","receiver":"inTag","in":"findLocation"}
+{"file":"mirrors/cm6/lang-xml/src/complete.ts","line":78,"name":"isError","receiver":"inTag.lastChild!.type","in":"findLocation"}
+{"file":"mirrors/cm6/lang-xml/src/complete.ts","line":78,"name":"type","receiver":"inTag.lastChild!","in":"findLocation"}
+{"file":"mirrors/cm6/lang-xml/src/complete.ts","line":78,"name":"lastChild","receiver":"inTag","in":"findLocation"}
+{"file":"mirrors/cm6/lang-xml/src/complete.ts","line":79,"name":"parent","receiver":"inTag","in":"findLocation.elt"}
+{"file":"mirrors/cm6/lang-xml/src/complete.ts","line":81,"name":"name","receiver":"inTag","in":"findLocation"}
+{"file":"mirrors/cm6/lang-xml/src/complete.ts","line":81,"name":"name","receiver":"inTag","in":"findLocation"}
+{"file":"mirrors/cm6/lang-xml/src/xml.ts","line":15,"name":"configure","receiver":"parser","in":"xmlLanguage.parser"}
+{"file":"mirrors/cm6/lang-yaml/src/yaml.ts","line":13,"name":"configure","receiver":"parser","in":"yamlLanguage.parser"}
+{"file":"mirrors/cm6/lang-yaml/src/yaml.ts","line":60,"name":"meta","receiver":"tags","in":"frontmatterLanguage.DashLine"}
+{"file":"mirrors/cm6/language/src/fold.ts","line":120,"name":"from","receiver":"value","in":"foldState.decorations"}
+{"file":"mirrors/cm6/language/src/fold.ts","line":120,"name":"to","receiver":"value","in":"foldState.decorations"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":31,"name":"newName","receiver":"StyleModule","in":"HighlightStyle.cls"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":32,"name":"\".\" + cls","receiver":"(modSpec || (modSpec = Object.create(null)))","in":"HighlightStyle.def"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":42,"name":"style","receiver":"tagHighlighter(specs.map(style => ({\n      tag: style.tag,\n ","in":"HighlightStyle.constructor"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":129,"name":"scope","receiver":"highlighter","in":"highlightingFor"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":129,"name":"scope","receiver":"highlighter","in":"highlightingFor"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":130,"name":"style","receiver":"highlighter","in":"highlightingFor.cls"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":200,"name":"meta","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":202,"name":"link","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":204,"name":"heading","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":207,"name":"emphasis","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":209,"name":"strong","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":211,"name":"strikethrough","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":213,"name":"keyword","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":215,"name":"atom","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":215,"name":"bool","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":215,"name":"url","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":215,"name":"contentSeparator","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":215,"name":"labelName","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":217,"name":"literal","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":217,"name":"inserted","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":219,"name":"string","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":219,"name":"deleted","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":221,"name":"regexp","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":221,"name":"escape","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":221,"name":"special","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":221,"name":"string","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":223,"name":"definition","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":223,"name":"variableName","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":225,"name":"local","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":225,"name":"variableName","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":227,"name":"typeName","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":227,"name":"namespace","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":229,"name":"className","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":231,"name":"special","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":231,"name":"variableName","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":231,"name":"macroName","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":233,"name":"definition","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":233,"name":"propertyName","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":235,"name":"comment","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/highlight.ts","line":237,"name":"invalid","receiver":"tags","in":"defaultHighlightStyle.tag"}
+{"file":"mirrors/cm6/language/src/isolate.ts","line":102,"name":"to","receiver":"last","in":"clipRTLLines"}
+{"file":"mirrors/cm6/language/src/isolate.ts","line":103,"name":"to","receiver":"last","in":"clipRTLLines"}
+{"file":"mirrors/cm6/language/src/isolate.ts","line":113,"name":"to","receiver":"last","in":"clipRTLLines"}
+{"file":"mirrors/cm6/language/src/isolate.ts","line":113,"name":"to","receiver":"last","in":"clipRTLLines"}
+{"file":"mirrors/cm6/language/src/language.ts","line":412,"name":"from","receiver":"r","in":"ParseContext.withoutTempSkipped"}
+{"file":"mirrors/cm6/language/src/language.ts","line":412,"name":"to","receiver":"r","in":"ParseContext.withoutTempSkipped"}
+{"file":"mirrors/cm6/language/src/language.ts","line":493,"name":"parsedPos","receiver":"this","in":"ParseContext.advance"}
+{"file":"mirrors/cm6/language/src/language.ts","line":574,"name":"isInputPending","receiver":"(navigator as any).scheduling","in":"isInputPending"}
+{"file":"mirrors/cm6/language/src/language.ts","line":574,"name":"scheduling","receiver":"(navigator as any)","in":"isInputPending"}
+{"file":"mirrors/cm6/language/src/language.ts","line":575,"name":"isInputPending","receiver":"(navigator as any).scheduling","in":"isInputPending"}
+{"file":"mirrors/cm6/language/src/language.ts","line":575,"name":"scheduling","receiver":"(navigator as any)","in":"isInputPending"}
+{"file":"mirrors/cm6/language/src/stream-parser.ts","line":130,"name":"length","receiver":"inner","in":"cutTree"}
+{"file":"mirrors/cm6/language/src/stream-parser.ts","line":174,"name":"length","receiver":"tree","in":"Parse.constructor"}
+{"file":"mirrors/cm6/language/src/stream-parser.ts","line":175,"name":"length","receiver":"tree.children","in":"Parse.constructor"}
+{"file":"mirrors/cm6/language/src/stream-parser.ts","line":175,"name":"children","receiver":"tree","in":"Parse.constructor"}
+{"file":"mirrors/cm6/language/src/stream-parser.ts","line":176,"name":"i","receiver":"tree.children","in":"Parse.constructor"}
+{"file":"mirrors/cm6/language/src/stream-parser.ts","line":176,"name":"children","receiver":"tree","in":"Parse.constructor"}
+{"file":"mirrors/cm6/language/src/stream-parser.ts","line":177,"name":"i","receiver":"tree.positions","in":"Parse.constructor"}
+{"file":"mirrors/cm6/language/src/stream-parser.ts","line":177,"name":"positions","receiver":"tree","in":"Parse.constructor"}
+{"file":"mirrors/cm6/language/src/stream-parser.ts","line":368,"name":"part","receiver":"(highlightTags as any)","in":"createTokenType.value"}
+{"file":"mirrors/cm6/language/src/stream-parser.ts","line":383,"name":"id","receiver":"(t as any)","in":"createTokenType.key"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":8,"name":"dialectName","receiver":"(m as any)","in":"sql.dialect"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":226,"name":"apl","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":234,"name":"asciiArmor","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":241,"name":"asn1","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":248,"name":"asterisk","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":255,"name":"brainfuck","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":262,"name":"cobol","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":270,"name":"csharp","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":277,"name":"clojure","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":284,"name":"clojure","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":291,"name":"gss","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":299,"name":"cmake","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":307,"name":"coffeeScript","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":315,"name":"commonLisp","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":322,"name":"cypher","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":329,"name":"cython","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":336,"name":"crystal","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":343,"name":"d","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":350,"name":"dart","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":357,"name":"diff","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":364,"name":"dockerFile","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":371,"name":"dtd","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":378,"name":"dylan","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":384,"name":"ebnf","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":391,"name":"ecl","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":398,"name":"clojure","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":405,"name":"eiffel","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":412,"name":"elm","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":419,"name":"erlang","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":425,"name":"esper","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":432,"name":"factor","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":438,"name":"fcl","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":445,"name":"forth","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":452,"name":"fortran","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":460,"name":"fSharp","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":467,"name":"gas","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":474,"name":"gherkin","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":482,"name":"groovy","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":489,"name":"haskell","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":496,"name":"haxe","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":503,"name":"hxml","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":509,"name":"http","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":516,"name":"idl","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":524,"name":"jsonld","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":531,"name":"julia","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":538,"name":"kotlin","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":546,"name":"liveScript","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":553,"name":"lua","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":560,"name":"mirc","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":567,"name":"mathematica","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":574,"name":"modelica","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":581,"name":"mumps","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":588,"name":"mbox","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":595,"name":"nginx","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":602,"name":"nsis","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":609,"name":"ntriples","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":617,"name":"objectiveC","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":625,"name":"objectiveCpp","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":632,"name":"oCaml","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":639,"name":"octave","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":646,"name":"oz","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":653,"name":"pascal","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":660,"name":"perl","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":667,"name":"pig","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":674,"name":"powerShell","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":682,"name":"properties","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":689,"name":"protobuf","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":697,"name":"pug","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":704,"name":"puppet","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":711,"name":"q","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":719,"name":"r","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":725,"name":"rpmChanges","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":732,"name":"rpmSpec","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":741,"name":"ruby","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":748,"name":"sas","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":755,"name":"scala","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":762,"name":"scheme","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":771,"name":"shell","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":778,"name":"sieve","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":785,"name":"smalltalk","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":791,"name":"solr","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":798,"name":"sml","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":806,"name":"sparql","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":813,"name":"spreadsheet","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":820,"name":"squirrel","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":827,"name":"stylus","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":834,"name":"swift","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":840,"name":"stex","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":848,"name":"stex","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":855,"name":"verilog","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":862,"name":"tcl","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":869,"name":"textile","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":875,"name":"tiddlyWiki","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":881,"name":"tiki","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":888,"name":"toml","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":895,"name":"troff","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":902,"name":"ttcn","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":909,"name":"ttcnCfg","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":916,"name":"turtle","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":923,"name":"webIDL","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":930,"name":"vb","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":937,"name":"vbScript","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":944,"name":"velocity","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":951,"name":"verilog","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":958,"name":"vhdl","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":965,"name":"xQuery","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":972,"name":"yacas","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":979,"name":"z80","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":986,"name":"mscgen","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":993,"name":"xu","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/language-data/src/language-data.ts","line":1000,"name":"msgenny","receiver":"m","in":"languages.load"}
+{"file":"mirrors/cm6/lint/src/lint.ts","line":174,"name":"indexOf","receiver":"spec.diagnostics","in":"findDiagnostic"}
+{"file":"mirrors/cm6/lint/src/lint.ts","line":174,"name":"diagnostics","receiver":"spec","in":"findDiagnostic"}
+{"file":"mirrors/cm6/lint/src/lint.ts","line":176,"name":"0","receiver":"spec.diagnostics","in":"findDiagnostic"}
+{"file":"mirrors/cm6/lint/src/lint.ts","line":176,"name":"diagnostics","receiver":"spec","in":"findDiagnostic"}
+{"file":"mirrors/cm6/lint/src/lint.ts","line":177,"name":"indexOf","receiver":"spec.diagnostics","in":"findDiagnostic"}
+{"file":"mirrors/cm6/lint/src/lint.ts","line":177,"name":"diagnostics","receiver":"spec","in":"findDiagnostic"}
+{"file":"mirrors/cm6/lint/src/lint.ts","line":260,"name":"diagnostics","receiver":"spec","in":"lintTooltip"}
+{"file":"mirrors/cm6/lint/src/lint.ts","line":597,"name":"diagnostics","receiver":"spec","in":"LintPanel.update"}
+{"file":"mirrors/cm6/lint/src/lint.ts","line":611,"name":"diagnostic","receiver":"item","in":"LintPanel.update"}
+{"file":"mirrors/cm6/lint/src/lint.ts","line":612,"name":"hasAttribute","receiver":"item.dom","in":"LintPanel.update"}
+{"file":"mirrors/cm6/lint/src/lint.ts","line":612,"name":"dom","receiver":"item","in":"LintPanel.update"}
+{"file":"mirrors/cm6/lint/src/lint.ts","line":613,"name":"setAttribute","receiver":"item.dom","in":"LintPanel.update"}
+{"file":"mirrors/cm6/lint/src/lint.ts","line":613,"name":"dom","receiver":"item","in":"LintPanel.update"}
+{"file":"mirrors/cm6/lint/src/lint.ts","line":616,"name":"hasAttribute","receiver":"item.dom","in":"LintPanel.update"}
+{"file":"mirrors/cm6/lint/src/lint.ts","line":616,"name":"dom","receiver":"item","in":"LintPanel.update"}
+{"file":"mirrors/cm6/lint/src/lint.ts","line":617,"name":"removeAttribute","receiver":"item.dom","in":"LintPanel.update"}
+{"file":"mirrors/cm6/lint/src/lint.ts","line":617,"name":"dom","receiver":"item","in":"LintPanel.update"}
+{"file":"mirrors/cm6/lint/src/lint.ts","line":1013,"name":"indexOf","receiver":"iter.value.spec.diagnostics","in":"forEachDiagnostic"}
+{"file":"mirrors/cm6/lint/src/lint.ts","line":1013,"name":"diagnostics","receiver":"iter.value.spec","in":"forEachDiagnostic"}
+{"file":"mirrors/cm6/lint/src/lint.ts","line":1019,"name":"diagnostics","receiver":"iter.value.spec","in":"forEachDiagnostic"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":148,"name":"type","receiver":"params","in":"defaultNotificationHandlers.window/logMessage"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":148,"name":"message","receiver":"params","in":"defaultNotificationHandlers.window/logMessage"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":149,"name":"type","receiver":"params","in":"defaultNotificationHandlers.window/logMessage"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":149,"name":"message","receiver":"params","in":"defaultNotificationHandlers.window/logMessage"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":152,"name":"type","receiver":"params","in":"defaultNotificationHandlers.window/showMessage"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":156,"name":"message","receiver":"params","in":"defaultNotificationHandlers.label"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":157,"name":"type","receiver":"params","in":"defaultNotificationHandlers.class"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":157,"name":"type","receiver":"params","in":"defaultNotificationHandlers.class"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":264,"name":"extension","receiver":"(ext as any)","in":"LSPClient.constructor"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":292,"name":"capabilities","receiver":"resp","in":"LSPClient.connect"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":293,"name":"textDocumentSync","receiver":"resp.capabilities","in":"LSPClient.sync"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":293,"name":"capabilities","receiver":"resp","in":"LSPClient.sync"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":294,"name":"change","receiver":"sync","in":"LSPClient.connect"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":353,"name":"id","receiver":"value","in":"LSPClient.index"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":355,"name":"id","receiver":"value","in":"LSPClient.receiveMessage"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":360,"name":"error","receiver":"value","in":"LSPClient.receiveMessage"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":360,"name":"error","receiver":"value","in":"LSPClient.receiveMessage"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":361,"name":"result","receiver":"value","in":"LSPClient.receiveMessage"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":364,"name":"method","receiver":"value","in":"LSPClient.handler"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":365,"name":"params","receiver":"value","in":"LSPClient.receiveMessage"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":368,"name":"method","receiver":"value","in":"LSPClient.handler"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":369,"name":"params","receiver":"value","in":"LSPClient.receiveMessage"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":371,"name":"method","receiver":"value","in":"LSPClient.deflt"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":372,"name":"params","receiver":"value","in":"LSPClient.receiveMessage"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":373,"name":"method","receiver":"value","in":"LSPClient.receiveMessage"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":373,"name":"params","receiver":"value","in":"LSPClient.receiveMessage"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":377,"name":"id","receiver":"value","in":"LSPClient.id"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":438,"name":"name","receiver":"this.serverCapabilities","in":"LSPClient.hasCapability"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":510,"name":"prop","receiver":"base","in":"mergeCapabilities"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":510,"name":"prop","receiver":"add","in":"mergeCapabilities"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":510,"name":"prop","receiver":"base","in":"mergeCapabilities"}
+{"file":"mirrors/cm6/lsp-client/src/client.ts","line":512,"name":"prop","receiver":"add","in":"mergeCapabilities"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":66,"name":"newText","receiver":"item.textEdit","in":"prefixRegexp.text"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":66,"name":"textEdit","receiver":"item","in":"prefixRegexp.text"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":66,"name":"textEditText","receiver":"item","in":"prefixRegexp.text"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":66,"name":"insertText","receiver":"item","in":"prefixRegexp.text"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":66,"name":"label","receiver":"item","in":"prefixRegexp.text"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":73,"name":"escape","receiver":"(RegExp as any)","in":"prefixRegexp"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":77,"name":"triggerCharacters","receiver":"plugin.client.serverCapabilities?.completionProvider","in":"shouldTriggerCompletion.triggers"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":77,"name":"completionProvider","receiver":"plugin.client.serverCapabilities","in":"shouldTriggerCompletion.triggers"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":78,"name":"indexOf","receiver":"triggers","in":"shouldTriggerCompletion"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":142,"name":"commitCharacters","receiver":"result.itemDefaults","in":"serverCompletionSource.defaultCommitChars"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":142,"name":"itemDefaults","receiver":"result","in":"serverCompletionSource.defaultCommitChars"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":148,"name":"map","receiver":"result.items","in":"serverCompletionSource.options"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":148,"name":"items","receiver":"result","in":"serverCompletionSource.options"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":149,"name":"newText","receiver":"item.textEdit","in":"serverCompletionSource.text"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":149,"name":"textEdit","receiver":"item","in":"serverCompletionSource.text"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":149,"name":"textEditText","receiver":"item","in":"serverCompletionSource.text"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":149,"name":"insertText","receiver":"item","in":"serverCompletionSource.text"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":149,"name":"label","receiver":"item","in":"serverCompletionSource.text"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":151,"name":"filterText","receiver":"item","in":"serverCompletionSource.label"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":151,"name":"label","receiver":"item","in":"serverCompletionSource.label"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":152,"name":"label","receiver":"item","in":"serverCompletionSource.displayLabel"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":153,"name":"kind","receiver":"item","in":"serverCompletionSource.type"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":153,"name":"kind","receiver":"item","in":"serverCompletionSource.type"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":155,"name":"insertTextFormat","receiver":"item","in":"serverCompletionSource.insertTextFormat"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":155,"name":"insertTextFormat","receiver":"result.itemDefaults","in":"serverCompletionSource.insertTextFormat"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":155,"name":"itemDefaults","receiver":"result","in":"serverCompletionSource.insertTextFormat"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":156,"name":"commitCharacters","receiver":"item","in":"serverCompletionSource.options"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":156,"name":"commitCharacters","receiver":"item","in":"serverCompletionSource.options"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":157,"name":"commitCharacters","receiver":"item","in":"serverCompletionSource.options"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":158,"name":"detail","receiver":"item","in":"serverCompletionSource.options"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":158,"name":"detail","receiver":"item","in":"serverCompletionSource.options"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":159,"name":"sortText","receiver":"item","in":"serverCompletionSource.options"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":159,"name":"sortText","receiver":"item","in":"serverCompletionSource.options"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":162,"name":"additionalTextEdits","receiver":"item","in":"serverCompletionSource.options"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":164,"name":"additionalTextEdits","receiver":"item","in":"serverCompletionSource.options"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":165,"name":"start","receiver":"edit.range","in":"serverCompletionSource.from"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":165,"name":"range","receiver":"edit","in":"serverCompletionSource.from"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":166,"name":"end","receiver":"edit.range","in":"serverCompletionSource.to"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":166,"name":"range","receiver":"edit","in":"serverCompletionSource.to"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":167,"name":"newText","receiver":"edit","in":"serverCompletionSource.text"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":173,"name":"documentation","receiver":"item","in":"serverCompletionSource.options"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":173,"name":"documentation","receiver":"item","in":"serverCompletionSource.options"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":177,"name":"isIncomplete","receiver":"result","in":"serverCompletionSource.validFor"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":177,"name":"items","receiver":"result","in":"serverCompletionSource.validFor"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":181,"name":"code","receiver":"(err as lsp.ResponseError)","in":"serverCompletionSource"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":188,"name":"length","receiver":"result.items","in":"completionResultRange"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":188,"name":"items","receiver":"result","in":"completionResultRange"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":189,"name":"editRange","receiver":"result.itemDefaults","in":"completionResultRange.defaultRange"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":189,"name":"itemDefaults","receiver":"result","in":"completionResultRange.defaultRange"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":189,"name":"0","receiver":"result.items","in":"completionResultRange.item0"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":189,"name":"items","receiver":"result","in":"completionResultRange.item0"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":190,"name":"insert","receiver":"defaultRange","in":"completionResultRange.range"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":191,"name":"textEdit","receiver":"item0","in":"completionResultRange.range"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":191,"name":"textEdit","receiver":"item0","in":"completionResultRange.range"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":191,"name":"range","receiver":"item0.textEdit","in":"completionResultRange.range"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":191,"name":"textEdit","receiver":"item0","in":"completionResultRange.range"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":191,"name":"insert","receiver":"item0.textEdit","in":"completionResultRange.range"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":191,"name":"textEdit","receiver":"item0","in":"completionResultRange.range"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":195,"name":"character","receiver":"range.start","in":"completionResultRange.from"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":195,"name":"start","receiver":"range","in":"completionResultRange.from"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":195,"name":"character","receiver":"range.end","in":"completionResultRange.to"}
+{"file":"mirrors/cm6/lsp-client/src/completion.ts","line":195,"name":"end","receiver":"range","in":"completionResultRange.to"}
+{"file":"mirrors/cm6/lsp-client/src/definition.ts","line":41,"name":"uri","receiver":"loc","in":"jumpToOrigin"}
+{"file":"mirrors/cm6/lsp-client/src/definition.ts","line":41,"name":"uri","receiver":"loc","in":"jumpToOrigin"}
+{"file":"mirrors/cm6/lsp-client/src/definition.ts","line":43,"name":"uri","receiver":"loc","in":"jumpToOrigin.pos"}
+{"file":"mirrors/cm6/lsp-client/src/definition.ts","line":43,"name":"uri","receiver":"loc","in":"jumpToOrigin.pos"}
+{"file":"mirrors/cm6/lsp-client/src/definition.ts","line":43,"name":"start","receiver":"loc.range","in":"jumpToOrigin.pos"}
+{"file":"mirrors/cm6/lsp-client/src/definition.ts","line":43,"name":"range","receiver":"loc","in":"jumpToOrigin.pos"}
+{"file":"mirrors/cm6/lsp-client/src/definition.ts","line":44,"name":"start","receiver":"loc.range","in":"jumpToOrigin.pos"}
+{"file":"mirrors/cm6/lsp-client/src/definition.ts","line":44,"name":"range","receiver":"loc","in":"jumpToOrigin.pos"}
+{"file":"mirrors/cm6/lsp-client/src/diagnostics.ts","line":33,"name":"uri","receiver":"params","in":"serverDiagnostics.file"}
+{"file":"mirrors/cm6/lsp-client/src/diagnostics.ts","line":34,"name":"version","receiver":"params","in":"serverDiagnostics.textDocument/publishDiagnostics"}
+{"file":"mirrors/cm6/lsp-client/src/diagnostics.ts","line":34,"name":"version","receiver":"params","in":"serverDiagnostics.textDocument/publishDiagnostics"}
+{"file":"mirrors/cm6/lsp-client/src/diagnostics.ts","line":37,"name":"map","receiver":"params.diagnostics","in":"serverDiagnostics.textDocument/publishDiagnostics"}
+{"file":"mirrors/cm6/lsp-client/src/diagnostics.ts","line":37,"name":"diagnostics","receiver":"params","in":"serverDiagnostics.textDocument/publishDiagnostics"}
+{"file":"mirrors/cm6/lsp-client/src/diagnostics.ts","line":38,"name":"start","receiver":"item.range","in":"serverDiagnostics.from"}
+{"file":"mirrors/cm6/lsp-client/src/diagnostics.ts","line":38,"name":"range","receiver":"item","in":"serverDiagnostics.from"}
+{"file":"mirrors/cm6/lsp-client/src/diagnostics.ts","line":39,"name":"end","receiver":"item.range","in":"serverDiagnostics.to"}
+{"file":"mirrors/cm6/lsp-client/src/diagnostics.ts","line":39,"name":"range","receiver":"item","in":"serverDiagnostics.to"}
+{"file":"mirrors/cm6/lsp-client/src/diagnostics.ts","line":40,"name":"severity","receiver":"item","in":"serverDiagnostics.severity"}
+{"file":"mirrors/cm6/lsp-client/src/diagnostics.ts","line":41,"name":"message","receiver":"item","in":"serverDiagnostics.message"}
+{"file":"mirrors/cm6/lsp-client/src/formatting.ts","line":28,"name":"start","receiver":"change.range","in":"formatDocument.from"}
+{"file":"mirrors/cm6/lsp-client/src/formatting.ts","line":28,"name":"range","receiver":"change","in":"formatDocument.from"}
+{"file":"mirrors/cm6/lsp-client/src/formatting.ts","line":29,"name":"end","receiver":"change.range","in":"formatDocument.to"}
+{"file":"mirrors/cm6/lsp-client/src/formatting.ts","line":29,"name":"range","receiver":"change","in":"formatDocument.to"}
+{"file":"mirrors/cm6/lsp-client/src/formatting.ts","line":36,"name":"newText","receiver":"change","in":"formatDocument.insert"}
+{"file":"mirrors/cm6/lsp-client/src/hover.ts","line":35,"name":"range","receiver":"result","in":"lspTooltipSource.pos"}
+{"file":"mirrors/cm6/lsp-client/src/hover.ts","line":35,"name":"start","receiver":"result.range","in":"lspTooltipSource.pos"}
+{"file":"mirrors/cm6/lsp-client/src/hover.ts","line":35,"name":"range","receiver":"result","in":"lspTooltipSource.pos"}
+{"file":"mirrors/cm6/lsp-client/src/hover.ts","line":36,"name":"range","receiver":"result","in":"lspTooltipSource.end"}
+{"file":"mirrors/cm6/lsp-client/src/hover.ts","line":36,"name":"end","receiver":"result.range","in":"lspTooltipSource.end"}
+{"file":"mirrors/cm6/lsp-client/src/hover.ts","line":36,"name":"range","receiver":"result","in":"lspTooltipSource.end"}
+{"file":"mirrors/cm6/lsp-client/src/hover.ts","line":40,"name":"contents","receiver":"result","in":"lspTooltipSource.create"}
+{"file":"mirrors/cm6/lsp-client/src/plugin.ts","line":55,"name":"message","receiver":"err","in":"LSPPlugin.label"}
+{"file":"mirrors/cm6/lsp-client/src/pos.ts","line":10,"name":"line","receiver":"pos","in":"fromPosition.line"}
+{"file":"mirrors/cm6/lsp-client/src/pos.ts","line":11,"name":"character","receiver":"pos","in":"fromPosition"}
+{"file":"mirrors/cm6/lsp-client/src/pos.ts","line":15,"name":"line","receiver":"pos","in":"fromPositionChecked"}
+{"file":"mirrors/cm6/lsp-client/src/pos.ts","line":15,"name":"line","receiver":"pos","in":"fromPositionChecked"}
+{"file":"mirrors/cm6/lsp-client/src/pos.ts","line":16,"name":"line","receiver":"pos","in":"fromPositionChecked.line"}
+{"file":"mirrors/cm6/lsp-client/src/pos.ts","line":17,"name":"character","receiver":"pos","in":"fromPositionChecked"}
+{"file":"mirrors/cm6/lsp-client/src/pos.ts","line":17,"name":"character","receiver":"pos","in":"fromPositionChecked"}
+{"file":"mirrors/cm6/lsp-client/src/pos.ts","line":18,"name":"character","receiver":"pos","in":"fromPositionChecked"}
+{"file":"mirrors/cm6/lsp-client/src/references.ts","line":28,"name":"uri","receiver":"loc","in":"findReferences"}
+{"file":"mirrors/cm6/lsp-client/src/references.ts","line":29,"name":"range","receiver":"loc","in":"findReferences.range"}
+{"file":"mirrors/cm6/lsp-client/src/references.ts","line":96,"name":"start","receiver":"range","in":"createReferencePanel.from"}
+{"file":"mirrors/cm6/lsp-client/src/references.ts","line":96,"name":"end","receiver":"range","in":"createReferencePanel.to"}
+{"file":"mirrors/cm6/lsp-client/src/references.ts","line":128,"name":"start","receiver":"range","in":"createReferencePanel.pos"}
+{"file":"mirrors/cm6/lsp-client/src/rename.ts","line":55,"name":"changes","receiver":"response","in":"doRename"}
+{"file":"mirrors/cm6/lsp-client/src/rename.ts","line":56,"name":"uri","receiver":"response.changes","in":"doRename.lspChanges"}
+{"file":"mirrors/cm6/lsp-client/src/rename.ts","line":56,"name":"changes","receiver":"response","in":"doRename.lspChanges"}
+{"file":"mirrors/cm6/lsp-client/src/rename.ts","line":57,"name":"length","receiver":"lspChanges","in":"doRename"}
+{"file":"mirrors/cm6/lsp-client/src/rename.ts","line":59,"name":"map","receiver":"lspChanges","in":"doRename.changes"}
+{"file":"mirrors/cm6/lsp-client/src/rename.ts","line":60,"name":"start","receiver":"change.range","in":"doRename.from"}
+{"file":"mirrors/cm6/lsp-client/src/rename.ts","line":60,"name":"range","receiver":"change","in":"doRename.from"}
+{"file":"mirrors/cm6/lsp-client/src/rename.ts","line":61,"name":"end","receiver":"change.range","in":"doRename.to"}
+{"file":"mirrors/cm6/lsp-client/src/rename.ts","line":61,"name":"range","receiver":"change","in":"doRename.to"}
+{"file":"mirrors/cm6/lsp-client/src/rename.ts","line":62,"name":"newText","receiver":"change","in":"doRename.insert"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":36,"name":"signatureHelpProvider","receiver":"plugin.client.serverCapabilities","in":"signaturePlugin.serverConf"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":37,"name":"concat","receiver":"(serverConf?.triggerCharacters || [])","in":"signaturePlugin.triggers"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":37,"name":"triggerCharacters","receiver":"serverConf","in":"signaturePlugin.triggers"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":37,"name":"retriggerCharacters","receiver":"serverConf","in":"signaturePlugin.triggers"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":74,"name":"length","receiver":"result.signatures","in":"signaturePlugin.startRequest"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":74,"name":"signatures","receiver":"result","in":"signaturePlugin.startRequest"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":77,"name":"triggerKind","receiver":"context","in":"signaturePlugin.active"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":77,"name":"activeSignature","receiver":"result","in":"signaturePlugin.active"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":88,"name":"triggerKind","receiver":"context","in":"signaturePlugin.startRequest"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":98,"name":"length","receiver":"a.signatures","in":"sameSignatures"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":98,"name":"signatures","receiver":"a","in":"sameSignatures"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":98,"name":"length","receiver":"b.signatures","in":"sameSignatures"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":98,"name":"signatures","receiver":"b","in":"sameSignatures"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":99,"name":"every","receiver":"a.signatures","in":"sameSignatures"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":99,"name":"signatures","receiver":"a","in":"sameSignatures"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":99,"name":"label","receiver":"s","in":"sameSignatures"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":99,"name":"label","receiver":"b.signatures[i]","in":"sameSignatures"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":99,"name":"i","receiver":"b.signatures","in":"sameSignatures"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":99,"name":"signatures","receiver":"b","in":"sameSignatures"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":103,"name":"activeParameter","receiver":"a.signatures[active]","in":"sameActiveParam"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":103,"name":"active","receiver":"a.signatures","in":"sameActiveParam"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":103,"name":"signatures","receiver":"a","in":"sameActiveParam"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":103,"name":"activeParameter","receiver":"a","in":"sameActiveParam"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":104,"name":"activeParameter","receiver":"b.signatures[active]","in":"sameActiveParam"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":104,"name":"active","receiver":"b.signatures","in":"sameActiveParam"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":104,"name":"signatures","receiver":"b","in":"sameActiveParam"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":104,"name":"activeParameter","receiver":"b","in":"sameActiveParam"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":145,"name":"length","receiver":"data.signatures","in":"drawSignatureTooltip"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":145,"name":"signatures","receiver":"data","in":"drawSignatureTooltip"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":149,"name":"length","receiver":"data.signatures","in":"drawSignatureTooltip"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":149,"name":"signatures","receiver":"data","in":"drawSignatureTooltip"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":152,"name":"active","receiver":"data.signatures","in":"drawSignatureTooltip.signature"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":152,"name":"signatures","receiver":"data","in":"drawSignatureTooltip.signature"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":156,"name":"activeParameter","receiver":"signature","in":"drawSignatureTooltip.activeN"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":156,"name":"activeParameter","receiver":"data","in":"drawSignatureTooltip.activeN"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":157,"name":"parameters","receiver":"signature","in":"drawSignatureTooltip.activeParam"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":157,"name":"activeN","receiver":"signature.parameters","in":"drawSignatureTooltip.activeParam"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":157,"name":"parameters","receiver":"signature","in":"drawSignatureTooltip.activeParam"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":158,"name":"label","receiver":"activeParam","in":"drawSignatureTooltip"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":159,"name":"label","receiver":"activeParam","in":"drawSignatureTooltip"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":161,"name":"indexOf","receiver":"signature.label","in":"drawSignatureTooltip.found"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":161,"name":"label","receiver":"signature","in":"drawSignatureTooltip.found"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":161,"name":"label","receiver":"activeParam","in":"drawSignatureTooltip.found"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":164,"name":"length","receiver":"activeParam.label","in":"drawSignatureTooltip"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":164,"name":"label","receiver":"activeParam","in":"drawSignatureTooltip"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":168,"name":"slice","receiver":"signature.label","in":"drawSignatureTooltip"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":168,"name":"label","receiver":"signature","in":"drawSignatureTooltip"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":171,"name":"slice","receiver":"signature.label","in":"drawSignatureTooltip"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":171,"name":"label","receiver":"signature","in":"drawSignatureTooltip"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":172,"name":"slice","receiver":"signature.label","in":"drawSignatureTooltip"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":172,"name":"label","receiver":"signature","in":"drawSignatureTooltip"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":174,"name":"label","receiver":"signature","in":"drawSignatureTooltip"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":176,"name":"documentation","receiver":"signature","in":"drawSignatureTooltip"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":181,"name":"documentation","receiver":"signature","in":"drawSignatureTooltip"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":212,"name":"length","receiver":"field.data.signatures","in":"nextSignature"}
+{"file":"mirrors/cm6/lsp-client/src/signature.ts","line":212,"name":"signatures","receiver":"field.data","in":"nextSignature"}
+{"file":"mirrors/cm6/lsp-client/src/text.ts","line":21,"name":"type","receiver":"token","in":"marked.walkTokens"}
+{"file":"mirrors/cm6/lsp-client/src/text.ts","line":23,"name":"lang","receiver":"token","in":"marked.lang"}
+{"file":"mirrors/cm6/lsp-client/src/text.ts","line":26,"name":"lang","receiver":"token","in":"marked.walkTokens"}
+{"file":"mirrors/cm6/lsp-client/src/text.ts","line":31,"name":"text","receiver":"token","in":"marked.walkTokens"}
+{"file":"mirrors/cm6/lsp-client/src/text.ts","line":31,"name":"text","receiver":"token","in":"marked.walkTokens"}
+{"file":"mirrors/cm6/lsp-client/src/text.ts","line":36,"name":"escaped","receiver":"token","in":"marked.walkTokens"}
+{"file":"mirrors/cm6/lsp-client/src/text.ts","line":37,"name":"text","receiver":"token","in":"marked.walkTokens"}
+{"file":"mirrors/cm6/lsp-client/src/text.ts","line":48,"name":"kind","receiver":"text","in":"docToHTML"}
+{"file":"mirrors/cm6/lsp-client/src/text.ts","line":49,"name":"value","receiver":"text","in":"docToHTML"}
+{"file":"mirrors/cm6/lsp-client/src/text.ts","line":54,"name":"parse","receiver":"marked","in":"docToHTML"}
+{"file":"mirrors/cm6/merge/src/chunk.ts","line":135,"name":"fromA","receiver":"last","in":"findRangesForChange.fromA"}
+{"file":"mirrors/cm6/merge/src/chunk.ts","line":135,"name":"fromB","receiver":"last","in":"findRangesForChange.fromB"}
+{"file":"mirrors/cm6/merge/src/chunk.ts","line":136,"name":"diffA","receiver":"last","in":"findRangesForChange.diffA"}
+{"file":"mirrors/cm6/merge/src/chunk.ts","line":136,"name":"diffB","receiver":"last","in":"findRangesForChange.diffB"}
+{"file":"mirrors/cm6/merge/src/deco.ts","line":135,"name":"widget","receiver":"iA.value.spec","in":"compareSpacers"}
+{"file":"mirrors/cm6/merge/src/deco.ts","line":135,"name":"widget","receiver":"iB.value!.spec","in":"compareSpacers"}
+{"file":"mirrors/cm6/merge/src/deco.ts","line":191,"name":"widget","receiver":"spacersA.value.spec","in":"updateSpacers"}
+{"file":"mirrors/cm6/merge/src/deco.ts","line":195,"name":"widget","receiver":"spacersB.value.spec","in":"updateSpacers"}
+{"file":"mirrors/cm6/merge/src/deco.ts","line":200,"name":"height","receiver":"(spacersA.value.spec.widget as any)","in":"updateSpacers"}
+{"file":"mirrors/cm6/merge/src/deco.ts","line":200,"name":"widget","receiver":"spacersA.value.spec","in":"updateSpacers"}
+{"file":"mirrors/cm6/merge/src/deco.ts","line":204,"name":"height","receiver":"(spacersB.value.spec.widget as any)","in":"updateSpacers"}
+{"file":"mirrors/cm6/merge/src/deco.ts","line":204,"name":"widget","receiver":"spacersB.value.spec","in":"updateSpacers"}
+{"file":"mirrors/cm6/merge/src/mergeview.ts","line":302,"name":"setAttribute","receiver":"elt","in":"MergeView.renderRevertButton"}
+{"file":"mirrors/cm6/merge/src/mergeview.ts","line":303,"name":"setAttribute","receiver":"elt","in":"MergeView.renderRevertButton"}
+{"file":"mirrors/cm6/merge/src/mergeview.ts","line":304,"name":"textContent","receiver":"elt","in":"MergeView.renderRevertButton"}
+{"file":"mirrors/cm6/merge/src/mergeview.ts","line":306,"name":"top","receiver":"elt.style","in":"MergeView.renderRevertButton"}
+{"file":"mirrors/cm6/merge/src/mergeview.ts","line":306,"name":"style","receiver":"elt","in":"MergeView.renderRevertButton"}
+{"file":"mirrors/cm6/merge/src/mergeview.ts","line":307,"name":"setAttribute","receiver":"elt","in":"MergeView.renderRevertButton"}
+{"file":"mirrors/cm6/merge/src/mergeview.ts","line":316,"name":"fromB","receiver":"chunk","in":"MergeView.revertClicked"}
+{"file":"mirrors/cm6/merge/src/mergeview.ts","line":316,"name":"toB","receiver":"chunk","in":"MergeView.revertClicked"}
+{"file":"mirrors/cm6/merge/src/mergeview.ts","line":316,"name":"fromA","receiver":"chunk","in":"MergeView.revertClicked"}
+{"file":"mirrors/cm6/merge/src/mergeview.ts","line":316,"name":"toA","receiver":"chunk","in":"MergeView.revertClicked"}
+{"file":"mirrors/cm6/merge/src/mergeview.ts","line":317,"name":"fromA","receiver":"chunk","in":"MergeView.revertClicked"}
+{"file":"mirrors/cm6/merge/src/mergeview.ts","line":317,"name":"toA","receiver":"chunk","in":"MergeView.revertClicked"}
+{"file":"mirrors/cm6/merge/src/mergeview.ts","line":317,"name":"fromB","receiver":"chunk","in":"MergeView.revertClicked"}
+{"file":"mirrors/cm6/merge/src/mergeview.ts","line":317,"name":"toB","receiver":"chunk","in":"MergeView.revertClicked"}
+{"file":"mirrors/cm6/search/src/goto-line.ts","line":29,"name":"value","receiver":"(form.elements as any)[\"line\"]","in":"gotoLine.match"}
+{"file":"mirrors/cm6/search/src/goto-line.ts","line":29,"name":"\"line\"","receiver":"(form.elements as any)","in":"gotoLine.match"}
+{"file":"mirrors/cm6/search/src/search.ts","line":165,"name":"doc","receiver":"(state as any)","in":"SearchQuery.st"}
+{"file":"mirrors/cm6/search/src/search.ts","line":334,"name":"length","receiver":"i","in":"RegExpQuery.l"}
+{"file":"mirrors/cm6/search/src/search.ts","line":335,"name":"slice","receiver":"i","in":"RegExpQuery.n"}
+{"file":"mirrors/cm6/search/src/search.ts","line":336,"name":"slice","receiver":"i","in":"RegExpQuery.getReplacement"}
+{"file":"mirrors/cm6/state/src/change.ts","line":372,"name":"length","receiver":"inserted[i]","in":"ChangeSet.fromJSON"}
+{"file":"mirrors/cm6/state/src/config.ts","line":15,"name":"key","receiver":"result","in":"combineConfig.current"}
+{"file":"mirrors/cm6/state/src/config.ts","line":16,"name":"key","receiver":"result","in":"combineConfig"}
+{"file":"mirrors/cm6/state/src/config.ts","line":18,"name":"key","receiver":"result","in":"combineConfig"}
+{"file":"mirrors/cm6/state/src/config.ts","line":21,"name":"key","receiver":"result","in":"combineConfig"}
+{"file":"mirrors/cm6/state/src/config.ts","line":21,"name":"key","receiver":"result","in":"combineConfig"}
+{"file":"mirrors/cm6/state/src/facet.ts","line":340,"name":"create","receiver":"reInit","in":"StateField.reconfigure"}
+{"file":"mirrors/cm6/state/src/facet.ts","line":549,"name":"extension","receiver":"(ext as any)","in":"flatten.content"}
+{"file":"mirrors/cm6/state/src/rangeset.ts","line":321,"name":"length","receiver":"last(chunks)","in":"RangeSet.map"}
+{"file":"mirrors/cm6/state/src/rangeset.ts","line":321,"name":"value","receiver":"last(chunks)","in":"RangeSet.map"}
+{"file":"mirrors/cm6/state/src/rangeset.ts","line":482,"name":"nextLayer","receiver":"(RangeSet.empty as any)","in":"(top level)"}
+{"file":"mirrors/cm6/state/src/selection.ts","line":103,"name":"anchor","receiver":"json","in":"SelectionRange.fromJSON"}
+{"file":"mirrors/cm6/state/src/selection.ts","line":103,"name":"head","receiver":"json","in":"SelectionRange.fromJSON"}
+{"file":"mirrors/cm6/state/src/selection.ts","line":105,"name":"anchor","receiver":"json","in":"SelectionRange.fromJSON"}
+{"file":"mirrors/cm6/state/src/selection.ts","line":105,"name":"head","receiver":"json","in":"SelectionRange.fromJSON"}
+{"file":"mirrors/cm6/state/src/selection.ts","line":176,"name":"ranges","receiver":"json","in":"EditorSelection.fromJSON"}
+{"file":"mirrors/cm6/state/src/selection.ts","line":176,"name":"main","receiver":"json","in":"EditorSelection.fromJSON"}
+{"file":"mirrors/cm6/state/src/selection.ts","line":176,"name":"main","receiver":"json","in":"EditorSelection.fromJSON"}
+{"file":"mirrors/cm6/state/src/selection.ts","line":176,"name":"length","receiver":"json.ranges","in":"EditorSelection.fromJSON"}
+{"file":"mirrors/cm6/state/src/selection.ts","line":176,"name":"ranges","receiver":"json","in":"EditorSelection.fromJSON"}
+{"file":"mirrors/cm6/state/src/selection.ts","line":178,"name":"map","receiver":"json.ranges","in":"EditorSelection.fromJSON"}
+{"file":"mirrors/cm6/state/src/selection.ts","line":178,"name":"ranges","receiver":"json","in":"EditorSelection.fromJSON"}
+{"file":"mirrors/cm6/state/src/selection.ts","line":178,"name":"main","receiver":"json","in":"EditorSelection.fromJSON"}
+{"file":"mirrors/cm6/state/src/state.ts","line":213,"name":"prop","receiver":"result","in":"EditorState.toJSON"}
+{"file":"mirrors/cm6/state/src/state.ts","line":223,"name":"doc","receiver":"json","in":"EditorState.fromJSON"}
+{"file":"mirrors/cm6/state/src/state.ts","line":228,"name":"prop","receiver":"json","in":"EditorState.value"}
+{"file":"mirrors/cm6/state/src/state.ts","line":234,"name":"doc","receiver":"json","in":"EditorState.doc"}
+{"file":"mirrors/cm6/state/src/state.ts","line":235,"name":"selection","receiver":"json","in":"EditorState.selection"}
+{"file":"mirrors/cm6/state/src/text.ts","line":555,"name":"iter","receiver":"this","in":"(top level)"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":116,"name":"keyword","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":118,"name":"name","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":118,"name":"deleted","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":118,"name":"character","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":118,"name":"propertyName","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":118,"name":"macroName","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":120,"name":"function","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":120,"name":"variableName","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":120,"name":"labelName","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":122,"name":"color","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":122,"name":"constant","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":122,"name":"name","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":122,"name":"standard","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":122,"name":"name","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":124,"name":"definition","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":124,"name":"name","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":124,"name":"separator","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":126,"name":"typeName","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":126,"name":"className","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":126,"name":"number","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":126,"name":"changed","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":126,"name":"annotation","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":126,"name":"modifier","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":126,"name":"self","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":126,"name":"namespace","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":128,"name":"operator","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":128,"name":"operatorKeyword","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":128,"name":"url","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":128,"name":"escape","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":128,"name":"regexp","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":128,"name":"link","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":128,"name":"special","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":128,"name":"string","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":130,"name":"meta","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":130,"name":"comment","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":132,"name":"strong","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":134,"name":"emphasis","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":136,"name":"strikethrough","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":138,"name":"link","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":141,"name":"heading","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":144,"name":"atom","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":144,"name":"bool","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":144,"name":"special","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":144,"name":"variableName","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":146,"name":"processingInstruction","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":146,"name":"string","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":146,"name":"inserted","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/theme-one-dark/src/one-dark.ts","line":148,"name":"invalid","receiver":"t","in":"oneDarkHighlightStyle.tag"}
+{"file":"mirrors/cm6/view/src/attributes.ts","line":58,"name":"attr.name","receiver":"attrs","in":"getAttrs"}
+{"file":"mirrors/cm6/view/src/bidi.ts","line":49,"name":"l","receiver":"Brackets","in":"(top level)"}
+{"file":"mirrors/cm6/view/src/bidi.ts","line":49,"name":"r","receiver":"Brackets","in":"(top level)"}
+{"file":"mirrors/cm6/view/src/bidi.ts","line":200,"name":"ch = line.charCodeAt(i)","receiver":"Brackets","in":"processBracketPairs"}
+{"file":"mirrors/cm6/view/src/browser.ts","line":4,"name":"userAgent","receiver":"nav","in":"ie_edge"}
+{"file":"mirrors/cm6/view/src/browser.ts","line":5,"name":"userAgent","receiver":"nav","in":"ie_upto10"}
+{"file":"mirrors/cm6/view/src/browser.ts","line":6,"name":"userAgent","receiver":"nav","in":"ie_11up"}
+{"file":"mirrors/cm6/view/src/browser.ts","line":8,"name":"userAgent","receiver":"nav","in":"gecko"}
+{"file":"mirrors/cm6/view/src/browser.ts","line":9,"name":"userAgent","receiver":"nav","in":"chrome"}
+{"file":"mirrors/cm6/view/src/browser.ts","line":10,"name":"style","receiver":"doc.documentElement","in":"webkit"}
+{"file":"mirrors/cm6/view/src/browser.ts","line":10,"name":"documentElement","receiver":"doc","in":"webkit"}
+{"file":"mirrors/cm6/view/src/browser.ts","line":11,"name":"vendor","receiver":"nav","in":"safari"}
+{"file":"mirrors/cm6/view/src/browser.ts","line":12,"name":"userAgent","receiver":"nav","in":"ios"}
+{"file":"mirrors/cm6/view/src/browser.ts","line":12,"name":"maxTouchPoints","receiver":"nav","in":"ios"}
+{"file":"mirrors/cm6/view/src/browser.ts","line":15,"name":"platform","receiver":"nav","in":"mac"}
+{"file":"mirrors/cm6/view/src/browser.ts","line":16,"name":"platform","receiver":"nav","in":"windows"}
+{"file":"mirrors/cm6/view/src/browser.ts","line":17,"name":"platform","receiver":"nav","in":"linux"}
+{"file":"mirrors/cm6/view/src/browser.ts","line":19,"name":"documentMode","receiver":"doc","in":"ie_version"}
+{"file":"mirrors/cm6/view/src/browser.ts","line":21,"name":"userAgent","receiver":"nav","in":"gecko_version"}
+{"file":"mirrors/cm6/view/src/browser.ts","line":25,"name":"userAgent","receiver":"nav","in":"android"}
+{"file":"mirrors/cm6/view/src/browser.ts","line":27,"name":"userAgent","receiver":"nav","in":"webkit_version"}
+{"file":"mirrors/cm6/view/src/browser.ts","line":29,"name":"userAgent","receiver":"nav","in":"safari_version"}
+{"file":"mirrors/cm6/view/src/browser.ts","line":30,"name":"tabSize","receiver":"doc.documentElement.style","in":"tabSize"}
+{"file":"mirrors/cm6/view/src/browser.ts","line":30,"name":"style","receiver":"doc.documentElement","in":"tabSize"}
+{"file":"mirrors/cm6/view/src/browser.ts","line":30,"name":"documentElement","receiver":"doc","in":"tabSize"}
+{"file":"mirrors/cm6/view/src/buildtile.ts","line":286,"name":"bucket","receiver":"(buckets[i] as any)","in":"(top level)"}
+{"file":"mirrors/cm6/view/src/buildtile.ts","line":303,"name":"bucket","receiver":"(tile.constructor as any)","in":"TileCache.i"}
+{"file":"mirrors/cm6/view/src/buildtile.ts","line":309,"name":"bucket","receiver":"(cls as any)","in":"TileCache.i"}
+{"file":"mirrors/cm6/view/src/buildtile.ts","line":628,"name":"attributes","receiver":"deco.spec","in":"addLineDeco.attrs"}
+{"file":"mirrors/cm6/view/src/buildtile.ts","line":628,"name":"class","receiver":"deco.spec","in":"addLineDeco.cls"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":54,"name":"from","receiver":"l","in":"blockAt"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":55,"name":"to","receiver":"l","in":"blockAt"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":56,"name":"from","receiver":"l","in":"blockAt"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":56,"name":"to","receiver":"l","in":"blockAt"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":57,"name":"type","receiver":"l","in":"blockAt"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":57,"name":"type","receiver":"l","in":"blockAt"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":57,"name":"from","receiver":"l","in":"blockAt"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":57,"name":"to","receiver":"l","in":"blockAt"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":175,"name":"i","receiver":"ranges","in":"skipAtomsForSelection"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":201,"name":"type","receiver":"block","in":"posAtCoords"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":202,"name":"to","receiver":"block","in":"posAtCoords"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":202,"name":"from","receiver":"block","in":"posAtCoords"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":204,"name":"from","receiver":"block","in":"posAtCoords.rect"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":204,"name":"to","receiver":"block","in":"posAtCoords.rect"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":208,"name":"bottom","receiver":"block","in":"posAtCoords"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":208,"name":"top","receiver":"block","in":"posAtCoords"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":212,"name":"to","receiver":"block","in":"posAtCoords"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":212,"name":"from","receiver":"block","in":"posAtCoords"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":214,"name":"type","receiver":"block","in":"posAtCoords"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":216,"name":"from","receiver":"block","in":"posAtCoords"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":219,"name":"type","receiver":"block","in":"posAtCoords"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":220,"name":"top","receiver":"block","in":"posAtCoords"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":220,"name":"bottom","receiver":"block","in":"posAtCoords"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":220,"name":"from","receiver":"block","in":"posAtCoords"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":220,"name":"to","receiver":"block","in":"posAtCoords"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":223,"name":"from","receiver":"block","in":"posAtCoords.line"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":224,"name":"length","receiver":"block","in":"posAtCoords"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":224,"name":"from","receiver":"block","in":"posAtCoords"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":225,"name":"from","receiver":"block","in":"posAtCoords"}
+{"file":"mirrors/cm6/view/src/cursor.ts","line":225,"name":"from","receiver":"block","in":"posAtCoords"}
+{"file":"mirrors/cm6/view/src/decoration.ts","line":313,"name":"class","receiver":"this.spec","in":"LineDecoration.eq"}
+{"file":"mirrors/cm6/view/src/decoration.ts","line":313,"name":"class","receiver":"other.spec","in":"LineDecoration.eq"}
+{"file":"mirrors/cm6/view/src/decoration.ts","line":314,"name":"attributes","receiver":"this.spec","in":"LineDecoration.eq"}
+{"file":"mirrors/cm6/view/src/decoration.ts","line":314,"name":"attributes","receiver":"other.spec","in":"LineDecoration.eq"}
+{"file":"mirrors/cm6/view/src/dialog.ts","line":131,"name":"className","receiver":"panel","in":"createDialog"}
+{"file":"mirrors/cm6/view/src/dialog.ts","line":132,"name":"add","receiver":"panel.classList","in":"createDialog"}
+{"file":"mirrors/cm6/view/src/dialog.ts","line":132,"name":"classList","receiver":"panel","in":"createDialog"}
+{"file":"mirrors/cm6/view/src/dialog.ts","line":138,"name":"contains","receiver":"panel","in":"createDialog.done"}
+{"file":"mirrors/cm6/view/src/dialog.ts","line":138,"name":"activeElement","receiver":"panel.ownerDocument","in":"createDialog.done"}
+{"file":"mirrors/cm6/view/src/dialog.ts","line":138,"name":"ownerDocument","receiver":"panel","in":"createDialog.done"}
+{"file":"mirrors/cm6/view/src/docview.ts","line":224,"name":"caretBidiLevel","receiver":"(rawSel as any)","in":"DocView.updateSelection"}
+{"file":"mirrors/cm6/view/src/docview.ts","line":225,"name":"caretBidiLevel","receiver":"(rawSel as any)","in":"DocView.updateSelection"}
+{"file":"mirrors/cm6/view/src/docview.ts","line":422,"name":"right","receiver":"rect","in":"DocView.width"}
+{"file":"mirrors/cm6/view/src/docview.ts","line":422,"name":"left","receiver":"rect","in":"DocView.width"}
+{"file":"mirrors/cm6/view/src/docview.ts","line":543,"name":"left","receiver":"other","in":"DocView.left"}
+{"file":"mirrors/cm6/view/src/docview.ts","line":543,"name":"top","receiver":"other","in":"DocView.top"}
+{"file":"mirrors/cm6/view/src/docview.ts","line":544,"name":"right","receiver":"other","in":"DocView.right"}
+{"file":"mirrors/cm6/view/src/docview.ts","line":544,"name":"bottom","receiver":"other","in":"DocView.bottom"}
+{"file":"mirrors/cm6/view/src/docview.ts","line":634,"name":"contentEditable","receiver":"(node.childNodes[offset - 1] as any)","in":"nextToUneditable"}
+{"file":"mirrors/cm6/view/src/docview.ts","line":635,"name":"contentEditable","receiver":"(node.childNodes[offset] as any)","in":"nextToUneditable"}
+{"file":"mirrors/cm6/view/src/dom.ts","line":11,"name":"nodeType","receiver":"(root as any)","in":"getSelection"}
+{"file":"mirrors/cm6/view/src/dom.ts","line":12,"name":"getSelection","receiver":"(root as any)","in":"getSelection"}
+{"file":"mirrors/cm6/view/src/dom.ts","line":16,"name":"getSelection","receiver":"target","in":"getSelection"}
+{"file":"mirrors/cm6/view/src/dom.ts","line":254,"name":"host","receiver":"(cur as any)","in":"scrollableParents"}
+{"file":"mirrors/cm6/view/src/dom.ts","line":313,"name":"setActive","receiver":"(dom as any)","in":"focusPreventScroll"}
+{"file":"mirrors/cm6/view/src/dom.ts","line":313,"name":"setActive","receiver":"(dom as any)","in":"focusPreventScroll"}
+{"file":"mirrors/cm6/view/src/dom.ts","line":346,"name":"synthetic","receiver":"(down as any)","in":"dispatchKey"}
+{"file":"mirrors/cm6/view/src/dom.ts","line":349,"name":"synthetic","receiver":"(up as any)","in":"dispatchKey"}
+{"file":"mirrors/cm6/view/src/domchange.ts","line":124,"name":"toB","receiver":"diff","in":"applyDOMChange"}
+{"file":"mirrors/cm6/view/src/domchange.ts","line":124,"name":"from","receiver":"diff","in":"applyDOMChange"}
+{"file":"mirrors/cm6/view/src/domchange.ts","line":124,"name":"from","receiver":"diff","in":"applyDOMChange"}
+{"file":"mirrors/cm6/view/src/domchange.ts","line":124,"name":"toB","receiver":"diff","in":"applyDOMChange"}
+{"file":"mirrors/cm6/view/src/domchange.ts","line":125,"name":"toB","receiver":"diff","in":"applyDOMChange"}
+{"file":"mirrors/cm6/view/src/domchange.ts","line":127,"name":"from","receiver":"diff","in":"applyDOMChange.from"}
+{"file":"mirrors/cm6/view/src/domchange.ts","line":127,"name":"toA","receiver":"diff","in":"applyDOMChange.to"}
+{"file":"mirrors/cm6/view/src/domchange.ts","line":128,"name":"from","receiver":"diff","in":"applyDOMChange.insert"}
+{"file":"mirrors/cm6/view/src/domchange.ts","line":128,"name":"toB","receiver":"diff","in":"applyDOMChange.insert"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":87,"name":"EDIT_CONTEXT","receiver":"(view.constructor as any)","in":"DOMObserver.constructor"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":97,"name":"target","receiver":"event","in":"DOMObserver.target"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":99,"name":"prevValue","receiver":"event","in":"DOMObserver.oldValue"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":211,"name":"nodeType","receiver":"(view.root as any)","in":"DOMObserver.range"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":530,"name":"getComposedRanges","receiver":"(selection as any)","in":"safariSelectionRangeHack"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":531,"name":"0","receiver":"(selection as any).getComposedRanges(view.root)","in":"safariSelectionRangeHack.range"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":531,"name":"getComposedRanges","receiver":"(selection as any)","in":"safariSelectionRangeHack.range"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":544,"name":"0","receiver":"(event as any).getTargetRanges()","in":"safariSelectionRangeHack.read"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":544,"name":"getTargetRanges","receiver":"(event as any)","in":"safariSelectionRangeHack.read"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":587,"name":"updateRangeStart","receiver":"e","in":"EditContextManager.from"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":587,"name":"updateRangeEnd","receiver":"e","in":"EditContextManager.to"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":589,"name":"updateRangeStart","receiver":"e","in":"EditContextManager.contextBase"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":590,"name":"length","receiver":"e.text","in":"EditContextManager.deletes"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":590,"name":"text","receiver":"e","in":"EditContextManager.deletes"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":596,"name":"text","receiver":"e","in":"EditContextManager.diff"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":599,"name":"selectionStart","receiver":"e","in":"EditContextManager.newSel"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":599,"name":"selectionEnd","receiver":"e","in":"EditContextManager.newSel"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":605,"name":"split","receiver":"e.text.slice(diff.from, diff.toB)","in":"EditContextManager.insert"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":605,"name":"slice","receiver":"e.text","in":"EditContextManager.insert"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":605,"name":"text","receiver":"e","in":"EditContextManager.insert"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":607,"name":"text","receiver":"e","in":"EditContextManager.constructor"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":608,"name":"replace","receiver":"e.text","in":"EditContextManager.insert"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":608,"name":"text","receiver":"e","in":"EditContextManager.insert"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":613,"name":"selectionStart","receiver":"e","in":"EditContextManager.constructor"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":614,"name":"selectionEnd","receiver":"e","in":"EditContextManager.constructor"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":625,"name":"updateRangeStart","receiver":"e","in":"EditContextManager.constructor"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":626,"name":"updateRangeStart","receiver":"e","in":"EditContextManager.constructor"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":631,"name":"rangeStart","receiver":"e","in":"EditContextManager.i"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":631,"name":"rangeEnd","receiver":"e","in":"EditContextManager.end"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":637,"name":"rangeStart","receiver":"e","in":"EditContextManager.constructor"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":641,"name":"getTextFormats","receiver":"e","in":"EditContextManager.constructor"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":642,"name":"underlineStyle","receiver":"format","in":"EditContextManager.lineStyle"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":642,"name":"underlineThickness","receiver":"format","in":"EditContextManager.thickness"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":644,"name":"rangeStart","receiver":"format","in":"EditContextManager.from"}
+{"file":"mirrors/cm6/view/src/domobserver.ts","line":644,"name":"rangeEnd","receiver":"format","in":"EditContextManager.to"}
+{"file":"mirrors/cm6/view/src/domreader.ts","line":87,"name":"index","receiver":"m","in":"DOMReader.readTextNode"}
+{"file":"mirrors/cm6/view/src/domreader.ts","line":88,"name":"length","receiver":"m[0]","in":"DOMReader.readTextNode"}
+{"file":"mirrors/cm6/view/src/domreader.ts","line":88,"name":"0","receiver":"m","in":"DOMReader.readTextNode"}
+{"file":"mirrors/cm6/view/src/editorview.ts","line":582,"name":"mount","receiver":"StyleModule","in":"EditorView.mountStyles"}
+{"file":"mirrors/cm6/view/src/editorview.ts","line":1186,"name":"newName","receiver":"StyleModule","in":"EditorView.prefix"}
+{"file":"mirrors/cm6/view/src/extension.ts","line":312,"name":"bidiIsolate","receiver":"active[i].spec","in":"getIsolatedRanges.direction"}
+{"file":"mirrors/cm6/view/src/extension.ts","line":314,"name":"direction","receiver":"update","in":"getIsolatedRanges.span"}
+{"file":"mirrors/cm6/view/src/extension.ts","line":315,"name":"to","receiver":"update","in":"getIsolatedRanges.span"}
+{"file":"mirrors/cm6/view/src/extension.ts","line":316,"name":"inner","receiver":"update","in":"getIsolatedRanges.span"}
+{"file":"mirrors/cm6/view/src/gutter.ts","line":202,"name":"type","receiver":"b","in":"gutterView.syncGutters"}
+{"file":"mirrors/cm6/view/src/gutter.ts","line":203,"name":"from","receiver":"b","in":"gutterView.syncGutters"}
+{"file":"mirrors/cm6/view/src/gutter.ts","line":206,"name":"widget","receiver":"b","in":"gutterView.syncGutters"}
+{"file":"mirrors/cm6/view/src/gutter.ts","line":248,"name":"side","receiver":"g.config","in":"gutterView.updateGutters"}
+{"file":"mirrors/cm6/view/src/gutter.ts","line":248,"name":"config","receiver":"g","in":"gutterView.updateGutters"}
+{"file":"mirrors/cm6/view/src/gutter.ts","line":248,"name":"dom","receiver":"g","in":"gutterView.updateGutters"}
+{"file":"mirrors/cm6/view/src/gutter.ts","line":249,"name":"dom","receiver":"g","in":"gutterView.updateGutters"}
+{"file":"mirrors/cm6/view/src/highlight-space.ts","line":10,"name":"decorations","receiver":"this","in":"matcher.update"}
+{"file":"mirrors/cm6/view/src/highlight-space.ts","line":10,"name":"decorations","receiver":"this","in":"matcher.update"}
+{"file":"mirrors/cm6/view/src/input.ts","line":144,"name":"k + \"Key\"","receiver":"(event as any)","in":"InputState.keydown"}
+{"file":"mirrors/cm6/view/src/input.ts","line":161,"name":"synthetic","receiver":"(event as any)","in":"InputState.keydown"}
+{"file":"mirrors/cm6/view/src/input.ts","line":171,"name":"synthetic","receiver":"(event as any)","in":"InputState.keydown"}
+{"file":"mirrors/cm6/view/src/input.ts","line":231,"name":"synthetic","receiver":"(event as any)","in":"InputState.ignoreDuringComposition"}
+{"file":"mirrors/cm6/view/src/input.ts","line":516,"name":"isWidget","receiver":"tile","in":"eventBelongsToEditor"}
+{"file":"mirrors/cm6/view/src/input.ts","line":516,"name":"isHidden","receiver":"tile","in":"eventBelongsToEditor"}
+{"file":"mirrors/cm6/view/src/input.ts","line":516,"name":"ignoreEvent","receiver":"tile.widget","in":"eventBelongsToEditor"}
+{"file":"mirrors/cm6/view/src/input.ts","line":516,"name":"widget","receiver":"tile","in":"eventBelongsToEditor"}
+{"file":"mirrors/cm6/view/src/input.ts","line":909,"name":"type","receiver":"event","in":"(top level)"}
+{"file":"mirrors/cm6/view/src/input.ts","line":986,"name":"key","receiver":"pending","in":"(top level)"}
+{"file":"mirrors/cm6/view/src/input.ts","line":986,"name":"keyCode","receiver":"pending","in":"(top level)"}
+{"file":"mirrors/cm6/view/src/input.ts","line":987,"name":"key","receiver":"pending","in":"(top level)"}
+{"file":"mirrors/cm6/view/src/input.ts","line":987,"name":"key","receiver":"pending","in":"(top level)"}
+{"file":"mirrors/cm6/view/src/keymap.ts","line":175,"name":"prefix","receiver":"scopeObj","in":"buildKeymap.add"}
+{"file":"mirrors/cm6/view/src/keymap.ts","line":175,"name":"prefix","receiver":"scopeObj","in":"buildKeymap.add"}
+{"file":"mirrors/cm6/view/src/keymap.ts","line":187,"name":"full","receiver":"scopeObj","in":"buildKeymap.binding"}
+{"file":"mirrors/cm6/view/src/keymap.ts","line":187,"name":"full","receiver":"scopeObj","in":"buildKeymap.binding"}
+{"file":"mirrors/cm6/view/src/keymap.ts","line":190,"name":"slice","receiver":"scopeObj._any?.run","in":"buildKeymap.run"}
+{"file":"mirrors/cm6/view/src/keymap.ts","line":190,"name":"run","receiver":"scopeObj._any","in":"buildKeymap.run"}
+{"file":"mirrors/cm6/view/src/keymap.ts","line":190,"name":"_any","receiver":"scopeObj","in":"buildKeymap.run"}
+{"file":"mirrors/cm6/view/src/keymap.ts","line":192,"name":"push","receiver":"binding.run","in":"buildKeymap.add"}
+{"file":"mirrors/cm6/view/src/keymap.ts","line":192,"name":"run","receiver":"binding","in":"buildKeymap.add"}
+{"file":"mirrors/cm6/view/src/keymap.ts","line":193,"name":"preventDefault","receiver":"binding","in":"buildKeymap.add"}
+{"file":"mirrors/cm6/view/src/keymap.ts","line":194,"name":"stopPropagation","receiver":"binding","in":"buildKeymap.add"}
+{"file":"mirrors/cm6/view/src/keymap.ts","line":201,"name":"_any","receiver":"scopeObj","in":"buildKeymap"}
+{"file":"mirrors/cm6/view/src/keymap.ts","line":201,"name":"_any","receiver":"scopeObj","in":"buildKeymap"}
+{"file":"mirrors/cm6/view/src/keymap.ts","line":203,"name":"push","receiver":"scopeObj[key].run","in":"buildKeymap"}
+{"file":"mirrors/cm6/view/src/keymap.ts","line":203,"name":"run","receiver":"scopeObj[key]","in":"buildKeymap"}
+{"file":"mirrors/cm6/view/src/keymap.ts","line":203,"name":"key","receiver":"scopeObj","in":"buildKeymap"}
+{"file":"mirrors/cm6/view/src/keymap.ts","line":220,"name":"length","receiver":"name","in":"runHandlers.isChar"}
+{"file":"mirrors/cm6/view/src/keymap.ts","line":257,"name":"event.keyCode","receiver":"base","in":"runHandlers"}
+{"file":"mirrors/cm6/view/src/keymap.ts","line":260,"name":"event.keyCode","receiver":"shift","in":"runHandlers"}
+{"file":"mirrors/cm6/view/src/matchdecorator.ts","line":10,"name":"index","receiver":"m","in":"iterMatches"}
+{"file":"mirrors/cm6/view/src/matchdecorator.ts","line":22,"name":"to","receiver":"result[result.length - 1]","in":"matchRanges"}
+{"file":"mirrors/cm6/view/src/matchdecorator.ts","line":22,"name":"to","receiver":"result[result.length - 1]","in":"matchRanges"}
+{"file":"mirrors/cm6/view/src/matchdecorator.ts","line":138,"name":"index","receiver":"m","in":"MatchDecorator.updateRange"}
+{"file":"mirrors/cm6/view/src/matchdecorator.ts","line":139,"name":"index","receiver":"m","in":"MatchDecorator.updateRange"}
+{"file":"mirrors/cm6/view/src/panel.ts","line":101,"name":"update","receiver":"panel","in":"panelPlugin.update"}
+{"file":"mirrors/cm6/view/src/panel.ts","line":101,"name":"update","receiver":"panel","in":"panelPlugin.update"}
+{"file":"mirrors/cm6/view/src/panel.ts","line":104,"name":"top","receiver":"panel","in":"panelPlugin.update"}
+{"file":"mirrors/cm6/view/src/panel.ts","line":111,"name":"add","receiver":"p.dom.classList","in":"panelPlugin.update"}
+{"file":"mirrors/cm6/view/src/panel.ts","line":111,"name":"classList","receiver":"p.dom","in":"panelPlugin.update"}
+{"file":"mirrors/cm6/view/src/panel.ts","line":111,"name":"dom","receiver":"p","in":"panelPlugin.update"}
+{"file":"mirrors/cm6/view/src/panel.ts","line":112,"name":"mount","receiver":"p","in":"panelPlugin.update"}
+{"file":"mirrors/cm6/view/src/panel.ts","line":112,"name":"mount","receiver":"p","in":"panelPlugin.update"}
+{"file":"mirrors/cm6/view/src/special-chars.ts","line":61,"name":"tabSize","receiver":"styles","in":"supportsTabSize"}
+{"file":"mirrors/cm6/view/src/special-chars.ts","line":61,"name":"MozTabSize","receiver":"styles","in":"supportsTabSize"}
+{"file":"mirrors/cm6/view/src/theme.ts","line":8,"name":"newName","receiver":"StyleModule","in":"baseThemeID"}
+{"file":"mirrors/cm6/view/src/theme.ts","line":8,"name":"newName","receiver":"StyleModule","in":"baseLightID"}
+{"file":"mirrors/cm6/view/src/theme.ts","line":8,"name":"newName","receiver":"StyleModule","in":"baseDarkID"}
+{"file":"mirrors/cm6/view/src/theme.ts","line":15,"name":"replace","receiver":"sel","in":"buildTheme.finish"}
+{"file":"mirrors/cm6/view/src/tile.ts","line":48,"name":"cmTile","receiver":"(dom as any)","in":"Tile.constructor"}
+{"file":"mirrors/cm6/view/src/tile.ts","line":86,"name":"cmTile","receiver":"(dom as any)","in":"Tile.setDOM"}
+{"file":"mirrors/cm6/view/src/tile.ts","line":134,"name":"cmTile","receiver":"(dom as any)","in":"Tile.get"}
+{"file":"mirrors/cm6/view/src/tile.ts","line":424,"name":"width","receiver":"r","in":"TextTile.coordsIn"}
+{"file":"mirrors/cm6/view/src/tooltip.ts","line":359,"name":"left","receiver":"r","in":"tooltipPlugin.writeMeasure"}
+{"file":"mirrors/cm6/view/src/tooltip.ts","line":359,"name":"right","receiver":"r","in":"tooltipPlugin.writeMeasure"}
+{"file":"mirrors/cm6/view/src/tooltip.ts","line":359,"name":"top","receiver":"r","in":"tooltipPlugin.writeMeasure"}
+{"file":"mirrors/cm6/view/src/tooltip.ts","line":359,"name":"bottom","receiver":"r","in":"tooltipPlugin.writeMeasure"}
+{"file":"mirrors/cm6/view/src/tooltip.ts","line":360,"name":"top","receiver":"r","in":"tooltipPlugin.writeMeasure"}
+{"file":"mirrors/cm6/view/src/tooltip.ts","line":360,"name":"bottom","receiver":"r","in":"tooltipPlugin.writeMeasure"}
+{"file":"mirrors/cm6/view/src/tooltip.ts","line":775,"name":"getBoundingClientRect","receiver":"arrow","in":"isInTooltip.arrowRect"}
+{"file":"mirrors/cm6/view/src/tooltip.ts","line":776,"name":"top","receiver":"arrowRect","in":"isInTooltip"}
+{"file":"mirrors/cm6/view/src/tooltip.ts","line":777,"name":"bottom","receiver":"arrowRect","in":"isInTooltip"}
+{"file":"mirrors/cm6/view/src/tooltip.ts","line":888,"name":"active","receiver":"(options.tooltip as any)","in":"activateHover"}
+{"file":"mirrors/cm6/view/src/tooltip.ts","line":889,"name":"active","receiver":"(options.tooltip as any)","in":"activateHover.found"}

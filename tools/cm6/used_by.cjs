@@ -1,7 +1,7 @@
 // Facts of a cm6 package that the TypeScript checker gives before any agent reads (docs/workflow/specification.md
 // §9 S1; docs/parity/ferrum-view/plan.md, step T1).
 //   node tools/cm6/used_by.cjs --harness <harness dir> --package <name> --inventory <inventory.jsonl> \
-//        [--functions <functions.jsonl>] [--cm6 <dir>] > used_by.jsonl
+//        [--functions <functions.jsonl> [--untyped <untyped.jsonl>]] [--cm6 <dir>] > used_by.jsonl
 // --cm6 reads the cm6 packages from <dir> (one directory per package, each with src/) instead of mirrors/cm6, and
 // still writes their paths as mirrors/cm6/...: a trial against an earlier copy of the sources.
 //
@@ -24,16 +24,27 @@
 //   file, symbol (outer names joined by "."), line, end, kind (the node's syntax kind);
 //   dom: [{name, line, decl}] each identifier of an expression (never a type annotation) whose declaration is in
 //     TypeScript's lib.dom.d.ts or lib.dom.iterable.d.ts, with the line of its use and of its declaration there:
-//     a read or call of the DOM or the browser (window, navigator, requestAnimationFrame, setTimeout, an event's
-//     fields, an element's geometry);
+//     a read or call of the DOM or the browser (window, navigator, requestAnimationFrame, setTimeout,
+//     performance.now, an event's fields, an element's geometry), and `Date` in `Date.now()` or `new Date`, the
+//     platform's clock (declared in lib.es5.d.ts);
 //   untyped: [{name, line}] each member read through a receiver the checker types `any` (`(event as any).synthetic`,
-//     `nav.userAgent` in browser.ts), where `dom` cannot tell what is read: the members S1's grep covers;
+//     `nav.userAgent` in browser.ts), where `dom` cannot tell what is read: the members S1's grep covers (with
+//     `--untyped <untyped.jsonl>`, the same reads in every package of mirrors/cm6/*/src, one line each: file, line,
+//     name, receiver, in);
 //   calls: ["<file>:<line> <symbol>", ...] the function units of the package this unit names (a call, `new C` or
-//     `super(...)` for C's constructor, a getter or setter, a function passed as a value), and for a member that
-//     a class of the package overrides or implements (`extends`, `implements`), every such override (a call to the
-//     abstract `Text.replace` lists `TextLeaf.replace` and `TextNode.replace`); a call through a table, a callback
-//     parameter or an object that matches an interface without `implements` has no declaration in a unit and is
-//     not listed;
+//     `super(...)` for C's constructor, a getter or setter, a function passed as a value), and also:
+//     - for a member that a class of the package overrides or implements (`extends`, `implements`), its own or
+//       another package's (`RangeValue.range`), every such override (the abstract `Text.replace` lists
+//       `TextLeaf.replace` and `TextNode.replace`);
+//     - for code outside functions, every unit written inside it (`ViewPlugin.fromClass(class ...)`, the
+//       `combine` of a `Facet.define`, `buckets.map(() => [])` in a class property): it runs with that code;
+//     - for a read by a computed key of a top-level object (`handlers[type]`), every function stored in it, in its
+//       initializer or by `handlers.x = ...`;
+//     - for an instance of a class of the package passed where the parameter's type is an interface the class
+//       matches without `implements` (`isTypeAssignableTo`: a NodeBuilder given to RangeSet.spans), the class's
+//       members the interface names;
+//     a call through a callback parameter, or through an interface on an instance returned from a callback
+//     (`ViewPlugin.define(v => new LayerView(v))`, whose `update` the view calls), is not listed;
 //   values: the units of code outside functions whose value this unit reads: a top-level variable's initializer or
 //     `export default` (run at module load: `browser`'s fields read `navigator`), a class property's initializer;
 //   dom_reach: true when the unit or a unit it reaches through `calls` and `values` has a `dom` entry; dom_via: the
@@ -41,6 +52,8 @@
 //   reached_from: the ids of the inventory rows whose declaration holds a unit that reaches this one through `calls`
 //     and `values`
 //     (a class, interface, type, enum or config field row holds none of its own);
+//   held_by: the ids of the rows whose declaration holds this unit (or its overloads, or what implements it): where
+//     each row's reach starts;
 //   branches: [{kind, line}] the skeleton: `if` (with `else: true` when it has an else), `?:`, `&&`, `||`, `??`
 //     (with `cond: true` inside the condition of an if, loop or `?:`), `&&=`, `||=`, `??=`, `?.`, `case`, `default`
 //     (a switch's), `for`, `for-of`, `for-in`, `while`, `do`, `return` (an early one: not the last statement of its
@@ -262,6 +275,18 @@ if (args.functions) {
     }
     ts.forEachChild(n, find);
   })(program.getSourceFile(f));
+  // a top-level object whose functions are read by a computed key (`handlers[type]`): its declaration -> those units
+  const tables = new Map();
+  const topVar = e => { const sym = e && ts.isIdentifier(e) && checker.getSymbolAtLocation(e), d = sym && sym.declarations && sym.declarations[0]; return d && isTop(d) ? d : undefined; };
+  for (const u of units) if (isFn(u.node)) {
+    let c = u.node, p = c.parent;
+    while (p && (ts.isParenthesizedExpression(p) || ts.isAsExpression(p))) { c = p; p = p.parent; }
+    let table;
+    if (p && ts.isPropertyAssignment(p) && p.initializer === c && ts.isObjectLiteralExpression(p.parent) && isTop(p.parent.parent) && p.parent.parent.initializer === p.parent) table = p.parent.parent;
+    else if (p && ts.isBinaryExpression(p) && p.operatorToken.kind === ts.SyntaxKind.EqualsToken && p.right === c && (ts.isPropertyAccessExpression(p.left) || ts.isElementAccessExpression(p.left))) table = topVar(p.left.expression);
+    if (table) { if (!tables.has(table)) tables.set(table, []); tables.get(table).push(u); }
+  }
+  const ownClass = t => { const sym = t && (t.getSymbol() || t.aliasSymbol), d = sym && sym.declarations && sym.declarations.find(x => ts.isClassLike(x)); return d && d.getSourceFile().fileName.startsWith(SRC + path.sep) ? d : undefined; };
   const dispatch = d => { const out = [], seen = new Set([d]), todo = [d]; while (todo.length) for (const m of overrides.get(todo.pop()) || []) if (!seen.has(m)) { seen.add(m); todo.push(m); out.push(...owner(m)); } return out; };
   const uid = u => `${u.file}:${u.line} ${u.symbol}`;
   const inType = (n, top) => { for (let p = n.parent; p && p !== top; p = p.parent) if (ts.isTypeNode(p) && !ts.isExpressionWithTypeArguments(p)) return true; return false; };
@@ -282,18 +307,34 @@ if (args.functions) {
     const {sf} = u, seenDom = new Set();
     const add = (kind, n, extra) => u.branches.push({kind, line: lineOf(sf, n.getStart(sf)), ...extra});
     (function visit(n) {
-      if (n !== u.node && roots.has(n)) return;  // another unit
+      if (n !== u.node && roots.has(n)) {  // another unit; one written inside code outside functions (a top-level or class property's initializer) runs with it
+        if (!isFn(u.node)) for (const t of unitOf.get(n) || []) if (t !== u && t.node === n) u.calls.add(t);
+        return;
+      }
+      if (ts.isElementAccessExpression(n) && !ts.isStringLiteralLike(n.argumentExpression) && !ts.isNumericLiteral(n.argumentExpression)) {
+        const tv = topVar(n.expression);
+        for (const t of (tv && tables.get(tv)) || []) if (t !== u) u.calls.add(t);
+      }
+      if ((ts.isCallExpression(n) || ts.isNewExpression(n)) && n.arguments) for (const a of n.arguments) {
+        // an instance of a class here passed where the parameter's type is an interface the class matches without
+        // `implements` (a NodeBuilder given to RangeSet.spans): the interface's methods run the class's
+        const at = checker.getTypeAtLocation(a), cls = ownClass(at), want = cls && checker.getContextualType(a);
+        if (!want || ownClass(want) === cls || !(want.flags & ts.TypeFlags.Object) || !checker.isTypeAssignableTo(at, want)) continue;
+        for (const prop of want.getProperties()) for (const m of cls.members) if (m.name && checker.getSymbolAtLocation(m.name) && checker.getSymbolAtLocation(m.name).name === prop.name) for (const t of owner(m)) if (t !== u) u.calls.add(t);
+      }
       if (ts.isIdentifier(n) && !isDeclName(n) && !inType(n, u.node)) {
         let sym = checker.getSymbolAtLocation(n);
         if (sym && sym.flags & ts.SymbolFlags.Alias) sym = checker.getAliasedSymbol(sym);
         for (const d of (sym && sym.declarations) || []) {
           const df = d.getSourceFile().fileName;
-          if (isDom(df)) {
+          // the platform's clock: `Date.now()`, `new Date` (declared in lib.es5, outside lib.dom)
+          const clock = n.text === "Date" && /lib\.es5\.d\.ts$/.test(df) && (ts.isNewExpression(n.parent) || ts.isPropertyAccessExpression(n.parent) && n.parent.expression === n);
+          if (isDom(df) || clock) {
             const k = `${n.text}:${lineOf(sf, n.getStart(sf))}`;
             if (!seenDom.has(k)) { seenDom.add(k); u.dom.push({name: n.text, line: lineOf(sf, n.getStart(sf)), decl: `${path.basename(df)}:${lineOf(d.getSourceFile(), d.getStart())}`}); }
             break;
           }
-          if (!df.startsWith(SRC + path.sep)) continue;
+          if (!df.startsWith(SRC + path.sep)) { for (const t of dispatch(d)) if (t !== u) u.calls.add(t); continue; }  // another package's member a class here overrides
           // a class's name runs its constructor only where it is constructed: `new C`, never `C.staticMember`
           const targets = ts.isClassLike(d) ? (ts.isNewExpression(n.parent) && n.parent.expression === n ? ctorOf.get(d) || [] : []) : [...owner(d), ...dispatch(d)];
           for (const t of targets) if (t !== u) u.calls.add(t);
@@ -328,7 +369,7 @@ if (args.functions) {
   const reach = new Map(units.map(u => [u, u.dom.length > 0]));
   for (let changed = true; changed;) { changed = false; for (const u of units) if (!reach.get(u) && [...u.calls].some(t => reach.get(t))) { reach.set(u, true); changed = true; } }
   // the inventory rows that reach each unit
-  const from = new Map(units.map(u => [u, new Set()]));
+  const from = new Map(units.map(u => [u, new Set()])), held = new Map(units.map(u => [u, new Set()]));
   const HOLDS_NONE = new Set(["class", "interface", "type", "enum", "config field"]);
   for (const r of rows) {
     if (HOLDS_NONE.has(r.kind)) continue;
@@ -338,13 +379,28 @@ if (args.functions) {
     // implements it (an interface's `TextIterator.next` runs `LineCursor.next`)
     const sym = at[2].name && checker.getSymbolAtLocation(at[2].name), decls = new Set([at[2], ...((sym && sym.declarations) || [])]);
     const start = [...new Set([...units.filter(u => [...decls].some(d => u.sf === d.getSourceFile() && d.pos <= u.node.pos && u.node.end <= d.end)), ...[...decls].flatMap(dispatch)])];
+    for (const u of start) held.get(u).add(r.id);
     const seen = new Set(start), todo = [...start];
     while (todo.length) { const u = todo.pop(); from.get(u).add(r.id); for (const t of u.calls) if (!seen.has(t)) { seen.add(t); todo.push(t); } }
   }
   const out = units.map(u => JSON.stringify({file: u.file, symbol: u.symbol, line: u.line, end: u.end, kind: u.kind, dom: u.dom, untyped: u.untyped,
     calls: [...u.calls].filter(t => isFn(t.node)).map(uid).sort(), values: [...u.calls].filter(t => !isFn(t.node)).map(uid).sort(), dom_reach: reach.get(u), dom_via: [...u.calls].filter(t => reach.get(t)).map(uid).sort(),
-    reached_from: [...from.get(u)].sort(), branches: u.branches}));
+    reached_from: [...from.get(u)].sort(), held_by: [...held.get(u)].sort(), branches: u.branches}));
   fs.writeFileSync(args.functions[0], out.join("\n") + "\n");
+  if (args.untyped) {  // every member read through a receiver typed any, in every package of mirrors/cm6/*/src
+    const rows = [];
+    for (const f of files) {
+      if (f.endsWith(".d.ts")) continue;
+      const sf = program.getSourceFile(f);
+      (function visit(n) {
+        if ((ts.isPropertyAccessExpression(n) || ts.isElementAccessExpression(n)) && !inType(n, sf) && checker.getTypeAtLocation(n.expression).flags & ts.TypeFlags.Any)
+          rows.push(JSON.stringify({file: rel(f), line: lineOf(sf, n.getStart(sf)), name: ts.isPropertyAccessExpression(n) ? n.name.text : n.argumentExpression.getText(sf), receiver: n.expression.getText(sf).slice(0, 60), in: enclosing(sf, n.getStart(sf))}));
+        ts.forEachChild(n, visit);
+      })(sf);
+    }
+    fs.writeFileSync(args.untyped[0], rows.join("\n") + "\n");
+    process.stderr.write(`untyped: ${rows.length} member reads through any in ${files.filter(f => !f.endsWith(".d.ts")).length} files\n`);
+  }
   const n = units.length, direct = units.filter(u => u.dom.length).length, trans = units.filter(u => reach.get(u)).length;
   process.stderr.write(`functions: ${n} units in ${own.length} files, ${direct} with a direct DOM read, ${trans} reaching one, ${units.reduce((a, u) => a + u.branches.length, 0)} skeleton entries, ${units.filter(u => !from.get(u).size).length} reached from no row\n`);
 }

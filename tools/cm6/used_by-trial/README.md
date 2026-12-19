@@ -1,11 +1,14 @@
 # The trials of `tools/cm6/used_by.cjs`
 
-The three trials of step T1 (`docs/parity/ferrum-view/plan.md`), run by the orchestrator on 2026-12-18. The lists
-beside this file are written by `python3 tools/cm6/used_by_trial.py --out tools/cm6/used_by-trial` (trials 1 and 3);
-trial 2 is a reading, recorded here. The outputs the tool writes for `ferrum-view` are
-`docs/parity/ferrum-view/raw/used_by.jsonl` (the 333 inventory rows' references, `found: false` for none) and
-`docs/parity/ferrum-view/raw/functions.jsonl` (1214 units in 34 files: 252 with a direct DOM read, 428 reaching one,
-3827 skeleton entries, 224 reached from no row), from `mirrors/cm6/view` at 6.44.3.
+The trials of steps T1 and T1b (`docs/parity/ferrum-view/plan.md`), run by the orchestrator on 2026-12-18 and
+2026-12-19. The lists beside this file are written by `python3 tools/cm6/used_by_trial.py --out tools/cm6/used_by-trial`
+(trials 1 and 3), except `unreached-view.jsonl` (section 4, a reading); trial 2 is a reading, recorded here. The
+outputs the tool writes for `ferrum-view`, from `mirrors/cm6/view` at 6.44.3, are
+`docs/parity/ferrum-view/raw/used_by.jsonl` (the 333 inventory rows' references, `found: false` for none),
+`docs/parity/ferrum-view/raw/functions.jsonl` (1214 units in 34 files: 260 with a direct DOM read, 441 reaching one,
+3827 skeleton entries, 14 reached from no row) and `docs/parity/ferrum-view/raw/untyped.jsonl` (1054 member reads
+through a receiver typed any, in every package); `python3 tools/cm6/unit_facts.py ferrum-view --files <file,...>`
+prints a run's part of them.
 
 ## 1. used_by against ferrum-state's hand-made list
 
@@ -60,24 +63,44 @@ reaches the DOM. Five functions read whole: `InputState.keydown` (`input.ts:143`
 `ViewState.measure` (`viewstate.ts:266`, 17), `tooltipPlugin.readMeasure` (`tooltip.ts:268`, 19): no direct DOM read
 missing. The reads through a receiver typed `any` that `dom` cannot name (`input.ts:144`, `:161`, `:171`,
 `domobserver.ts:211`, `docview.ts:634`-`635`) made the tool's `untyped` field, which lists them. Not caught, by
-design, as the header says: `Date.now()` (declared in lib.es5, not lib.dom) and calls through an interface, a table or
-a callback (`tv.getCoords`, `tooltipSpace`). Early drafts overreached through a class name used as a value
+design at T1, as the header said then: `Date.now()` (declared in lib.es5, not lib.dom; counted since T1b) and calls
+through an interface, a table or a callback (`tv.getCoords`, `tooltipSpace`; tables and some interfaces since T1b). Early drafts overreached through a class name used as a value
 (`EditorView.baseTheme(...)` counted as the constructor) and through parameter properties; both were fixed.
 
 ## 3. The branch skeleton of @codemirror/state against its behaviors
 
-`skeleton.md` (counts), `skeleton-unnamed.jsonl`, `behaviors-unjoined.jsonl`. Of 342 units reached from a row not
-disposed DROP, 1026 skeleton entries: 27 named by no behavior (`skeleton-unnamed.jsonl`: `surrogateLow`/`High`,
-`Configuration.resolve`, cursor `forward` loops, three parameter defaults), 586 named by a cited line or a range of
-at most 3 lines, 182 only by a range of more than 10 lines (a behavior citing a whole function names every branch in
-it, so the join measures what the behaviors cite, not that each branch has a behavior of its own). Of 968 behaviors,
-150 name no entry: 139 cite lines of units where no branch falls, 7 only lines outside any unit (a declaration, a
-type), 3 only units no row reaches (the iterator protocol, `ChangeDesc.toString`), 1 no line of the package. The
-join sees both defects made on purpose (`skeleton.md`).
+`skeleton.md` (counts), `skeleton-unnamed.jsonl`, `behaviors-unjoined.jsonl`. As the tool stands after T1b: of 345
+units reached from a row not disposed DROP, 1028 skeleton entries: 27 named by no behavior (`skeleton-unnamed.jsonl`:
+`surrogateLow`/`High`, `Configuration.resolve`, cursor `forward` loops, three parameter defaults), 587 named by a
+cited line or a range of at most 3 lines, 182 only by a range of more than 10 lines (a behavior citing a whole
+function names every branch in it, so the join measures what the behaviors cite, not that each branch has a behavior
+of its own). Of 968 behaviors, 147 name no entry: 136 cite lines of units where no branch falls, 7 only lines outside
+any unit (a declaration, a type), 3 only units no row reaches (the iterator protocol, `ChangeDesc.toString`), 1 no
+line of the package. The join sees both defects made on purpose (`skeleton.md`).
 
 The join first showed a defect of the tool: units reached only through an abstract or interface member
 (`TextLeaf.replace` through `Text.replace`, `LineCursor.next` through `TextIterator.next`) counted as reached from no
 row. A call now reaches every override and implementation, and a row's start includes its overloads and what
 implements it: on `view`, units reached from no row fell from 311 to 224 and units reaching the DOM rose from 424 to
-428. The 9 `state` units still reached from no row are called by protocol or as values (`combine` callbacks, the
-`extension` getters an `Extension` matches without `implements`, `[Symbol.iterator]`, an implicit `toString`).
+428.
+
+## 4. T1b: the calls T1 missed
+
+The plan's row T1b adds four kinds of call to `calls` and so to `reached_from` (the header of `used_by.cjs` lists
+them): units written inside code outside functions (a top-level initializer, and also a class property's, where
+`TileCache`'s `buckets.map(() => [])` sits), functions in a top-level object read by a computed key (`handlers[type]`),
+overrides of another package's member (`MarkDecoration.range` for `RangeValue.range`), and the members of a class
+whose instance is passed where an interface it matches without `implements` is expected (`NodeBuilder` to
+`RangeSet.spans`, `DecorationComparator` to `RangeSet.compare`). With `Date` in `Date.now()` and `new Date` counted as a
+platform read (8 more `view` units with a direct read; `Transaction`'s time annotation in `state`), `view` goes from
+224 units reached from no row to 14 (E225 expected at most 50), and from 428 units reaching the DOM to 441; the median
+count of rows reaching a unit rose from 25 to 31. `unreached-view.jsonl` classifies the 14 by reading: 5 calls the
+checker cannot see (`PluginValue` methods of `LayerView` and `HoverPlugin`, instances returned from
+`ViewPlugin.define`'s callback), 4 code nothing calls by grep (`clearAttributes`, `DOMPos.before`, `DOMPos.after`,
+`HoverPlugin.tooltip`), 2 only cm6's tests call (`__test`), 2 implicit `toString`, 1 module-load loop counter. In
+`state`, 6 stay unreached: the `extension` getters an `Extension` matches without `implements` (a property read, not a
+call with an argument), `[Symbol.iterator]`, an implicit `toString`.
+
+The printer, read against `raw/functions.jsonl` for `heightmap.ts`: its 99 unit headers match the units' symbol,
+lines and row counts, its 218 branches the units' skeleton, and `NodeBuilder.point`'s branches
+(`mirrors/cm6/view/src/heightmap.ts:643`) match the source line by line.
