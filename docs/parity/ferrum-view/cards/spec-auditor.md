@@ -101,12 +101,3 @@ read and the 1 no row reaches.
 - Read first: `python3 tools/cm6/unit_facts.py ferrum-view --files decoration.ts,matchdecorator.ts,special-chars.ts,highlight-space.ts,active-line.ts,placeholder.ts,heightmap.ts,viewstate.ts > .scratch/s1-F3-facts.txt`
 - Check: `python3 tools/cm6/s1_check.py ferrum-view --group F3 --files decoration.ts,matchdecorator.ts,special-chars.ts,highlight-space.ts,active-line.ts,placeholder.ts,heightmap.ts,viewstate.ts`
 
-## F4: bidi, cursor motion, layers and selection drawing
-
-**Redoes:** none
-Files (`mirrors/cm6/view/src/`): `bidi.ts`, `cursor.ts`, `layer.ts`, `draw-selection.ts`, `rectangular-selection.ts`,
-`dropcursor.ts`, `scrollpastend.ts`. 39 rows, 123 units; owed: the 33 with a direct DOM read or reached
-from no row (31 and 3, one of them both).
-- Read first: `python3 tools/cm6/unit_facts.py ferrum-view --files bidi.ts,cursor.ts,layer.ts,draw-selection.ts,rectangular-selection.ts,dropcursor.ts,scrollpastend.ts > .scratch/s1-F4-facts.txt`
-- Check: `python3 tools/cm6/s1_check.py ferrum-view --group F4 --files bidi.ts,cursor.ts,layer.ts,draw-selection.ts,rectangular-selection.ts,dropcursor.ts,scrollpastend.ts`
-
