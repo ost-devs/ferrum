@@ -4173,3 +4173,44 @@ Decided by the consultant, in conversation with the maintainer; the pause and th
 **Binding text.** `docs/workflow/README.md` §5 "Proportion"; the head of `docs/showcase/plan.md`; `docs/progress/showcase.md`.
 
 **Checked against.** `python3 tools/ledger.py report showcase` (per step and per role, read in this call); `docs/showcase/plan.md` "First version" steps 1 to 12, read in this call.
+
+## 2026-12-19 · The method review at S1 dispositions
+Decided by the consultant, at the first S1 dispositions call of `ferrum-view`. This is the review due at the first step boundary after 1,000,000 worker tokens since the last one (M62, E134).
+
+**Question.** Where did the tokens of the interval go, which step made the defects later steps found, and what should change?
+
+**What was read.** `python3 tools/ledger.py report ferrum-view`: the step rows of T1 review, T1b, the seven S1 facts runs, the S1 merge and T2, with their notes, and the escapes and open expectations. The S1 facts card at 4f2edd5^ and at 4f2edd5. The figure paragraph of `docs/parity/ferrum-view/plan.md` "S1 facts: the groups". `docs/workflow/README.md` §5 "Budgets" and "Where". `.claude/hooks/guard.py`. `mirrors/claude-code-docs/en/hooks.md` "SubagentStart".
+
+**Findings, classified.**
+1. *The S1 figures left out what a run writes per row: a defect, mine (T1 review).*
+   - The seven S1 facts runs cost 1,537,000 tokens against figures of 1,060,000. Against the plan's figures, the ratios are F7 0.89, F6 1.13, F5 1.17, F2 1.40, F4 1.40, F3 1.47, a median of 1.28. F1 took 3.03 in two runs. (The call's prompt gave F7 as 1.19. The plan's figure is 175,000 and the run took 154,893, so 0.89 is the ratio I used.)
+   - The overrun follows the rows a run wrote, not what it read. A least-squares fit of the six whole runs gives about 900 tokens per written row and 3 per unit line above the figure, and with those terms every run falls within 0.90 to 1.17.
+   - `docs/workflow/README.md` §5 "Budgets" already prices a run that writes a line per unit with a figure per line. I applied that to F6's and F7's units and not to the other groups' rows. F1, with 92 rows priced at 130,000, needed about 213,000 and reached its report line at 195,000.
+   - Ledger escape of 2026-12-19, class `decision`, fix `cause`.
+2. *A run's working file lost through a shared name: a defect, at the root of the environment.*
+   - F1's account says its saved printer output was overwritten in a shared scratch place.
+   - Four `spec-auditor`s ran at once in one tree. The environment text of every subagent names the one session scratchpad, and the card named no per-run path.
+   - The showcase's step 2b lost a draft to the same root on 2026-12-17. Its fix reached only that card, so the cause was left in place and came back.
+   - Ledger escape of 2026-12-19, class `card`, fix `cause`.
+3. *References the checker cannot see, added by hand* (F2's ~22 `PluginValue` implementations, F5's reads through untyped variables): not a defect. The S1 card assigned exactly this to the readers, and `used_by.cjs`'s header lists it. T1b's escape for structural references is traced and fixed at its cause in the ledger, and its expectation E227 is checked at S6 (a).
+4. *No refit inside the stage* (M62): kept. The S1 runs are finished; only figures not yet written change.
+
+**Decision.**
+1. Each subagent run gets a working directory no other run writes to. `.claude/hooks/scratch_dir.py`, a `SubagentStart` hook in `.claude/settings.json`, creates `.scratch/<agent type>/<agent id>/` and names it to the run in its context before its prompt. It does this only for an agent defined in `.claude/agents/` whose write rules allow that path, read through `guard.py`'s own functions. `docs/workflow/README.md` §5 "Where" states it. This is a hook, not a card line, because a card is written per step and the first fix in a card did not reach the next one (M46).
+2. The S2 figures that the last dispositions call writes carry a term per line the run writes beside the reading term (`docs/parity/ferrum-view/plan.md`, row S1 dispositions).
+3. T3's scope reads unit dispositions. This came from the dispositions and is recorded in `docs/decisions/ferrum-view.md` "S1 dispositions (1)"; its expectation, E231, is listed here because it changes a check.
+
+**Alternatives.**
+- A sentence in every worker definition: it binds at spawn too, but it is seven texts to keep equal, and none of them can name a per-run path, since a definition does not know its run's id.
+- A guard that refuses writes outside the run's directory: it would break the cards that name `.scratch/` paths for a continuation to read, and it cannot see a shell redirect, which is how a printer's output is saved.
+- Refitting the spec-auditor factor now: forbidden inside a stage (M62), and wrong in kind, since the missing term is per written line, not a larger reading factor.
+
+**Confidence.** High on the hook's mechanism: tried live, with a `cm6-researcher` spawned from this call. It received `.scratch/cm6-researcher/<its id>/` before its prompt and wrote there. On the coding agents and readers, which is where the scratch-file losses occurred, the outcome is measured by E229. Medium-high on the per-row term: six runs, one role, one kind of output. The S2 pilot review measures it (E230).
+
+**Reopens.** A run that loses a working file after the hook. S2 (a) runs whose ratio does not follow the lines they write.
+
+**Expectations.** E229 (the hook), E230 (the per-line term), E231 (unit dispositions in T3's scope). E134: this interval review recorded changes with their measurements.
+
+**Binding text.** `.claude/hooks/scratch_dir.py`; `.claude/settings.json` `hooks.SubagentStart`; `docs/workflow/README.md` §5 "Where" and the verified-facts list of §8; `docs/parity/ferrum-view/plan.md`, row S1 dispositions.
+
+**Checked against.** `python3 tools/ledger.py report ferrum-view` and the step rows' notes in `docs/progress/ledger.jsonl` (the figures are each run's `estimate` in its note, and the plan's table at lines 70-76). The fit was computed in this call from those six (figure, tokens, rows, unit lines) tuples. `printf '{"agent_id":"trial1","agent_type":"<t>"}' | python3 .claude/hooks/scratch_dir.py` for `spec-auditor`, `cm6-researcher`, `implementer` and `translator`: context emitted and directory created. For `coherence-reviewer`, whose rules refuse `.scratch/`, `Explore` (no definition) and a type with `/`, nothing was emitted. The live spawn's report quotes the injected text.
