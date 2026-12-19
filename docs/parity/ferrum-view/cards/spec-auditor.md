@@ -112,21 +112,6 @@ for a part that is not the last) passes. Give its first line.
 unfinished ids or `none`, the five findings that most bear on the (b) run or the design, with ids, the check's line;
 then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## heights (a), part 2
-
-**Redoes:** none
-
-Files: `viewstate.ts`, the `EditorView` members of the viewport, heights and scaling (the rows of `editorview.ts`
-whose `chunk` is `heights`), `dom.ts` `isScrolledToBottom`; part 1 wrote `heightmap.ts`'s behaviors: append to its
-files and keep their ids, and read its behaviors where your units call `heightmap.ts`. Part 1 also wrote the
-behaviors of the chunk's `decoration.ts` rows (`view.cm6.136`, `.137`, `.141` to `.145`: `estimatedHeight`,
-`lineBreaks`, `BlockType`). A unit with no inventory row of its own has behaviors `view.<Class>.<member>.B<n>` (part 1:
-`view.HeightMapGap.lineAt.B3`) with the `item_id` of the chunk's row that reaches it. Part 1's questions
-`heights-q1` to `heights-q5` are in `raw/heights-questions.jsonl`; continue at `heights-q6`. No test file of yours:
-part 1 filled `test-heightmap.ts`'s rows. Your check is the whole chunk's: `python3 tools/chunk_checks.py ferrum-view heights
---no-text`. Decisions: `view.cm6.150.d1` (Q13: `BigScaler` above 7e6 px, `viewstate.ts:206-211`, `:698-752`,
-reproduced) and `view.cm6.004.d1` (Q14: line gaps as cm6 computes them, in UTF-16 converted to bytes).
-
 ## S2 (b): fixtures, every (b) run
 
 Write only, for your chunk `<c>`: `docs/parity/ferrum-view/oracle/cm6/<c>/` (`interp.ts`, your generators, probes),
