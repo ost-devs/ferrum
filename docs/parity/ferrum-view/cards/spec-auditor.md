@@ -196,24 +196,9 @@ throws in the hover field's update and is caught in the measure (`view.hoverTool
 each gets its fixtures. The hover side on astral text (tooltip-q1) and on a right-to-left line after the first
 (tooltip-q4) get fixtures of each.
 
-## view (b)
-
-**Redoes:** none
-
-Files: `editorview.ts` but the members other chunks own, `dom.ts` `flattenRect` and `scrollRectIntoView`, `index.ts`.
-Your interpreter is `docs/parity/ferrum-view/oracle/cm6/view/interp.ts` and your generator
-`docs/parity/ferrum-view/oracle/cm6/view/gen.ts` (`order.json` names it). The (a) run's page probes
-`probe-editorview-a.ts` to `-d.ts` under `docs/parity/ferrum-view/oracle/cm6/view/` give the inputs that reach each
-behavior; they are not generators. A negative scroll target breaks the view for good (`docs/parity/ferrum-view/raw/view-throws.jsonl`, the
-`mirrors/cm6/view/src/tile.ts:259` row): a program that reaches it ends there, and the next program runs in a fresh document (property 9).
-The measure's round limit (`view.EditorView.measure.B9`, view-q3) and the phrases change handled by `setState`
-(`view.EditorView.update.B9`) get fixtures of each.
-
 ## extension (b)
 
 **Redoes:** none
-
-<!-- refs:planned docs/parity/ferrum-view/raw/extension-positions.jsonl -->
 
 Files: `extension.ts`, `keymap.ts`, `browser.ts`. Your interpreter is
 `docs/parity/ferrum-view/oracle/cm6/extension/interp.ts` and your generator
