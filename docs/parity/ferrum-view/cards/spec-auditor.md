@@ -183,18 +183,6 @@ configuration, the facets it declares, `Rect`), `dom.ts` `flattenRect` and `scro
 `update`), `view.cm6.072.d1` (Q6, `cursorScrollMargin`). Register rows on your items: `view.imp.003`, `view.imp.005`
 (candidates), `view.imp.002` (in part).
 
-## extension (b)
-
-**Redoes:** none
-
-Files: `extension.ts`, `keymap.ts`, `browser.ts`. Your interpreter is
-`docs/parity/ferrum-view/oracle/cm6/extension/interp.ts` and your generator
-`docs/parity/ferrum-view/oracle/cm6/extension/gen.ts` (`order.json` names it). The (a) runs' probes under
-`docs/parity/ferrum-view/oracle/cm6/extension/` give the inputs that reach each behavior; they are not generators. The
-keymap's results turn on the platform (`probe-page-keymap.ts` ran on linux, mac and windows): each behavior whose
-result turns on it gets a fixture on each platform where it differs. A crash in a plugin or listener is observed through
-an `exceptionSink` the program installs (`view.logException.B1` to `B3`).
-
 ## motion (a), part 1
 
 **Redoes:** none

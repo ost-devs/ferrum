@@ -160,7 +160,8 @@ export class Program {
 
 /** The first frame of an error's stack inside a cm6 package's source, as "mirrors/cm6/<package>/src/<file>:<line>";
  * "" when the stack has none (the error was thrown by the interpreter, by a callback of the input, or by a
- * dependency of the package). */
+ * dependency of the package). The line is the harness copy's: a patch loaded by setup_harness.py --patches shifts it
+ * from the mirror's, and tools/spec_check.py `mirror_site` maps it back before joining it with the throw rows. */
 export function throwSite(e: any): string {
   const m = /\/cm6\/([\w-]+)\/src\/([\w./-]+\.ts):(\d+)/.exec(String(e?.stack ?? ""))
   return m ? `mirrors/cm6/${m[1]}/src/${m[2]}:${m[3]}` : ""

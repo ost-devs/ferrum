@@ -79,7 +79,7 @@ It also prints how many values of each chunk are still written in a form older t
 Needs the harness (python3 tools/cm6/setup_harness.py <package>) and npx (tsx, c8). Exit status 1 when a check
 fails; an unreached branch is a fact to judge, not a failure.
 """
-import collections, glob, json, os, re, shutil, subprocess, sys
+import collections, difflib, glob, json, os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OLD_STRINGS = {"<undefined>": {"js_undefined": True}, "<NaN>": {"js_number": "NaN"}, "<wall-clock>": {"js_unstable": "wall-clock"},
@@ -200,6 +200,25 @@ def code_of(path):
         elif src.startswith("/*", i): i = src.find("*/", i + 2) + 2 if src.find("*/", i + 2) >= 0 else len(src)
         else: out.append(c); i += 1
     return "".join(out)
+
+
+_line_maps = {}
+def mirror_site(at, pkg):
+    """A throw site "mirrors/cm6/<p>/src/<file>:<line>" whose line is that of the harness copy
+    (.harness/<pkg>/cm6/<p>/src/<file>), with the line of the mirror's file instead; a line a patch added, which the
+    mirror has not, is given as ".harness/<pkg>/cm6/<p>/src/<file>:<line> (patched)"; unchanged when either file is missing."""
+    m = re.match(r"mirrors/cm6/(.+):(\d+)$", at or "")
+    if not m: return at
+    h, mir = os.path.join(ROOT, ".harness", pkg, "cm6", m[1]), os.path.join(ROOT, "mirrors", "cm6", m[1])
+    if not (os.path.exists(h) and os.path.exists(mir)): return at
+    if (h, mir) not in _line_maps:
+        a, b = open(mir, encoding="utf-8").read().split("\n"), open(h, encoding="utf-8").read().split("\n")
+        lm = {}
+        for blk in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks():
+            for k in range(blk.size): lm[blk.b + k + 1] = blk.a + k + 1
+        _line_maps[(h, mir)] = lm
+    n = _line_maps[(h, mir)].get(int(m[2]))
+    return f"mirrors/cm6/{m[1]}:{n}" if n else f".harness/{pkg}/cm6/{m[1]}:{m[2]} (patched)"
 
 
 def seed_sources(oracle_dir, chunks):
@@ -466,7 +485,9 @@ def main():
             for k, t in counts:
                 if n[k]: bad.append(f"replay of {c}: {n[k]} fixtures {t}: {dict(sorted(r['unread'].items())[:20]) if k == 'unreadFixtures' else r[k][:10]}")
             # Where each uncaught throw came from, against the throw facts: the site is not in the output (Q59).
-            th = r.get("thrown", {})
+            # the site's line is the harness copy's: map it to the mirror's, which the rows cite (an adopted patch
+            # loaded by setup_harness --patches shifts the lines after its hunks)
+            th = {i: mirror_site(at, pkg) for i, at in r.get("thrown", {}).items()}
             no_row = sorted(i for i, at in th.items() if at not in throw_rows)
             unlisted = sorted(i for i, at in th.items() if at in throw_rows and f"{c}:{i}" not in throw_rows[at])
             print(f"uncaught throws of {c}: {len(th)} fixtures; {len(no_row)} thrown at no row of raw/throws.jsonl; "
