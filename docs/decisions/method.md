@@ -4351,3 +4351,25 @@ Decided by the consultant, at the interval review of `ferrum-view`'s S2 (kind `m
 **Binding text.** `docs/parity/ferrum-view/plan.md`, step T6; `docs/workflow/specification.md` §9, the S0 row; `docs/workflow/questions.md` (M104 removed). Ledger: E245.
 
 **Checked against.** `tools/cm6/run_tests.ts:1-40`: `cases` is filled by `g.it` with `file`, `line`, `describe` and `name` before the loop that runs them. The escape of 2026-12-18 on `webtest-bidi.ts`, its `made_in` (9feb085) and its note. `docs/parity/ferrum-view/raw/tests.jsonl`: 394 rows, 124 with `generated`, read now. The row of `tools/cm6/tests.cjs` in `tools/README.md`.
+
+## 2026-12-20 · The interval review of `ferrum-view`'s S2
+The consultant, kind `method`, called at the boundary after the four (b) runs (eb11748). It was due at 1,000,000 tokens of worker runs since the S2 pilot review and was called at 3,180,426. The decisions it took are the entries above: M107, the review-due check, M108, what a compaction keeps (M109 open), M104.
+
+**Where the tokens went.** The runs since the pilot review, from `python3 tools/ledger.py report ferrum-view`, total 3,464,275 with motion (a) part 1. The (a) runs were layer 233,278, tooltip 266,826, view 313,020, extension 367,982 plus 227,197 for its continuation, and motion part 1 283,849. The (b) runs were layer 374,074, view 415,265, tooltip 413,615 and extension 414,232, plus S2 fix at 154,937. Against their figures, the (a) runs give a median of 1.16 (0.91 to 1.18, extension 2.51 with its continuation) and the (b) runs 1.165 (1.02 to 1.28). The one large waste is the extension continuation. It cost 227,197, most of it reading again what the stopped run had read, for a stop that was a price and not a loop, and M107 removes its cause. The (b) runs sit above the pilot's refit of x1.2 by a few percent, and the refit waits for the end of S2 (M62, E239 partial). Each (b) run was cut once by the account's usage limit and resumed. That is no stop, and it changes no size.
+
+**Escapes since the pilot review, classified.**
+- *Tool, three:* the CDP client dropping crash events (T2), `spec_check --chunk` checking another chunk's generator (7d282b7), and `spec_check` joining harness throw lines against the mirror's (T0, 01117c2). Each was made before M105 and found by a worker running its card's check, which is the check working as designed. Each fix removed the cause. None was made by a trial written under M105 (E240 partial).
+- *Card, one:* the S2 card named no page-probe runner. It was fixed by `tools/cm6/page_probe.ts` and W88, and no later (a) run wrote a runner of its own.
+- *Orchestrator, one:* the late interval review. A tool now prints it.
+- *Row, one:* the 16 rows `extension (a)`'s continuation corrected, cause untraced, M109.
+- *Tool, one, found in this call:* `session_refresh.py` printed the orchestrator's text into every compacted subagent. Fixed.
+
+What repeats is the shape M105 named: a tool tried on the case in hand and not on every reader of its output. The three tool escapes predate M105, so the rule is not yet refuted. E240 reads it at S6.
+
+**What was asked and not changed.** The wheel and touch gap of `tools/cm6/browser.ts` goes into the plan (M108's item 3). The op is written for `input`, whose card needs it anyway, and the arms of `view` get their fixtures from `input` part 1's (b) run. A separate tool step before `input` would write the same op one step earlier, with no reader in between.
+
+**Expectations.** Settled now: E237 confirmed, E218 revised. Partial: E239, E240, E134. New: E241 to E245.
+
+**For the orchestrator.** Re-read `.claude/skills/ferrum-run/SKILL.md` items 7 and 8, `notes.md`, `docs/workflow/README.md` §5 "Budgets" and "Stop-loss", §7 item 2 and §8, the plan's "S2: the chunks" paragraph and steps T6, and the `watch` usage. Carry M108 into the card's "S2 (b)" write list and the correction rule before the next (b) run. Give this call's step row `review=method`.
+
+**Checked against.** `python3 tools/ledger.py report ferrum-view` and the `note`s of the step and escape rows from the S2 pilot review on, read in this call, with the medians computed from the ratios their notes state. The transcripts of the session's subagents, for the compactions (W92). `tools/ledger.py report --brief` printing the due line at 3,180,426.
