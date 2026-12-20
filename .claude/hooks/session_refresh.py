@@ -14,7 +14,7 @@ compactions, and never saw the rule M34 wrote. A hook runs the current files ins
 plain stdout reaches the model after a compaction (tried at Claude Code 2.1.330, 2026-12-04).
 
 Only a session that invoked `/ferrum-run` gets output (its transcript holds the command or the skill's
-re-attachment); any other session gets nothing. Each part stays under the 10,000 characters a hook's output may
+re-attachment); any other session gets nothing, and so does a subagent's compaction (input with `agent_id`). Each part stays under the 10,000 characters a hook's output may
 hold (`hooks.md`); what does not fit is named for the session to Read. Exit status is always 0.
 """
 import json
@@ -110,6 +110,11 @@ def main():
     try:
         data = json.load(sys.stdin)
         if data.get('source') != 'compact':
+            return
+        if data.get('agent_id'):
+            # a subagent's compaction fires the session's SessionStart hooks with the session's transcript_path, so
+            # every compacted worker and consultant call got the orchestrator's rules, progress and intent (about
+            # 20,000 characters, "You are the orchestrator"): 17 runs of 2026-12-19/20 (docs/workflow/learnings.md W92)
             return
         transcript = data.get('transcript_path') or ''
         since = invoked_at(transcript) if os.path.isfile(transcript) else None
