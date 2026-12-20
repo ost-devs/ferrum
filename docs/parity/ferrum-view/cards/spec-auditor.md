@@ -183,19 +183,6 @@ configuration, the facets it declares, `Rect`), `dom.ts` `flattenRect` and `scro
 `update`), `view.cm6.072.d1` (Q6, `cursorScrollMargin`). Register rows on your items: `view.imp.003`, `view.imp.005`
 (candidates), `view.imp.002` (in part).
 
-## tooltip (b)
-
-**Redoes:** none
-
-Files: `tooltip.ts` with its hover units, `dom.ts` `clipMargins`. Your interpreter is
-`docs/parity/ferrum-view/oracle/cm6/tooltip/interp.ts` and your generator
-`docs/parity/ferrum-view/oracle/cm6/tooltip/gen.ts` (`order.json` names it). The (a) run's page probes under
-`docs/parity/ferrum-view/oracle/cm6/tooltip/` give the inputs that reach each behavior; they are not generators. Hover
-runs on the `input.*` ops and time on `clock.advance` (`tools/cm6/page.ts`). A hover position past the document's end
-throws in the hover field's update and is caught in the measure (`view.hoverTooltip.B6`, `view.tooltipPlugin.readMeasure.B2`):
-each gets its fixtures. The hover side on astral text (tooltip-q1) and on a right-to-left line after the first
-(tooltip-q4) get fixtures of each.
-
 ## extension (b)
 
 **Redoes:** none
