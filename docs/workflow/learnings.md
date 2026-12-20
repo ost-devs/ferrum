@@ -162,3 +162,7 @@ T4 merged the V8 coverage of a browser chunk's realms with `@bcoe/v8-coverage` a
 ## W90. The maintainer finds no sense in stopping a consultant call at a line (2026-12-19)
 
 After the S2 pilot review of `ferrum-view` stopped at its report line with thirteen crate questions not reached, the maintainer objected that what a decision needs to read and try cannot be priced, and that the consultant itself decides what follows its own stop; they set apart a loop that does not converge. The lines came to consultant calls through M67 and one sentence of M101's note, never weighed for them. Method question M107.
+
+## W91. The (b) runs raised their questions in their reports, the card naming no file for them (2026-12-20)
+
+Three of the four (b) runs of `ferrum-view` S2 after the pilot (`layer`, `view`, `extension`) reported questions in prose because the (b) section names no questions file; the orchestrator copied them into `raw/<chunk>-questions.jsonl` field by field. Method question M108.
