@@ -35,7 +35,9 @@ Findings:
            and points to its text in git); or a ".scratch/" path outside the section "(in force)" (the standing rules
            and the closed summaries are read later, from a clone that has no .scratch/)
   CARD     a docs/parity/<crate>/cards/<role>.md, or docs/showcase/cards/<role>.md, above CARD_MAX bytes: a merged run's section leaves its card in the
-           commit that merges the run, and a finished stage's at the stage's end (M64)
+           commit that merges the run, and a finished stage's at the stage's end (M64); or a run's section (one that
+           carries **Redoes:**) of docs/parity/<crate>/cards/ whose name a step row of the crate's ledger has
+           ("<step>, <name>" or "<name>"): that run was merged
   PYDUP    a Python file of tools/ or .claude/hooks/ (any .py under a directory argument there, or named) that
            defines one top-level function or class name twice, or assigns a top-level name it also defines: Python
            keeps the later one silently, and a check that calls the earlier one breaks or, with the same signature,
@@ -170,6 +172,14 @@ HEX = re.compile(r'(?<![\w./-])([0-9a-f]{7,40})(?![\w-])')
 MEMORY_MAX = 10000   # the consultant's index was 10,051 bytes after M37's cleaning and 17,404 at M46
 PLAN_LINE_MAX = 6000  # ferrum-state's plan step 5 (e) had grown to one line of 31,095 bytes; its longest standing rule is 3,177
 CLOSED_MAX = 5000     # a closed stage's summary; ferrum-state's three are each under 2,500
+def ledger_rows():
+    """The rows of docs/progress/ledger.jsonl (read once)."""
+    if not hasattr(ledger_rows, 'rows'):
+        f = ROOT / 'docs/progress/ledger.jsonl'
+        ledger_rows.rows = [json.loads(l) for l in f.read_text(encoding='utf-8').split('\n') if l.strip()] if f.exists() else []
+    return ledger_rows.rows
+
+
 CARD_MAX = 40000      # ferrum-state's test-writer card reached 209,169 bytes in 42 sections, one appended per run
 
 
@@ -358,6 +368,18 @@ def check_state(md, out):
         if size > CARD_MAX:
             out.append(('CARD', md, 1, f"{size} bytes, above {CARD_MAX}: a merged run's section leaves its card in the "
                                        'commit that merges the run; git keeps it'))
+        if md.parent.parent.parent == ROOT / 'docs/parity':
+            # a run section whose run has its step row in the ledger was merged: it leaves the card (M64); a section
+            # "## <name>" is a run's when it carries **Redoes:**, and its row's step is "<step>, <name>" or "<name>"
+            crate = md.parent.parent.name
+            done = {r['step'] for r in ledger_rows() if r.get('kind') == 'step' and r.get('crate') == crate}
+            lines = text.split('\n')
+            heads = [k for k, l in enumerate(lines) if l.startswith('## ')] + [len(lines)]
+            for a, b in zip(heads, heads[1:]):
+                name = lines[a][3:].strip()
+                if any(l.startswith('**Redoes:**') for l in lines[a:b]) and any(st == name or st.endswith(', ' + name) for st in done):
+                    out.append(('CARD', md, a + 1, f"section '{name}' has its step row in docs/progress/ledger.jsonl: "
+                                                   "a merged run's section leaves its card in the merge commit (M64)"))
     if md.name == 'MEMORY.md' and md.parent.parent == ROOT / '.claude/agent-memory':
         size = len(text.encode())
         if size > MEMORY_MAX:

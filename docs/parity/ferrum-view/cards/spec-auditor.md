@@ -70,7 +70,10 @@ looks like.
    strings, the browser owning layout, CSS, input and accessibility, DOM size limits, bundle size, backward
    compatibility) rather than the editor's need: the mechanism, the evidence (a code comment,
    `mirrors/cm6/view/CHANGELOG.md`, the code's structure), the editor need underneath. `none found` when there is none.
-8. **Contract questions** for a `CONTRACT` item or unit: the question in cm6 terms ("`heightForGap` asks the line
+8. **Contract questions** for every row of the chunk disposed `CONTRACT`, and for every unit of your scope that reads
+   the platform (the DOM, the browser, the clock) or calls code that is in no chunk's scope and does (check 5 of
+   `tools/chunk_checks.py` lists them; Q37): one row per question, or per order the kept code gives the platform (draw,
+   focus, scroll, a clipboard write), naming every unit where it reaches the platform. The question in cm6 terms ("`heightForGap` asks the line
    height and the character width"), what the logic does with each answer, and the smallest fake that reproduces cm6's
    tests. The fake is built from `docs/parity/ferrum-view/oracle/cm6/metrics.json` (advances 0, 8 or 16 px by Unicode
    class, line height and character width as the page measures them).
@@ -104,7 +107,9 @@ never a design.
   generated`, with `scenario, expected, behaviors[], class, class_reason, port_notes` filled.
 - `raw/<c>-throws.jsonl`: `cm6, kind, error, condition, protects, checkable, public_entry, behaviors[], fixtures[],
   tests[], positions` (`fixtures` `[]` for the (b) run).
-- `raw/<c>-contracts.jsonl`: `item_id, question, logic, fake`.
+- `raw/<c>-contracts.jsonl`: `item_id` (an inventory id, or null when no single row owns the question), `units`
+  (`<file>:<line> <symbol>` as `tools/cm6/unit_facts.py` prints them, for example
+  `mirrors/cm6/view/src/dropcursor.ts:42 drawDropCursor.readPos`), `question`, `logic`, `fake`.
 - `raw/<c>.progress`: `done: [ids]`, `remaining: [ids]`, after each item.
 
 **Questions**: each question cm6's code does not settle goes in `raw/<c>-questions.jsonl` in the shape of `CLAUDE.md`
@@ -175,11 +180,45 @@ rows), the behaviors flagged by coincidence with their fixtures, the time per pr
 findings that most bear on the design or the pilot review, with ids; then the two lines of `CLAUDE.md` "Reporting
 from a card".
 
+## render (a), part 1
+
+**Redoes:** none
+
+Files: `theme.ts` (10 units), `attributes.ts` (4), and the rows and units of other files disposed with D7: the
+chunk's 29 rows (`python3 tools/chunk_checks.py ferrum-view render --scope` lists its units by file): `editorview.ts`'s
+themes, attributes, `styleModule`, `themeClasses`, `blockWrappers`, `lineWrapping`; `extension.ts`'s; `decoration.ts`'s
+mark, line and block-wrapper attributes, `BlockWrapper`, and the widgets' `toDOM`, `updateDOM`, `coordsAt`, `destroy`
+(`view.cm6.133`, `.135`, `.139`, `.140`, `CONTRACT`); the class rows of layers, gutters and dialogs (`view.cm6.264`,
+`.307`, `.319`, `.324`); `draw-selection.ts`'s and `tooltip.ts`'s base-theme data. Parts 2 to 4 (`buildtile.ts`,
+`tile.ts`, `docview.ts`) run after you and append to your files. No cm6 test file in this part. Decisions: D7
+(`docs/foundation/ferrum-foundation.md` §6, the style model). Open: Q29 (`docs/parity/ferrum-view/questions.md`, what
+content client code builds as a DOM node becomes in a native view), on the widgets' rows: record what cm6 does and
+cite Q29 where a behavior turns on it. Register rows: `view.imp.001` (candidate). Your check: `python3
+tools/chunk_checks.py ferrum-view render --no-text --files theme.ts,attributes.ts,editorview.ts,extension.ts,decoration.ts,gutter.ts,layer.ts,dialog.ts,draw-selection.ts,tooltip.ts`;
+its contracts lines (check 5) on the four widget rows and on the units of those files.
+
+## input (a), part 1
+
+**Redoes:** none
+
+Files: `input.ts` lines 1 to 335 and 871 to 1026 (the input state, keys, focus, composition, touch),
+`rectangular-selection.ts` (13 units), `dropcursor.ts` (18 units), with their rows (`view.cm6.186` `dropCursor` and
+`view.cm6.215` `rectangularSelection`, `CONTRACT`; `view.cm6.216` `crosshairCursor`). Parts 2 (`input.ts` lines 336
+to 870) and 3 (`domchange.ts`, `domobserver.ts`, and the rows and units of other files disposed with D8:
+`editorview.ts`, `extension.ts`, `WidgetType.ignoreEvent`, the gutters' `domEventHandlers`, and the units `--scope`
+lists in `placeholder.ts` and `special-chars.ts`) run after you and append to your files. Test file:
+`mirrors/cm6/view/test/webtest-events.ts` (7). Decisions: D8 (`docs/foundation/ferrum-foundation.md` §6, input, IME
+and accessibility), `view.cm6.215.d1` (Q18, rectangular selection's offset mode). Register row: `view.imp.011`
+(scheduled). Your check: `python3 tools/chunk_checks.py ferrum-view input --no-text --files
+input.ts,rectangular-selection.ts,dropcursor.ts`; its lines on units of `input.ts` between lines 336 and 870 are part
+2's: give their count. Events the page can send are those of `tools/cm6/browser.ts` (`input.mouse`, `input.key`,
+`input.text`, `input.compose`; no wheel deltas, no touch op): a behavior only another event reaches says so.
+
 ## motion (b), part 1
 
 **Redoes:** none
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/motion/interp.ts docs/parity/ferrum-view/oracle/cm6/motion/gen-1.ts docs/parity/ferrum-view/fixtures/motion.jsonl docs/parity/ferrum-view/raw/motion-positions.jsonl -->
+<!-- refs:planned docs/parity/ferrum-view/raw/motion-positions.jsonl -->
 
 Files: `bidi.ts`; your behaviors are the ones of `raw/motion-behaviors.jsonl` whose `cm6` cites it. Your generator is
 `docs/parity/ferrum-view/oracle/cm6/motion/gen-1.ts` (`order.json` names it); you write
@@ -215,14 +254,3 @@ wrapped rows (`view.EditorView.posAtCoords.B11`, `.B12`, `view.EditorView.moveVe
 motion-q6), and `moveByChar` across lines of different direction with `perLineTextDirection` (`.moveByChar.B13`,
 motion-q4): fixtures of each. Your check: `python3 tools/spec_check.py ferrum-view --chunk motion` passes on the
 whole chunk.
-
-## view (a)
-
-**Redoes:** none
-
-Files: `editorview.ts` but the members other chunks own (construction, `dispatch`, `update`, `setState`,
-configuration, the facets it declares, `Rect`), `dom.ts` `flattenRect` and `scrollRectIntoView`, `index.ts` (31 rows,
-39 units, 217 branch entries). No cm6 test file. Decisions: `view.cm6.062.d1` (Q4, an update listener that panics in
-`update`), `view.cm6.072.d1` (Q6, `cursorScrollMargin`). Register rows on your items: `view.imp.003`, `view.imp.005`
-(candidates), `view.imp.002` (in part).
-
