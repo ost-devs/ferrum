@@ -130,10 +130,11 @@ Write only, for your chunk `<c>`: `docs/parity/ferrum-view/oracle/cm6/<c>/` (`in
 `fixtures/<c>.jsonl`, `raw/<c>-positions.jsonl`, `raw/<c>.progress` (`done`, `remaining` behavior ids, after each
 behavior), the questions you find as rows appended to `raw/<c>-questions.jsonl` (the (a) run's fields, ids after its
 last: M108), and in `raw/<c>-behaviors.jsonl` and `raw/<c>-throws.jsonl` only the fields `fixtures` and `golden_note`,
-but for a row whose `text` your fixtures disprove, or show to leave out a case the row's input class holds (M108):
-correct its `text` to what they show, and add to the row
-`corrected: [{"was": <the old text>, "fixtures": [<ids that show it>], "why": <one line>}]`, listed in your report (S4's
-matcher reads every corrected row, Q36). `oracle/cm6/order.json` is the orchestrator's: it names your generators, which
+but for a row whose `text` (of a throws row: `error`, `condition`) your fixtures disprove, or show to leave out a case
+the row's input class holds (M108): correct that field to what they show, and add to the row
+`corrected: [{"was": <the old text; for a throws row, an object of each field changed with its old value>, "fixtures":
+[<ids that show it>], "why": <one line>}]`, listed in your report (S4's matcher reads every corrected row, Q36). Write
+the correction yourself: one only reported is copied by hand from your words. `oracle/cm6/order.json` is the orchestrator's: it names your generators, which
 `spec_check` runs in that order. A later part extends the `interp.ts` the earlier part wrote and appends to its files.
 
 **Read first**, in this order: the headers of `tools/cm6/program.ts` (the one language: steps, expressions, `out`,
