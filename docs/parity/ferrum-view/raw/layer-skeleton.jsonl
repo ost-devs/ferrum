@@ -1,0 +1,2 @@
+{"file": "mirrors/cm6/view/src/layer.ts", "line": 223, "kind": "unit", "note": "LayerView.scaleX holds the last scale LayerView.scale applied; only LayerView.scale (layer.ts:262-268, disposed DROP in raw/units.jsonl: a surface draws markers in its own coordinates) reads or writes it. No observable result of its own."}
+{"file": "mirrors/cm6/view/src/layer.ts", "line": 224, "kind": "unit", "note": "LayerView.scaleY, as LayerView.scaleX: read and written only by the DROP unit LayerView.scale (layer.ts:262-268). No observable result of its own."}

@@ -8,6 +8,8 @@ Run probes from the repository root: `npx tsx --tsconfig .harness/view/tsconfig.
 `await`). Import cm6 as `"@codemirror/view"` and `"@codemirror/state"`, helpers as `"@harness/lib"` (`rng`, `capture`,
 `encode`, `fixtureWriter`: `tools/cm6/oracle-lib.ts`), the language as `"@harness/program"`, the browser runner as
 `"@harness/browser"` (`tools/cm6/browser.ts`, its header) and the page's ops as `"@harness/page"` (`tools/cm6/page.ts`).
+A probe that needs a document runs in the page with `npx tsx --tsconfig .harness/view/tsconfig.json
+tools/cm6/page_probe.ts <probe file> [linux|mac|windows]` (its header says what a page probe is); write no runner of your own.
 Consumer packages to grep for values: every `mirrors/cm6/*/src/` that uses the item (`language`, `commands`, `search`,
 `autocomplete`, `lint`, `merge` first).
 Your working files go in the directory the session names to you at your start (`.scratch/spec-auditor/<your id>/`).
@@ -190,19 +192,33 @@ platform reads: each branch that reads one names the platform where it turns. Te
 `mirrors/cm6/view/test/webtest-extension.ts` (6 cases). Decision: `view.cm6.182.d1` (Q7, one pending multi-stroke
 prefix per thread).
 
-## layer (a)
+## layer (b)
 
 **Redoes:** none
 
-Files: `layer.ts`, `draw-selection.ts`, `scrollpastend.ts` (27 rows, 41 units, 135 branch entries). No cm6 test file.
-Decision: `view.cm6.200.d1` (Q19, a layer calls a new marker's `update` with the old marker at that place whatever its
-kind). Register row: `view.imp.012` (candidate). The class rows of layers are `render`'s (D7): not yours.
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/layer/gen.ts docs/parity/ferrum-view/oracle/cm6/layer/interp.ts docs/parity/ferrum-view/fixtures/layer.jsonl docs/parity/ferrum-view/raw/layer-positions.jsonl -->
 
-## tooltip (a)
+Files: `layer.ts`, `draw-selection.ts`, `scrollpastend.ts`. Your interpreter is
+`docs/parity/ferrum-view/oracle/cm6/layer/interp.ts` and your generator
+`docs/parity/ferrum-view/oracle/cm6/layer/gen.ts` (`order.json` names it). The (a) run's page probes under
+`docs/parity/ferrum-view/oracle/cm6/layer/` give the inputs that reach each behavior; they are not generators. Its iOS
+branches were probed through `probe-ios-shim.ts`, which makes cm6's `browser.ts` read `ios`: the runner has no iOS page,
+so a behavior reached only there gets a `golden_note` that names that probe and its case. Pieces of width 0 and of
+negative height are cm6's output (`view.rectanglesForRange.B8`, `B11`; layer-q2): record them as they come. Results in
+a scrolled editor turn on layer-q1 (`view.rectanglesForRange.B9`), and in a CSS-scaled editor on layer-q3: give each
+its fixtures, scrolled and unscrolled, scaled and not.
+
+## tooltip (b)
 
 **Redoes:** none
 
-Files: `tooltip.ts` with its hover units, `dom.ts` `clipMargins` (28 rows, 68 units, 232 branch entries). Test file:
-`mirrors/cm6/view/test/webtest-hover.ts` (4 cases). Decisions: `view.cm6.221.d1` (Q9, `create` and a `Tooltip`
-compared by identity), `view.cm6.243.d1` (Q8, the lock `activateHover` puts on the tooltips it opens). Register row:
-`view.imp.006` (scheduled). `tooltip.ts`'s base-theme data is `render`'s (D7): not yours.
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/tooltip/gen.ts docs/parity/ferrum-view/oracle/cm6/tooltip/interp.ts docs/parity/ferrum-view/fixtures/tooltip.jsonl docs/parity/ferrum-view/raw/tooltip-positions.jsonl -->
+
+Files: `tooltip.ts` with its hover units, `dom.ts` `clipMargins`. Your interpreter is
+`docs/parity/ferrum-view/oracle/cm6/tooltip/interp.ts` and your generator
+`docs/parity/ferrum-view/oracle/cm6/tooltip/gen.ts` (`order.json` names it). The (a) run's page probes under
+`docs/parity/ferrum-view/oracle/cm6/tooltip/` give the inputs that reach each behavior; they are not generators. Hover
+runs on the `input.*` ops and time on `clock.advance` (`tools/cm6/page.ts`). A hover position past the document's end
+throws in the hover field's update and is caught in the measure (`view.hoverTooltip.B6`, `view.tooltipPlugin.readMeasure.B2`):
+each gets its fixtures. The hover side on astral text (tooltip-q1) and on a right-to-left line after the first
+(tooltip-q4) get fixtures of each.
