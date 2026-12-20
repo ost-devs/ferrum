@@ -123,8 +123,10 @@ then the two lines of `CLAUDE.md` "Reporting from a card".
 
 Write only, for your chunk `<c>`: `docs/parity/ferrum-view/oracle/cm6/<c>/` (`interp.ts`, your generators, probes),
 `fixtures/<c>.jsonl`, `raw/<c>-positions.jsonl`, `raw/<c>.progress` (`done`, `remaining` behavior ids, after each
-behavior), and in `raw/<c>-behaviors.jsonl` and `raw/<c>-throws.jsonl` only the fields `fixtures` and `golden_note`, but
-for a row whose `text` your fixtures disprove: correct its `text` to what they show, and add to the row
+behavior), the questions you find as rows appended to `raw/<c>-questions.jsonl` (the (a) run's fields, ids after its
+last: M108), and in `raw/<c>-behaviors.jsonl` and `raw/<c>-throws.jsonl` only the fields `fixtures` and `golden_note`,
+but for a row whose `text` your fixtures disprove, or show to leave out a case the row's input class holds (M108):
+correct its `text` to what they show, and add to the row
 `corrected: [{"was": <the old text>, "fixtures": [<ids that show it>], "why": <one line>}]`, listed in your report (S4's
 matcher reads every corrected row, Q36). `oracle/cm6/order.json` is the orchestrator's: it names your generators, which
 `spec_check` runs in that order. A later part extends the `interp.ts` the earlier part wrote and appends to its files.
@@ -172,6 +174,25 @@ check's last ten lines.
 rows), the behaviors flagged by coincidence with their fixtures, the time per program the check printed, the five
 findings that most bear on the design or the pilot review, with ids; then the two lines of `CLAUDE.md` "Reporting
 from a card".
+
+## gutter (b)
+
+**Redoes:** none
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/gutter/interp.ts docs/parity/ferrum-view/oracle/cm6/gutter/gen.ts docs/parity/ferrum-view/fixtures/gutter.jsonl docs/parity/ferrum-view/raw/gutter-positions.jsonl -->
+
+Files: `gutter.ts`, `panel.ts`, `dialog.ts`, and `PanelGroup.syncClasses`. Your interpreter is
+`docs/parity/ferrum-view/oracle/cm6/gutter/interp.ts` and your generator
+`docs/parity/ferrum-view/oracle/cm6/gutter/gen.ts` (`order.json` names it). The (a) run's page probes
+`probe-page-gutter.ts`, `probe-page-panel.ts` and `probe-page-dialog.ts` under `docs/parity/ferrum-view/oracle/cm6/gutter/`
+give the inputs that reach each behavior; they are not generators. A panel's calls turn on the history of the
+`showPanel` value (`view.panelPlugin.update.B4`, gutter-q1, decision `view.cm6.251.d1`): give fixtures of a value that
+never changed (case `P.container.static`) and of one that changed before (case `P.container`). `showDialog`'s close
+order turns on `queueMicrotask` against the 10 ms `setTimeout` (`view.showDialog.B2`, gutter-q2), and the throw at
+`mirrors/cm6/view/src/dialog.ts:59` on a reconfiguration before the queued check: fixtures of each. A crash of the panel plugin
+goes to `logException` (`view.panelPlugin.update.B7`, `B8`, `view.createDialog.B9`): record what the sink receives and
+what shows after it. The gutters' `coveredMargins` with right-to-left content in a left-to-right editor
+(`view.gutterView.provide.B2`, gutter-q3): fixtures of both directions of content and editor.
 
 ## view (a)
 
