@@ -4269,3 +4269,25 @@ Decided by the consultant, at the interval review of `ferrum-view`'s S2 (kind `m
 **Binding text.** `docs/workflow/README.md` §5 "Budgets" (the watcher's line) and "Stop-loss"; `tools/ledger.py` `watch` and its usage text; `.claude/settings.json` (`PostToolUse` removed); `.claude/hooks/stop_line.py` (inert); `tools/README.md`, the row of `tools/ledger.py`; `.claude/skills/ferrum-run/SKILL.md` item 7 and `notes.md`; `.claude/agents/consultant.md` "Record as you decide"; `docs/workflow/questions.md` (M107 removed). Ledger: E241; E218 revised.
 
 **Checked against.** The step rows of `docs/progress/ledger.jsonl` dated from 2026-12-09, each `note` that names a report line, read in this call (the sixteen stops and their causes), and the nine rows with `continues=` and their tokens summed (1,375,546). `tools/ledger.py` `watch` before and after the edit. After it, on `extension (a)`'s transcript (agent-ab5953132e156b1d7): `--report` exits 1 with its message; `--stop 200000` prints the line and exits 0; `--stop 600000` is still watching after 5 s. `.claude/settings.json` parsed after the edit. `mirrors/claude-code-docs/en/hooks.md` "PreCompact" and "PostCompact" (for W92). The current session's own `PostToolUse` call, which failed on the removed file before the inert file was written.
+
+## 2026-12-20 · M108 · A (b) run writes its questions to its chunk's questions file, and corrects a text its fixtures show incomplete
+Decided by the consultant, at the interval review of `ferrum-view`'s S2 (kind `method`).
+
+**Question.** The (b) section of the S2 card names no questions file, so three of four (b) runs wrote their questions in their reports and the orchestrator copied them field by field (W91). One of them, view-q6, was a row whose text the fixtures showed incomplete, a case Q36 did not cover.
+
+**Decision.**
+1. A (b) run appends the questions it finds to `raw/<chunk>-questions.jsonl`, in the shape the (a) run uses, with ids after the (a) run's.
+2. A (b) run corrects a row's `text` when its fixtures disprove it, as Q36 already says, and also when they show it leaves out a case of the input class the row states. The correction is the same `corrected` entry (`was`, `fixtures`, `why`). S4's matcher already reads every corrected row.
+3. A `golden_note` that stands only because the page lacks an op is not final. When the op is written, the (b) run of the first chunk whose card it is written for also gives those behaviors their fixtures, in a generator of their own chunk. The case now is `view.EditorView.measure.B18`'s wheel and touch arms, which `input` part 1 will reach.
+
+**Why.** (1) The worker that ran cm6 holds the facts of its question, and a copy is a second writing where the wording drifts, the kind of friction evolution §3 calls "a reader recovering what a writer knew". (2) An incomplete text is a false statement of what cm6 does for the inputs it names. Left as a question, it waits for a call while the row stays wrong, and nothing mechanical shows it. The (b) run has the fixtures that show the missing case, so the fix is the same act Q36 gave it, with the same trace for S4. A candidate improvement or a design matter (view-q5) is still a question, since it is no text of cm6's behavior. (3) A behavior without fixtures has no replay and no fresh cases at G5. If the arm stays golden-noted because a tool lacked an op, it passes every later check silently.
+
+**Alternatives.** *The orchestrator keeps copying*: it costs a writing per question and loses the worker's own words. *Incomplete texts stay questions*: each costs a consultant call for what the fixtures already settle, and the row stays wrong meanwhile. *A separate run of `view` after the op*: it pays a base of about 100,000 to read `view`'s `interp.ts` again, where `input` part 1's run already reads the op.
+
+**Confidence.** High.
+
+**Reopens.** A (b) run that corrects a text into a claim its fixtures do not show (S4's matcher reads each). A `golden_note` that names a missing op still standing at S3.
+
+**Binding text.** `docs/parity/ferrum-view/plan.md` "S2: the chunks", the paragraph on what each run writes; the orchestrator carries it into the card's "S2 (b)" header (write paths, the correction rule) and into `input` part 1's (b) section. `docs/workflow/questions.md` (M108 removed). Ledger: E242.
+
+**Checked against.** `python3 .claude/hooks/guard.py paths spec-auditor docs/parity/ferrum-view/raw/motion-questions.jsonl docs/parity/ferrum-view/raw/motion-behaviors.jsonl` and `… docs/parity/ferrum-view/oracle/cm6/view/gen-wheel.ts docs/parity/ferrum-view/fixtures/view.jsonl docs/parity/ferrum-view/raw/view-behaviors.jsonl docs/parity/ferrum-view/raw/view-positions.jsonl`: 0 outside each. `tools/spec_check.py` reads `order.json`'s generators per chunk in order (`:312`, `:388`), so a second generator of `view` is run after `gen.ts`. No tool reads `raw/<chunk>-questions.jsonl` (`grep` of `tools/`). `docs/parity/ferrum-view/raw/layer-questions.jsonl` read for its shape. The card's "S2 (b)" write list as it stands (`docs/parity/ferrum-view/cards/spec-auditor.md:124-128`).
