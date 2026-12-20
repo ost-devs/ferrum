@@ -183,15 +183,6 @@ configuration, the facets it declares, `Rect`), `dom.ts` `flattenRect` and `scro
 `update`), `view.cm6.072.d1` (Q6, `cursorScrollMargin`). Register rows on your items: `view.imp.003`, `view.imp.005`
 (candidates), `view.imp.002` (in part).
 
-## extension (a)
-
-**Redoes:** none
-
-Files: `extension.ts`, `keymap.ts`, `browser.ts` (43 rows, 65 units, 174 branch entries); `browser.ts`'s values are
-platform reads: each branch that reads one names the platform where it turns. Test file:
-`mirrors/cm6/view/test/webtest-extension.ts` (6 cases). Decision: `view.cm6.182.d1` (Q7, one pending multi-stroke
-prefix per thread).
-
 ## layer (b)
 
 **Redoes:** none
@@ -222,3 +213,62 @@ runs on the `input.*` ops and time on `clock.advance` (`tools/cm6/page.ts`). A h
 throws in the hover field's update and is caught in the measure (`view.hoverTooltip.B6`, `view.tooltipPlugin.readMeasure.B2`):
 each gets its fixtures. The hover side on astral text (tooltip-q1) and on a right-to-left line after the first
 (tooltip-q4) get fixtures of each.
+
+## extension (a), continued
+
+**Continues:** S2, extension (a)
+
+**Redoes:** none
+
+Files as the stopped run had them: `extension.ts`, `keymap.ts`, `browser.ts` (43 rows, 65 units, 174 branch entries);
+`browser.ts`'s values are platform reads. Test file: `mirrors/cm6/view/test/webtest-extension.ts` (6 cases). Decision:
+`view.cm6.182.d1` (Q7).
+
+The stopped run wrote `docs/parity/ferrum-view/raw/extension-behaviors.jsonl` (116 behaviors, every row and unit of the
+chunk) and its probes under `docs/parity/ferrum-view/oracle/cm6/extension/` (`probe-page-keymap.ts` run on linux, mac
+and windows, `probe-page-plugin.ts`, `probe-page-extra.ts`, and `probe-extension-node.ts` under tsx). They are
+committed as written; the join and the id check pass on them but for the entries below: read them against the card's
+items as your own, keep their ids, and change what the code does not support. The entries the join does not name, as
+the check printed them:
+
+From `docs/parity/ferrum-view/raw/extension-unnamed.jsonl`:
+```
+{"file": "mirrors/cm6/view/src/browser.ts", "line": 19, "unit": "(top level)", "kind": "?:"}
+{"file": "mirrors/cm6/view/src/browser.ts", "line": 19, "unit": "(top level)", "kind": "||"}
+{"file": "mirrors/cm6/view/src/browser.ts", "line": 19, "unit": "(top level)", "kind": "?:"}
+{"file": "mirrors/cm6/view/src/browser.ts", "line": 19, "unit": "(top level)", "kind": "?:"}
+{"file": "mirrors/cm6/view/src/browser.ts", "line": 21, "unit": "(top level)", "kind": "?:"}
+{"file": "mirrors/cm6/view/src/browser.ts", "line": 21, "unit": "(top level)", "kind": "||"}
+{"file": "mirrors/cm6/view/src/browser.ts", "line": 23, "unit": "(top level)", "kind": "?:"}
+{"file": "mirrors/cm6/view/src/browser.ts", "line": 27, "unit": "(top level)", "kind": "?:"}
+{"file": "mirrors/cm6/view/src/browser.ts", "line": 27, "unit": "(top level)", "kind": "||"}
+{"file": "mirrors/cm6/view/src/browser.ts", "line": 29, "unit": "(top level)", "kind": "?:"}
+{"file": "mirrors/cm6/view/src/browser.ts", "line": 29, "unit": "(top level)", "kind": "||"}
+{"file": "mirrors/cm6/view/src/browser.ts", "line": 30, "unit": "(top level)", "kind": "?:"}
+```
+
+Your items: `docs/parity/ferrum-view/raw/extension-skeleton.jsonl` for those 12 entries of `browser.ts` (lines 19, 21, 23, 27, 29, 30: the
+engine and version flags and `tabSize`, members of the `(top level)` unit that `docs/parity/ferrum-view/raw/units.jsonl` disposes); the 6 rows
+of `docs/parity/ferrum-view/raw/extension-tests.jsonl`; `docs/parity/ferrum-view/raw/extension-throws.jsonl`; `docs/parity/ferrum-view/raw/extension-contracts.jsonl` (rows `view.cm6.114` to
+`.118`, `.181`, `.272` and the `CONTRACT` units); `docs/parity/ferrum-view/raw/extension-questions.jsonl`; `docs/parity/ferrum-view/raw/extension.progress`. The stopped
+run found, unrecorded: throws at `mirrors/cm6/view/src/keymap.ts:93` and `:165` and a `RangeError` of
+`ChangeDesc.mapPos` when a scroll target past the document is mapped (`probe-extension-node.ts`, case
+`scrollIntoView.map.beyond`); question candidates on `view.ChangedRange.extendWithRanges.B3` (pairs not in ascending
+order are lost) and `view.resolveIsolates.extension.B1` (astral right-to-left characters read as L). Your check:
+`python3 tools/chunk_checks.py ferrum-view extension --no-text` passes. Delete
+`docs/parity/ferrum-view/raw/extension-unnamed.jsonl` when it does: it holds only the stopped run's list.
+
+## view (b)
+
+**Redoes:** none
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/view/gen.ts docs/parity/ferrum-view/oracle/cm6/view/interp.ts docs/parity/ferrum-view/fixtures/view.jsonl docs/parity/ferrum-view/raw/view-positions.jsonl -->
+
+Files: `editorview.ts` but the members other chunks own, `dom.ts` `flattenRect` and `scrollRectIntoView`, `index.ts`.
+Your interpreter is `docs/parity/ferrum-view/oracle/cm6/view/interp.ts` and your generator
+`docs/parity/ferrum-view/oracle/cm6/view/gen.ts` (`order.json` names it). The (a) run's page probes
+`probe-editorview-a.ts` to `-d.ts` under `docs/parity/ferrum-view/oracle/cm6/view/` give the inputs that reach each
+behavior; they are not generators. A negative scroll target breaks the view for good (`docs/parity/ferrum-view/raw/view-throws.jsonl`, the
+`mirrors/cm6/view/src/tile.ts:259` row): a program that reaches it ends there, and the next program runs in a fresh document (property 9).
+The measure's round limit (`view.EditorView.measure.B9`, view-q3) and the phrases change handled by `setState`
+(`view.EditorView.update.B9`) get fixtures of each.
