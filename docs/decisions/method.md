@@ -4332,3 +4332,22 @@ Decided by the consultant, at the interval review of `ferrum-view`'s S2 (kind `m
 **Binding text.** `.claude/hooks/compact_brief.py`; `.claude/settings.json` (`PreCompact`); `.claude/hooks/session_refresh.py` `main`; `docs/workflow/README.md` §8 (the fact on subagent compactions); `docs/workflow/questions.md` M109; `docs/workflow/learnings.md` W92. Ledger: escapes of 2026-12-20 (classes `row` and `tool`), E244.
 
 **Checked against.** The `compact_boundary` records and `SessionStart:compact` attachments of the 17 compacted subagent transcripts of session `a412c97d`, counted by a script over their `.meta.json` `agentType`. In three of the compacted `spec-auditor`s, the tool calls after the compaction (none reads the orchestrator's files). 20,291 characters of refresh output in `agent-ab5953132e156b1d7`. `compact_brief.py` piped a PreCompact JSON with `agent_id`: 1,037 characters, exit 0, one log line. Piped non-JSON: exit 0. `session_refresh.py state` on the session's transcript prints the progress files without `agent_id` and 0 bytes with it. `mirrors/claude-code-docs/en/hooks.md` "PreCompact", "PreCompact output", "Hook locations". The extension (a) scripts `gen_beh1.py` and `gen_beh2.py` and their request numbers, for W92's split.
+
+## 2026-12-20 · M104 · Generated test cases are listed by cm6's runner, and a check joins them to the catalog
+Decided by the consultant, at the interval review of `ferrum-view`'s S2 (kind `method`).
+
+**Question.** S0 expanded the test cases that cm6's test files create in loops with a script the session wrote and did not commit. It missed 2 of `webtest-bidi.ts`'s 136 cases (escape of 2026-12-18, `fix=open`, question M104). `ferrum-view`'s `raw/tests.jsonl` has 124 rows marked `generated`.
+
+**Decision.** A tool does it. `tools/cm6/run_tests.ts` lists the cases cm6's runner registers without running them: `test-*.ts` in Node, `webtest-*.ts` in the page, each with `file`, `line`, `describe` and `name`, the fields its run output already has. A check in `tools/spec_check.py` fails on a registered case with no catalog row and on a row that matches no registered case. The orchestrator writes both in step T6 of `ferrum-view`'s plan, before S3 joins the test rows. The trial must fail on 9feb085's catalog, naming the missing cases, and pass at HEAD. S0's brief now says to expand from the list, never by a script of the session.
+
+**Why.** Which cases a file creates is data. The runner computes it when it imports the file, since `it()` is called per loop iteration, so a list taken there needs no reading of loops. A catalog row missing is a behavior's test missing, and conformance compares against the catalog, so nothing downstream shows the gap. `run_tests.ts` already registers `{file, line, describe, name}` before it runs anything, so the list is that array printed.
+
+**Alternatives.** *Static expansion in `tests.cjs`*: it would evaluate loop bounds and `describe` expressions by hand, the same guess the script made. *Leave it to S4's lister*: the lister reads behaviors, not test files, and would not see a case missing from the catalog.
+
+**Confidence.** High.
+
+**Reopens.** A trial in which the page cannot register `webtest-*` cases without running them. Then the list for those files comes from a run, which T6's row records.
+
+**Binding text.** `docs/parity/ferrum-view/plan.md`, step T6; `docs/workflow/specification.md` §9, the S0 row; `docs/workflow/questions.md` (M104 removed). Ledger: E245.
+
+**Checked against.** `tools/cm6/run_tests.ts:1-40`: `cases` is filled by `g.it` with `file`, `line`, `describe` and `name` before the loop that runs them. The escape of 2026-12-18 on `webtest-bidi.ts`, its `made_in` (9feb085) and its note. `docs/parity/ferrum-view/raw/tests.jsonl`: 394 rows, 124 with `generated`, read now. The row of `tools/cm6/tests.cjs` in `tools/README.md`.
