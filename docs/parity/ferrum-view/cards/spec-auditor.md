@@ -183,27 +183,9 @@ configuration, the facets it declares, `Rect`), `dom.ts` `flattenRect` and `scro
 `update`), `view.cm6.072.d1` (Q6, `cursorScrollMargin`). Register rows on your items: `view.imp.003`, `view.imp.005`
 (candidates), `view.imp.002` (in part).
 
-## layer (b)
-
-**Redoes:** none
-
-<!-- refs:planned docs/parity/ferrum-view/fixtures/layer.jsonl docs/parity/ferrum-view/raw/layer-positions.jsonl -->
-
-Files: `layer.ts`, `draw-selection.ts`, `scrollpastend.ts`. Your interpreter is
-`docs/parity/ferrum-view/oracle/cm6/layer/interp.ts` and your generator
-`docs/parity/ferrum-view/oracle/cm6/layer/gen.ts` (`order.json` names it). The (a) run's page probes under
-`docs/parity/ferrum-view/oracle/cm6/layer/` give the inputs that reach each behavior; they are not generators. Its iOS
-branches were probed through `probe-ios-shim.ts`, which makes cm6's `browser.ts` read `ios`: the runner has no iOS page,
-so a behavior reached only there gets a `golden_note` that names that probe and its case. Pieces of width 0 and of
-negative height are cm6's output (`view.rectanglesForRange.B8`, `B11`; layer-q2): record them as they come. Results in
-a scrolled editor turn on layer-q1 (`view.rectanglesForRange.B9`), and in a CSS-scaled editor on layer-q3: give each
-its fixtures, scrolled and unscrolled, scaled and not.
-
 ## tooltip (b)
 
 **Redoes:** none
-
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/tooltip/gen.ts docs/parity/ferrum-view/fixtures/tooltip.jsonl docs/parity/ferrum-view/raw/tooltip-positions.jsonl -->
 
 Files: `tooltip.ts` with its hover units, `dom.ts` `clipMargins`. Your interpreter is
 `docs/parity/ferrum-view/oracle/cm6/tooltip/interp.ts` and your generator
@@ -218,8 +200,6 @@ each gets its fixtures. The hover side on astral text (tooltip-q1) and on a righ
 
 **Redoes:** none
 
-<!-- refs:planned docs/parity/ferrum-view/raw/view-positions.jsonl -->
-
 Files: `editorview.ts` but the members other chunks own, `dom.ts` `flattenRect` and `scrollRectIntoView`, `index.ts`.
 Your interpreter is `docs/parity/ferrum-view/oracle/cm6/view/interp.ts` and your generator
 `docs/parity/ferrum-view/oracle/cm6/view/gen.ts` (`order.json` names it). The (a) run's page probes
@@ -233,7 +213,7 @@ The measure's round limit (`view.EditorView.measure.B9`, view-q3) and the phrase
 
 **Redoes:** none
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/extension/gen.ts docs/parity/ferrum-view/oracle/cm6/extension/interp.ts docs/parity/ferrum-view/fixtures/extension.jsonl docs/parity/ferrum-view/raw/extension-positions.jsonl -->
+<!-- refs:planned docs/parity/ferrum-view/raw/extension-positions.jsonl -->
 
 Files: `extension.ts`, `keymap.ts`, `browser.ts`. Your interpreter is
 `docs/parity/ferrum-view/oracle/cm6/extension/interp.ts` and your generator

@@ -364,6 +364,7 @@ def main():
     on_disk = {c: sorted(f for f in os.listdir(os.path.join(base, "oracle", "cm6", c)) if f.endswith(".ts"))
                for c in chunks if os.path.isdir(os.path.join(base, "oracle", "cm6", c))}
     for c, files in chunks.items():
+        if not mine_c(c): continue  # --chunk: another chunk's generator may still be being written by its own run
         missing = [f for f in files if f not in on_disk.get(c, [])]
         if missing: bad.append(f"order.json names generators that do not exist in {c}: {missing}")
     seeds = seed_sources(os.path.join(base, "oracle", "cm6"), chunks)
