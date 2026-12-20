@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The two checks an S2 run of a chunk passes before it reports (docs/parity/ferrum-view/plan.md, step T3, and its
+"""The checks an S2 run of a chunk passes before it reports (docs/parity/ferrum-view/plan.md, step T3, and its
 paragraph "The skeleton, and the two checks of T3"). tools/spec_check.py runs both for each `--chunk` of a crate
 whose S1 wrote raw/functions.jsonl; run alone:
 
@@ -47,6 +47,18 @@ stops: their behaviors are the chunk's to write too.
    `item_id` of at least one of the chunk's behaviors. Fails on each that is not: a row with no unit (a config field,
    an interface member) is reached by no skeleton entry, so check 1 cannot see it missing (`view.cm6.285`, a field of
    `MarkDecorationSpec`, was in neither file list of motion's two parts).
+
+5. Contracts (Q37 of ferrum-view). The chunk's raw/<chunk>-contracts.jsonl rows are `item_id, units, question,
+   logic, fake`: `item_id` an id of raw/inventory.jsonl or null (a question no single row owns), `units` the units at
+   which the question reaches the platform, each written `<file>:<line> <symbol>` as raw/functions.jsonl gives them
+   (`mirrors/cm6/view/src/dropcursor.ts:42 drawDropCursor.readPos`, the form tools/cm6/unit_facts.py prints). Fails on
+   an `item_id` that is no inventory id, on a `units` entry that is no unit of the chunk's scope, on a row of the chunk
+   disposed CONTRACT that no row's `item_id` names, and on a unit of the scope that reaches the platform and that no
+   row's `units` names. A unit reaches the platform when it reads it directly (`dom` in raw/functions.jsonl: the DOM,
+   the browser, the clock) or calls a unit that is in no chunk's scope and reads it or reaches it (`dom`,
+   `dom_reach`): the question is asked where the kept code meets the platform, and the units that only compute over
+   the answer are check 1's. A chunk of PRE_Q37 whose file has no row with `units` is not failed: the check prints
+   what it would fail, until its S4 matcher writes them (plan.md "S4: what changes for this crate").
 
 `--files` limits the scope to the units of those files (names under the package's src/): a run cut into parts (the plan's
 "S2: the chunks") passes the join on its part's files; the last part runs without it. Exit status 1 when a check fails. The full lists are written to .scratch/chunk-checks/<crate>-<chunk>-*.jsonl.
@@ -252,6 +264,58 @@ def ids_check(d, chunk):
     return dup, held, alien
 
 
+# Chunks whose (a) run wrote raw/<chunk>-contracts.jsonl before check 5 (Q37): their S4 matcher writes `units`, and
+# the orchestrator empties this set at the end of S4 (plan.md "S4: what changes for this crate").
+PRE_Q37 = {'decoration', 'heights', 'view', 'extension', 'motion', 'layer', 'tooltip', 'gutter'}
+
+
+def unit_key(u):
+    return f"{u['file']}:{u['line']} {u['symbol']}"
+
+
+def contracts_check(d, crate, chunk, units, files):
+    """Check 5: (failures, enforced). The rows of raw/<chunk>-contracts.jsonl against the units of the scope that reach
+    the platform and the chunk's rows disposed CONTRACT."""
+    rows = jsonl(os.path.join(d['base'], 'raw', f'{chunk}-contracts.jsonl'))
+    ids = {r['id'] for r in d['inv']}
+    mine = {unit_key(u) for u in units}
+    every = set()  # units in some chunk's scope
+    for c in {r.get('chunk') for r in d['inv']} | {f.get('chunk') for f in d['files'].values()} | {u.get('chunk') for u in d['udisp'].values()}:
+        if c:
+            every |= {unit_key(u) for u in scope(d, c)[0]}
+    by = {unit_key(u): u for u in d['units']}
+    reach = []
+    for u in units:
+        via = [c for c in u.get('calls', ()) if c in by and c not in every and (by[c]['dom'] or by[c]['dom_reach'])]
+        if u['dom'] or via:
+            reach.append((u, via))
+    named = {k for r in rows for k in r.get('units') or ()}
+    bad_id = [r.get('item_id') for r in rows if r.get('item_id') is not None and r.get('item_id') not in ids]
+    bad_unit = sorted(k for k in named if k not in mine and (not files or k.split(':')[0].split('/')[-1] in files))
+    items = {r.get('item_id') for r in rows}
+    rowless = [r['id'] for r in d['inv'] if r.get('chunk') == chunk and r.get('disposition') == 'CONTRACT'
+               and (not files or r.get('file', '').split('/')[-1] in files) and r['id'] not in items]
+    unasked = [{'unit': unit_key(u), 'dom': sorted({x['name'] for x in u['dom']}), 'via': via}
+               for u, via in reach if unit_key(u) not in named]
+    enforced = not (chunk in PRE_Q37 and not any('units' in r for r in rows))
+    print(f"{chunk} contracts: rows {len(rows)}, units of the scope that reach the platform {len(reach)} "
+          f"({sum(1 for u, _ in reach if u['dom'])} directly), not named by a row {len(unasked)}; rows disposed CONTRACT "
+          f"with no row {len(rowless)}; item ids not in the inventory {len(bad_id)}; unit keys not in the scope {len(bad_unit)}"
+          + ('' if enforced else ' (not enforced: written before check 5, Q37)'))
+    bad = []
+    if unasked:
+        p = write(crate, chunk, 'unasked', unasked)
+        bad.append(f"{len(unasked)} units that reach the platform named by no contracts row (all in {p}): "
+                   + ', '.join(x['unit'].split('/')[-1] for x in unasked[:SHOW]))
+    if rowless:
+        bad.append(f"{len(rowless)} rows disposed CONTRACT with no contracts row: " + ', '.join(rowless[:SHOW]))
+    if bad_id:
+        bad.append(f"{len(bad_id)} contracts item ids not in raw/inventory.jsonl: " + ', '.join(map(str, bad_id[:SHOW])))
+    if bad_unit:
+        bad.append(f"{len(bad_unit)} contracts units not in the chunk's scope: " + ', '.join(bad_unit[:SHOW]))
+    return (bad, True) if enforced else ([], False)
+
+
 def check(crate, chunk, functions=None, text=True, got=None, data=None, files=None):
     """Prints both checks for one chunk; returns the list of failures (empty when it passes)."""
     d = data or load(crate, chunk, functions)
@@ -286,6 +350,7 @@ def check(crate, chunk, functions=None, text=True, got=None, data=None, files=No
     print(f"{chunk} rows: {len(rows_in)} not disposed DROP, with no behavior {len(rowless)}")
     if rowless:
         bad.append(f"{len(rowless)} rows of the chunk with no behavior: " + ', '.join(rowless[:SHOW]))
+    bad += contracts_check(d, crate, chunk, units, files)[0]
     if text:
         result_ops, positional, rows = text_classes(d, crate, chunk, got)
         none = [r for r in rows if not r['astral']]

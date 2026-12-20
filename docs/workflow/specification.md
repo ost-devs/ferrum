@@ -66,7 +66,7 @@ raw/names.jsonl            §7: names the mechanical conversion may not settle
 raw/decisions.jsonl        the consultant's decisions about single items (README.md §3); nobody else writes it
 raw/improvements.jsonl     the consultant's register of ways to be better than cm6 (README.md §1); nobody else writes it
 raw/xc.jsonl               capabilities needed from lower crates, and offered to higher ones
-raw/contracts.jsonl        for a crate with `CONTRACT` items: per item the platform question, the logic's use of each answer, the smallest fake (§7)
+raw/contracts.jsonl        for a crate with `CONTRACT` items: per platform question, its item (or none) and the units where the code reaches the platform, the logic's use of each answer, the smallest fake (§7)
 raw/coverage.jsonl         §8 item 1: lines and branches of cm6 no recorded run reaches (written by the tool)
 raw/fixture-ops.jsonl      §8 item 1: per chunk and op, its kinds and the fixtures and behaviors that run it (written by the tool)
 raw/replay.jsonl           what the crate's fixture replayer does with each op that is not only `api` (the consultant, at S5); nobody else writes it
@@ -158,7 +158,7 @@ For every item in scope (`CORE`, `CONTRACT`, the core-owned part of `SURFACE`, a
    - the editor need underneath, if there is one.
 
    Write `none found` when there is none. These are facts for the consultant, not proposals (`ferrum-foundation.md` §2).
-9. **Contract questions** for `CONTRACT` items:
+9. **Contract questions** for `CONTRACT` items, and for every place where kept code reaches the platform (a unit that reads it, or calls code not ported that does; where the crate's S1 wrote unit facts, a check joins them, as `tools/chunk_checks.py` check 5 for `ferrum-view`): each keyed by its item, or none when no single item owns it, and by those units:
    - the question in cm6 terms, for example "`moveVertically` asks for the coordinates of the head and for the position at (x, y ± line height)";
    - what the logic does with each answer;
    - the smallest fake that reproduces cm6's tests: fixed-width cells, fixed line height, a hand-built tree.
@@ -185,7 +185,7 @@ A cm6 test that looks wrong (for example a loop that overwrites its own random r
 
 The orchestrator writes, from the merged rows:
 
-- `raw/contracts.jsonl` for a crate with `CONTRACT` items: per item the question asked of the platform, what the logic does with each answer, the smallest fake (input to D3, D4 and D8);
+- `raw/contracts.jsonl` for a crate with `CONTRACT` items: per question asked of the platform (its item or none, and the units where the code reaches the platform), what the logic does with each answer, the smallest fake (input to D3, D4 and D8);
 - `raw/xc.jsonl`:
   - every capability this crate needs from a lower crate, checked against the lower crate's specification. A capability missing or different becomes a question in the lower crate's `questions.md`, with a fixture showing what is needed;
   - every capability higher cm6 packages use from this one, for the later stages.
