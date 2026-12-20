@@ -4291,3 +4291,22 @@ Decided by the consultant, at the interval review of `ferrum-view`'s S2 (kind `m
 **Binding text.** `docs/parity/ferrum-view/plan.md` "S2: the chunks", the paragraph on what each run writes; the orchestrator carries it into the card's "S2 (b)" header (write paths, the correction rule) and into `input` part 1's (b) section. `docs/workflow/questions.md` (M108 removed). Ledger: E242.
 
 **Checked against.** `python3 .claude/hooks/guard.py paths spec-auditor docs/parity/ferrum-view/raw/motion-questions.jsonl docs/parity/ferrum-view/raw/motion-behaviors.jsonl` and `… docs/parity/ferrum-view/oracle/cm6/view/gen-wheel.ts docs/parity/ferrum-view/fixtures/view.jsonl docs/parity/ferrum-view/raw/view-behaviors.jsonl docs/parity/ferrum-view/raw/view-positions.jsonl`: 0 outside each. `tools/spec_check.py` reads `order.json`'s generators per chunk in order (`:312`, `:388`), so a second generator of `view` is run after `gen.ts`. No tool reads `raw/<chunk>-questions.jsonl` (`grep` of `tools/`). `docs/parity/ferrum-view/raw/layer-questions.jsonl` read for its shape. The card's "S2 (b)" write list as it stands (`docs/parity/ferrum-view/cards/spec-auditor.md:124-128`).
+
+## 2026-12-20 · The interval review of the method is printed by the ledger when it is due
+Decided by the consultant, at the interval review of `ferrum-view`'s S2 (kind `method`).
+
+**Question.** M62's interval review was due at the step boundary after the merge of `S2, extension (a)`. It was called at 3,180,426 tokens of worker runs since the S2 pilot review, four (a) and (b) runs later. Meanwhile M107 and M108 waited, and three (b) runs' questions were copied by hand. Escape of 2026-12-20, class `orchestrator`.
+
+**Decision.** The trigger is a sum over the ledger, so a tool computes it. `tools/ledger.py add step` prints `METHOD REVIEW DUE` after any step row once the tokens of worker runs (every role but consultant and orchestrator) since the last step row marked `review=method` reach 1,000,000. `report --brief` prints the same line. `review=method` is accepted only on a consultant row, and the orchestrator gives it to each consultant call that held a review of the method (a stage's plan, a pilot review, the interval review, part (a) of a stage's end). The two last such rows in the ledger, `ferrum-state`'s "end-of-stage review (a)" and `ferrum-view`'s "S2 pilot review", were given the field so that the count starts from them. Those are the only edits of earlier rows, and they add a field and change no value.
+
+**Why.** The orchestrator held the rule as skill text and had to add rows by hand at each boundary. It is the case M46 names: a rule that must bind a running session is a check where the session writes. `add step` is the write that ends every step.
+
+**Alternatives.** *A hook on the session's commits*: commits do not mark step boundaries one to one, and the ledger row does. *Counting from consultant rows whose step names a review*: step names are free text, and one wrong match would reset the count silently.
+
+**Confidence.** High.
+
+**Reopens.** A review called later than the first boundary where the line was printed (E243).
+
+**Binding text.** `tools/ledger.py` (`review_due`, the `[review]` field in its docstring, the check in `add`); `docs/workflow/README.md` §7 item 2; `.claude/skills/ferrum-run/SKILL.md` item 8; `tools/README.md`, the row of `tools/ledger.py`. Ledger: E243.
+
+**Checked against.** `python3 tools/ledger.py report --brief` after the edit prints `METHOD REVIEW DUE: 3,180,426 tokens … (ferrum-view 'S2 pilot review', 2026-12-19)`, the orchestrator's own sum. On a copy of the ledger (`ledger.PATH` set to it): a worker row prints the line; a consultant row with `review=method` resets it; a worker row of 999,999 tokens after it prints nothing; one more token prints it; `review=method` on a `spec-auditor` row is refused.

@@ -59,6 +59,13 @@ Kinds and their keys (date defaults to today; numbers are parsed):
                                                                      consumed: the sum over the run's requests of the four
                                                                      usage counts in its transcript (docs/workflow/README.md §8),
                                                                      what the run cost; recorded for workers from 2026-11-24 (M23)
+                                                                     [review]: `method` on a consultant run that held a review
+                                                                     of the method (a stage's plan or pilot review, the interval
+                                                                     review, part (a) of a stage's end); after each step row,
+                                                                     `add` prints METHOD REVIEW DUE when the worker runs since
+                                                                     the last such row reach 1,000,000 tokens, and `report
+                                                                     --brief` prints the same line (M62's interval review was
+                                                                     passed unseen at 1,000,000 and called at 3,180,426: 2026-12-20)
   escape   crate defect class severity made_in found_in cause fix recurs [question] [note]
                                                                      a defect one step made and a later step found
                                                                      (severity: high | low, specification.md §8 item 3);
@@ -141,8 +148,26 @@ def add(kind, pairs):
             if not prev: sys.exit(f"continues={row['continues']!r} is no step of {row['crate']} in the ledger")
             if prev[-1].get("redoes") and prev[-1]["redoes"] != row["redoes"]:
                 sys.exit(f"continues={row['continues']!r}, whose redoes is {prev[-1]['redoes']!r}: a run that does the items a stopped run left gives the same redoes")
+    if kind == "step" and "review" in row and (row["review"] != "method" or row["role"] != "consultant"):
+        sys.exit("review=method is for a consultant run that held a review of the method")
     with open(PATH, "a", encoding="utf-8") as f:
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    if kind == "step": review_due()
+
+
+REVIEW_EVERY = 1_000_000  # docs/workflow/README.md §7 item 2 (M62)
+
+
+def review_due():
+    """Print one line when the worker runs since the last review of the method (the last step row with review=method)
+    reach REVIEW_EVERY tokens: the orchestrator calls the consultant, kind `method`, at that step boundary. Workers are
+    every role but the consultant's and the orchestrator's; a run with tokens=none counts 0."""
+    rows = load()
+    last = max((i for i, r in enumerate(rows) if r["kind"] == "step" and r.get("review") == "method"), default=-1)
+    since = sum(r["tokens"] or 0 for r in rows[last + 1:] if r["kind"] == "step" and r["role"] not in ("consultant", "orchestrator"))
+    if since >= REVIEW_EVERY:
+        at = f"{rows[last]['crate']} {rows[last]['step']!r}, {rows[last]['date']}" if last >= 0 else "none recorded"
+        print(f"METHOD REVIEW DUE: {since:,} tokens of worker runs since the last review of the method ({at}): call the consultant, kind method, before the next step, and record its row with review=method (docs/workflow/README.md §7 item 2, M62)")
 
 
 def brief(crate=None):
@@ -175,6 +200,8 @@ def brief(crate=None):
         res = done.get(r["id"])
         if res and res["outcome"] != "partial": continue
         print(f"- {r['id']}: {r['check_at']}" + (" (partial)" if res else ""))
+    print()
+    review_due()
 
 
 def report(crate=None, settled=False):
