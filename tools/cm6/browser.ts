@@ -84,7 +84,8 @@ const CLOCK = `(() => {
 })()`
 
 /** The test globals of a page of cm6's webtest files: describe, it (as __ferrumIt with its file and line), the #workspace
- * element tempview.ts mounts views in, and __ferrumTests(), which runs every case in file and call order. A case that
+ * element tempview.ts mounts views in, and __ferrumTests(), which runs every case in file and call order
+ * (__ferrumTests(true) lists them, {file, line, describe, name}, and runs none). A case that
  * returns a promise is awaited on the runner's clock: a real task, then 10 ms of the clock, until it settles or 30 s of
  * the clock pass ("timeout"). */
 const WEBTEST_GLOBALS = `
@@ -95,8 +96,9 @@ g.it = () => { throw new Error("it() without its line: the test file was not loa
 // as cm6's test page (@marijn/testtool 0.1.3, testHTML) styles it
 const ws = document.createElement("div"); ws.id = "workspace"; ws.setAttribute("style", "opacity: 0; position: fixed; top: 0; left: 0; width: 20em;")
 document.body.appendChild(ws)
-g.__ferrumTests = async () => {
+g.__ferrumTests = async (list = false) => {
   const clock = g.__ferrumClock, out: string[] = []
+  if (list) return cases.map(c => JSON.stringify({file: c.file, line: c.line, describe: c.describe, name: c.name})).join("\\n")
   for (const c of cases) {
     let result = "pass", message: string | undefined
     try {
@@ -441,12 +443,12 @@ export const openBrowser = (o: {crate: string, chunk: string | null, harness?: s
 
 /** cm6's webtest files of a test directory (<copy>/cm6/<package>/test) run in the page of linux: one JSON line per
  * it() call, in the format of tools/cm6/run_tests.ts. */
-export async function runWebtests(dir: string, files: string[]): Promise<string[]> {
+export async function runWebtests(dir: string, files: string[], list = false): Promise<string[]> {
   const pkg = basename(resolve(dir, ".."))
   const b = await Runner.open({crate: `ferrum-${pkg}`, chunk: null, tests: {dir, files}})
   try {
     const page = await b.page("linux")
-    const out: string = await page.eval("__ferrumTests()", true)
+    const out: string = await page.eval(`__ferrumTests(${list})`, true)
     return out ? out.split("\n") : []
   } finally { await b.close() }
 }

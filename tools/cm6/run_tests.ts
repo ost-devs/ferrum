@@ -6,6 +6,9 @@
 //   {file, line, describe, name, result: "pass" | "fail", message?}
 // file is the test file's name, line the line of the it() call in it (the `line` of raw/tests.jsonl), message the
 // first line of what the test threw, without the location `ist` appends (it names the copy, which differs per run).
+// With --list after <dir>, nothing runs: one line per registered case, {file, line, describe, name}, in the same
+// order (a test file's loop or helper registers one case per it() call it makes, each with the line of that call:
+// tools/spec_check.py joins them with the test rows, M104).
 // cm6's state tests are synchronous; a test that returns a promise is awaited. The files test-*.ts run in Node; the
 // files webtest-*.ts run after them in the page of tools/cm6/browser.ts (`runWebtests`, its header says the page and
 // how a case that returns a promise is awaited on the runner's clock), with the same output.
@@ -26,7 +29,7 @@ const g = globalThis as any
 g.describe = (name: string, fn: () => void) => { stack.push(name); try { fn() } finally { stack.pop() } }
 g.it = (name: string, fn: () => any) => { cases.push({file: basename(current), line: callLine(), describe: stack.join(" > "), name, fn}) }
 
-const dir = resolve(process.argv[2])
+const dir = resolve(process.argv[2]), list = process.argv.includes("--list")
 ;(async () => {
   const files = readdirSync(dir).filter(f => /\.ts$/.test(f)).sort()
   for (const f of files.filter(f => /^test-/.test(f))) {
@@ -34,6 +37,7 @@ const dir = resolve(process.argv[2])
     await import(pathToFileURL(current).href)
   }
   for (const c of cases) {
+    if (list) { process.stdout.write(JSON.stringify({file: c.file, line: c.line, describe: c.describe, name: c.name}) + "\n"); continue }
     let result = "pass", message: string | undefined
     try { await c.fn() } catch (e: any) { result = "fail"; message = String(e?.message ?? e).split("\n")[0].replace(/ at \S+ \(.*\)$/, "").slice(0, 400) }
     process.stdout.write(JSON.stringify({file: c.file, line: c.line, describe: c.describe, name: c.name, result, ...(message ? {message} : {})}) + "\n")
@@ -41,6 +45,6 @@ const dir = resolve(process.argv[2])
   const web = files.filter(f => /^webtest-/.test(f))
   if (web.length) {
     const {runWebtests} = await import("@harness/browser")
-    for (const line of await runWebtests(dir, web)) process.stdout.write(line + "\n")
+    for (const line of await runWebtests(dir, web, list)) process.stdout.write(line + "\n")
   }
 })().catch(e => { console.error(String(e?.stack ?? e)); process.exit(1) })

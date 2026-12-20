@@ -202,6 +202,20 @@ def code_of(path):
     return "".join(out)
 
 
+def registered_tests(crate, pkg):
+    """The cases cm6's runner registers for the package's test files, run none (tools/cm6/run_tests.ts --list, in a copy
+    of the harness that holds the tests: tools/oracle_patch.py `patched` with an empty patch)."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import oracle_patch
+    empty = os.path.join(ROOT, ".scratch", "spec-check-empty.patch")
+    open(empty, "w").close()
+    ts = oracle_patch.patched(crate, "tests-list", patch=empty, name="tests-list")
+    r = subprocess.run(["npx", "--yes", "tsx", "--tsconfig", ts, os.path.join("tools", "cm6", "run_tests.ts"),
+                        os.path.join(os.path.dirname(ts), "cm6", pkg, "test"), "--list"], cwd=ROOT, capture_output=True, text=True, timeout=1800)
+    if r.returncode: sys.exit(f"tools/cm6/run_tests.ts --list did not run: {r.stderr[-800:]}")
+    return [json.loads(l) for l in r.stdout.split("\n") if l.startswith("{")]
+
+
 _line_maps = {}
 def mirror_site(at, pkg):
     """A throw site "mirrors/cm6/<p>/src/<file>:<line>" whose line is that of the harness copy
@@ -380,6 +394,19 @@ def main():
     if orphan: bad.append(f"{len(orphan)} behavior ids cited by fixtures that do not exist: {orphan[:10]}")
     unclassified = [t["id"] for t in tests if not t.get("class") and (not per_chunk or t["id"] in {x["id"] for c in specified if not only or c in only for x in opt(f"{c}-tests.jsonl")})]
     if unclassified: bad.append(f"{len(unclassified)} test cases without a class: {unclassified[:10]}")
+    # The test cases cm6's runner registers against the test rows (M104, the plan's T6): a loop or helper of a test
+    # file registers one case per it() call, each with that call's line; a row is (file, line, describe, name).
+    # On the whole crate only: a --chunk run's rows are part of a catalog other chunks fill too.
+    if not only and os.path.isdir(os.path.join(ROOT, "mirrors", "cm6", pkg, "test")):
+        reg = registered_tests(crate, pkg)
+        key = lambda t: (t["file"].split("/")[-1], t["line"], t["describe"] or "", t["name"])
+        have, want = collections.Counter(map(key, tests)), collections.Counter(map(key, reg))
+        no_row, no_case = sorted((want - have).elements()), sorted((have - want).elements())
+        print(f"test cases cm6's runner registers: {len(reg)}; test rows {len(tests)}; registered with no row {len(no_row)}; "
+              f"rows no registered case matches {len(no_case)}")
+        if no_row: bad.append(f"{len(no_row)} registered test cases with no row (file, line, describe, name): {no_row[:10]}")
+        if no_case: bad.append(f"{len(no_case)} test rows no registered case matches: {no_case[:10]}")
+
     on_disk = {c: sorted(f for f in os.listdir(os.path.join(base, "oracle", "cm6", c)) if f.endswith(".ts"))
                for c in chunks if os.path.isdir(os.path.join(base, "oracle", "cm6", c))}
     for c, files in chunks.items():
@@ -500,6 +527,7 @@ def main():
         order_of = {c: i for i, c in enumerate(chunks)}
         with open(ops_path, "w", encoding="utf-8") as f:
             for o in sorted(ops, key=lambda o: (order_of[o["chunk"]], o["op"])): f.write(json.dumps(o, ensure_ascii=False) + "\n")
+
 
         work = os.path.join(ROOT, ".scratch", "spec-check" + "".join("-" + c for c in only))  # one per --chunk set: runs for different chunks may overlap
         shutil.rmtree(work, ignore_errors=True); os.makedirs(os.path.join(work, "docs", "parity"))
