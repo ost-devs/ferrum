@@ -1,0 +1,21 @@
+{
+ "done": [
+  "probes:probe-bidi-node.ts",
+  "probes:probe-page-bidi.ts",
+  "view.cm6.163",
+  "view.cm6.164",
+  "view.cm6.165",
+  "view.cm6.166",
+  "view.cm6.167",
+  "view.cm6.168",
+  "view.cm6.169",
+  "view.cm6.170",
+  "units:bidi.ts",
+  "skeleton:bidi.ts",
+  "tests:webtest-bidi#001-#136",
+  "throws",
+  "contracts",
+  "questions"
+ ],
+ "remaining": []
+}

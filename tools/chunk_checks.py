@@ -43,6 +43,11 @@ stops: their behaviors are the chunk's to write too.
    `.<chunk>.B<n>` (`view.WidgetType.estimatedHeight.decoration.B1`): ids are one space across the crate (the S3
    join, the replayer, tools/impl_check.py), and two runs of a batch cannot see each other's files (Q34 of ferrum-view).
 
+4. Rows. Every row of raw/inventory.jsonl whose `chunk` is the chunk and whose disposition is not DROP is the
+   `item_id` of at least one of the chunk's behaviors. Fails on each that is not: a row with no unit (a config field,
+   an interface member) is reached by no skeleton entry, so check 1 cannot see it missing (`view.cm6.285`, a field of
+   `MarkDecorationSpec`, was in neither file list of motion's two parts).
+
 `--files` limits the scope to the units of those files (names under the package's src/): a run cut into parts (the plan's
 "S2: the chunks") passes the join on its part's files; the last part runs without it. Exit status 1 when a check fails. The full lists are written to .scratch/chunk-checks/<crate>-<chunk>-*.jsonl.
 """
@@ -274,6 +279,13 @@ def check(crate, chunk, functions=None, text=True, got=None, data=None, files=No
           f"of another chunk's item without .{chunk}.B<n> {len(ids[2])}")
     for name, l in zip(('duplicated in this chunk', "held by another chunk's file too", f"of another chunk's item, not named <...>.{chunk}.B<n>"), ids):
         if l: bad.append(f'{len(l)} behavior ids {name}: ' + ', '.join(l[:SHOW]))
+    rows_in = [r for r in d['inv'] if r.get('chunk') == chunk and not dropped(r.get('disposition'))
+               and (not files or r.get('file', '').split('/')[-1] in files)]
+    cited = {b['item_id'] for b in d['beh']}
+    rowless = [r['id'] for r in rows_in if r['id'] not in cited]
+    print(f"{chunk} rows: {len(rows_in)} not disposed DROP, with no behavior {len(rowless)}")
+    if rowless:
+        bad.append(f"{len(rowless)} rows of the chunk with no behavior: " + ', '.join(rowless[:SHOW]))
     if text:
         result_ops, positional, rows = text_classes(d, crate, chunk, got)
         none = [r for r in rows if not r['astral']]
