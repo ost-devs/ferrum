@@ -181,22 +181,22 @@ rows), the behaviors flagged by coincidence with their fixtures, the time per pr
 findings that most bear on the design or the pilot review, with ids; then the two lines of `CLAUDE.md` "Reporting
 from a card".
 
-## render (a), part 1
+## render (a), part 2
 
 **Redoes:** none
 
-Files: `theme.ts` (10 units), `attributes.ts` (4), and the rows and units of other files disposed with D7: the
-chunk's 29 rows (`python3 tools/chunk_checks.py ferrum-view render --scope` lists its units by file): `editorview.ts`'s
-themes, attributes, `styleModule`, `themeClasses`, `blockWrappers`, `lineWrapping`; `extension.ts`'s; `decoration.ts`'s
-mark, line and block-wrapper attributes, `BlockWrapper`, and the widgets' `toDOM`, `updateDOM`, `coordsAt`, `destroy`
-(`view.cm6.133`, `.135`, `.139`, `.140`, `CONTRACT`); the class rows of layers, gutters and dialogs (`view.cm6.264`,
-`.307`, `.319`, `.324`); `draw-selection.ts`'s and `tooltip.ts`'s base-theme data. Parts 2 to 4 (`buildtile.ts`,
-`tile.ts`, `docview.ts`) run after you and append to your files. No cm6 test file in this part. Decisions: D7
-(`docs/foundation/ferrum-foundation.md` §6, the style model). Open: Q29 (`docs/parity/ferrum-view/questions.md`, what
-content client code builds as a DOM node becomes in a native view), on the widgets' rows: record what cm6 does and
-cite Q29 where a behavior turns on it. Register rows: `view.imp.001` (candidate). Your check: `python3
-tools/chunk_checks.py ferrum-view render --no-text --files theme.ts,attributes.ts,editorview.ts,extension.ts,decoration.ts,gutter.ts,layer.ts,dialog.ts,draw-selection.ts,tooltip.ts`;
-its contracts lines (check 5) on the four widget rows and on the units of those files.
+Files: `buildtile.ts` (66 units; `python3 tools/chunk_checks.py ferrum-view render --scope` lists them). Part 1 wrote
+the chunk's files for `theme.ts`, `attributes.ts` and the D7 rows (`raw/render-*.jsonl`, `raw/render.progress`, probes
+under `docs/parity/ferrum-view/oracle/cm6/render/`): append to them, with question ids from `render-q4`, and leave
+part 1's rows as they are. Parts 3 (`tile.ts`) and 4 (`docview.ts`) run after you. Test file:
+`mirrors/cm6/view/test/webtest-draw-decoration.ts` (97), its rows in `raw/render-tests.jsonl`. Decisions:
+`docs/decisions/ferrum-view.md` "2026-12-19 · S1 dispositions (5)", items 2 and 4 (`sed -n 297,326p`: the render model and
+which ranges are redrawn `CORE`; the units that decide which drawn widgets are kept, updated or rebuilt `CONTRACT`,
+since they decide when a client's widget gets `toDOM`, `updateDOM` and `destroy`; DOM creation and reuse `DROP`, a
+skeleton note for each such branch with its unit's reason). Open: Q29 (`docs/parity/ferrum-view/questions.md`) on the
+widget behaviors, cited as part 1 did; render-q1 (a reused block wrapper's partial class, `view.imp.001`) where your
+units reach it. Your check: `python3 tools/chunk_checks.py ferrum-view render --no-text --files
+theme.ts,attributes.ts,editorview.ts,extension.ts,decoration.ts,gutter.ts,layer.ts,dialog.ts,draw-selection.ts,tooltip.ts,buildtile.ts`.
 
 ## input (a), part 1
 
