@@ -179,8 +179,6 @@ from a card".
 
 **Redoes:** none
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/gutter/interp.ts docs/parity/ferrum-view/oracle/cm6/gutter/gen.ts docs/parity/ferrum-view/fixtures/gutter.jsonl docs/parity/ferrum-view/raw/gutter-positions.jsonl -->
-
 Files: `gutter.ts`, `panel.ts`, `dialog.ts`, and `PanelGroup.syncClasses`. Your interpreter is
 `docs/parity/ferrum-view/oracle/cm6/gutter/interp.ts` and your generator
 `docs/parity/ferrum-view/oracle/cm6/gutter/gen.ts` (`order.json` names it). The (a) run's page probes
@@ -194,6 +192,47 @@ goes to `logException` (`view.panelPlugin.update.B7`, `B8`, `view.createDialog.B
 what shows after it. The gutters' `coveredMargins` with right-to-left content in a left-to-right editor
 (`view.gutterView.provide.B2`, gutter-q3): fixtures of both directions of content and editor.
 
+## motion (b), part 1
+
+**Redoes:** none
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/motion/interp.ts docs/parity/ferrum-view/oracle/cm6/motion/gen-1.ts docs/parity/ferrum-view/fixtures/motion.jsonl docs/parity/ferrum-view/raw/motion-positions.jsonl -->
+
+Files: `bidi.ts`; your behaviors are the ones of `raw/motion-behaviors.jsonl` whose `cm6` cites it. Your generator is
+`docs/parity/ferrum-view/oracle/cm6/motion/gen-1.ts` (`order.json` names it); you write
+`docs/parity/ferrum-view/oracle/cm6/motion/interp.ts`, which part 2 extends. The (a) run's probes
+`probe-bidi-node.ts` and `probe-page-bidi.ts` under `docs/parity/ferrum-view/oracle/cm6/motion/` give the inputs that
+reach each behavior and the browser's display order; they are not generators. Module state of `bidi.ts` that one
+analysis leaves for the next (the bracket limit of `view.BidiSpan.B28`, Q15; the W5 entry of `view.BidiSpan.B22`, Q16)
+is built by the steps of one program, each program starting from a page load (property 9): give fixtures of a fresh
+realm and of each state an earlier analysis leaves. An isolate inside a left-to-right run of a right-to-left line
+(`view.BidiSpan.B37`, `view.EditorView.moveByChar.B11`, motion-q1) makes `moveByChar` cycle: such a program runs as
+`b.run(input, ms)` where it may not end. Where the browser's display order is the result a behavior is about, the
+fixture records it beside cm6's spans. Your check: `python3 tools/spec_check.py ferrum-view --chunk motion` passes but
+for the behaviors of part 2's files, which have no fixtures yet: give its failing lines and the count of those
+behaviors in each.
+
+## motion (b), part 2
+
+**Redoes:** none
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/motion/gen-2.ts -->
+
+Files: `cursor.ts`, the chunk's `EditorView` members, `MarkDecorationSpec.bidiIsolate`; your behaviors are the ones of
+`raw/motion-behaviors.jsonl` with no fixtures and no `golden_note` after part 1. Part 1 wrote
+`docs/parity/ferrum-view/oracle/cm6/motion/interp.ts`, `fixtures/motion.jsonl` and `raw/motion-positions.jsonl`:
+extend the interpreter, and append fixtures from your generator `docs/parity/ferrum-view/oracle/cm6/motion/gen-2.ts`
+with `fixtureWriter(path, false)` and explicit ids that continue after part 1's last (`order.json` runs `gen-1.ts`,
+then `gen-2.ts`). The (a) run's page probes `probe-page-motion.ts` and `probe-page-coords.ts` under
+`docs/parity/ferrum-view/oracle/cm6/motion/` give the inputs that reach each behavior. `posAtCoords` outside the
+viewport gets the fixtures decision `view.cm6.035.d1` (Q17) names, among them moving up from a line below the
+viewport (`view.EditorView.moveVertically.B11`, motion-q5) and down from the same start; the estimate's column and
+wrapped rows (`view.EditorView.posAtCoords.B11`, `.B12`, `view.EditorView.moveVertically.B10`) are the behaviors of
+`view.imp.010`. Precise `posAtCoords` on drawn empty lines and on the empty document (`view.EditorView.posAtCoords.B9`,
+motion-q6), and `moveByChar` across lines of different direction with `perLineTextDirection` (`.moveByChar.B13`,
+motion-q4): fixtures of each. Your check: `python3 tools/spec_check.py ferrum-view --chunk motion` passes on the
+whole chunk.
+
 ## view (a)
 
 **Redoes:** none
@@ -203,16 +242,4 @@ configuration, the facets it declares, `Rect`), `dom.ts` `flattenRect` and `scro
 39 units, 217 branch entries). No cm6 test file. Decisions: `view.cm6.062.d1` (Q4, an update listener that panics in
 `update`), `view.cm6.072.d1` (Q6, `cursorScrollMargin`). Register rows on your items: `view.imp.003`, `view.imp.005`
 (candidates), `view.imp.002` (in part).
-
-## motion (a), part 2
-
-**Redoes:** none
-
-Files: `cursor.ts` (22 units), the `EditorView` members of motion, coordinates and direction (15 units of
-`editorview.ts`), and `MarkDecorationSpec.bidiIsolate` (`view.cm6.285`, `mirrors/cm6/view/src/decoration.ts:34`, the
-chunk's one row outside these files: the plan's file list leaves it out, its row count holds it); part 1 wrote `bidi.ts`'s behaviors: append to its files and keep their ids, and read its behaviors
-where your units call `bidi.ts`. Test files: `mirrors/cm6/view/test/webtest-coords.ts` (31 cases),
-`mirrors/cm6/view/test/webtest-motion.ts` (2), `mirrors/cm6/view/test/webtest-direction.ts` (2). Your check:
-`python3 tools/chunk_checks.py ferrum-view motion --no-text`, on the whole chunk. Decision: `view.cm6.035.d1` (Q17,
-`posAtCoords`' estimate outside the viewport). Register row: `view.imp.010` (scheduled).
 
