@@ -21,7 +21,7 @@
                                                          touched (a path, or a command's first words), so that a pilot's
                                                          size is split by part of its card from the transcript, never
                                                          from the worker's own count (M39)
-    python3 tools/ledger.py watch <agent id | transcript.jsonl> [--estimate <tokens>] [--report <tokens>] --stop <tokens> [--poll <s>] [--find <s>]
+    python3 tools/ledger.py watch <agent id | transcript.jsonl> [--estimate <tokens>] --stop <tokens> [--poll <s>] [--find <s>]
                                                          waits, printing nothing, until a running worker's context (the
                                                          `tokens` of `usage`) reaches its stop line, then prints one line
                                                          and exits: run it with Bash `run_in_background` and the session
@@ -351,30 +351,16 @@ def usage(path):
     print(json.dumps(out, indent=1 if "--breakdown" in sys.argv else None))
 
 
-# What a worker is told at its report line (M62): .claude/hooks/stop_line.py adds it to the worker's context after
-# each of its tool calls once the watcher has written it.
-REPORT_LINE = """Your run has reached its report line ({last:,} tokens; your card's estimate was {estimate}). This is not an error, and the work you have done is kept.
-- If every item of your card is written and only its checks and its commit remain, run those checks, commit as your card says, and nothing else.
-- Otherwise start no new item and no new edit. Leave what you wrote as it is, uncommitted; the orchestrator runs your card's checks on it.
-- If your output is the record of decisions (the consultant): a decision you have already reached counts as written work, not as a new item. Record it now, binding text and entry, and commit it; take up no decision you have not reached (M67).
-- If your output is a record of findings or verdicts (a reviewer, a verifier): a finding or verdict you have already confirmed counts as written work, not as a new item. Write each now to your card's file and commit as your card says; read nothing more to confirm another (M102).
-Then end your run with your report, and begin it with your account:
-1. each item of your card, by its number or name: committed (the commit), written and not committed, started (what is written and what is missing), or not started;
-2. the checks you ran last and their result;
-3. where your tokens went beyond what your card expected, in one or two lines: what you read or looked up that the card did not name, what you had to work out, or a check that kept failing.
-Above {stop:,} tokens your run is stopped without a report."""
-
-
 def watch(target, args):
-    """Wait for a worker's context to reach its lines. --report <tokens> (M62): write the worker's flag file, which
-    .claude/hooks/stop_line.py turns into a message in its context, and keep watching, printing nothing (the session
-    is not woken: the worker's own report brings the account). --stop <tokens>: print one line and exit, which wakes
-    the session to stop the worker with TaskStop. The flag file is removed when the watcher exits."""
+    """Wait for a worker's context to reach its line (--stop <tokens>, 2 times its estimate), then print one line and
+    exit, which wakes the session: the orchestrator reads what the run did since its last line and lets it go on to a
+    further line or stops it (docs/workflow/README.md §5 "Stop-loss"). No line tells a run to stop and report: a price
+    is no reason to leave work unfinished (M107; the report line of M62 and its hook stop_line.py are removed)."""
     import glob, signal, time
-    for s in (signal.SIGTERM, signal.SIGHUP): signal.signal(s, lambda *_: sys.exit(0))  # TaskStop: still remove the flag
+    for s in (signal.SIGTERM, signal.SIGHUP): signal.signal(s, lambda *_: sys.exit(0))  # TaskStop ends it quietly
+    if "--report" in args: sys.exit("watch has no --report since M107: a run is not told to stop at a size; give --estimate <e> --stop <2 e> (docs/workflow/README.md §5 \"Stop-loss\")")
     if "--stop" not in args: sys.exit("watch needs --stop <tokens>")
     stop = int(args[args.index("--stop") + 1])
-    report = int(args[args.index("--report") + 1]) if "--report" in args else None
     estimate = args[args.index("--estimate") + 1] if "--estimate" in args else "not given"
     poll = float(args[args.index("--poll") + 1]) if "--poll" in args else 20
     # M80: a watcher whose pattern matches no transcript after --find seconds watches nothing (a mistyped agent id):
@@ -383,27 +369,18 @@ def watch(target, args):
     find = float(args[args.index("--find") + 1]) if "--find" in args else 300
     started = time.monotonic()
     pattern = target if target.endswith(".jsonl") else os.path.expanduser(f"~/.claude/projects/*/*/subagents/agent-{target}.jsonl")  # refs:ignore: Claude Code's location, outside the repository
-    agent = re.sub(r"^agent-|\.jsonl$", "", os.path.basename(target))
-    flag = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".scratch", "stop-line", agent)
-    try:
-        while True:
-            found = glob.glob(pattern)
-            if len(found) > 1: sys.exit(f"{len(found)} transcripts match {pattern}: give the path")
-            if not found and time.monotonic() - started > find:
-                print(f"NO TRANSCRIPT after {find:.0f} s: nothing matches {pattern}; the agent id is not one a spawn returned, or the worker never started: restart the watcher with the id the spawn gave")
-                sys.exit(2)
-            if found:
-                n, last, total = sizes(found[0])
-                if report is not None and (last or 0) >= report and not os.path.exists(flag):
-                    os.makedirs(os.path.dirname(flag), exist_ok=True)
-                    with open(flag, "w", encoding="utf-8") as f:
-                        f.write(REPORT_LINE.format(last=last, estimate=f"{int(estimate):,}" if estimate.isdigit() else estimate, stop=stop))
-                if (last or 0) >= stop:
-                    print(f"STOP LINE reached: {last:,} tokens of {stop:,} after {n} requests ({total:,} consumed): stop the worker (TaskStop)")
-                    return
-            time.sleep(poll)
-    finally:
-        if os.path.exists(flag): os.remove(flag)
+    while True:
+        found = glob.glob(pattern)
+        if len(found) > 1: sys.exit(f"{len(found)} transcripts match {pattern}: give the path")
+        if not found and time.monotonic() - started > find:
+            print(f"NO TRANSCRIPT after {find:.0f} s: nothing matches {pattern}; the agent id is not one a spawn returned, or the worker never started: restart the watcher with the id the spawn gave")
+            sys.exit(2)
+        if found:
+            n, last, total = sizes(found[0])
+            if (last or 0) >= stop:
+                print(f"LINE reached: {last:,} tokens of {stop:,} (estimate {estimate}) after {n} requests ({total:,} consumed): read its requests since the last line (ledger.py usage {found[0]} --timeline); progressing: watch again with --stop one estimate further; looping: TaskStop and a method question (docs/workflow/README.md §5 \"Stop-loss\")")
+                return
+        time.sleep(poll)
 
 
 if __name__ == "__main__":
