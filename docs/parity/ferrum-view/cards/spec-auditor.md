@@ -214,26 +214,6 @@ input.ts,rectangular-selection.ts,dropcursor.ts`; its lines on units of `input.t
 2's: give their count. Events the page can send are those of `tools/cm6/browser.ts` (`input.mouse`, `input.key`,
 `input.text`, `input.compose`; no wheel deltas, no touch op): a behavior only another event reaches says so.
 
-## motion (b), part 1
-
-**Redoes:** none
-
-<!-- refs:planned docs/parity/ferrum-view/raw/motion-positions.jsonl -->
-
-Files: `bidi.ts`; your behaviors are the ones of `raw/motion-behaviors.jsonl` whose `cm6` cites it. Your generator is
-`docs/parity/ferrum-view/oracle/cm6/motion/gen-1.ts` (`order.json` names it); you write
-`docs/parity/ferrum-view/oracle/cm6/motion/interp.ts`, which part 2 extends. The (a) run's probes
-`probe-bidi-node.ts` and `probe-page-bidi.ts` under `docs/parity/ferrum-view/oracle/cm6/motion/` give the inputs that
-reach each behavior and the browser's display order; they are not generators. Module state of `bidi.ts` that one
-analysis leaves for the next (the bracket limit of `view.BidiSpan.B28`, Q15; the W5 entry of `view.BidiSpan.B22`, Q16)
-is built by the steps of one program, each program starting from a page load (property 9): give fixtures of a fresh
-realm and of each state an earlier analysis leaves. An isolate inside a left-to-right run of a right-to-left line
-(`view.BidiSpan.B37`, `view.EditorView.moveByChar.B11`, motion-q1) makes `moveByChar` cycle: such a program runs as
-`b.run(input, ms)` where it may not end. Where the browser's display order is the result a behavior is about, the
-fixture records it beside cm6's spans. Your check: `python3 tools/spec_check.py ferrum-view --chunk motion` passes but
-for the behaviors of part 2's files, which have no fixtures yet: give its failing lines and the count of those
-behaviors in each.
-
 ## motion (b), part 2
 
 **Redoes:** none
