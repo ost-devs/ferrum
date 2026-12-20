@@ -135,6 +135,8 @@
 //   view.coordsAtPos {view: expr, pos}   [{left, right, top, bottom} of view.coordsAtPos(pos), or null] pos (pos)
 //   view.contentAttr {view: expr, name}   [view.contentDOM.getAttribute(name)]
 //   view.query {view: expr, selector}   [dom.describe of each element of view.contentDOM.querySelectorAll(selector)]
+//   view.queryElement {view: expr, selector}   [view.contentDOM.querySelector(selector): the element itself, or null,
+//                                   for `same`] {harness, identity}
 //   view.lineStyle {view: expr}     [{lineHeight, parsed: parseInt(lineHeight), direction} of the computed style of the
 //                                   first .cm-line]
 //   view.firstChildRect {view: expr, selector, text?}   [{left, right, top, bottom} of the first element matching
@@ -342,6 +344,7 @@ o("view.charWidth", ["api"], (a, p) => { const v = p.ev(a.view); return {default
 o("view.coordsAtPos", ["api"], (a, p) => rect(p.ev(a.view).coordsAtPos(a.pos)))
 o("view.contentAttr", ["api"], (a, p) => p.ev(a.view).contentDOM.getAttribute(a.name))
 o("view.query", ["api"], (a, p) => [...p.ev(a.view).contentDOM.querySelectorAll(a.selector)].map(describe))
+o("view.queryElement", ["harness", "identity"], (a, p) => p.ev(a.view).contentDOM.querySelector(a.selector))
 o("view.lineStyle", ["api"], (a, p) => {
   const s = getComputedStyle(p.ev(a.view).contentDOM.querySelector(".cm-line"))
   return {lineHeight: s.lineHeight, parsed: parseInt(s.lineHeight), direction: s.direction}

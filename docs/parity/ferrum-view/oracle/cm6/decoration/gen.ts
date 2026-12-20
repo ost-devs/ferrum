@@ -7,7 +7,9 @@
 // Seed: 20261219 (rng of @harness/lib). Cases: the fixed cases below, which give the inputs the (a) run's probes
 // (probe-decoration.ts, probe-page-match.ts, probe-page-ext.ts, probe-page-ext2.ts) reached, as programs, plus 24
 // seeded cases: 12 random documents for MatchDecorator (createDeco, then 4 random edits each, every update recorded),
-// 6 for highlightSpecialChars and 6 for highlightWhitespace and highlightTrailingWhitespace.
+// 6 for highlightSpecialChars and 6 for highlightWhitespace and highlightTrailingWhitespace; then, appended by the S2
+// fix run, the TabWidget cases (probe-page-tab.ts) and the empty match of MatchDecorator, run with a limit of 2000 ms
+// (`b.run(input, 2000)`), which records {"timeout": 2000}.
 // Checklist (docs/workflow/specification.md §5 item 5):
 //   empty input: the empty document (highlightActiveLine, placeholder), Decoration.set([]), addRange on [], a
 //     MatchDecorator with no match; single element: one range, one match, one selection range; many: the random docs;
@@ -23,7 +25,8 @@
 //   consumer and extreme values: widget sides 0, ±1, ±10000, ±20000 (clamped), ±0.5, NaN, a string; block and
 //     inlineOrder (merge's block spacers, side -1 and 1); lint's inclusiveEnd mark; language's isolate mark
 //     (inclusive with attributes); fold's replace with a widget; the view's own gap replace (isBlockGap); estimated
-//     heights -1, 0, 4, 5, 10 and line breaks 0, 1, 2; tabSize 4 and 8;
+//     heights -1, 0, 4, 5, 10 and line breaks 0, 1, 2; tabSize 4 and 8; editors scaled by 1.5, 1.3 and 0.7 (fractional
+//     tab widths); a regexp with an empty match (the loop that does not end);
 //   ASCII, BMP non-ASCII, astral, CRLF, lone CR, U+2028: in the MatchDecorator text cases, the special characters'
 //     documents, the active line's text case and the random documents; insertions of an astral character in the
 //     mapping cases;
@@ -179,15 +182,15 @@ async function main() {
   await F("view.cm6.132", ["view.WidgetType.B1", "view.WidgetType.B2"], "widgetDefaults.flags",
     [...v1v2, st("h", op("widget.internal", {of: $("v1"), name: "isHidden"})), st("e", op("widget.internal", {of: $("v1"), name: "editable"})),
      st("ig", op("widget.call", {of: $("v1"), method: "ignoreEvent"}))], {isHidden: $("h"), editable: $("e"), ignoreEvent: $("ig")})
-  await F("view.cm6.135", ["view.WidgetType.updateDOM.B1"], "widgetDefaults.updateDOM",
+  await F("view.cm6.135", ["view.WidgetType.updateDOM.decoration.B1"], "widgetDefaults.updateDOM",
     [...v1v2, st("u", op("widget.call", {of: $("v1"), method: "updateDOM", other: $("v2")}))], {updateDOM: $("u")})
-  await F("view.cm6.136", ["view.WidgetType.estimatedHeight.B1"], "widgetDefaults.estimatedHeight",
+  await F("view.cm6.136", ["view.WidgetType.estimatedHeight.decoration.B1"], "widgetDefaults.estimatedHeight",
     [...v1v2, st("h", op("widget.get", {of: $("v1"), name: "estimatedHeight"}))], {estimatedHeight: $("h")})
-  await F("view.cm6.137", ["view.WidgetType.lineBreaks.B1"], "widgetDefaults.lineBreaks",
+  await F("view.cm6.137", ["view.WidgetType.lineBreaks.decoration.B1"], "widgetDefaults.lineBreaks",
     [...v1v2, st("l", op("widget.get", {of: $("v1"), name: "lineBreaks"}))], {lineBreaks: $("l")})
-  await F("view.cm6.139", ["view.WidgetType.coordsAt.B1"], "widgetDefaults.coordsAt",
+  await F("view.cm6.139", ["view.WidgetType.coordsAt.decoration.B1"], "widgetDefaults.coordsAt",
     [...v1v2, st("c", op("widget.call", {of: $("v1"), method: "coordsAt"}))], {coordsAt: $("c")})
-  await F("view.cm6.140", ["view.WidgetType.destroy.B1"], "widgetDefaults.destroy",
+  await F("view.cm6.140", ["view.WidgetType.destroy.decoration.B1"], "widgetDefaults.destroy",
     [...v1v2, st("d", op("widget.call", {of: $("v1"), method: "destroy"}))], {destroy: $("d")})
   // hasHeight with estimatedHeight -1, 0, 4 and no widget (Decoration.B4)
   await F("view.cm6.122", ["view.Decoration.B4"], "hasHeight",
@@ -474,7 +477,7 @@ async function main() {
   await F("view.cm6.303", ["view.SpecialCharConfig.render.B1", "view.SpecialCharWidget.toDOM.B2"], "sc.renderNull",
     [st("r", op("fn.render", {returnNull: true})), ...scMount("\u0000\u{1F600}", rec({render: $("r")})), ...scSnap, scDoms, scDrawn(".cm-specialChar"), st("calls", op("fn.calls", {of: $("r")}))],
     {doms: $("doms"), drawn: $("drawn"), calls: $("calls"), ...scOut})
-  // tabs reach the TabWidget branch through a client regexp (decoration-q1)
+  // tabs reach the TabWidget branch through a client regexp (view.specialCharPlugin.B3)
   for (const [name, doc, size, add] of [["addTab", "\tx\u0000\n ab\tc", 4, "\\t|x"], ["addTabAstral", "\u{1F600}\tx\n\u{1D400}ab\tc", 4, "\\t"], ["addTab8", "\tx\n abc\td", 8, "\\t"]] as [string, string, number, string][])
     await F("view.cm6.305", ["view.SpecialCharConfig.addSpecialChars.B1", `${SC}.B3`], "sc." + name,
       [st("add", re(add, "")), ...scMount(doc, rec({addSpecialChars: $("add")}), [op("ext.tabSize", {size})]), ...scSnap, decorator, scDoms,
@@ -685,6 +688,56 @@ async function main() {
   }
   await F("view.cm6.189", ["view.highlightActiveLine.B1", "view.highlightActiveLine.B2"], "al.initAstral",
     [...alSetup("\u{1F600}ne\ntwo"), alSnap("d"), st("cls", classes(decoOf()))], {sameExtension: $("same"), deco: $("d"), classes: $("cls")})
+  // TabWidget (special-chars.ts:171-185), reached when a client's regexp matches a tab (the S2 fix run),
+  // appended last so that the earlier fixtures keep their ids: eq and compare between two tabs of one width and against a
+  // special-character widget; the drawn element kept when a re-match gives an equal widget; scaled editors (fractional
+  // widths); a tab after a grapheme cluster and tabs after a CRLF line break
+  const TW = "view.TabWidget"
+  const tabAdd = rec({addSpecialChars: $("add")})
+  await F("view.cm6.187", [`${TW}.constructor.B1`, `${TW}.eq.B1`, `${SC}.B3`], "tab.eq",
+    [st("add", re("\\t", "")), ...scMount("\tx\n\ty\n\u0000", tabAdd, [op("ext.tabSize", {size: 4})]), ...scSnap,
+     st("d", op("set.values", {of: $("set")})),
+     st("a", op("deco.widget", {of: op("item", {of: $("d"), index: 0})})), st("b", op("deco.widget", {of: op("item", {of: $("d"), index: 1})})),
+     st("c", op("deco.widget", {of: op("item", {of: $("d"), index: 2})})),
+     st("r", rec({eq: op("widget.call", {of: $("a"), method: "eq", other: $("b")}), compare: op("widget.compare", {a: $("a"), b: $("b")}),
+       decoEq: op("deco.eq", {a: op("item", {of: $("d"), index: 0}), b: op("item", {of: $("d"), index: 1})}), sameWidget: op("same", {a: $("a"), b: $("b")}),
+       eqSpecial: op("widget.call", {of: $("a"), method: "eq", other: $("c")}), compareSpecial: op("widget.compare", {a: $("a"), b: $("c")}),
+       specialCompareTab: op("widget.compare", {a: $("c"), b: $("a")}),
+       decoEqSpecial: op("deco.eq", {a: op("item", {of: $("d"), index: 0}), b: op("item", {of: $("d"), index: 2})})}))],
+    {...scOut, results: $("r")})
+  for (const [name, doc] of [["tab.redraw", "\tx"], ["tab.redrawAstral", "\u{1F600}\tx"]] as [string, string][]) {
+    const t = doc.indexOf("\t")
+    const retab = dispatch(rec({changes: rec({from: t, to: t + 1, insert: "\t"})}))
+    await F("view.cm6.187", [`${TW}.eq.B1`, `${TW}.eq.B2`, `${TW}.toDOM.B1`, `${SC}.B3`], name,
+      [st("add", re("\\t", "")), ...scMount(doc, tabAdd, [op("ext.tabSize", {size: 4})]), ...scSnap, st("vals0", let_($("vals"))),
+       st("el0", op("view.queryElement", {view: $("v"), selector: ".cm-tab"})), st("drawn0", op("view.query", {view: $("v"), selector: ".cm-tab"})),
+       st("w0", op("deco.widget", {of: op("item", {of: op("set.values", {of: $("set")}), index: 0})})),
+       retab, ...scSnap, st("vals1", let_($("vals"))), st("deco1", let_($("deco"))),
+       st("el1", op("view.queryElement", {view: $("v"), selector: ".cm-tab"})), st("drawn1", op("view.query", {view: $("v"), selector: ".cm-tab"})),
+       st("w1", op("deco.widget", {of: op("item", {of: op("set.values", {of: $("set")}), index: 0})})),
+       retab, ...scSnap,
+       st("el2", op("view.queryElement", {view: $("v"), selector: ".cm-tab"})), st("drawn2", op("view.query", {view: $("v"), selector: ".cm-tab"})),
+       st("w2", op("deco.widget", {of: op("item", {of: op("set.values", {of: $("set")}), index: 0})})),
+       st("r", rec({eq01: op("widget.call", {of: $("w0"), method: "eq", other: $("w1")}), eq12: op("widget.call", {of: $("w1"), method: "eq", other: $("w2")}),
+         sameWidget12: op("same", {a: $("w1"), b: $("w2")}), elementKept01: op("same", {a: $("el0"), b: $("el1")}), elementKept12: op("same", {a: $("el1"), b: $("el2")})}))],
+      {built: $("vals0"), drawnBuilt: $("drawn0"), rematched: $("vals1"), rematchedDeco: $("deco1"), drawnRematched: $("drawn1"),
+       rematchedAgain: $("vals"), rematchedAgainDeco: $("deco"), drawnRematchedAgain: $("drawn2"), results: $("r")})
+  }
+  for (const k of [1.5, 1.3, 0.7]) {
+    await F("view.cm6.187", [`${TW}.constructor.B1`, `${TW}.toDOM.B1`, `${SC}.B3`], "tab.scaled" + String(k).replace(".", "_"),
+      [st("add", re("\\t", "")), ...scMount("\tx", tabAdd, [op("ext.theme", {spec: {"&": {transform: `scale(${k})`, transformOrigin: "0 0"}}})]),
+       dispatch(rec({changes: rec({from: 0, to: 1, insert: "\t"})})), ...scSnap, scDoms, st("cw", op("view.charWidth", {view: $("v")}))],
+      {...scOut, doms: $("doms"), charWidth: $("cw")})
+  }
+  await F("view.cm6.187", [`${TW}.constructor.B1`, `${SC}.B3`], "tab.columns",
+    [st("add", re("\\t", "")), ...scMount("e\u0301\tx\r\n\t\ty\n\u{1D400}\u0301\ta", tabAdd), ...scSnap, st("info", op("view.docInfo", {view: $("v")}))],
+    {...scOut, docInfo: $("info")})
+  // the empty match: MatchDecorator loops on /x*/g (matchdecorator.ts:6-12; Q35, property 10 of docs/parity/ferrum-view/plan.md)
+  {
+    const input = {steps: [st("re", re("x*", "g")), st("mark", mk({class: "m"})), st("m", op("matcher.make", {regexp: $("re"), mode: "deco", deco: $("mark")})),
+      ...mount("ab", []), st("r", listOf(op("matcher.createDeco", {matcher: $("m"), view: $("v")})))], out: {deco: $("r")}, case: "md.emptyMatch", engine}
+    write("view.cm6.213", ["view.iterMatches.B1"], input, b.run(input, 2000)); n++
+  }
   await b.close()  // waits for the runs not awaited above
   console.error(`decoration gen: ${n} fixtures, ${((Date.now() - t0) / n).toFixed(0)} ms per program`)
 }
