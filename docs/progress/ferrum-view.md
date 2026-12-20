@@ -3,7 +3,7 @@
 Where the work is, and nothing else (`docs/workflow/README.md` §5 "State"): what runs and what remains, never what finished. What each finished run cost and found: its `step` row in `python3 tools/ledger.py report ferrum-view` and its evidence file; why: `docs/decisions/`. How this crate goes through the stage: its `plan.md` under `docs/parity/ferrum-view/`, written at the consultant's plan call.
 
 - **Stage:** specification, step S2 of the "Specification" section of `docs/parity/ferrum-view/plan.md`, the chunks after the pilot.
-- **Now:** the (a) runs of `gutter` and of `motion`, part 2 (`docs/parity/ferrum-view/cards/spec-auditor.md`, their sections); the consultant's interval review of the method (`method`, M107, M108).
+- **Now:** the (a) run of `motion`, part 2 (`docs/parity/ferrum-view/cards/spec-auditor.md`, its section); the consultant's interval review of the method (`method`, M107, M108).
 - **Next, in order:** the (b) runs of `motion` and `gutter`; wheel and touch input in the page (`tools/cm6/browser.ts` sends no wheel deltas and has no touch op), before `input`; `render` and `input` last, in the parts of `plan.md` "S2: the chunks"; then S3. A consultant call for the chunks' questions (decoration-q2 to q5, heights-q1 to q8, Q37, and those of `raw/<chunk>-questions.jsonl`) before S3, and Q37 before the (a) runs of `render` and `input`.
 - **Waiting on:** nothing.
 - **Read before acting:** `docs/workflow/README.md` whole; `docs/workflow/specification.md`; `docs/foundation/ferrum-foundation.md` §1–§2; `docs/parity/ferrum-view/questions.md`; the rows of `docs/parity/ferrum-state/raw/improvements.jsonl` whose `when` names `ferrum-view`; M96 in `docs/workflow/questions.md`.

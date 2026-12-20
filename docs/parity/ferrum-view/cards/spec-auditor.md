@@ -195,12 +195,3 @@ where your units call `bidi.ts`. Test files: `mirrors/cm6/view/test/webtest-coor
 `python3 tools/chunk_checks.py ferrum-view motion --no-text`, on the whole chunk. Decision: `view.cm6.035.d1` (Q17,
 `posAtCoords`' estimate outside the viewport). Register row: `view.imp.010` (scheduled).
 
-## gutter (a)
-
-**Redoes:** none
-
-Files: `gutter.ts`, `panel.ts`, `dialog.ts`, and `PanelGroup.syncClasses` (41 rows, 88 units, 197 branch entries). No
-cm6 test file. Decisions: `view.cm6.245.d1` (Q23, `PanelGroup.syncClasses` on a caller's panel container),
-`view.cm6.251.d1` (Q21, a panel's lifecycle), `view.cm6.265.d1` (Q22, the spacer's last marker gets no `destroy`).
-Register rows: `view.imp.014`, `view.imp.015`, `view.imp.016` (candidates). The class rows of gutters and dialogs are
-`render`'s (D7): not yours.
