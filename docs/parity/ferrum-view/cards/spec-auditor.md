@@ -198,22 +198,24 @@ widget behaviors, cited as part 1 did; render-q1 (a reused block wrapper's parti
 units reach it. Your check: `python3 tools/chunk_checks.py ferrum-view render --no-text --files
 theme.ts,attributes.ts,editorview.ts,extension.ts,decoration.ts,gutter.ts,layer.ts,dialog.ts,draw-selection.ts,tooltip.ts,buildtile.ts`.
 
-## input (a), part 1
+## input (a), part 2
 
 **Redoes:** none
 
-Files: `input.ts` lines 1 to 335 and 871 to 1026 (the input state, keys, focus, composition, touch),
-`rectangular-selection.ts` (13 units), `dropcursor.ts` (18 units), with their rows (`view.cm6.186` `dropCursor` and
-`view.cm6.215` `rectangularSelection`, `CONTRACT`; `view.cm6.216` `crosshairCursor`). Parts 2 (`input.ts` lines 336
-to 870) and 3 (`domchange.ts`, `domobserver.ts`, and the rows and units of other files disposed with D8:
-`editorview.ts`, `extension.ts`, `WidgetType.ignoreEvent`, the gutters' `domEventHandlers`, and the units `--scope`
-lists in `placeholder.ts` and `special-chars.ts`) run after you and append to your files. Test file:
-`mirrors/cm6/view/test/webtest-events.ts` (7). Decisions: D8 (`docs/foundation/ferrum-foundation.md` §6, input, IME
-and accessibility), `view.cm6.215.d1` (Q18, rectangular selection's offset mode). Register row: `view.imp.011`
-(scheduled). Your check: `python3 tools/chunk_checks.py ferrum-view input --no-text --files
-input.ts,rectangular-selection.ts,dropcursor.ts`; its lines on units of `input.ts` between lines 336 and 870 are part
-2's: give their count. Events the page can send are those of `tools/cm6/browser.ts` (`input.mouse`, `input.key`,
-`input.text`, `input.compose`; no wheel deltas, no touch op): a behavior only another event reaches says so.
+Files: `input.ts` lines 336 to 870 (mouse selection, clipboard, drag and drop), with the rows `view.cm6.160` to `.162`
+(`MouseSelectionStyle`, `.get`, `.update`). Part 1 wrote the chunk's files for `input.ts` lines 1 to 335 and 871 to
+1026, `rectangular-selection.ts` and `dropcursor.ts` (`raw/input-*.jsonl`, `raw/input.progress`, probes under
+`docs/parity/ferrum-view/oracle/cm6/input/`): append to them, with question ids from `input-q5`, and leave part 1's
+rows as they are. Part 3 (`domchange.ts`, `domobserver.ts` and the D8 rows of other files) runs after you. No cm6
+test file in this part. Decisions: D8 (`docs/foundation/ferrum-foundation.md` §6); `docs/decisions/ferrum-view.md`
+"2026-12-19 · S1 dispositions (5)", item 2 (`sed -n 297,326p`: what each event does `CORE`, what reads pointer
+positions through `posAtCoords` or measured rectangles `CONTRACT`, listener registration and the textarea fallbacks
+`DROP`, a skeleton note for each such branch with its unit's reason). Events the page can send are those of
+`tools/cm6/browser.ts` (`input.mouse`, `input.key`, `input.text`, `input.compose`; no drag, clipboard, focus, wheel or
+touch op): a probe may dispatch a DOM event directly, as part 1's did, and a behavior only such an event reaches says
+so. Your check: `python3 tools/chunk_checks.py ferrum-view input --no-text --files
+input.ts,rectangular-selection.ts,dropcursor.ts` passes: part 1 left it failing only on your lines (169 entries and
+13 units not named, 23 units that reach the platform with no contracts row, the three rows).
 
 ## motion (b), part 2
 
