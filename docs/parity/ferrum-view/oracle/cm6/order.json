@@ -5,8 +5,9 @@
     "heights": ["gen-1.ts", "gen-2.ts"],
     "layer": ["gen.ts"],
     "tooltip": ["gen.ts"],
-    "view": ["gen.ts"]
+    "view": ["gen.ts"],
+    "extension": ["gen.ts"]
   },
-  "engines": {"decoration": "browser", "heights": "browser", "layer": "browser", "tooltip": "browser", "view": "browser"},
+  "engines": {"decoration": "browser", "heights": "browser", "layer": "browser", "tooltip": "browser", "view": "browser", "extension": "browser"},
   "fresh_realm": true
 }
