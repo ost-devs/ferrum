@@ -193,7 +193,9 @@ part 1's rows as they are. Parts 3 (`tile.ts`) and 4 (`docview.ts`) run after yo
 `docs/decisions/ferrum-view.md` "2026-12-19 · S1 dispositions (5)", items 2 and 4 (`sed -n 297,326p`: the render model and
 which ranges are redrawn `CORE`; the units that decide which drawn widgets are kept, updated or rebuilt `CONTRACT`,
 since they decide when a client's widget gets `toDOM`, `updateDOM` and `destroy`; DOM creation and reuse `DROP`, a
-skeleton note for each such branch with its unit's reason). Open: Q29 (`docs/parity/ferrum-view/questions.md`) on the
+skeleton note for each such branch with its unit's reason). The page probe's trees print nodes item 2 disposes
+`DROP`: the widget buffers (`|`) and the trailing `<br>` (`W(br,0,A)`); a behavior or test row that quotes a tree
+says which of its nodes are those. Open: Q29 (`docs/parity/ferrum-view/questions.md`) on the
 widget behaviors, cited as part 1 did; render-q1 (a reused block wrapper's partial class, `view.imp.001`) where your
 units reach it. Your check: `python3 tools/chunk_checks.py ferrum-view render --no-text --files
 theme.ts,attributes.ts,editorview.ts,extension.ts,decoration.ts,gutter.ts,layer.ts,dialog.ts,draw-selection.ts,tooltip.ts,buildtile.ts`.
