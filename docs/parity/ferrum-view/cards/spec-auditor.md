@@ -198,21 +198,26 @@ widget behaviors, cited as part 1 did; render-q1 (a reused block wrapper's parti
 units reach it. Your check: `python3 tools/chunk_checks.py ferrum-view render --no-text --files
 theme.ts,attributes.ts,editorview.ts,extension.ts,decoration.ts,gutter.ts,layer.ts,dialog.ts,draw-selection.ts,tooltip.ts,buildtile.ts`.
 
-## input (a), part 2
+## input (a), part 3
 
 **Redoes:** none
 
-Files: `input.ts` lines 336 to 870 (mouse selection, clipboard, drag and drop), with the rows `view.cm6.160` to `.162`
-(`MouseSelectionStyle`, `.get`, `.update`). Part 1 wrote the chunk's files for `input.ts` lines 1 to 335 and 871 to
-1026, `rectangular-selection.ts` and `dropcursor.ts` (`raw/input-*.jsonl`, `raw/input.progress`, probes under
-`docs/parity/ferrum-view/oracle/cm6/input/`): append to them, with question ids from `input-q5`, and leave part 1's
-rows as they are. Part 3 (`domchange.ts`, `domobserver.ts` and the D8 rows of other files) runs after you. No cm6
-test file in this part. Decisions: D8 (`docs/foundation/ferrum-foundation.md` §6); `docs/decisions/ferrum-view.md`
-"2026-12-19 · S1 dispositions (5)", item 2 (`sed -n 297,326p`: what each event does `CORE`, what reads pointer
-positions through `posAtCoords` or measured rectangles `CONTRACT`, listener registration and the textarea fallbacks
-`DROP`, a skeleton note for each such branch with its unit's reason). Events the page can send are those of
-`tools/cm6/browser.ts` (`input.mouse`, `input.key`, `input.text`, `input.compose`; no drag, clipboard, focus, wheel or
-touch op): a probe may dispatch a DOM event directly, as part 1's did, and a behavior only such an event reaches says
-so. Your check: `python3 tools/chunk_checks.py ferrum-view input --no-text --files
-input.ts,rectangular-selection.ts,dropcursor.ts` passes: part 1 left it failing only on your lines (169 entries and
-13 units not named, 23 units that reach the platform with no contracts row, the three rows).
+Files: `domchange.ts` (4 units: `applyDOMChangeInner`, `applyDefaultInsert`, `findDiff`, `sameSelPos`),
+`domobserver.ts` (3: `DOMObserver.editContext`, `EditContextManager.handlers`, `.constructor`), and the rows and units
+of other files disposed with D8: `editorview.ts` (16 rows and 15 units), `extension.ts` (`view.cm6.104`, `.105`, and
+10 units), `WidgetType.ignoreEvent` (`view.cm6.138`), the gutters' `domEventHandlers` (`view.cm6.323`, `.332`,
+`CONTRACT`), `Placeholder.ignoreEvent`, `SpecialCharWidget.ignoreEvent` and `TabWidget.ignoreEvent` (`python3
+tools/chunk_checks.py ferrum-view input --scope` lists them by file). Parts 1 and 2 wrote the chunk's files for
+`input.ts`, `rectangular-selection.ts` and `dropcursor.ts` (`raw/input-*.jsonl`, `raw/input.progress`, probes under
+`docs/parity/ferrum-view/oracle/cm6/input/`): append to them, with question ids from `input-q8`, and leave their rows
+as they are; before numbering a `view.handlers.*` or `view.observers.*` id, read the ones they took. You are the
+chunk's last (a) part. Test files: `mirrors/cm6/view/test/webtest-composition.ts` (30) and
+`mirrors/cm6/view/test/webtest-domchange.ts` (28). Each of their tests is recorded as a case of D8's text-input
+protocol where its result is what the change does, or as not ported, with the DOM-path step it rests on, where it is
+not; a test of the second kind whose result is a behavior the protocol must give is a question (it reopens D8,
+`docs/decisions/foundation.md`). Decisions: D8 (`docs/foundation/ferrum-foundation.md` §6);
+`docs/decisions/ferrum-view.md` "2026-12-19 · S1 dispositions (5)", items 2 and 7 (`sed -n 297,326p`: Q26, the
+missed-`compositionend` workaround at domobserver.ts:623-627 not ported; Q27, `domreader.ts` `DROP`; Q28,
+`view.cm6.055.d1`, `findDiff` kept with its ends moved to `char` boundaries, keyed on `inputHandler`). Your check:
+`python3 tools/chunk_checks.py ferrum-view input --no-text` passes on the whole chunk.
+
