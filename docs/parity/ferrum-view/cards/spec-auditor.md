@@ -216,24 +216,3 @@ touch op): a probe may dispatch a DOM event directly, as part 1's did, and a beh
 so. Your check: `python3 tools/chunk_checks.py ferrum-view input --no-text --files
 input.ts,rectangular-selection.ts,dropcursor.ts` passes: part 1 left it failing only on your lines (169 entries and
 13 units not named, 23 units that reach the platform with no contracts row, the three rows).
-
-## motion (b), part 2
-
-**Redoes:** none
-
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/motion/gen-2.ts -->
-
-Files: `cursor.ts`, the chunk's `EditorView` members, `MarkDecorationSpec.bidiIsolate`; your behaviors are the ones of
-`raw/motion-behaviors.jsonl` with no fixtures and no `golden_note` after part 1. Part 1 wrote
-`docs/parity/ferrum-view/oracle/cm6/motion/interp.ts`, `fixtures/motion.jsonl` and `raw/motion-positions.jsonl`:
-extend the interpreter, and append fixtures from your generator `docs/parity/ferrum-view/oracle/cm6/motion/gen-2.ts`
-with `fixtureWriter(path, false)` and explicit ids that continue after part 1's last (`order.json` runs `gen-1.ts`,
-then `gen-2.ts`). The (a) run's page probes `probe-page-motion.ts` and `probe-page-coords.ts` under
-`docs/parity/ferrum-view/oracle/cm6/motion/` give the inputs that reach each behavior. `posAtCoords` outside the
-viewport gets the fixtures decision `view.cm6.035.d1` (Q17) names, among them moving up from a line below the
-viewport (`view.EditorView.moveVertically.B11`, motion-q5) and down from the same start; the estimate's column and
-wrapped rows (`view.EditorView.posAtCoords.B11`, `.B12`, `view.EditorView.moveVertically.B10`) are the behaviors of
-`view.imp.010`. Precise `posAtCoords` on drawn empty lines and on the empty document (`view.EditorView.posAtCoords.B9`,
-motion-q6), and `moveByChar` across lines of different direction with `perLineTextDirection` (`.moveByChar.B13`,
-motion-q4): fixtures of each. Your check: `python3 tools/spec_check.py ferrum-view --chunk motion` passes on the
-whole chunk.

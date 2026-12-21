@@ -68,8 +68,8 @@
 //                                   Direction[1]}]
 // @codemirror/state values {api}
 //   doc.line {lines: arg, number}   [Text.of(lines).line(number): a Line, whose from, to and text moveVisually reads]
-//   cursor {head, assoc?, bidiLevel?}   [EditorSelection.cursor(head, assoc ?? 0, bidiLevel): a SelectionRange]
-//                                   head (pos)
+//   cursor {head, assoc?, bidiLevel?, goalColumn?}   [EditorSelection.cursor(head, assoc ?? 0, bidiLevel, goalColumn):
+//                                   a SelectionRange (goalColumn read since part 2)] head (pos)
 //   cursor.parts {of: expr}         [[head, assoc, bidiLevel] of the SelectionRange (bidiLevel null when it has
 //                                   none)] head (pos, result)
 // Views {api}
@@ -113,10 +113,115 @@
 //                                   removed after: the browser's own bidi display order (webtest-bidi.ts:6-30,
 //                                   `queryBrowserOrder`)] (result, code point indexes: equal to UTF-16 offsets only
 //                                   for BMP text)
-import {EditorView, Decoration, Direction, BidiSpan, __test} from "@codemirror/view"
+// Part 2 (cursor.ts, the chunk's EditorView members, MarkDecorationSpec.bidiIsolate). A view's positions are in its
+// document; a state's in its document; `sets` and `ranges` lists in the document the op is used with.
+// Helpers of the language {harness}
+//   add {of: [arg]}                 [the sum of the values]
+//   mod {a: arg, b: arg}            [a % b]
+//   repeat {text: arg, count: arg}  [text repeated count times] count (pos: the result's length is count times text's)
+//   join {of: expr, sep}            [the list's strings joined with sep]
+// @codemirror/state values {api}
+//   range {anchor, head, goalColumn?, bidiLevel?}   [EditorSelection.range(anchor, head, goalColumn, bidiLevel)]
+//                                   anchor, head (pos)
+//   range.undirectional {from, to}  [EditorSelection.undirectionalRange(from, to)] from, to (pos)
+//   selection {ranges: [expr], main?}   [EditorSelection.create(ranges, main ?? 0)]
+//   range.props {of: expr}          [{anchor, head, assoc, bidiLevel, goalColumn, undirectional} of the
+//                                   SelectionRange] anchor, head (pos, result)
+//   selection.props {of: expr}      [{ranges: the range.props of each range, main: mainIndex}] anchor, head (pos,
+//                                   result)
+//   state.create {doc: arg, extensions?: [arg]}   [EditorState.create({doc, extensions})]
+//   facet.perLine {values}          [the value of EditorView.perLineTextDirection in a state holding one
+//                                   EditorView.perLineTextDirection.of(b) per b of values, in order]
+// Extensions and decorations {api}
+//   ext.lineWrapping {}             [EditorView.lineWrapping]
+//   ext.perLine {value}             [EditorView.perLineTextDirection.of(value)]
+//   ext.contentAttributes {attrs}   [EditorView.contentAttributes.of(attrs), attrs read whole]
+//   ext.wordChars {chars}           [EditorState.languageData.of(() => [{wordChars: chars}])]
+//   ext.decorations {of: [expr]}    [EditorView.decorations.of(Decoration.set(of, true))]
+//   deco.line {at, style}           [Decoration.line({attributes: {style}}).range(at)] at (pos)
+//   deco.mark {from, to, style | class}   [Decoration.mark({attributes: {style}} or {class}).range(from, to)] from,
+//                                   to (pos)
+//   deco.blockWidget {at, height, side}   [Decoration.widget({widget, block: true, side}).range(at), the widget a
+//                                   <div class="widget"> of that height in px holding "W"] at (pos)
+//   deco.inlineWidget {at, side}    [Decoration.widget({widget, side}).range(at), the widget a <span class="widget">
+//                                   holding "X"] at (pos)
+//   deco.replace {from, to, widget?, height?, block?}   [Decoration.replace({widget, block}).range(from, to); widget
+//                                   "inline" (the <span> of deco.inlineWidget), "block" (the <div> of
+//                                   deco.blockWidget, height 30 when absent) or "lineBreak" (a <span> holding "Z"
+//                                   whose widget's lineBreaks is 1)] from, to (pos)
+//   ext.atoms {ranges, log?: expr}  [EditorView.atomicRanges.of(f): f pushes "atomicRanges" on log and returns one
+//                                   RangeSet, built once, holding per entry [from, to] Decoration.mark({}).range(from,
+//                                   to) and per entry [at] a Decoration.widget of the inline widget at at] {api,
+//                                   callbacks} from, to, at (pos)
+//   ext.isolateMarks {ranges: [[from, to, dir, style?]], isolated, log?: expr}   [a DecorationSet of
+//                                   Decoration.mark({bidiIsolate: dir ("ltr", "rtl" or null), attributes: {style}})
+//                                   per range, given to EditorView.decorations; when isolated, also to
+//                                   EditorView.bidiIsolatedRanges by a function that pushes "bidiIsolatedRanges" on
+//                                   log] {api, callbacks} from, to (pos)
+//   ext.updateReads {as, reads: [expr], log: expr}   [a ViewPlugin whose update, when the update changed the document,
+//                                   binds the variable `as` to the view and evaluates each read, pushing {ok: value}
+//                                   or {error: {name, message}} on log] {api, callbacks}
+//   ext.decorationReads {as, reads: [expr]}   [EditorView.decorations.of(f): f returns Decoration.none; from its
+//                                   second call on it binds `as` to the view and evaluates each read, uncaught]
+//                                   {api, callbacks}
+// View members {api}
+//   view.lineAt {view: expr, pos: arg}   [view.state.doc.lineAt(pos)] pos (pos)
+//   view.line {view: expr, number}  [view.state.doc.line(number)]
+//   line.props {of: expr}           [{from, to, number} of the Line] from, to (pos, result)
+//   view.moveByGroup {view: expr, start: expr, forward}   [view.moveByGroup(start, forward)]
+//   view.visualLineSide {view: expr, line, end}   [view.visualLineSide(view.state.doc.line(line), end)]
+//   view.moveToLineBoundary {view: expr, start: expr, forward, includeWrap?}   [view.moveToLineBoundary(start,
+//                                   forward, includeWrap), includeWrap left out when absent]
+//   view.moveVertically {view: expr, start: expr, forward, distance?: arg}   [view.moveVertically(start, forward,
+//                                   distance), distance left out when absent]
+//   view.walk {view: expr, method, start: expr, forward, max}   [{steps, same}: method ("moveByChar", "moveByGroup"
+//                                   or "moveVertically") is called from start, then from each range it returns,
+//                                   until it returns the range it was given (same: true) or max ranges were
+//                                   returned (same: false); steps holds the range.props of each range returned]
+//                                   {api, identity} anchor, head (pos, result)
+//   view.posAtCoords {view: expr, x: arg, y: arg, precise?}   [view.posAtCoords({x, y}, precise), precise left out
+//                                   when absent: a number or null] (pos, result)
+//   view.posAndSideAtCoords {view: expr, x: arg, y: arg, precise?}   [[pos, assoc] of view.posAndSideAtCoords({x,
+//                                   y}, precise), or null] pos (pos, result)
+//   view.posAndSideShape {view: expr, x: arg, y: arg}   [{keys: Object.keys of the posAndSideAtCoords result,
+//                                   isPosAssoc: whether it is an instance of cursor.ts PosAssoc, numberResult: typeof
+//                                   view.posAtCoords at the same point}] {api, internal}
+//   view.coordsAtPos {view: expr, pos: arg, side?}   [{left, right, top, bottom} of view.coordsAtPos(pos, side), side
+//                                   left out when absent, or null] pos (pos)
+//   view.coordsForChar {view: expr, pos: arg}   [{left, right, top, bottom} of view.coordsForChar(pos), or null]
+//                                   pos (pos)
+//   view.textDirectionAt {view: expr, pos: arg}   [view.textDirectionAt(pos): 0 or 1] pos (pos)
+//   view.bidiSpansOf {view: expr, line: expr}   [view.bidiSpans(line) for a Line of any document: the array, itself]
+//   view.layout {view: expr}        [{content, editor: the {left, right, top, bottom} of contentDOM's and dom's
+//                                   bounding rectangles, documentTop, lineHeight: defaultLineHeight, charWidth:
+//                                   defaultCharacterWidth, viewport: [from, to], contentHeight, lineWrapping,
+//                                   scrollTop: scrollDOM.scrollTop}] viewport (pos, result)
+//   view.oracle {view: expr}        [{textHeight, lineLength} of viewState.heightOracle, viewState.paddingTop and
+//                                   viewState.docHeight] {internal}
+//   view.lineBlockAt {view: expr, pos: arg}   [{from, to, top, height, type, widgetLineBreaks} of
+//                                   view.lineBlockAt(pos); a type that is an array holds the same object per block]
+//                                   pos, from, to (pos, the last two result)
+//   view.elementAtHeight {view: expr, height: arg}   [the same object of view.elementAtHeight(height)] from, to
+//                                   (pos, result)
+//   view.requestMeasure {view: expr, log: expr}   [view.requestMeasure({read}), read pushing "read" on log;
+//                                   undefined] {api, callbacks}
+// cursor.ts {internal}: groupAt, blockAt, skipAtomicRanges, skipAtomsForSelection and PosAssoc are not exported by the
+//   package (imported from cursor.ts itself).
+//   cursor.groupAt {state: expr, pos, bias?}   [groupAt(state, pos, bias), bias left out when absent: the
+//                                   SelectionRange] pos (pos)
+//   cursor.blockAt {view: expr, pos, side}   [the lineBlockAt object of blockAt(view, pos, side)] pos, from, to (pos,
+//                                   the last two result)
+//   cursor.skipAtomicRanges {sets, pos, bias}   [skipAtomicRanges(sets, pos, bias), each set built from its entry list
+//                                   as ext.atoms builds its one: a number] pos, sets' from, to, at (pos), the result
+//                                   (pos, result)
+//   cursor.skipAtomsForSelection {sets, selection: expr}   [skipAtomsForSelection(sets, selection), the sets as for
+//                                   cursor.skipAtomicRanges: an EditorSelection, itself] sets' from, to, at (pos)
+import {EditorView, Decoration, Direction, BidiSpan, __test, WidgetType, ViewPlugin} from "@codemirror/view"
 import type {DecorationSet} from "@codemirror/view"
-import {EditorState, EditorSelection, StateField, Text, Compartment} from "@codemirror/state"
+import {EditorState, EditorSelection, StateField, Text, Compartment, RangeSet, SelectionRange} from "@codemirror/state"
 import * as bidi from "../../../../../../.harness/view/cm6/view/src/bidi"
+// not exported by the package (part 2): the same module the bundle holds, by its path in the harness copy
+import {groupAt, blockAt, skipAtomicRanges, skipAtomsForSelection, PosAssoc} from "../../../../../../.harness/view/cm6/view/src/cursor"
 import {Language, Program, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
 
@@ -186,7 +291,8 @@ o("direction", ["api"], () => ({LTR: Direction.LTR, RTL: Direction.RTL, name0: (
 
 // ---- @codemirror/state values
 o("doc.line", ["api"], (a, p) => Text.of(A(p, a.lines)).line(a.number))
-o("cursor", ["api"], a => EditorSelection.cursor(a.head, "assoc" in a ? a.assoc : 0, "bidiLevel" in a ? a.bidiLevel : undefined))
+o("cursor", ["api"], (a, p) => EditorSelection.cursor(A(p, a.head), "assoc" in a ? a.assoc : 0, "bidiLevel" in a ? a.bidiLevel : undefined,
+  "goalColumn" in a ? a.goalColumn : undefined))
 o("cursor.parts", ["api"], (a, p) => parts(p.ev(a.of)))
 
 // ---- views
@@ -272,5 +378,142 @@ o("page.browserOrder", ["harness"], (a, p) => {
   scratch.remove()
   return out
 })
+
+// ---- part 2: cursor.ts, the chunk's EditorView members, MarkDecorationSpec.bidiIsolate
+const rangeProps = (r: SelectionRange) => ({anchor: r.anchor, head: r.head, assoc: r.assoc, bidiLevel: r.bidiLevel,
+  goalColumn: r.goalColumn, undirectional: r.undirectional})
+const rectOf = (r: {left: number, right: number, top: number, bottom: number} | null) =>
+  r ? {left: r.left, right: r.right, top: r.top, bottom: r.bottom} : null
+const blockProps = (b: any): any => ({from: b.from, to: b.to, top: b.top, height: b.height,
+  type: Array.isArray(b.type) ? b.type.map(blockProps) : b.type, widgetLineBreaks: b.widgetLineBreaks})
+class BlockW extends WidgetType {
+  constructor(readonly h: number) { super() }
+  eq(o: BlockW) { return o.h == this.h }
+  toDOM() { const d = document.createElement("div"); d.className = "widget"; d.style.height = this.h + "px"; d.textContent = "W"; return d }
+}
+class InlineW extends WidgetType {
+  eq() { return true }
+  toDOM() { const s = document.createElement("span"); s.className = "widget"; s.textContent = "X"; return s }
+}
+class BreakW extends WidgetType {
+  eq() { return true }
+  toDOM() { const s = document.createElement("span"); s.className = "widget"; s.textContent = "Z"; return s }
+  get lineBreaks() { return 1 }
+}
+const widgetOf = (kind: string, h: any) => kind == "block" ? new BlockW(h ?? 30) : kind == "inline" ? new InlineW
+  : kind == "lineBreak" ? new BreakW : (() => { throw new Error("interp: unknown widget kind " + kind) })()
+const markSet = (ranges: any[]) => RangeSet.of(ranges.map((r: number[]) =>
+  r.length == 1 ? Decoration.widget({widget: new InlineW}).range(r[0]) : Decoration.mark({}).range(r[0], r[1])), true)
+const isoDir = (d: any) => d === null ? null : D(d)
+
+// values
+o("range", ["api"], a => EditorSelection.range(a.anchor, a.head, "goalColumn" in a ? a.goalColumn : undefined,
+  "bidiLevel" in a ? a.bidiLevel : undefined))
+o("range.undirectional", ["api"], a => EditorSelection.undirectionalRange(a.from, a.to))
+o("selection", ["api"], (a, p) => EditorSelection.create(p.evs(a.ranges), "main" in a ? a.main : 0))
+o("range.props", ["api"], (a, p) => rangeProps(p.ev(a.of)))
+o("selection.props", ["api"], (a, p) => { const s: EditorSelection = p.ev(a.of); return {ranges: s.ranges.map(rangeProps), main: s.mainIndex} })
+o("state.create", ["api"], (a, p) => EditorState.create({doc: A(p, a.doc), extensions: "extensions" in a ? a.extensions.map((x: any) => A(p, x)) : []}))
+o("facet.perLine", ["api"], a => EditorState.create({extensions: a.values.map((b: boolean) => EditorView.perLineTextDirection.of(b))})
+  .facet(EditorView.perLineTextDirection))
+o("add", ["harness"], (a, p) => a.of.reduce((s: number, x: any) => s + A(p, x), 0))
+o("mod", ["harness"], (a, p) => A(p, a.a) % A(p, a.b))
+o("repeat", ["harness"], (a, p) => String(A(p, a.text)).repeat(A(p, a.count)))
+o("join", ["harness"], (a, p) => p.ev(a.of).join(a.sep))
+// extensions
+o("ext.lineWrapping", ["api"], () => EditorView.lineWrapping)
+o("ext.perLine", ["api"], a => EditorView.perLineTextDirection.of(a.value))
+o("ext.contentAttributes", ["api"], a => { markRead(a.attrs); return EditorView.contentAttributes.of(a.attrs) })
+o("ext.wordChars", ["api"], a => EditorState.languageData.of(() => [{wordChars: a.chars}]))
+o("ext.decorations", ["api"], (a, p) => EditorView.decorations.of(Decoration.set(p.evs(a.of), true)))
+o("deco.line", ["api"], a => Decoration.line({attributes: {style: a.style}}).range(a.at))
+o("deco.mark", ["api"], a => Decoration.mark("style" in a ? {attributes: {style: a.style}} : {class: a.class}).range(a.from, a.to))
+o("deco.blockWidget", ["api"], a => Decoration.widget({widget: new BlockW(a.height), block: true, side: a.side}).range(a.at))
+o("deco.inlineWidget", ["api"], a => Decoration.widget({widget: new InlineW, side: a.side}).range(a.at))
+o("deco.replace", ["api"], a => Decoration.replace({...("widget" in a ? {widget: widgetOf(a.widget, a.height)} : {}),
+  ...("block" in a ? {block: a.block} : {})}).range(a.from, a.to))
+o("ext.atoms", ["api", "callbacks"], (a, p) => {
+  const log = "log" in a ? p.ev(a.log) : null, set = markSet(a.ranges)
+  return EditorView.atomicRanges.of(() => { log?.push("atomicRanges"); return set })
+})
+o("ext.isolateMarks", ["api", "callbacks"], (a, p) => {
+  const log = "log" in a ? p.ev(a.log) : null
+  const set = Decoration.set(a.ranges.map((r: any[]) => Decoration.mark({bidiIsolate: isoDir(r[2]),
+    ...(r.length > 3 ? {attributes: {style: r[3]}} : {})}).range(r[0], r[1])), true)
+  return a.isolated ? [EditorView.bidiIsolatedRanges.of(() => { log?.push("bidiIsolatedRanges"); return set }), EditorView.decorations.of(set)]
+    : [EditorView.decorations.of(set)]
+})
+o("ext.updateReads", ["api", "callbacks"], (a, p) => {
+  const log = p.ev(a.log), name = a.as
+  markRead(a.reads)
+  return ViewPlugin.define(view => ({update(u) {
+    if (!u.docChanged) return
+    p.vars[name] = view
+    for (const r of a.reads) {
+      try { log.push({ok: p.ev(r)}) } catch (e: any) { log.push({error: {name: e?.name ?? "Error", message: String(e?.message ?? e)}}) }
+    }
+  }}))
+})
+o("ext.decorationReads", ["api", "callbacks"], (a, p) => {
+  const name = a.as
+  let calls = 0
+  markRead(a.reads)
+  return EditorView.decorations.of(view => {
+    if (calls++ > 0) { p.vars[name] = view; for (const r of a.reads) p.ev(r) }
+    return Decoration.none
+  })
+})
+// view members
+o("view.lineAt", ["api"], (a, p) => (p.ev(a.view) as EditorView).state.doc.lineAt(A(p, a.pos)))
+o("view.line", ["api"], (a, p) => (p.ev(a.view) as EditorView).state.doc.line(a.number))
+o("line.props", ["api"], (a, p) => { const l = p.ev(a.of); return {from: l.from, to: l.to, number: l.number} })
+o("view.moveByGroup", ["api"], (a, p) => (p.ev(a.view) as EditorView).moveByGroup(p.ev(a.start), !!a.forward))
+o("view.visualLineSide", ["api"], (a, p) => { const v: EditorView = p.ev(a.view); return v.visualLineSide(v.state.doc.line(a.line), !!a.end) })
+o("view.moveToLineBoundary", ["api"], (a, p) => { const v: EditorView = p.ev(a.view)
+  return "includeWrap" in a ? v.moveToLineBoundary(p.ev(a.start), !!a.forward, a.includeWrap) : v.moveToLineBoundary(p.ev(a.start), !!a.forward) })
+o("view.moveVertically", ["api"], (a, p) => { const v: EditorView = p.ev(a.view)
+  return "distance" in a ? v.moveVertically(p.ev(a.start), !!a.forward, A(p, a.distance)) : v.moveVertically(p.ev(a.start), !!a.forward) })
+o("view.walk", ["api", "identity"], (a, p) => {
+  const v: EditorView = p.ev(a.view), forward = !!a.forward, steps: any[] = []
+  const m = a.method == "moveByChar" ? (r: SelectionRange) => v.moveByChar(r, forward)
+    : a.method == "moveByGroup" ? (r: SelectionRange) => v.moveByGroup(r, forward)
+    : a.method == "moveVertically" ? (r: SelectionRange) => v.moveVertically(r, forward)
+    : (() => { throw new Error("view.walk: unknown method " + a.method) })()
+  let c: SelectionRange = p.ev(a.start)
+  while (steps.length < a.max) {
+    const next = m(c)
+    if (next === c) return {steps, same: true}
+    steps.push(rangeProps(next))
+    c = next
+  }
+  return {steps, same: false}
+})
+o("view.posAtCoords", ["api"], (a, p) => { const v: EditorView = p.ev(a.view), c = {x: A(p, a.x), y: A(p, a.y)}
+  return "precise" in a ? v.posAtCoords(c, a.precise) : v.posAtCoords(c) })
+o("view.posAndSideAtCoords", ["api"], (a, p) => { const v: EditorView = p.ev(a.view), c = {x: A(p, a.x), y: A(p, a.y)}
+  const r = "precise" in a ? v.posAndSideAtCoords(c, a.precise) : v.posAndSideAtCoords(c)
+  return r ? [r.pos, r.assoc] : r })
+o("view.posAndSideShape", ["api", "internal"], (a, p) => { const v: EditorView = p.ev(a.view), r: any = v.posAndSideAtCoords({x: A(p, a.x), y: A(p, a.y)})
+  return {keys: Object.keys(r), isPosAssoc: r instanceof PosAssoc, numberResult: typeof v.posAtCoords({x: A(p, a.x), y: A(p, a.y)})} })
+o("view.coordsAtPos", ["api"], (a, p) => { const v: EditorView = p.ev(a.view), pos = A(p, a.pos)
+  return rectOf("side" in a ? v.coordsAtPos(pos, a.side) : v.coordsAtPos(pos)) })
+o("view.coordsForChar", ["api"], (a, p) => rectOf((p.ev(a.view) as EditorView).coordsForChar(A(p, a.pos))))
+o("view.textDirectionAt", ["api"], (a, p) => (p.ev(a.view) as EditorView).textDirectionAt(A(p, a.pos)))
+o("view.bidiSpansOf", ["api"], (a, p) => (p.ev(a.view) as EditorView).bidiSpans(p.ev(a.line)))
+o("view.layout", ["api"], (a, p) => { const v: EditorView = p.ev(a.view)
+  return {content: rectOf(v.contentDOM.getBoundingClientRect()), editor: rectOf(v.dom.getBoundingClientRect()), documentTop: v.documentTop,
+    lineHeight: v.defaultLineHeight, charWidth: v.defaultCharacterWidth, viewport: [v.viewport.from, v.viewport.to],
+    contentHeight: v.contentHeight, lineWrapping: v.lineWrapping, scrollTop: v.scrollDOM.scrollTop} })
+o("view.oracle", ["internal"], (a, p) => { const vs = (p.ev(a.view) as any).viewState
+  return {textHeight: vs.heightOracle.textHeight, lineLength: vs.heightOracle.lineLength, paddingTop: vs.paddingTop, docHeight: vs.docHeight} })
+o("view.lineBlockAt", ["api"], (a, p) => blockProps((p.ev(a.view) as EditorView).lineBlockAt(A(p, a.pos))))
+o("view.elementAtHeight", ["api"], (a, p) => blockProps((p.ev(a.view) as EditorView).elementAtHeight(A(p, a.height))))
+o("view.requestMeasure", ["api", "callbacks"], (a, p) => { const log = p.ev(a.log)
+  ;(p.ev(a.view) as EditorView).requestMeasure({read: () => { log.push("read") }}); return undefined })
+// cursor.ts internals
+o("cursor.groupAt", ["internal"], (a, p) => "bias" in a ? groupAt(p.ev(a.state), a.pos, a.bias) : groupAt(p.ev(a.state), a.pos))
+o("cursor.blockAt", ["internal"], (a, p) => blockProps(blockAt(p.ev(a.view), a.pos, a.side)))
+o("cursor.skipAtomicRanges", ["internal"], a => skipAtomicRanges(a.sets.map(markSet), a.pos, a.bias))
+o("cursor.skipAtomsForSelection", ["internal"], (a, p) => skipAtomsForSelection(a.sets.map(markSet), p.ev(a.selection)))
 
 export const run = lang.run
