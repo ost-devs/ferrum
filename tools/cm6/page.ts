@@ -20,6 +20,13 @@
 //   input.mouse {type, x, y, button?, clickCount?, modifiers?}   between [undefined] a trusted mouse event
 //                               (Input.dispatchMouseEvent; type "mousePressed", "mouseReleased", "mouseMoved",
 //                               x and y in CSS pixels of the page)
+//   input.wheel {x, y, deltaX?, deltaY?, modifiers?}   between [undefined] a trusted wheel event (Input.dispatchMouseEvent
+//                               "mouseWheel", deltas in CSS pixels, 0 when absent; the wheel listeners get it
+//                               trusted, but the scroller had not moved by the next step: scrollTop stayed 0 after
+//                               deltaY 120 in the trial of 2026-12-21, where a touch drag of 40 px moved it 42)
+//   input.touch {type, points?, modifiers?}   between [undefined] a trusted touch event (Input.dispatchTouchEvent;
+//                               type "start", "move", "end" or "cancel"; points [{x, y}] in CSS pixels, for start and
+//                               move; end and cancel lift every point)
 // After a between op the runner lets the page settle (two task turns of the real clock) before the next step, so
 // that the browser's own events (input, selectionchange, mutation records) have been delivered.
 //
@@ -39,7 +46,7 @@ const clock = (): Clock => {
 /** Register the browser ops on a chunk's language. */
 export function browserOps(lang: Language): Language {
   lang.op("clock.advance", ["harness"], a => { if (typeof a.ms != "number" || !(a.ms >= 0)) throw new Error("clock.advance: ms must be a number >= 0"); clock().advance(a.ms); return undefined })
-  for (const name of ["input.key", "input.text", "input.compose", "input.mouse"]) lang.op(name, ["harness"], () => undefined, {between: true})
+  for (const name of ["input.key", "input.text", "input.compose", "input.mouse", "input.wheel", "input.touch"]) lang.op(name, ["harness"], () => undefined, {between: true})
   return lang
 }
 

@@ -5,11 +5,12 @@
     "heights": ["gen-1.ts", "gen-2.ts"],
     "layer": ["gen.ts"],
     "tooltip": ["gen.ts"],
-    "view": ["gen.ts"],
+    "view": ["gen.ts", "gen-2.ts"],
     "extension": ["gen.ts"],
     "gutter": ["gen.ts"],
-    "motion": ["gen-1.ts", "gen-2.ts"]
+    "motion": ["gen-1.ts", "gen-2.ts"],
+    "input": ["gen-1.ts", "gen-2.ts", "gen-3.ts"]
   },
-  "engines": {"decoration": "browser", "heights": "browser", "layer": "browser", "tooltip": "browser", "view": "browser", "extension": "browser", "gutter": "browser", "motion": "browser"},
+  "engines": {"decoration": "browser", "heights": "browser", "layer": "browser", "tooltip": "browser", "view": "browser", "extension": "browser", "gutter": "browser", "motion": "browser", "input": "browser"},
   "fresh_realm": true
 }

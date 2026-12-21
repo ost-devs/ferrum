@@ -217,27 +217,33 @@ element's partial class, `view.imp.001`: `BlockWrapperTile.of` at tile.ts:284 is
 tools/chunk_checks.py ferrum-view render --no-text --files
 theme.ts,attributes.ts,editorview.ts,extension.ts,decoration.ts,gutter.ts,layer.ts,dialog.ts,draw-selection.ts,tooltip.ts,buildtile.ts,tile.ts`.
 
-## input (a), part 3
+## input (b), part 1
 
 **Redoes:** none
 
-Files: `domchange.ts` (4 units: `applyDOMChangeInner`, `applyDefaultInsert`, `findDiff`, `sameSelPos`),
-`domobserver.ts` (3: `DOMObserver.editContext`, `EditContextManager.handlers`, `.constructor`), and the rows and units
-of other files disposed with D8: `editorview.ts` (16 rows and 15 units), `extension.ts` (`view.cm6.104`, `.105`, and
-10 units), `WidgetType.ignoreEvent` (`view.cm6.138`), the gutters' `domEventHandlers` (`view.cm6.323`, `.332`,
-`CONTRACT`), `Placeholder.ignoreEvent`, `SpecialCharWidget.ignoreEvent` and `TabWidget.ignoreEvent` (`python3
-tools/chunk_checks.py ferrum-view input --scope` lists them by file). Parts 1 and 2 wrote the chunk's files for
-`input.ts`, `rectangular-selection.ts` and `dropcursor.ts` (`raw/input-*.jsonl`, `raw/input.progress`, probes under
-`docs/parity/ferrum-view/oracle/cm6/input/`): append to them, with question ids from `input-q8`, and leave their rows
-as they are; before numbering a `view.handlers.*` or `view.observers.*` id, read the ones they took. You are the
-chunk's last (a) part. Test files: `mirrors/cm6/view/test/webtest-composition.ts` (30) and
-`mirrors/cm6/view/test/webtest-domchange.ts` (28). `webtest-composition.ts:6` sets `EditorView.EDIT_CONTEXT = false`, so
-every composition test runs cm6's DOM path. Each of their tests is recorded as a case of D8's text-input
-protocol where its result is what the change does, or as not ported, with the DOM-path step it rests on, where it is
-not; a test of the second kind whose result is a behavior the protocol must give is a question (it reopens D8,
-`docs/decisions/foundation.md`). Decisions: D8 (`docs/foundation/ferrum-foundation.md` §6);
-`docs/decisions/ferrum-view.md` "2026-12-19 · S1 dispositions (5)", items 2 and 7 (`sed -n 297,326p`: Q26, the
-missed-`compositionend` workaround at domobserver.ts:623-627 not ported; Q27, `domreader.ts` `DROP`; Q28,
-`view.cm6.055.d1`, `findDiff` kept with its ends moved to `char` boundaries, keyed on `inputHandler`). Your check:
-`python3 tools/chunk_checks.py ferrum-view input --no-text` passes on the whole chunk.
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/interp.ts docs/parity/ferrum-view/oracle/cm6/input/gen-1.ts docs/parity/ferrum-view/fixtures/input.jsonl docs/parity/ferrum-view/raw/input-positions.jsonl docs/parity/ferrum-view/oracle/cm6/view/gen-2.ts -->
+
+Files: `input.ts` lines 1 to 335 and 871 to 1026, `rectangular-selection.ts`, `dropcursor.ts`; your behaviors are the
+87 of `raw/input-behaviors.jsonl` whose `cm6` cites them (the (a) run's part 1). Your generator is
+`docs/parity/ferrum-view/oracle/cm6/input/gen-1.ts` (`order.json` names it); you write
+`docs/parity/ferrum-view/oracle/cm6/input/interp.ts`, which parts 2 and 3 extend. The (a) run's page probes
+`probe-page-events.ts`, `probe-page-focus.ts`, `probe-page-dropcursor.ts` and `probe-page-rect.ts` under
+`docs/parity/ferrum-view/oracle/cm6/input/` give the inputs that reach each behavior; they are not generators. The page
+sends trusted keys, text, compositions, mouse, wheel and touch events (`tools/cm6/page.ts`, its header: `input.wheel`
+and `input.touch` are new); an event it has no op for (drag, focus and blur, clipboard) is dispatched by an op of your
+`interp.ts`, kind `harness`, as the (a) probes did, and a behavior whose result turns on the event being trusted says
+so. Throws: the offset-mode rectangle past the document's end (the first row of `raw/input-throws.jsonl`,
+`view.rectangleFor.B2`). Decision `view.cm6.215.d1` (Q18, rectangular selection's offset mode reproduced); register
+row `view.imp.011` (scheduled): its behaviors get fixtures of lines shorter and longer than the offset limit.
+
+Also yours (M108, `docs/decisions/method.md` "2026-12-20 · M108" item 3): `view.EditorView.measure.B18` of
+`raw/view-behaviors.jsonl` has no fixtures for its arm of a wheel or touch event less than 100 ms old, its
+`golden_note` saying the page had no such op. Give that arm fixtures (within and past the 100 ms, by
+`clock.advance`) in a generator of `view`, `docs/parity/ferrum-view/oracle/cm6/view/gen-2.ts` (`order.json` runs it
+after `gen.ts`), with `view`'s `interp.ts` (it registers `browserOps`, so the new ops are in it; extend it only as
+an op needs), appending to `docs/parity/ferrum-view/fixtures/view.jsonl` with `fixtureWriter(path, false)` and ids
+after F0277; in that one row write its `fixtures` and replace its `golden_note` with what still stands, or remove it.
+These paths of `view` are yours for this alone. Your checks: `python3 tools/spec_check.py ferrum-view --chunk view`
+passes; `python3 tools/spec_check.py ferrum-view --chunk input` passes but for parts 2 and 3: give its failing lines
+and the count of their behaviors (162 have no fixtures yet; `gen-2.ts` and `gen-3.ts` do not exist).
 

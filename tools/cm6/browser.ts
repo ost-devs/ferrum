@@ -208,6 +208,14 @@ class Page {
       case "input.text": await this.send("Input.insertText", {text: s.text}); break
       case "input.compose": await this.send("Input.imeSetComposition", {text: s.text, selectionStart: s.start, selectionEnd: s.end}); break
       case "input.mouse": await this.send("Input.dispatchMouseEvent", {type: s.type, x: s.x, y: s.y, button: s.button ?? "left", clickCount: s.clickCount ?? 1, modifiers: m}); break
+      // Chromium rejects a mouseWheel without deltaX and deltaY, so the wheel is its own op
+      case "input.wheel": await this.send("Input.dispatchMouseEvent", {type: "mouseWheel", x: s.x, y: s.y, deltaX: s.deltaX ?? 0, deltaY: s.deltaY ?? 0, modifiers: m}); break
+      case "input.touch": {
+        const type = ({start: "touchStart", move: "touchMove", end: "touchEnd", cancel: "touchCancel"} as any)[s.type]
+        if (!type) throw new Error(`input.touch: type must be start, move, end or cancel, not ${s.type}`)
+        await this.send("Input.dispatchTouchEvent", {type, touchPoints: type == "touchEnd" || type == "touchCancel" ? [] : (s.points ?? []).map((q: any) => ({x: q.x, y: q.y})), modifiers: m})
+        break
+      }
       default: throw new Error(`browser: no runner action for the between op ${s.op}`)
     }
     // two task turns of the real clock, so that the browser's own events are delivered before the next step
