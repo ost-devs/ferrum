@@ -4,6 +4,7 @@ paragraph "The skeleton, and the two checks of T3"). tools/spec_check.py runs bo
 whose S1 wrote raw/functions.jsonl; run alone:
 
   python3 tools/chunk_checks.py <crate> <chunk> [--scope] [--no-text] [--files <name>,...] [--functions <functions.jsonl>]
+  python3 tools/chunk_checks.py <crate> <chunk> --claims <test file>    (until S3: the leads of M112)
 
 Reads from docs/parity/<crate>/: raw/functions.jsonl (the units and their branch skeleton, by tools/cm6/used_by.cjs
 --functions; `--functions` names another file, as for a crate specified before that tool), raw/files.jsonl,
@@ -371,7 +372,25 @@ def main():
     ap.add_argument('--no-text', action='store_true', help='skip the text classes (no replay)')
     ap.add_argument('--functions', help='the units file, when the crate has no raw/functions.jsonl')
     ap.add_argument('--files', help='limit the scope to these files (names under src/, comma-separated)')
+    ap.add_argument('--claims', help='a test file (webtest-draw.ts): print, per test, the behaviors of every chunk whose cm6_tests name it, and stop (M112)')
     a = ap.parse_args()
+    if a.claims:
+        # M112: a test row's `behaviors` is the one record of which test covers which behavior; the `cm6_tests` the
+        # chunks' behaviors still carry until S3 drops them are read here as leads for the run writing the test rows
+        stem = os.path.basename(a.claims).removesuffix('.ts')
+        raw = os.path.join(ROOT, 'docs', 'parity', a.crate, 'raw')
+        by = collections.defaultdict(list)
+        for f in sorted(os.listdir(raw)):
+            if f.endswith('-behaviors.jsonl'):
+                for l in open(os.path.join(raw, f), encoding='utf-8'):
+                    if l.strip():
+                        r = json.loads(l)
+                        for t in r.get('cm6_tests') or []:
+                            if t.split('#')[0] == stem: by[t].append(f"{r['id']} ({f.removesuffix('-behaviors.jsonl')})")
+        for t in sorted(by, key=lambda t: int(t.split('#')[1]) if t.split('#')[1].isdigit() else 0):
+            print(f'{t}: {len(by[t])}: ' + ', '.join(by[t]))
+        print(f'{sum(len(v) for v in by.values())} behaviors name a test of {stem} in cm6_tests, on {len(by)} tests')
+        sys.exit(0)
     if a.scope:
         d = load(a.crate, a.chunk, a.functions)
         units, missing = scope(d, a.chunk)

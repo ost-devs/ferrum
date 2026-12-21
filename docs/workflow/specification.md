@@ -80,11 +80,11 @@ verification.md            §8: what was checked, the mismatches, the rates
 Schemas (one JSON object per line; `[]` marks arrays):
 
 - `raw/inventory.jsonl`: `id, item, kind, file, line, chunk, does, platform, used_by[], disposition, reason`. S1 writes the facts: `does` (what the item does, from its code), `platform` (what it takes from the DOM, CSS, the browser, Lezer or the TypeScript type system, with `file:line`, or `none`), `used_by` (the cm6 packages and items that call it). The consultant writes `disposition` and `reason`.
-- `raw/behaviors.jsonl`: `id, item_id, text, cm6, hazards[], stack[], consumer_values[], cost, cm6_tests[], fixtures[], golden_note`; and `added` on a row written, or whose text was corrected, after the specification was approved: the stage and the unit that found the case (`implementation change`). Conformance reads every such row (`conformance.md` §3), because neither the completeness reading nor the sample of `specification.md` §8 saw it as it now stands; and `corrected` on a row whose text the fixtures run corrected to what its fixtures show, before approval: `[{was, fixtures[], why}]`, read by §8 item 2 against cm6's code
+- `raw/behaviors.jsonl`: `id, item_id, text, cm6, hazards[], stack[], consumer_values[], cost, fixtures[], golden_note`; and `added` on a row written, or whose text was corrected, after the specification was approved: the stage and the unit that found the case (`implementation change`). Conformance reads every such row (`conformance.md` §3), because neither the completeness reading nor the sample of `specification.md` §8 saw it as it now stands; and `corrected` on a row whose text the fixtures run corrected to what its fixtures show, before approval: `[{was, fixtures[], why}]`, read by §8 item 2 against cm6's code
 - `raw/files.jsonl`: `file, chunk, does, platform, used_by[], disposition, reason`
 - `raw/throws.jsonl`: `cm6, kind, error, condition, protects, checkable, public_entry, behaviors[], fixtures[], tests[]`; and `positions` on a row whose `error` interpolates a value: which of the interpolated values are positions, offsets or lengths and the text each is measured on in the throwing function's own terms, or `none` (from `ferrum-view` on, written with the row; for `ferrum-state` the four such messages are in `docs/parity/ferrum-state/plan.md` "Positions", rule 10). A fixture output holds these messages, so the replayer converts their numbers like any other position
 - `raw/names.jsonl`: `id, item, signature, does, case` (which kind of §7 `names` case it is)
-- `raw/tests.jsonl`: `id, file, line, describe, name, generated, scenario, expected, behaviors[], class, class_reason, port_notes`
+- `raw/tests.jsonl`: `id, file, line, describe, name, generated, scenario, expected, behaviors[], class, class_reason, port_notes`. `behaviors` is the one record of which cm6 test covers which behavior: the behaviors, of any chunk, whose result the case's assertions check, not those it only runs through to set up what it checks. `tools/impl_check.py` counts a behavior as tested and `tools/conf_check.py` lists a behavior's ported cases from it, so a link left out makes a behavior show as unchecked and a link too many hides one; a behavior row repeats none of it (M112)
 - `fixtures/<chunk>.jsonl`: `id, item_id, behaviors[], input, output, encoding`. Values JSON cannot hold are written in one encoding, applied to inputs and outputs by `tools/cm6/oracle-lib.ts` and by nothing else: a string with a lone surrogate as `{"utf16": [every code unit]}`; `NaN`, `Infinity`, `-Infinity` and `-0` as `{"js_number": "NaN"}` and so on; `undefined` as `{"js_undefined": true}`; a function value as `{"js_function": true}`; a value that differs between runs (the wall clock) as `{"js_unstable": "<what>"}`. `null` then always means `null`, and a string is always that string
 - `raw/xc.jsonl`: `capability, cm6, direction (needs|offers), crate, searched, exists`
 - `raw/decisions.jsonl` (the consultant writes it): `id` (`<inventory id>.d<n>`, what an annotation cites through its inventory id), `item_id`, `question`, `class` (`reproduce`: cm6's result is kept although it looks unintended; `deviation-a`, `-b`, `-c`: Ferrum differs, in the class of D11 named; `form`: the item's Rust form), `decision` (the binding text), `behaviors[]`, `fixtures[]` (`<chunk>:<id>`: the fixtures in which the row's deviation occurs. A row that states a "Condition for the replayer" leaves out of the comparison only the calls that meet it, and the list is every fixture that holds such a call, computed by running the fixtures on cm6 with the deviation written into it; the fixtures of a row that states none are not compared at all. The replayer leaves out nothing else of its own accord: the crate's `design.md` says what has no counterpart and how that is counted)
@@ -110,8 +110,9 @@ For every item in scope (`CORE`, `CONTRACT`, the core-owned part of `SURFACE`, a
 2. **Behaviors** `B1…Bn`: one per branch, guard, early return, edge case and side effect. Each gives:
    - the input class;
    - the observable result;
-   - cm6 `file:line`;
-   - the cm6 tests that cover it, or `none`.
+   - cm6 `file:line`.
+
+   Which cm6 tests cover it is written on the tests' rows (§4 `raw/tests.jsonl` `behaviors`, §6).
 
    Dimensions to consider (add whatever the code shows):
    - the return value, including "did nothing";
@@ -167,7 +168,7 @@ For every item in scope (`CORE`, `CONTRACT`, the core-owned part of `SURFACE`, a
 
 **Catalog.** Every `it()` in the package's `test/` directory, `webtest-*` included, one row per generated case. Per case:
 - scenario, action and expected result;
-- the behaviors it covers;
+- the behaviors it covers, of whichever chunk: those whose result its assertions check (§4). A behavior written after the row is added to the row's `behaviors` by the run that writes the behavior;
 - a class:
   - `LOGIC-ONLY`: depends only on state;
   - `NEEDS LAYOUT`: needs the layout fake; name its parameters;

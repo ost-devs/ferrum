@@ -2312,7 +2312,10 @@ def hazards(c, crate, args):
     import oracle_fresh as of
     inv = {r["id"]: r for r in ic.rows(ic.spec(crate, "raw", "inventory.jsonl"))}
     if chunk not in {r["chunk"] for r in inv.values()}: c.need(False, f"chunk {chunk} exists"); return
-    tests = {r["id"]: ic.case_name(r) for r in ic.rows(ic.spec(crate, "raw", "tests.jsonl"))}
+    tests, ported_by = {}, collections.defaultdict(list)  # a behavior's ported cases: the test rows naming it (M112)
+    for r in ic.rows(ic.spec(crate, "raw", "tests.jsonl")):
+        tests[r["id"]] = ic.case_name(r)
+        for bh in r.get("behaviors") or []: ported_by[bh].append(r["id"])
     rows_by_item = collections.defaultdict(list)
     for r in ic.rows(ic.spec(crate, "raw", "decisions.jsonl")): rows_by_item[r.get("item_id")].append(r["id"])
     fixtures = {}  # (fixture id, behavior) -> row: ids repeat across chunks, so a fixture is the one naming the behavior
@@ -2358,7 +2361,7 @@ def hazards(c, crate, args):
             c.need(fr is not None, f"{b['id']}: its fixture {f} names it back", [] if fr else [f])
             if fr:
                 cl = set(); of.classes_of(fr["input"], cl); classes.update(cl); ops_of(fr["input"], ops)
-        ported = [f"{t} ({tests.get(t, '?')}{'' if tests.get(t) in fns else ', no such test fn'})" for t in b.get("cm6_tests") or []]
+        ported = [f"{t} ({tests.get(t, '?')}{'' if tests.get(t) in fns else ', no such test fn'})" for t in ported_by.get(b["id"], [])]
         wr = covers.get(b["id"], [])
         accepted = [x for x in named.get(b["id"], []) if x.startswith("accepted")]
         byres = collections.Counter(f.split(" ", 1)[1] for f in fx)

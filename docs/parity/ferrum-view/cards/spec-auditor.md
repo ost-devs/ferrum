@@ -21,7 +21,16 @@ that directory. No commit: the orchestrator merges.
 Write only, for your chunk `<c>`: `docs/parity/ferrum-view/raw/<c>-behaviors.jsonl`, `raw/<c>-tests.jsonl`,
 `raw/<c>-throws.jsonl`, `raw/<c>-contracts.jsonl`, `raw/<c>-skeleton.jsonl`, `raw/<c>-questions.jsonl`,
 `raw/<c>.progress`, and probes under `oracle/cm6/<c>/probe-*.ts`. A later part appends to the files the earlier part
-wrote and keeps their ids.
+wrote and keeps their ids and rows, except that it adds its own behaviors to the `behaviors` of an earlier part's test
+row whose assertions check them.
+
+**Write as you read.** For each group of your units (a class, or functions that call one another): read them with
+their helpers, probe them (a probe file grows by group and is run again), append their behaviors, skeleton lines,
+throws and contract rows, update `raw/<c>.progress`, then mark a checkpoint (`python3 tools/ledger.py checkpoint
+'<what is written and where; what comes next>'`), and only then read the next group. Read a test file when you write
+its rows, after the behaviors they name. Your context is compacted only at such a point (or at 300,000, where what you
+were in the middle of is read again): a run that read and probed for 280,000 tokens before its first row was compacted
+there and read about 80,000 again.
 
 **Start** with the two printers, their output sent to your working directory, and read them before the source:
 - `python3 tools/chunk_checks.py ferrum-view <c> --scope`: your units by file, then the units no row of your chunk
@@ -81,10 +90,16 @@ looks like.
    check it first, and which interpolated values are positions, offsets or lengths and on what text.
 
 **For every test case of your chunk's test files** (the rows of `raw/tests.jsonl` whose `file` is one of them):
-`scenario`, `expected`, `behaviors` it covers, `class` with `class_reason` (`LOGIC-ONLY`; `NEEDS LAYOUT` with the
+`scenario`, `expected`, `behaviors` (below), `class` with `class_reason` (`LOGIC-ONLY`; `NEEDS LAYOUT` with the
 fake's parameters; `DOM-ONLY` with the semantic it pins down), `port_notes` (helpers with their exact parsing and
 assertion rules at their first use, values that change under D1, loops and randomness). A test that looks wrong is
 recorded as found, with a question. No row for a behavior no cm6 test covers: its fixtures will cover it.
+A test row's `behaviors` is the one record of which test covers which behavior: the behaviors, of any chunk, whose
+result the case's assertions check, not those it only runs through to set up what it checks. The tools count a
+behavior as tested, and list its ported cases at conformance, from it alone: a link left out shows the behavior as
+unchecked, a link too many hides that it is. Before writing a test file's rows, run `python3 tools/chunk_checks.py
+ferrum-view <c> --claims <test file>`: the behaviors of every chunk whose `cm6_tests` (written before M112) name each
+test, as leads; name each the test checks, and give in your report each lead you leave out, with why.
 
 **Decisions in force**: `.claude/rules/decisions.md` (D1 positions in UTF-8 bytes, D2 the line tree, D6 immutable
 `Send + Sync` values, D11 cm6 as the floor, D12 input excluded by type, D13 errors as panics, D14 Rust forms of
@@ -95,8 +110,8 @@ to the state. Open: D4 (how the core asks a surface for geometry, where bidi ord
 never a design.
 
 **Schemas** (one JSON object per line; ids stable once written):
-- `raw/<c>-behaviors.jsonl`: `id, item_id, text, cm6, hazards[], stack[], consumer_values[], cost, cm6_tests[],
-  fixtures[], golden_note`. `id` `view.<item>.B<n>` (the inventory `item`), and `view.<item>.<c>.B<n>` for an item whose
+- `raw/<c>-behaviors.jsonl`: `id, item_id, text, cm6, hazards[], stack[], consumer_values[], cost, fixtures[],
+  golden_note` (no `cm6_tests`: the test rows hold the relation). `id` `view.<item>.B<n>` (the inventory `item`), and `view.<item>.<c>.B<n>` for an item whose
   inventory `chunk` is not `<c>` (a unit of your scope that another chunk's item reaches: ids are one space across the
   crate, and the other chunk's run cannot see yours; the check fails an id without it, Q34); `item_id` the inventory id; `cm6`
   `mirrors/cm6/view/src/<file>:<line>[-<line>] (<symbol>)`, several separated by `; `, the line or narrow range the
@@ -190,8 +205,8 @@ wrote the chunk's files for `theme.ts`, `attributes.ts`, the D7 rows and `buildt
 them `raw/render-tests.jsonl` with the 97 rows of `webtest-draw-decoration.ts`, `raw/render.progress`, probes under
 `docs/parity/ferrum-view/oracle/cm6/render/`, `probe-page-buildtile.ts` the page's tile trees): append to them, with
 question ids from `render-q9`, and leave their rows as they are. Behavior ids on `tile.ts`'s units take the form part
-2 used, `view.<Unit>.render.B<n>`. Part 4 (`docview.ts`) runs after you. No cm6 test file in this part; a test row of
-`raw/render-tests.jsonl` that covers one of your behaviors is cited in its `cm6_tests`. Decisions:
+2 used, `view.<Unit>.render.B<n>`. Part 4 (`docview.ts`) runs after you. No cm6 test file in this part; add each of your behaviors to the `behaviors` of every row of
+`raw/render-tests.jsonl` whose assertions check it. Decisions:
 `docs/decisions/ferrum-view.md` "2026-12-19 · S1 dispositions (5)", items 2 and 4 (`sed -n 297,326p`: the render
 model and the tree's arithmetic `CORE`; `Tile.destroy`, `WidgetTile.of`, `WidgetTile.destroy` and the units that
 decide which drawn widgets are kept `CONTRACT`; DOM links, sync, creation, widget buffers and the trailing `<br>`
