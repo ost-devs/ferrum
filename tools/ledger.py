@@ -21,17 +21,27 @@
                                                          touched (a path, or a command's first words), so that a pilot's
                                                          size is split by part of its card from the transcript, never
                                                          from the worker's own count (M39)
-    python3 tools/ledger.py watch <agent id | transcript.jsonl> [--estimate <tokens>] --stop <tokens> [--poll <s>] [--find <s>]
-                                                         waits, printing nothing, until a running worker's context (the
-                                                         `tokens` of `usage`) reaches its stop line, then prints one line
-                                                         and exits: run it with Bash `run_in_background` and the session
-                                                         is woken once, only if the line is reached (a Monitor is cut at
-                                                         30 minutes and wakes the session at each line it prints); stop
-                                                         it with TaskStop when the worker returns. An agent id is looked
+    python3 tools/ledger.py watch <agent id | transcript.jsonl> --estimate <tokens> --report <tokens> --stop <tokens> [--poll <s>] [--find <s>]
+                                                         waits, printing nothing, while a running worker's context (the
+                                                         `tokens` of `usage`) grows; at --report (1.5 times the estimate,
+                                                         then each half estimate further) it writes the worker's flag,
+                                                         which .claude/hooks/stop_line.py turns into a message after each
+                                                         of its tool calls, and the worker ends its run with its account
+                                                         (M111); at --stop (half an estimate past --report) it prints one
+                                                         line and exits, which wakes the session: the worker did not
+                                                         report. Run it with Bash `run_in_background`; stop it with
+                                                         TaskStop when the worker returns (the flag is removed then, and
+                                                         by the next watcher of the same agent). An agent id is looked
                                                          up as its subagents/agent-<id>.jsonl under Claude Code's
                                                          projects directory (docs/workflow/README.md §8); when
                                                          nothing matches after --find seconds (300), it prints one line
                                                          and exits 2, which wakes the session (M80)
+    python3 tools/ledger.py checkpoint <text>            marks a safe point of the running agent: what it has written and
+                                                         where, what comes next. It prints the text and changes nothing;
+                                                         .claude/hooks/compact_brief.py reads it in the transcript,
+                                                         compacts a large context only at such a point (or a commit, or
+                                                         the end of a turn) and keeps every checkpoint word for word in
+                                                         the summary (M110)
 
 Kinds and their keys (date defaults to today; numbers are parsed):
   step     crate stage step role model effort tokens redoes [consumed] [attempts] [note]   one finished worker run or orchestrator step;
@@ -378,17 +388,45 @@ def usage(path):
     print(json.dumps(out, indent=1 if "--breakdown" in sys.argv else None))
 
 
+# What a worker is told at its report line (M111): .claude/hooks/stop_line.py adds it to the worker's context after
+# each of its tool calls once the watcher has written it. The worker ends its run with its account, and the
+# orchestrator resumes it with SendMessage (its context kept), gives the rest to a fresh run, or stops it as looping
+# (docs/workflow/README.md §5 "Stop-loss").
+REPORT_LINE = """Your run has reached its report line ({last:,} tokens; your card's estimate was {estimate}). This is not an error, and the work you have done is kept. You will most likely be resumed afterwards with your whole context, so stop cleanly, not hurriedly.
+- Write down what you hold that is not written yet: the rows, edit or finding you were in the middle of, from what you have read. Start no new item and read nothing new.
+- If every item of your card is written and only its checks and its commit remain, run those checks and commit as your card says.
+- Run `python3 tools/ledger.py checkpoint '<what is written and where; what is left>'`.
+Then end your run with your report, and begin it with your account:
+1. each item of your card, by its number or name: done (its files; committed or not), started (what is written, what is missing), or not started;
+2. the checks you ran last and their result;
+3. since your start or your last report: what you wrote that you had not written before, and each check or probe you ran more than once on the same input, with its result;
+4. where your tokens went beyond what your card priced, and what in your card was missing, unclear or wrong for this work (a file or tool it did not name, an item whose scope it did not bound, an instruction you had to interpret), each with the item it concerns;
+5. what in your output you are least sure of: a line number, quote, output or count you wrote from memory or from a summary rather than from a fresh read;
+6. what each item left needs to read or run.
+Above {stop:,} tokens your run is stopped without a report."""
+
+
+def checkpoint(text):
+    """A safe point of the running agent (M110): the text is read back from the transcript by compact_brief.py."""
+    if not text.strip(): sys.exit("checkpoint needs a text: what is written and where; what comes next")
+    print(f"checkpoint: {text.strip()}")
+
+
 def watch(target, args):
-    """Wait for a worker's context to reach its line (--stop <tokens>, 2 times its estimate), then print one line and
-    exit, which wakes the session: the orchestrator reads what the run did since its last line and lets it go on to a
-    further line or stops it (docs/workflow/README.md §5 "Stop-loss"). No line tells a run to stop and report: a price
-    is no reason to leave work unfinished (M107; the report line of M62 and its hook stop_line.py are removed)."""
+    """Wait for a worker's context to reach its lines (M111). --report <tokens>: write the worker's flag file, which
+    .claude/hooks/stop_line.py turns into a message in its context, and keep watching, printing nothing: the worker's
+    own report brings its account and wakes the session. --stop <tokens>: print one line and exit, which wakes the
+    session to stop a worker that did not report. The flag file is removed when the watcher exits, and a stale one of
+    the same agent when a watcher starts (a resumed worker)."""
     import glob, signal, time
-    for s in (signal.SIGTERM, signal.SIGHUP): signal.signal(s, lambda *_: sys.exit(0))  # TaskStop ends it quietly
-    if "--report" in args: sys.exit("watch has no --report since M107: a run is not told to stop at a size; give --estimate <e> --stop <2 e> (docs/workflow/README.md §5 \"Stop-loss\")")
-    if "--stop" not in args: sys.exit("watch needs --stop <tokens>")
+    for s in (signal.SIGTERM, signal.SIGHUP): signal.signal(s, lambda *_: sys.exit(0))  # TaskStop: still remove the flag
+    if "--report" not in args or "--stop" not in args or "--estimate" not in args:
+        sys.exit("watch needs --estimate <e> --report <1.5 e> --stop <2 e> (M111: the worker reports at its line and "
+                 "is resumed, given to a fresh run or stopped as looping; after a resume, --report <its size + 0.5 e> "
+                 "--stop <its size + e>; docs/workflow/README.md §5 \"Stop-loss\")")
     stop = int(args[args.index("--stop") + 1])
-    estimate = args[args.index("--estimate") + 1] if "--estimate" in args else "not given"
+    report = int(args[args.index("--report") + 1])
+    estimate = args[args.index("--estimate") + 1]
     poll = float(args[args.index("--poll") + 1]) if "--poll" in args else 20
     # M80: a watcher whose pattern matches no transcript after --find seconds watches nothing (a mistyped agent id):
     # it exits non-zero, which wakes the session; a worker's transcript exists from its first request, seconds after
@@ -396,18 +434,28 @@ def watch(target, args):
     find = float(args[args.index("--find") + 1]) if "--find" in args else 300
     started = time.monotonic()
     pattern = target if target.endswith(".jsonl") else os.path.expanduser(f"~/.claude/projects/*/*/subagents/agent-{target}.jsonl")  # refs:ignore: Claude Code's location, outside the repository
-    while True:
-        found = glob.glob(pattern)
-        if len(found) > 1: sys.exit(f"{len(found)} transcripts match {pattern}: give the path")
-        if not found and time.monotonic() - started > find:
-            print(f"NO TRANSCRIPT after {find:.0f} s: nothing matches {pattern}; the agent id is not one a spawn returned, or the worker never started: restart the watcher with the id the spawn gave")
-            sys.exit(2)
-        if found:
-            n, last, total = sizes(found[0])
-            if (last or 0) >= stop:
-                print(f"LINE reached: {last:,} tokens of {stop:,} (estimate {estimate}) after {n} requests ({total:,} consumed): read its requests since the last line (ledger.py usage {found[0]} --timeline); progressing: watch again with --stop one estimate further; looping: TaskStop and a method question (docs/workflow/README.md §5 \"Stop-loss\")")
-                return
-        time.sleep(poll)
+    agent = re.sub(r"^agent-|\.jsonl$", "", os.path.basename(target))
+    flag = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".scratch", "stop-line", agent)
+    if os.path.exists(flag): os.remove(flag)  # a resumed worker: its last line's message is spent
+    try:
+        while True:
+            found = glob.glob(pattern)
+            if len(found) > 1: sys.exit(f"{len(found)} transcripts match {pattern}: give the path")
+            if not found and time.monotonic() - started > find:
+                print(f"NO TRANSCRIPT after {find:.0f} s: nothing matches {pattern}; the agent id is not one a spawn returned, or the worker never started: restart the watcher with the id the spawn gave")
+                sys.exit(2)
+            if found:
+                n, last, total = sizes(found[0])
+                if (last or 0) >= report and not os.path.exists(flag):
+                    os.makedirs(os.path.dirname(flag), exist_ok=True)
+                    with open(flag, "w", encoding="utf-8") as f:
+                        f.write(REPORT_LINE.format(last=last, estimate=f"{int(estimate):,}" if estimate.isdigit() else estimate, stop=stop))
+                if (last or 0) >= stop:
+                    print(f"STOP LINE reached: {last:,} tokens of {stop:,} (estimate {estimate}) after {n} requests ({total:,} consumed), and the worker did not report at its line: stop it (TaskStop), read its requests since the line (ledger.py usage {found[0]} --timeline) and raise a method question (docs/workflow/README.md §5 \"Stop-loss\")")
+                    return
+            time.sleep(poll)
+    finally:
+        if os.path.exists(flag): os.remove(flag)
 
 
 if __name__ == "__main__":
@@ -422,4 +470,5 @@ if __name__ == "__main__":
         else: report(rest[0] if rest else None, "--all" in a)
     elif a[:1] == ["usage"] and len(a) in (2, 3): usage(a[1])
     elif a[:1] == ["watch"] and len(a) >= 4: watch(a[1], a[2:])
+    elif a[:1] == ["checkpoint"] and len(a) >= 2: checkpoint(" ".join(a[1:]))
     else: print(__doc__)

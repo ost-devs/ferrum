@@ -3,6 +3,7 @@ name: showcase-reviewer
 description: Reads every claim of Ferrum's showcase page (docs/showcase/README.md) against the committed data and the runners that produced it, in a fresh context, before the page is shown, and lists each claim the data does not support, each exaggeration, each condition left unstated and each measure whose prose says more than its runner measures. Decides and fixes nothing. Never reviews a page it wrote.
 tools: Read, Grep, Glob, Bash, Write
 model: opus
+autoCompactWindow: 250000
 effort: medium
 hooks:
   PreToolUse:

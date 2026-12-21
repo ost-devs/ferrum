@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""SubagentStart hook: give each subagent run a working directory no other run writes to.
+"""SubagentStart hook: give each subagent run a working directory no other run writes to, and tell it how to mark
+its safe points.
 
 Runs started by one session share its working tree and the scratchpad the harness names in every agent's
 environment, and several run at once (up to four workers, a researcher beside them). A working file at a fixed
@@ -9,6 +10,11 @@ scratchpad, which its write rules refuse (ledger escapes of 2026-12-17 and 2026-
 "2026-12-19 · The method review at S1 dispositions"). This hook creates `.scratch/<agent type>/<agent id>/` and
 tells the run to keep its working files there. It names nothing for an agent whose write rules refuse that path
 (`.claude/agents/<type>.md`, read by `guard.py`'s own functions) or that has no definition in `.claude/agents/`.
+
+Every agent with a definition is also told to run `python3 tools/ledger.py checkpoint` where what it read is written:
+`.claude/hooks/compact_brief.py` compacts a large context only at such a point, a commit or the end of a turn, or at
+its ceiling, and keeps the checkpoint lines in the summary (M110, `docs/decisions/method.md`). The text is given at
+the start rather than in each definition, so that it has one home.
 
 Input: the SubagentStart JSON on stdin (`agent_id`, `agent_type`). Output: `additionalContext`, or nothing.
 Trial: `printf '{"agent_id":"a1","agent_type":"spec-auditor"}' | python3 .claude/hooks/scratch_dir.py`.
@@ -34,16 +40,23 @@ def main() -> int:
         return 0
     if not os.path.exists(os.path.join(ROOT, ".claude", "agents", agent + ".md")):
         return 0
+    texts = []
     path = f".scratch/{agent}/{run}"
-    if write_blocked(path + "/x", agent_rules(agent, ROOT)):
-        return 0
-    os.makedirs(os.path.join(ROOT, path), exist_ok=True)
-    text = (f"Your working directory for files only this run reads (drafts, a command's saved output, probes) is "
-            f"`{path}/`, created for you. Other runs work in this tree at the same time, and a working file at any "
-            f"other name under `.scratch/` or in the session scratchpad the environment names can be overwritten by "
-            f"them; the session scratchpad is also outside your write rules. Paths your card or prompt names stay as "
-            f"named. When you stop before finishing, name this directory in your report, so that a continuation can "
-            f"read what you left in it.")
+    if not write_blocked(path + "/x", agent_rules(agent, ROOT)):
+        os.makedirs(os.path.join(ROOT, path), exist_ok=True)
+        texts.append(f"Your working directory for files only this run reads (drafts, a command's saved output, probes) is "
+                     f"`{path}/`, created for you. Other runs work in this tree at the same time, and a working file at any "
+                     f"other name under `.scratch/` or in the session scratchpad the environment names can be overwritten by "
+                     f"them; the session scratchpad is also outside your write rules. Paths your card or prompt names stay as "
+                     f"named. When you stop before finishing, name this directory in your report, so that a continuation can "
+                     f"read what you left in it.")
+    texts.append("Each time everything your output needs from what you have read or run so far is written into its files "
+                 "(an item of your card done, or a batch of its rows written), run "
+                 "`python3 tools/ledger.py checkpoint '<what is written and where; what comes next>'` before you read for "
+                 "the next part. Once your context is large it is compacted only at such a point, a commit or the end of "
+                 "your turn (or at its ceiling), and the summary keeps every checkpoint line word for word; what you read "
+                 "after the last one is read again after a compaction.")
+    text = "\n\n".join(texts)
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": text}}))
     return 0
 

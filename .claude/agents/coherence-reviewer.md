@@ -3,6 +3,7 @@ name: coherence-reviewer
 description: Reads Ferrum's living documents at the end of a stage or delta for what the stage left stale or contradicting - a statement of state the stage made past, a rule a decision of the stage changed elsewhere, one fact said two ways, history kept inside binding text, an input a fresh clone lacks - and lists each finding with references on both sides. Decides and fixes nothing. Spawned by the orchestrator at the end-of-stage review (docs/workflow/README.md §7 item 2), one run per part.
 tools: Read, Grep, Glob, Bash, Write
 model: opus
+autoCompactWindow: 250000
 effort: high
 hooks:
   PreToolUse:

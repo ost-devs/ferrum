@@ -3,6 +3,7 @@ name: rechecker
 description: Re-checks a drawn sample of a conformance stage's closing verdicts (step 4) blind - derives each verdict from the sources before the recorded one is shown to it, through conf_check's recheck tools - and records the outcome with reproductions. Never fixes anything and never re-checks verdicts it wrote.
 tools: Read, Grep, Glob, Bash, Write, Edit, Agent(cm6-researcher)
 model: opus
+autoCompactWindow: 250000
 effort: high
 hooks:
   PreToolUse:

@@ -1,34 +1,92 @@
 #!/usr/bin/env python3
-"""PreCompact hook: tell the compaction summary what a run of Ferrum's work needs after it (M109, W92).
+"""PreCompact hook: compact a run's context only at a safe point, and tell the summary what the run needs after it
+(M110, M109, W92).
 
-With the maintainer's auto-compact window, every run past about 270,000 tokens of context compacts once, and the
-default summary keeps the run's card and plan but not what it read or ran. `ferrum-view`'s `S2, extension (a)`
-wrote rows after its compaction that its continuation corrected more often than those it wrote before
-(`docs/workflow/learnings.md` W92). A PreCompact hook's stdout becomes instructions for the summary
-(`mirrors/claude-code-docs/en/hooks.md` "PreCompact output"). This one asks the summary to keep the assignment and
-each item's state, and to carry every fact from a read or a run as a place to read it again, not as a value to cite.
+When. Claude Code asks for an automatic compaction before every request once the context nears the auto-compact
+window, and a hook that blocks a proactive one makes it skip that compaction and ask again before the next request
+(`mirrors/claude-code-docs/en/hooks.md` "PreCompact"; tried at 2.1.339 on 2026-12-20, `docs/decisions/method.md`
+"M110"). Workers and the consultant lower their window to 250,000 (`autoCompactWindow` in their definitions), so the
+asking starts before SOFT. This hook allows it:
+- at a safe point, once the context (the last request's input) is at least SOFT: the agent's last tool call was
+  `tools/ledger.py checkpoint` or `git commit`, or its last message called no tool (a turn that ended: a report,
+  an orchestrator's answer);
+- at HARD whatever the point, so that no context passes the maintainer's window of 300,000 for `claude-opus-5-5`;
+- for `/compact`, which is a person's;
+- when it cannot read the transcript, as before this gate.
+Otherwise it blocks, and the run goes on uncompacted to its next safe point. Between two safe points a run holds what
+it read for an output it has not written; a summary there keeps a pointer to the read, not the read, and the rows
+written after it were corrected more often in the one run counted (W92).
 
-It also appends one line to `.scratch/compact-log.jsonl` (agent id, agent type, trigger, time), so that whether it
-fires for a subagent's compaction is read from the log, not supposed: M109 is decided at the end of `ferrum-view`'s
-S4 with what the log and the corrected rows show.
+What. On every compaction it allows, its stdout becomes instructions for the summary (`hooks.md` "PreCompact
+output"): keep the assignment and each item's state, carry facts from reads and runs as places to read again, and
+keep the run's checkpoint lines word for word, which it reads from the transcript.
 
-Input: the PreCompact JSON on stdin. Output: the instructions on stdout; exit 0 always (it never blocks a compaction:
-the window is the maintainer's setting).
-Trial: `printf '{"hook_event_name":"PreCompact","trigger":"auto","agent_id":"a1","agent_type":"spec-auditor"}' | python3 .claude/hooks/compact_brief.py`.
+Log. Each decision is one line of `.scratch/compact-log.jsonl` (agent, trigger, context, safe, decision), read for
+M110's measurement (the share of compactions at a safe point) and M109's count.
+
+Input: the PreCompact JSON on stdin; a subagent's transcript is found from `transcript_path` and `agent_id`
+(`docs/workflow/README.md` §8). Exit 0 always. For a trial, FERRUM_COMPACT_SOFT, FERRUM_COMPACT_HARD and
+FERRUM_COMPACT_LOG override the two lines and the log's path; nothing in the work sets them.
+Trial: `printf '{"hook_event_name":"PreCompact","trigger":"auto","transcript_path":"<a transcript>"}' | python3 .claude/hooks/compact_brief.py`.
 """
 import datetime
 import json
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SOFT = int(os.environ.get("FERRUM_COMPACT_SOFT") or 250_000)
+HARD = int(os.environ.get("FERRUM_COMPACT_HARD") or 300_000)
+LOG = os.environ.get("FERRUM_COMPACT_LOG") or os.path.join(ROOT, ".scratch", "compact-log.jsonl")
+SAFE = re.compile(r"ledger\.py\s+checkpoint\b|\bgit\s+commit\b")
+CHECKPOINT = re.compile(r"ledger\.py\s+checkpoint\s+(.*)", re.S)
 
-BRIEF = """Instructions for this summary (Ferrum, .claude/hooks/compact_brief.py). The run goes on after it, and what it writes from now on is read by checks and by later stages as fact.
-1. Keep word for word: the card path and the section or assignment this run was given (or the kind and question ids of a consultant call), and its working directory.
+BRIEF = """Instructions for this summary (Ferrum, .claude/hooks/compact_brief.py). The run goes on after it, and what it writes from now on is read by checks and by later stages as fact. It was compacted at a point where it had written what it had read (a checkpoint, a commit or the end of a turn), unless the last line below says otherwise.
+1. Keep word for word: the card path and the section or assignment this run was given (or the kind and question ids of a consultant call), its working directory, and the instruction it was given about `python3 tools/ledger.py checkpoint`.
 2. List each item of the assignment with its state: committed (with the commit), written but not committed (with the path), begun (what is left), or not started.
 3. List every file this run wrote or changed, by path.
 4. Do not carry as facts to cite what came from a read or a run: line numbers, quoted code, probe or tool outputs, counts, values. Carry each as where it is (the path and symbol, or the command that gives it), and end the summary with this sentence: "Every line number, quote, output or count is read again from its file, or run again, before it is written into any output of this run."
 5. Keep each question raised and each decision taken, with its id and where it is written."""
+
+
+def transcript(data):
+    path, agent = data.get("transcript_path"), data.get("agent_id")
+    if path and agent and re.fullmatch(r"[A-Za-z0-9_.-]+", agent):
+        return os.path.join(os.path.splitext(path)[0], "subagents", f"agent-{agent}.jsonl")
+    return path
+
+
+def state(path):
+    """(context, safe, checkpoints): the last request's input, whether the agent's last message ended at a safe point,
+    and the text of every checkpoint call, in order."""
+    context, safe, checkpoints, current, calls = None, False, [], None, []
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if '"assistant"' not in line:
+                continue
+            try:
+                o = json.loads(line)
+            except ValueError:
+                continue
+            m = o.get("message")
+            if o.get("type") != "assistant" or not isinstance(m, dict):
+                continue
+            u = m.get("usage") or {}
+            n = sum(u.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
+            if n:
+                context = n
+            if m.get("id") != current:
+                current, calls = m.get("id"), []
+            for b in m.get("content") if isinstance(m.get("content"), list) else []:
+                if isinstance(b, dict) and b.get("type") == "tool_use":
+                    cmd = str((b.get("input") or {}).get("command") or "")
+                    calls.append(cmd)
+                    c = CHECKPOINT.search(cmd)
+                    if c:
+                        checkpoints.append(" ".join(c.group(1).split())[:600])
+            safe = not calls or any(SAFE.search(c) for c in calls)
+    return context, safe, checkpoints
 
 
 def main() -> int:
@@ -36,15 +94,41 @@ def main() -> int:
         data = json.load(sys.stdin)
     except ValueError:
         data = {}
+    context, safe, checkpoints, decision = None, None, [], "allow: transcript not read"
+    if data.get("trigger") == "manual":
+        decision = "allow: manual"
+    else:
+        try:
+            context, safe, checkpoints = state(transcript(data))
+            if context is None:
+                decision = "allow: no size in the transcript"
+            elif context >= HARD:
+                decision = "allow: ceiling"
+            elif context >= SOFT and safe:
+                decision = "allow: safe point"
+            else:
+                decision = "block"
+        except (OSError, TypeError):
+            pass
     try:
-        os.makedirs(os.path.join(ROOT, ".scratch"), exist_ok=True)
-        with open(os.path.join(ROOT, ".scratch", "compact-log.jsonl"), "a", encoding="utf-8") as f:
+        os.makedirs(os.path.dirname(LOG), exist_ok=True)
+        with open(LOG, "a", encoding="utf-8") as f:
             f.write(json.dumps({"time": datetime.datetime.now().isoformat(timespec="seconds"),
                                 "agent_id": data.get("agent_id"), "agent_type": data.get("agent_type"),
-                                "trigger": data.get("trigger"), "session_id": data.get("session_id")}) + "\n")
+                                "trigger": data.get("trigger"), "session_id": data.get("session_id"),
+                                "context": context, "safe": safe, "decision": decision}) + "\n")
     except OSError:
         pass
-    print(BRIEF)
+    if decision == "block":
+        print(json.dumps({"decision": "block", "reason": f"not at a safe point ({context:,} tokens; a checkpoint, a commit or the end of a turn compacts, and {HARD:,} does)"}))
+        return 0
+    out = BRIEF
+    if checkpoints:
+        out += "\n6. Keep these checkpoint lines of the run word for word, in this order, under the heading \"Checkpoints\":\n" + \
+               "\n".join(f"- {c}" for c in checkpoints[-25:])
+    if decision == "allow: ceiling":
+        out += "\nThis compaction came at the context's ceiling, not at a safe point: say in the summary that what the run was reading or writing when it stopped is to be read again before anything of it is written."
+    print(out[:9800])
     return 0
 
 

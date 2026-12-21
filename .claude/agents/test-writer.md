@@ -3,6 +3,7 @@ name: test-writer
 description: Writes the tests of one unit of a Ferrum crate from its approved specification - the fixture replayer, ported cm6 tests and written tests - without seeing the implementation. Use for the test steps of the crate's plan (docs/workflow/implementation.md §3).
 tools: Read, Grep, Glob, Bash, Write, Edit
 model: opus
+autoCompactWindow: 250000
 effort: high
 hooks:
   PreToolUse:
