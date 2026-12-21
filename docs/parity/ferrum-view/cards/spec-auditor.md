@@ -231,7 +231,8 @@ tools/chunk_checks.py ferrum-view input --scope` lists them by file). Parts 1 an
 `docs/parity/ferrum-view/oracle/cm6/input/`): append to them, with question ids from `input-q8`, and leave their rows
 as they are; before numbering a `view.handlers.*` or `view.observers.*` id, read the ones they took. You are the
 chunk's last (a) part. Test files: `mirrors/cm6/view/test/webtest-composition.ts` (30) and
-`mirrors/cm6/view/test/webtest-domchange.ts` (28). Each of their tests is recorded as a case of D8's text-input
+`mirrors/cm6/view/test/webtest-domchange.ts` (28). `webtest-composition.ts:6` sets `EditorView.EDIT_CONTEXT = false`, so
+every composition test runs cm6's DOM path. Each of their tests is recorded as a case of D8's text-input
 protocol where its result is what the change does, or as not ported, with the DOM-path step it rests on, where it is
 not; a test of the second kind whose result is a behavior the protocol must give is a question (it reopens D8,
 `docs/decisions/foundation.md`). Decisions: D8 (`docs/foundation/ferrum-foundation.md` §6);
