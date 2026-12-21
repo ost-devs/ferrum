@@ -224,7 +224,7 @@ theme.ts,attributes.ts,editorview.ts,extension.ts,decoration.ts,gutter.ts,layer.
 <!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/interp.ts docs/parity/ferrum-view/oracle/cm6/input/gen-1.ts docs/parity/ferrum-view/fixtures/input.jsonl docs/parity/ferrum-view/raw/input-positions.jsonl docs/parity/ferrum-view/oracle/cm6/view/gen-2.ts -->
 
 Files: `input.ts` lines 1 to 335 and 871 to 1026, `rectangular-selection.ts`, `dropcursor.ts`; your behaviors are the
-87 of `raw/input-behaviors.jsonl` whose `cm6` cites them (the (a) run's part 1). Your generator is
+87 of `docs/parity/ferrum-view/raw/input-behaviors.jsonl` whose `cm6` cites them (the (a) run's part 1). Your generator is
 `docs/parity/ferrum-view/oracle/cm6/input/gen-1.ts` (`order.json` names it); you write
 `docs/parity/ferrum-view/oracle/cm6/input/interp.ts`, which parts 2 and 3 extend. The (a) run's page probes
 `probe-page-events.ts`, `probe-page-focus.ts`, `probe-page-dropcursor.ts` and `probe-page-rect.ts` under
@@ -232,12 +232,12 @@ Files: `input.ts` lines 1 to 335 and 871 to 1026, `rectangular-selection.ts`, `d
 sends trusted keys, text, compositions, mouse, wheel and touch events (`tools/cm6/page.ts`, its header: `input.wheel`
 and `input.touch` are new); an event it has no op for (drag, focus and blur, clipboard) is dispatched by an op of your
 `interp.ts`, kind `harness`, as the (a) probes did, and a behavior whose result turns on the event being trusted says
-so. Throws: the offset-mode rectangle past the document's end (the first row of `raw/input-throws.jsonl`,
+so. Throws: the offset-mode rectangle past the document's end (the first row of `docs/parity/ferrum-view/raw/input-throws.jsonl`,
 `view.rectangleFor.B2`). Decision `view.cm6.215.d1` (Q18, rectangular selection's offset mode reproduced); register
 row `view.imp.011` (scheduled): its behaviors get fixtures of lines shorter and longer than the offset limit.
 
 Also yours (M108, `docs/decisions/method.md` "2026-12-20 · M108" item 3): `view.EditorView.measure.B18` of
-`raw/view-behaviors.jsonl` has no fixtures for its arm of a wheel or touch event less than 100 ms old, its
+`docs/parity/ferrum-view/raw/view-behaviors.jsonl` has no fixtures for its arm of a wheel or touch event less than 100 ms old, its
 `golden_note` saying the page had no such op. Give that arm fixtures (within and past the 100 ms, by
 `clock.advance`) in a generator of `view`, `docs/parity/ferrum-view/oracle/cm6/view/gen-2.ts` (`order.json` runs it
 after `gen.ts`), with `view`'s `interp.ts` (it registers `browserOps`, so the new ops are in it; extend it only as
