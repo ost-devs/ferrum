@@ -181,24 +181,26 @@ rows), the behaviors flagged by coincidence with their fixtures, the time per pr
 findings that most bear on the design or the pilot review, with ids; then the two lines of `CLAUDE.md` "Reporting
 from a card".
 
-## render (a), part 2
+## render (a), part 3
 
 **Redoes:** none
 
-Files: `buildtile.ts` (66 units; `python3 tools/chunk_checks.py ferrum-view render --scope` lists them). Part 1 wrote
-the chunk's files for `theme.ts`, `attributes.ts` and the D7 rows (`raw/render-*.jsonl`, `raw/render.progress`, probes
-under `docs/parity/ferrum-view/oracle/cm6/render/`): append to them, with question ids from `render-q4`, and leave
-part 1's rows as they are. Parts 3 (`tile.ts`) and 4 (`docview.ts`) run after you. Test file:
-`mirrors/cm6/view/test/webtest-draw-decoration.ts` (97), its rows in `raw/render-tests.jsonl`. Decisions:
-`docs/decisions/ferrum-view.md` "2026-12-19 · S1 dispositions (5)", items 2 and 4 (`sed -n 297,326p`: the render model and
-which ranges are redrawn `CORE`; the units that decide which drawn widgets are kept, updated or rebuilt `CONTRACT`,
-since they decide when a client's widget gets `toDOM`, `updateDOM` and `destroy`; DOM creation and reuse `DROP`, a
-skeleton note for each such branch with its unit's reason). The page probe's trees print nodes item 2 disposes
-`DROP`: the widget buffers (`|`) and the trailing `<br>` (`W(br,0,A)`); a behavior or test row that quotes a tree
-says which of its nodes are those. Open: Q29 (`docs/parity/ferrum-view/questions.md`) on the
-widget behaviors, cited as part 1 did; render-q1 (a reused block wrapper's partial class, `view.imp.001`) where your
-units reach it. Your check: `python3 tools/chunk_checks.py ferrum-view render --no-text --files
-theme.ts,attributes.ts,editorview.ts,extension.ts,decoration.ts,gutter.ts,layer.ts,dialog.ts,draw-selection.ts,tooltip.ts,buildtile.ts`.
+Files: `tile.ts` (64 units; `python3 tools/chunk_checks.py ferrum-view render --scope` lists them). Parts 1 and 2
+wrote the chunk's files for `theme.ts`, `attributes.ts`, the D7 rows and `buildtile.ts` (`raw/render-*.jsonl`, among
+them `raw/render-tests.jsonl` with the 97 rows of `webtest-draw-decoration.ts`, `raw/render.progress`, probes under
+`docs/parity/ferrum-view/oracle/cm6/render/`, `probe-page-buildtile.ts` the page's tile trees): append to them, with
+question ids from `render-q9`, and leave their rows as they are. Behavior ids on `tile.ts`'s units take the form part
+2 used, `view.<Unit>.render.B<n>`. Part 4 (`docview.ts`) runs after you. No cm6 test file in this part; a test row of
+`raw/render-tests.jsonl` that covers one of your behaviors is cited in its `cm6_tests`. Decisions:
+`docs/decisions/ferrum-view.md` "2026-12-19 · S1 dispositions (5)", items 2 and 4 (`sed -n 297,326p`: the render
+model and the tree's arithmetic `CORE`; `Tile.destroy`, `WidgetTile.of`, `WidgetTile.destroy` and the units that
+decide which drawn widgets are kept `CONTRACT`; DOM links, sync, creation, widget buffers and the trailing `<br>`
+`DROP`, a skeleton note for each such branch with its unit's reason). The page probe's trees print the widget buffers
+(`|`) and the trailing `<br>` (`W(br,0,A)`), both `DROP`: a row that quotes a tree says which of its nodes are those.
+Open: Q29 (`docs/parity/ferrum-view/questions.md`) on the widget behaviors; render-q1 (a reused block wrapper
+element's partial class, `view.imp.001`: `BlockWrapperTile.of` at tile.ts:284 is yours). Your check: `python3
+tools/chunk_checks.py ferrum-view render --no-text --files
+theme.ts,attributes.ts,editorview.ts,extension.ts,decoration.ts,gutter.ts,layer.ts,dialog.ts,draw-selection.ts,tooltip.ts,buildtile.ts,tile.ts`.
 
 ## input (a), part 3
 
