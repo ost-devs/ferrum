@@ -199,7 +199,6 @@ from a card".
 ## render (b), part 2
 
 **Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-2.ts -->
 
 Files: `buildtile.ts`; your behaviors are rows 87 to 171 of `docs/parity/ferrum-view/raw/render-behaviors.jsonl` (85, from
 `view.TileBuilder.render.B1` to `view.BlockGapWidget.render.B4`, the (a) run's part 2). Your generator is
@@ -215,21 +214,25 @@ your units; render-q14 (part 1: whether a wrapper starting in a gap is drawn par
 `lastGapEnd` at `buildtile.ts:126` and `:131`) is yours to give fixtures for where your behaviors reach it. Your check:
 `python3 tools/spec_check.py ferrum-view --chunk render` passes but for parts 3 and 4: give its failing lines and the
 count of their behaviors (136 have no fixtures yet; `gen-3.ts` and `gen-4.ts` do not exist).
-## input (b), part 2
+## input (b), part 3
 
 **Redoes:** none
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-3.ts -->
 
-Files: `input.ts` lines 336 to 870 (mouse selection, clipboard, drag and drop); your behaviors are rows 88 to 174 of
-`docs/parity/ferrum-view/raw/input-behaviors.jsonl` (87, from `view.MouseSelectionStyle.B1` to `view.handlers.copy.B5`). Your
-generator is `docs/parity/ferrum-view/oracle/cm6/input/gen-2.ts` (`order.json` names it); extend part 1's
-`docs/parity/ferrum-view/oracle/cm6/input/interp.ts` (its header lists the ops, `page.watchDefault` and `page.scroll` among
-them) and append to `docs/parity/ferrum-view/fixtures/input.jsonl` after F0194 with `fixtureWriter(path, false)`, leaving part
-1's rows and fixtures as they are. The (a) run's probes `probe-page-mouse.ts` and `probe-page-clipboard.ts` under
-`docs/parity/ferrum-view/oracle/cm6/input/` give the inputs that reach each behavior; they are not generators. The page sends
-trusted mouse events (`tools/cm6/page.ts`, its header); drag, drop and clipboard events, which it has no op for, are
-dispatched by an op of `interp.ts`, kind `harness`, and a behavior whose result turns on the event being trusted says so.
-Part 1 found the trusted `input.wheel` reaching cm6 in 1 or 2 of 8 runs and dispatched a synthetic `WheelEvent`
-instead: run each trusted case several times before you rely on it. Throws: row 2 of
-`docs/parity/ferrum-view/raw/input-throws.jsonl` (`checkSelection`, from `view.MouseSelection.select.B1` and
-`view.handlers.mousedown.B6`). Your check: `python3 tools/spec_check.py ferrum-view --chunk input` passes but for part 3:
-give its failing lines and the count of their behaviors (75 have no fixtures yet; `gen-3.ts` does not exist).
+Files: `domchange.ts`, `domobserver.ts` and the D8 rows of other files (`editorview.ts`, `extension.ts`, the widgets'
+`ignoreEvent`), the chunk's last (b) part; your behaviors are rows 175 to 249 of
+`docs/parity/ferrum-view/raw/input-behaviors.jsonl` (75, from `view.EditorView.composing.B1` to `view.setEditContextFormatting.B1`).
+Your generator is `docs/parity/ferrum-view/oracle/cm6/input/gen-3.ts` (`order.json` names it); extend the
+`docs/parity/ferrum-view/oracle/cm6/input/interp.ts` of parts 1 and 2 (its header lists the ops) and append to
+`docs/parity/ferrum-view/fixtures/input.jsonl` after F0510 with `fixtureWriter(path, false)`, leaving their rows and fixtures as
+they are; `docs/parity/ferrum-view/raw/input.progress` gains a `fixtures:<behavior id>` entry per behavior. The (a) run's
+probes `probe-finddiff.ts`, `probe-page-protocol.ts`, `probe-page-viewinput.ts` and `probe-page-webtests.ts` under
+`docs/parity/ferrum-view/oracle/cm6/input/` give the inputs that reach each behavior; they are not generators. The page
+sends trusted text and compositions (`tools/cm6/page.ts`, its header), which reach cm6 through the DOM path: cm6
+creates an `EditContextManager` only on Android (`mirrors/cm6/view/src/domobserver.ts:87`), and the runner's pages are
+Chromium on linux, mac and windows, so a behavior only the EditContext path reaches gets a `golden_note`, as part 1's
+three did. Throws: rows 3 and 4 of `docs/parity/ferrum-view/raw/input-throws.jsonl` (`EditorView.update` from
+`view.applyDOMChangeInner.B8` and `.B9`; `RangeSetBuilder.addInner` from `view.EditContextManager.constructor.B7` and `.B8`).
+Decision `view.cm6.055.d1` of `docs/parity/ferrum-view/raw/decisions.jsonl` (Q28): `findDiff` kept, its ends moved to `char`
+boundaries; give its behaviors fixtures whose change ends inside an astral character and a cluster, which show where
+cm6's ends fall. Your check, which must pass for the whole chunk: `python3 tools/spec_check.py ferrum-view --chunk input`.

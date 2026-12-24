@@ -361,9 +361,7 @@
 "fixtures:view.crosshairCursor.B6",
 "fixtures:throws:view.rectangleFor.B2 (part 1)",
 "fixtures:positions:part1",
-"fixtures:view.EditorView.measure.B18 (view gen-2.ts, F0278-F0285)"
-],
-"remaining": [
+"fixtures:view.EditorView.measure.B18 (view gen-2.ts, F0278-F0285)",
 "fixtures:view.MouseSelectionStyle.B1",
 "fixtures:view.MouseSelectionStyle.get.B1",
 "fixtures:view.MouseSelectionStyle.get.B2",
@@ -451,6 +449,10 @@
 "fixtures:view.handlers.copy.B3",
 "fixtures:view.handlers.copy.B4",
 "fixtures:view.handlers.copy.B5",
+"fixtures:throws:view.MouseSelection.select.B1 (part 2)",
+"fixtures:positions:part2"
+],
+"remaining": [
 "fixtures:view.EditorView.composing.B1",
 "fixtures:view.EditorView.composing.B2",
 "fixtures:view.EditorView.compositionStarted.B1",

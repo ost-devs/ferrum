@@ -59,14 +59,20 @@
 //                                   defaultPrevented after dispatchEvent] dispatches new <class>(type, init) on the
 //                                   target: class
 //                                   "Event", "KeyboardEvent", "MouseEvent", "WheelEvent", "DragEvent", "CompositionEvent" or
-//                                   "FocusEvent" (absent: KeyboardEvent for a type starting with "key", else Event);
+//                                   "FocusEvent", "ClipboardEvent" (absent: KeyboardEvent for a type starting with
+//                                   "key", else Event);
 //                                   init as the constructor's dictionary (bubbles, cancelable, isComposing, altKey,
 //                                   ctrlKey, shiftKey, metaKey, clientX, clientY in CSS pixels; absent: {}), with the
 //                                   clientX and clientY of the point `at` (a value of view.pointAt or
 //                                   view.pointInLine) and relatedTarget set from `related`; define: each key (keyCode, synthetic) defined
 //                                   on the event object as an own property (the KeyboardEvent constructor ignores
 //                                   keyCode). target: "content" (absent) the view's contentDOM, {line: i} its i-th
-//                                   .cm-line element (0-based); related: {line: i}, "content", "body" or null
+//                                   .cm-line element (0-based), "body", "document", {selector} the page's first
+//                                   element matching it, "underPoint" document.elementFromPoint(init.clientX,
+//                                   init.clientY) (contentDOM when none), as a trusted press targets the element
+//                                   under the pointer; related: {line: i}, "content", "body" or null. An init made
+//                                   with `record` may hold values of ops (dataTransfer or clipboardData: a value of
+//                                   clip.data or clip.files)
 //   event.fireDuringUpdate {view: expr, when: expr, type, log: expr}   [an extension] a view plugin whose update, for a
 //                                   transaction with an effect of type `when`, pushes ["update-start"], fires an
 //                                   untrusted Event(type) on view.contentDOM, then pushes ["update-end"] {api,
@@ -129,7 +135,8 @@
 //                                   pushes [name, event.altKey, event.button] and returns null
 // State and views {api}
 //   selection.make {ranges, main?}  [EditorSelection.create(ranges as EditorSelection.range(anchor, head), main)]
-//                                   ranges [[anchor (pos), head (pos)]]
+//                                   ranges [[anchor (pos), head (pos)]]; a member [x, x, assoc] (three elements,
+//                                   anchor equal to head) is EditorSelection.cursor(x (pos), assoc)
 //   view.create {doc?: arg, selection?: arg, extensions?: [arg]}   [new EditorView({state: EditorState.create(c),
 //                                   parent: <div id="editor">})], c holding the keys given; selection as data {anchor,
 //                                   head?} (pos) or an EditorSelection
@@ -172,7 +179,8 @@
 //                                   gesture is active), contentOffset (null or {offset, timeout set}),
 //                                   draggedContent ([from, to] (pos) or null), editContext (view.observer.editContext
 //                                   present), handlerTypes (the keys of the handler table, in order), handlerCounts
-//                                   ({type: [observers, handlers]})
+//                                   ({type: [observers, handlers]}), draggedRange ({anchor, head, undirectional} of
+//                                   draggedContent (anchor, head (pos)), or null)
 //   input.set {view: expr, field, value: arg}   [undefined] sets view.inputState[field]: composing, tabFocusMode,
 //                                   compositionFirstChange, lastSelectionOrigin, draggedContent ([from, to] (pos) as
 //                                   EditorSelection.range(from, to), or null)
@@ -206,8 +214,84 @@
 //                                   changes, startState: s0, state: view.state, transactions: [tr]}: the ViewUpdate
 //                                   fields the style reads, as MouseSelection.update passes them during a drag (specs as
 //                                   in view.dispatch: changes from, to (pos), each insert's length; selection anchor, head (pos))
-import {EditorView, ViewPlugin, Decoration, keymap, dropCursor, rectangularSelection, crosshairCursor} from "@codemirror/view"
-import {EditorState, EditorSelection, Compartment, Prec, StateEffect, Transaction} from "@codemirror/state"
+// Part 2 (docs/parity/ferrum-view/cards/spec-auditor.md "input (b), part 2": mouse selection, clipboard, drag and
+// drop, input.ts lines 336 to 870). A gesture is a MouseSelection, the value of view.inputState.mouseSelection.
+//   ext.trLog {log: expr, show: [field]}   [EditorView.updateListener.of(f)] {api, callbacks}: one entry per
+//                                   transaction of each update, an object with the fields of show: "sel" the
+//                                   transaction's selection in the form of view.selectionFull, or null when it sets
+//                                   none (pos); "userEvent" tr.annotation(Transaction.userEvent) ?? null; "scroll"
+//                                   tr.scrollIntoView; "doc" tr.state.doc.toString(); "docChanged"
+//   cell.set {cell: expr, key, value: arg}   [undefined] cell[key] = value {harness}
+//   view.selectionFull {view: expr} [{main, ranges: [{anchor, head, assoc?, goalColumn?, undirectional?}]} of
+//                                   view.state.selection: assoc only when not 0, goalColumn only when set (pixels),
+//                                   undirectional only when true] anchor, head (pos) {api}
+//   view.moveVertically {view: expr, forward}   [{head, goalColumn} of view.moveVertically(main range, forward):
+//                                   head (pos), goalColumn in pixels or null] {api}
+//   view.lineTexts {view: expr}     [the text of each line of view.state.doc] {api}
+//   view.observerFlush {view: expr} [view.observer.flush(); undefined]: reads the DOM selection into the view now
+//                                   {internal}
+//   view.gutterRight {view: expr}   [the client rectangle's right of the view's .cm-gutters, or null] {api}
+//   view.mousePoint {view: expr, pos: arg, side?, dx?, dy?}   [{clientX, clientY}: clientX = c.left + 2 (side -1:
+//                                   c.left + 6) + dx, clientY = (c.top + c.bottom) / 2 + dy of c =
+//                                   view.coordsAtPos(pos, 1); throws when c is null] pos (pos) {api}
+//   view.scrollerRect {view: expr}  [{left, top, right, bottom} of view.scrollDOM's client rectangle] {api}
+//   gesture.read {view: expr, fields: [field]}   [null when no gesture is active, else {field: value} of it:
+//                                   dragging, extend, multiple, mustSelect, scrollParents ({x, y}: the className of
+//                                   each scroll parent or null), scrollSpeed ({x, y} in pixels per frame), scrolling
+//                                   (true while its auto-scroll interval runs)] {internal}
+// The page {harness}
+//   page.rect {selector}            [{left, top, right, bottom} of the first element matching it, or null]
+//   page.detachCapture {type}       [undefined] adds a capture listener on <div id="editor"> that removes the event's
+//                                   target from the DOM, before cm6's listener sees the event
+//   page.appendMarker {view: expr, line}   [undefined] appends an <i class="probe-marker"> (a node cm6 did not draw)
+//                                   to the line-th (0-based) .cm-line
+//   page.errors {}                  [a list, to which a window "error" listener pushes {name, message} of each
+//                                   uncaught error, calling preventDefault (the runner then does not fail the program)]
+//   page.watchTransfer {type}       [a list, to which a bubbling listener on window (after cm6's listener on
+//                                   contentDOM) pushes {effectAllowed, dropEffect, types, plain} of the dataTransfer
+//                                   of every event of that type (plain: getData("text/plain"), which the browser
+//                                   gives only at dragstart and drop), or null when it has none]
+//   page.focusInput {}              [undefined] appends an <input> to the body and focuses it
+//   page.active {view: expr}        ["content" when document.activeElement is the view's contentDOM, "body", else the
+//                                   active element's tag name, or null]
+//   page.clearDomSelection {}       [getSelection().rangeCount after removeAllRanges()]
+//   page.domRanges {}               [getSelection().rangeCount]
+//   page.size {}                    [{innerWidth, innerHeight} of the window]
+// Clipboard and drag data {harness}
+//   clip.data {data}                [a new DataTransfer with setData(type, text) for each key of data, in its order]
+//   clip.files {files: [{name, text}]}   [a new DataTransfer whose items are new File([text], name), in order]
+//   clip.read {data: expr}          [{types, plain, html, effectAllowed} of the DataTransfer: its types, getData of
+//                                   "text/plain" and "text/html"]
+// Extensions {api, callbacks}
+//   ext.clipFilter {log: expr, facet, name, transform}   [EditorView.clipboardInputFilter.of(f) for facet "input",
+//                                   EditorView.clipboardOutputFilter.of(f) for "output"]: f(text, state) pushes [name,
+//                                   text, state.doc.length (pos)] and returns transform(text): "upper" upper case,
+//                                   "bang" text + "!", "wrap" "<" + text + ">", "bar" text + "|", "double" text +
+//                                   text, "empty" ""
+//   ext.predicate {log: expr, facet, name, rule, throws?}   [EditorView.clickAddsSelectionRange.of(f) or
+//                                   EditorView.dragMovesSelection.of(f), by facet]: f(event) pushes [name,
+//                                   event.type], then with throws true throws new Error("boom " + name), else returns
+//                                   by rule: "altKey" event.altKey, "ctrlKey" event.ctrlKey, true, false
+//   ext.style {log: expr, name, give?, sels?: [[anchor, head]], again?: expr}   [EditorView.mouseSelectionStyle.of(f)]:
+//                                   f(view, event) pushes [name, event.type, event.button]; without give it returns
+//                                   null, with give true a style whose get(event, extend, multiple) pushes ["get",
+//                                   event.type, extend, multiple] and returns EditorSelection.single(anchor, head)
+//                                   of the next member of sels (anchor, head (pos); taken in turn, from the first
+//                                   again after the last), and whose update(u) pushes ["update", u.docChanged,
+//                                   u.transactions.length] and returns again.value as a boolean (false without
+//                                   again; again a cell, set with cell.set)
+//   ext.atomic {ranges: [[from, to]]}   [EditorView.atomicRanges.of(() => set), set = RangeSet.of(a
+//                                   Decoration.mark({}) over each range)] from, to (pos) {api}
+//   ext.widgets {specs: [{from, to?, name, ignore, hidden?, draggable?}]}   [EditorView.decorations.of(set)] {api}:
+//                                   for each spec a Decoration.replace({widget}) over from..to, or without to a
+//                                   Decoration.widget({widget, side: 1}) at from (from, to (pos)); the widget draws a
+//                                   <span class="w-<name>"> holding "[<name>]" (draggable with draggable true), eq
+//                                   compares names, ignoreEvent(e) returns true for ignore "all", false for "none",
+//                                   e.type != "x" for "notX", and isHidden is hidden
+//   ext.lineNumbers {}              [lineNumbers()] {api}
+//   ext.theme {spec}                [EditorView.theme(spec)] {api}
+import {EditorView, ViewPlugin, Decoration, WidgetType, keymap, dropCursor, rectangularSelection, crosshairCursor, lineNumbers} from "@codemirror/view"
+import {EditorState, EditorSelection, Compartment, Prec, StateEffect, Transaction, RangeSet} from "@codemirror/state"
 import {Language, Program, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
 
@@ -216,6 +300,14 @@ const isExpr = (x: any) => !!x && typeof x == "object" && !Array.isArray(x) && (
 const A = (p: Program, x: any) => { if (isExpr(x)) return p.ev(x); markRead(x); return x }
 const editorParent = () => document.getElementById("editor")!
 const sel = (s: EditorSelection) => ({main: s.mainIndex, ranges: s.ranges.map(r => [r.anchor, r.head])})
+/** A selection with each range's assoc, goal column and undirectional flag (each only when set). */
+const selFull = (s: EditorSelection) => ({main: s.mainIndex, ranges: s.ranges.map(r => {
+  const o: any = {anchor: r.anchor, head: r.head}
+  if (r.assoc) o.assoc = r.assoc
+  if (r.goalColumn != null) o.goalColumn = r.goalColumn
+  if (r.undirectional) o.undirectional = true
+  return o
+})})
 const [dropField] = dropCursor() as any[]
 
 export const lang = browserOps(new Language("input", ["engine", "case", "variant", "seed", "note"]))
@@ -235,12 +327,14 @@ o("page.watchDefault", ["harness"], a => { const seen: boolean[] = []; window.ad
 
 // events
 /** The event classes, read when an op runs (the page's globals; the module is also loaded outside a page). */
-const EVENT_CLASSES = (): Record<string, any> => ({Event, KeyboardEvent, MouseEvent, WheelEvent, DragEvent, CompositionEvent, FocusEvent})
+const EVENT_CLASSES = (): Record<string, any> => ({Event, KeyboardEvent, MouseEvent, WheelEvent, DragEvent, CompositionEvent, FocusEvent, ClipboardEvent})
 function node(view: EditorView, t: any): any {
   if (t === undefined || t == "content") return view.contentDOM
   if (t === null) return null
   if (t == "body") return document.body
+  if (t == "document") return document
   if (typeof t == "object" && "line" in t) return view.contentDOM.querySelectorAll(".cm-line")[t.line]
+  if (typeof t == "object" && "selector" in t) return document.querySelector(t.selector)
   throw new Error("event: target " + JSON.stringify(t))
 }
 o("event.fire", ["harness"], (a, p) => {
@@ -251,7 +345,8 @@ o("event.fire", ["harness"], (a, p) => {
   if ("related" in a) init.relatedTarget = node(view, a.related)
   const e = new (EVENT_CLASSES()[cls])(a.type, init)
   if ("define" in a) { markRead(a.define); for (const k in a.define) Object.defineProperty(e, k, {value: a.define[k]}) }
-  node(view, a.target).dispatchEvent(e)
+  const target = a.target == "underPoint" ? document.elementFromPoint(init.clientX, init.clientY) ?? view.contentDOM : node(view, a.target)
+  target.dispatchEvent(e)
   return e.defaultPrevented
 })
 o("event.fireDuringUpdate", ["api", "callbacks"], (a, p) => {
@@ -364,7 +459,7 @@ o("ext.mouseStyle", ["api", "callbacks"], (a, p) => {
 })
 
 // state and views
-o("selection.make", ["api"], a => EditorSelection.create(a.ranges.map(([x, y]: number[]) => EditorSelection.range(x, y)), a.main ?? 0))
+o("selection.make", ["api"], a => EditorSelection.create(a.ranges.map(([x, y, assoc]: number[]) => assoc !== undefined && x == y ? EditorSelection.cursor(x, assoc) : EditorSelection.range(x, y)), a.main ?? 0))
 o("view.create", ["api"], (a, p) => {
   const c: any = {}
   if ("doc" in a) c.doc = A(p, a.doc)
@@ -424,6 +519,7 @@ const READ: Record<string, (s: any, v: any) => any> = {
   mouseSelection: s => !!s.mouseSelection,
   contentOffset: s => s.contentOffset ? {offset: s.contentOffset.offset, timeout: !!s.contentOffset.timeout} : null,
   draggedContent: s => s.draggedContent ? [s.draggedContent.from, s.draggedContent.to] : null,
+  draggedRange: s => s.draggedContent ? {anchor: s.draggedContent.anchor, head: s.draggedContent.head, undirectional: s.draggedContent.undirectional} : null,
   editContext: (s, v) => !!v.observer.editContext,
   handlerTypes: s => Object.keys(s.handlers),
   handlerCounts: s => Object.fromEntries(Object.entries(s.handlers).map(([k, t]: any) => [k, [t.observers.length, t.handlers.length]])),
@@ -479,3 +575,134 @@ o("rect.dispatchFollow", ["api"], (a, p) => {
   style.update({docChanged: tr.docChanged, changes: tr.changes, startState: s0, state: v.state, transactions: [tr]})
   return undefined
 })
+
+// ===== part 2: mouse selection, clipboard, drag and drop (input.ts lines 336 to 870)
+o("ext.trLog", ["api", "callbacks"], (a, p) => {
+  const log = p.ev(a.log), fields: string[] = a.show
+  markRead(fields)
+  return EditorView.updateListener.of(u => {
+    for (const t of u.transactions) {
+      const rec: any = {}
+      for (const f of fields) {
+        if (f == "sel") rec.sel = t.selection ? selFull(t.selection) : null
+        else if (f == "userEvent") rec.userEvent = t.annotation(Transaction.userEvent) ?? null
+        else if (f == "scroll") rec.scroll = t.scrollIntoView
+        else if (f == "doc") rec.doc = t.state.doc.toString()
+        else if (f == "docChanged") rec.docChanged = t.docChanged
+        else throw new Error("ext.trLog: field " + f)
+      }
+      log.push(rec)
+    }
+  })
+})
+o("cell.set", ["harness"], (a, p) => { p.ev(a.cell)[a.key] = A(p, a.value); return undefined })
+o("view.selectionFull", ["api"], (a, p) => selFull(p.ev(a.view).state.selection))
+o("view.moveVertically", ["api"], (a, p) => {
+  const v = p.ev(a.view), r = v.moveVertically(v.state.selection.main, a.forward)
+  return {head: r.head, goalColumn: r.goalColumn ?? null}
+})
+o("view.lineTexts", ["api"], (a, p) => { const d = p.ev(a.view).state.doc; return Array.from({length: d.lines}, (_, i) => d.line(i + 1).text) })
+o("view.observerFlush", ["internal"], (a, p) => { (p.ev(a.view) as any).observer.flush(); return undefined })
+o("view.gutterRight", ["api"], (a, p) => { const g = p.ev(a.view).dom.querySelector(".cm-gutters"); return g ? g.getBoundingClientRect().right : null })
+o("view.mousePoint", ["api"], (a, p) => {
+  const v = p.ev(a.view), c = v.coordsAtPos(A(p, a.pos), 1)
+  if (!c) throw new Error("view.mousePoint: no coordinates")
+  return {clientX: c.left + (a.side == -1 ? 6 : 2) + (a.dx ?? 0), clientY: (c.top + c.bottom) / 2 + (a.dy ?? 0)}
+})
+o("view.scrollerRect", ["api"], (a, p) => { const r = p.ev(a.view).scrollDOM.getBoundingClientRect(); return {left: r.left, top: r.top, right: r.right, bottom: r.bottom} })
+o("page.rect", ["harness"], a => { const e = document.querySelector(a.selector); if (!e) return null; const r = e.getBoundingClientRect(); return {left: r.left, top: r.top, right: r.right, bottom: r.bottom} })
+o("page.detachCapture", ["harness"], a => { editorParent().addEventListener(a.type, e => { (e.target as Element).remove() }, true); return undefined })
+o("page.appendMarker", ["harness"], (a, p) => { const i = document.createElement("i"); i.className = "probe-marker"; p.ev(a.view).contentDOM.querySelectorAll(".cm-line")[a.line].appendChild(i); return undefined })
+const GESTURE: Record<string, (g: any) => any> = {
+  dragging: g => g.dragging, extend: g => g.extend, multiple: g => g.multiple, mustSelect: g => g.mustSelect,
+  scrollParents: g => ({x: g.scrollParents.x ? g.scrollParents.x.className : null, y: g.scrollParents.y ? g.scrollParents.y.className : null}),
+  scrollSpeed: g => ({x: g.scrollSpeed.x, y: g.scrollSpeed.y}), scrolling: g => g.scrolling >= 0,
+}
+o("gesture.read", ["internal"], (a, p) => {
+  const g = (p.ev(a.view) as any).inputState.mouseSelection
+  markRead(a.fields)
+  if (!g) return null
+  const r: any = {}
+  for (const f of a.fields) { if (!GESTURE[f]) throw new Error("gesture.read: field " + f); r[f] = GESTURE[f](g) }
+  return r
+})
+o("page.errors", ["harness"], () => {
+  const seen: any[] = []
+  window.addEventListener("error", e => { seen.push({name: e.error?.name ?? null, message: e.error?.message ?? e.message}); e.preventDefault() })
+  return seen
+})
+o("page.watchTransfer", ["harness"], a => {
+  const seen: any[] = []
+  window.addEventListener(a.type, (e: any) => { const d = e.dataTransfer; seen.push(d ? {effectAllowed: d.effectAllowed, dropEffect: d.dropEffect, types: [...d.types], plain: d.getData("text/plain")} : null) })
+  return seen
+})
+o("page.focusInput", ["harness"], () => { const i = document.createElement("input"); document.body.appendChild(i); i.focus(); return undefined })
+o("page.active", ["harness"], (a, p) => {
+  const v = p.ev(a.view), e = document.activeElement
+  return e === v.contentDOM ? "content" : e === document.body ? "body" : e ? e.tagName.toLowerCase() : null
+})
+o("page.clearDomSelection", ["harness"], () => { const s = getSelection()!; s.removeAllRanges(); return s.rangeCount })
+o("page.domRanges", ["harness"], () => getSelection()!.rangeCount)
+o("page.size", ["harness"], () => ({innerWidth: window.innerWidth, innerHeight: window.innerHeight}))
+o("clip.data", ["harness"], a => { const d = new DataTransfer(); markRead(a.data); for (const k in a.data) d.setData(k, a.data[k]); return d })
+o("clip.files", ["harness"], a => {
+  const d = new DataTransfer(); markRead(a.files)
+  for (const f of a.files) d.items.add(new File([f.text], f.name))
+  return d
+})
+o("clip.read", ["harness"], (a, p) => {
+  const d = p.ev(a.data)
+  return {types: [...d.types], plain: d.getData("text/plain"), html: d.getData("text/html"), effectAllowed: d.effectAllowed}
+})
+const FILTERS: Record<string, (t: string) => string> = {
+  upper: t => t.toUpperCase(), bang: t => t + "!", wrap: t => "<" + t + ">", bar: t => t + "|", double: t => t + t, empty: () => "",
+}
+o("ext.clipFilter", ["api", "callbacks"], (a, p) => {
+  const log = p.ev(a.log), name = a.name, f = FILTERS[a.transform]
+  if (!f) throw new Error("ext.clipFilter: transform " + a.transform)
+  const facet = a.facet == "input" ? EditorView.clipboardInputFilter : a.facet == "output" ? EditorView.clipboardOutputFilter : null
+  if (!facet) throw new Error("ext.clipFilter: facet " + a.facet)
+  return facet.of((t: string, s: EditorState) => { log.push([name, t, s.doc.length]); return f(t) })
+})
+const PREDICATES: Record<string, (e: MouseEvent) => boolean> = {altKey: e => e.altKey, ctrlKey: e => e.ctrlKey, true: () => true, false: () => false}
+o("ext.predicate", ["api", "callbacks"], (a, p) => {
+  const log = p.ev(a.log), name = a.name, rule = PREDICATES[String(a.rule)], throws = !!a.throws
+  if (!rule) throw new Error("ext.predicate: rule " + a.rule)
+  const facet = a.facet == "clickAddsSelectionRange" ? EditorView.clickAddsSelectionRange : a.facet == "dragMovesSelection" ? EditorView.dragMovesSelection : null
+  if (!facet) throw new Error("ext.predicate: facet " + a.facet)
+  return facet.of((e: MouseEvent) => { log.push([name, e.type]); if (throws) throw new Error("boom " + name); return rule(e) })
+})
+o("ext.style", ["api", "callbacks"], (a, p) => {
+  const log = p.ev(a.log), name = a.name, give = !!a.give, sels: number[][] = a.sels ?? [], again = "again" in a ? p.ev(a.again) : null
+  markRead(sels)
+  let n = 0
+  return EditorView.mouseSelectionStyle.of((view, e) => {
+    log.push([name, e.type, e.button])
+    if (!give) return null
+    return {
+      get(cur: MouseEvent, extend: boolean, multiple: boolean) {
+        log.push(["get", cur.type, extend, multiple])
+        const [x, y] = sels[n++ % sels.length]
+        return EditorSelection.single(x, y)
+      },
+      update(u: any) { log.push(["update", u.docChanged, u.transactions.length]); return again ? !!again.value : false },
+    }
+  })
+})
+o("ext.atomic", ["api"], a => { markRead(a.ranges); const set = RangeSet.of(a.ranges.map(([f, t]: number[]) => Decoration.mark({}).range(f, t))); return EditorView.atomicRanges.of(() => set) })
+class ProbeWidget extends WidgetType {
+  constructor(readonly name: string, readonly ignore: string, readonly hidden: boolean, readonly drag: boolean) { super() }
+  eq(o: ProbeWidget) { return o.name == this.name }
+  toDOM() { const s = document.createElement("span"); s.textContent = "[" + this.name + "]"; s.className = "w-" + this.name; if (this.drag) s.draggable = true; return s }
+  ignoreEvent(e: Event) { return this.ignore == "all" ? true : this.ignore == "none" ? false : this.ignore == "notX" ? e.type != "x" : (() => { throw new Error("widget: ignore " + this.ignore) })() }
+  get isHidden() { return this.hidden }
+}
+o("ext.widgets", ["api"], a => {
+  markRead(a.specs)
+  return EditorView.decorations.of(RangeSet.of(a.specs.map((s: any) => {
+    const widget = new ProbeWidget(s.name, s.ignore, !!s.hidden, !!s.draggable)
+    return "to" in s ? Decoration.replace({widget}).range(s.from, s.to) : Decoration.widget({widget, side: 1}).range(s.from)
+  })))
+})
+o("ext.lineNumbers", ["api"], () => lineNumbers())
+o("ext.theme", ["api"], a => { markRead(a.spec); return EditorView.theme(a.spec) })
