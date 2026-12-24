@@ -164,23 +164,11 @@ and your units those `--scope` prints for it. Write `docs/parity/ferrum-view/raw
 Chunk `motion`: bidi order, cursor motion and the `EditorView` members of motion, coordinates and direction; the units of `editorview.ts` that `--scope` gives `motion`. Your files, for `--files`: `bidi.ts,cursor.ts,editorview.ts`; your items are the printer's rows whose `chunk` is `motion`
 and your units those `--scope` prints for it. Write `docs/parity/ferrum-view/raw/motion-blind.jsonl`.
 
-## render lister, part 3
-
-**Redoes:** none
-
-Chunk `render`, part 3 of 4: `tile.ts`, the tile tree. Your files, for `--files`: `tile.ts`; your items are the printer's rows of those files whose `chunk` is `render`, and your units those `--scope` prints in them. Parts 1 and 2 wrote `docs/parity/ferrum-view/raw/render-blind.jsonl`: append to it and leave their lines as they are.
-
 ## render lister, part 4
 
 **Redoes:** none
 
 Chunk `render`, part 4 of 4: `docview.ts`, the document view. Your files, for `--files`: `docview.ts`; your items are the printer's rows of those files whose `chunk` is `render`, and your units those `--scope` prints in them. Parts 1 to 3 wrote `docs/parity/ferrum-view/raw/render-blind.jsonl`: append to it and leave their lines as they are; you are the chunk's last part.
-
-## input lister, part 3
-
-**Redoes:** none
-
-Chunk `input`, part 3 of 3: `domchange.ts`, `domobserver.ts` and the rows and units of other files disposed with D8 (`editorview.ts`, `extension.ts`, `WidgetType.ignoreEvent`, the gutters' `domEventHandlers`, the `ignoreEvent` of the placeholder, special-character and tab widgets). Your files, for `--files`: `decoration.ts,domchange.ts,domobserver.ts,editorview.ts,extension.ts,gutter.ts,placeholder.ts,special-chars.ts`; your items are the printer's rows of those files whose `chunk` is `input`, and your units those `--scope` prints in them. Parts 1 and 2 wrote `docs/parity/ferrum-view/raw/input-blind.jsonl`: append to it and leave their lines as they are; you are the chunk's last part.
 
 ## S4 matcher, every matcher run
 
@@ -244,7 +232,6 @@ questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
 ## heights matcher, part 1
 
 **Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/heights/gen-s4.ts -->
 
 Chunk `heights`, part 1 of 2: `heightmap.ts`. Its blind list: `raw/heights-blind.jsonl`. You settle the entries the pairing prints whose `cm6` is in `heightmap.ts`, and do the row work of the common section for the rows and coverage sites of `heightmap.ts`; part 2 (`viewstate.ts`, `dom.ts`, `decoration.ts`, `editorview.ts`) runs after you, appends to your files and writes `gen-s4-2.ts`. Before you report, `blind_pair --settled` fails only on entries outside `heightmap.ts`: give their count.
 
