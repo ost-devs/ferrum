@@ -19,8 +19,10 @@
 // - The runner's clock (property 4), installed before any script of the page: Date (new Date() and Date.now()),
 //   performance.now, setTimeout, setInterval, requestAnimationFrame and their clear and cancel functions. The clock
 //   starts at 2026-01-01T00:00:00Z (performance.now() 1000) and moves only by the op clock.advance.
-// - Pages per platform (property 6): the user agent and navigator.platform of linux, mac or windows, set before
-//   cm6's module runs, with the browser's own major version. Programs run on up to FERRUM_PAGES pages of a platform at
+// - Pages per platform (property 6): the user agent and navigator.platform of linux, mac, windows, android, ios, safari
+//   or gecko (`UA`), and for the last four navigator.vendor and maxTouchPoints, set before cm6's module runs; the
+//   Chrome ones with the browser's own major version. The window is 800 by 600 at every document's start, whatever an
+//   earlier program's page.resize or page.visualViewport left. Programs run on up to FERRUM_PAGES pages of a platform at
 //   once (default the machine's cores, at most 4), each in a fresh document (property 9), so a program's output does
 //   not depend on the page it ran on: `run` and `replayOne` may be called without awaiting the one before.
 // - A program that does not end (property 10): every evaluation of a program carries the wall time left of its limit,
@@ -46,13 +48,27 @@ export const FLAGS = ["--headless=new", "--no-sandbox", "--disable-gpu", "--hide
   "--font-render-hinting=none", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
   "--disable-background-networking", "--disable-component-update", "--disable-sync", "--mute-audio",
   "--disable-features=Translate,MediaRouter,OptimizationHints", "--remote-debugging-pipe"]
-export const PLATFORMS = ["linux", "mac", "windows"] as const
+export const PLATFORMS = ["linux", "mac", "windows", "android", "ios", "safari", "gecko"] as const
 export type Platform = typeof PLATFORMS[number]
-const UA: Record<Platform, [string, string]> = {
-  linux: ["X11; Linux x86_64", "Linux x86_64"],
-  mac: ["Macintosh; Intel Mac OS X 10_15_7", "MacIntel"],
-  windows: ["Windows NT 10.0; Win64; x64", "Win32"],
+/** Per platform (property 6): the user agent (CHROME: this browser's major version), navigator.platform, and what
+ * Emulation.setUserAgentOverride does not set, defined on navigator by a script run before cm6's module (vendor,
+ * maxTouchPoints; as docs/parity/ferrum-view/oracle/cm6/layer/probe-ios-shim.ts did). Only the flags cm6 derives in
+ * mirrors/cm6/view/src/browser.ts change, never the engine: layout, events and `webkit` stay Chromium's, so a
+ * fixture under ios or gecko records what cm6 computes under that flag in this engine. */
+const UA: Record<Platform, {ua: string, platform: string, vendor?: string, touch?: number}> = {
+  linux: {ua: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/CHROME.0.0.0 Safari/537.36", platform: "Linux x86_64"},
+  mac: {ua: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/CHROME.0.0.0 Safari/537.36", platform: "MacIntel"},
+  windows: {ua: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/CHROME.0.0.0 Safari/537.36", platform: "Win32"},
+  android: {ua: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/CHROME.0.0.0 Mobile Safari/537.36", platform: "Linux armv8l", touch: 5},
+  ios: {ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1", platform: "iPhone", vendor: "Apple Computer, Inc.", touch: 5},
+  safari: {ua: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15", platform: "MacIntel", vendor: "Apple Computer, Inc."},
+  gecko: {ua: "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0", platform: "Linux x86_64", vendor: ""},
 }
+const shim = (p: Platform) => [UA[p].vendor != null ? `Object.defineProperty(Navigator.prototype, "vendor", {get: () => ${JSON.stringify(UA[p].vendor)}, configurable: true});` : "",
+  UA[p].touch != null ? `Object.defineProperty(Navigator.prototype, "maxTouchPoints", {get: () => ${UA[p].touch}, configurable: true});` : ""].join("")
+/** The page's window and visual viewport at the start of every document: page.resize and page.visualViewport (page.ts)
+ * change them for the rest of a program only, since the emulation outlives a navigation. */
+const WINDOW = {width: 800, height: 600, deviceScaleFactor: 1, mobile: false}
 const PAGE = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;font-size:16px}` +
   `#editor{position:absolute;left:0;top:0;width:600px;height:400px}</style></head><body><div id="editor"></div></body></html>`
 
@@ -182,6 +198,9 @@ const NO_LIMIT = 60000
 class Page {
   /** Whether a program ran in the page's current realm: the next one loads a fresh document first (property 9). */
   used = false
+  /** Whether a program changed the window or the visual viewport (page.resize, page.visualViewport): the next
+   * document sets them back first. */
+  resized = false
   /** The V8 coverage of the bundle in the realms this page has left, merged (with NODE_V8_COVERAGE set). */
   coverage: any = null
   constructor(readonly cdp: Cdp, readonly session: string, readonly platform: Platform, readonly bundleUrl: string,
@@ -214,6 +233,18 @@ class Page {
         const type = ({start: "touchStart", move: "touchMove", end: "touchEnd", cancel: "touchCancel"} as any)[s.type]
         if (!type) throw new Error(`input.touch: type must be start, move, end or cancel, not ${s.type}`)
         await this.send("Input.dispatchTouchEvent", {type, touchPoints: type == "touchEnd" || type == "touchCancel" ? [] : (s.points ?? []).map((q: any) => ({x: q.x, y: q.y})), modifiers: m})
+        break
+      }
+      case "page.resize": {
+        if (!(s.width > 0 && s.height > 0)) throw new Error("page.resize: width and height must be numbers > 0")
+        this.resized = true
+        await this.send("Emulation.setDeviceMetricsOverride", {...WINDOW, width: s.width, height: s.height})
+        break
+      }
+      case "page.visualViewport": {
+        if (!(s.scale >= 1)) throw new Error("page.visualViewport: scale must be a number >= 1")
+        this.resized = true
+        await this.send("Emulation.setPageScaleFactor", {pageScaleFactor: s.scale})
         break
       }
       default: throw new Error(`browser: no runner action for the between op ${s.op}`)
@@ -350,12 +381,11 @@ export class Runner {
     await page.send("Page.enable")
     await page.send("Inspector.enable")  // Inspector.targetCrashed
     await page.send("Runtime.enable")
-    await page.send("Emulation.setDeviceMetricsOverride", {width: 800, height: 600, deviceScaleFactor: 1, mobile: false})
-    await page.send("Emulation.setUserAgentOverride", {userAgent: `Mozilla/5.0 (${UA[platform][0]}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`, platform: UA[platform][1], acceptLanguage: "en-US"})
+    await page.send("Emulation.setUserAgentOverride", {userAgent: UA[platform].ua.replace("CHROME", major), platform: UA[platform].platform, acceptLanguage: "en-US"})
     await page.send("Emulation.setTimezoneOverride", {timezoneId: "UTC"})
     await page.send("Emulation.setLocaleOverride", {locale: "en-US"})
     await page.send("Emulation.setFocusEmulationEnabled", {enabled: true})
-    await page.send("Page.addScriptToEvaluateOnNewDocument", {source: CLOCK + `;globalThis.__ferrumPlatform = ${JSON.stringify(platform)}`})
+    await page.send("Page.addScriptToEvaluateOnNewDocument", {source: shim(platform) + CLOCK + `;globalThis.__ferrumPlatform = ${JSON.stringify(platform)}`})
     if (process.env.NODE_V8_COVERAGE) {
       await page.send("Profiler.enable")
       await page.send("Profiler.startPreciseCoverage", {callCount: true, detailed: true})
@@ -365,6 +395,11 @@ export class Runner {
   }
   /** A new document in the page, with the clock installed and the bundle run in its realm. */
   private async loadDocument(page: Page): Promise<void> {
+    if (page.resized || !page.used) {
+      await page.send("Emulation.setDeviceMetricsOverride", WINDOW)
+      await page.send("Emulation.setPageScaleFactor", {pageScaleFactor: 1})
+      page.resized = false
+    }
     const {frameId} = await page.send("Page.navigate", {url: "about:blank"})
     await page.send("Page.setDocumentContent", {frameId, html: PAGE})
     // precise coverage is started again in each new document: started once, the realms after the first gave V8's

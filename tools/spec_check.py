@@ -18,8 +18,13 @@ appends, which never runs): a zero-count range of V8's raw data that starts afte
 source map is reported by c8 at the place of that last mapping, and a branch at exactly that line and column is
 dropped and counted. Any other site on the line of a function declaration or of a closing brace may still come from
 mapping the compiled code back to the source: read the function before treating it as a branch.
-Once verification.md has a `## Coverage` section, every site still unreached must be named there as
-`<file>:<line>` in backticks (its fixture was not added, so its reason is owed: specification.md §8 item 1).
+Once verification.md has a `## Coverage` section, every site still unreached must have its reason: named there as
+`<file>:<line>` in backticks (its fixture was not added, so its reason is owed: specification.md §8 item 1), or named
+so in a behavior's `golden_note`, the branch a partly reached behavior leaves (docs/decisions/method.md "2026-12-24 ·
+Q40 and M115"). `<file>` is the path the site's row has, `mirrors/cm6/<package>/src/<name>`. With --chunk, a crate with
+a committed raw/coverage.jsonl and raw/functions.jsonl also gets, per chunk named, each site of that file inside the
+lines of a unit of the chunk's scope (tools/chunk_checks.py) with neither reason: the list the chunk's S4 matcher
+reads. It is printed, not failed.
 
 It fails when a behavior row's `fixtures` and the fixtures' `behaviors` do not name each other both ways: they are one
 relation written twice, the replayer and tools/impl_check.py report per behavior through the fixture's list and a
@@ -310,6 +315,19 @@ def merge_coverage(a, b):
     return out
 
 
+def cited_sites(beh):
+    """Every `<file>:<line>` a behavior's golden_note names in backticks: the reason of that coverage site."""
+    return {m for b in beh for m in re.findall(r"`([^`\s]+:\d+)`", b.get("golden_note") or "")}
+
+
+def coverage_entries(base):
+    """The `<file>:<line>` entries of verification.md's `## Coverage` section, or None when it has none."""
+    vp = os.path.join(base, "verification.md")
+    vt = open(vp, encoding="utf-8").read() if os.path.exists(vp) else ""
+    m = re.search(r"^## Coverage\s*$(.*?)(?=^## |\Z)", vt, re.M | re.S)
+    return set(re.findall(r"`([^`\s]+:\d+)`", m.group(1))) if m else None
+
+
 def main():
     if sys.argv[1:2] in (['-h'], ['--help']):  # the docstring is the usage (tools/README.md)
         print(__doc__)
@@ -595,14 +613,14 @@ def main():
             with open(os.path.join(base, "raw", "coverage.jsonl"), "w", encoding="utf-8") as f:
                 for s in sites: f.write(json.dumps(s) + "\n")
             print(f"wrote raw/coverage.jsonl: {len(sites)} unreached sites; {dropped} dropped as the unmapped end of a compiled module")
-            vp = os.path.join(base, "verification.md")
-            vt = open(vp, encoding="utf-8").read() if os.path.exists(vp) else ""
-            m = re.search(r"^## Coverage\s*$(.*?)(?=^## |\Z)", vt, re.M | re.S)
-            if m:
-                missing = sorted({f"{s['file']}:{s['line']}" for s in sites
-                                  if not re.search(re.escape(f"`{s['file']}:{s['line']}`"), m.group(1))})
-                print(f"coverage sites without an entry in verification.md: {len(missing)}")
-                if missing: bad.append(f"verification.md: no `## Coverage` entry for {missing[:10]}")
+            noted = cited_sites(beh)
+            keys = {f"{x['file']}:{x['line']}" for x in sites}
+            print(f"coverage sites named by a behavior's golden_note: {len(keys & noted)}")
+            entries = coverage_entries(base)
+            if entries is not None:
+                missing = sorted(keys - entries - noted)
+                print(f"coverage sites without an entry in verification.md or a golden_note: {len(missing)}")
+                if missing: bad.append(f"verification.md: no `## Coverage` entry, and no golden_note naming it, for {missing[:10]}")
             else:
                 print("coverage sites without an entry in verification.md: not checked, verification.md has no `## Coverage` section")
 
@@ -638,6 +656,17 @@ def main():
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import chunk_checks
         for c in only: bad += chunk_checks.check(crate, c, text=run)
+        cp = os.path.join(base, "raw", "coverage.jsonl")
+        if os.path.exists(cp):
+            sites, noted, entries = rows(cp), cited_sites(beh), coverage_entries(base) or set()
+            for c in only:
+                units, _ = chunk_checks.scope(chunk_checks.load(crate, c, None), c)
+                spans = collections.defaultdict(list)
+                for u in units: spans[u["file"]].append((u["line"], u.get("end", u["line"])))
+                owed = sorted({(s["file"], s["line"]) for s in sites if any(a <= s["line"] <= b for a, b in spans.get(s["file"], ()))
+                               and f"{s['file']}:{s['line']}" not in noted | entries})
+                print(f"coverage sites of {c}'s scope without a reason (committed raw/coverage.jsonl): {len(owed)}")
+                for f, l in owed: print(f"  {f}:{l}")
     for b in bad: print("FAIL", b)
     print("checks failed:" if bad else "checks passed", len(bad) if bad else "")
     return 1 if bad else 0

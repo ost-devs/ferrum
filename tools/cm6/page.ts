@@ -28,10 +28,19 @@
 //   input.touch {type, points?, modifiers?}   between [undefined] a trusted touch event (Input.dispatchTouchEvent;
 //                               type "start", "move", "end" or "cancel"; points [{x, y}] in CSS pixels, for start and
 //                               move; end and cancel lift every point)
+//   page.resize {width, height}   between [undefined] the window (layout viewport) becomes width by height CSS pixels
+//                               (Emulation.setDeviceMetricsOverride; the browser fires resize); 800 by 600 again at
+//                               the next program's document
+//   page.visualViewport {scale}   between [undefined] the visual viewport becomes the window divided by scale (>= 1),
+//                               as an on-screen keyboard or a pinch zoom leaves it (Emulation.setPageScaleFactor:
+//                               scale 2 gave visualViewport.height 300 under innerHeight 600, 2026-12-24); the
+//                               layout viewport and client rectangles stay as they were; 1 again at the next
+//                               program's document
 // After a between op the runner lets the page settle (two task turns of the real clock) before the next step, so
 // that the browser's own events (input, selectionchange, mutation records) have been delivered.
 //
-// The top-level input key `platform` ("linux", "mac" or "windows"; "linux" when absent) chooses the page the input
+// The top-level input key `platform` ("linux", "mac", "windows", "android", "ios", "safari" or "gecko"; "linux"
+// when absent; tools/cm6/browser.ts `UA`) chooses the page the input
 // runs in (property 6: cm6 reads `navigator` once, at module load); the page reads it and fails when it is not its own.
 import {decode} from "@harness/lib"
 import {Language, tracked, unreadPaths} from "@harness/program"
@@ -47,7 +56,7 @@ const clock = (): Clock => {
 /** Register the browser ops on a chunk's language. */
 export function browserOps(lang: Language): Language {
   lang.op("clock.advance", ["harness"], a => { if (typeof a.ms != "number" || !(a.ms >= 0)) throw new Error("clock.advance: ms must be a number >= 0"); clock().advance(a.ms); return undefined })
-  for (const name of ["input.key", "input.text", "input.compose", "input.mouse", "input.wheel", "input.touch"]) lang.op(name, ["harness"], () => undefined, {between: true})
+  for (const name of ["input.key", "input.text", "input.compose", "input.mouse", "input.wheel", "input.touch", "page.resize", "page.visualViewport"]) lang.op(name, ["harness"], () => undefined, {between: true})
   return lang
 }
 
