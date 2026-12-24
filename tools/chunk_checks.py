@@ -298,7 +298,9 @@ def contracts_check(d, crate, chunk, units, files):
     kept_item = [r.get('item_id') for r in rows if r.get('kept') is False and r.get('item_id') is not None]
     none_kept = named - {k for r in rows if r.get('kept') is not False for k in r.get('units') or ()}
     bad_id = [r.get('item_id') for r in rows if r.get('item_id') is not None and r.get('item_id') not in ids]
-    bad_unit = sorted(k for k in named if k not in mine and (not files or k.split(':')[0].split('/')[-1] in files))
+    # Q38: a row of this chunk's item may name the unit of another chunk's scope where its question reaches the
+    # platform (input's `domEventHandlers` rows and gutter's `SingleGutterView.constructor`); outside every scope fails.
+    bad_unit = sorted(k for k in named if k not in every and (not files or k.split(':')[0].split('/')[-1] in files))
     items = {r.get('item_id') for r in rows}
     rowless = [r['id'] for r in d['inv'] if r.get('chunk') == chunk and r.get('disposition') == 'CONTRACT'
                and (not files or r.get('file', '').split('/')[-1] in files) and r['id'] not in items]
@@ -307,7 +309,7 @@ def contracts_check(d, crate, chunk, units, files):
     enforced = not (chunk in PRE_Q37 and not any('units' in r for r in rows))
     print(f"{chunk} contracts: rows {len(rows)}, units of the scope that reach the platform {len(reach)} "
           f"({sum(1 for u, _ in reach if u['dom'])} directly), not named by a row {len(unasked)}; rows disposed CONTRACT "
-          f"with no row {len(rowless)}; item ids not in the inventory {len(bad_id)}; unit keys not in the scope {len(bad_unit)}; "
+          f"with no row {len(rowless)}; item ids not in the inventory {len(bad_id)}; unit keys in no chunk's scope {len(bad_unit)}; "
           f"units named only by rows with kept false {len(none_kept)}"
           + ('' if enforced else ' (not enforced: written before check 5, Q37)'))
     bad = []
@@ -320,7 +322,7 @@ def contracts_check(d, crate, chunk, units, files):
     if bad_id:
         bad.append(f"{len(bad_id)} contracts item ids not in raw/inventory.jsonl: " + ', '.join(map(str, bad_id[:SHOW])))
     if bad_unit:
-        bad.append(f"{len(bad_unit)} contracts units not in the chunk's scope: " + ', '.join(bad_unit[:SHOW]))
+        bad.append(f"{len(bad_unit)} contracts units in no chunk's scope: " + ', '.join(bad_unit[:SHOW]))
     if bad_kept:
         bad.append(f"{len(bad_kept)} contracts rows whose kept is not false (write it only as false, Q39)")
     if kept_item:

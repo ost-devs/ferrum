@@ -508,3 +508,22 @@ Decided by the consultant, at the call for the chunks' questions before S3 (kind
 **Binding text.** `raw/decisions.jsonl` (every row's `behaviors`; `view.cm6.044.d4` amended; `view.cm6.297.d1`, `.d2`); `raw/improvements.jsonl` (every row's `behaviors`; `view.imp.013` items; `view.imp.001` declined; `view.imp.019`); `docs/workflow/README.md` §1 (the list before a patch's first run); `docs/parity/ferrum-view/plan.md` "Decisions this stage takes, and when"; `raw/extension-questions.jsonl`, `raw/render-questions.jsonl` (four rows removed).
 
 **Checked against.** `tools/oracle_patch.py` `improve` (lines 262-310: `outside` is a changed fixture naming no behavior of `want`). The join script over `raw/*-behaviors.jsonl` with the rows' citations (this call's scratch directory), and an id check of every listed behavior (0 missing). `python3 tools/spec_check.py ferrum-view --no-run` after the write: "checks passed". The fixtures cited in points 4 to 6 as render-q13 and render-q14 state them, not rerun by me.
+
+## 2026-12-24 · Q38: a contracts row whose question reaches the platform in another chunk's unit names that unit
+The consultant, kind `question ferrum-view`, at the call before S3. Q38, raised by the orchestrator from `input (a)` part 3's account.
+
+**The question.** `view.cm6.332` (`GutterConfig.domEventHandlers`) and `view.cm6.323` (`LineNumberConfig.domEventHandlers`) are `CONTRACT` rows of `input`; where their events reach the platform is `SingleGutterView.constructor` (`mirrors/cm6/view/src/gutter.ts:340`, in `gutter`'s scope). Check 5 of `tools/chunk_checks.py` failed a `units` entry outside the chunk's scope, so `input (a)` wrote both rows with `units: []`, and nothing joined them to the unit.
+
+**Decided.** Check 5 accepts a `units` entry of any chunk's scope and fails only one in no chunk's scope (`tools/chunk_checks.py` `contracts_check`, its `bad_unit` now against `every`, the union of the scopes it already computed). `input`'s S4 matcher writes the unit in both rows; `gutter`'s matcher writes its own row for that unit, as Q37 asks of every unit that reaches the platform; S5 reads the rows that name one unit together.
+
+**Why.** A contracts row exists so that S5 builds the contract traits from the questions the kept code asks of the platform, keyed by where it asks them (Q37). The two questions differ (what a handler of the config receives, an `input` matter; how the gutter column wires DOM events, a `gutter` matter) but meet at one unit, and only the unit key makes that a join instead of a reading. `units: []` keeps the fact in prose, where no tool and no later reader is sure to see it.
+
+**Alternatives.** *An empty `units` with the unit named in `question`*: the link is prose, unjoined. *Moving the two rows to `gutter`*: their item is `input`'s by the S1 dispositions, and the chunk owns its item's contracts. *One row shared by both chunks*: no file both chunks write (no two runs write one file, `plan.md` S2).
+
+**Trial.** On `raw/input-contracts.jsonl`, with row 34 (`view.cm6.332`) given `units` `["mirrors/cm6/view/src/gutter.ts:340 SingleGutterView.constructor"]`, check 5 printed "unit keys in no chunk's scope 0" and passed; with the key changed to `gutter.ts:999 Nothing.here`, it printed 1 and failed "1 contracts units in no chunk's scope". The file was restored (`git diff` empty). `gutter` and `render` print 0 as before.
+
+**Confidence.** High: the change widens what check 5 accepts to keys that exist in the crate's scope, and the trial shows a key outside every scope still fails. **Reopens.** A row at S4 naming another chunk's unit whose question is in fact that chunk's (it would be a misfiled row, which the matcher of the owning chunk sees).
+
+**Binding text.** `tools/chunk_checks.py` (`contracts_check`, messages); `tools/README.md` (its row, check 5); `docs/parity/ferrum-view/plan.md` "S4: what changes for this crate" (the matcher).
+
+**Checked against.** `tools/chunk_checks.py:277-325` (`contracts_check`: `mine`, `every`, `bad_unit`, `PRE_Q37`), read and run before and after the change on `input`, `gutter`, `render` (`--no-text`); `raw/functions.jsonl` line 624 for the unit's key (`gutter.ts`, `SingleGutterView.constructor`, line 340).
