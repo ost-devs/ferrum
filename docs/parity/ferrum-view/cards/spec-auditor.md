@@ -188,7 +188,7 @@ each dimension with, first, the behaviors of any item citing the unit where it t
 and their fixtures' text classes (the full list in
 `.scratch/blind-pair/ferrum-view-<c>.txt`). Then `python3 tools/spec_check.py ferrum-view --chunk <c> --no-run`, whose
 coverage line names the sites of your scope with no reason (the list: its sites in `docs/parity/ferrum-view/raw/coverage.jsonl` that fall in
-the units `python3 tools/chunk_checks.py ferrum-view <c> --scope` prints).
+the units `python3 tools/chunk_checks.py ferrum-view <c> --scope` prints). Until your generator exists that check also fails on `order.json` naming it.
 
 **For every entry the pairing prints**, read its `cm6` line and the behaviors of its item, and settle it by a run: a
 fixture through your `interp.ts`, or a committed probe case where no op can reach it. A result or call a behavior
@@ -196,7 +196,7 @@ already states under other lines: that behavior and the fixture that shows it. O
 with its fixtures. A dimension the item's fixtures do not cross where the code turns on it: fixtures that cross it,
 and where its result differs, the behavior that says so. Record each in the entry as `settled`: `{"how": "<one line>",
 "behaviors": [ids], "fixtures": [ids], "probe": "<file> <case>"}` (`how` and one of `fixtures` or `probe`). An entry
-you find wrong (no such result, a line that does not turn) is settled the same way, its `how` saying so.
+you find wrong (no such result, a line that does not turn) is settled the same way, its `how` saying so. A fixture's `behaviors` names only your chunk's behaviors: `spec_check --chunk` fails on a fixture that names a behavior whose row does not list it, and you write no other chunk's rows; another chunk's behavior an entry rests on goes in the entry's `settled.behaviors`.
 
 **Also, for every row of your chunk:**
 - each behavior or throws row with only a `golden_note`, and each row with a `corrected` field: read its text against
@@ -302,7 +302,6 @@ Chunk `render`, part 4 of 4: `docview.ts`. Its blind list: `raw/render-blind.jso
 ## input matcher, part 1
 
 **Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-s4.ts -->
 
 Chunk `input`, part 1 of 3: `input.ts` lines 1 to 335 and 871 to 1026, `rectangular-selection.ts`, `dropcursor.ts`. Its blind list: `raw/input-blind.jsonl`. You settle the entries the pairing prints whose `cm6` is in `input.ts` lines 1 to 335 and 871 to 1026, `rectangular-selection.ts` and `dropcursor.ts`, and do the common section's row work for the rows and coverage sites of those files. Before you report, `blind_pair --settled` fails only on entries outside your files: give their count. Coverage sites of the chunk with no reason: 176 before part 1. Rows under `browser.android`, `browser.ios` and the other platforms whose notes leave them to a platform get fixtures under it. Its terms run at 1.3 times the other chunks' (E259): read only what an entry needs. 
 

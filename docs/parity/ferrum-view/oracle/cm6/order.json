@@ -2,7 +2,7 @@
   "package": "view",
   "chunks": {
     "decoration": ["gen.ts", "gen-s4.ts"],
-    "heights": ["gen-1.ts", "gen-2.ts", "gen-s4.ts"],
+    "heights": ["gen-1.ts", "gen-2.ts", "gen-s4.ts", "gen-s4-2.ts"],
     "layer": ["gen.ts", "gen-s4.ts"],
     "tooltip": ["gen.ts"],
     "view": ["gen.ts", "gen-2.ts", "gen-s4.ts"],
@@ -10,7 +10,7 @@
     "gutter": ["gen.ts"],
     "motion": ["gen-1.ts", "gen-2.ts"],
     "input": ["gen-1.ts", "gen-2.ts", "gen-3.ts", "gen-s4.ts"],
-    "render": ["gen-1.ts", "gen-2.ts", "gen-3.ts", "gen-4.ts"]
+    "render": ["gen-1.ts", "gen-2.ts", "gen-3.ts", "gen-4.ts", "gen-s4.ts"]
   },
   "engines": {"decoration": "browser", "heights": "browser", "layer": "browser", "tooltip": "browser", "view": "browser", "extension": "browser", "gutter": "browser", "motion": "browser", "input": "browser", "render": "browser"},
   "fresh_realm": true
