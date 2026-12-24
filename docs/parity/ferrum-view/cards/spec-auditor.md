@@ -211,8 +211,9 @@ for a part, the units of its part.
 
 **Start** with `python3 tools/cm6/unit_facts.py ferrum-view --files <your files>` (each inventory row of those files
 with its units, DOM reads and branches; each unit's lines), its output sent to your working directory; your items are
-its rows of your chunk not disposed `DROP`, your units those `python3 tools/chunk_checks.py ferrum-view <c> --scope`
-prints. Read every unit of your items, and each helper it calls in this package and in `mirrors/cm6/state/src/`.
+its rows of your chunk not disposed `DROP` (the printer shows neither: take each row's `chunk` and `disposition` from
+`docs/parity/ferrum-view/raw/inventory.jsonl`), your units those `python3 tools/chunk_checks.py ferrum-view <c> --scope`
+prints. A unit with no row of its own goes under the item that reaches it. Read every unit of your items, and each helper it calls in this package and in `mirrors/cm6/state/src/`.
 
 **Per item**, one line of `docs/parity/ferrum-view/raw/<c>-blind.jsonl` per entry (`item_id`, `kind`, `text`, `cm6`
 `mirrors/cm6/view/src/<file>:<line>` or `:<a>-<b>` of at most 3 lines where you can):
@@ -232,38 +233,12 @@ prints. Read every unit of your items, and each helper it calls in this package 
 Do not list the result of each branch: the skeleton join holds every branch to a behavior. An item with none of the
 three gets one `"result"` entry for what it returns or does.
 
+**Questions**: what cm6's code does not settle and bears on what Ferrum must do goes in your report, in the shape of
+`CLAUDE.md` "Raising a question"; the orchestrator appends it to `raw/<c>-questions.jsonl`, which you do not open.
+
 **Before you report**: `python3 tools/blind_pair.py ferrum-view <c> --check` passes (the list's form; it reads no
 behavior). **Final report**: entries per kind and per item, the items with none of (ii), and anything in the source you
 could not settle by reading, with `file:line`.
-
-## decoration lister
-
-**Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/raw/decoration-blind.jsonl -->
-
-Chunk `decoration`: the decoration model, `MatchDecorator`, special characters, whitespace highlighting, the active line and the placeholder. Your files, for `--files`: `active-line.ts,decoration.ts,highlight-space.ts,matchdecorator.ts,placeholder.ts,special-chars.ts`; your items are the printer's rows whose `chunk` is `decoration`
-and your units those `--scope` prints for it. Write `docs/parity/ferrum-view/raw/decoration-blind.jsonl`.
-## heights lister
-
-**Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/raw/heights-blind.jsonl -->
-
-Chunk `heights`: the height map, the view state (viewport, line gaps, scaling) and the `EditorView` members of heights and the viewport; the units of `decoration.ts`, `dom.ts` and `editorview.ts` that `--scope` gives `heights`. Your files, for `--files`: `decoration.ts,dom.ts,editorview.ts,heightmap.ts,viewstate.ts`; your items are the printer's rows whose `chunk` is `heights`
-and your units those `--scope` prints for it. Write `docs/parity/ferrum-view/raw/heights-blind.jsonl`.
-## layer lister
-
-**Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/raw/layer-blind.jsonl -->
-
-Chunk `layer`: layers and their markers, the drawn selection and cursor, scroll past end. Your files, for `--files`: `draw-selection.ts,layer.ts,scrollpastend.ts`; your items are the printer's rows whose `chunk` is `layer`
-and your units those `--scope` prints for it. Write `docs/parity/ferrum-view/raw/layer-blind.jsonl`.
-## view lister
-
-**Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/raw/view-blind.jsonl -->
-
-Chunk `view`: `EditorView` construction, `dispatch`, `update`, `setState`, configuration, the facets it declares, `Rect`, `flattenRect`, `scrollRectIntoView`. Your files, for `--files`: `dom.ts,editorview.ts,index.ts`; your items are the printer's rows whose `chunk` is `view`
-and your units those `--scope` prints for it. Write `docs/parity/ferrum-view/raw/view-blind.jsonl`.
 
 ## tooltip lister
 
@@ -296,6 +271,50 @@ and your units those `--scope` prints for it. Write `docs/parity/ferrum-view/raw
 
 Chunk `motion`: bidi order, cursor motion and the `EditorView` members of motion, coordinates and direction; the units of `editorview.ts` that `--scope` gives `motion`. Your files, for `--files`: `bidi.ts,cursor.ts,editorview.ts`; your items are the printer's rows whose `chunk` is `motion`
 and your units those `--scope` prints for it. Write `docs/parity/ferrum-view/raw/motion-blind.jsonl`.
+
+## render lister, part 1
+
+**Redoes:** none
+<!-- refs:planned docs/parity/ferrum-view/raw/render-blind.jsonl -->
+
+Chunk `render`, part 1 of 4: `theme.ts`, `attributes.ts`, and the rows and units of other files disposed with D7 (themes, attributes, `styleModule`, the class rows of layers, gutters and dialogs, the widgets' `toDOM`, `updateDOM`, `coordsAt`, `destroy`, base-theme data). Your files, for `--files`: `attributes.ts,decoration.ts,dialog.ts,draw-selection.ts,editorview.ts,extension.ts,gutter.ts,layer.ts,theme.ts,tooltip.ts`; your items are the printer's rows of those files whose `chunk` is `render`, and your units those `--scope` prints in them. You write `docs/parity/ferrum-view/raw/render-blind.jsonl` first; parts 2 to 4 (`buildtile.ts`, `tile.ts`, `docview.ts`) append to it after you.
+
+## render lister, part 2
+
+**Redoes:** none
+
+Chunk `render`, part 2 of 4: `buildtile.ts`, the building of the line and block tiles. Your files, for `--files`: `buildtile.ts`; your items are the printer's rows of those files whose `chunk` is `render`, and your units those `--scope` prints in them. Part 1 wrote `docs/parity/ferrum-view/raw/render-blind.jsonl`: append to it and leave its lines as they are.
+
+## render lister, part 3
+
+**Redoes:** none
+
+Chunk `render`, part 3 of 4: `tile.ts`, the tile tree. Your files, for `--files`: `tile.ts`; your items are the printer's rows of those files whose `chunk` is `render`, and your units those `--scope` prints in them. Parts 1 and 2 wrote `docs/parity/ferrum-view/raw/render-blind.jsonl`: append to it and leave their lines as they are.
+
+## render lister, part 4
+
+**Redoes:** none
+
+Chunk `render`, part 4 of 4: `docview.ts`, the document view. Your files, for `--files`: `docview.ts`; your items are the printer's rows of those files whose `chunk` is `render`, and your units those `--scope` prints in them. Parts 1 to 3 wrote `docs/parity/ferrum-view/raw/render-blind.jsonl`: append to it and leave their lines as they are; you are the chunk's last part.
+
+## input lister, part 1
+
+**Redoes:** none
+<!-- refs:planned docs/parity/ferrum-view/raw/input-blind.jsonl -->
+
+Chunk `input`, part 1 of 3: `input.ts` lines 1 to 335 and 871 to 1026 (the input state, keys, focus, composition, touch), `rectangular-selection.ts`, `dropcursor.ts`. Your files, for `--files`: `dropcursor.ts,input.ts,rectangular-selection.ts`; your items are the printer's rows of those files whose `chunk` is `input`, and your units those `--scope` prints in them (in `input.ts`, the units starting at lines 1 to 335 and 871 to 1026). You write `docs/parity/ferrum-view/raw/input-blind.jsonl` first; parts 2 and 3 append to it after you.
+
+## input lister, part 2
+
+**Redoes:** none
+
+Chunk `input`, part 2 of 3: `input.ts` lines 336 to 870 (mouse selection, clipboard, drag and drop). Your files, for `--files`: `input.ts`; your items are the printer's rows of those files whose `chunk` is `input`, and your units those `--scope` prints in them (the units starting at lines 336 to 870). Part 1 wrote `docs/parity/ferrum-view/raw/input-blind.jsonl`: append to it and leave its lines as they are.
+
+## input lister, part 3
+
+**Redoes:** none
+
+Chunk `input`, part 3 of 3: `domchange.ts`, `domobserver.ts` and the rows and units of other files disposed with D8 (`editorview.ts`, `extension.ts`, `WidgetType.ignoreEvent`, the gutters' `domEventHandlers`, the `ignoreEvent` of the placeholder, special-character and tab widgets). Your files, for `--files`: `decoration.ts,domchange.ts,domobserver.ts,editorview.ts,extension.ts,gutter.ts,placeholder.ts,special-chars.ts`; your items are the printer's rows of those files whose `chunk` is `input`, and your units those `--scope` prints in them. Parts 1 and 2 wrote `docs/parity/ferrum-view/raw/input-blind.jsonl`: append to it and leave their lines as they are; you are the chunk's last part.
 
 ## S4 matcher, every matcher run
 
@@ -360,12 +379,19 @@ questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
 
 Chunk `decoration`: the decoration model, `MatchDecorator`, special characters, whitespace highlighting, the active line and the placeholder. Its blind list: `raw/decoration-blind.jsonl`. Coverage sites of your scope with no reason: 5. Your chunk is in `PRE_Q37` (`tools/chunk_checks.py`): give every row of `raw/decoration-contracts.jsonl` its `units` (`<file>:<line> <symbol>` as `tools/cm6/unit_facts.py` prints them), and add a row for each unit of your scope that reaches the platform and no row names (5 now: `python3 tools/chunk_checks.py ferrum-view decoration --no-text`, its contracts line); a unit whose every reach is through code not ported that no kept code reads gets a row with `kept: false` (Q39). Once a row has `units`, check 5 fails your chunk as any other.
 
-## heights matcher
+## heights matcher, part 1
 
 **Redoes:** none
 <!-- refs:planned docs/parity/ferrum-view/oracle/cm6/heights/gen-s4.ts -->
 
-Chunk `heights`: the height map, the view state and the `EditorView` members of heights and the viewport. Its blind list: `raw/heights-blind.jsonl`. Coverage sites of your scope with no reason: 14. Rows with a `corrected` field: 2. Your chunk is in `PRE_Q37` (`tools/chunk_checks.py`): give every row of `raw/heights-contracts.jsonl` its `units` (`<file>:<line> <symbol>` as `tools/cm6/unit_facts.py` prints them), and add a row for each unit of your scope that reaches the platform and no row names (7 now: `python3 tools/chunk_checks.py ferrum-view heights --no-text`, its contracts line); a unit whose every reach is through code not ported that no kept code reads gets a row with `kept: false` (Q39). Once a row has `units`, check 5 fails your chunk as any other.
+Chunk `heights`, part 1 of 2: `heightmap.ts`. Its blind list: `raw/heights-blind.jsonl`. You settle the entries the pairing prints whose `cm6` is in `heightmap.ts`, and do the row work of the common section for the rows and coverage sites of `heightmap.ts`; part 2 (`viewstate.ts`, `dom.ts`, `decoration.ts`, `editorview.ts`) runs after you, appends to your files and writes `gen-s4-2.ts`. Before you report, `blind_pair --settled` fails only on entries outside `heightmap.ts`: give their count.
+
+## heights matcher, part 2
+
+**Redoes:** none
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/heights/gen-s4-2.ts -->
+
+Chunk `heights`, part 2 of 2: `viewstate.ts` and the units of `dom.ts`, `decoration.ts` and `editorview.ts` that `--scope` gives `heights`. Part 1 settled the entries of `heightmap.ts` and wrote `oracle/cm6/heights/gen-s4.ts`: your new fixtures go in `docs/parity/ferrum-view/oracle/cm6/heights/gen-s4-2.ts`, which `order.json` runs after it, ids after its last; leave part 1's rows and `settled` fields as they are. Coverage sites of your scope with no reason: 14 for the chunk before part 1. Rows with a `corrected` field: 2. Your chunk is in `PRE_Q37` (`tools/chunk_checks.py`): give every row of `raw/heights-contracts.jsonl` its `units` (`<file>:<line> <symbol>` as `tools/cm6/unit_facts.py` prints them), and add a row for each unit of your scope that reaches the platform and no row names (7 now: `python3 tools/chunk_checks.py ferrum-view heights --no-text`, its contracts line); a unit whose every reach is through code not ported that no kept code reads gets a row with `kept: false` (Q39). Once a row has `units`, check 5 fails your chunk as any other.
 
 ## layer matcher
 
