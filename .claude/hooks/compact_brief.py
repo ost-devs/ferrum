@@ -10,7 +10,10 @@ asking starts before SOFT. This hook allows it:
 - at a safe point, once the context (the last request's input) is at least SOFT: the agent's last tool call was
   `tools/ledger.py checkpoint` or `git commit`, or its last message called no tool (a turn that ended: a report,
   an orchestrator's answer);
-- at HARD whatever the point, so that no context passes the maintainer's window of 300,000 for `claude-opus-5-5`;
+- at HARD whatever the point, a ceiling of the method's own (M113): about the point where `auto`, the window Anthropic
+  tunes for this model, compacts (`model-config.md` "Compaction near 400K on a 1M model"), and far enough above SOFT
+  that a run marking checkpoints reaches one first. A block lets the context grow past the session's window (tried at
+  2.1.339: 83% past a window of 100,000), so HARD need not be below it;
 - for `/compact`, which is a person's;
 - when it cannot read the transcript, as before this gate.
 Otherwise it blocks, and the run goes on uncompacted to its next safe point. Between two safe points a run holds what
@@ -37,7 +40,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SOFT = int(os.environ.get("FERRUM_COMPACT_SOFT") or 250_000)
-HARD = int(os.environ.get("FERRUM_COMPACT_HARD") or 300_000)
+HARD = int(os.environ.get("FERRUM_COMPACT_HARD") or 400_000)
 LOG = os.environ.get("FERRUM_COMPACT_LOG") or os.path.join(ROOT, ".scratch", "compact-log.jsonl")
 SAFE = re.compile(r"ledger\.py\s+checkpoint\b|\bgit\s+commit\b")
 CHECKPOINT = re.compile(r"ledger\.py\s+checkpoint\s+(.*)", re.S)
