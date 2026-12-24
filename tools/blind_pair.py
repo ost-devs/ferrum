@@ -5,6 +5,8 @@ written by a lister that has not seen the chunk's rows, against the behaviors.
   python3 tools/blind_pair.py <crate> <chunk> --check     the blind list's form alone, reading no behavior (the lister's
                                                           check before it reports)
   python3 tools/blind_pair.py <crate> <chunk>             the pairing, for the chunk's matcher
+  python3 tools/blind_pair.py <crate> <chunk> --settled   the pairing, failing on an entry it prints that the matcher
+                                                          has not settled (the matcher's check before it reports)
 
 raw/<chunk>-blind.jsonl holds one entry per line: `item_id` (an inventory row of the chunk not disposed DROP), `kind`
 ("result", "dimension" or "call"), `text`, `cm6` (`mirrors/cm6/<package>/src/<file>:<line>` or `:<a>-<b>`), and for a
@@ -21,8 +23,14 @@ join) and prints:
       `join`: a behavior's `cm6` line, or a range of at most 3 lines, holding a line of the entry's `cm6`);
   (ii): per item, each "dimension" entry with the item's behaviors (by `item_id`, every chunk) and, per behavior, its
       fixtures' text classes (astral, CRLF, lone CR, U+2028, multi-code-point cluster: tools/chunk_checks.py `classes`).
-The full lists go to .scratch/blind-pair/<crate>-<chunk>.txt. Exit 1 when --check fails; the pairing never fails: each
-entry it prints is the matcher's to judge.
+The full lists go to .scratch/blind-pair/<crate>-<chunk>.txt. Exit 1 when --check fails; the pairing alone never fails:
+each entry it prints is the matcher's to judge.
+
+The matcher records its judgment in the entry, as `settled`: {"how": one line, "behaviors": [ids], "fixtures": [ids of
+the chunk's fixtures], "probe": "<committed file> <case>"}, `how` and one of `fixtures` or `probe` required (an entry is
+settled by a run of cm6). --settled fails on an entry the pairing prints (an uncited result or call, every dimension)
+without such a `settled`, on a `behaviors` id no chunk's behaviors file holds, a `fixtures` id the chunk's fixtures do
+not hold, and a `probe` whose file does not exist or does not contain the case.
 """
 import collections, json, os, re, sys
 
@@ -136,13 +144,51 @@ def pair(crate, chunk, rows):
     return out
 
 
+def settled_check(crate, chunk, rows):
+    base = os.path.join(ROOT, "docs", "parity", crate)
+    beh = behaviors(crate)
+    ids = {b["id"] for _, b in beh}
+    fp = os.path.join(base, "fixtures", f"{chunk}.jsonl")
+    fids = {f["id"] for f in cc.jsonl(fp)} if os.path.exists(fp) else set()
+    narrow = [{f: [(a, z) for a, z in rs if z - a < 3] for f, rs in cc.ranges(b.get("cm6")).items()} for _, b in beh]
+    bad = []
+    for n, r in enumerate(rows, 1):
+        if r["kind"] != "dimension":
+            ls = lines_of(r["cm6"])
+            if any(a <= x <= z for rs in narrow for f, ns in ls.items() for a, z in rs.get(f, ()) for x in ns):
+                continue
+        s = r.get("settled")
+        where = f"line {n} ({r['item_id']} {r['kind']} {r['cm6']})"
+        if not isinstance(s, dict):
+            bad.append(f"{where}: not settled"); continue
+        if not isinstance(s.get("how"), str) or not s["how"].strip():
+            bad.append(f"{where}: settled without how")
+        fx, pr = s.get("fixtures") or [], s.get("probe")
+        if not fx and not pr:
+            bad.append(f"{where}: settled by neither fixtures nor probe")
+        for i in s.get("behaviors") or []:
+            if i not in ids:
+                bad.append(f"{where}: behavior {i} not in any chunk's behaviors")
+        for i in fx:
+            if i not in fids:
+                bad.append(f"{where}: fixture {i} not in fixtures/{chunk}.jsonl")
+        if pr:
+            parts = str(pr).split(None, 1)
+            pf = os.path.join(ROOT, parts[0])
+            if not os.path.isfile(pf):
+                bad.append(f"{where}: probe file {parts[0]} does not exist")
+            elif len(parts) < 2 or parts[1] not in open(pf, encoding="utf-8").read():
+                bad.append(f"{where}: probe {pr!r} names no case found in its file")
+    return bad
+
+
 def main():
     if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
         print(__doc__); return 0
     args = sys.argv[1:]
     if len(args) < 2:
         sys.exit(__doc__)
-    crate, chunk, only_check = args[0], args[1], "--check" in args
+    crate, chunk, only_check, settled = args[0], args[1], "--check" in args, "--settled" in args
     p = os.path.join(ROOT, "docs", "parity", crate, "raw", f"{chunk}-blind.jsonl")
     if not os.path.exists(p):
         sys.exit(f"no {os.path.relpath(p, ROOT)}")
@@ -172,6 +218,12 @@ def main():
         if not l.startswith("    "):
             print(l)
     print(f"full list: {os.path.relpath(path, ROOT)}")
+    if settled:
+        bad = settled_check(crate, chunk, rows)
+        for b in bad[:30]:
+            print("FAIL", b)
+        print(f"settled check {'failed: ' + str(len(bad)) if bad else 'passed'}")
+        return 1 if bad else 0
     return 0
 
 
