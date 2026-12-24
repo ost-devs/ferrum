@@ -164,6 +164,8 @@ For every item in scope (`CORE`, `CONTRACT`, the core-owned part of `SURFACE`, a
    - what the logic does with each answer;
    - the smallest fake that reproduces cm6's tests: fixed-width cells, fixed line height, a hand-built tree.
 
+   A unit whose every reach of the platform is through code not ported, and whose answer or effect no kept code reads (a DOM node created for the browser, a clock read stored only for code not ported), asks nothing: it is named by a row marked `kept: false`, with no item, whose `question` says each reach and why nothing kept reads it, so that the check counts it apart and the design reads it against the code instead of counting it as a question (`docs/decisions/ferrum-view.md` "Q39").
+
 ## 6. Tests
 
 **Catalog.** Every `it()` in the package's `test/` directory, `webtest-*` included, one row per generated case. Per case:
@@ -186,7 +188,7 @@ A cm6 test that looks wrong (for example a loop that overwrites its own random r
 
 The orchestrator writes, from the merged rows:
 
-- `raw/contracts.jsonl` for a crate with `CONTRACT` items: per question asked of the platform (its item or none, and the units where the code reaches the platform), what the logic does with each answer, the smallest fake (input to D3, D4 and D8);
+- `raw/contracts.jsonl` for a crate with `CONTRACT` items: per question asked of the platform (its item or none, and the units where the code reaches the platform), what the logic does with each answer, the smallest fake (input to D3, D4 and D8), and the rows marked `kept: false` (§5 item 9) kept apart;
 - `raw/xc.jsonl`:
   - every capability this crate needs from a lower crate, checked against the lower crate's specification. A capability missing or different becomes a question in the lower crate's `questions.md`, with a fixture showing what is needed;
   - every capability higher cm6 packages use from this one, for the later stages.

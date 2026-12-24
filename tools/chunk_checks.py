@@ -291,6 +291,11 @@ def contracts_check(d, crate, chunk, units, files):
         if u['dom'] or via:
             reach.append((u, via))
     named = {k for r in rows for k in r.get('units') or ()}
+    # Q39: a row with kept false names units whose every reach of the platform is through code not ported and whose
+    # answer or effect no kept code reads; it asks nothing, so it belongs to no item and S5 reads it apart.
+    bad_kept = [r.get('units') for r in rows if 'kept' in r and r['kept'] is not False]
+    kept_item = [r.get('item_id') for r in rows if r.get('kept') is False and r.get('item_id') is not None]
+    none_kept = named - {k for r in rows if r.get('kept') is not False for k in r.get('units') or ()}
     bad_id = [r.get('item_id') for r in rows if r.get('item_id') is not None and r.get('item_id') not in ids]
     bad_unit = sorted(k for k in named if k not in mine and (not files or k.split(':')[0].split('/')[-1] in files))
     items = {r.get('item_id') for r in rows}
@@ -301,7 +306,8 @@ def contracts_check(d, crate, chunk, units, files):
     enforced = not (chunk in PRE_Q37 and not any('units' in r for r in rows))
     print(f"{chunk} contracts: rows {len(rows)}, units of the scope that reach the platform {len(reach)} "
           f"({sum(1 for u, _ in reach if u['dom'])} directly), not named by a row {len(unasked)}; rows disposed CONTRACT "
-          f"with no row {len(rowless)}; item ids not in the inventory {len(bad_id)}; unit keys not in the scope {len(bad_unit)}"
+          f"with no row {len(rowless)}; item ids not in the inventory {len(bad_id)}; unit keys not in the scope {len(bad_unit)}; "
+          f"units named only by rows with kept false {len(none_kept)}"
           + ('' if enforced else ' (not enforced: written before check 5, Q37)'))
     bad = []
     if unasked:
@@ -314,6 +320,11 @@ def contracts_check(d, crate, chunk, units, files):
         bad.append(f"{len(bad_id)} contracts item ids not in raw/inventory.jsonl: " + ', '.join(map(str, bad_id[:SHOW])))
     if bad_unit:
         bad.append(f"{len(bad_unit)} contracts units not in the chunk's scope: " + ', '.join(bad_unit[:SHOW]))
+    if bad_kept:
+        bad.append(f"{len(bad_kept)} contracts rows whose kept is not false (write it only as false, Q39)")
+    if kept_item:
+        bad.append(f"{len(kept_item)} contracts rows with kept false and an item id (an item's row asks, Q39): "
+                   + ', '.join(map(str, kept_item[:SHOW])))
     return (bad, True) if enforced else ([], False)
 
 
