@@ -265,6 +265,38 @@ and your units those `--scope` prints for it. Write `docs/parity/ferrum-view/raw
 Chunk `view`: `EditorView` construction, `dispatch`, `update`, `setState`, configuration, the facets it declares, `Rect`, `flattenRect`, `scrollRectIntoView`. Your files, for `--files`: `dom.ts,editorview.ts,index.ts`; your items are the printer's rows whose `chunk` is `view`
 and your units those `--scope` prints for it. Write `docs/parity/ferrum-view/raw/view-blind.jsonl`.
 
+## tooltip lister
+
+**Redoes:** none
+<!-- refs:planned docs/parity/ferrum-view/raw/tooltip-blind.jsonl -->
+
+Chunk `tooltip`: tooltips and their hover units, `dom.ts` `clipMargins`. Your files, for `--files`: `dom.ts,tooltip.ts`; your items are the printer's rows whose `chunk` is `tooltip`
+and your units those `--scope` prints for it. Write `docs/parity/ferrum-view/raw/tooltip-blind.jsonl`.
+
+## extension lister
+
+**Redoes:** none
+<!-- refs:planned docs/parity/ferrum-view/raw/extension-blind.jsonl -->
+
+Chunk `extension`: the view's extension points (view plugins, facets of the view), keymaps and the platform flags. Your files, for `--files`: `browser.ts,extension.ts,keymap.ts`; your items are the printer's rows whose `chunk` is `extension`
+and your units those `--scope` prints for it. Write `docs/parity/ferrum-view/raw/extension-blind.jsonl`.
+
+## gutter lister
+
+**Redoes:** none
+<!-- refs:planned docs/parity/ferrum-view/raw/gutter-blind.jsonl -->
+
+Chunk `gutter`: gutters, panels and dialogs. Your files, for `--files`: `dialog.ts,gutter.ts,panel.ts`; your items are the printer's rows whose `chunk` is `gutter`
+and your units those `--scope` prints for it. Write `docs/parity/ferrum-view/raw/gutter-blind.jsonl`.
+
+## motion lister
+
+**Redoes:** none
+<!-- refs:planned docs/parity/ferrum-view/raw/motion-blind.jsonl -->
+
+Chunk `motion`: bidi order, cursor motion and the `EditorView` members of motion, coordinates and direction; the units of `editorview.ts` that `--scope` gives `motion`. Your files, for `--files`: `bidi.ts,cursor.ts,editorview.ts`; your items are the printer's rows whose `chunk` is `motion`
+and your units those `--scope` prints for it. Write `docs/parity/ferrum-view/raw/motion-blind.jsonl`.
+
 ## S4 matcher, every matcher run
 
 You are S4 item 2's matcher (`docs/workflow/specification.md` §8 item 2, `docs/parity/ferrum-view/plan.md` "S4: what
