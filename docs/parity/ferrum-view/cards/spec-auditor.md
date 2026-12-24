@@ -196,30 +196,6 @@ rows), the behaviors flagged by coincidence with their fixtures, the time per pr
 findings that most bear on the design or the pilot review, with ids; then the two lines of `CLAUDE.md` "Reporting
 from a card".
 
-## render (a), part 4
-
-**Redoes:** none
-
-Files: `docview.ts` (33 units; `python3 tools/chunk_checks.py ferrum-view render --scope` lists them), the chunk's
-last (a) part. Parts 1 to 3 wrote the chunk's files for `theme.ts`, `attributes.ts`, the D7 rows, `buildtile.ts` and
-`tile.ts` (`raw/render-*.jsonl`, `raw/render.progress`, probes under `docs/parity/ferrum-view/oracle/cm6/render/`,
-`probe-page-tile.ts` the page probe of positions and rectangles, which sets the browser flags itself): append to them,
-with question ids from `render-q11`, and leave their rows as they are. Behavior ids take the form `view.<Unit>.render.B<n>`.
-Your test file: `mirrors/cm6/view/test/webtest-draw.ts` (27 cases), its rows appended to
-`docs/parity/ferrum-view/raw/render-tests.jsonl` after the 97 rows of `webtest-draw-decoration.ts`; first run `python3
-tools/chunk_checks.py ferrum-view render --claims mirrors/cm6/view/test/webtest-draw.ts` (its leads name `heights`
-behaviors too). Add each of your behaviors also to the `behaviors` of every existing row whose assertions check it.
-Decisions: `docs/decisions/ferrum-view.md` "2026-12-19 · S1 dispositions (5)", items 2 and 4 (`sed -n 297,326p`:
-measured rectangles, sizes, direction and scrolling `CONTRACT`; `DocView.destroy` and `destroyDropped` `CONTRACT`
-as units that decide when a client's widget gets `destroy`; DOM links, sync and the DOM selection `DROP`, a skeleton
-note for each such branch with its unit's reason), and "2026-12-20 · Q37" (`sed -n 429,450p`): a unit asks the
-platform also through a `DROP` unit, as `DocView.measureVisibleLineHeights` does through `clientRectsFor`. The check
-now fails on seven units of yours named by no contracts row: `DocView.update` (docview.ts:59), `.updateInner` (:118),
-`.coordsForChar` (:369), `.measureVisibleLineHeights` (:399), `.textDirectionAt` (:440), `.measureTextSize` (:445),
-`.scrollIntoView` (:526). Open: Q29 on the widget behaviors; Q38 (`docs/parity/ferrum-view/questions.md`) where a
-contracts row's platform unit is another chunk's. Your check, which must end "chunk checks passed" for the whole
-chunk: `python3 tools/chunk_checks.py ferrum-view render --no-text`.
-
 ## input (b), part 1
 
 **Redoes:** none
