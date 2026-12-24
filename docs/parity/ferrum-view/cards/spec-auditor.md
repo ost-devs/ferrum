@@ -203,7 +203,6 @@ from a card".
 ## render (b), part 4
 
 **Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-4.ts -->
 
 Files: `docview.ts`, the chunk's last (b) part; your behaviors are rows 250 to 307 of
 `docs/parity/ferrum-view/raw/render-behaviors.jsonl` (58, from `view.DocView.updateDeco.render.B1` to
@@ -218,24 +217,3 @@ it is not a generator. Throws: row 12 of `docs/parity/ferrum-view/raw/render-thr
 position outside the document, through `docview.ts:370` and `tile.ts:259`). Open: render-q11 and render-q12 of
 `docs/parity/ferrum-view/raw/render-questions.jsonl`, on your units. Your check, which must pass for the whole chunk:
 `python3 tools/spec_check.py ferrum-view --chunk render`.
-## input (b), part 3
-
-**Redoes:** none
-
-Files: `domchange.ts`, `domobserver.ts` and the D8 rows of other files (`editorview.ts`, `extension.ts`, the widgets'
-`ignoreEvent`), the chunk's last (b) part; your behaviors are rows 175 to 249 of
-`docs/parity/ferrum-view/raw/input-behaviors.jsonl` (75, from `view.EditorView.composing.B1` to `view.setEditContextFormatting.B1`).
-Your generator is `docs/parity/ferrum-view/oracle/cm6/input/gen-3.ts` (`order.json` names it); extend the
-`docs/parity/ferrum-view/oracle/cm6/input/interp.ts` of parts 1 and 2 (its header lists the ops) and append to
-`docs/parity/ferrum-view/fixtures/input.jsonl` after F0510 with `fixtureWriter(path, false)`, leaving their rows and fixtures as
-they are; `docs/parity/ferrum-view/raw/input.progress` gains a `fixtures:<behavior id>` entry per behavior. The (a) run's
-probes `probe-finddiff.ts`, `probe-page-protocol.ts`, `probe-page-viewinput.ts` and `probe-page-webtests.ts` under
-`docs/parity/ferrum-view/oracle/cm6/input/` give the inputs that reach each behavior; they are not generators. The page
-sends trusted text and compositions (`tools/cm6/page.ts`, its header), which reach cm6 through the DOM path: cm6
-creates an `EditContextManager` only on Android (`mirrors/cm6/view/src/domobserver.ts:87`), and the runner's pages are
-Chromium on linux, mac and windows, so a behavior only the EditContext path reaches gets a `golden_note`, as part 1's
-three did. Throws: rows 3 and 4 of `docs/parity/ferrum-view/raw/input-throws.jsonl` (`EditorView.update` from
-`view.applyDOMChangeInner.B8` and `.B9`; `RangeSetBuilder.addInner` from `view.EditContextManager.constructor.B7` and `.B8`).
-Decision `view.cm6.055.d1` of `docs/parity/ferrum-view/raw/decisions.jsonl` (Q28): `findDiff` kept, its ends moved to `char`
-boundaries; give its behaviors fixtures whose change ends inside an astral character and a cluster, which show where
-cm6's ends fall. Your check, which must pass for the whole chunk: `python3 tools/spec_check.py ferrum-view --chunk input`.

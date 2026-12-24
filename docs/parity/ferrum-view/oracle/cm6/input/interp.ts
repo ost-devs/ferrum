@@ -86,13 +86,18 @@
 //                                   `returns` (absent: undefined), or with throws true throws new Error("boom " +
 //                                   name) after pushing. show: "doc" view.state.doc.toString(); "updateState"
 //                                   view.updateState (internal); "keyState" [inputState.lastKeyCode,
-//                                   inputState.lastKeyTime] (internal); "defaultPrevented" event.defaultPrevented
+//                                   inputState.lastKeyTime] (internal); "defaultPrevented" event.defaultPrevented;
+//                                   "target" (part 3) the className of event.target, or "text in " + its parent's
+//                                   className for a text node
 //   plugin.handlers {log: expr, name, types: [type], crash?: expr}   [ViewPlugin.define(create, {eventHandlers})]
 //                                   {api, callbacks, identity}: create gives a value {id: name + the count of values
 //                                   created, destroyed: false} whose destroy sets destroyed true; its update throws
 //                                   new Error("update " + name) for a transaction holding an effect of type crash.
 //                                   Each handler of types pushes [name, this.id, this.destroyed, event.type, view is
-//                                   an EditorView] (`this` the value cm6 bound) and returns undefined
+//                                   an EditorView] (`this` the value cm6 bound) and returns undefined. With
+//                                   observers: [type] (part 3) the spec also holds eventObservers: each pushes
+//                                   [name + ":observer", this.id, this.destroyed, event.type, view is an EditorView]
+//                                   and returns true
 //   ext.prec {level, ext: arg}      [Prec[level](ext)] {api}
 //   compartment.make {}             [new Compartment] {api}
 //   compartment.of {comp: expr, ext: arg}   [comp.of(ext)] {api}
@@ -287,13 +292,77 @@
 //                                   Decoration.widget({widget, side: 1}) at from (from, to (pos)); the widget draws a
 //                                   <span class="w-<name>"> holding "[<name>]" (draggable with draggable true), eq
 //                                   compares names, ignoreEvent(e) returns true for ignore "all", false for "none",
-//                                   e.type != "x" for "notX", and isHidden is hidden
+//                                   e.type != "x" for "notX", and isHidden is hidden; for ignore "inherit" (part 3)
+//                                   the widget does not override ignoreEvent (WidgetType's own runs) and is neither
+//                                   hidden nor draggable
 //   ext.lineNumbers {}              [lineNumbers()] {api}
 //   ext.theme {spec}                [EditorView.theme(spec)] {api}
-import {EditorView, ViewPlugin, Decoration, WidgetType, keymap, dropCursor, rectangularSelection, crosshairCursor, lineNumbers} from "@codemirror/view"
-import {EditorState, EditorSelection, Compartment, Prec, StateEffect, Transaction, RangeSet} from "@codemirror/state"
+// Part 3 (docs/parity/ferrum-view/cards/spec-auditor.md "input (b), part 3": domchange.ts, domobserver.ts's
+// EditContext and the facets and effects of extension.ts the chunk owns). EditContextManager is created only under
+// browser.android (mirrors/cm6/view/src/domobserver.ts:87); the runner's pages are desktop Chromium, so the protocol's
+// own entry point is reached by internal.applyChange, as part 1's input.offsetContentBy reaches an iOS-only call.
+// domchange.ts's unexported functions are imported from the harness's build of the package source.
+//   internal.findDiff {a, b, preferredPos, preferredSide}   [findDiff(a, b, preferredPos, preferredSide): {from,
+//                                   toA, toB} or null] preferredPos (pos, on a); from, toA (pos, on a); from, toB
+//                                   (pos, on b) {internal}
+//   internal.sameSelPos {selection: expr, anchor, head}   [sameSelPos(selection, EditorSelection.range(anchor,
+//                                   head))] anchor, head (pos) {internal}
+//   internal.applyChange {view: expr, from, to, lines, sel: arg}   [applyDOMChangeInner(view, {from, to, insert:
+//                                   Text.of(lines)}, sel ? EditorSelection.single(sel[0], sel[1]) : null), cm6's
+//                                   boolean] from, to (pos, on the view's document), the inserted text's length
+//                                   (pos), sel [anchor, head] (pos, on the document after the change) or null
+//                                   {internal}
+//   ext.inputHandler {log: expr, name, act}   [EditorView.inputHandler.of(f)] {api, callbacks}: f(view, from, to,
+//                                   text, insert) pushes [name, from, to, text, view.composing, typeof insert] (from,
+//                                   to (pos, callback)), then by act: "pass" returns false; "take" returns true;
+//                                   "truthy" returns "yes"; "upper" dispatches {changes: {from, to, insert:
+//                                   text.toUpperCase()}} and returns true; "memo" calls insert() twice, pushes
+//                                   ["memo", the two results are the same object] and returns false;
+//                                   "prefixThenInsert" dispatches {changes: {from: 0, insert: "X"}}, then
+//                                   dispatches insert() and returns true; "stale" calls insert(), dispatches
+//                                   {changes: {from: 0, insert: "X"}} and returns false; "throw" throws new
+//                                   Error("handler boom")
+//   facet.values {view: expr}       [{facet: value} of view.state.facet(EditorView[facet]) for inputHandler,
+//                                   clipboardInputFilter, clipboardOutputFilter, focusChangeEffect,
+//                                   mouseSelectionStyle, dragMovesSelection, clickAddsSelectionRange and editable:
+//                                   {count} for an array, else the value] {api}
+//   facet.isModuleFacet {name}      [EditorView[name] === the export of the same name of extension.ts, for a name of
+//                                   facet.values] {internal, identity}
+//   view.attr {view: expr, name}    [view.contentDOM.getAttribute(name)] {api}
+//   effect.announce {text: arg}     [EditorView.announce.of(text)] {api}
+//   effect.mapThrough {effect: expr, changes: arg, length}   [{kept: true, value} of effect.map(ChangeSet.of(changes,
+//                                   length)), or {kept: false} when map gives undefined] changes (pos: ChangeSet.of's
+//                                   positions and lengths), length (pos) {api}
+//   view.announcer {view: expr}     [{html, texts, live, insideContent} of the view's .cm-announced element: its
+//                                   innerHTML, the textContent of each child node, its aria-live attribute, whether
+//                                   contentDOM contains it] {api}
+//   plugin.readAtCreate {cell: expr}   [ViewPlugin.define(create)] {api, internal}: create(view) sets cell.seen =
+//                                   {inputState: view.inputState exists, composing: view.composing, started:
+//                                   view.compositionStarted} and returns {}
+//   ext.placeholder {text}          [placeholder(text)] {api}
+//   ext.specialChars {tab?}         [highlightSpecialChars(), or with tab true highlightSpecialChars({addSpecialChars:
+//                                   /\t/})] {api}
+//   ext.lineNumbersHandlers {log: expr, configs: [{name, map}]}   [lineNumbers({domEventHandlers}) for each
+//                                   config, an array] {api, callbacks}: for each type of map a handler of (view,
+//                                   line, event) that pushes [name, event.type, line.from, line.to, line.top] (from,
+//                                   to (pos, callback); top in pixels) and returns map[type]
+//   ext.gutterHandlers {log: expr, name, empty?, map?}   [gutter({class: "probe-gutter", renderEmptyElements: empty
+//                                   true, domEventHandlers})] {api, callbacks}: domEventHandlers absent from the config
+//                                   without map, undefined for map null, else built as in ext.lineNumbersHandlers
+//   effect.editContextFormatting {marks: [[from, to, style]]}   [setEditContextFormatting.of(Decoration.set(a
+//                                   Decoration.mark({attributes: {style}}) over each from..to))] from, to (pos)
+//                                   {internal}: the effect is not exported from the package; extension.ts's is used
+//   view.editContextFormatting {view: expr}   [[from, to, style] of each range of view.docView.editContextFormatting]
+//                                   from, to (pos) {internal}
+//   view.styledText {view: expr}    [[textContent, style attribute] of each element with a style attribute inside a
+//                                   .cm-line] {api}
+import {EditorView, ViewPlugin, Decoration, WidgetType, keymap, dropCursor, rectangularSelection, crosshairCursor, lineNumbers,
+  gutter, placeholder, highlightSpecialChars} from "@codemirror/view"
+import {EditorState, EditorSelection, Compartment, Prec, StateEffect, Transaction, RangeSet, ChangeSet, Text} from "@codemirror/state"
 import {Language, Program, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
+import {findDiff, sameSelPos, applyDOMChangeInner} from "../../../../../../.harness/view/cm6/view/src/domchange"
+import * as extensionModule from "../../../../../../.harness/view/cm6/view/src/extension"
 
 const isExpr = (x: any) => !!x && typeof x == "object" && !Array.isArray(x) && ("$" in x || "op" in x)
 /** An `arg`: an expression's value, or the data as it is (read whole). */
@@ -358,6 +427,8 @@ o("event.fireDuringUpdate", ["api", "callbacks"], (a, p) => {
   }}))
 })
 
+/** The class attribute of an element target, its parent's for a text node (part 3). */
+const targetName = (t: any): string => t && t.nodeType == 3 ? "text in " + (t.parentNode as Element).className : t && t.className != null ? String(t.className) : String(t)
 // extensions
 o("ext.handlers", ["api", "callbacks", "internal"], (a, p) => {
   const log = p.ev(a.log), m: any = {}
@@ -372,6 +443,7 @@ o("ext.handlers", ["api", "callbacks", "internal"], (a, p) => {
         else if (f == "updateState") entry.push(view.updateState)
         else if (f == "keyState") entry.push([view.inputState.lastKeyCode, view.inputState.lastKeyTime])
         else if (f == "defaultPrevented") entry.push(e.defaultPrevented)
+        else if (f == "target") entry.push(targetName(e.target))
         else throw new Error("ext.handlers: show " + f)
       }
       log.push(entry)
@@ -389,9 +461,14 @@ o("plugin.handlers", ["api", "callbacks", "identity"], (a, p) => {
   let n = 0
   const handlers: any = {}
   for (const t of a.types) handlers[t] = function (this: any, e: Event, view: any) { log.push([name, this?.id, this?.destroyed, e.type, view instanceof EditorView]) }
+  let observers: any = undefined
+  if ("observers" in a) {
+    markRead(a.observers); observers = {}
+    for (const t of a.observers) observers[t] = function (this: any, e: Event, view: any) { log.push([name + ":observer", this?.id, this?.destroyed, e.type, view instanceof EditorView]); return true }
+  }
   return ViewPlugin.define(() => ({id: name + (++n), destroyed: false,
     update(u: any) { if (crash && u.transactions.some((t: any) => t.effects.some((e: any) => e.is(crash)))) throw new Error("update " + name) },
-    destroy() { (this as any).destroyed = true }}), {eventHandlers: handlers})
+    destroy() { (this as any).destroyed = true }}), observers ? {eventHandlers: handlers, eventObservers: observers} : {eventHandlers: handlers})
 })
 o("ext.prec", ["api"], (a, p) => (Prec as any)[a.level](A(p, a.ext)))
 o("compartment.make", ["api"], () => new Compartment)
@@ -697,12 +774,98 @@ class ProbeWidget extends WidgetType {
   ignoreEvent(e: Event) { return this.ignore == "all" ? true : this.ignore == "none" ? false : this.ignore == "notX" ? e.type != "x" : (() => { throw new Error("widget: ignore " + this.ignore) })() }
   get isHidden() { return this.hidden }
 }
+/** A widget that keeps WidgetType's own ignoreEvent (ext.widgets with ignore "inherit", part 3). */
+class PlainWidget extends WidgetType {
+  constructor(readonly name: string) { super() }
+  eq(o: PlainWidget) { return o.name == this.name }
+  toDOM() { const s = document.createElement("span"); s.textContent = "[" + this.name + "]"; s.className = "w-" + this.name; return s }
+}
 o("ext.widgets", ["api"], a => {
   markRead(a.specs)
   return EditorView.decorations.of(RangeSet.of(a.specs.map((s: any) => {
-    const widget = new ProbeWidget(s.name, s.ignore, !!s.hidden, !!s.draggable)
+    const widget = s.ignore == "inherit" ? new PlainWidget(s.name) : new ProbeWidget(s.name, s.ignore, !!s.hidden, !!s.draggable)
     return "to" in s ? Decoration.replace({widget}).range(s.from, s.to) : Decoration.widget({widget, side: 1}).range(s.from)
   })))
 })
 o("ext.lineNumbers", ["api"], () => lineNumbers())
 o("ext.theme", ["api"], a => { markRead(a.spec); return EditorView.theme(a.spec) })
+
+// ===== part 3: domchange.ts, domobserver.ts and the D8 rows of other files
+o("internal.findDiff", ["internal"], a => findDiff(a.a, a.b, a.preferredPos, a.preferredSide))
+o("internal.sameSelPos", ["internal"], (a, p) => sameSelPos(p.ev(a.selection), EditorSelection.range(a.anchor, a.head)))
+o("internal.applyChange", ["internal"], (a, p) => {
+  const v = p.ev(a.view), s = A(p, a.sel)
+  markRead(a.lines)
+  return applyDOMChangeInner(v, {from: a.from, to: a.to, insert: Text.of(a.lines)}, s ? EditorSelection.single(s[0], s[1]) : null)
+})
+o("ext.inputHandler", ["api", "callbacks"], (a, p) => {
+  const log = p.ev(a.log), name = a.name, act = a.act
+  return EditorView.inputHandler.of((view, from, to, text, insert) => {
+    log.push([name, ...p.passed("ext.inputHandler", [from, to]), text, view.composing, typeof insert])
+    switch (act) {
+      case "pass": return false
+      case "take": return true
+      case "truthy": return "yes" as any
+      case "upper": view.dispatch({changes: {from, to, insert: text.toUpperCase()}}); return true
+      case "memo": { const x = insert(), y = insert(); log.push(["memo", x === y]); return false }
+      case "prefixThenInsert": view.dispatch({changes: {from: 0, insert: "X"}}); view.dispatch(insert()); return true
+      case "stale": insert(); view.dispatch({changes: {from: 0, insert: "X"}}); return false
+      case "throw": throw new Error("handler boom")
+      default: throw new Error("ext.inputHandler: act " + act)
+    }
+  })
+})
+const FACETS = ["inputHandler", "clipboardInputFilter", "clipboardOutputFilter", "focusChangeEffect", "mouseSelectionStyle",
+  "dragMovesSelection", "clickAddsSelectionRange", "editable"]
+o("facet.values", ["api"], (a, p) => {
+  const v = p.ev(a.view), r: any = {}
+  for (const f of FACETS) { const x = v.state.facet((EditorView as any)[f]); r[f] = Array.isArray(x) ? {count: x.length} : x }
+  return r
+})
+o("facet.isModuleFacet", ["internal", "identity"], a => {
+  if (FACETS.indexOf(a.name) < 0) throw new Error("facet.isModuleFacet: name " + a.name)
+  return (EditorView as any)[a.name] === (extensionModule as any)[a.name]
+})
+o("view.attr", ["api"], (a, p) => p.ev(a.view).contentDOM.getAttribute(a.name))
+o("effect.announce", ["api"], (a, p) => EditorView.announce.of(A(p, a.text)))
+o("effect.mapThrough", ["api"], (a, p) => {
+  const e = p.ev(a.effect), m = e.map(ChangeSet.of(A(p, a.changes), a.length))
+  return m ? {kept: true, value: m.value} : {kept: false}
+})
+o("view.announcer", ["api"], (a, p) => {
+  const d = p.ev(a.view).dom.querySelector(".cm-announced") as HTMLElement
+  return {html: d.innerHTML, texts: Array.from(d.childNodes, n => n.textContent), live: d.getAttribute("aria-live"), insideContent: p.ev(a.view).contentDOM.contains(d)}
+})
+o("plugin.readAtCreate", ["api", "internal"], (a, p) => {
+  const cell = p.ev(a.cell)
+  return ViewPlugin.define(view => { cell.seen = {inputState: !!(view as any).inputState, composing: view.composing, started: view.compositionStarted}; return {} })
+})
+o("ext.placeholder", ["api"], a => placeholder(a.text))
+o("ext.specialChars", ["api"], a => a.tab ? highlightSpecialChars({addSpecialChars: /\t/}) : highlightSpecialChars())
+const gutterHandlers = (p: Program, op: string, log: any[], name: string, map: any) => {
+  markRead(map)
+  const h: any = {}
+  for (const type in map) h[type] = (view: EditorView, line: any, e: Event) => { log.push([name, e.type, ...p.passed(op, [line.from, line.to]), line.top]); return map[type] }
+  return h
+}
+o("ext.lineNumbersHandlers", ["api", "callbacks"], (a, p) => {
+  const log = p.ev(a.log)
+  markRead(a.configs)
+  return a.configs.map((c: any) => lineNumbers({domEventHandlers: gutterHandlers(p, "ext.lineNumbersHandlers", log, c.name, c.map)}))
+})
+o("ext.gutterHandlers", ["api", "callbacks"], (a, p) => {
+  const log = p.ev(a.log)
+  const config: any = {class: "probe-gutter", renderEmptyElements: !!a.empty}
+  if ("map" in a) config.domEventHandlers = a.map === null ? undefined : gutterHandlers(p, "ext.gutterHandlers", log, a.name, a.map)
+  return gutter(config)
+})
+o("effect.editContextFormatting", ["internal"], a => {
+  markRead(a.marks)
+  return extensionModule.setEditContextFormatting.of(Decoration.set(a.marks.map(([f, t, style]: any[]) => Decoration.mark({attributes: {style}}).range(f, t))))
+})
+o("view.editContextFormatting", ["internal"], (a, p) => {
+  const r: any[] = []
+  ;(p.ev(a.view) as any).docView.editContextFormatting.between(0, 1e9, (f: number, t: number, d: any) => { r.push([f, t, d.spec.attributes.style]) })
+  return r
+})
+o("view.styledText", ["api"], (a, p) => Array.from(p.ev(a.view).contentDOM.querySelectorAll(".cm-line [style]"), (e: any) => [e.textContent, e.getAttribute("style")]))

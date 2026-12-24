@@ -450,9 +450,7 @@
 "fixtures:view.handlers.copy.B4",
 "fixtures:view.handlers.copy.B5",
 "fixtures:throws:view.MouseSelection.select.B1 (part 2)",
-"fixtures:positions:part2"
-],
-"remaining": [
+"fixtures:positions:part2",
 "fixtures:view.EditorView.composing.B1",
 "fixtures:view.EditorView.composing.B2",
 "fixtures:view.EditorView.compositionStarted.B1",
@@ -528,5 +526,6 @@
 "fixtures:view.EditContextManager.constructor.B10",
 "fixtures:view.EditContextManager.constructor.B11",
 "fixtures:view.setEditContextFormatting.B1"
-]
+],
+"remaining": []
 }
