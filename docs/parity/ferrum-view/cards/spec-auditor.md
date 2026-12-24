@@ -164,12 +164,6 @@ and your units those `--scope` prints for it. Write `docs/parity/ferrum-view/raw
 Chunk `motion`: bidi order, cursor motion and the `EditorView` members of motion, coordinates and direction; the units of `editorview.ts` that `--scope` gives `motion`. Your files, for `--files`: `bidi.ts,cursor.ts,editorview.ts`; your items are the printer's rows whose `chunk` is `motion`
 and your units those `--scope` prints for it. Write `docs/parity/ferrum-view/raw/motion-blind.jsonl`.
 
-## render lister, part 4
-
-**Redoes:** none
-
-Chunk `render`, part 4 of 4: `docview.ts`, the document view. Your files, for `--files`: `docview.ts`; your items are the printer's rows of those files whose `chunk` is `render`, and your units those `--scope` prints in them. Parts 1 to 3 wrote `docs/parity/ferrum-view/raw/render-blind.jsonl`: append to it and leave their lines as they are; you are the chunk's last part.
-
 ## S4 matcher, every matcher run
 
 You are S4 item 2's matcher (`docs/workflow/specification.md` §8 item 2, `docs/parity/ferrum-view/plan.md` "S4: what
@@ -245,7 +239,6 @@ Chunk `heights`, part 2 of 2: `viewstate.ts` and the units of `dom.ts`, `decorat
 ## view matcher
 
 **Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/view/gen-s4.ts -->
 
 Chunk `view`: `EditorView` construction, `dispatch`, `update`, `setState`, configuration, the facets it declares, `Rect`, `flattenRect`, `scrollRectIntoView`. Its blind list: `raw/view-blind.jsonl`. Coverage sites of your scope with no reason: 26. Rows with only a `golden_note`: 2. Correct the `text` of `view.EditorView.update.B9`, with its `corrected` field, to say that a phrases change drops the pending scroll target (fixtures F0095, F0096; view-q6, `docs/decisions/ferrum-view.md` "2026-12-24 · The chunks' questions before S3"). Five positions rows of yours name a number cm6 passes to a function an op makes, written before M114: bring each to `where` "callback" with `p.passed`, and give an astral fixture to each behavior the text classes then flag. The iOS, Firefox and Safari branches that notes leave to a platform get fixtures under `ios`, `gecko` and `safari`. Your chunk is in `PRE_Q37` (`tools/chunk_checks.py`): give every row of `raw/view-contracts.jsonl` its `units` (`<file>:<line> <symbol>` as `tools/cm6/unit_facts.py` prints them), and add a row for each unit of your scope that reaches the platform and no row names (11 now: `python3 tools/chunk_checks.py ferrum-view view --no-text`, its contracts line); a unit whose every reach is through code not ported that no kept code reads gets a row with `kept: false` (Q39). Once a row has `units`, check 5 fails your chunk as any other.
 
