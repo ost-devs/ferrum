@@ -202,7 +202,8 @@ output reshaped) keeps every other fixture's id. Never `raw/<c>-skeleton.jsonl`,
 another chunk's files.
 
 **Start** with `python3 tools/blind_pair.py ferrum-view <c>`: (i) results and (iii) calls no behavior cites, and (ii)
-each dimension with the item's behaviors and their fixtures' text classes (the full list in
+each dimension with, first, the behaviors of any item citing the unit where it turns, then its item's other behaviors,
+and their fixtures' text classes (the full list in
 `.scratch/blind-pair/ferrum-view-<c>.txt`). Then `python3 tools/spec_check.py ferrum-view --chunk <c> --no-run`, whose
 coverage line names the sites of your scope with no reason (the list: its sites in `docs/parity/ferrum-view/raw/coverage.jsonl` that fall in
 the units `python3 tools/chunk_checks.py ferrum-view <c> --scope` prints).
@@ -224,9 +225,8 @@ you find wrong (no such result, a line that does not turn) is settled the same w
   the branches still unreached, each as `` `<file>:<line>` `` with why no run reaches it;
 - each coverage site of your scope: a fixture that reaches it, or that note on the behavior that owns its branch; where
   no behavior owns it, a line in your report (`file:line`, why no input reaches it or why it is out of scope), from
-  which the orchestrator writes the `verification.md` `## Coverage` entry. The committed
-  `docs/parity/ferrum-view/raw/coverage.jsonl` is rewritten only by the full `spec_check`, which the orchestrator runs:
-  a site your fixtures reach still prints in `--chunk` mode, so name the fixture that reaches it in your report;
+  which the orchestrator writes the `verification.md` `## Coverage` entry. `spec_check --chunk <c>` run without
+  `--no-run` takes off its list each site your chunk's fixtures now reach, so the list it prints last is what is left;
 - each position cm6 passes to a function an op makes (M114, the "Fixtures" section's "For every behavior"): `where`
   "callback", the number through `p.passed(op, value)`, and an astral fixture for each behavior the text classes then
   flag.
@@ -309,7 +309,7 @@ Chunk `render`, part 1 of 4: `theme.ts`, `attributes.ts` and the rows and units 
 **Redoes:** none
 <!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-s4-2.ts -->
 
-Chunk `render`, part 2 of 4: `buildtile.ts`. Its blind list: `raw/render-blind.jsonl`. You settle the entries the pairing prints whose `cm6` is in `buildtile.ts`, and do the common section's row work for the rows and coverage sites of those files. Parts before you settled their files' entries and wrote their generators under `oracle/cm6/render/`: your new fixtures go in `docs/parity/ferrum-view/oracle/cm6/render/gen-s4-2.ts`, which `order.json` runs after theirs, ids after the file's last; leave their rows and `settled` fields as they are. Before you report, `blind_pair --settled` fails only on entries outside your files: give their count. Bring to M114 the positions rows of `widget.make` and those render (b) part 2 wrote that name a number cm6 passes to a function an op makes: `where` "callback", the number through `p.passed`, an astral fixture for each behavior the text classes then flag.  The lister placed all 66 units of `buildtile.ts` (reached from no row) under the items whose results they compute, the line, text and update-pass units under `view.cm6.295`: the pairing's dimensions of that item list its behaviors, so read also the behaviors citing the units an entry names.
+Chunk `render`, part 2 of 4: `buildtile.ts`. Its blind list: `raw/render-blind.jsonl`. You settle the entries the pairing prints whose `cm6` is in `buildtile.ts`, and do the common section's row work for the rows and coverage sites of those files. Parts before you settled their files' entries and wrote their generators under `oracle/cm6/render/`: your new fixtures go in `docs/parity/ferrum-view/oracle/cm6/render/gen-s4-2.ts`, which `order.json` runs after theirs, ids after the file's last; leave their rows and `settled` fields as they are. Before you report, `blind_pair --settled` fails only on entries outside your files: give their count. Bring to M114 the positions rows of `widget.make` and those render (b) part 2 wrote that name a number cm6 passes to a function an op makes: `where` "callback", the number through `p.passed`, an astral fixture for each behavior the text classes then flag.  The lister placed all 66 units of `buildtile.ts` (reached from no row) under the items whose results they compute, the line, text and update-pass units under `view.cm6.295`; the pairing lists first, for each dimension, the behaviors of any item that cite its unit.
 
 ## render matcher, part 3
 
