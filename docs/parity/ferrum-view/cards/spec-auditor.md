@@ -165,7 +165,7 @@ run on several pages at once (the writer keeps the order), and ends with `await 
 program that may not end runs as `b.run(input, ms)` and records `{"timeout": ms}` when the page stops it (property 10).
 Every program runs in a fresh document and JavaScript realm (property 9): module state (the bidi arrays, plugins
 and facets defined at module level) starts as a page load leaves it, so an output depends on its own program
-alone; a state that needs several steps is built by the steps of one program. Time moves only by `clock.advance`;
+alone; a state that needs several steps is built by the steps of one program. `spec_check` also imports your `interp.ts` in Node, outside any page (`tools/cm6/replay.ts`): a browser global such as `KeyboardEvent` or `document` is read inside an op when it runs, never at module level. Time moves only by `clock.advance`;
 input only by the `input.*` ops; the platform by the input's top-level `platform` (`linux` when absent). Geometry is a
 function of the text: `tools/cm6/browser/ferrum-test.ttf` gives advances 0, 8 or 16 px by code point
 (`tools/cm6/browser/font-classes.json`), and `docs/parity/ferrum-view/oracle/cm6/metrics.json` the line height and
@@ -200,7 +200,6 @@ from a card".
 
 **Redoes:** none
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/interp.ts docs/parity/ferrum-view/oracle/cm6/input/gen-1.ts docs/parity/ferrum-view/fixtures/input.jsonl docs/parity/ferrum-view/raw/input-positions.jsonl docs/parity/ferrum-view/oracle/cm6/view/gen-2.ts -->
 
 Files: `input.ts` lines 1 to 335 and 871 to 1026, `rectangular-selection.ts`, `dropcursor.ts`; your behaviors are the
 87 of `docs/parity/ferrum-view/raw/input-behaviors.jsonl` whose `cm6` cites them (the (a) run's part 1). Your generator is
