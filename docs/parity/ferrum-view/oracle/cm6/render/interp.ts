@@ -2,8 +2,9 @@
 // tile.ts, docview.ts), with the D7 rows of other files (block wrappers, the attribute and theme facets, the class
 // fields of decorations, gutters, layers and dialogs, the widget lifecycle calls). Part 1
 // (docs/parity/ferrum-view/cards/spec-auditor.md "render (b), part 1") wrote the ops below up to "Part 2"; part 2
-// ("render (b), part 2": the tile builder of buildtile.ts) wrote the ops under "Part 2"; parts 3 and 4 extend this
-// file. Every fixture of docs/parity/ferrum-view/fixtures/render.jsonl stores the `input` this module ran; `run(input)`
+// ("render (b), part 2": the tile builder of buildtile.ts) wrote the ops under "Part 2"; part 3 ("render (b), part
+// 3": the tile tree of tile.ts) the ops under "Part 3"; part 4 extends this file. Every fixture of
+// docs/parity/ferrum-view/fixtures/render.jsonl stores the `input` this module ran; `run(input)`
 // returns the output written beside it. The chunk runs in the page of tools/cm6/browser.ts (oracle/cm6/order.json
 // `engines`); the generators are docs/parity/ferrum-view/oracle/cm6/render/gen-1.ts (part 1) to gen-4.ts.
 //
@@ -252,6 +253,77 @@
 //   tile.dom {of: expr}             [of.dom] {internal}
 //   tile.flags {of: expr}           [the letters of of.flags, # for BreakAfter] {internal}
 //   view.state {view: expr}         [view.state] {api}
+// Part 3: the tile tree (tile.ts). A tile is addressed by its path from the document tile: tile.at's path is a list of
+// indexes of written children (as the tile tree writes them: widget buffers and <br> widgets not counted, a run of text
+// tiles counted once and allowed only when it is one tile). One tile written as data (tile.show, and the tiles in the
+// results below): an entry of the tile tree, the document tile as {doc: true}, a widget buffer as {buffer: flags} and
+// the <br> widget of an empty line or a line ending in a widget as {br: flags}; buffers and <br> widgets are DROP nodes
+// (docs/parity/ferrum-view/raw/units.jsonl) and appear only where cm6 hands one back. A rectangle is {left, right, top,
+// bottom} in CSS pixels of the page, or null.
+//   tile.at {view: expr, path: [int]}   [the tile at path; [] is view.docView.tile] {internal}
+//   tile.show {of: expr}            [the tile as data, or null]; a widget entry's length (pos) {internal}
+//   tile.kind {of: expr}            ["doc", "wrapper", "line", "mark", "text", "widget", "buffer" or "br"] {internal}
+//   tile.list {of: expr}            [the tile and its descendants depth first, in document order, buffers and <br>
+//                                   widgets left out] {internal}
+//   tile.pos {of: expr}             [{length (pos), breakAfter, posAtStart (pos), posAtEnd (pos)}] {internal}
+//   tile.preds {of: expr}           [{isWidget(), isHidden, isComposite(), isLine(), isText(), isBlock(), covers:
+//                                   [covers(-1), covers(1)]}] {internal}
+//   tile.posBefore {of: expr, child: expr, start?: arg}   [of.posBefore(child) or of.posBefore(child, start)]; start
+//                                   and the result (pos) {internal}
+//   tile.posAfter {of: expr, child: expr}   [of.posAfter(child)] (pos) {internal}
+//   tile.parent {of: expr}          [of.parent] {internal, identity}
+//   tile.root {of: expr}            [of.root] {internal, identity}
+//   tile.children {of: expr}        [of.children, the array itself] {internal, identity}
+//   tile.lastChild {of: expr}       [of.lastChild] {internal, identity}
+//   tile.domAttrs {of: expr}        [of.domAttrs, the object itself] {internal, identity}
+//   tile.append {of: expr, child: expr}   [of.append(child); undefined] {internal}
+//   tile.destroy {of: expr}         [of.destroy(); undefined] {internal, callbacks}
+//   tile.coordsIn {of: expr, pos: arg, side, rtl?}   [of.coordsIn(pos, side) or of.coordsIn(pos, side, rtl) as a
+//                                   rectangle]; pos (pos), an offset in the tile {internal}
+//   textTile.of {text, node?}       [TextTile.of(text), or TextTile.of(text, a new text node holding node)] {internal}
+//   lineTile.start {attrs: arg, dom?, keepAttrs?}   [LineTile.start(attrs), or with a new element of tag dom, and
+//                                   keepAttrs when given] {internal}
+//   markTile.of {mark: expr, dom?}  [MarkTile.of(mark), or with a new element of tag dom] {internal}
+//   wrapperTile.of {wrapper: expr, partial, dom?}   [BlockWrapperTile.of(wrapper, partial), or with a new element of
+//                                   tag dom] {internal}
+//   doc.blockTiles {view: expr, log: expr, stopAt?, returns?}   [view.docView.tile.blockTiles(f)]: f(tile, pos) pushes
+//                                   ["block", the tile, pos (pos)] and returns undefined while pos < stopAt (0 when
+//                                   absent), then, by returns: "undefined" (the default) undefined, "null" null, "pos"
+//                                   a new {at: pos (pos)} {internal, callbacks}
+//   doc.resolveBlock {view: expr, pos: arg, side}   [view.docView.tile.resolveBlock(pos, side) as {tile, offset}];
+//                                   pos and offset (pos), and the position in the message "No tile at position <pos>"
+//                                   {internal}
+//   docView.lineAt {view: expr, pos: arg, side}   [view.docView.lineAt(pos, side): the line, or null]; pos (pos)
+//                                   {internal}
+//   line.resolveInline {of: expr, pos: arg, side, forCoords?}   [of.resolveInline(pos, side) or with forCoords, as
+//                                   {tile, offset}, or null]; pos (pos), an offset from the line's start; offset (pos),
+//                                   an offset in the tile found {internal}
+//   line.dropBuffers {of: expr}     [the line's widget buffer tiles taken out of its children (their elements stay
+//                                   drawn); undefined]: the tree Ferrum keeps (no buffers), on cm6's drawn line
+//                                   {internal}
+//   pointer.make {of: expr}         [new TilePointer(of)] {internal}
+//   pointer.advance {of: expr, dist: arg, side, log?: expr, skip?}   [of.advance(dist, side, walker), the value it
+//                                   returns]; dist (pos), a length in the document. With log a walker is passed: skip(t,
+//                                   from, to) pushes ["skip", t, from (pos), to (pos)] (offsets in t) and returns false
+//                                   when skip is "all", or "composite" and t is composite, else undefined; enter(t)
+//                                   pushes ["enter", t], leave(t) ["leave", t], break() ["break"]. Without log no walker
+//                                   {internal, callbacks}
+//   pointer.state {of: expr}        [{tile, index, beforeBreak, depth: of.parents.length}]: index is the offset in the
+//                                   tile (pos) when the tile is a leaf, else the count of written children before
+//                                   of.index (a buffer or <br> widget there not counted) {internal}
+//   pointer.root {of: expr}         [of.root] {internal, identity}
+//   browser.set {chrome?, gecko?, safari?}   [sets those flags of cm6's browser module (browser.ts) for the rest of
+//                                   the program; undefined]: the WebKit and Safari branches in Chromium {internal}
+//   view.contentDOM {view: expr}    [view.contentDOM] {api}
+//   dom.append {parent: expr, child: expr}   [parent.appendChild(child); undefined] {harness}
+//   dom.textNode {text}             [a new text node] {harness}
+//   dom.rects {of: expr}            [the element's client rectangles] {harness}
+//   dom.rect {of: expr}             [the element's bounding rectangle] {harness}
+//   dom.nodeName {of: expr}         [of.nodeName] {harness}
+//   dom.text {of: expr}             [a text node's value, an element's textContent] {harness}
+// widget.make also takes cls "hidden" (class W4, a subclass of W whose isHidden is true) and cls "watch" (class W3, a
+// subclass of W whose destroy(dom) pushes ["destroy", name, dom's text, the kind (tile.kind) of the parent of dom's
+// tile at that moment, or null]).
 import {EditorView, Decoration, WidgetType, BlockWrapper, GutterMarker, gutter, layer, showDialog, getDialog,
   drawSelection, tooltips, showTooltip, ViewPlugin} from "@codemirror/view"
 import {EditorState, StateEffect, StateField, Compartment, Prec, RangeSet} from "@codemirror/state"
@@ -260,8 +332,9 @@ import {theme, darkTheme, buildTheme, baseThemeID, baseLightID, baseDarkID, ligh
   from "../../../../../../.harness/view/cm6/view/src/theme"
 import {nativeSelectionHidden, styleModule, contentAttributes, editorAttributes, blockWrappers}
   from "../../../../../../.harness/view/cm6/view/src/extension"
-import {TextTile, WidgetTile, LineTile, MarkTile, BlockWrapperTile, WidgetBufferTile, DocTile}
+import {TextTile, WidgetTile, LineTile, MarkTile, BlockWrapperTile, WidgetBufferTile, DocTile, TilePointer}
   from "../../../../../../.harness/view/cm6/view/src/tile"
+import browser from "../../../../../../.harness/view/cm6/view/src/browser"
 import {BlockGapWidget, TileUpdate} from "../../../../../../.harness/view/cm6/view/src/buildtile"
 import {ChangedRange} from "../../../../../../.harness/view/cm6/view/src/extension"
 import {StyleModule} from "../../../../../../.harness/view/node_modules/style-mod/src/style-mod.js"
@@ -402,7 +475,7 @@ class B extends W {
   toDOM() { this.log.push(["toDOM", this.name]); const s = document.createElement("hr"); s.textContent = this.name; return s }
 }
 o("widget.make", ["api", "callbacks"], (a, p) => {
-  const cls = a.cls == "inline" ? W : a.cls == "other" ? W2 : a.cls == "block" ? B : null
+  const cls = a.cls == "inline" ? W : a.cls == "other" ? W2 : a.cls == "block" ? B : a.cls == "watch" ? W3 : a.cls == "hidden" ? W4 : null
   if (!cls) throw new Error("render: widget.make cls " + a.cls)
   return new cls(p.ev(a.log), a.name, a.key ?? a.name, a.accepts ?? false, "coords" in a ? A(p, a.coords) : null)
 })
@@ -639,3 +712,126 @@ o("tile.describe", ["internal"], (a, p) => { const t = p.ev(a.of); return t ? de
 o("tile.dom", ["internal"], (a, p) => p.ev(a.of).dom)
 o("tile.flags", ["internal"], (a, p) => flagStr(p.ev(a.of).flags, true))
 o("view.state", ["api"], (a, p) => p.ev(a.view).state)
+
+
+// ---- Part 3: the tile tree (tile.ts)
+const BROWSER_FLAGS = ["chrome", "gecko", "safari"]
+class W3 extends W {
+  destroy(dom: HTMLElement) { const t = (dom as any).cmTile; this.log.push(["destroy", this.name, dom.textContent, t && t.parent ? tileKind(t.parent) : null]) }
+}
+class W4 extends W { get isHidden() { return true } }
+function tileKind(t: any): string {
+  if (t instanceof DocTile) return "doc"
+  if (t instanceof BlockWrapperTile) return "wrapper"
+  if (t instanceof LineTile) return "line"
+  if (t instanceof MarkTile) return "mark"
+  if (t instanceof TextTile) return "text"
+  if (t instanceof WidgetBufferTile) return "buffer"
+  if (t instanceof WidgetTile) return isBrWidget(t) ? "br" : "widget"
+  return "?"
+}
+/** One tile as data: as an entry of the tile tree, the document tile as {doc: true}, a widget buffer as {buffer:
+ * flags}, the line-end <br> widget as {br: flags} (both DROP nodes, written only where cm6 hands one back). */
+function showTile(t: any): any {
+  if (t == null) return null
+  if (t instanceof DocTile) return {doc: true}
+  if (t instanceof WidgetBufferTile) return {buffer: flagStr(t.flags)}
+  if (isBrWidget(t)) return {br: flagStr(t.flags)}
+  return describeRun([t])
+}
+/** The child of a composite at index i of its written children (runs(): buffers and <br> widgets left out). */
+function writtenChild(t: any, i: number): any {
+  const r = runs(t.children)[i]
+  if (!r) throw new Error("render: tile.at: no child " + i)
+  if (r.length > 1) throw new Error("render: tile.at: a text run of several tiles")
+  return r[0]
+}
+const rectOf = (r: any) => r ? Object.fromEntries(["left", "right", "top", "bottom"].filter(k => k in r).map(k => [k, r[k]])) : null
+o("tile.at", ["internal"], (a, p) => { let t = rootOf(p.ev(a.view)); for (const i of a.path) t = writtenChild(t, i); return t })
+o("tile.show", ["internal"], (a, p) => showTile(p.ev(a.of)))
+o("tile.kind", ["internal"], (a, p) => tileKind(p.ev(a.of)))
+o("tile.list", ["internal"], (a, p) => {
+  const out: any[] = []
+  const walk = (t: any) => {
+    out.push(t)
+    for (const r of runs(t.children)) { if (r.length > 1) throw new Error("render: tile.list: a text run of several tiles"); walk(r[0]) }
+  }
+  walk(p.ev(a.of))
+  return out
+})
+o("tile.pos", ["internal"], (a, p) => { const t = p.ev(a.of); return {length: t.length, breakAfter: t.breakAfter, posAtStart: t.posAtStart, posAtEnd: t.posAtEnd} })
+o("tile.preds", ["internal"], (a, p) => {
+  const t = p.ev(a.of)
+  return {isWidget: t.isWidget(), isHidden: t.isHidden, isComposite: t.isComposite(), isLine: t.isLine(), isText: t.isText(), isBlock: t.isBlock(),
+    covers: [t.covers(-1), t.covers(1)]}
+})
+o("tile.posBefore", ["internal"], (a, p) => { const t = p.ev(a.of), c = p.ev(a.child); return "start" in a ? t.posBefore(c, A(p, a.start)) : t.posBefore(c) })
+o("tile.posAfter", ["internal"], (a, p) => p.ev(a.of).posAfter(p.ev(a.child)))
+o("tile.parent", ["internal", "identity"], (a, p) => p.ev(a.of).parent)
+o("tile.root", ["internal", "identity"], (a, p) => p.ev(a.of).root)
+o("tile.children", ["internal", "identity"], (a, p) => p.ev(a.of).children)
+o("tile.lastChild", ["internal", "identity"], (a, p) => p.ev(a.of).lastChild)
+o("tile.domAttrs", ["internal", "identity"], (a, p) => p.ev(a.of).domAttrs)
+o("tile.append", ["internal"], (a, p) => { p.ev(a.of).append(p.ev(a.child)); return undefined })
+o("tile.destroy", ["internal", "callbacks"], (a, p) => { p.ev(a.of).destroy(); return undefined })
+o("tile.coordsIn", ["internal"], (a, p) => {
+  const t = p.ev(a.of), pos = A(p, a.pos)
+  return rectOf("rtl" in a ? t.coordsIn(pos, a.side, a.rtl) : t.coordsIn(pos, a.side))
+})
+o("textTile.of", ["internal"], a => "node" in a ? TextTile.of(a.text, document.createTextNode(a.node)) : TextTile.of(a.text))
+o("lineTile.start", ["internal"], (a, p) => {
+  const attrs = A(p, a.attrs)
+  if (!("dom" in a)) { void a.keepAttrs; return LineTile.start(attrs) }
+  return "keepAttrs" in a ? LineTile.start(attrs, document.createElement(a.dom), a.keepAttrs) : LineTile.start(attrs, document.createElement(a.dom))
+})
+o("markTile.of", ["internal"], (a, p) => "dom" in a ? MarkTile.of(p.ev(a.mark), document.createElement(a.dom)) : MarkTile.of(p.ev(a.mark)))
+o("wrapperTile.of", ["internal"], (a, p) => "dom" in a ? BlockWrapperTile.of(p.ev(a.wrapper), a.partial, document.createElement(a.dom)) : BlockWrapperTile.of(p.ev(a.wrapper), a.partial))
+o("doc.blockTiles", ["internal", "callbacks"], (a, p) => {
+  const log = p.ev(a.log), returns = a.returns ?? "undefined", stopAt = a.stopAt ?? 0
+  if (!["undefined", "null", "pos"].includes(returns)) throw new Error("render: doc.blockTiles returns " + returns)
+  const r = rootOf(p.ev(a.view)).blockTiles((t: any, pos: number) => {
+    log.push(["block", showTile(t), p.passed("doc.blockTiles", pos)])
+    if (pos < stopAt) return undefined
+    return returns == "null" ? null : returns == "pos" ? {at: pos} : undefined
+  })
+  return r
+})
+o("doc.resolveBlock", ["internal"], (a, p) => { const r = rootOf(p.ev(a.view)).resolveBlock(A(p, a.pos), a.side); return {tile: showTile(r.tile), offset: r.offset} })
+o("docView.lineAt", ["internal"], (a, p) => showTile(p.ev(a.view).docView.lineAt(A(p, a.pos), a.side)))
+o("line.resolveInline", ["internal"], (a, p) => {
+  const t = p.ev(a.of), pos = A(p, a.pos)
+  const r = "forCoords" in a ? t.resolveInline(pos, a.side, a.forCoords) : t.resolveInline(pos, a.side)
+  return r ? {tile: showTile(r.tile), offset: r.offset} : null
+})
+o("line.dropBuffers", ["internal"], (a, p) => { const t = p.ev(a.of); t._children = t._children.filter((c: any) => !(c instanceof WidgetBufferTile)); return undefined })
+const pointerIndex = (t: any, i: number) => t.isComposite() ? runs(t.children.slice(0, i)).length : i
+o("pointer.make", ["internal"], (a, p) => new TilePointer(p.ev(a.of)))
+o("pointer.advance", ["internal", "callbacks"], (a, p) => {
+  const ptr = p.ev(a.of), skip = a.skip ?? "none"
+  if (!["none", "composite", "all"].includes(skip)) throw new Error("render: pointer.advance skip " + skip)
+  let walker: any = undefined
+  if ("log" in a) {
+    const log = p.ev(a.log)
+    walker = {
+      skip: (t: any, from: number, to: number) => { log.push(["skip", showTile(t), ...p.passed("pointer.advance", [from, to])]); return skip == "all" || (skip == "composite" && t.isComposite()) ? false : undefined },
+      enter: (t: any) => { log.push(["enter", showTile(t)]) },
+      leave: (t: any) => { log.push(["leave", showTile(t)]) },
+      break: () => { log.push(["break"]) }
+    }
+  }
+  return ptr.advance(A(p, a.dist), a.side, walker)
+})
+o("pointer.state", ["internal"], (a, p) => { const ptr = p.ev(a.of); return {tile: showTile(ptr.tile), index: pointerIndex(ptr.tile, ptr.index), beforeBreak: ptr.beforeBreak, depth: ptr.parents.length} })
+o("pointer.root", ["internal", "identity"], (a, p) => p.ev(a.of).root)
+o("browser.set", ["internal"], a => {
+  for (const k of Object.keys(a)) if (k != "op" && k != "as" && k != "if" && !BROWSER_FLAGS.includes(k)) throw new Error("render: browser.set " + k)
+  for (const k of BROWSER_FLAGS) if (k in a) (browser as any)[k] = a[k]
+  return undefined
+})
+o("view.contentDOM", ["api"], (a, p) => p.ev(a.view).contentDOM)
+o("dom.append", ["harness"], (a, p) => { p.ev(a.parent).appendChild(p.ev(a.child)); return undefined })
+o("dom.textNode", ["harness"], a => document.createTextNode(a.text))
+o("dom.rects", ["harness"], (a, p) => Array.from(p.ev(a.of).getClientRects()).map(rectOf))
+o("dom.rect", ["harness"], (a, p) => rectOf(p.ev(a.of).getBoundingClientRect()))
+o("dom.nodeName", ["harness"], (a, p) => p.ev(a.of).nodeName)
+o("dom.text", ["harness"], (a, p) => { const n = p.ev(a.of); return n.nodeType == 3 ? n.nodeValue : n.textContent })

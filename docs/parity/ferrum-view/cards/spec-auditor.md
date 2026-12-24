@@ -200,28 +200,27 @@ rows), the behaviors flagged by coincidence with their fixtures, the time per pr
 findings that most bear on the design or the pilot review, with ids; then the two lines of `CLAUDE.md` "Reporting
 from a card".
 
-## render (b), part 3
+## render (b), part 4
 
 **Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-3.ts -->
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-4.ts -->
 
-Files: `tile.ts`; your behaviors are rows 172 to 249 of `docs/parity/ferrum-view/raw/render-behaviors.jsonl` (78, from
-`view.noChildren.render.B1` to `view.Tile.coordsIn.render.B1`, the (a) run's part 3). Your generator is
-`docs/parity/ferrum-view/oracle/cm6/render/gen-3.ts` (`order.json` names it); extend the
-`docs/parity/ferrum-view/oracle/cm6/render/interp.ts` of parts 1 and 2 (its header lists the ops, `view.tileSnapshot`,
-`view.tilesKept` and `view.widgets` among them) and append to `docs/parity/ferrum-view/fixtures/render.jsonl` after F0408 with
-`fixtureWriter(path, false)` and ids from F0409, leaving their rows and fixtures as they are;
-`docs/parity/ferrum-view/raw/render.progress` gains a `fixtures:<behavior id>` entry per behavior. The (a) run's page probe
-`probe-page-tile.ts` under `docs/parity/ferrum-view/oracle/cm6/render/` gives the inputs that reach each behavior, the
-WebKit and Safari branches among them by setting the browser flags itself; it is not a generator. Throws: rows 9 to 11
-of `docs/parity/ferrum-view/raw/render-throws.jsonl` (`tile.ts:103` `Tile.posBefore`, `tile.ts:259` `DocTile.resolveBlock`,
-`tile.ts:557` `TilePointer.advance`). Open: render-q9 and render-q10 of `docs/parity/ferrum-view/raw/render-questions.jsonl`, on
-your units. Your check: `python3 tools/spec_check.py ferrum-view --chunk render` passes but for part 4: give its
-failing lines and the count of their behaviors (58 have no fixtures yet; `gen-4.ts` does not exist).
+Files: `docview.ts`, the chunk's last (b) part; your behaviors are rows 250 to 307 of
+`docs/parity/ferrum-view/raw/render-behaviors.jsonl` (58, from `view.DocView.updateDeco.render.B1` to
+`view.DocView.scrollIntoView.render.B6`, the (a) run's part 4). Your generator is
+`docs/parity/ferrum-view/oracle/cm6/render/gen-4.ts` (`order.json` names it); extend the
+`docs/parity/ferrum-view/oracle/cm6/render/interp.ts` of parts 1 to 3 (its header lists the ops) and append to
+`docs/parity/ferrum-view/fixtures/render.jsonl` after F0611 with `fixtureWriter(path, false)` and ids from F0612, leaving their
+rows and fixtures as they are; `docs/parity/ferrum-view/raw/render.progress` gains a `fixtures:<behavior id>` entry per behavior.
+The (a) run's page probe `probe-page-docview.ts` under `docs/parity/ferrum-view/oracle/cm6/render/` gives the inputs that
+reach each behavior (scroll cases relative to the viewport, `minWidth` reset by the view state's refresh, wrap points);
+it is not a generator. Throws: row 12 of `docs/parity/ferrum-view/raw/render-throws.jsonl` (`EditorView.coordsForChar` at a
+position outside the document, through `docview.ts:370` and `tile.ts:259`). Open: render-q11 and render-q12 of
+`docs/parity/ferrum-view/raw/render-questions.jsonl`, on your units. Your check, which must pass for the whole chunk:
+`python3 tools/spec_check.py ferrum-view --chunk render`.
 ## input (b), part 3
 
 **Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-3.ts -->
 
 Files: `domchange.ts`, `domobserver.ts` and the D8 rows of other files (`editorview.ts`, `extension.ts`, the widgets'
 `ignoreEvent`), the chunk's last (b) part; your behaviors are rows 175 to 249 of
