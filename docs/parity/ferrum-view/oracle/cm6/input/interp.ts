@@ -1,0 +1,481 @@
+// Fixture interpreter for chunk `input` (ferrum-view): input.ts, rectangular-selection.ts and dropcursor.ts, with the
+// units other chunks reach through them. Part 1 (docs/parity/ferrum-view/cards/spec-auditor.md "input (b), part 1")
+// wrote the ops below for InputState's routing, keydown bookkeeping, tab-focus mode, focus changes, the composition
+// observers, rectangularSelection, crosshairCursor and dropCursor; parts 2 and 3 extend this file. Every fixture of
+// docs/parity/ferrum-view/fixtures/input.jsonl stores the `input` this module ran; `run(input)` returns the output
+// written beside it. The chunk runs in the page of tools/cm6/browser.ts (oracle/cm6/order.json `engines`); the
+// generators are docs/parity/ferrum-view/oracle/cm6/input/gen-1.ts (part 1), gen-2.ts and gen-3.ts.
+//
+// An input is a program or a bare expression of the language of tools/cm6/program.ts (its header: steps, variables,
+// `if`, `out`, the language's ops, kinds, ops between steps). The chunk has no setup keys. A program mounts its views
+// with `view.create` on the page's <div id="editor"> (600 x 400 px at the page's top left) and moves the runner's clock
+// with `clock.advance`: a view measures only when the clock moves (the measure is an animation frame, one every 16 ms
+// of the clock), and cm6's timers (the 10 ms focus check, the 50 ms composition check) run only then. Microtasks (an
+// event deferred while the view updates, the focus transaction cm6 dispatches from an update) run when the page is
+// idle: at the end of the program or at a between op. A program that needs them in its middle takes a between op that
+// touches no editor: `input.mouse` {type "mouseMoved", x 790, y 590}, a point of the 800 x 600 page outside the editor.
+// Descriptive keys that no op reads: `engine` (the page's stamp, tools/cm6/browser.ts `stamp`), `case` (the case's
+// name in the generator), `variant` (the text class of the case's document), `seed`, `note`.
+//
+// Events. Trusted input (keys, text, compositions, mouse, wheel, touch) comes only from the between ops of
+// tools/cm6/page.ts; an event they cannot send (drag events, a focus or blur event without a focus change, a key event
+// carrying `synthetic`, an event of a type no browser fires, an event dispatched from inside an update) is dispatched
+// by `event.fire`, an untrusted DOM event as mirrors/cm6/view/test/webtest-events.ts sends them. cm6 never reads
+// `isTrusted`; what differs is what the browser does around a trusted event (a trusted Tab moves the focus, a trusted
+// composition changes the DOM). Times (lastKeyTime, lastFocusTime, a timed tabFocusMode, compositionEndedAt, the `at`
+// of a listener entry) are Date.now() values of the runner's clock, which starts at 1767225600000
+// (2026-01-01T00:00:00Z) and moves only by clock.advance.
+//
+// Arguments. An argument written `arg` is an <expr> (evaluated) or data (used as it is, read whole); every other
+// argument is data, except those written `expr`, which are always expressions. A transaction spec given as data
+// reaches cm6 as it is (`changes`, `selection` as {anchor, head?}, `effects` built with `record`, `userEvent`).
+// Logs. A log is an array the program makes (`list` {of: []}); the callbacks the ops below build push one entry per
+// call to it, an array whose first member is the `name` the program gave the callback: like a `label`, a word that
+// says which callback ran and shows nothing about cm6. `copy` takes a snapshot of a log; `array.push` with a `label`
+// marks a point in it.
+// Positions. (pos) marks an argument or result that is a position, an offset or a length in UTF-16 code units passing
+// between the program and cm6, callback arguments and recorded values included; each has its row in
+// docs/parity/ferrum-view/raw/input-positions.jsonl, which names the text it is measured on. Pixels (coordinates,
+// heights, scroll offsets), key codes, counts, line numbers, columns of the rectangle's points (they are inputs as
+// pixels), times, flags and levels are not positions.
+//
+// Ops of the chunk (result in brackets; kinds in braces).
+// The language's browser ops (tools/cm6/page.ts, registered by browserOps): clock.advance {ms} {harness}; input.key,
+//   input.text, input.compose, input.mouse, input.wheel, input.touch (between) {harness}: trusted input; input.mouse
+//   {type "mouseMoved", x 790, y 590} is also the idle point above.
+// Values the program builds {harness}
+//   repeat {text, count}            [text.repeat(count)]
+//   lines {count, text?}            [count copies of text ("x" when absent) joined by "\n"]
+//   clock.now {}                    [Date.now() of the runner's clock]
+// The page {harness}
+//   page.style {prop, value}        [undefined] sets style[prop] of <div id="editor"> (transform, transformOrigin, display)
+//   page.preventCapture {type}      [undefined] adds a capture listener on <div id="editor"> that calls
+//                                   preventDefault on every event of that type, before cm6's listener on contentDOM
+//   page.countIn {selector}         [document.querySelectorAll(selector).length]
+//   page.watchDefault {type}        [a list, to which a bubbling listener on window (after cm6's listener on
+//                                   contentDOM) pushes the defaultPrevented of every event of that type]
+// Events {harness}
+//   event.fire {view: expr, type, class?, init?: arg, at?: expr, define?, target?, related?}   [the event's
+//                                   defaultPrevented after dispatchEvent] dispatches new <class>(type, init) on the
+//                                   target: class
+//                                   "Event", "KeyboardEvent", "MouseEvent", "WheelEvent", "DragEvent", "CompositionEvent" or
+//                                   "FocusEvent" (absent: KeyboardEvent for a type starting with "key", else Event);
+//                                   init as the constructor's dictionary (bubbles, cancelable, isComposing, altKey,
+//                                   ctrlKey, shiftKey, metaKey, clientX, clientY in CSS pixels; absent: {}), with the
+//                                   clientX and clientY of the point `at` (a value of view.pointAt or
+//                                   view.pointInLine) and relatedTarget set from `related`; define: each key (keyCode, synthetic) defined
+//                                   on the event object as an own property (the KeyboardEvent constructor ignores
+//                                   keyCode). target: "content" (absent) the view's contentDOM, {line: i} its i-th
+//                                   .cm-line element (0-based); related: {line: i}, "content", "body" or null
+//   event.fireDuringUpdate {view: expr, when: expr, type, log: expr}   [an extension] a view plugin whose update, for a
+//                                   transaction with an effect of type `when`, pushes ["update-start"], fires an
+//                                   untrusted Event(type) on view.contentDOM, then pushes ["update-end"] {api,
+//                                   callbacks}
+// Extensions
+//   ext.handlers {log: expr, kind, map}   [EditorView.domEventHandlers(m) for kind "handlers", domEventObservers(m)
+//                                   for kind "observers"] {api, callbacks, internal}: for each type of map, in its
+//                                   order, a function of (event, view) built from {name, returns?, throws?, show?}
+//                                   (or, for {absent: true}, the value undefined under that type):
+//                                   it pushes [name, event.type, ...one value per member of show] and returns
+//                                   `returns` (absent: undefined), or with throws true throws new Error("boom " +
+//                                   name) after pushing. show: "doc" view.state.doc.toString(); "updateState"
+//                                   view.updateState (internal); "keyState" [inputState.lastKeyCode,
+//                                   inputState.lastKeyTime] (internal); "defaultPrevented" event.defaultPrevented
+//   plugin.handlers {log: expr, name, types: [type], crash?: expr}   [ViewPlugin.define(create, {eventHandlers})]
+//                                   {api, callbacks, identity}: create gives a value {id: name + the count of values
+//                                   created, destroyed: false} whose destroy sets destroyed true; its update throws
+//                                   new Error("update " + name) for a transaction holding an effect of type crash.
+//                                   Each handler of types pushes [name, this.id, this.destroyed, event.type, view is
+//                                   an EditorView] (`this` the value cm6 bound) and returns undefined
+//   ext.prec {level, ext: arg}      [Prec[level](ext)] {api}
+//   compartment.make {}             [new Compartment] {api}
+//   compartment.of {comp: expr, ext: arg}   [comp.of(ext)] {api}
+//   effect.reconfigure {comp: expr, ext: arg}   [comp.reconfigure(ext)] {api}
+//   effect.appendConfig {ext: arg}  [StateEffect.appendConfig.of(ext)] {api}
+//   effect.define {}                [StateEffect.define()] {api}
+//   effect.of {type: expr, value: arg}   [type.of(value)] {api}; a value of setDropCursorPos is a position (pos)
+//   ext.exceptionSink {log: expr}   [EditorView.exceptionSink.of(e => log.push(["sink", String(e)]))] {api, callbacks}
+//   ext.keymap {log: expr, key, name, returns}   [keymap.of([{key, run}])]: run pushes [name] and returns `returns`
+//                                   {api, callbacks}
+//   ext.updateListener {log: expr, name, show: [field], effect?: expr}   [EditorView.updateListener.of(f)] {api,
+//                                   callbacks}: each call pushes [name, {field: value}] for each field of show: "tr"
+//                                   u.transactions.length; "at" Date.now(); "doc" u.state.doc.toString();
+//                                   "focusChanged"; "hasFocus" u.view.hasFocus; "docChanged"; "effects" the values
+//                                   of the effects of type `effect`, a list per transaction; "focusAnn" per transaction
+//                                   tr.annotation(isFocusChange) read through the transaction's annotations (true or
+//                                   null; isFocusChange is not exported: the annotation whose value is a boolean and
+//                                   whose type is not Transaction.userEvent, addToHistory, remote or time) {internal};
+//                                   "userEvent" per transaction tr.annotation(Transaction.userEvent) ?? null;
+//                                   "changes" per transaction tr.changes.toJSON() (pos: each retained or deleted
+//                                   length) or null when empty; "selection" [[anchor, head]] of u.state.selection (pos)
+//   ext.focusChangeEffect {effect: expr, name, returnsNull?, showDoc?}   [EditorView.focusChangeEffect.of(f)] {api,
+//                                   callbacks}: f(state, focusing) gives null with returnsNull, else
+//                                   effect.of(name + ":" + focusing), with showDoc + ":" + state.doc.toString()
+//   ext.effectCatcher {cell: expr}  [EditorView.updateListener.of(f)] {api, callbacks, internal}: f stores in
+//                                   cell.type the type of the first effect of the first transaction it sees that has
+//                                   one, once (the way to the unexported setDropCursorPos)
+//   ext.readOnly {}                 [EditorState.readOnly.of(true)] {api}
+//   ext.editable {value}            [EditorView.editable.of(value)] {api}
+//   ext.allowMultiple {}            [EditorState.allowMultipleSelections.of(true)] {api}
+//   ext.tabSize {size}              [EditorState.tabSize.of(size)] {api}
+//   ext.lineSeparator {sep}         [EditorState.lineSeparator.of(sep)] {api}
+//   ext.replace {from, to}          [EditorView.decorations.of(Decoration.set([Decoration.replace({}).range(from,
+//                                   to)]))] from, to (pos) {api}
+//   ext.dropCursor {}               [dropCursor()] {api}
+//   ext.rectangularSelection {filter?}   [rectangularSelection() or, with filter "shift", rectangularSelection(
+//                                   {eventFilter: e => e.shiftKey})] {api}
+//   ext.crosshairCursor {key?}      [crosshairCursor() or crosshairCursor({key})] {api}
+//   ext.mouseStyle {log: expr, name}   [EditorView.mouseSelectionStyle.of(f)] {api, callbacks}: f(view, event)
+//                                   pushes [name, event.altKey, event.button] and returns null
+// State and views {api}
+//   selection.make {ranges, main?}  [EditorSelection.create(ranges as EditorSelection.range(anchor, head), main)]
+//                                   ranges [[anchor (pos), head (pos)]]
+//   view.create {doc?: arg, selection?: arg, extensions?: [arg]}   [new EditorView({state: EditorState.create(c),
+//                                   parent: <div id="editor">})], c holding the keys given; selection as data {anchor,
+//                                   head?} (pos) or an EditorSelection
+//   view.dispatch {view: expr, specs: [arg]}   [view.dispatch(...specs); undefined] (changes: from, to (pos), each
+//                                   insert's length; selection: anchor, head (pos))
+//   view.update {view: expr}        [view.update([]); undefined]
+//   view.doc {view: expr}           [view.state.doc.toString()]
+//   view.selection {view: expr}     [{main, ranges: [[anchor, head]]} of view.state.selection] (pos)
+//   view.focus {view: expr}         [view.focus(); undefined]
+//   view.blur {view: expr}          [view.contentDOM.blur(); undefined]
+//   view.hasFocus {view: expr}      [view.hasFocus]
+//   view.destroy {view: expr}       [view.destroy(); undefined]
+//   view.setTabFocusMode {view: expr, to?: arg}   [view.setTabFocusMode() or view.setTabFocusMode(to); undefined]
+//   view.composing {view: expr}     [{composing: view.composing, started: view.compositionStarted}]
+//   view.viewport {view: expr}      [[from, to] of view.viewport] (pos)
+//   view.posAtCoords {view: expr, point: arg, precise?}   [view.posAtCoords({x, y}) or, with precise false,
+//                                   view.posAtCoords({x, y}, false)] result (pos)
+//   view.pointAt {view: expr, pos: arg, side?, dx?}   [{clientX: c.left + dx, clientY: (c.top + c.bottom) / 2} of
+//                                   c = view.coordsAtPos(pos, side ?? 1); dx 0 when absent] pos (pos)
+//   view.pointInLine {view: expr, line, dx}   [{clientX, clientY}: clientX = view.coordsAtPos(0, 1).left + dx,
+//                                   clientY = view.documentTop + b.top + b.height / 2 of b =
+//                                   view.lineBlockAt(doc.line(line).from)] (line is a line number)
+//   view.coords {view: expr, pos: arg, side?}   [{left, right, top, bottom} of view.coordsAtPos(pos, side ?? 1), or
+//                                   null] pos (pos)
+//   view.scrollerBox {view: expr}   [{left, top, scrollLeft, scrollTop}: view.scrollDOM's client rectangle and offsets]
+//   view.contentStyle {view: expr}  [view.contentDOM.getAttribute("style")]
+//   view.scale {view: expr}         [{scaleX, scaleY} of the view]
+//   view.charWidth {view: expr}     [view.defaultCharacterWidth]
+//   view.countMeasures {view: expr} [a cell {n: 0}] {internal}: wraps view.requestMeasure so that each request whose
+//                                   read is cm6's bound drawDropCursor.readPos (its function name "bound readPos")
+//                                   adds 1 to n; `item` {of: cell, index: "n"} reads it
+//   view.countUpdates {view: expr} [a cell {n: 0}] {internal}: wraps view.update so that each call with no transaction
+//                                   (view.update([]), as a plugin calls it to redraw) adds 1 to n
+// InputState {internal}
+//   input.read {view: expr, fields: [field]}   [{field: value}] of view.inputState: lastKeyCode, lastKeyTime,
+//                                   tabFocusMode, lastSelectionOrigin, lastSelectionTime, composing,
+//                                   compositionFirstChange, compositionEndedAt, compositionPendingKey,
+//                                   compositionPendingChange, lastFocusTime, notifiedFocused, lastWheelEvent,
+//                                   touchActive, lastTouchTime, lastTouchX, lastTouchY, mouseSelection (true when a
+//                                   gesture is active), contentOffset (null or {offset, timeout set}),
+//                                   draggedContent ([from, to] (pos) or null), editContext (view.observer.editContext
+//                                   present), handlerTypes (the keys of the handler table, in order), handlerCounts
+//                                   ({type: [observers, handlers]})
+//   input.set {view: expr, field, value: arg}   [undefined] sets view.inputState[field]: composing, tabFocusMode,
+//                                   compositionFirstChange, lastSelectionOrigin, draggedContent ([from, to] (pos) as
+//                                   EditorSelection.range(from, to), or null)
+//   input.offsetContentBy {view: expr, offset, scroller}   [undefined] view.inputState.offsetContentBy(offset, el), el
+//                                   by scroller: "editor" (<div id="editor">), "scrollDOM" (view.scrollDOM) or "none"
+//                                   (null): cm6 calls the method only under browser.ios (editorview.ts:503-504), so the
+//                                   op calls it directly {internal}
+//   input.scheduleContentOffsetClear {view: expr}, input.clearContentOffset {view: expr}   [undefined] the method of
+//                                   view.inputState {internal}
+//   page.scroll {view: expr}        [{scrollOffset: view.scrollDOM.style.getPropertyValue("--scroll-offset") ("" when
+//                                   absent), editorScrollTop: <div id="editor">.scrollTop, windowScrollY}] {harness}
+//   input.gesture {log: expr, name} [a stand-in for a MouseSelection: update(u) pushes [name, "update"], destroy()
+//                                   pushes [name, "destroy"]] {internal, callbacks}
+//   input.startMouseSelection {view: expr, gesture: expr}   [view.inputState.startMouseSelection(gesture);
+//                                   undefined] {internal}
+// dropCursor
+//   dropcursor.pos {view: expr}     [view.state.field(dropCursor()[0])] (pos) {internal}: the field is not exported;
+//                                   dropCursor() gives the module's field object
+//   dropcursor.element {view: expr} [null when scrollDOM holds no .cm-dropCursor, else {count, left, top, height,
+//                                   parentIsScroller} of the first: the inline style values as strings] {api}
+// Rectangular selection {api}
+//   rect.style {view: expr, event: arg}   [the first non-null result of the functions of the view's
+//                                   EditorView.mouseSelectionStyle facet called with (view, event), or null] event a
+//                                   plain object {clientX, clientY, altKey, shiftKey?, button}
+//   rect.get {style: expr, event: arg, multiple?}   [{main, ranges: [[anchor, head]]} of style.get(event, false,
+//                                   multiple ?? false)] (pos)
+//   rect.selection {style: expr, event: arg, multiple?}   [style.get(event, false, multiple ?? false), the
+//                                   EditorSelection itself, for view.dispatch]
+//   rect.dispatchFollow {style: expr, view: expr, specs: [arg]}   [undefined] s0 = view.state, tr =
+//                                   s0.update(...specs), view.dispatch(tr), then style.update(u) with u = {docChanged,
+//                                   changes, startState: s0, state: view.state, transactions: [tr]}: the ViewUpdate
+//                                   fields the style reads, as MouseSelection.update passes them during a drag (specs as
+//                                   in view.dispatch: changes from, to (pos), each insert's length; selection anchor, head (pos))
+import {EditorView, ViewPlugin, Decoration, keymap, dropCursor, rectangularSelection, crosshairCursor} from "@codemirror/view"
+import {EditorState, EditorSelection, Compartment, Prec, StateEffect, Transaction} from "@codemirror/state"
+import {Language, Program, markRead} from "@harness/program"
+import {browserOps} from "@harness/page"
+
+const isExpr = (x: any) => !!x && typeof x == "object" && !Array.isArray(x) && ("$" in x || "op" in x)
+/** An `arg`: an expression's value, or the data as it is (read whole). */
+const A = (p: Program, x: any) => { if (isExpr(x)) return p.ev(x); markRead(x); return x }
+const editorParent = () => document.getElementById("editor")!
+const sel = (s: EditorSelection) => ({main: s.mainIndex, ranges: s.ranges.map(r => [r.anchor, r.head])})
+const [dropField] = dropCursor() as any[]
+
+export const lang = browserOps(new Language("input", ["engine", "case", "variant", "seed", "note"]))
+export const run = lang.run.bind(lang)
+const o = (name: string, kinds: any[], run: (a: any, p: Program) => any) => lang.op(name, kinds, run)
+
+// values the program builds
+o("repeat", ["harness"], a => String(a.text).repeat(a.count))
+o("lines", ["harness"], a => Array.from({length: a.count}, () => "text" in a ? a.text : "x").join("\n"))
+o("clock.now", ["harness"], () => Date.now())
+
+// the page
+o("page.style", ["harness"], a => { (editorParent().style as any)[a.prop] = a.value; return undefined })
+o("page.preventCapture", ["harness"], a => { editorParent().addEventListener(a.type, e => e.preventDefault(), true); return undefined })
+o("page.countIn", ["harness"], a => document.querySelectorAll(a.selector).length)
+o("page.watchDefault", ["harness"], a => { const seen: boolean[] = []; window.addEventListener(a.type, e => { seen.push(e.defaultPrevented) }); return seen })
+
+// events
+/** The event classes, read when an op runs (the page's globals; the module is also loaded outside a page). */
+const EVENT_CLASSES = (): Record<string, any> => ({Event, KeyboardEvent, MouseEvent, WheelEvent, DragEvent, CompositionEvent, FocusEvent})
+function node(view: EditorView, t: any): any {
+  if (t === undefined || t == "content") return view.contentDOM
+  if (t === null) return null
+  if (t == "body") return document.body
+  if (typeof t == "object" && "line" in t) return view.contentDOM.querySelectorAll(".cm-line")[t.line]
+  throw new Error("event: target " + JSON.stringify(t))
+}
+o("event.fire", ["harness"], (a, p) => {
+  const view = p.ev(a.view)
+  const cls = a.class ?? (/^key/.test(a.type) ? "KeyboardEvent" : "Event")
+  const init = "init" in a ? {...A(p, a.init)} : {}
+  if ("at" in a) { const pt = p.ev(a.at); init.clientX = pt.clientX; init.clientY = pt.clientY }
+  if ("related" in a) init.relatedTarget = node(view, a.related)
+  const e = new (EVENT_CLASSES()[cls])(a.type, init)
+  if ("define" in a) { markRead(a.define); for (const k in a.define) Object.defineProperty(e, k, {value: a.define[k]}) }
+  node(view, a.target).dispatchEvent(e)
+  return e.defaultPrevented
+})
+o("event.fireDuringUpdate", ["api", "callbacks"], (a, p) => {
+  const when = p.ev(a.when), log = p.ev(a.log), type = a.type
+  return ViewPlugin.define(view => ({update(u: any) {
+    if (u.transactions.some((t: any) => t.effects.some((e: any) => e.is(when)))) {
+      log.push(["update-start"]); view.contentDOM.dispatchEvent(new Event(type)); log.push(["update-end"])
+    }
+  }}))
+})
+
+// extensions
+o("ext.handlers", ["api", "callbacks", "internal"], (a, p) => {
+  const log = p.ev(a.log), m: any = {}
+  markRead(a.map)
+  for (const type in a.map) {
+    const s = a.map[type]
+    if (s.absent) { m[type] = undefined; continue }
+    m[type] = (e: any, view: any) => {
+      const entry: any[] = [s.name, e.type]
+      for (const f of s.show ?? []) {
+        if (f == "doc") entry.push(view.state.doc.toString())
+        else if (f == "updateState") entry.push(view.updateState)
+        else if (f == "keyState") entry.push([view.inputState.lastKeyCode, view.inputState.lastKeyTime])
+        else if (f == "defaultPrevented") entry.push(e.defaultPrevented)
+        else throw new Error("ext.handlers: show " + f)
+      }
+      log.push(entry)
+      if (s.throws) throw new Error("boom " + s.name)
+      return s.returns
+    }
+  }
+  if (a.kind == "handlers") return EditorView.domEventHandlers(m)
+  if (a.kind == "observers") return EditorView.domEventObservers(m)
+  throw new Error("ext.handlers: kind " + a.kind)
+})
+o("plugin.handlers", ["api", "callbacks", "identity"], (a, p) => {
+  const log = p.ev(a.log), name = a.name, crash = "crash" in a ? p.ev(a.crash) : null
+  markRead(a.types)
+  let n = 0
+  const handlers: any = {}
+  for (const t of a.types) handlers[t] = function (this: any, e: Event, view: any) { log.push([name, this?.id, this?.destroyed, e.type, view instanceof EditorView]) }
+  return ViewPlugin.define(() => ({id: name + (++n), destroyed: false,
+    update(u: any) { if (crash && u.transactions.some((t: any) => t.effects.some((e: any) => e.is(crash)))) throw new Error("update " + name) },
+    destroy() { (this as any).destroyed = true }}), {eventHandlers: handlers})
+})
+o("ext.prec", ["api"], (a, p) => (Prec as any)[a.level](A(p, a.ext)))
+o("compartment.make", ["api"], () => new Compartment)
+o("compartment.of", ["api"], (a, p) => p.ev(a.comp).of(A(p, a.ext)))
+o("effect.reconfigure", ["api"], (a, p) => p.ev(a.comp).reconfigure(A(p, a.ext)))
+o("effect.appendConfig", ["api"], (a, p) => StateEffect.appendConfig.of(A(p, a.ext)))
+o("effect.define", ["api"], () => StateEffect.define())
+o("effect.of", ["api"], (a, p) => p.ev(a.type).of(A(p, a.value)))
+o("ext.exceptionSink", ["api", "callbacks"], (a, p) => { const log = p.ev(a.log); return EditorView.exceptionSink.of((e: any) => { log.push(["sink", String(e)]) }) })
+o("ext.keymap", ["api", "callbacks"], (a, p) => {
+  const log = p.ev(a.log), name = a.name, returns = a.returns  // read when the op runs: a keymap never called still reads them
+  return keymap.of([{key: a.key, run: () => { log.push([name]); return returns }}])
+})
+const STD_ANN = () => [Transaction.userEvent, Transaction.addToHistory, Transaction.remote, Transaction.time]
+o("ext.updateListener", ["api", "callbacks", "internal"], (a, p) => {
+  const log = p.ev(a.log), name = a.name, fields: string[] = a.show, eff = "effect" in a ? p.ev(a.effect) : null
+  markRead(fields)
+  return EditorView.updateListener.of(u => {
+    const rec: any = {}
+    for (const f of fields) {
+      switch (f) {
+        case "tr": rec.tr = u.transactions.length; break
+        case "at": rec.at = Date.now(); break
+        case "doc": rec.doc = u.state.doc.toString(); break
+        case "focusChanged": rec.focusChanged = u.focusChanged; break
+        case "hasFocus": rec.hasFocus = u.view.hasFocus; break
+        case "docChanged": rec.docChanged = u.docChanged; break
+        case "effects": rec.effects = u.transactions.map(t => t.effects.filter(e => e.is(eff!)).map(e => e.value)); break
+        case "focusAnn": rec.focusAnn = u.transactions.map(t => {
+          const std = STD_ANN(), x = (t as any).annotations.find((n: any) => std.indexOf(n.type) < 0 && typeof n.value == "boolean")
+          return x ? x.value : null }); break
+        case "userEvent": rec.userEvent = u.transactions.map(t => t.annotation(Transaction.userEvent) ?? null); break
+        case "changes": rec.changes = u.transactions.map(t => t.changes.empty ? null : t.changes.toJSON()); break
+        case "selection": rec.selection = u.state.selection.ranges.map(r => [r.anchor, r.head]); break
+        default: throw new Error("ext.updateListener: field " + f)
+      }
+    }
+    log.push([name, rec])
+  })
+})
+o("ext.focusChangeEffect", ["api", "callbacks"], (a, p) => {
+  const eff = p.ev(a.effect), name = a.name, nul = !!a.returnsNull, doc = !!a.showDoc
+  return EditorView.focusChangeEffect.of((state, focusing) => nul ? null : eff.of(name + ":" + focusing + (doc ? ":" + state.doc.toString() : "")))
+})
+o("ext.effectCatcher", ["api", "callbacks", "internal"], (a, p) => {
+  const cell = p.ev(a.cell)
+  return EditorView.updateListener.of(u => { if (cell.type) return; for (const t of u.transactions) if (t.effects.length) { cell.type = t.effects[0].type; return } })
+})
+o("ext.readOnly", ["api"], () => EditorState.readOnly.of(true))
+o("ext.editable", ["api"], a => EditorView.editable.of(a.value))
+o("ext.allowMultiple", ["api"], () => EditorState.allowMultipleSelections.of(true))
+o("ext.tabSize", ["api"], a => EditorState.tabSize.of(a.size))
+o("ext.lineSeparator", ["api"], a => EditorState.lineSeparator.of(a.sep))
+o("ext.replace", ["api"], a => EditorView.decorations.of(Decoration.set([Decoration.replace({}).range(a.from, a.to)])))
+o("ext.dropCursor", ["api"], () => dropCursor())
+o("ext.rectangularSelection", ["api"], a => {
+  if (!("filter" in a)) return rectangularSelection()
+  if (a.filter == "shift") return rectangularSelection({eventFilter: (e: any) => e.shiftKey})
+  throw new Error("ext.rectangularSelection: filter " + a.filter)
+})
+o("ext.crosshairCursor", ["api"], a => "key" in a ? crosshairCursor({key: a.key}) : crosshairCursor())
+o("ext.mouseStyle", ["api", "callbacks"], (a, p) => {
+  const log = p.ev(a.log)
+  return EditorView.mouseSelectionStyle.of((view, e: any) => { log.push([a.name, e.altKey, e.button]); return null })
+})
+
+// state and views
+o("selection.make", ["api"], a => EditorSelection.create(a.ranges.map(([x, y]: number[]) => EditorSelection.range(x, y)), a.main ?? 0))
+o("view.create", ["api"], (a, p) => {
+  const c: any = {}
+  if ("doc" in a) c.doc = A(p, a.doc)
+  if ("selection" in a) c.selection = A(p, a.selection)
+  if ("extensions" in a) c.extensions = a.extensions.map((x: any) => A(p, x))
+  return new EditorView({state: EditorState.create(c), parent: editorParent()})
+})
+o("view.dispatch", ["api"], (a, p) => { p.ev(a.view).dispatch(...a.specs.map((x: any) => A(p, x))); return undefined })
+o("view.update", ["api"], (a, p) => { p.ev(a.view).update([]); return undefined })
+o("view.doc", ["api"], (a, p) => p.ev(a.view).state.doc.toString())
+o("view.selection", ["api"], (a, p) => sel(p.ev(a.view).state.selection))
+o("view.focus", ["api"], (a, p) => { p.ev(a.view).focus(); return undefined })
+o("view.blur", ["api"], (a, p) => { p.ev(a.view).contentDOM.blur(); return undefined })
+o("view.hasFocus", ["api"], (a, p) => p.ev(a.view).hasFocus)
+o("view.destroy", ["api"], (a, p) => { p.ev(a.view).destroy(); return undefined })
+o("view.setTabFocusMode", ["api"], (a, p) => { const v = p.ev(a.view); if ("to" in a) v.setTabFocusMode(A(p, a.to)); else v.setTabFocusMode(); return undefined })
+o("view.composing", ["api"], (a, p) => { const v = p.ev(a.view); return {composing: v.composing, started: v.compositionStarted} })
+o("view.viewport", ["api"], (a, p) => { const v = p.ev(a.view); return [v.viewport.from, v.viewport.to] })
+o("view.posAtCoords", ["api"], (a, p) => {
+  const v = p.ev(a.view), pt = A(p, a.point), c = {x: pt.clientX, y: pt.clientY}
+  return a.precise === false ? v.posAtCoords(c, false) : v.posAtCoords(c)
+})
+o("view.pointAt", ["api"], (a, p) => {
+  const v = p.ev(a.view), c = v.coordsAtPos(A(p, a.pos), a.side ?? 1)
+  if (!c) throw new Error("view.pointAt: no coordinates")
+  return {clientX: c.left + (a.dx ?? 0), clientY: (c.top + c.bottom) / 2}
+})
+o("view.pointInLine", ["api"], (a, p) => {
+  const v = p.ev(a.view), b = v.lineBlockAt(v.state.doc.line(a.line).from), c = v.coordsAtPos(0, 1)
+  return {clientX: c.left + A(p, a.dx), clientY: v.documentTop + b.top + b.height / 2}
+})
+o("view.coords", ["api"], (a, p) => { const c = p.ev(a.view).coordsAtPos(A(p, a.pos), a.side ?? 1); return c ? {left: c.left, right: c.right, top: c.top, bottom: c.bottom} : null })
+o("view.scrollerBox", ["api"], (a, p) => { const s = p.ev(a.view).scrollDOM, r = s.getBoundingClientRect(); return {left: r.left, top: r.top, scrollLeft: s.scrollLeft, scrollTop: s.scrollTop} })
+o("view.contentStyle", ["api"], (a, p) => p.ev(a.view).contentDOM.getAttribute("style"))
+o("view.scale", ["api"], (a, p) => { const v = p.ev(a.view); return {scaleX: v.scaleX, scaleY: v.scaleY} })
+o("view.charWidth", ["api"], (a, p) => p.ev(a.view).defaultCharacterWidth)
+o("view.countMeasures", ["internal"], (a, p) => {
+  const v = p.ev(a.view), cell = {n: 0}, m = v.requestMeasure.bind(v)
+  v.requestMeasure = (r: any) => { if (r && r.read && r.read.name == "bound readPos") cell.n++; return m(r) }
+  return cell
+})
+
+o("view.countUpdates", ["internal"], (a, p) => {
+  const v = p.ev(a.view), cell = {n: 0}, u = v.update.bind(v)
+  v.update = (trs: any) => { if (!trs.length) cell.n++; return u(trs) }
+  return cell
+})
+
+// InputState
+const READ: Record<string, (s: any, v: any) => any> = {
+  lastKeyCode: s => s.lastKeyCode, lastKeyTime: s => s.lastKeyTime, tabFocusMode: s => s.tabFocusMode,
+  lastSelectionOrigin: s => s.lastSelectionOrigin, lastSelectionTime: s => s.lastSelectionTime, composing: s => s.composing,
+  compositionFirstChange: s => s.compositionFirstChange, compositionEndedAt: s => s.compositionEndedAt,
+  compositionPendingKey: s => s.compositionPendingKey, compositionPendingChange: s => s.compositionPendingChange,
+  lastFocusTime: s => s.lastFocusTime, notifiedFocused: s => s.notifiedFocused, lastWheelEvent: s => s.lastWheelEvent,
+  touchActive: s => s.touchActive, lastTouchTime: s => s.lastTouchTime, lastTouchX: s => s.lastTouchX, lastTouchY: s => s.lastTouchY,
+  mouseSelection: s => !!s.mouseSelection,
+  contentOffset: s => s.contentOffset ? {offset: s.contentOffset.offset, timeout: !!s.contentOffset.timeout} : null,
+  draggedContent: s => s.draggedContent ? [s.draggedContent.from, s.draggedContent.to] : null,
+  editContext: (s, v) => !!v.observer.editContext,
+  handlerTypes: s => Object.keys(s.handlers),
+  handlerCounts: s => Object.fromEntries(Object.entries(s.handlers).map(([k, t]: any) => [k, [t.observers.length, t.handlers.length]])),
+}
+o("input.read", ["internal"], (a, p) => {
+  const v = p.ev(a.view), r: any = {}
+  markRead(a.fields)
+  for (const f of a.fields) { if (!READ[f]) throw new Error("input.read: field " + f); r[f] = READ[f](v.inputState, v) }
+  return r
+})
+const SETTABLE = ["composing", "tabFocusMode", "compositionFirstChange", "lastSelectionOrigin", "draggedContent"]
+o("input.set", ["internal"], (a, p) => {
+  const v = p.ev(a.view), val = A(p, a.value)
+  if (SETTABLE.indexOf(a.field) < 0) throw new Error("input.set: field " + a.field)
+  v.inputState[a.field] = a.field == "draggedContent" && val ? EditorSelection.range(val[0], val[1]) : val
+  return undefined
+})
+const SCROLLERS: Record<string, (v: any) => Element | null> = {editor: () => editorParent(), scrollDOM: v => v.scrollDOM, none: () => null}
+o("input.offsetContentBy", ["internal"], (a, p) => {
+  const v: any = p.ev(a.view)
+  if (!SCROLLERS[a.scroller]) throw new Error("input.offsetContentBy: scroller " + a.scroller)
+  v.inputState.offsetContentBy(a.offset, SCROLLERS[a.scroller](v)); return undefined
+})
+o("input.scheduleContentOffsetClear", ["internal"], (a, p) => { (p.ev(a.view) as any).inputState.scheduleContentOffsetClear(); return undefined })
+o("input.clearContentOffset", ["internal"], (a, p) => { (p.ev(a.view) as any).inputState.clearContentOffset(); return undefined })
+o("page.scroll", ["harness"], (a, p) => {
+  const v: any = p.ev(a.view)
+  return {scrollOffset: v.scrollDOM.style.getPropertyValue("--scroll-offset"), editorScrollTop: editorParent().scrollTop, windowScrollY: window.scrollY}
+})
+o("input.gesture", ["internal", "callbacks"], (a, p) => {
+  const log = p.ev(a.log), name = a.name
+  return {update() { log.push([name, "update"]) }, destroy() { log.push([name, "destroy"]) }}
+})
+o("input.startMouseSelection", ["internal"], (a, p) => { p.ev(a.view).inputState.startMouseSelection(p.ev(a.gesture)); return undefined })
+
+// dropCursor
+o("dropcursor.pos", ["internal"], (a, p) => p.ev(a.view).state.field(dropField))
+o("dropcursor.element", ["api"], (a, p) => {
+  const v = p.ev(a.view), all = v.scrollDOM.querySelectorAll(".cm-dropCursor")
+  if (!all.length) return null
+  const c = all[0] as HTMLElement
+  return {count: all.length, left: c.style.left, top: c.style.top, height: c.style.height, parentIsScroller: c.parentNode == v.scrollDOM}
+})
+
+// rectangular selection
+const styleFor = (v: EditorView, e: any) => { for (const f of v.state.facet(EditorView.mouseSelectionStyle)) { const s = f(v, e); if (s) return s } return null }
+o("rect.style", ["api"], (a, p) => styleFor(p.ev(a.view), A(p, a.event)))
+o("rect.get", ["api"], (a, p) => sel(p.ev(a.style).get(A(p, a.event), false, a.multiple ?? false)))
+o("rect.selection", ["api"], (a, p) => p.ev(a.style).get(A(p, a.event), false, a.multiple ?? false))
+o("rect.dispatchFollow", ["api"], (a, p) => {
+  const style = p.ev(a.style), v = p.ev(a.view), s0 = v.state, tr = s0.update(...a.specs.map((x: any) => A(p, x)))
+  v.dispatch(tr)
+  style.update({docChanged: tr.docChanged, changes: tr.changes, startState: s0, state: v.state, transactions: [tr]})
+  return undefined
+})

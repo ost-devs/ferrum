@@ -28,9 +28,9 @@ row whose assertions check them.
 their helpers, probe them (a probe file grows by group and is run again), append their behaviors, skeleton lines,
 throws and contract rows, update `raw/<c>.progress`, then mark a checkpoint (`python3 tools/ledger.py checkpoint
 '<what is written and where; what comes next>'`), and only then read the next group. Read a test file when you write
-its rows, after the behaviors they name. Your context is compacted only at such a point (or at 300,000, where what you
+its rows, after the behaviors they name. Your context is compacted only at such a point (or at 400,000, where what you
 were in the middle of is read again): a run that read and probed for 280,000 tokens before its first row was compacted
-there and read about 80,000 again.
+in the middle of that read and read about 80,000 again.
 
 **Start** with the two printers, their output sent to your working directory, and read them before the source:
 - `python3 tools/chunk_checks.py ferrum-view <c> --scope`: your units by file, then the units no row of your chunk
@@ -195,33 +195,3 @@ check's last ten lines.
 rows), the behaviors flagged by coincidence with their fixtures, the time per program the check printed, the five
 findings that most bear on the design or the pilot review, with ids; then the two lines of `CLAUDE.md` "Reporting
 from a card".
-
-## input (b), part 1
-
-**Redoes:** none
-
-
-Files: `input.ts` lines 1 to 335 and 871 to 1026, `rectangular-selection.ts`, `dropcursor.ts`; your behaviors are the
-87 of `docs/parity/ferrum-view/raw/input-behaviors.jsonl` whose `cm6` cites them (the (a) run's part 1). Your generator is
-`docs/parity/ferrum-view/oracle/cm6/input/gen-1.ts` (`order.json` names it); you write
-`docs/parity/ferrum-view/oracle/cm6/input/interp.ts`, which parts 2 and 3 extend. The (a) run's page probes
-`probe-page-events.ts`, `probe-page-focus.ts`, `probe-page-dropcursor.ts` and `probe-page-rect.ts` under
-`docs/parity/ferrum-view/oracle/cm6/input/` give the inputs that reach each behavior; they are not generators. The page
-sends trusted keys, text, compositions, mouse, wheel and touch events (`tools/cm6/page.ts`, its header: `input.wheel`
-and `input.touch` are new); an event it has no op for (drag, focus and blur, clipboard) is dispatched by an op of your
-`interp.ts`, kind `harness`, as the (a) probes did, and a behavior whose result turns on the event being trusted says
-so. Throws: the offset-mode rectangle past the document's end (the first row of `docs/parity/ferrum-view/raw/input-throws.jsonl`,
-`view.rectangleFor.B2`). Decision `view.cm6.215.d1` (Q18, rectangular selection's offset mode reproduced); register
-row `view.imp.011` (scheduled): its behaviors get fixtures of lines shorter and longer than the offset limit.
-
-Also yours (M108, `docs/decisions/method.md` "2026-12-20 · M108" item 3): `view.EditorView.measure.B18` of
-`docs/parity/ferrum-view/raw/view-behaviors.jsonl` has no fixtures for its arm of a wheel or touch event less than 100 ms old, its
-`golden_note` saying the page had no such op. Give that arm fixtures (within and past the 100 ms, by
-`clock.advance`) in a generator of `view`, `docs/parity/ferrum-view/oracle/cm6/view/gen-2.ts` (`order.json` runs it
-after `gen.ts`), with `view`'s `interp.ts` (it registers `browserOps`, so the new ops are in it; extend it only as
-an op needs), appending to `docs/parity/ferrum-view/fixtures/view.jsonl` with `fixtureWriter(path, false)` and ids
-after F0277; in that one row write its `fixtures` and replace its `golden_note` with what still stands, or remove it.
-These paths of `view` are yours for this alone. Your checks: `python3 tools/spec_check.py ferrum-view --chunk view`
-passes; `python3 tools/spec_check.py ferrum-view --chunk input` passes but for parts 2 and 3: give its failing lines
-and the count of their behaviors (162 have no fixtures yet; `gen-2.ts` and `gen-3.ts` do not exist).
-

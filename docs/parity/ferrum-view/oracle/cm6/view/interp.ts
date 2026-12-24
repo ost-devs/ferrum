@@ -34,11 +34,13 @@
 //
 // Ops of the chunk (result in brackets; kinds in braces).
 // The language's browser ops (tools/cm6/page.ts, registered by browserOps): clock.advance {ms} {harness}; input.mouse
-//   (between) {harness}, used only as the idle point above; input.key, input.text, input.compose (between) {harness}:
+//   (between) {harness}, used only as the idle point above; input.touch {type, points?} (between) {harness}, a trusted
+//   touch start and cancel in gen-2.ts; input.key, input.text, input.compose, input.wheel (between) {harness}:
 //   registered, not used by this chunk's fixtures.
 // Values the program builds {harness}
 //   repeat {text, count}            [text.repeat(count)]
 //   lines {count, text?}            [count copies of text ("x" when absent) joined by "\n"]
+//   clock.now {}                    [Date.now() of the runner's clock] {harness}
 // The page {harness, callbacks}
 //   page.capture {log: expr, what, returns?}   [undefined] installs a recorder: what "onerror" sets window.onerror to
 //                                   a function that pushes ["onerror", String(message), source] and returns `returns`
@@ -47,6 +49,9 @@
 //                                   "Error: <message>"). The page is a fresh realm per program, so nothing is restored
 //   page.editorStyle {overflow}     [undefined] sets the style.overflow of <div id="editor"> {harness}
 //   page.editorScroll {top?: arg}   [<div id="editor">.scrollTop, after setting it to top when top is given] {harness}
+//   page.wheelEvent {view: expr}    [undefined] dispatches new WheelEvent("wheel", {bubbles: true, cancelable: true, deltaY: 120})
+//                                   on view.contentDOM: an untrusted event, on which cm6's wheel observer runs as
+//                                   on a trusted one (input.ts handleEvent reads no isTrusted) and which scrolls nothing {harness}
 //   page.windowScroll {top?: arg}   [window.scrollY, after window.scrollTo(0, top) when top is given] {harness}
 // Callbacks and extensions
 //   ext.updateListener {log: expr, name, show: [field], throws?, dispatchOnce?: arg, effect?: expr, keep?: expr}
@@ -185,7 +190,8 @@
 //                                   it); "bidiCache" [[from (pos), to (pos), dir, fresh]] of each entry; "bidiCacheArray"
 //                                   and "viewStateObject" (the objects, for `same`) {internal, identity};
 //                                   "mustMeasureContent"; "scrollParentIsEditor" (viewState.scrollParent is <div
-//                                   id="editor">); "pluginCount" (the instance list's length)
+//                                   id="editor">); "pluginCount" (the instance list's length); "inputTimes"
+//                                   {lastWheelEvent, lastTouchTime} of view.inputState (Date.now() values, 0 before any)
 //   view.plugins {view: expr, plugins: [expr]}   [for each instance of the view's list, in order: [the index of its
 //                                   plugin among `plugins`, -1 when none, spec === null (deactivated)]] {internal}
 //   view.pluginMapHolds {view: expr, plugin: expr}   ["null", "absent" or "instance": pluginMap.get(plugin)]
@@ -265,6 +271,7 @@ const o = (name: string, kinds: any[], run: (a: any, p: Program) => any) => lang
 // values the program builds
 o("repeat", ["harness"], a => String(a.text).repeat(a.count))
 o("lines", ["harness"], a => Array.from({length: a.count}, () => "text" in a ? a.text : "x").join("\n"))
+o("clock.now", ["harness"], () => Date.now())
 
 // the page
 o("page.capture", ["harness", "callbacks"], (a, p) => {
@@ -281,6 +288,7 @@ o("page.capture", ["harness", "callbacks"], (a, p) => {
 o("page.editorStyle", ["harness"], a => { editorParent().style.overflow = a.overflow; return undefined })
 o("page.windowScroll", ["harness"], (a, p) => { if ("top" in a) window.scrollTo(0, A(p, a.top)); return window.scrollY })
 o("page.editorScroll", ["harness"], (a, p) => { const e = editorParent(); if ("top" in a) e.scrollTop = A(p, a.top); return e.scrollTop })
+o("page.wheelEvent", ["harness"], (a, p) => { p.ev(a.view).contentDOM.dispatchEvent(new WheelEvent("wheel", {bubbles: true, cancelable: true, deltaY: 120})); return undefined })
 
 // callbacks and extensions
 o("ext.updateListener", ["api", "callbacks", "internal"], (a, p) => {
@@ -526,6 +534,7 @@ o("view.internal", ["internal"], (a, p) => {
     case "mustMeasureContent": return v.viewState.mustMeasureContent
     case "scrollParentIsEditor": return v.viewState.scrollParent === editorParent()
     case "pluginCount": return v.plugins.length
+    case "inputTimes": return {lastWheelEvent: v.inputState.lastWheelEvent, lastTouchTime: v.inputState.lastTouchTime}
   }
   throw new Error("view.internal: " + a.field)
 })
