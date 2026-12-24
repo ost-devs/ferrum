@@ -1,4 +1,4 @@
-> Tradução para leitura de `.claude/agents/coherence-reviewer.md` (commit `28c3675`). O original em inglês é o que vale. Frontmatter original: `tools: Read, Grep, Glob, Bash, Write`, `model: opus`, `effort: high`; um hook (`.claude/hooks/guard.py`) só o deixa escrever em `docs/workflow/reviews/**` e não o deixa criar nenhum subagente.
+> Tradução para leitura de `.claude/agents/coherence-reviewer.md` (commit `4329796`). O original em inglês é o que vale. Frontmatter original: `tools: Read, Grep, Glob, Bash, Write`, `model: opus`, `autoCompactWindow: 250000`, `effort: high`; um hook (`.claude/hooks/guard.py`) só o deixa escrever em `docs/workflow/reviews/**` e não o deixa criar nenhum subagente.
 
 # Agente `coherence-reviewer`
 

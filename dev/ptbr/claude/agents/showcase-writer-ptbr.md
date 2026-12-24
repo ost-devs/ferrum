@@ -1,4 +1,4 @@
-> Tradução para leitura de `.claude/agents/showcase-writer.md` (commit `28c3675`). O original em inglês é o que vale. Frontmatter original: `tools: Read, Grep, Glob, Bash, Write, Edit, WebFetch, WebSearch, Agent(cm6-researcher, rust-researcher)`, `model: opus`, `effort: medium`; um hook (`.claude/hooks/guard.py`) só o deixa escrever em `docs/showcase/**`, `tools/showcase.py`, `tools/README.md`, `THIRD-PARTY-NOTICES.md` e `.scratch/**`, e só criar os subagentes `cm6-researcher` e `rust-researcher`.
+> Tradução para leitura de `.claude/agents/showcase-writer.md` (commit `4329796`). O original em inglês é o que vale. Frontmatter original: `tools: Read, Grep, Glob, Bash, Write, Edit, WebFetch, WebSearch, Agent(cm6-researcher, rust-researcher)`, `model: opus`, `autoCompactWindow: 250000`, `effort: medium`; um hook (`.claude/hooks/guard.py`) só o deixa escrever em `docs/showcase/**`, `tools/showcase.py`, `tools/README.md`, `THIRD-PARTY-NOTICES.md` e `.scratch/**`, e só criar os subagentes `cm6-researcher` e `rust-researcher`.
 
 # Agente `showcase-writer`
 

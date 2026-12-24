@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/workflow/evolution.md` (commit `28c3675`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/workflow/evolution.md` (commit `4329796`). O original em inglês é o que vale.
 
 # Como o método evoluiu, e como evoluí-lo
 
@@ -68,7 +68,7 @@ Procure no ledger e nos relatórios por estes sinais; cada um ocorreu aqui.
 - **Duas descrições de uma coisa**: uma lista de chaves ao lado do código que as lê, uma linha derivada ao lado da sua fixture (W40), a mesma regra em dois documentos (W8). Uma delas já está errada ou vai estar.
 - **Um passo acima do orçamento cuja saída podia ser derivada**, e um passo cujo custo por item está muito acima do dos vizinhos (passo A: 109 a 446 tokens por fixture entre os chunks).
 - **Uma discordância entre agentes sobre um fato**. Fatos se executam ou se consultam, não se discutem.
-- **Trabalho guardado num contexto em vez de num arquivo**: uma chamada que resolve muitos itens e os escreve no fim, de modo que uma linha de relatório ou uma compactação perde todos (M67: duas chamadas do consultor, 576.181 tokens, dezessete linhas decididas e nada registrado). O que se alcança se escreve na hora.
+- **Trabalho guardado num contexto em vez de num arquivo**: uma chamada que resolve muitos itens e os escreve no fim, de modo que uma parada ou uma compactação perde todos (M67: duas chamadas do consultor, 576.181 tokens, dezessete linhas decididas e nada registrado). O que se alcança se escreve na hora.
 
 Uma fricção é escrita quando é vista ([`docs/workflow/learnings.md`](learnings-ptbr.md), uma pergunta em [`docs/workflow/questions.md`](questions-ptbr.md)), com seu número. Sem o número ela não pode ser pesada contra o que uma mudança custa.
 

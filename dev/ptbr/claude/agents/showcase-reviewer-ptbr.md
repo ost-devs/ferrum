@@ -1,4 +1,4 @@
-> Tradução para leitura de `.claude/agents/showcase-reviewer.md` (commit `28c3675`). O original em inglês é o que vale. Frontmatter original: `tools: Read, Grep, Glob, Bash, Write`, `model: opus`, `effort: medium`; um hook (`.claude/hooks/guard.py`) só o deixa escrever em `docs/showcase/reviews/**` e `.scratch/**` e não o deixa criar nenhum subagente.
+> Tradução para leitura de `.claude/agents/showcase-reviewer.md` (commit `4329796`). O original em inglês é o que vale. Frontmatter original: `tools: Read, Grep, Glob, Bash, Write`, `model: opus`, `autoCompactWindow: 250000`, `effort: medium`; um hook (`.claude/hooks/guard.py`) só o deixa escrever em `docs/showcase/reviews/**` e `.scratch/**` e não o deixa criar nenhum subagente.
 
 # Agente `showcase-reviewer`
 

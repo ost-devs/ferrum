@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/workflow/specification.md` (commit `28c3675`). O original em inglês é o que vale; as seções citadas (§5, §9…) seguem a numeração do original. Os modelos de cartão (apêndices) também estão traduzidos; o orquestrador usa os do original, em inglês.
+> Tradução para leitura de `docs/workflow/specification.md` (commit `4329796`). O original em inglês é o que vale; as seções citadas (§5, §9…) seguem a numeração do original. Os modelos de cartão (apêndices) também estão traduzidos; o orquestrador usa os do original, em inglês.
 
 # Etapa de especificação
 
@@ -68,7 +68,7 @@ raw/names.jsonl            §7: nomes que a conversão mecânica pode não resol
 raw/decisions.jsonl        as decisões do consultor sobre itens isolados (README.md §3); ninguém mais o escreve
 raw/improvements.jsonl     o registro do consultor de formas de ser melhor que o cm6 (README.md §1); ninguém mais o escreve
 raw/xc.jsonl               capacidades necessárias dos crates de baixo, e oferecidas aos de cima
-raw/contracts.jsonl        para um crate com itens `CONTRACT`: por item a pergunta à plataforma, o uso que a lógica faz de cada resposta, o menor fake (§7)
+raw/contracts.jsonl        para um crate com itens `CONTRACT`: por pergunta à plataforma, seu item (ou nenhum) e as unidades em que o código alcança a plataforma, o uso que a lógica faz de cada resposta, o menor fake (§7)
 raw/coverage.jsonl         §8 item 1: linhas e ramos do cm6 que nenhuma execução registrada alcança (escrito pela ferramenta)
 raw/fixture-ops.jsonl      §8 item 1: por chunk e op, seus kinds e as fixtures e comportamentos que a rodam (escrito pela ferramenta)
 raw/replay.jsonl           o que o replayer de fixtures do crate faz com cada op que não é só `api` (o consultor, no S5); ninguém mais o escreve
@@ -82,11 +82,11 @@ verification.md            §8: o que foi conferido, as divergências, as taxas
 Esquemas (um objeto JSON por linha; `[]` marca arrays):
 
 - `raw/inventory.jsonl`: `id, item, kind, file, line, chunk, does, platform, used_by[], disposition, reason`. O S1 escreve os fatos: `does` (o que o item faz, pelo código dele), `platform` (o que ele tira do DOM, do CSS, do navegador, do Lezer ou do sistema de tipos do TypeScript, com `file:line`, ou `none`), `used_by` (os pacotes e itens do cm6 que o chamam). O consultor escreve `disposition` e `reason`.
-- `raw/behaviors.jsonl`: `id, item_id, text, cm6, hazards[], stack[], consumer_values[], cost, cm6_tests[], fixtures[], golden_note`; e `added` numa linha escrita, ou cujo texto foi corrigido, depois de a especificação ser aprovada: a etapa e a unidade que achou o caso (`implementation change`). A conformidade lê toda linha assim ([`conformance.md`](conformance-ptbr.md) §3), porque nem a leitura de completude nem a amostra da §8 de `specification.md` a viu como ela está agora
+- `raw/behaviors.jsonl`: `id, item_id, text, cm6, hazards[], stack[], consumer_values[], cost, fixtures[], golden_note`; e `added` numa linha escrita, ou cujo texto foi corrigido, depois de a especificação ser aprovada: a etapa e a unidade que achou o caso (`implementation change`). A conformidade lê toda linha assim ([`conformance.md`](conformance-ptbr.md) §3), porque nem a leitura de completude nem a amostra da §8 de `specification.md` a viu como ela está agora; e `corrected` numa linha cujo texto a execução das fixtures corrigiu, antes da aprovação, para o que suas fixtures mostram: `[{was, fixtures[], why}]`, lido pelo item 2 da §8 contra o código do cm6
 - `raw/files.jsonl`: `file, chunk, does, platform, used_by[], disposition, reason`
 - `raw/throws.jsonl`: `cm6, kind, error, condition, protects, checkable, public_entry, behaviors[], fixtures[], tests[]`; e `positions` numa linha cujo `error` interpola um valor: quais dos valores interpolados são posições, offsets ou comprimentos e o texto sobre o qual cada um é medido nos termos da própria função que lança, ou `none` (de `ferrum-view` em diante, escrito com a linha; para `ferrum-state` as quatro mensagens assim estão em [`docs/parity/ferrum-state/plan.md`](../../../../docs/parity/ferrum-state/plan.md) "Positions", regra 10). A saída de uma fixture guarda essas mensagens, então o replayer converte os números delas como qualquer outra posição
 - `raw/names.jsonl`: `id, item, signature, does, case` (qual tipo de caso de `names` da §7 é)
-- `raw/tests.jsonl`: `id, file, line, describe, name, generated, scenario, expected, behaviors[], class, class_reason, port_notes`
+- `raw/tests.jsonl`: `id, file, line, describe, name, generated, scenario, expected, behaviors[], class, class_reason, port_notes`. `behaviors` é o único registro de qual teste do cm6 cobre qual comportamento: os comportamentos, de qualquer chunk, cujo resultado as asserções do caso conferem, não aqueles que ele só percorre para montar o que confere. `tools/impl_check.py` conta um comportamento como testado e `tools/conf_check.py` lista a partir dele os casos portados de um comportamento, de modo que um vínculo omitido faz um comportamento aparecer como não conferido e um vínculo a mais esconde um; uma linha de comportamento não repete nada disso (M112)
 - `fixtures/<chunk>.jsonl`: `id, item_id, behaviors[], input, output, encoding`. Valores que o JSON não comporta são escritos numa só codificação, aplicada a entradas e saídas por [`tools/cm6/oracle-lib.ts`](../../../../tools/cm6/oracle-lib.ts) e por nada mais: uma string com um substituto solitário como `{"utf16": [todas as unidades de código]}`; `NaN`, `Infinity`, `-Infinity` e `-0` como `{"js_number": "NaN"}` e assim por diante; `undefined` como `{"js_undefined": true}`; um valor de função como `{"js_function": true}`; um valor que difere entre execuções (o relógio) como `{"js_unstable": "<o quê>"}`. `null` então sempre significa `null`, e uma string é sempre aquela string
 - `raw/xc.jsonl`: `capability, cm6, direction (needs|offers), crate, searched, exists`
 - `raw/decisions.jsonl` (o consultor o escreve): `id` (`<inventory id>.d<n>`, o que uma anotação cita por meio do seu id de inventário), `item_id`, `question`, `class` (`reproduce`: o resultado do cm6 é mantido embora pareça não intencional; `deviation-a`, `-b`, `-c`: o Ferrum difere, na classe de D11 nomeada; `form`: a forma em Rust do item), `decision` (o texto que obriga), `behaviors[]`, `fixtures[]` (`<chunk>:<id>`: as fixtures em que a deviation da linha ocorre. Uma linha que declara uma "Condition for the replayer" deixa de fora da comparação só as chamadas que a cumprem, e a lista é toda fixture que contém uma chamada assim, calculada rodando as fixtures no cm6 com a deviation escrita nele; as fixtures de uma linha que não declara nenhuma não são comparadas de modo algum. O replayer não deixa de fora mais nada por conta própria: o `design.md` do crate diz o que não tem contrapartida e como isso é contado)
@@ -97,7 +97,7 @@ Esquemas (um objeto JSON por linha; `[]` marca arrays):
 
 Ids:
 - inventário: `<crate-curto>.cm6.<nnn>`, por exemplo `state.cm6.042`;
-- comportamentos: `<crate-curto>.<item>.B<n>`;
+- comportamentos: `<crate-curto>.<item>.B<n>`; num crate cujo S2 escreve um arquivo de comportamentos por chunk, um comportamento que um chunk escreve para um item cujo `chunk` no inventário é outro é `<crate-curto>.<item>.<chunk>.B<n>`, já que duas execuções de um lote não veem os arquivos uma da outra (`tools/chunk_checks.py`, verificação 3);
 - testes: `<arquivo>#<nn>`;
 - fixtures: `F<nnnn>` dentro do arquivo do pedaço;
 - perguntas: `Q<n>` dentro do crate.
@@ -112,8 +112,9 @@ Para todo item no escopo (`CORE`, `CONTRACT`, a parte de `SURFACE` que pertence 
 2. **Comportamentos** `B1…Bn`: um por ramo, guarda, retorno antecipado, caso de borda e efeito colateral. Cada um dá:
    - a classe de entrada;
    - o resultado observável;
-   - `file:line` do cm6;
-   - os testes do cm6 que o cobrem, ou `none`.
+   - `file:line` do cm6.
+
+   Quais testes do cm6 o cobrem fica escrito nas linhas dos testes (§4 `raw/tests.jsonl` `behaviors`, §6).
 
    Dimensões a considerar (acrescente o que o código mostrar):
    - o valor de retorno, incluindo "não fez nada";
@@ -132,7 +133,7 @@ Para todo item no escopo (`CORE`, `CONTRACT`, a parte de `SURFACE` que pertence 
    - exceções são saídas (`capture`): o nome e a mensagem do erro. Uma saída nunca guarda um lugar no código-fonte do cm6 (um arquivo e linha, uma pilha): é com ela que o Ferrum é comparado, o Ferrum não tem valor para isso, e ela muda a cada release do cm6 que move uma linha. De onde veio um throw não capturado é guardado ao lado da execução pela linguagem e comparado com `raw/throws.jsonl` pela ferramenta (§8 item 1);
    - substitutos solitários são codificados (`encode`).
 
-   Um comportamento que precisa de DOM ou de gramática ganha `golden_note` com o motivo, e seus valores esperados são tirados das asserções dos testes do cm6.
+   Um comportamento que precisa de DOM é registrado como qualquer outro, rodando o cm6 no Chromium headless pelo runner de navegador ([`tools/cm6/browser.ts`](../../../../tools/cm6/browser.ts), com as propriedades de `docs/parity/ferrum-view/plan.md` "The browser"); só ganha `golden_note` pelo que nenhuma execução da página pode produzir (um método de entrada do sistema operacional fora do protocolo DevTools, um leitor de tela, uma segunda janela), com esse motivo, e seus valores esperados são então tirados das asserções dos testes do cm6. Um comportamento que precisa de uma gramática ganha `golden_note` com o motivo, e seus valores esperados são tirados das asserções dos testes do cm6.
 4. **Valores de consumidores.** Faça grep em todo pacote do cm6 espelhado que usa o item, atrás das constantes e faixas que ele passa, por exemplo os lados de decoração ±1e8…±6e8, níveis de precedência e posições grandes. Inclua-os nos comportamentos e nas fixtures. Valores de consumidores caem bem fora dos testes do próprio pacote ([`docs/workflow/learnings.md`](learnings-ptbr.md) W2).
 5. **Geradores** para todo item puro: com semente por meio de `rng` de [`tools/cm6/oracle-lib.ts`](../../../../tools/cm6/oracle-lib.ts), que o G5 da conformidade ressemeia por meio de `ORACLE_SEED_SALT` (um gerador que precisa portar exatamente outra sequência de sorteios lê ele mesmo essa variável, para que o G5 ainda tire casos novos dele), com um cabeçalho declarando a semente, o número de casos e como cobrem cada entrada desta lista (ou por que uma entrada não se aplica):
    - entrada vazia, um elemento, muitos elementos;
@@ -160,7 +161,7 @@ Para todo item no escopo (`CORE`, `CONTRACT`, a parte de `SURFACE` que pertence 
    - a necessidade do editor por baixo, se houver.
 
    Escreva `none found` quando não houver. São fatos para o consultor, não propostas (`ferrum-foundation.md` §2).
-9. **Perguntas de contrato** para itens `CONTRACT`:
+9. **Perguntas de contrato** para itens `CONTRACT`, e para todo lugar em que código mantido alcança a plataforma (uma unidade que a lê, ou que chama código não portado que a lê; onde o S1 do crate escreveu fatos de unidade, uma verificação os junta, como a verificação 5 de `tools/chunk_checks.py` para `ferrum-view`): cada uma indexada por seu item, ou por nenhum quando nenhum item único a possui, e por essas unidades:
    - a pergunta nos termos do cm6, por exemplo "`moveVertically` pede as coordenadas da cabeça e a posição em (x, y ± altura da linha)";
    - o que a lógica faz com cada resposta;
    - o menor fake que reproduz os testes do cm6: células de largura fixa, altura de linha fixa, uma árvore montada à mão.
@@ -169,7 +170,7 @@ Para todo item no escopo (`CORE`, `CONTRACT`, a parte de `SURFACE` que pertence 
 
 **Catálogo.** Todo `it()` do diretório `test/` do pacote, `webtest-*` incluídos, uma linha por caso gerado. Por caso:
 - cenário, ação e resultado esperado;
-- os comportamentos que cobre;
+- os comportamentos que cobre, de qualquer chunk: aqueles cujo resultado suas asserções conferem (§4). Um comportamento escrito depois que a linha foi acrescentada é posto no `behaviors` da linha pela execução que escreve o comportamento;
 - uma classe:
   - `LOGIC-ONLY`: depende só do estado;
   - `NEEDS LAYOUT`: precisa do fake de layout; nomeie seus parâmetros;
@@ -187,7 +188,7 @@ Um teste do cm6 que parece errado (por exemplo um laço que sobrescreve seu pró
 
 O orquestrador escreve, a partir das linhas juntadas:
 
-- `raw/contracts.jsonl` para um crate com itens `CONTRACT`: por item a pergunta feita à plataforma, o que a lógica faz com cada resposta, o menor fake (entrada para D3, D4 e D8);
+- `raw/contracts.jsonl` para um crate com itens `CONTRACT`: por pergunta feita à plataforma (seu item ou nenhum, e as unidades em que o código alcança a plataforma), o que a lógica faz com cada resposta, o menor fake (entrada para D3, D4 e D8);
 - `raw/xc.jsonl`:
   - toda capacidade de que este crate precisa de um crate de baixo, conferida contra a especificação do crate de baixo. Uma capacidade faltando ou diferente vira uma pergunta no `questions.md` do crate de baixo, com uma fixture mostrando o que é necessário;
   - toda capacidade que pacotes mais altos do cm6 usam deste, para as etapas posteriores.
@@ -253,7 +254,7 @@ Cada tipo de erro é conferido pelo meio mais barato que o mostra, e as verifica
 
 | Passo | Quem | Trabalho | Termina com (em commit) |
 |---|---|---|---|
-| S0 Preparação | orquestrador | Fixar o pacote e os pacotes centrais que ele lê para valores de consumidores na versão mais recente (`npm view @codemirror/<package> version`, depois `/mirrors pin cm6/<package> @<version>`), refazer a resolução dos pins de dependência ([`.claude/rules/mirrors.md`](../../claude/rules/mirrors-ptbr.md) "Dependency pins"), e enfileirar um delta de versão para todo crate em conformidade cujo pacote andou ([`docs/workflow/README.md`](README-ptbr.md#1-forma) §1 "The cm6 reference"). Commitar `mirrors/mirrors.json`. Conferir os mirrors (`/mirrors check`) e construir o harness ([`tools/cm6/setup_harness.py`](../../../../tools/cm6/setup_harness.py)) com os patches de todo aprimoramento `adopted` dos crates em conformidade abaixo carregados e listados no seu `harness.json` ([`README.md`](README-ptbr.md#1-forma) §1 "When an improvement is made"). Rodar as ferramentas de inventário e de testes; expandir os casos de teste gerados. Declarar os totais. Listar o escopo: arquivos-fonte, arquivos de teste, pacotes consumidores. Dividir em pedaços de cerca de 40–80 linhas de inventário ou até 1.000 linhas de fonte. Escrever `docs/progress/<crate>.md`. O consultor então escreve a seção "Specification" de `plan.md` a partir do pacote como as ferramentas o mostram (linhas por arquivo, testes, o que precisa de um navegador ou de uma gramática, as decisões em vigor e as em aberto que este crate precisa tomar, o registro dos crates anteriores), e o orquestrador escreve os cartões a partir dela | linhas brutas, plano, cartões, progresso |
+| S0 Preparação | orquestrador | Fixar o pacote e os pacotes centrais que ele lê para valores de consumidores na versão mais recente (`npm view @codemirror/<package> version`, depois `/mirrors pin cm6/<package> @<version>`), refazer a resolução dos pins de dependência ([`.claude/rules/mirrors.md`](../../claude/rules/mirrors-ptbr.md) "Dependency pins"), e enfileirar um delta de versão para todo crate em conformidade cujo pacote andou ([`docs/workflow/README.md`](README-ptbr.md#1-forma) §1 "The cm6 reference"). Commitar `mirrors/mirrors.json`. Conferir os mirrors (`/mirrors check`) e construir o harness ([`tools/cm6/setup_harness.py`](../../../../tools/cm6/setup_harness.py)) com os patches de todo aprimoramento `adopted` dos crates em conformidade abaixo carregados e listados no seu `harness.json` ([`README.md`](README-ptbr.md#1-forma) §1 "When an improvement is made"). Rodar as ferramentas de inventário e de testes; expandir os casos de teste gerados a partir da lista de casos que o runner do cm6 registra, nunca por um script da sessão (M104; sua linha em [`tools/README.md`](../../tools/README-ptbr.md) nomeia o listador e a verificação). Declarar os totais. Listar o escopo: arquivos-fonte, arquivos de teste, pacotes consumidores. Dividir em pedaços de cerca de 40–80 linhas de inventário ou até 1.000 linhas de fonte. Escrever `docs/progress/<crate>.md`. O consultor então escreve a seção "Specification" de `plan.md` a partir do pacote como as ferramentas o mostram (linhas por arquivo, testes, o que precisa de um navegador ou de uma gramática, as decisões em vigor e as em aberto que este crate precisa tomar, o registro dos crates anteriores), e o orquestrador escreve os cartões a partir dela | linhas brutas, plano, cartões, progresso |
 | S1 Fatos | orquestrador. Para um pacote grande demais para ler num contexto, `spec-auditor`s por grupo de arquivos | Os fatos de toda linha (`does`, `platform`, `used_by`, §4) e de todo arquivo-fonte, sem disposição. `used_by` parte de uma lista de referências por pacote que uma ferramenta compartilhada em `tools/cm6/` produz com o verificador de tipos do TypeScript sobre `mirrors/cm6/*/src` (escrita antes do primeiro S1 que não a tenha); o worker a confere com grep e julga cada referência, em vez de escrever a sua própria busca. O verificador de tipos não informa uma leitura por um receptor sem tipo (`(x as any).member`, um valor tipado `any`), então o grep cobre cada nome de membro nesses receptores, e um `used_by` vazio diz que o fez (no `ferrum-state` um `DROP` se apoiou num `used_by` vazio que deixou passar uma leitura assim: [`docs/parity/ferrum-state/verification.md`](../../../../docs/parity/ferrum-state/verification.md) "Seed 4101" V1). As entradas de `docs/parity/<crate>/early-decisions.md`, se existir, são escritas nas suas linhas como decididas e o arquivo é apagado | fatos em `raw/inventory.jsonl` |
 | S1 Disposições | `consultant` | Deriva uma disposição e um motivo específico do item para toda linha e todo arquivo, a partir dos fatos e do código do cm6; verifica a premissa de todo `DROP` contra o cm6 | disposições nas linhas, sua entrada em `docs/decisions/` |
 | S2 Pedaços | `spec-auditor`, um por pedaço, no máximo 4 ao mesmo tempo | §5, §6 para os itens e casos de teste do pedaço | linhas, fixtures e sondas por pedaço; tokens por pedaço no progresso |
