@@ -223,12 +223,6 @@ fixtures you added, the rows you corrected with their ids, the notes you removed
 with neither a fixture nor a note and why, the behaviors flagged by the text classes with their fixtures, your
 questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## heights matcher, part 1
-
-**Redoes:** none
-
-Chunk `heights`, part 1 of 2: `heightmap.ts`. Its blind list: `raw/heights-blind.jsonl`. You settle the entries the pairing prints whose `cm6` is in `heightmap.ts`, and do the row work of the common section for the rows and coverage sites of `heightmap.ts`; part 2 (`viewstate.ts`, `dom.ts`, `decoration.ts`, `editorview.ts`) runs after you, appends to your files and writes `gen-s4-2.ts`. Before you report, `blind_pair --settled` fails only on entries outside `heightmap.ts`: give their count.
-
 ## heights matcher, part 2
 
 **Redoes:** none

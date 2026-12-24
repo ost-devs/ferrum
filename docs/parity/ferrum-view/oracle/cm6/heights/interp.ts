@@ -129,7 +129,8 @@
 //                                     when type is ByPos or ByPosNoHeight, a height when ByHeight; offset (pos)
 //   map.forEachLine {of: expr, from: arg, to: arg, oracle: expr, top: arg, offset: arg}   [the BlockInfos the
 //                                     callback of of.forEachLine(from, to, oracle, top, offset, f) receives, in call
-//                                     order] from (pos), to (pos), offset (pos)
+//                                     order] from (pos), to (pos), offset (pos); callback: the from (pos) and length
+//                                     (pos) of each BlockInfo cm6 passes to f, handed to Program.passed (M114)
 //   map.info {of: expr}              [{length, height, size, outdated}] length (pos)
 //   map.toString {of: expr}          [of.toString()]: the decimal numbers inside the string are lengths (pos)
 //   map.tree {of: expr}              [the node's structure: a branch {node: "branch", break, length, height, size,
@@ -388,7 +389,8 @@ o("map.lineAt", ["internal"], (a, p) => {
 })
 o("map.forEachLine", ["internal"], (a, p) => {
   const out: any[] = []
-  p.ev(a.of).forEachLine(val(p, a.from), val(p, a.to), p.ev(a.oracle), val(p, a.top), val(p, a.offset), (b: any) => { out.push(b) })
+  p.ev(a.of).forEachLine(val(p, a.from), val(p, a.to), p.ev(a.oracle), val(p, a.top), val(p, a.offset), (b: any) => {
+    p.passed("map.forEachLine", [b.from, b.length]); out.push(b) })
   return out
 })
 o("map.info", ["internal"], (a, p) => { const m = p.ev(a.of); return {length: m.length, height: m.height, size: m.size, outdated: m.outdated} })
