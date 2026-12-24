@@ -31,6 +31,8 @@
 //   dom.element {tag, text?, style?}   [a new element of that tag, its textContent text, each style property of the
 //                                   data object `style` set on element.style] {harness}
 //   dom.firstChild {of: expr}       [of.firstChild] {harness}
+//   dom.node {kind, text?}          [a new node that is not an element: kind "comment" a Comment holding text (""
+//                                   when absent), kind "fragment" an empty DocumentFragment] {harness}
 //   dom.describe {of: expr}         [the description of an element: {tag: nodeName, text: textContent, cls:
 //                                   className, title, aria: getAttribute("aria-label"), hidden:
 //                                   getAttribute("aria-hidden"), editable: contentEditable, width: style.width,
@@ -99,6 +101,9 @@
 //   ext.activeLine {}               [highlightActiveLine()]
 //   ext.placeholder {content: arg}  [placeholder(content)]
 //   ext.decorations {set: expr}     [EditorView.decorations.of(set)]
+//   ext.decorationsFn {set: expr}   [EditorView.decorations.of(() => set): the same set given through a function]
+//   ext.decorationsField {set: expr}   [a StateField starting at set and mapping it through each transaction's
+//                                   changes, provided to EditorView.decorations]
 //   ext.lineSeparator {sep}         [EditorState.lineSeparator.of(sep)]
 //   ext.tabSize {size}              [EditorState.tabSize.of(size)]
 //   ext.multipleSelections {}       [EditorState.allowMultipleSelections.of(true)]
@@ -150,7 +155,7 @@
 //   plugin.decorator {view: expr, plugin: expr}   [{source, flags, boundary: String(boundary) or undefined} of the
 //                                   MatchDecorator of highlightSpecialChars' plugin instance] {internal}
 // MatchDecorator (matchdecorator.ts)
-//   matcher.make {regexp: expr, mode, deco?: expr, adds?, boundary?: expr, maxLength?}   [a recorder holding
+//   matcher.make {regexp: expr, mode, deco?: expr, adds?, boundary?: expr, maxLength?, throws?}   [a recorder holding
 //                                   new MatchDecorator(config)] {api, callbacks}. config.regexp is the regexp;
 //                                   boundary and maxLength are passed when present. mode "fn": config.decoration is a
 //                                   function that records each call (m, view, pos) as {pos, match: m[0], index:
@@ -159,8 +164,12 @@
 //                                   "decorate": config.decorate is a function that records the call {pos: from, to,
 //                                   match: m[0], index: m.index} and then calls add(at(s), at(e), deco) for each
 //                                   [s, ds, e, de] of `adds`, where at(x) is (x == "from" ? from : to) plus ds or de.
-//                                   mode "none": neither is passed. Recorded pos, to (pos); index (pos, in m.input);
-//                                   inputLength (pos); adds: ds, de (pos)
+//                                   mode "none": neither is passed. With throws true, the function of mode "fn" or
+//                                   "decorate" throws new Error("matcher callback") after recording each call.
+//                                   Recorded pos, to (pos); index (pos, in m.input); inputLength (pos); adds: ds, de
+//                                   (pos). The numbers cm6 passes the functions (pos, to, index) go through
+//                                   p.passed("matcher.make", ...) (tools/cm6/program.ts, M114): positions rows with
+//                                   `where` "callback"
 //   matcher.plugin {matcher: expr, start?: expr}   [a ViewPlugin whose value runs createDeco(view) at construction
 //                                   and updateDeco(update, decorations) at each update, with decorations given to the
 //                                   view; with `start` (a set), each update runs updateDeco(update, start) instead,
@@ -176,7 +185,7 @@
 //                                   last ran on
 import {Decoration, WidgetType, EditorView, ViewPlugin, ViewUpdate, MatchDecorator, highlightSpecialChars,
   highlightWhitespace, highlightTrailingWhitespace, highlightActiveLine, placeholder, DecorationSet} from "@codemirror/view"
-import {EditorState, EditorSelection, Compartment, StateEffect, ChangeSet, RangeSet} from "@codemirror/state"
+import {EditorState, EditorSelection, Compartment, StateEffect, StateField, ChangeSet, RangeSet} from "@codemirror/state"
 import {addRange, PointDecoration} from "../../../../../../.harness/view/cm6/view/src/decoration"
 import {Language, Program, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
@@ -215,6 +224,7 @@ o("dom.element", ["harness"], a => {
   return e
 })
 o("dom.firstChild", ["harness"], (a, p) => p.ev(a.of).firstChild)
+o("dom.node", ["harness"], a => a.kind == "comment" ? document.createComment(a.text ?? "") : a.kind == "fragment" ? document.createDocumentFragment() : (() => { throw new Error("dom.node: " + a.kind) })())
 o("dom.describe", ["harness"], (a, p) => describe(p.ev(a.of)))
 o("fn.render", ["callbacks"], a => {
   const tag = a.tag ?? "b", nul = !!a.returnNull
@@ -310,6 +320,9 @@ o("ext.trailingWhitespace", ["api"], () => highlightTrailingWhitespace())
 o("ext.activeLine", ["api"], () => highlightActiveLine())
 o("ext.placeholder", ["api"], (a, p) => placeholder(A(p, a.content)))
 o("ext.decorations", ["api"], (a, p) => EditorView.decorations.of(p.ev(a.set)))
+o("ext.decorationsFn", ["api"], (a, p) => { const set = p.ev(a.set); return EditorView.decorations.of(() => set) })
+o("ext.decorationsField", ["api"], (a, p) => { const set = p.ev(a.set)
+  return StateField.define<any>({create: () => set, update: (s, tr) => s.map(tr.changes), provide: f => EditorView.decorations.from(f)}) })
 o("ext.lineSeparator", ["api"], a => EditorState.lineSeparator.of(a.sep))
 o("ext.tabSize", ["api"], a => EditorState.tabSize.of(a.size))
 o("ext.multipleSelections", ["api"], () => EditorState.allowMultipleSelections.of(true))
@@ -367,8 +380,11 @@ o("matcher.make", ["api", "callbacks"], (a, p) => {
   const re = p.ev(a.regexp), deco = "deco" in a ? p.ev(a.deco) : null
   const rec: any = {re, calls: [], updates: []}
   const conf: any = {regexp: re}
+  const throws = !!a.throws
   if (a.mode == "fn") conf.decoration = (m: RegExpExecArray, _v: EditorView, pos: number) => {
-    rec.calls.push({pos, match: m[0], index: m.index, inputLength: m.input.length, ...(m.input.length <= 40 ? {input: m.input} : {})})
+    const [ps, ix] = p.passed("matcher.make", [pos, m.index])
+    rec.calls.push({pos: ps, match: m[0], index: ix, inputLength: m.input.length, ...(m.input.length <= 40 ? {input: m.input} : {})})
+    if (throws) throw new Error("matcher callback")
     return deco
   }
   else if (a.mode == "deco") conf.decoration = deco
@@ -376,7 +392,9 @@ o("matcher.make", ["api", "callbacks"], (a, p) => {
     const adds = a.adds
     markRead(adds)
     conf.decorate = (add: any, from: number, to: number, m: RegExpExecArray) => {
-      rec.calls.push({pos: from, to, match: m[0], index: m.index})
+      const [pf, pt, ix] = p.passed("matcher.make", [from, to, m.index])
+      rec.calls.push({pos: pf, to: pt, match: m[0], index: ix})
+      if (throws) throw new Error("matcher callback")
       const at = (x: string) => x == "from" ? from : to
       for (const [s, ds, e, de] of adds) add(at(s) + ds, at(e) + de, deco)
     }

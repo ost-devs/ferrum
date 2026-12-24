@@ -241,12 +241,6 @@ fixtures you added, the rows you corrected with their ids, the notes you removed
 with neither a fixture nor a note and why, the behaviors flagged by the text classes with their fixtures, your
 questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## decoration matcher
-
-**Redoes:** none
-
-Chunk `decoration`: the decoration model, `MatchDecorator`, special characters, whitespace highlighting, the active line and the placeholder. Its blind list: `raw/decoration-blind.jsonl`. Coverage sites of your scope with no reason: 5. Your chunk is in `PRE_Q37` (`tools/chunk_checks.py`): give every row of `raw/decoration-contracts.jsonl` its `units` (`<file>:<line> <symbol>` as `tools/cm6/unit_facts.py` prints them), and add a row for each unit of your scope that reaches the platform and no row names (5 now: `python3 tools/chunk_checks.py ferrum-view decoration --no-text`, its contracts line); a unit whose every reach is through code not ported that no kept code reads gets a row with `kept: false` (Q39). Once a row has `units`, check 5 fails your chunk as any other.
-
 ## heights matcher, part 1
 
 **Redoes:** none
