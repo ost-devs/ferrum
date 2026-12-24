@@ -185,7 +185,9 @@ classes of `docs/workflow/specification.md` §5 item 3 for each behavior whose r
 to right, right to left and mixed lines; wrapping on and off; replaced ranges, inline and block widgets; tabs; the
 viewport's edges in a document taller than the editor; the platform where a branch reads it) where the behavior's
 result turns on them; the consumer values the behavior lists. A behavior no program can reach in the page gets
-`golden_note` with the reason, and stays without fixtures. Each throw of `raw/<c>-throws.jsonl` gets the fixtures
+`golden_note` with the reason, and stays without fixtures; one whose fixtures reach some of its branches keeps them, and its
+`golden_note` names each branch they leave unreached as `` `<file>:<line>` `` and why no run reaches it. A platform or
+a page state cm6 reads is set by the runner, not a reason (`docs/workflow/specification.md` §5 item 3). Each throw of `raw/<c>-throws.jsonl` gets the fixtures
 that reach it. Generators draw from `rng` of `"@harness/lib"` (reseeded by `ORACLE_SEED_SALT`) and state in their
 header the seed, the count and the checklist of `docs/workflow/specification.md` §5 item 5.
 
