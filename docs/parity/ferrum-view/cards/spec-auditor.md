@@ -200,24 +200,24 @@ rows), the behaviors flagged by coincidence with their fixtures, the time per pr
 findings that most bear on the design or the pilot review, with ids; then the two lines of `CLAUDE.md` "Reporting
 from a card".
 
-## render (b), part 2
+## render (b), part 3
 
 **Redoes:** none
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-3.ts -->
 
-Files: `buildtile.ts`; your behaviors are rows 87 to 171 of `docs/parity/ferrum-view/raw/render-behaviors.jsonl` (85, from
-`view.TileBuilder.render.B1` to `view.BlockGapWidget.render.B4`, the (a) run's part 2). Your generator is
-`docs/parity/ferrum-view/oracle/cm6/render/gen-2.ts` (`order.json` names it); extend part 1's
-`docs/parity/ferrum-view/oracle/cm6/render/interp.ts` (its header lists its 95 ops with their kinds) and append to
-`docs/parity/ferrum-view/fixtures/render.jsonl` after F0158 with `fixtureWriter(path, false)`, leaving part 1's rows and fixtures
-as they are; `docs/parity/ferrum-view/raw/render.progress` gains a `fixtures:<behavior id>` entry per behavior, as part 1's. The
-(a) run's page probe `probe-page-buildtile.ts` under `docs/parity/ferrum-view/oracle/cm6/render/` prints the tile trees
-that reach each behavior, its widget buffers (`|`) and trailing `<br>` (`W(br,0,A)`) `DROP`; it is not a generator.
-Throws: rows 6 to 8 of `docs/parity/ferrum-view/raw/render-throws.jsonl` (`buildtile.ts:530` and `:532` `TileUpdate.emit`,
-`buildtile.ts:272` `TextStream.next`). Open: render-q4 to render-q8 of `docs/parity/ferrum-view/raw/render-questions.jsonl`, on
-your units; render-q14 (part 1: whether a wrapper starting in a gap is drawn partial depends on the update path,
-`lastGapEnd` at `buildtile.ts:126` and `:131`) is yours to give fixtures for where your behaviors reach it. Your check:
-`python3 tools/spec_check.py ferrum-view --chunk render` passes but for parts 3 and 4: give its failing lines and the
-count of their behaviors (136 have no fixtures yet; `gen-3.ts` and `gen-4.ts` do not exist).
+Files: `tile.ts`; your behaviors are rows 172 to 249 of `docs/parity/ferrum-view/raw/render-behaviors.jsonl` (78, from
+`view.noChildren.render.B1` to `view.Tile.coordsIn.render.B1`, the (a) run's part 3). Your generator is
+`docs/parity/ferrum-view/oracle/cm6/render/gen-3.ts` (`order.json` names it); extend the
+`docs/parity/ferrum-view/oracle/cm6/render/interp.ts` of parts 1 and 2 (its header lists the ops, `view.tileSnapshot`,
+`view.tilesKept` and `view.widgets` among them) and append to `docs/parity/ferrum-view/fixtures/render.jsonl` after F0408 with
+`fixtureWriter(path, false)` and ids from F0409, leaving their rows and fixtures as they are;
+`docs/parity/ferrum-view/raw/render.progress` gains a `fixtures:<behavior id>` entry per behavior. The (a) run's page probe
+`probe-page-tile.ts` under `docs/parity/ferrum-view/oracle/cm6/render/` gives the inputs that reach each behavior, the
+WebKit and Safari branches among them by setting the browser flags itself; it is not a generator. Throws: rows 9 to 11
+of `docs/parity/ferrum-view/raw/render-throws.jsonl` (`tile.ts:103` `Tile.posBefore`, `tile.ts:259` `DocTile.resolveBlock`,
+`tile.ts:557` `TilePointer.advance`). Open: render-q9 and render-q10 of `docs/parity/ferrum-view/raw/render-questions.jsonl`, on
+your units. Your check: `python3 tools/spec_check.py ferrum-view --chunk render` passes but for part 4: give its
+failing lines and the count of their behaviors (58 have no fixtures yet; `gen-4.ts` does not exist).
 ## input (b), part 3
 
 **Redoes:** none

@@ -1,7 +1,8 @@
 // Fixture interpreter for chunk `render` (ferrum-view): theme.ts, attributes.ts and the render model (buildtile.ts,
 // tile.ts, docview.ts), with the D7 rows of other files (block wrappers, the attribute and theme facets, the class
 // fields of decorations, gutters, layers and dialogs, the widget lifecycle calls). Part 1
-// (docs/parity/ferrum-view/cards/spec-auditor.md "render (b), part 1") wrote the ops below; parts 2 to 4 extend this
+// (docs/parity/ferrum-view/cards/spec-auditor.md "render (b), part 1") wrote the ops below up to "Part 2"; part 2
+// ("render (b), part 2": the tile builder of buildtile.ts) wrote the ops under "Part 2"; parts 3 and 4 extend this
 // file. Every fixture of docs/parity/ferrum-view/fixtures/render.jsonl stores the `input` this module ran; `run(input)`
 // returns the output written beside it. The chunk runs in the page of tools/cm6/browser.ts (oracle/cm6/order.json
 // `engines`); the generators are docs/parity/ferrum-view/oracle/cm6/render/gen-1.ts (part 1) to gen-4.ts.
@@ -90,8 +91,10 @@
 // Decorations {api}
 //   deco.mark {spec: arg}           [Decoration.mark(spec)]
 //   deco.line {spec: arg}           [Decoration.line(spec)]
-//   deco.widget {widget: expr, side?, block?}   [Decoration.widget({widget, side, block})]
-//   deco.replace {widget?: expr, block?}   [Decoration.replace({widget, block})]
+//   deco.widget {widget: expr, side?, block?, inlineOrder?}   [Decoration.widget({widget, side, block, inlineOrder}),
+//                                   each key given only when present in the op]
+//   deco.replace {widget?: expr, block?, inclusive?, inclusiveStart?, inclusiveEnd?}   [Decoration.replace({widget,
+//                                   block, inclusive, inclusiveStart, inclusiveEnd}), each key given only when present]
 //   deco.range {of: expr, from, to?}   [of.range(from, to)]; from, to (pos)
 //   deco.eq {a: expr, b: expr}      [a.eq(b)]
 //   deco.fields {of: expr}          [{attrs, tagName} of a mark decoration] {internal}
@@ -173,14 +176,94 @@
 //   ext.layer {class: arg}          [layer({above: false, class, markers: () => [], update: () => false})]
 //   dialog.show {view: expr, label, class?}   [showDialog(view, {label, class}); undefined]
 //   dialog.get {view: expr, name}   [getDialog(view, name)?.dom.className, or null]
+// Part 2: the tile builder (buildtile.ts). The model a view draws is the tree of tiles at view.docView.tile; the ops
+// below write it as data, leaving out what docs/parity/ferrum-view/raw/units.jsonl drops: the widget buffers
+// (WidgetBufferTile) and the <br> an empty line or a line ending in a widget gets (buildtile.ts BreakWidget: a widget
+// whose isHidden and editable are both true), and the cut of text into tiles of at most 512 code units (adjacent text
+// tiles of one parent are written as one run).
+// Tile tree (the result of view.tiles, tile.describe, tileUpdate.run), one entry per tile in document order:
+//   {text}                          a run of text tiles: their text, joined
+//   {widget, length, flags, breakAfter}   a widget tile: widget is the widget's name (widget.make's name; "null:span"
+//                                   and "null:div" for the two NullWidget instances of a replaced range without
+//                                   widget; "gap" for a BlockGapWidget), length (pos) the length it covers in the
+//                                   document, flags the letters of its widget flags (B Before, A After, S IncStart,
+//                                   E IncEnd, K Block), breakAfter whether a line break follows it
+//   {line, children, breakAfter}    a line tile: line is its attrs ({name: value})
+//   {mark, attrs, children}         a mark tile: mark is the mark's tagName, attrs its attributes
+//   {wrapper, attrs, children}      a block wrapper tile: wrapper is the wrapper's tagName, attrs the tile's domAttrs
+//                                   (with "cm-wrapper-partial-top" in class when it was built partial)
+// Flags given as data (cache.findWidget, widgetTile.make) are written with the same letters, and # for BreakAfter.
+// Reuse (cache ops): "full" (Reused.Full: the tile kept) or "dom" (Reused.DOM: its element kept), null for none.
+//   view.tiles {view: expr}         [the tile tree of view.docView.tile's children] {internal}
+//   view.tileSnapshot {view: expr}  [an opaque record of every tile and DOM node of the view's tree now, buffers and
+//                                   <br> widgets included] {internal, identity}
+//   view.tilesKept {view: expr, since: expr}   [the tile tree's shape, each entry {kept, children?}: kept "tile" when
+//                                   the tile object was in the snapshot since, "element" when only its DOM node was,
+//                                   "new" otherwise; for a text run, kept is the list of its text tiles' values]
+//                                   {internal, identity}
+//   view.widgets {view: expr}       [the widget objects of the view's widget tiles in tree order, <br> widgets left
+//                                   out] {internal, identity}
+//   widget.fields {of: expr}        [{name (as in the tile tree), isHidden, editable, estimatedHeight, ignoreEvent:
+//                                   of.ignoreEvent(a new Event("mousedown"))}] {api}
+//   widget.newLike {of: expr, arg}  [new of.constructor(arg): a NullWidget of tag arg, a BlockGapWidget of height arg]
+//                                   {internal}
+//   widget.compare {a: expr, b: expr}   [a.compare(b)] {api}
+//   ext.pluginDecorations {ranges: [expr]}   [ViewPlugin.fromClass(class { deco = Decoration.set(ranges, true) },
+//                                   {decorations: p => p.deco})] {api}
+//   ext.decorationsFn {ranges: [expr]}   [EditorView.decorations.of(() => Decoration.set(ranges, true))] {api}
+//   ext.outerDecorations {ranges: [expr], fn?}   [EditorView.outerDecorations.of(set), set = Decoration.set(ranges,
+//                                   true), or of(() => set) when fn is true] {api}
+//   tiles.buckets {}                [{WidgetTile, LineTile, TextTile, MarkTile, WidgetBufferTile, BlockWrapperTile,
+//                                   DocTile: the static bucket number buildtile.ts gives each class}] {internal}
+//   tileUpdate.fresh {view: expr}   [what a new TileUpdate over the view's tree holds before it runs: {oldReused (the
+//                                   reuse recorded for the old root), newRoot (its builder's root is not the old one),
+//                                   rootChildren, openWidget, openMarks, dir, builder: {pos (pos), wrapperPos (pos),
+//                                   lastGapEnd (pos), curLine, lastBlock, afterWidget (each null or "set"),
+//                                   wrappers (count)}}] {internal}
+//   tileUpdate.run {view: expr, changes: [[fromA, toA, fromB, toB]], decorations}   [runs new TileUpdate(view, view's
+//                                   tree, view's block wrapper sets, D, M).run(changes as ChangedRange, null), D and M
+//                                   the docView's decorations and dynamicDecorationMap for decorations "view", [] and
+//                                   [false] for "none"; {tiles: the tile tree of the root it returns, gotos: the calls
+//                                   to the block wrapper cursor's goto, maxGap (pos): the largest pos - wrapperPos of
+//                                   the builder at a call of updateBlockWrappers}]; fromA, toA (pos) on the view's
+//                                   document, fromB, toB (pos) on the same document (no change applied) {internal}
+//   textStream.run {view: expr, ops: [[kind, n]]}   [a TextStream over the view's document (the one a new TileUpdate
+//                                   holds) given each op in order: ["skip", len] calls skip(len), ["next", maxLen]
+//                                   next(maxLen); the list of next's results (a string, or null for a line break)];
+//                                   len, maxLen (pos) on the view's document {internal}
+//   cache.make {view: expr}         [a new TileCache for the view (the class read from a TileUpdate)] {internal}
+//   cache.textTiles {count}         [count new TextTile objects on new text nodes, texts "t1" to "t<count>"] {internal}
+//   widgetTile.make {widget: expr, length, flags}   [new WidgetTile(a new <b> element, length, widget, flags)]; length
+//                                   (pos) on no text {internal}
+//   cache.add {cache: expr, tiles: expr}   [cache.add(t) for each tile of the list, in order; undefined] {internal}
+//   cache.state {cache: expr}       [{texts: the text of each tile of the text bucket in array order, widgets: the
+//                                   widget name of each tile of the widget bucket in array order, index: each bucket's
+//                                   ring index, dir}] {internal}
+//   cache.setDir {cache: expr, dir} [cache.dir = dir; undefined] {internal}
+//   cache.findText {cache: expr, notText?}   [cache.find(TextTile, t => t.text != notText when notText is given):
+//                                   the tile or null] {internal}
+//   cache.findWidget {cache: expr, widget: expr, length, flags}   [cache.findWidget(widget, length, flags): a tile,
+//                                   null or undefined]; length (pos) on no text {internal, callbacks}
+//   cache.reuse {cache: expr, tile: expr}   [cache.reuse(tile)] {internal}
+//   cache.maybeReuse {cache: expr, tile: expr}   [cache.maybeReuse(tile): the tile's DOM node or undefined] {internal}
+//   cache.reused {cache: expr}      [the reuse of each tile cache.reused holds, in insertion order] {internal}
+//   cache.reusedOf {cache: expr, tile: expr}   [the reuse cache.reused holds for the tile, or null] {internal}
+//   tile.describe {of: expr}        [the tile as one entry of the tile tree (a text tile alone), or null] {internal}
+//   tile.dom {of: expr}             [of.dom] {internal}
+//   tile.flags {of: expr}           [the letters of of.flags, # for BreakAfter] {internal}
+//   view.state {view: expr}         [view.state] {api}
 import {EditorView, Decoration, WidgetType, BlockWrapper, GutterMarker, gutter, layer, showDialog, getDialog,
-  drawSelection, tooltips, showTooltip} from "@codemirror/view"
+  drawSelection, tooltips, showTooltip, ViewPlugin} from "@codemirror/view"
 import {EditorState, StateEffect, StateField, Compartment, Prec, RangeSet} from "@codemirror/state"
 import {combineAttrs, attrsEq, noAttrs, updateAttrs as updateAttrsFn} from "../../../../../../.harness/view/cm6/view/src/attributes"
 import {theme, darkTheme, buildTheme, baseThemeID, baseLightID, baseDarkID, lightDarkIDs, baseTheme}
   from "../../../../../../.harness/view/cm6/view/src/theme"
 import {nativeSelectionHidden, styleModule, contentAttributes, editorAttributes, blockWrappers}
   from "../../../../../../.harness/view/cm6/view/src/extension"
+import {TextTile, WidgetTile, LineTile, MarkTile, BlockWrapperTile, WidgetBufferTile, DocTile}
+  from "../../../../../../.harness/view/cm6/view/src/tile"
+import {BlockGapWidget, TileUpdate} from "../../../../../../.harness/view/cm6/view/src/buildtile"
+import {ChangedRange} from "../../../../../../.harness/view/cm6/view/src/extension"
 import {StyleModule} from "../../../../../../.harness/view/node_modules/style-mod/src/style-mod.js"
 import {Language, Program, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
@@ -276,12 +359,14 @@ o("deco.widget", ["api"], (a, p) => {
   const spec: any = {widget: p.ev(a.widget)}
   if ("side" in a) spec.side = a.side
   if ("block" in a) spec.block = a.block
+  if ("inlineOrder" in a) spec.inlineOrder = a.inlineOrder
   return Decoration.widget(spec)
 })
 o("deco.replace", ["api"], (a, p) => {
   const spec: any = {}
   if ("widget" in a) spec.widget = p.ev(a.widget)
   if ("block" in a) spec.block = a.block
+  for (const k of ["inclusive", "inclusiveStart", "inclusiveEnd"]) if (k in a) spec[k] = a[k]
   return Decoration.replace(spec)
 })
 o("deco.range", ["api"], (a, p) => "to" in a ? p.ev(a.of).range(A(p, a.from), A(p, a.to)) : p.ev(a.of).range(A(p, a.from)))
@@ -421,3 +506,136 @@ o("dialog.show", ["api"], (a, p) => {
 })
 o("dialog.get", ["api"], (a, p) => getDialog(p.ev(a.view), a.name)?.dom.className ?? null)
 
+
+// ---- Part 2: the tile builder (buildtile.ts)
+const FLAG_LETTERS: [number, string][] = [[1, "#"], [16, "B"], [32, "A"], [64, "S"], [128, "E"], [256, "K"]]
+const flagStr = (f: number, withBreak = false) => FLAG_LETTERS.filter(([b, l]) => (withBreak || l != "#") && (f & b)).map(([, l]) => l).join("")
+const flagNum = (s: string) => { let f = 0; for (const c of s) { const e = FLAG_LETTERS.find(([, l]) => l == c); if (!e) throw new Error("render: flag letter " + c); f |= e[0] } return f }
+const reuseName = (r: any) => r === 1 ? "full" : r === 2 ? "dom" : r === undefined ? null : "?" + r
+function widgetName(w: any): string {
+  if (w instanceof BlockGapWidget) return "gap"
+  if (w instanceof W) return w.name
+  if (typeof w.tag == "string" && w.isHidden) return "null:" + w.tag
+  return "?"
+}
+const isBrWidget = (t: any) => t instanceof WidgetTile && t.widget.isHidden && t.widget.editable
+/** The children of a composite tile as the tile tree writes them: buffers and <br> widgets left out, adjacent text
+ * tiles joined into one run (a list of the text tiles). */
+function runs(children: readonly any[]): any[][] {
+  const out: any[][] = []
+  for (const c of children) {
+    if (c instanceof WidgetBufferTile || isBrWidget(c)) continue
+    const last = out[out.length - 1]
+    if (c instanceof TextTile && last && last[0] instanceof TextTile) last.push(c)
+    else out.push([c])
+  }
+  return out
+}
+function describeRun(run: any[]): any {
+  const t = run[0]
+  if (t instanceof TextTile) return {text: run.map(x => x.text).join("")}
+  if (t instanceof WidgetTile) return {widget: widgetName(t.widget), length: t.length, flags: flagStr(t.flags), breakAfter: !!(t.flags & 1)}
+  const children = runs(t.children).map(describeRun)
+  if (t instanceof LineTile) return {line: {...t.attrs}, children, breakAfter: !!(t.flags & 1)}
+  if (t instanceof MarkTile) return {mark: t.mark.tagName, attrs: {...t.mark.attrs}, children}
+  if (t instanceof BlockWrapperTile) return {wrapper: t.wrapper.tagName, attrs: {...t.domAttrs}, children}
+  return {unknown: t.constructor.name}
+}
+const tileTree = (root: any) => runs(root.children).map(describeRun)
+const rootOf = (v: any) => v.docView.tile
+o("view.tiles", ["internal"], (a, p) => tileTree(rootOf(p.ev(a.view))))
+o("view.tileSnapshot", ["internal", "identity"], (a, p) => {
+  const tiles = new Set<any>(), doms = new Set<any>()
+  const walk = (t: any) => { tiles.add(t); doms.add(t.dom); for (const c of t.children) walk(c) }
+  walk(rootOf(p.ev(a.view)))
+  return {tiles, doms}
+})
+o("view.tilesKept", ["internal", "identity"], (a, p) => {
+  const snap = p.ev(a.since)
+  const kept = (t: any) => snap.tiles.has(t) ? "tile" : snap.doms.has(t.dom) ? "element" : "new"
+  const keptRun = (run: any[]): any => {
+    const t = run[0]
+    if (t instanceof TextTile) return {kept: run.map(kept)}
+    if (t instanceof WidgetTile) return {kept: kept(t)}
+    return {kept: kept(t), children: runs(t.children).map(keptRun)}
+  }
+  return runs(rootOf(p.ev(a.view)).children).map(keptRun)
+})
+o("view.widgets", ["internal", "identity"], (a, p) => {
+  const out: any[] = []
+  const walk = (t: any) => { if (t instanceof WidgetTile && !isBrWidget(t)) out.push(t.widget); for (const c of t.children) walk(c) }
+  walk(rootOf(p.ev(a.view)))
+  return out
+})
+o("widget.fields", ["api"], (a, p) => {
+  const w = p.ev(a.of)
+  return {name: widgetName(w), isHidden: w.isHidden, editable: w.editable, estimatedHeight: w.estimatedHeight, ignoreEvent: w.ignoreEvent(new Event("mousedown"))}
+})
+o("widget.newLike", ["internal"], (a, p) => new (p.ev(a.of).constructor)(A(p, a.arg)))
+o("widget.compare", ["api"], (a, p) => p.ev(a.a).compare(p.ev(a.b)))
+o("ext.pluginDecorations", ["api"], (a, p) => {
+  const ranges = a.ranges.map((x: any) => p.ev(x))
+  return ViewPlugin.fromClass(class { deco = Decoration.set(ranges, true) }, {decorations: (v: any) => v.deco})
+})
+o("ext.decorationsFn", ["api"], (a, p) => { const set = Decoration.set(a.ranges.map((x: any) => p.ev(x)), true); return EditorView.decorations.of(() => set) })
+o("ext.outerDecorations", ["api"], (a, p) => {
+  const set = Decoration.set(a.ranges.map((x: any) => p.ev(x)), true)
+  return a.fn === true ? EditorView.outerDecorations.of(() => set) : (void a.fn, EditorView.outerDecorations.of(set))
+})
+o("tiles.buckets", ["internal"], () => Object.fromEntries(([["WidgetTile", WidgetTile], ["LineTile", LineTile], ["TextTile", TextTile], ["MarkTile", MarkTile],
+  ["WidgetBufferTile", WidgetBufferTile], ["BlockWrapperTile", BlockWrapperTile], ["DocTile", DocTile]] as [string, any][]).map(([n, c]) => [n, c.bucket])))
+const newUpdate = (v: any, deco: "view" | "none" = "view") => {
+  const dv = v.docView
+  return new TileUpdate(v, dv.tile, dv.blockWrappers, deco == "view" ? dv.decorations : [], deco == "view" ? dv.dynamicDecorationMap : [false]) as any
+}
+const setOrNull = (x: any) => x == null ? null : "set"
+o("tileUpdate.fresh", ["internal"], (a, p) => {
+  const v = p.ev(a.view), tu = newUpdate(v), b = tu.builder
+  return {oldReused: reuseName(tu.cache.reused.get(rootOf(v))), newRoot: b.root !== rootOf(v), rootChildren: b.root.children.length,
+    openWidget: tu.openWidget, openMarks: tu.openMarks, dir: tu.cache.dir,
+    builder: {pos: b.pos, wrapperPos: b.wrapperPos, lastGapEnd: b.lastGapEnd, curLine: setOrNull(b.curLine), lastBlock: setOrNull(b.lastBlock),
+      afterWidget: setOrNull(b.afterWidget), wrappers: b.wrappers.length}}
+})
+o("tileUpdate.run", ["internal"], (a, p) => {
+  if (a.decorations != "view" && a.decorations != "none") throw new Error("render: tileUpdate.run decorations " + a.decorations)
+  const v = p.ev(a.view), tu = newUpdate(v, a.decorations)
+  let gotos = 0, maxGap = 0
+  const cur = tu.builder.blockWrappers, g = cur.goto
+  cur.goto = function (...args: any[]) { gotos++; return g.apply(this, args) }
+  const ubw = tu.builder.updateBlockWrappers
+  tu.builder.updateBlockWrappers = function () { maxGap = Math.max(maxGap, this.pos - this.wrapperPos); return ubw.call(this) }
+  const root = tu.run(a.changes.map((c: number[]) => new ChangedRange(c[0], c[1], c[2], c[3])), null)
+  return {tiles: tileTree(root), gotos, maxGap}
+})
+o("textStream.run", ["internal"], (a, p) => {
+  const ts = newUpdate(p.ev(a.view)).text, out: any[] = []
+  for (const [kind, n] of a.ops) {
+    if (kind == "skip") ts.skip(n)
+    else if (kind == "next") out.push(ts.next(n))
+    else throw new Error("render: textStream.run op " + kind)
+  }
+  return out
+})
+o("cache.make", ["internal"], (a, p) => { const v = p.ev(a.view); return new (newUpdate(v).cache.constructor)(v) })
+o("cache.textTiles", ["internal"], a => Array.from({length: a.count}, (_, i) => new TextTile(document.createTextNode("t" + (i + 1)), "t" + (i + 1))))
+o("widgetTile.make", ["internal"], (a, p) => new WidgetTile(document.createElement("b"), a.length, p.ev(a.widget), flagNum(a.flags)))
+o("cache.add", ["internal"], (a, p) => { const c = p.ev(a.cache); for (const t of p.ev(a.tiles)) c.add(t); return undefined })
+o("cache.state", ["internal"], (a, p) => {
+  const c = p.ev(a.cache)
+  return {texts: c.buckets[(TextTile as any).bucket].map((t: any) => t.text), widgets: c.buckets[(WidgetTile as any).bucket].map((t: any) => widgetName(t.widget)),
+    index: c.index.slice(), dir: c.dir}
+})
+o("cache.setDir", ["internal"], (a, p) => { p.ev(a.cache).dir = a.dir; return undefined })
+o("cache.findText", ["internal"], (a, p) => {
+  const c = p.ev(a.cache), not = a.notText
+  return "notText" in a ? c.find(TextTile, (t: any) => t.text != not) : c.find(TextTile)
+})
+o("cache.findWidget", ["internal", "callbacks"], (a, p) => p.ev(a.cache).findWidget(p.ev(a.widget), a.length, flagNum(a.flags)))
+o("cache.reuse", ["internal"], (a, p) => p.ev(a.cache).reuse(p.ev(a.tile)))
+o("cache.maybeReuse", ["internal"], (a, p) => p.ev(a.cache).maybeReuse(p.ev(a.tile)))
+o("cache.reused", ["internal"], (a, p) => Array.from(p.ev(a.cache).reused.values()).map(reuseName))
+o("cache.reusedOf", ["internal"], (a, p) => reuseName(p.ev(a.cache).reused.get(p.ev(a.tile))))
+o("tile.describe", ["internal"], (a, p) => { const t = p.ev(a.of); return t ? describeRun([t]) : null })
+o("tile.dom", ["internal"], (a, p) => p.ev(a.of).dom)
+o("tile.flags", ["internal"], (a, p) => flagStr(p.ev(a.of).flags, true))
+o("view.state", ["api"], (a, p) => p.ev(a.view).state)
