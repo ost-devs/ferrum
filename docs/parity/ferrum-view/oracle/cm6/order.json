@@ -2,10 +2,10 @@
   "package": "view",
   "chunks": {
     "decoration": ["gen.ts", "gen-s4.ts"],
-    "heights": ["gen-1.ts", "gen-2.ts"],
+    "heights": ["gen-1.ts", "gen-2.ts", "gen-s4.ts"],
     "layer": ["gen.ts", "gen-s4.ts"],
     "tooltip": ["gen.ts"],
-    "view": ["gen.ts", "gen-2.ts"],
+    "view": ["gen.ts", "gen-2.ts", "gen-s4.ts"],
     "extension": ["gen.ts"],
     "gutter": ["gen.ts"],
     "motion": ["gen-1.ts", "gen-2.ts"],
