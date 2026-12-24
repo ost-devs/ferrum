@@ -199,7 +199,6 @@ from a card".
 ## render (b), part 1
 
 **Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-1.ts docs/parity/ferrum-view/oracle/cm6/render/interp.ts -->
 
 Files: `theme.ts`, `attributes.ts` and the D7 rows of other files; your behaviors are the first 86 rows of
 `docs/parity/ferrum-view/raw/render-behaviors.jsonl` (the (a) run's part 1: the 29 items its
@@ -218,7 +217,6 @@ lines and the count of their behaviors (221 have no fixtures yet; `gen-2.ts` to 
 ## input (b), part 2
 
 **Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-2.ts -->
 
 Files: `input.ts` lines 336 to 870 (mouse selection, clipboard, drag and drop); your behaviors are rows 88 to 174 of
 `docs/parity/ferrum-view/raw/input-behaviors.jsonl` (87, from `view.MouseSelectionStyle.B1` to `view.handlers.copy.B5`). Your
