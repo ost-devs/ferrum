@@ -23,8 +23,9 @@ Once verification.md has a `## Coverage` section, every site still unreached mus
 so in a behavior's `golden_note`, the branch a partly reached behavior leaves (docs/decisions/method.md "2026-12-24 ·
 Q40 and M115"). `<file>` is the path the site's row has, `mirrors/cm6/<package>/src/<name>`. With --chunk, a crate with
 a committed raw/coverage.jsonl and raw/functions.jsonl also gets, per chunk named, each site of that file inside the
-lines of a unit of the chunk's scope (tools/chunk_checks.py) with neither reason: the list the chunk's S4 matcher
-reads. It is printed, not failed.
+lines of a unit of the chunk's scope (tools/chunk_checks.py) with neither reason, less (without --no-run) each site
+the run's own coverage reaches, since the committed file is rewritten only by the full run: the list the chunk's S4
+matcher reads. It is printed, not failed.
 
 It fails when a behavior row's `fixtures` and the fixtures' `behaviors` do not name each other both ways: they are one
 relation written twice, the replayer and tools/impl_check.py report per behavior through the fixture's list and a
@@ -338,6 +339,7 @@ def main():
     crate = args[0]; run = "--no-run" not in args
     only = [args[i + 1] for i, a in enumerate(args) if a == "--chunk"]
     base = os.path.join(ROOT, "docs", "parity", crate)
+    run_cov = None  # with --chunk and a run: (files the run's coverage holds, (file, line) it leaves unreached)
     if not os.path.exists(os.path.join(base, "oracle", "cm6", "order.json")):
         print(f"{crate}: no oracle/cm6/order.json yet (the S2 runs write it); for a chunk's skeleton join before then: python3 tools/chunk_checks.py {crate} <chunk> --no-text")
         return 2
@@ -609,6 +611,8 @@ def main():
                         elif loc.get("line", 0) > 1: sites.append({"file": mirror, "kind": "branch", "line": loc["line"]})
             for line in unreached: sites.append({"file": mirror, "kind": "line", "line": line})
             print(f"coverage {name}: lines unreached {len(unreached)} of {len(d['s'])}, branches unreached {miss_b} of {total_b}")
+        if only:
+            run_cov = ({f"mirrors/cm6/{pkg}/src/{os.path.relpath(p, src)}" for p in report}, {(x["file"], x["line"]) for x in sites})
         if not only:
             with open(os.path.join(base, "raw", "coverage.jsonl"), "w", encoding="utf-8") as f:
                 for s in sites: f.write(json.dumps(s) + "\n")
@@ -665,7 +669,14 @@ def main():
                 for u in units: spans[u["file"]].append((u["line"], u.get("end", u["line"])))
                 owed = sorted({(s["file"], s["line"]) for s in sites if any(a <= s["line"] <= b for a, b in spans.get(s["file"], ()))
                                and f"{s['file']}:{s['line']}" not in noted | entries})
-                print(f"coverage sites of {c}'s scope without a reason (committed raw/coverage.jsonl): {len(owed)}")
+                if run_cov is not None:
+                    # a site this run's coverage holds the file of and leaves no site at is reached by the chunk's
+                    # fixtures as they stand: the committed file is rewritten only by the full run
+                    now = [s for s in owed if s[0] in run_cov[0] and s not in run_cov[1]]
+                    owed = [s for s in owed if s not in now]
+                    print(f"coverage sites of {c}'s scope without a reason: {len(owed)} (committed raw/coverage.jsonl less the {len(now)} this run reaches)")
+                else:
+                    print(f"coverage sites of {c}'s scope without a reason (committed raw/coverage.jsonl; with a run, less those it reaches): {len(owed)}")
                 for f, l in owed: print(f"  {f}:{l}")
     for b in bad: print("FAIL", b)
     print("checks failed:" if bad else "checks passed", len(bad) if bad else "")

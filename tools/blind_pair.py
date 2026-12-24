@@ -21,7 +21,10 @@ The pairing reads every chunk's behaviors (raw/<c>-behaviors.jsonl; raw/behavior
 join) and prints:
   (i) and (iii): each "result" and "call" entry no behavior cites by the skeleton join's rule (tools/chunk_checks.py
       `join`: a behavior's `cm6` line, or a range of at most 3 lines, holding a line of the entry's `cm6`);
-  (ii): per item, each "dimension" entry with the item's behaviors (by `item_id`, every chunk) and, per behavior, its
+  (ii): each "dimension" entry with, first, the behaviors of any item and chunk that cite the unit of raw/functions.jsonl
+      holding its `cm6` line (a range of at most 3 lines touching the unit, or one inside it: the behaviors whose
+      fixtures run where the dimension turns, which the item's own may not be when a lister placed a unit under the item
+      whose result it computes), then the item's other behaviors (by `item_id`, every chunk); per behavior, its
       fixtures' text classes (astral, CRLF, lone CR, U+2028, multi-code-point cluster: tools/chunk_checks.py `classes`).
 The full lists go to .scratch/blind-pair/<crate>-<chunk>.txt. Exit 1 when --check fails; the pairing alone never fails:
 each entry it prints is the matcher's to judge.
@@ -127,20 +130,42 @@ def pair(crate, chunk, rows):
     by_item = collections.defaultdict(list)
     for c, b in beh:
         by_item[b.get("item_id")].append((c, b))
+    by_file = collections.defaultdict(list)
+    for u in cc.jsonl(os.path.join(base, "raw", "functions.jsonl")):
+        by_file[u["file"]].append(u)
+
+    def holding(f, n):
+        """The smallest unit of raw/functions.jsonl whose lines hold line n of file f."""
+        us = [u for u in by_file.get(f, ()) if u["line"] <= n <= u.get("end", u["line"])]
+        return min(us, key=lambda u: u.get("end", u["line"]) - u["line"]) if us else None
+
+    def line(c, b, other):
+        cls = collections.Counter()
+        ids = [x.split(":")[-1] for x in b.get("fixtures") or [] if ":" not in x or x.split(":")[0] == c]
+        for i in ids:
+            f = fx.get(c, {}).get(i)
+            if f:
+                cls.update(k for k, v in cc.classes(f["input"]).items() if v)
+        return (f"      {b['id']} ({c}" + (f", item {b.get('item_id')}" if other else "") + f"): fixtures {len(ids)}"
+                + "".join(f", {k} {cls[k]}" for k in ("astral", "CRLF", "lone CR", "U+2028", "cluster") if cls[k])
+                + (", golden_note" if b.get("golden_note") else ""))
+
     out.append(f"(ii) dimensions: {len(dims)} entries on {len({r['item_id'] for r in dims})} items")
     for r in dims:
         out.append(f"  {r['item_id']} {r['dimension']} ({r['cm6']}): {r['text']}")
-        for c, b in by_item.get(r["item_id"], []):
-            cls = collections.Counter()
-            ids = [x.split(":")[-1] for x in b.get("fixtures") or [] if ":" not in x or x.split(":")[0] == c]
-            for i in ids:
-                f = fx.get(c, {}).get(i)
-                if f:
-                    cls.update(k for k, v in cc.classes(f["input"]).items() if v)
-            out.append(f"    {b['id']} ({c}): fixtures {len(ids)}" + ("".join(f", {k} {cls[k]}" for k in ("astral", "CRLF", "lone CR", "U+2028", "cluster") if cls[k]))
-                       + (", golden_note" if b.get("golden_note") else ""))
-        if not by_item.get(r["item_id"]):
-            out.append("    no behavior of this item")
+        # the behaviors of any item that cite the unit where the dimension turns (a range of at most 3 lines
+        # touching it, or one inside it): the ones whose fixtures run that line, which the item's own may not
+        units = {(u["file"], u["line"], u.get("end", u["line"]), u["symbol"])
+                 for f, rs in cc.ranges(r["cm6"]).items() for a, _ in rs for u in [holding(f, a)] if u}
+        at = [(c, b) for c, b in beh
+              if any(uf == f and a <= ue and z >= ul and (z - a < 3 or (ul <= a and z <= ue))
+                     for f, rs in cc.ranges(b.get("cm6")).items() for a, z in rs for uf, ul, ue, _ in units)]
+        names = ", ".join(f"{f.rsplit('/', 1)[-1]}:{ul} {sym}" for f, ul, _, sym in sorted(units))
+        out.append(f"    citing the unit ({names or 'no unit'}): {len(at)}")
+        out += [line(c, b, b.get("item_id") != r["item_id"]) for c, b in at]
+        rest = [(c, b) for c, b in by_item.get(r["item_id"], []) if (c, b) not in at]
+        out.append(f"    the item's other behaviors: {len(rest)}")
+        out += [line(c, b, False) for c, b in rest]
     return out
 
 
