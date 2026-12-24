@@ -95,7 +95,7 @@ You are S4 item 2's lister (`docs/workflow/specification.md` §8 item 2, `docs/p
 changes for this crate"). You write, from cm6's source only, what the skeleton join and coverage cannot show; you have
 not seen your chunk's rows and must not: never open `docs/parity/ferrum-view/raw/<c>-behaviors.jsonl`, `-tests`,
 `-throws`, `-questions`, `-skeleton`, `-contracts`, `-positions`, `docs/parity/ferrum-view/fixtures/`, `oracle/cm6/<c>/`, `questions.md`, or
-another chunk's files of those kinds, nor the sections "Rows" and "Fixtures" of this card. Your section names your chunk, its files and,
+another chunk's files of those kinds (the sections "Rows" and "Fixtures" of this card hold forms only, no row). Your section names your chunk, its files and,
 for a part, the units of its part.
 
 **Start** with `python3 tools/cm6/unit_facts.py ferrum-view --files <your files>` (each inventory row of those files
@@ -164,12 +164,6 @@ and your units those `--scope` prints for it. Write `docs/parity/ferrum-view/raw
 Chunk `motion`: bidi order, cursor motion and the `EditorView` members of motion, coordinates and direction; the units of `editorview.ts` that `--scope` gives `motion`. Your files, for `--files`: `bidi.ts,cursor.ts,editorview.ts`; your items are the printer's rows whose `chunk` is `motion`
 and your units those `--scope` prints for it. Write `docs/parity/ferrum-view/raw/motion-blind.jsonl`.
 
-## render lister, part 2
-
-**Redoes:** none
-
-Chunk `render`, part 2 of 4: `buildtile.ts`, the building of the line and block tiles. Your files, for `--files`: `buildtile.ts`; your items are the printer's rows of those files whose `chunk` is `render`, and your units those `--scope` prints in them. Part 1 wrote `docs/parity/ferrum-view/raw/render-blind.jsonl`: append to it and leave its lines as they are.
-
 ## render lister, part 3
 
 **Redoes:** none
@@ -181,12 +175,6 @@ Chunk `render`, part 3 of 4: `tile.ts`, the tile tree. Your files, for `--files`
 **Redoes:** none
 
 Chunk `render`, part 4 of 4: `docview.ts`, the document view. Your files, for `--files`: `docview.ts`; your items are the printer's rows of those files whose `chunk` is `render`, and your units those `--scope` prints in them. Parts 1 to 3 wrote `docs/parity/ferrum-view/raw/render-blind.jsonl`: append to it and leave their lines as they are; you are the chunk's last part.
-
-## input lister, part 2
-
-**Redoes:** none
-
-Chunk `input`, part 2 of 3: `input.ts` lines 336 to 870 (mouse selection, clipboard, drag and drop). Your files, for `--files`: `input.ts`; your items are the printer's rows of those files whose `chunk` is `input`, and your units those `--scope` prints in them (the units starting at lines 336 to 870). Part 1 wrote `docs/parity/ferrum-view/raw/input-blind.jsonl`: append to it and leave its lines as they are.
 
 ## input lister, part 3
 
@@ -327,7 +315,7 @@ Chunk `render`, part 1 of 4: `theme.ts`, `attributes.ts` and the rows and units 
 **Redoes:** none
 <!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-s4-2.ts -->
 
-Chunk `render`, part 2 of 4: `buildtile.ts`. Its blind list: `raw/render-blind.jsonl`. You settle the entries the pairing prints whose `cm6` is in `buildtile.ts`, and do the common section's row work for the rows and coverage sites of those files. Parts before you settled their files' entries and wrote their generators under `oracle/cm6/render/`: your new fixtures go in `docs/parity/ferrum-view/oracle/cm6/render/gen-s4-2.ts`, which `order.json` runs after theirs, ids after the file's last; leave their rows and `settled` fields as they are. Before you report, `blind_pair --settled` fails only on entries outside your files: give their count. Bring to M114 the positions rows of `widget.make` and those render (b) part 2 wrote that name a number cm6 passes to a function an op makes: `where` "callback", the number through `p.passed`, an astral fixture for each behavior the text classes then flag. 
+Chunk `render`, part 2 of 4: `buildtile.ts`. Its blind list: `raw/render-blind.jsonl`. You settle the entries the pairing prints whose `cm6` is in `buildtile.ts`, and do the common section's row work for the rows and coverage sites of those files. Parts before you settled their files' entries and wrote their generators under `oracle/cm6/render/`: your new fixtures go in `docs/parity/ferrum-view/oracle/cm6/render/gen-s4-2.ts`, which `order.json` runs after theirs, ids after the file's last; leave their rows and `settled` fields as they are. Before you report, `blind_pair --settled` fails only on entries outside your files: give their count. Bring to M114 the positions rows of `widget.make` and those render (b) part 2 wrote that name a number cm6 passes to a function an op makes: `where` "callback", the number through `p.passed`, an astral fixture for each behavior the text classes then flag.  The lister placed all 66 units of `buildtile.ts` (reached from no row) under the items whose results they compute, the line, text and update-pass units under `view.cm6.295`: the pairing's dimensions of that item list its behaviors, so read also the behaviors citing the units an entry names.
 
 ## render matcher, part 3
 
