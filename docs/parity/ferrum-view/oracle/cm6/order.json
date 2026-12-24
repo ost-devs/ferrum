@@ -1,9 +1,9 @@
 {
   "package": "view",
   "chunks": {
-    "decoration": ["gen.ts"],
+    "decoration": ["gen.ts", "gen-s4.ts"],
     "heights": ["gen-1.ts", "gen-2.ts"],
-    "layer": ["gen.ts"],
+    "layer": ["gen.ts", "gen-s4.ts"],
     "tooltip": ["gen.ts"],
     "view": ["gen.ts", "gen-2.ts"],
     "extension": ["gen.ts"],
