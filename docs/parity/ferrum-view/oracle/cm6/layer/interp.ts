@@ -3,8 +3,8 @@
 // getDrawSelectionConfig, selectionConfig, cursorLayer, selectionLayer, setBlinkRate) and scrollpastend.ts
 // (scrollPastEnd). Every fixture of docs/parity/ferrum-view/fixtures/layer.jsonl stores the `input` this module ran;
 // `run(input)` returns the output written beside it ({"ok": value} or {"error": {name, message}}). The chunk runs in
-// the page of tools/cm6/browser.ts (oracle/cm6/order.json `engines`); the generator is
-// docs/parity/ferrum-view/oracle/cm6/layer/gen.ts, and it only builds inputs.
+// the page of tools/cm6/browser.ts (oracle/cm6/order.json `engines`); the generators are
+// docs/parity/ferrum-view/oracle/cm6/layer/gen.ts and gen-s4.ts (run after it), and they only build inputs.
 //
 // An input is a program or a bare expression of the language of tools/cm6/program.ts (its header: steps, variables,
 // `if`, `out`, the language's ops, kinds, ops between steps). The chunk has no setup keys. A program mounts its views
@@ -170,10 +170,21 @@
 //   plugin.crash {view: expr, ext: expr}   [replaces the update method of that plugin value with one that throws
 //                                   Error("boom"), so that the view's next update deactivates the plugin; undefined]
 //                                   {internal}
+// Ops of S4 (docs/parity/ferrum-view/oracle/cm6/layer/gen-s4.ts, the matcher's generator)
+//   state.styleRules {state: expr}  [for each StyleModule of state.facet(styleModule), in the facet's order, the list
+//                                   of its CSS rule strings (StyleModule.rules)] {internal}: the facet is not exported
+//                                   (extension.ts) and rules is a field of style-mod's class; the theme's scope class
+//                                   (U+037C and a counter) is part of each string
+//   view.focus {view: expr}         [view.focus(); undefined] {api}
+//   view.hasFocus {view: expr}      [view.hasFocus] {api}
+//   view.className {view: expr}     [view.dom.className] {api}
+//   view.styleOf {view: expr, selector, props: [name]}   [for each element matching selector under view.dom
+//                                   (querySelectorAll, document order), an object holding getComputedStyle(element)
+//                                   [name] for each name of props] {api}
 import {EditorView, layer, LayerMarker, RectangleMarker, drawSelection, getDrawSelectionConfig, scrollPastEnd,
   Decoration, WidgetType, DecorationSet, ViewUpdate} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, StateEffect, StateField} from "@codemirror/state"
-import {nativeSelectionHidden} from "../../../../../../.harness/view/cm6/view/src/extension"
+import {nativeSelectionHidden, styleModule} from "../../../../../../.harness/view/cm6/view/src/extension"
 import {Language, Program, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
 
@@ -409,6 +420,20 @@ o("plugin.crash", ["internal"], (a, p) => {
   const v = p.ev(a.view).plugin(p.ev(a.ext)[0])
   v.update = () => { throw new Error("boom") }
   return undefined
+})
+
+// S4 ops
+o("state.styleRules", ["internal"], (a, p) => (p.ev(a.state) as EditorState).facet(styleModule).map((m: any) => [...m.rules]))
+o("view.focus", ["api"], (a, p) => { p.ev(a.view).focus(); return undefined })
+o("view.hasFocus", ["api"], (a, p) => p.ev(a.view).hasFocus)
+o("view.className", ["api"], (a, p) => p.ev(a.view).dom.className)
+o("view.styleOf", ["api"], (a, p) => {
+  markRead(a.props)
+  return Array.from((p.ev(a.view) as EditorView).dom.querySelectorAll(a.selector)).map((e: any) => {
+    const cs = getComputedStyle(e), r: any = {}
+    for (const n of a.props) r[n] = (cs as any)[n]
+    return r
+  })
 })
 
 export const run = lang.run

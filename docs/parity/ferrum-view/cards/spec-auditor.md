@@ -236,7 +236,9 @@ you find wrong (no such result, a line that does not turn) is settled the same w
   the branches still unreached, each as `` `<file>:<line>` `` with why no run reaches it;
 - each coverage site of your scope: a fixture that reaches it, or that note on the behavior that owns its branch; where
   no behavior owns it, a line in your report (`file:line`, why no input reaches it or why it is out of scope), from
-  which the orchestrator writes the `verification.md` `## Coverage` entry;
+  which the orchestrator writes the `verification.md` `## Coverage` entry. The committed
+  `docs/parity/ferrum-view/raw/coverage.jsonl` is rewritten only by the full `spec_check`, which the orchestrator runs:
+  a site your fixtures reach still prints in `--chunk` mode, so name the fixture that reaches it in your report;
 - each position cm6 passes to a function an op makes (M114, the "Fixtures" section's "For every behavior"): `where`
   "callback", the number through `p.passed(op, value)`, and an astral fixture for each behavior the text classes then
   flag.
@@ -270,12 +272,6 @@ Chunk `heights`, part 1 of 2: `heightmap.ts`. Its blind list: `raw/heights-blind
 <!-- refs:planned docs/parity/ferrum-view/oracle/cm6/heights/gen-s4-2.ts -->
 
 Chunk `heights`, part 2 of 2: `viewstate.ts` and the units of `dom.ts`, `decoration.ts` and `editorview.ts` that `--scope` gives `heights`. Part 1 settled the entries of `heightmap.ts` and wrote `oracle/cm6/heights/gen-s4.ts`: your new fixtures go in `docs/parity/ferrum-view/oracle/cm6/heights/gen-s4-2.ts`, which `order.json` runs after it, ids after its last; leave part 1's rows and `settled` fields as they are. Coverage sites of your scope with no reason: 14 for the chunk before part 1. Rows with a `corrected` field: 2. Your chunk is in `PRE_Q37` (`tools/chunk_checks.py`): give every row of `raw/heights-contracts.jsonl` its `units` (`<file>:<line> <symbol>` as `tools/cm6/unit_facts.py` prints them), and add a row for each unit of your scope that reaches the platform and no row names (7 now: `python3 tools/chunk_checks.py ferrum-view heights --no-text`, its contracts line); a unit whose every reach is through code not ported that no kept code reads gets a row with `kept: false` (Q39). Once a row has `units`, check 5 fails your chunk as any other.
-
-## layer matcher
-
-**Redoes:** none
-
-Chunk `layer`: layers and their markers, the drawn selection and cursor, scroll past end. Its blind list: `raw/layer-blind.jsonl`. Coverage sites of your scope with no reason: 12. Rows with only a `golden_note`: 3; with a `corrected` field: 4. The iOS, Firefox and Safari branches of `draw-selection.ts` and `layer.ts` that notes leave to a platform get fixtures under `ios`, `gecko` and `safari`. Your chunk is in `PRE_Q37` (`tools/chunk_checks.py`): give every row of `raw/layer-contracts.jsonl` its `units` (`<file>:<line> <symbol>` as `tools/cm6/unit_facts.py` prints them), and add a row for each unit of your scope that reaches the platform and no row names (12 now: `python3 tools/chunk_checks.py ferrum-view layer --no-text`, its contracts line); a unit whose every reach is through code not ported that no kept code reads gets a row with `kept: false` (Q39). Once a row has `units`, check 5 fails your chunk as any other.
 
 ## view matcher
 
