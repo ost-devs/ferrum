@@ -30,8 +30,9 @@ stops: their behaviors are the chunk's to write too.
    or by a skeleton line at its first line. Fails on each entry or unit that is not. Prints the counts, the entries
    named only through a wider range, and the behaviors that name no entry.
 2. The text classes. A fixture is positional when its output holds a number that an op the positions rows mark with
-   `where` "result" returned in its run (tools/cm6/replay.ts --ran with REPLAY_WATCH naming those ops gives, per
-   fixture, the numbers they returned, read through arrays and plain objects). A number the output holds by
+   `where` "result" returned in its run, or that a function made by an op they mark with `where` "callback" handed to
+   `Program.passed` (tools/cm6/program.ts) in its run (tools/cm6/replay.ts --ran with REPLAY_WATCH naming those ops
+   gives, per fixture, those numbers, read through arrays and plain objects; M114). A number the output holds by
    coincidence (a count equal to a position) also makes it positional: the output's paths are not tied to the
    op's result fields. Every behavior with a
    positional fixture must have a fixture whose input holds an astral character (a code point above U+FFFF in any
@@ -227,7 +228,7 @@ def returned(crate, chunk, base, ops):
 
 
 def text_classes(d, crate, chunk, got=None):
-    result_ops = {p['op'] for p in d['pos'] if p.get('where') == 'result'}
+    result_ops = {p['op'] for p in d['pos'] if p.get('where') in ('result', 'callback')}  # callback: Program.passed (M114)
     got = got if got is not None else (returned(crate, chunk, d['base'], result_ops) if result_ops and d['fx'] else {})
     fx = {f['id']: f for f in d['fx']}
     positional = {f['id'] for f in d['fx'] if numbers(f.get('output'), set()) & set(got.get(f['id'], ()))}

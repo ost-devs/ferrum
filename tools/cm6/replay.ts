@@ -24,7 +24,8 @@
 //                              (`throwSite` of tools/cm6/program.ts: "mirrors/cm6/<package>/src/<file>:<line>", ""
 //                              when the stack has no frame in a cm6 package's source). The site is not in the output
 //   opsWithoutKinds: [ops]     registered with no kind
-//   opsNotInHeader: [ops]      not named in the header of interp.ts (for an op of the language: of program.ts)
+//   opsNotInHeader: [ops]      not named in the header of interp.ts (for an op of the language: of program.ts; a
+//                              browser op may be named in the header of page.ts instead)
 //   evalUse: [files]           eval or Function in a file of the chunk
 //   ops: [{op, kinds, fixtures, behaviors}]   per op that ran: what tools/spec_check.py writes to raw/fixture-ops.jsonl
 import {readFileSync, readdirSync, existsSync, writeFileSync} from "node:fs"
@@ -82,12 +83,15 @@ async function chunkReport(crate: string, chunk: string) {
   const dir = resolve("docs", "parity", crate, "oracle", "cm6", chunk)
   const header = (src: string) => src.slice(0, Math.max(0, src.search(/^import /m)))
   const own = header(readFileSync(file, "utf8")), shared = header(readFileSync(fileURLToPath(import.meta.url).replace(/replay\.ts$/, "program.ts"), "utf8"))
+  // the browser ops are documented once, in the header of tools/cm6/page.ts, which registers them on every browser
+  // chunk: an op added there is named for every chunk at once (6511c39 added two and left eight chunks failing)
+  const pageDoc = header(readFileSync(fileURLToPath(import.meta.url).replace(/replay\.ts$/, "page.ts"), "utf8"))
   const language = new Set(new Language("", []).ops.keys())
   const named = (text: string, op: string) => new RegExp("(^|[^\\w.])" + op.replace(/[.$]/g, "\\$&") + "([^\\w.]|$)", "m").test(text)
   const rep = {chunk, fixtures: 0, differ: [] as string[], unread: {} as Record<string, number>, unreadFixtures: 0,
     descriptiveText: [] as string[], literalOut: [] as string[], noCm6Op: [] as string[],
     opsWithoutKinds: [...lang.ops].filter(([, d]) => !d.kinds.length).map(([n]) => n),
-    opsNotInHeader: [...lang.ops.keys()].filter(n => !named(language.has(n) ? shared : own, n)),
+    opsNotInHeader: [...lang.ops.keys()].filter(n => !(language.has(n) ? named(shared, n) : named(own, n) || named(pageDoc, n))),
     evalUse: readdirSync(dir).filter(f => f.endsWith(".ts") && /\beval\s*\(|\bFunction\s*\(/.test(readFileSync(join(dir, f), "utf8"))),
     thrown: {} as Record<string, string>, ops: [] as any[]}
   const byOp = new Map<string, {fixtures: number, behaviors: Set<string>}>()

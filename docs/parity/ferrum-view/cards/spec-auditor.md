@@ -176,7 +176,11 @@ fixtures that a generator writes by running the program through your `interp.ts`
 entry point with its kinds (`api`, `internal`, `identity`, `callbacks`, `harness`) and its arguments as data; every
 number that is a position, offset or length passing between the program and cm6, results and callback arguments
 included, marked in the op's header line and given its row of `raw/<c>-positions.jsonl` (`chunk, op, where, field,
-text, source, evidence, note`: the schema of `docs/workflow/specification.md` §4) when you write the op; the text
+text, source, evidence, note`: the schema of `docs/workflow/specification.md` §4) when you write the op. A number cm6
+passes to a function your op makes (or that the function reads from what cm6 passes it) is `where` "callback", with
+that op as `op`; the function records it through `p.passed(op, value)` (`tools/cm6/program.ts`), as
+`log?.push(["lineMarker", ...p.passed("fn.lineMarker", [line.from, line.to]), line.top])`, so that the text classes
+check sees it (M114). A position reaches the output as a number, never inside a string you build from it. The text
 classes of `docs/workflow/specification.md` §5 item 3 for each behavior whose result is measured on text; the dimensions this package turns on (left
 to right, right to left and mixed lines; wrapping on and off; replaced ranges, inline and block widgets; tabs; the
 viewport's edges in a document taller than the editor; the platform where a branch reads it) where the behavior's

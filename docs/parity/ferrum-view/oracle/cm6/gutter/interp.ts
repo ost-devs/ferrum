@@ -314,7 +314,7 @@ o("fn.lineMarker", ["api", "callbacks"], (a, p) => {
   const log = E(p, a, "log"), mlog = E(p, a, "markerLog"), marker = E(p, a, "marker"), nullAt: number[] = a.nullAt ?? [], result = a.result
   markRead(nullAt)
   return (view: EditorView, line: any, others: readonly GutterMarker[]) => {
-    log?.push(["lineMarker", line.from, line.to, line.top, line.height, others.map(nameOf)])
+    log?.push(["lineMarker", ...p.passed("fn.lineMarker", [line.from, line.to]), line.top, line.height, others.map(nameOf)])
     if (result == "none" || nullAt.includes(line.from)) return null
     if (result == "same") return marker
     return new D("L" + line.from, "", mlog)
@@ -324,7 +324,7 @@ o("fn.widgetMarker", ["api", "callbacks"], (a, p) => {
   const log = E(p, a, "log"), mlog = E(p, a, "markerLog"), nullFor: string[] = a.nullFor ?? []
   markRead(nullFor)
   return (view: EditorView, w: any, b: any) => {
-    log?.push(["widgetMarker", w.name, b.from, b.to, b.top, b.height, Array.isArray(b.type) ? "composite" : b.type])
+    log?.push(["widgetMarker", w.name, ...p.passed("fn.widgetMarker", [b.from, b.to]), b.top, b.height, Array.isArray(b.type) ? "composite" : b.type])
     return nullFor.includes(w.name) ? null : new D("wm-" + w.name, "", mlog)
   }
 })

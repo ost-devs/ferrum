@@ -1,6 +1,7 @@
 // The page side of the browser runner (tools/cm6/browser.ts; docs/parity/ferrum-view/plan.md "The browser").
-// Imported as "@harness/page". A browser chunk's interpreter calls `browserOps(lang)` to register the ops below, and
-// names them in its header like its own; `serve` is called only by the bundle browser.ts builds, in the page.
+// Imported as "@harness/page". A browser chunk's interpreter calls `browserOps(lang)` to register the ops below,
+// which are documented here once for every chunk (tools/cm6/replay.ts reads this header for them); `serve` is called
+// only by the bundle browser.ts builds, in the page.
 //
 // Ops (kind `harness`: they touch no cm6 value; the ones marked between run between steps, tools/cm6/program.ts
 // "Ops between steps"). Result in brackets:

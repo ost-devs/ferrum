@@ -132,6 +132,14 @@ export class Program {
     throw new Error("interp: not an expression: " + JSON.stringify(x))
   }
   evs(xs: any[]): any[] { return xs.map(x => this.ev(x)) }
+  /** Returns `v`, after collecting its numbers into `numbers` when `op` is watched. A function an op makes and cm6
+   * calls hands each position cm6 passes it (or that it reads from what cm6 passes it) through this where it records
+   * it, with that op's name: such a number reaches the output through a log, never as the op's result, and its row
+   * of raw/<chunk>-positions.jsonl says `where` "callback" (docs/workflow/specification.md §4, M114). */
+  passed<T>(op: string, v: T): T {
+    if (this.lang.watched.has(op)) collectNumbers(v, this.lang.numbers)
+    return v
+  }
   op(a: any): any {
     const def = this.lang.ops.get(a.op)
     if (!def) throw new Error("interp: unknown op " + a.op)
@@ -215,8 +223,9 @@ export class Language {
   ops = new Map<string, OpDef>()
   /** The ops the last `evaluate` ran. */
   ran = new Set<string>()
-  /** The ops whose results `numbers` collects: tools/chunk_checks.py names the ops a chunk's positions rows mark
-   * with a result (through tools/cm6/replay.ts --ran and REPLAY_WATCH). Empty: nothing is collected. */
+  /** The ops whose results, and the numbers their functions hand to `Program.passed`, `numbers` collects:
+   * tools/chunk_checks.py names the ops a chunk's positions rows mark with `where` "result" or "callback" (through
+   * tools/cm6/replay.ts --ran and REPLAY_WATCH). Empty: nothing is collected. */
   watched = new Set<string>()
   /** The numbers the watched ops returned in the last `evaluate`, read through arrays and plain objects. */
   numbers = new Set<number>()
