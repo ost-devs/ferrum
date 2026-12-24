@@ -195,3 +195,42 @@ check's last ten lines.
 rows), the behaviors flagged by coincidence with their fixtures, the time per program the check printed, the five
 findings that most bear on the design or the pilot review, with ids; then the two lines of `CLAUDE.md` "Reporting
 from a card".
+
+## render (b), part 1
+
+**Redoes:** none
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-1.ts docs/parity/ferrum-view/oracle/cm6/render/interp.ts -->
+
+Files: `theme.ts`, `attributes.ts` and the D7 rows of other files; your behaviors are the first 86 rows of
+`docs/parity/ferrum-view/raw/render-behaviors.jsonl` (the (a) run's part 1: the 29 items its
+`docs/parity/ferrum-view/raw/render.progress` lists first, with `view.cm6.184` and `.217`). Your generator is
+`docs/parity/ferrum-view/oracle/cm6/render/gen-1.ts` (`order.json` names it and the `gen-2.ts` to `gen-4.ts` of parts 2
+to 4); you write `docs/parity/ferrum-view/oracle/cm6/render/interp.ts`, which parts 2 to 4 extend. The (a) run's probes
+`probe-render-node.ts` and `probe-page-render.ts` under `docs/parity/ferrum-view/oracle/cm6/render/` give the inputs
+that reach each behavior; they are not generators. Throws: the first five rows of
+`docs/parity/ferrum-view/raw/render-throws.jsonl` (`theme.ts:17` `buildTheme`, `StyleModule` in style-mod, `RangeSetBuilder.addInner`,
+`attributes.ts:49` `updateAttrs`, `layer.ts:231` `LayerView.constructor`). Register row `view.imp.001` of
+`docs/parity/ferrum-view/raw/improvements.jsonl` is evaluated at this chunk's S2 by its run of cm6: whether a reused block wrapper
+element shows a stale partial-top class (render-q1); give its behaviors among yours fixtures that show it either way.
+Your check: `python3 tools/spec_check.py ferrum-view --chunk render` passes but for parts 2 to 4: give its failing
+lines and the count of their behaviors (221 have no fixtures yet; `gen-2.ts` to `gen-4.ts` do not exist).
+
+## input (b), part 2
+
+**Redoes:** none
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-2.ts -->
+
+Files: `input.ts` lines 336 to 870 (mouse selection, clipboard, drag and drop); your behaviors are rows 88 to 174 of
+`docs/parity/ferrum-view/raw/input-behaviors.jsonl` (87, from `view.MouseSelectionStyle.B1` to `view.handlers.copy.B5`). Your
+generator is `docs/parity/ferrum-view/oracle/cm6/input/gen-2.ts` (`order.json` names it); extend part 1's
+`docs/parity/ferrum-view/oracle/cm6/input/interp.ts` (its header lists the ops, `page.watchDefault` and `page.scroll` among
+them) and append to `docs/parity/ferrum-view/fixtures/input.jsonl` after F0194 with `fixtureWriter(path, false)`, leaving part
+1's rows and fixtures as they are. The (a) run's probes `probe-page-mouse.ts` and `probe-page-clipboard.ts` under
+`docs/parity/ferrum-view/oracle/cm6/input/` give the inputs that reach each behavior; they are not generators. The page sends
+trusted mouse events (`tools/cm6/page.ts`, its header); drag, drop and clipboard events, which it has no op for, are
+dispatched by an op of `interp.ts`, kind `harness`, and a behavior whose result turns on the event being trusted says so.
+Part 1 found the trusted `input.wheel` reaching cm6 in 1 or 2 of 8 runs and dispatched a synthetic `WheelEvent`
+instead: run each trusted case several times before you rely on it. Throws: row 2 of
+`docs/parity/ferrum-view/raw/input-throws.jsonl` (`checkSelection`, from `view.MouseSelection.select.B1` and
+`view.handlers.mousedown.B6`). Your check: `python3 tools/spec_check.py ferrum-view --chunk input` passes but for part 3:
+give its failing lines and the count of their behaviors (75 have no fixtures yet; `gen-3.ts` does not exist).
