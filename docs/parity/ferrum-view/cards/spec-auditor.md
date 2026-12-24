@@ -97,9 +97,7 @@ recorded as found, with a question. No row for a behavior no cm6 test covers: it
 A test row's `behaviors` is the one record of which test covers which behavior: the behaviors, of any chunk, whose
 result the case's assertions check, not those it only runs through to set up what it checks. The tools count a
 behavior as tested, and list its ported cases at conformance, from it alone: a link left out shows the behavior as
-unchecked, a link too many hides that it is. Before writing a test file's rows, run `python3 tools/chunk_checks.py
-ferrum-view <c> --claims <test file>`: the behaviors of every chunk whose `cm6_tests` (written before M112) name each
-test, as leads; name each the test checks, and give in your report each lead you leave out, with why.
+unchecked, a link too many hides that it is.
 
 **Decisions in force**: `.claude/rules/decisions.md` (D1 positions in UTF-8 bytes, D2 the line tree, D6 immutable
 `Send + Sync` values, D11 cm6 as the floor, D12 input excluded by type, D13 errors as panics, D14 Rust forms of
