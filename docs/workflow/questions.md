@@ -1,6 +1,22 @@
 # Open questions about the method
 
-Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M115). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
+Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M116). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
+
+## M115. A behavior a run reaches on some branches only is recorded in two forms, and the card names neither
+- **Found.**
+  - **`input` (b) part 3:** 5 of its rows (`view.EditorView.composing.B1`, `view.EditorView.editable.B1`, `view.DOMObserver.editContext.B1`, `view.applyDefaultInsert.B4`, `view.applyDefaultInsert.B6`, `docs/parity/ferrum-view/raw/input-behaviors.jsonl`) carry both `fixtures` and a `golden_note` naming the branch no fixture reaches. Earlier input rows do the same (`view.InputState.constructor.B1`, `view.InputState.handleEvent.B3`, its rows 28-30).
+  - **`render` (b) part 4:** it left `view.DocView.scrollIntoView.render.B6` with fixtures and no `golden_note`, though no fixture reaches the true side of its condition (`mirrors/cm6/view/src/docview.ts:559`). Its report reads the card's "the (b) run fills one of them" as excluding the note.
+  - **Two runs, one card, two readings:** both ran from `docs/parity/ferrum-view/cards/spec-auditor.md` on the same day.
+- **Open because.**
+  - **The card** says a behavior's row starts with `fixtures` `[]` and `golden_note` `null` and "the (b) run fills one of them" (card line 118), and that "a behavior no program can reach in the page gets `golden_note` with the reason, and stays without fixtures" (line 188). Neither speaks to a behavior reached on some branches only.
+  - **`docs/workflow/specification.md` §5** says when a behavior gets a `golden_note`, not whether a row can hold both fields.
+  - **`tools/chunk_checks.py`** checks that every behavior has fixtures or a `golden_note`. It does not look for a branch that no fixture reaches.
+- **Bears on it.**
+  - **Who reads the gap.** The unreached branch is visible to S3's test writer and to conformance only where a note names it. In the render form, nothing in the row says that a branch has no golden value; the report says so.
+  - **The skeleton:** `input`'s skeleton join lists 66 behaviors naming no skeleton entry (the input `spec_check` output, 2026-12-24). Whether a branch a behavior names is reached is a join of fixtures with the branch skeleton that I did not run. Whether the coverage lines `spec_check` prints already show these branches, I did not check.
+  - **The scale:** across the S2 chunks I did not count how many rows are partly reached.
+- **Blocks.** Nothing in S2. S3's test rows for partly reached behaviors, from S3.
+- **Raised by.** The orchestrator, from the reports of `input` (b) part 3 and `render` (b) part 4, 2026-12-24.
 
 ## M109. Rows a run writes after its context compacts may carry more errors than those it writes before, and every long run compacts
 - **Found.** W92 of `docs/workflow/learnings.md`: with the maintainer's `autoCompactWindow` of 300,000 for `claude-opus-5-5`, 13 of 19 S2 runs of `ferrum-view` compacted once (`preTokens` 265,085 to 291,697). Of `extension (a)`'s 116 behaviors, its continuation corrected 3 of the 38 written before the run's compaction and 10 of the 49 written after it (Fisher's exact test p = 0.135).

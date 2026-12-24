@@ -199,21 +199,3 @@ check's last ten lines.
 rows), the behaviors flagged by coincidence with their fixtures, the time per program the check printed, the five
 findings that most bear on the design or the pilot review, with ids; then the two lines of `CLAUDE.md` "Reporting
 from a card".
-
-## render (b), part 4
-
-**Redoes:** none
-
-Files: `docview.ts`, the chunk's last (b) part; your behaviors are rows 250 to 307 of
-`docs/parity/ferrum-view/raw/render-behaviors.jsonl` (58, from `view.DocView.updateDeco.render.B1` to
-`view.DocView.scrollIntoView.render.B6`, the (a) run's part 4). Your generator is
-`docs/parity/ferrum-view/oracle/cm6/render/gen-4.ts` (`order.json` names it); extend the
-`docs/parity/ferrum-view/oracle/cm6/render/interp.ts` of parts 1 to 3 (its header lists the ops) and append to
-`docs/parity/ferrum-view/fixtures/render.jsonl` after F0611 with `fixtureWriter(path, false)` and ids from F0612, leaving their
-rows and fixtures as they are; `docs/parity/ferrum-view/raw/render.progress` gains a `fixtures:<behavior id>` entry per behavior.
-The (a) run's page probe `probe-page-docview.ts` under `docs/parity/ferrum-view/oracle/cm6/render/` gives the inputs that
-reach each behavior (scroll cases relative to the viewport, `minWidth` reset by the view state's refresh, wrap points);
-it is not a generator. Throws: row 12 of `docs/parity/ferrum-view/raw/render-throws.jsonl` (`EditorView.coordsForChar` at a
-position outside the document, through `docview.ts:370` and `tile.ts:259`). Open: render-q11 and render-q12 of
-`docs/parity/ferrum-view/raw/render-questions.jsonl`, on your units. Your check, which must pass for the whole chunk:
-`python3 tools/spec_check.py ferrum-view --chunk render`.

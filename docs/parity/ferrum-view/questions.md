@@ -53,3 +53,27 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Bears on it.** It decides the public API of every widget, tooltip, panel, gutter marker and dialog, which the crates above (`language`'s fold widgets, `autocomplete`'s list, `lint`'s and `search`'s panels) and the first consumer's live preview use (its three modes, `docs/foundation/ferrum-foundation.md` §7: in live preview, widgets draw images, tables and embeds, and cm6 keeps a widget whose `eq` holds across a redraw instead of calling `toDOM` again, so that an embed is not rebuilt at each keystroke; the units that decide it are in the render chunk as `CONTRACT`, `docs/decisions/ferrum-view.md` "S1 dispositions (5)"); it decides whether a widget can be tested headless (cm6's `webtest-draw-decoration.ts` tests widgets' DOM); and whether one widget draws on two surfaces. Undoing it after implementation breaks every client.
 - **Blocks.** The Rust form of `WidgetType`, `TooltipView`, `Panel`, `GutterMarker` and the dialog at S5; nothing in S2, whose fixtures record what cm6 does with the content it measures.
 - **Raised by.** The consultant, at S1 dispositions (3), 2026-12-19.
+
+## Q40. Branches cm6 takes on Android or under a shrunk visual viewport get no golden value, though a page in the runner's browser may reach them
+- **Found.**
+  - `input` (b) part 3 wrote a `golden_note` with no fixtures on 19 rows of `docs/parity/ferrum-view/raw/input-behaviors.jsonl` that it reports as Android-only: `view.applyDOMChangeInner.B1` to `B4` (the branch under `browser.android`, `mirrors/cm6/view/src/domchange.ts:193`), `view.EditContextManager.handlers.B1` and `constructor.B1` to `B11`, `view.observers.compositionstart.B1`, `view.compositionEnd.B1` and `view.InputState.update.B1`. All of these go through `EditContextManager`, built only when `window.EditContext && browser.android` (`mirrors/cm6/view/src/domobserver.ts:87`). Partly reached rows (`view.DOMObserver.editContext.B1`, `view.EditorView.composing.B1`) keep the Android side in a note. Throws row 4 of `raw/input-throws.jsonl` (`rangeset.ts:527`, reached only from `EditContextManager`'s `textformatupdate`) got a `golden_note` for the same reason.
+  - `render` (b) part 4 reports that the true side of `view.DocView.scrollIntoView.render.B6` (`mirrors/cm6/view/src/docview.ts:559-561`: `window.innerHeight - window.visualViewport.height > 1`, the on-screen-keyboard path) runs in no fixture. F0799 and F0828 record the condition false, with innerHeight 600 and visualViewport.height 600. The row has fixtures, so it has no `golden_note`, and its true side has no golden value of any kind.
+- **Open because.**
+  - `docs/workflow/specification.md` §5 says a DOM behavior "gets `golden_note` only for what no run of the page can produce (an operating system's input method outside the DevTools protocol, a screen reader, a second window)".
+  - `docs/parity/ferrum-view/plan.md` "The browser" item 6 has a generator run cm6 "under the operating system an in-scope branch distinguishes (mac, windows, linux)". `tools/cm6/browser.ts:48-55` (`PLATFORMS`, `UA`) offers those three, passed to `Emulation.setUserAgentOverride` (`browser.ts:354`).
+  - `tools/cm6/page.ts` has no op that changes the visual viewport.
+  - Neither text says whether a platform or a viewport state cm6 branches on, but the runner does not offer, counts as something no run of the page can produce.
+- **Bears on it.**
+  - **The facts I checked.**
+    - `mirrors/cm6/view/src/browser.ts:1` reads `navigator` at module load. On 2026-12-24, the headless Chromium here (`/usr/bin/chromium`, HeadlessChrome/156) gave `typeof window.EditContext` "function" and `typeof window.visualViewport` "object" on a plain page.
+  - **Deductions, not run with cm6:**
+    - a page whose user agent names Android would make `browser.android` true. With `window.EditContext` present, it would build `EditContextManager`.
+    - a DevTools emulation that sets the visual viewport smaller than the window may make `docview.ts:559` true.
+    - I did not check which `Emulation` method does that.
+  - **What cm6 covers, and the D8 boundary.**
+    - These paths are cm6's handling of Android's input (the EditContext manager, the Android branch of `applyDOMChangeInner`) and of an on-screen keyboard that covers part of the window.
+    - The behaviors are in scope: the S1 dispositions kept them.
+    - How far a DOM input path carries over to native input is D8's question (`docs/decisions/`), which I did not reopen. With a `golden_note`, a row's expected values come from cm6 test assertions (`specification.md` §5). I did not check whether cm6's tests assert these paths.
+  - **Who meets it.** S3's test rows for these behaviors, and the conformance verdicts for them. A `golden_note` row without assertions leaves them with no expected value.
+- **Blocks.** Nothing in S2: both chunks' checks pass. S3 rows for these behaviors, from S3.
+- **Raised by.** The orchestrator, from the reports of `input` (b) part 3 and `render` (b) part 4, 2026-12-24.

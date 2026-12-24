@@ -3,8 +3,8 @@
 // fields of decorations, gutters, layers and dialogs, the widget lifecycle calls). Part 1
 // (docs/parity/ferrum-view/cards/spec-auditor.md "render (b), part 1") wrote the ops below up to "Part 2"; part 2
 // ("render (b), part 2": the tile builder of buildtile.ts) wrote the ops under "Part 2"; part 3 ("render (b), part
-// 3": the tile tree of tile.ts) the ops under "Part 3"; part 4 extends this file. Every fixture of
-// docs/parity/ferrum-view/fixtures/render.jsonl stores the `input` this module ran; `run(input)`
+// 3": the tile tree of tile.ts) the ops under "Part 3"; part 4 ("render (b), part 4": docview.ts) the ops under
+// "Part 4". Every fixture of docs/parity/ferrum-view/fixtures/render.jsonl stores the `input` this module ran; `run(input)`
 // returns the output written beside it. The chunk runs in the page of tools/cm6/browser.ts (oracle/cm6/order.json
 // `engines`); the generators are docs/parity/ferrum-view/oracle/cm6/render/gen-1.ts (part 1) to gen-4.ts.
 //
@@ -324,9 +324,77 @@
 // widget.make also takes cls "hidden" (class W4, a subclass of W whose isHidden is true) and cls "watch" (class W3, a
 // subclass of W whose destroy(dom) pushes ["destroy", name, dom's text, the kind (tile.kind) of the parent of dom's
 // tile at that moment, or null]).
+// Part 4: the document view (docview.ts). The view's DocView is view.docView. One range of a decoration set as data
+// (docView.decorations, docView.editContextFormatting): [from (pos), to (pos), what], what being {gap: height} for a
+// block gap widget, the widget's name (as in the tile tree) for a widget, the mark's class or {line: class} when the
+// spec has a class, {line: null} for a line decoration without class, "replace" for a replacement without widget, and
+// the mark's tagName (or "mark") otherwise. A rectangle is as in Part 3.
+//   docView.decorations {view: expr}   [each set of docView.decorations, in order, as a list of ranges] {internal}
+//   docView.decoIdentity {view: expr}   [{firstIsFormatting: decorations[0] === docView.editContextFormatting,
+//                                   lastIsLineGaps: the last set === view.viewState.lineGapDeco}] {internal, identity}
+//   docView.dynamicMap {view: expr}   [a copy of docView.dynamicDecorationMap] {internal}
+//   docView.wrapperSets {view: expr}   [for each set of docView.blockWrappers: [from (pos), to (pos), tagName] of each
+//                                   range in iteration order] {internal}
+//   docView.blockGaps {view: expr}  [for each range of docView.computeBlockGapDeco(): {from (pos), to (pos), height,
+//                                   startSide, endSide, block, point, inclusive, isBlockGap}] {internal}
+//   docView.editContextFormatting {view: expr}   [{ranges, isNone: the set === Decoration.none}] {internal, identity}
+//   effect.editContextFormatting {ranges: [expr]}   [setEditContextFormatting.of(Decoration.set(ranges, true))]
+//                                   {internal}
+//   docView.spy {view: expr, log: expr}   [wraps the docView's update and updateInner for the rest of the program;
+//                                   undefined]: updateInner(changes, composition) pushes ["redraw", [[fromA, toA,
+//                                   fromB, toB] of each changed range]] (pos) before it runs, update(u) pushes
+//                                   ["update", its result, u.transactions.length] after it runs {internal, callbacks}
+//   docView.minWidth {view: expr}   [{minWidth, from (pos), to (pos): docView.minWidthFrom, minWidthTo, flexBasis: the
+//                                   style.flexBasis of the document tile's element}] {internal}
+//   docView.setMinWidth {view: expr, minWidth?, from?: arg, to?: arg}   [sets the fields given; undefined]; from, to
+//                                   (pos) {internal}
+//   docView.coordsAt {view: expr, pos: arg, side, rtl?}   [docView.coordsAt(pos, side) or with rtl, as a rectangle];
+//                                   pos (pos) {internal}
+//   docView.coordsForChar {view: expr, pos: arg}   [docView.coordsForChar(pos) as a rectangle]; pos (pos) {internal}
+//   docView.lineHasWidget {view: expr, pos: arg}   [docView.lineHasWidget(pos)]; pos (pos) {internal}
+//   docView.textDirectionAt {view: expr, pos: arg}   [docView.textDirectionAt(pos)]; pos (pos) {internal}
+//   docView.measureLines {view: expr, from: arg, to: arg}   [docView.measureVisibleLineHeights({from, to}): the
+//                                   heights in pixels]; from, to (pos) {internal}
+//   docView.measureTextSize {view: expr}   [docView.measureTextSize()] {internal}
+//   docView.scrollIntoView {view: expr, target: expr}   [docView.scrollIntoView(target); undefined] {internal}
+//   view.viewports {view: expr}     [[from (pos), to (pos)] of each of view.viewState.viewports] {internal}
+//   view.scaleY {view: expr}        [view.scaleY] {api}
+//   view.lineBlockAt {view: expr, pos: arg}   [{from (pos), to (pos), top, bottom} of view.lineBlockAt(pos)]; pos
+//                                   (pos) {api}
+//   view.requestMeasure {view: expr}   [view.requestMeasure(); undefined] {api}
+//   view.setScroll {view: expr, top?, left?}   [sets view.scrollDOM.scrollTop and scrollLeft, those given; undefined]
+//                                   {api}
+//   view.scrollPos {view: expr}     [{top, left}: view.scrollDOM.scrollTop and scrollLeft] {api}
+//   view.sizes {view: expr}         [{contentClientWidth: view.contentDOM.clientWidth, scrollClientWidth, offsetWidth,
+//                                   offsetHeight: of view.scrollDOM}] {api}
+//   view.coordsForChar {view: expr, pos: arg}   [view.coordsForChar(pos) as a rectangle]; pos (pos), and the position
+//                                   in the message "No tile at position <pos>" {api}
+//   view.textDirectionAt {view: expr, pos: arg}   [view.textDirectionAt(pos)]; pos (pos) {api}
+//   view.textDirection {view: expr}   [view.textDirection] {api}
+//   view.scrollSnapshot {view: expr}   [view.scrollSnapshot().value: a ScrollTarget] {api}
+//   view.docLength {view: expr}     [view.state.doc.length] (pos) {api}
+//   ext.decorationsFnLog {log: expr, name, ranges: [expr], fresh?}   [EditorView.decorations.of(f)]: f(view) pushes
+//                                   [name] and returns one set Decoration.set(ranges, true) built once, or a new set
+//                                   built from ranges at each call when fresh is true {api, callbacks}
+//   ext.perLineTextDirection {}     [EditorView.perLineTextDirection.of(true)] {api}
+//   ext.scrollHandler {log: expr, name, returns}   [EditorView.scrollHandler.of(f)]: f(view, range, opts) pushes
+//                                   [name, range.head (pos), range.anchor (pos), opts.y, opts.x, opts.yMargin,
+//                                   opts.xMargin, opts is a ScrollTarget], then returns true (returns "true"), false
+//                                   ("false") or throws new Error("boom") ("throw") {api, callbacks}
+//   scrollTarget.make {head: arg, anchor?: arg, assoc?, y, x, yMargin, xMargin, isSnapshot?}   [new ScrollTarget(range,
+//                                   y, x, yMargin, xMargin, isSnapshot (false when absent)), range
+//                                   EditorSelection.range(anchor, head) when anchor is given, else
+//                                   EditorSelection.cursor(head, assoc (0 when absent))]; head, anchor (pos) {internal}
+//   scrollTarget.fields {of: expr}  [{head (pos), anchor (pos), y, x, yMargin, xMargin, isSnapshot}] {internal}
+//   editor.style {prop, value}      [sets that style property of the page's <div id="editor">; undefined] {harness}
+//   window.viewport {}              [{exists: whether window.visualViewport exists, innerHeight, height, offsetTop:
+//                                   of the visual viewport, null when it does not exist}] {harness}
+//   str.repeat {text: arg, count}   [String(text) repeated count times] {harness}
+// widget.make also takes tag (the tag of the element toDOM returns, in place of <strong> for an inline widget and <hr>
+// for a block widget) and style (that element's style.cssText).
 import {EditorView, Decoration, WidgetType, BlockWrapper, GutterMarker, gutter, layer, showDialog, getDialog,
   drawSelection, tooltips, showTooltip, ViewPlugin} from "@codemirror/view"
-import {EditorState, StateEffect, StateField, Compartment, Prec, RangeSet} from "@codemirror/state"
+import {EditorState, StateEffect, StateField, Compartment, Prec, RangeSet, EditorSelection} from "@codemirror/state"
 import {combineAttrs, attrsEq, noAttrs, updateAttrs as updateAttrsFn} from "../../../../../../.harness/view/cm6/view/src/attributes"
 import {theme, darkTheme, buildTheme, baseThemeID, baseLightID, baseDarkID, lightDarkIDs, baseTheme}
   from "../../../../../../.harness/view/cm6/view/src/theme"
@@ -336,7 +404,7 @@ import {TextTile, WidgetTile, LineTile, MarkTile, BlockWrapperTile, WidgetBuffer
   from "../../../../../../.harness/view/cm6/view/src/tile"
 import browser from "../../../../../../.harness/view/cm6/view/src/browser"
 import {BlockGapWidget, TileUpdate} from "../../../../../../.harness/view/cm6/view/src/buildtile"
-import {ChangedRange} from "../../../../../../.harness/view/cm6/view/src/extension"
+import {ChangedRange, ScrollTarget, setEditContextFormatting} from "../../../../../../.harness/view/cm6/view/src/extension"
 import {StyleModule} from "../../../../../../.harness/view/node_modules/style-mod/src/style-mod.js"
 import {Language, Program, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
@@ -459,9 +527,12 @@ o("decoField.ext", ["api"], (a, p) => p.ev(a.of).field)
 o("decoField.set", ["api"], (a, p) => p.ev(a.of).effect.of(Decoration.set(a.ranges.map((x: any) => p.ev(x)), true)))
 
 class W extends WidgetType {
-  constructor(readonly log: any[], readonly name: string, readonly key: string, readonly accepts: boolean, readonly coords: any) { super() }
+  constructor(readonly log: any[], readonly name: string, readonly key: string, readonly accepts: boolean, readonly coords: any,
+              readonly tag: string | null = null, readonly css: string | null = null) { super() }
   eq(other: W) { return other.key == this.key }
-  toDOM() { this.log.push(["toDOM", this.name]); const s = document.createElement("strong"); s.textContent = this.name; return s }
+  /** The element of toDOM: tag (default dflt) and style cssText when given (part 4). */
+  el(dflt: string) { const s = document.createElement(this.tag ?? dflt); s.textContent = this.name; if (this.css != null) s.style.cssText = this.css; return s }
+  toDOM() { this.log.push(["toDOM", this.name]); return this.el("strong") }
   updateDOM(dom: HTMLElement, _view: EditorView, from: any) {
     this.log.push(["updateDOM", this.name, dom.textContent, from?.name ?? null])
     if (this.accepts) dom.textContent = this.name
@@ -472,12 +543,12 @@ class W extends WidgetType {
 }
 class W2 extends W {}
 class B extends W {
-  toDOM() { this.log.push(["toDOM", this.name]); const s = document.createElement("hr"); s.textContent = this.name; return s }
+  toDOM() { this.log.push(["toDOM", this.name]); return this.el("hr") }
 }
 o("widget.make", ["api", "callbacks"], (a, p) => {
   const cls = a.cls == "inline" ? W : a.cls == "other" ? W2 : a.cls == "block" ? B : a.cls == "watch" ? W3 : a.cls == "hidden" ? W4 : null
   if (!cls) throw new Error("render: widget.make cls " + a.cls)
-  return new cls(p.ev(a.log), a.name, a.key ?? a.name, a.accepts ?? false, "coords" in a ? A(p, a.coords) : null)
+  return new cls(p.ev(a.log), a.name, a.key ?? a.name, a.accepts ?? false, "coords" in a ? A(p, a.coords) : null, a.tag ?? null, a.style ?? null)
 })
 
 // ---- block wrappers
@@ -835,3 +906,115 @@ o("dom.rects", ["harness"], (a, p) => Array.from(p.ev(a.of).getClientRects()).ma
 o("dom.rect", ["harness"], (a, p) => rectOf(p.ev(a.of).getBoundingClientRect()))
 o("dom.nodeName", ["harness"], (a, p) => p.ev(a.of).nodeName)
 o("dom.text", ["harness"], (a, p) => { const n = p.ev(a.of); return n.nodeType == 3 ? n.nodeValue : n.textContent })
+
+
+// ---- Part 4: the document view (docview.ts)
+const dvOf = (v: any) => v.docView
+/** One range of a decoration set as data: [from, to, what]; what is {gap: height} for a block gap, the mark's class,
+ * {line: class} for a line decoration, the widget's name, or "replace" for a replacement without widget. */
+function decoWhat(val: any): any {
+  if (val.widget instanceof BlockGapWidget) return {gap: val.widget.height}
+  if (val.widget) return widgetName(val.widget)
+  if (val.spec?.class != null) return val.isLine ? {line: val.spec.class} : val.spec.class
+  if (val.isLine) return {line: null}
+  return val.point ? "replace" : (val.spec?.tagName ?? "mark")
+}
+const setRanges = (set: any) => { const r: any[] = []; set.between(0, 1e9, (f: number, t: number, val: any) => { r.push([f, t, decoWhat(val)]) }); return r }
+o("docView.decorations", ["internal"], (a, p) => dvOf(p.ev(a.view)).decorations.map(setRanges))
+o("docView.decoIdentity", ["internal", "identity"], (a, p) => {
+  const v = p.ev(a.view), d = dvOf(v)
+  return {firstIsFormatting: d.decorations[0] === d.editContextFormatting, lastIsLineGaps: d.decorations[d.decorations.length - 1] === v.viewState.lineGapDeco}
+})
+o("docView.dynamicMap", ["internal"], (a, p) => dvOf(p.ev(a.view)).dynamicDecorationMap.slice())
+o("docView.wrapperSets", ["internal"], (a, p) => dvOf(p.ev(a.view)).blockWrappers.map((set: any) => {
+  const out: any[] = []; for (let c = set.iter(); c.value; c.next()) out.push([c.from, c.to, c.value.tagName]); return out
+}))
+o("docView.blockGaps", ["internal"], (a, p) => {
+  const out: any[] = []
+  dvOf(p.ev(a.view)).computeBlockGapDeco().between(0, 1e9, (f: number, t: number, val: any) => {
+    out.push({from: f, to: t, height: val.widget.height, startSide: val.startSide, endSide: val.endSide, block: val.block, point: val.point,
+      inclusive: val.spec.inclusive, isBlockGap: val.spec.isBlockGap})
+  })
+  return out
+})
+o("view.viewports", ["internal"], (a, p) => p.ev(a.view).viewState.viewports.map((x: any) => [x.from, x.to]))
+o("view.scaleY", ["api"], (a, p) => p.ev(a.view).scaleY)
+o("view.lineBlockAt", ["api"], (a, p) => { const b = p.ev(a.view).lineBlockAt(A(p, a.pos)); return {from: b.from, to: b.to, top: b.top, bottom: b.bottom} })
+o("docView.editContextFormatting", ["internal", "identity"], (a, p) => {
+  const f = dvOf(p.ev(a.view)).editContextFormatting
+  return {ranges: setRanges(f), isNone: f === Decoration.none}
+})
+o("effect.editContextFormatting", ["internal"], (a, p) => setEditContextFormatting.of(Decoration.set(a.ranges.map((x: any) => p.ev(x)), true)))
+o("ext.decorationsFnLog", ["api", "callbacks"], (a, p) => {
+  const log = p.ev(a.log), name = a.name, set = Decoration.set(a.ranges.map((x: any) => p.ev(x)), true), fresh = a.fresh === true
+  const ranges = fresh ? a.ranges : null
+  return EditorView.decorations.of((_v: any) => { log.push([name]); return fresh ? Decoration.set(ranges.map((x: any) => p.ev(x)), true) : set })
+})
+o("docView.spy", ["internal", "callbacks"], (a, p) => {
+  const d = dvOf(p.ev(a.view)), log = p.ev(a.log)
+  const up = d.update.bind(d), inner = d.updateInner.bind(d)
+  d.updateInner = (changes: any[], comp: any) => {
+    log.push(["redraw", p.passed("docView.spy", changes.map((c: any) => [c.fromA, c.toA, c.fromB, c.toB]))])
+    return inner(changes, comp)
+  }
+  d.update = (u: any) => { const r = up(u); log.push(["update", r, u.transactions.length]); return r }
+  return undefined
+})
+o("docView.minWidth", ["internal"], (a, p) => {
+  const d = dvOf(p.ev(a.view))
+  return {minWidth: d.minWidth, from: d.minWidthFrom, to: d.minWidthTo, flexBasis: d.tile.dom.style.flexBasis}
+})
+o("docView.setMinWidth", ["internal"], (a, p) => {
+  const d = dvOf(p.ev(a.view))
+  if ("minWidth" in a) d.minWidth = a.minWidth
+  if ("from" in a) d.minWidthFrom = A(p, a.from)
+  if ("to" in a) d.minWidthTo = A(p, a.to)
+  return undefined
+})
+o("view.requestMeasure", ["api"], (a, p) => { p.ev(a.view).requestMeasure(); return undefined })
+o("view.setScroll", ["api"], (a, p) => { const v = p.ev(a.view); if ("top" in a) v.scrollDOM.scrollTop = a.top; if ("left" in a) v.scrollDOM.scrollLeft = a.left; return undefined })
+o("view.scrollPos", ["api"], (a, p) => { const v = p.ev(a.view); return {top: v.scrollDOM.scrollTop, left: v.scrollDOM.scrollLeft} })
+o("view.sizes", ["api"], (a, p) => {
+  const v = p.ev(a.view)
+  return {contentClientWidth: v.contentDOM.clientWidth, scrollClientWidth: v.scrollDOM.clientWidth, offsetWidth: v.scrollDOM.offsetWidth, offsetHeight: v.scrollDOM.offsetHeight}
+})
+o("editor.style", ["harness"], a => { (editorParent().style as any)[a.prop] = a.value; return undefined })
+o("docView.coordsAt", ["internal"], (a, p) => {
+  const d = dvOf(p.ev(a.view)), pos = A(p, a.pos)
+  return rectOf("rtl" in a ? d.coordsAt(pos, a.side, a.rtl) : d.coordsAt(pos, a.side))
+})
+o("docView.coordsForChar", ["internal"], (a, p) => rectOf(dvOf(p.ev(a.view)).coordsForChar(A(p, a.pos))))
+o("view.coordsForChar", ["api"], (a, p) => rectOf(p.ev(a.view).coordsForChar(A(p, a.pos))))
+o("docView.lineHasWidget", ["internal"], (a, p) => dvOf(p.ev(a.view)).lineHasWidget(A(p, a.pos)))
+o("docView.textDirectionAt", ["internal"], (a, p) => dvOf(p.ev(a.view)).textDirectionAt(A(p, a.pos)))
+o("view.textDirectionAt", ["api"], (a, p) => p.ev(a.view).textDirectionAt(A(p, a.pos)))
+o("view.textDirection", ["api"], (a, p) => p.ev(a.view).textDirection)
+o("ext.perLineTextDirection", ["api"], () => EditorView.perLineTextDirection.of(true))
+o("docView.measureLines", ["internal"], (a, p) => dvOf(p.ev(a.view)).measureVisibleLineHeights({from: A(p, a.from), to: A(p, a.to)}))
+o("docView.measureTextSize", ["internal"], (a, p) => dvOf(p.ev(a.view)).measureTextSize())
+o("scrollTarget.make", ["internal"], (a, p) => {
+  const head = A(p, a.head)
+  const range = "anchor" in a ? EditorSelection.range(A(p, a.anchor), head) : EditorSelection.cursor(head, a.assoc ?? 0)
+  return new ScrollTarget(range, a.y, a.x, a.yMargin, a.xMargin, a.isSnapshot ?? false)
+})
+o("view.scrollSnapshot", ["api"], (a, p) => p.ev(a.view).scrollSnapshot().value)
+o("scrollTarget.fields", ["internal"], (a, p) => {
+  const t = p.ev(a.of)
+  return {head: t.range.head, anchor: t.range.anchor, y: t.y, x: t.x, yMargin: t.yMargin, xMargin: t.xMargin, isSnapshot: t.isSnapshot}
+})
+o("docView.scrollIntoView", ["internal"], (a, p) => dvOf(p.ev(a.view)).scrollIntoView(p.ev(a.target)))
+o("ext.scrollHandler", ["api", "callbacks"], (a, p) => {
+  const log = p.ev(a.log), name = a.name, returns = a.returns
+  if (!["true", "false", "throw"].includes(returns)) throw new Error("render: ext.scrollHandler returns " + returns)
+  return EditorView.scrollHandler.of((_view: any, range: any, opts: any) => {
+    log.push([name, ...p.passed("ext.scrollHandler", [range.head, range.anchor]), opts.y, opts.x, opts.yMargin, opts.xMargin, opts instanceof ScrollTarget])
+    if (returns == "throw") throw new Error("boom")
+    return returns == "true"
+  })
+})
+o("window.viewport", ["harness"], () => {
+  const vv = (window as any).visualViewport
+  return {exists: !!vv, innerHeight: window.innerHeight, height: vv ? vv.height : null, offsetTop: vv ? vv.offsetTop : null}
+})
+o("str.repeat", ["harness"], (a, p) => String(A(p, a.text)).repeat(a.count))
+o("view.docLength", ["api"], (a, p) => p.ev(a.view).state.doc.length)
