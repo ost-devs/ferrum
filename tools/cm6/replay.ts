@@ -56,6 +56,8 @@ function replayOne(lang: Language, input: any): One {
 // REPLAY_ORACLE=<dir>: the interpreters are <dir>/<chunk>/interp.ts, a copy of the crate's oracle/cm6/ that a reference
 // patch wrote (tools/oracle_patch.py `patched`, `replay_env`), in place of the committed ones
 const interpPath = (crate: string, chunk: string) => process.env.REPLAY_ORACLE ? resolve(process.env.REPLAY_ORACLE, chunk, "interp.ts") : resolve("docs", "parity", crate, "oracle", "cm6", chunk, "interp.ts")
+// REPLAY_HARNESS=<dir>: a copy of the harness (tools/oracle_patch.py `patched`), whose cm6 a browser chunk's page
+//   bundles in place of .harness/<package>/ (tools/cm6/browser.ts `harness`, `deep`)
 // REPLAY_FIXTURES=<dir>: the fixture files of that directory (the fresh cases of tools/oracle_fresh.py), not the crate's
 // REPLAY_WRITE=<dir>: also write <dir>/<chunk>.jsonl, every fixture with the output this run gave in place of the
 // recorded one (tools/oracle_patch.py `against`: the outputs of cm6 with a row's patch written in)
@@ -71,8 +73,11 @@ async function engineOf(crate: string, chunk: string) {
     if (order.fresh_realm) throw new Error(`replay: order.json asks a fresh realm per program, and chunk ${chunk} runs under tsx, where programs share one realm`)
     return null
   }
+  // REPLAY_HARNESS (tools/oracle_patch.py `replay_env`): the copy whose cm6 a patch changed; unset, the page ran the
+  // harness's own cm6 under a patched copy's tsconfig, and a patch changed no browser chunk's output (T8, 2026-12-25)
   const {openBrowser} = await import("@harness/browser")
-  return openBrowser({crate, chunk})
+  const harness = process.env.REPLAY_HARNESS
+  return openBrowser({crate, chunk, ...(harness ? {harness, deep: true} : {})})
 }
 
 async function chunkReport(crate: string, chunk: string) {

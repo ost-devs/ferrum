@@ -149,7 +149,7 @@ run that shows the note wrong); the behaviors and fixtures you added; your quest
 
 ## input part 1, item 4
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-fix.ts docs/parity/ferrum-view/raw/input-questions.jsonl -->
+<!-- refs:planned docs/parity/ferrum-view/raw/input-questions.jsonl -->
 
 **Redoes:** none
 

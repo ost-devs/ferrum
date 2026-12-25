@@ -155,8 +155,10 @@ def patched(crate, row, patch=None, name=None):
 
 def replay_env(tsconfig, env=None):
     """The environment of a tools/cm6/replay.ts run under `tsconfig`: REPLAY_ORACLE names the copy's oracle/cm6/ when
-    the patch wrote one (`patched`), so that the interpreters are the patched ones."""
+    the patch wrote one (`patched`), so that the interpreters are the patched ones; REPLAY_HARNESS names the copy, which
+    a browser chunk's page bundles (tools/cm6/browser.ts `harness`, `deep`) in place of the harness."""
     env = dict(os.environ if env is None else env)
+    env["REPLAY_HARNESS"] = os.path.dirname(os.path.abspath(tsconfig))
     o = os.path.join(os.path.dirname(os.path.abspath(tsconfig)), "oracle", "cm6")
     if os.path.isdir(o): env["REPLAY_ORACLE"] = o
     else: env.pop("REPLAY_ORACLE", None)

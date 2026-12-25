@@ -32,11 +32,16 @@
 // - With NODE_V8_COVERAGE set, V8's precise coverage of each page's bundle is written to that directory in Node's
 //   format, the bundle and its source map kept under .scratch/browser-runner/, so that c8 maps it to cm6's source as it
 //   does a Node run's (property 7).
+// - For tools/cm6/mutants.mts (docs/parity/ferrum-view/plan.md, step T8): `runWith(input, {pre, hits, limit})` runs a
+//   script before the bundle in the program's fresh document (a mutant's id), returns the branch entries the program
+//   reached (`hits`) and its time on its page (`ms`), and gives {"timeout": limit} for a program, or a bundle load,
+//   past its limit; `openBrowser({harness: <copy>, deep: true})` bundles a copy of the harness, an interpreter's
+//   relative imports of the harness's cm6 modules included.
 import {spawn, type ChildProcess} from "node:child_process"
 import {createRequire, SourceMap} from "node:module"
 import {createHash} from "node:crypto"
 import {cpus} from "node:os"
-import {mkdirSync, readFileSync, writeFileSync, existsSync} from "node:fs"
+import {mkdirSync, readFileSync, writeFileSync, existsSync, statSync} from "node:fs"
 import {basename, dirname, join, resolve} from "node:path"
 import {fileURLToPath, pathToFileURL} from "node:url"
 import {throwSite} from "@harness/program"
@@ -204,7 +209,7 @@ class Page {
   /** The V8 coverage of the bundle in the realms this page has left, merged (with NODE_V8_COVERAGE set). */
   coverage: any = null
   constructor(readonly cdp: Cdp, readonly session: string, readonly platform: Platform, readonly bundleUrl: string,
-              readonly load: (page: Page) => Promise<void>, readonly merge: (covs: any[]) => any,
+              readonly load: (page: Page, pre?: string, limit?: number) => Promise<void>, readonly merge: (covs: any[]) => any,
               readonly site: (stack: string) => string) {}
   send(method: string, params: any = {}) { return this.cdp.send(method, params, this.session) }
   /** Evaluate an expression in the page; its value (by value), or a thrown Error with the page's message. */
@@ -259,10 +264,23 @@ class Page {
     const mine = {result: result.filter((s: any) => s.url == this.bundleUrl)}
     this.coverage = this.coverage ? this.merge([this.coverage, mine]) : mine
   }
-  async one(input: any, replay: boolean, watch: string[] = [], limit?: number): Promise<One> {
+  /** `o.pre`: a script run in the program's new document before cm6's bundle (a fresh document even for the page's
+   * first program); `o.hits`: the entries of the global set `__fh` after the program, as `hits` (tools/cm6/mutate.cjs
+   * writes both: a mutant's id in `__fm`, the branch entries a program reached in `__fh`), with `ms` the program's time
+   * on this page, its load included and the wait for a free page not (tools/cm6/mutants.mts sets each mutant's limit
+   * from it). */
+  async one(input: any, replay: boolean, watch: string[] = [], limit?: number, o: {pre?: string, hits?: boolean} = {}): Promise<One & {hits?: number[], ms?: number}> {
+    const start = Date.now()
     // property 9: each program in a realm no earlier program ran in, so that cm6's module state starts as a page load
     // leaves it (the bidi analysis' arrays, keymap's pending prefix, module-level facets and plugins)
-    if (this.used) { await this.takeCoverage(); await this.load(this) }
+    if (this.used || o.pre != null) {
+      await this.takeCoverage()
+      // with `pre` (a mutant on), cm6's module code may loop: the load takes the program's limit too
+      try { await this.load(this, o.pre, o.pre != null ? limit : undefined) } catch (e) {
+        if (!(e instanceof Terminated) || limit == null) throw e
+        return {output: {timeout: limit}, unread: [], ran: [], thrownAt: null}
+      }
+    }
     this.used = true
     const deadline = Date.now() + (limit ?? NO_LIMIT)
     const ev = (expression: string) => this.eval(expression, false, Math.max(1, deadline - Date.now()))
@@ -279,6 +297,7 @@ class Page {
     // frames are mapped here, so that `thrownAt` is the cm6 site tools/cm6/program.ts `throwSite` gives in Node
     const {stack, ...done} = r.done
     if (done.thrownAt === "" && stack) done.thrownAt = this.site(stack)
+    if (o.hits) { done.hits = JSON.parse(await this.eval("JSON.stringify([...(globalThis.__fh ?? [])])")); done.ms = Date.now() - start }
     return done
   }
 }
@@ -305,7 +324,7 @@ export class Runner {
   private size = Math.max(1, Number(process.env.FERRUM_PAGES) || Math.min(4, cpus().length))
   private constructor(private child: ChildProcess, readonly cdp: Cdp, private bundle: {code: string, url: string}, readonly version: string, readonly patches: string[], private harness: string, private site: (stack: string) => string) {}
 
-  static async open(o: {crate: string, chunk: string | null, tests?: {dir: string, files: string[]}, harness?: string}): Promise<Runner> {
+  static async open(o: {crate: string, chunk: string | null, tests?: {dir: string, files: string[]}, harness?: string, deep?: boolean}): Promise<Runner> {
     const base = join(REPO, "docs", "parity", o.crate)
     const oracle = process.env.REPLAY_ORACLE ? resolve(process.env.REPLAY_ORACLE) : join(base, "oracle", "cm6")
     // the package: order.json's, else the crate's name without "ferrum-" (a crate with no chunk yet, for metrics)
@@ -335,7 +354,21 @@ export class Runner {
       // range as reached (special-chars.ts, which no chunk of the trial imports, came out with no line unreached)
       treeShaking: false,
       define: {"process.env.ORACLE_SEED_SALT": JSON.stringify(process.env.ORACLE_SEED_SALT ?? "")},
-      plugins: [{name: "it-lines", setup(b: any) {
+      plugins: [{name: "deep-imports", setup(b: any) {
+        // `deep` (tools/cm6/mutants.mts): an interpreter's relative import of a module of .harness/<package>/cm6/ (an
+        // internal: decoration's PointDecoration, heights' heightRelevantDecoChanges) is the copy's module, so that
+        // the page holds one instance of it: unredirected, `instanceof PointDecoration` failed on the copy's
+        // decorations (37 of decoration's fixtures), and code reached through the import ran unmutated
+        const from = join(REPO, ".harness", pkg, "cm6") + "/", to = join(harness, "cm6") + "/"
+        if (!o.deep || from == to) return
+        b.onResolve({filter: /\.harness\//}, (a: any) => {
+          const p = resolve(a.resolveDir, a.path)
+          if (!p.startsWith(from)) return undefined
+          const q = to + p.slice(from.length)
+          for (const c of [q, q + ".ts", join(q, "index.ts")]) if (existsSync(c) && statSync(c).isFile()) return {path: c}
+          throw new Error(`browser: ${a.path} has no counterpart in the copy ${harness}`)
+        })
+      }}, {name: "it-lines", setup(b: any) {
         // each it() call of a test file carries its line, as tools/cm6/run_tests.ts reads it from the stack in Node
         b.onLoad({filter: /\/webtest-[^/]*\.ts$/}, (a: any) => ({loader: "ts", contents: readFileSync(a.path, "utf8").split("\n")
           .map((l: string, i: number) => l.replace(/(^|[^\w.$])it\(/g, `$1__ferrumIt(${JSON.stringify(basename(a.path))}, ${i + 1}, `)).join("\n")}))
@@ -376,7 +409,7 @@ export class Runner {
   private async newPage(platform: Platform): Promise<Page> {
     const {targetId} = await this.cdp.send("Target.createTarget", {url: "about:blank"})
     const {sessionId} = await this.cdp.send("Target.attachToTarget", {targetId, flatten: true})
-    const page = new Page(this.cdp, sessionId, platform, this.bundle.url, p => this.loadDocument(p), merger(this.harness), this.site)
+    const page = new Page(this.cdp, sessionId, platform, this.bundle.url, (p, pre, limit) => this.loadDocument(p, pre, limit), merger(this.harness), this.site)
     const major = /\/(\d+)\./.exec(this.version)?.[1] ?? "0"
     await page.send("Page.enable")
     await page.send("Inspector.enable")  // Inspector.targetCrashed
@@ -394,7 +427,7 @@ export class Runner {
     return page
   }
   /** A new document in the page, with the clock installed and the bundle run in its realm. */
-  private async loadDocument(page: Page): Promise<void> {
+  private async loadDocument(page: Page, pre?: string, limit?: number): Promise<void> {
     if (page.resized || !page.used) {
       await page.send("Emulation.setDeviceMetricsOverride", WINDOW)
       await page.send("Emulation.setPageScaleFactor", {pageScaleFactor: 1})
@@ -405,7 +438,8 @@ export class Runner {
     // precise coverage is started again in each new document: started once, the realms after the first gave V8's
     // best-effort coverage (function counts, no blocks), which @bcoe/v8-coverage's merge drops beside block coverage
     // (heights' 281 programs: 567 calls of heightMetrics taken, 2 merged)
-    await page.eval(this.bundle.code.replace(/\n\/\/# sourceMappingURL=/, `\n// realm ${String(++this.realms).padStart(9, "0")}\n//# sourceMappingURL=`))
+    if (pre != null) await page.eval(pre)
+    await page.eval(this.bundle.code.replace(/\n\/\/# sourceMappingURL=/, `\n// realm ${String(++this.realms).padStart(9, "0")}\n//# sourceMappingURL=`), false, limit)
   }
 
   /** Run `f` on a page of the platform's pool: a free one, a new one below the pool's size, else the next one freed. */
@@ -432,6 +466,8 @@ export class Runner {
   async run(input: any, limit?: number): Promise<any> { return (await this.withPage(platformOf(input), p => p.one(input, false, [], limit))).output }
   /** One fixture input replayed with every key read recorded (tools/cm6/replay.ts); `limit` as in `run`. */
   async replayOne(input: any, watch: string[] = [], limit?: number): Promise<One> { return this.withPage(platformOf(input), p => p.one(input, true, watch, limit)) }
+  /** One input run as `run` runs it, with `pre` and `hits` as Page.one takes them (tools/cm6/mutants.mts). */
+  async runWith(input: any, o: {limit?: number, pre?: string, hits?: boolean}): Promise<One & {hits?: number[], ms?: number}> { return this.withPage(platformOf(input), p => p.one(input, false, [], o.limit, o)) }
 
   /** The descriptive key `engine` of a fixture's input (property 3): the browser build, the font file's hash, the
    * platform cm6 detected in that page, the page's Unicode fingerprint (page.ts `assignedCount`) and the patches of
@@ -482,7 +518,7 @@ export class Runner {
 
 const platformOf = (input: any): Platform => input && typeof input == "object" && typeof input.platform == "string" ? input.platform : "linux"
 
-export const openBrowser = (o: {crate: string, chunk: string | null, harness?: string}) => Runner.open(o)
+export const openBrowser = (o: {crate: string, chunk: string | null, harness?: string, deep?: boolean}) => Runner.open(o)
 
 /** cm6's webtest files of a test directory (<copy>/cm6/<package>/test) run in the page of linux: one JSON line per
  * it() call, in the format of tools/cm6/run_tests.ts. */
