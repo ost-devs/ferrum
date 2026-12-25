@@ -149,27 +149,30 @@ by the generator: a behavior you add after a run goes into the generator, and th
 run that shows the note wrong); the behaviors and fixtures you added; your questions' ids; then the two lines of
 `CLAUDE.md` "Reporting from a card".
 
-## render part 1, item 4
+## render part 2, item 4
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-fix.ts docs/parity/ferrum-view/raw/render-questions.jsonl -->
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-fix-2.ts docs/parity/ferrum-view/raw/render-questions.jsonl -->
 
 **Redoes:** none
 
-- Chunk `render`, part 1: `python3 tools/spec_verify.py ferrum-view mismatches --chunk render --part 1` prints 10
-  mismatches, 3 high, on 10 subjects (`view.cm6.033` and `contracts:render:3` to `:22`). Part 2 (the other 9) is the
-  next run's.
+- Chunk `render`, part 2: `python3 tools/spec_verify.py ferrum-view mismatches --chunk render --part 2` prints 9
+  mismatches, 2 high (one is `view.EditorView.updateAttrs.B5`), on 8 subjects (`view.cm6.079` to
+  `view.BlockWrapperSpec.attributes.B1`). Part 1's rows are done: leave them; `view.TileUpdate.forward.render.B1` and
+  `B2` were stated there.
 - Also, from `docs/decisions/ferrum-view.md` "2026-12-25 · S4 items 3 and 4: the second sample, the uncrossed claims,
-  item 4", point 3, and the previous entry, point 1: `contracts:render:9` loses `buildtile.ts:686
-  BlockGapWidget.estimatedHeight` from its `units` and the height map's read from its `logic` (that unit is `DROP`;
-  its disposition stands). The behavior `view.BlockGapWidget.render.B3` is part 2's.
-- Generator: `docs/parity/ferrum-view/oracle/cm6/render/gen-fix.ts`, ids from F0963 (after `gen-s4-4.ts`'s F0962). If
-  no mismatch needs a fixture, write none: `spec_check --chunk render` then fails only on `order.json` naming it; say
-  so in your report and leave `order.json` alone.
+  item 4", point 3, and `docs/parity/ferrum-view/plan.md` row "S4, item 4" (ii): remove the behavior
+  `view.BlockGapWidget.render.B3` from `docs/parity/ferrum-view/raw/behaviors.jsonl` (its unit,
+  `buildtile.ts:686 BlockGapWidget.estimatedHeight`, is `DROP`), and name, in each fixture and test row that names it,
+  the behavior that states the gap's height instead. And, from `heights`' item 4 run: the test rows
+  `webtest-draw-decoration#96` and `#97` of `docs/parity/ferrum-view/raw/tests.jsonl` name `view.BlockInfo.height.B1`
+  among their behaviors.
+- Generator: `docs/parity/ferrum-view/oracle/cm6/render/gen-fix-2.ts`, ids from F0970 (after part 1's `gen-fix.ts`,
+  F0963 to F0969). If no mismatch needs a fixture, write none: `spec_check --chunk render` then fails only on
+  `order.json` naming it; say so in your report and leave `order.json` alone.
 - Questions: ids from `render-q28`.
 
 **Write:** the rows of chunk `render` in `docs/parity/ferrum-view/raw/behaviors.jsonl`,
 `docs/parity/ferrum-view/raw/tests.jsonl`, `docs/parity/ferrum-view/raw/throws.jsonl`,
 `docs/parity/ferrum-view/raw/contracts.jsonl`, `docs/parity/ferrum-view/raw/positions.jsonl` and
-`docs/parity/ferrum-view/raw/inventory.jsonl` (the fields the section "Rows" gives); the `logic` of a unit of chunk
-`render` in `docs/parity/ferrum-view/raw/units.jsonl`; `docs/parity/ferrum-view/oracle/cm6/render/`;
+`docs/parity/ferrum-view/raw/inventory.jsonl` (the fields the section "Rows" gives); `docs/parity/ferrum-view/oracle/cm6/render/`;
 `docs/parity/ferrum-view/fixtures/render.jsonl`; `docs/parity/ferrum-view/raw/render-questions.jsonl`.
