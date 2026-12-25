@@ -183,3 +183,17 @@ Chunks: `view` (24 pairs), `heights` (6), `decoration` (2) and `extension` (1); 
 **Redoes:** none
 
 Chunks: `layer` (2 pairs), `tooltip` (11), `gutter` (0: its one pair is in a row's via already) and `motion` (3); 16 pairs in all at 2026-12-25. Do the common section "S4, contracts via, every via run" for them.
+
+## coverage, extension
+
+**Redoes:** none
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/extension/gen-s4-3.ts -->
+
+Chunk `extension`, its coverage sites with no reason after the last matcher, as the whole `python3 tools/spec_check.py ferrum-view` listed them: `mirrors/cm6/view/src/browser.ts:19`, `:21`, `:27`, `:29` (the version reads of the module-level `browser` object). Also `mirrors/cm6/view/src/dom.ts:309`, the module-level Safari 26 test of `preventScrollSupported`, which lies in no unit and so in no chunk's scope: it is given to this run because it is the same kind of module-level platform read as `browser.ts`. For each site do the item "each coverage site of your scope" of the section "S4 matcher, every matcher run": a fixture that reaches it (the runner's platforms, `tools/cm6/page.ts`), or a `golden_note` naming it as `` `<file>:<line>` `` on the behavior that owns its branch, or, where no behavior owns it, a line in your report (`file:line`, why no input reaches it or why it is out of scope). New fixtures go in `docs/parity/ferrum-view/oracle/cm6/extension/gen-s4-3.ts`, which `order.json` runs after `gen-s4-2.ts`, ids after the file's last. `python3 tools/spec_check.py ferrum-view --chunk extension` with a run passes before you report.
+
+## coverage, tooltip
+
+**Redoes:** none
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/tooltip/gen-s4-2.ts -->
+
+Chunk `tooltip`, its coverage sites with no reason after the last matcher, as the whole `python3 tools/spec_check.py ferrum-view` listed them: `mirrors/cm6/view/src/tooltip.ts:52` (`if (!tip) continue` in `TooltipViewManager.update`) and `mirrors/cm6/view/src/tooltip.ts:680` (`if (pos == null) return` in the hover check). For each site do the item "each coverage site of your scope" of the section "S4 matcher, every matcher run": a fixture that reaches it, or a `golden_note` naming it as `` `<file>:<line>` `` on the behavior that owns its branch, or, where no behavior owns it, a line in your report (`file:line`, why no input reaches it or why it is out of scope). New fixtures go in `docs/parity/ferrum-view/oracle/cm6/tooltip/gen-s4-2.ts`, which `order.json` runs after `gen-s4.ts`, ids after the file's last. `python3 tools/spec_check.py ferrum-view --chunk tooltip` with a run passes before you report.
