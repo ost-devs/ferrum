@@ -216,12 +216,42 @@
 //                                   (pos, result)
 //   cursor.skipAtomsForSelection {sets, selection: expr}   [skipAtomsForSelection(sets, selection), the sets as for
 //                                   cursor.skipAtomicRanges: an EditorSelection, itself] sets' from, to, at (pos)
+// S4, part 2 (docs/parity/ferrum-view/oracle/cm6/motion/gen-s4-2.ts).
+//   ext.lineSeparator {value}       [EditorState.lineSeparator.of(value)] {api}
+//   ext.lineNumbers {}              [lineNumbers(): the line number gutter, drawn inside view.dom] {api}
+//   view.scrollTo {view: expr, top: arg}   [view.scrollDOM.scrollTop = top; undefined. The viewport follows only
+//                                   after a measure (view.requestMeasure, then clock.advance): with clock.advance
+//                                   alone it stayed [0, 943] at scrollTop 10000 in the run of 2026-12-25] {api}
+//   consumer.pageHeight {view: expr}   [Math.max(view.defaultLineHeight, view.scrollDOM.clientHeight - 5): the page
+//                                   height @codemirror/commands' pageInfo passes to moveVertically when no
+//                                   scrollMargins facet is set (mirrors/cm6/commands/src/commands.ts:226, :231)]
+//                                   {api}
+//   range.invertedNoAssoc {from, to}   [SelectionRange.create(from, to, Inverted | no bidi level, undefined): a
+//                                   non-empty range whose head is `from` and whose assoc is 0, which no public
+//                                   constructor of @codemirror/state builds (EditorSelection.range gives a non-empty
+//                                   range an assoc, selection.ts:210; undirectionalRange's head is `to`,
+//                                   selection.ts:219)] {internal} from, to (pos)
+//   ext.isolateSets {sets: [[[from, to, kind]]]}   [one EditorView.bidiIsolatedRanges.of(set) per entry of sets, in
+//                                   order, each set Decoration.set of its ranges (sorted): kind "ltr" or "rtl"
+//                                   Decoration.mark({bidiIsolate: Direction.LTR or RTL}), null
+//                                   Decoration.mark({bidiIsolate: null}), "absent" Decoration.mark({}) (no
+//                                   bidiIsolate key), "replace" Decoration.replace({}); the sets are given to
+//                                   bidiIsolatedRanges only, not drawn] {api} from, to (pos)
+//   isolates.of {view: expr, line}  [getIsolatedRanges(view, view.state.doc.line(line)) (extension.ts:301, not
+//                                   exported; imported from extension.ts itself) as data: per isolate [from, to,
+//                                   "ltr" or "rtl", inner isolates in the same form]] {internal} from, to (pos,
+//                                   result, in the line's text)
+//   ext.blockWidgetDir {}           [EditorView.theme({".widget": {direction: "rtl"}}): every element of class
+//                                   "widget" (the <div> of deco.blockWidget and of deco.replace's "block" widget,
+//                                   the <span> of the inline widgets) gets the CSS direction rtl] {api}
 import {EditorView, Decoration, Direction, BidiSpan, __test, WidgetType, ViewPlugin} from "@codemirror/view"
 import type {DecorationSet} from "@codemirror/view"
 import {EditorState, EditorSelection, StateField, Text, Compartment, RangeSet, SelectionRange} from "@codemirror/state"
 import * as bidi from "../../../../../../.harness/view/cm6/view/src/bidi"
 // not exported by the package (part 2): the same module the bundle holds, by its path in the harness copy
 import {groupAt, blockAt, skipAtomicRanges, skipAtomsForSelection, PosAssoc} from "../../../../../../.harness/view/cm6/view/src/cursor"
+import {getIsolatedRanges} from "../../../../../../.harness/view/cm6/view/src/extension"
+import {lineNumbers} from "@codemirror/view"
 import {Language, Program, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
 
@@ -515,5 +545,20 @@ o("cursor.groupAt", ["internal"], (a, p) => "bias" in a ? groupAt(p.ev(a.state),
 o("cursor.blockAt", ["internal"], (a, p) => blockProps(blockAt(p.ev(a.view), a.pos, a.side)))
 o("cursor.skipAtomicRanges", ["internal"], a => skipAtomicRanges(a.sets.map(markSet), a.pos, a.bias))
 o("cursor.skipAtomsForSelection", ["internal"], (a, p) => skipAtomsForSelection(a.sets.map(markSet), p.ev(a.selection)))
+
+// ---- S4, part 2
+o("ext.lineSeparator", ["api"], a => EditorState.lineSeparator.of(a.value))
+o("ext.lineNumbers", ["api"], () => lineNumbers())
+o("view.scrollTo", ["api"], (a, p) => { (p.ev(a.view) as EditorView).scrollDOM.scrollTop = A(p, a.top); return undefined })
+o("consumer.pageHeight", ["api"], (a, p) => { const v: EditorView = p.ev(a.view)
+  return Math.max(v.defaultLineHeight, v.scrollDOM.clientHeight - 5) })
+o("range.invertedNoAssoc", ["internal"], a => (SelectionRange as any).create(a.from, a.to, 32 | 7, undefined))
+const isoKind = (k: any) => k == "replace" ? Decoration.replace({}) : k == "absent" ? Decoration.mark({})
+  : Decoration.mark({bidiIsolate: k === null ? null : D(k)})
+o("ext.isolateSets", ["api"], a => a.sets.map((set: any[]) =>
+  EditorView.bidiIsolatedRanges.of(Decoration.set(set.map((r: any[]) => isoKind(r[2]).range(r[0], r[1])), true))))
+const isoData = (xs: readonly any[]): any[] => xs.map(i => [i.from, i.to, i.direction == Direction.RTL ? "rtl" : "ltr", isoData(i.inner)])
+o("isolates.of", ["internal"], (a, p) => { const v: EditorView = p.ev(a.view); return isoData(getIsolatedRanges(v, v.state.doc.line(a.line))) })
+o("ext.blockWidgetDir", ["api"], () => EditorView.theme({".widget": {direction: "rtl"}}))
 
 export const run = lang.run

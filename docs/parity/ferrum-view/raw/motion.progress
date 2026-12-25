@@ -207,7 +207,15 @@
   "fixtures:view.MarkDecorationSpec.bidiIsolate.B1",
   "fixtures:throws:part2",
   "fixtures:positions:part2",
-  "fixtures:spec_check part 2"
+  "fixtures:spec_check part 2",
+  "s4-matcher-2:gen-s4-2.ts F0261-F0287",
+  "s4-matcher-2:behaviors view.EditorView.moveByGroup.B9, view.EditorView.moveVertically.B12, view.MarkDecorationSpec.bidiIsolate.B2",
+  "s4-matcher-2:golden notes cursor.ts:60, :99, :137, :307",
+  "s4-matcher-2:positions",
+  "s4-matcher-2:settled (78 entries of cursor.ts and editorview.ts)",
+  "s4-matcher-2:contracts units (12 rows)",
+  "probes:probe-page-rects.ts",
+  "s4-matcher-2:final spec_check and blind_pair --settled runs"
  ],
  "remaining": []
 }
