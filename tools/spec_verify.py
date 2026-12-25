@@ -1,0 +1,144 @@
+"""The measured sample of a crate specification (docs/workflow/specification.md §8 item 3): the draw, and the check that
+every subject drawn has its outcome row, so that a verifier that reads part of what it was given shows (M123).
+
+    python3 tools/spec_verify.py <crate> draw --seed <n>    draws the sample and writes raw/verify-sample.json
+    python3 tools/spec_verify.py <crate> check [--chunk <c> ...]   checks raw/verify-*.jsonl against the sample
+    (either takes --base <dir>, a copy of docs/parity/<crate>/ read and written instead, for a trial)
+
+`draw`: for each chunk of the in-scope inventory rows (disposition not DROP), in sorted order, `random.Random(seed)`
+`.sample` of ceil(10%) of its row ids (sorted), topped up to 20 from the rest with the same generator; then every
+DROP row, every row of raw/contracts.jsonl (keyed `<chunk>:<n>`, its 1-based place among its chunk's rows in that
+file at the draw's commit), and every site of a reason table of verification.md `## Coverage` (a table whose header's
+third column is `reason`; tools/spec_check.py fails on such a site once a fixture reaches it). It prints, per chunk,
+the items drawn with their behavior counts and the term a run's estimate takes for them, and per chunk the contract
+rows, from which the orchestrator forms the runs (docs/parity/<crate>/plan.md, S4 items 3 and 4).
+
+`check`: every row of every raw/verify-<part>.jsonl has the fields of its `check` (below), and every subject of the
+sample (of the chunks named, or all) has its rows: a drawn item one row of each item check, each of its behaviors a
+`claims` row, a contract row a `contract` row (with `via`, a kind for each entry of the row's own `via`), a DROP row a
+`drop` row, a coverage site a `coverage` row. Exit 1 on a malformed row or a subject without its row. It prints the
+mismatches by severity and check, and the `claims` mismatches whose case the row's fixtures and probes do not cross
+(`uncrossed`), which E270 counts.
+
+A row: {"part", "subject", "check", "outcome": "ok"|"mismatch", "severity": "high"|"low" (a mismatch only), "note"}
+plus, for `claims`, "uncrossed": true|false on a mismatch; for `contract`, "via": {callee: "call"|"value"|"argument"|
+"override"|"other"}, how the unit the row names reaches each callee of its `via` at its code (M121: a call at the
+unit; a function handed on as a value; an instance passed where its members may run; a call of a base member an
+override may run). Subjects: an item id, a behavior id, `contracts:<chunk>:<n>`, `coverage:<file>:<line>`.
+"""
+import collections, glob, json, math, os, random, re, subprocess, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from spec_check import reason_sites  # the sites a reason table of verification.md `## Coverage` names (M120)
+ITEM_CHECKS = ("disposition", "tests", "stack", "consumers", "reason", "rerun")
+CHECKS = set(ITEM_CHECKS) | {"claims", "contract", "drop", "coverage"}
+VIA_KINDS = {"call", "value", "argument", "override", "other"}
+# a run's estimate for its drawn items (plan.md "S4, items 3 and 4"): a fixed part per run, a term per chunk it reads
+# the interpreter and runner of, per item and per behavior; the pilot run refits the last three
+PER_CHUNK, PER_ITEM, PER_BEHAVIOR = 8000, 10000, 2000
+
+
+def rows(p):
+    return [json.loads(l) for l in open(p, encoding="utf-8") if l.strip()]
+
+
+def contract_keys(base):
+    n, out = collections.Counter(), []
+    for r in rows(os.path.join(base, "raw", "contracts.jsonl")) if os.path.exists(os.path.join(base, "raw", "contracts.jsonl")) else ():
+        n[r["chunk"]] += 1; out.append((f"{r['chunk']}:{n[r['chunk']]}", r))
+    return out
+
+
+def draw(crate, base, seed):
+    inv = rows(os.path.join(base, "raw", "inventory.jsonl"))
+    beh = rows(os.path.join(base, "raw", "behaviors.jsonl"))
+    nb = collections.Counter(b["item_id"] for b in beh)
+    by = collections.defaultdict(list)
+    for r in inv:
+        if r.get("disposition") != "DROP": by[r.get("chunk") or ""].append(r["id"])
+    rng, items = random.Random(seed), {}
+    for c in sorted(by):
+        items[c] = sorted(rng.sample(sorted(by[c]), math.ceil(len(by[c]) / 10)))
+    total = sum(len(v) for v in items.values())
+    if total < 20:
+        rest = sorted(i for c in by for i in by[c] if i not in items[c])
+        for i in sorted(rng.sample(rest, min(20 - total, len(rest)))):
+            items[next(c for c in by if i in by[c])].append(i)
+    keys = contract_keys(base)
+    sample = {"seed": seed, "commit": subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True).strip(),
+              "items": items, "drop": sorted(r["id"] for r in inv if r.get("disposition") == "DROP"),
+              "contracts": [k for k, _ in keys], "coverage": reason_sites(base)}
+    with open(os.path.join(base, "raw", "verify-sample.json"), "w", encoding="utf-8") as f:
+        json.dump(sample, f, indent=1); f.write("\n")
+    cc = collections.Counter(k.split(":")[0] for k in sample["contracts"])
+    print(f"seed {seed} at {sample['commit']}: {sum(len(v) for v in items.values())} items drawn of {sum(len(v) for v in by.values())} in scope")
+    for c in sorted(items):
+        b = sum(nb[i] for i in items[c])
+        print(f"  {c}: {', '.join(f'{i} ({nb[i]})' for i in items[c])}; {b} behaviors; "
+              f"term {PER_CHUNK + PER_ITEM * len(items[c]) + PER_BEHAVIOR * b:,}; contract rows {cc[c]}")
+    print(f"DROP rows {len(sample['drop'])}; contract rows {len(sample['contracts'])}; coverage sites {len(sample['coverage'])}")
+    print("wrote raw/verify-sample.json")
+
+
+def check(crate, base, chunks):
+    sp = os.path.join(base, "raw", "verify-sample.json")
+    if not os.path.exists(sp): sys.exit("no raw/verify-sample.json: run draw first")
+    s = json.load(open(sp, encoding="utf-8"))
+    beh = rows(os.path.join(base, "raw", "behaviors.jsonl"))
+    inv = {r["id"]: r for r in rows(os.path.join(base, "raw", "inventory.jsonl"))}
+    con = dict(contract_keys(base))
+    want = []  # (chunk, subject, check)
+    for c, ids in s["items"].items():
+        for i in ids:
+            want += [(c, i, k) for k in ITEM_CHECKS]
+            want += [(c, b["id"], "claims") for b in beh if b["item_id"] == i]
+    want += [(k.split(":")[0], f"contracts:{k}", "contract") for k in s["contracts"]]
+    want += [(inv.get(i, {}).get("chunk") or "", i, "drop") for i in s["drop"]]
+    want += [("", f"coverage:{x}", "coverage") for x in s["coverage"]]
+    if chunks: want = [w for w in want if w[0] in chunks or (w[2] in ("drop", "coverage") and "" in chunks)]
+    bad, got = [], collections.defaultdict(list)
+    for p in sorted(glob.glob(os.path.join(base, "raw", "verify-*.jsonl"))):
+        for n, r in enumerate(rows(p), 1):
+            where = f"{os.path.basename(p)}:{n}"
+            miss = [k for k in ("part", "subject", "check", "outcome", "note") if not r.get(k)]
+            if miss: bad.append(f"{where}: no {', '.join(miss)}"); continue
+            if r["check"] not in CHECKS: bad.append(f"{where}: check {r['check']!r} is none of {sorted(CHECKS)}")
+            if r["outcome"] not in ("ok", "mismatch"): bad.append(f"{where}: outcome {r['outcome']!r}")
+            if r["outcome"] == "mismatch" and r.get("severity") not in ("high", "low"): bad.append(f"{where}: a mismatch without severity high or low")
+            if r["check"] == "claims" and r["outcome"] == "mismatch" and not isinstance(r.get("uncrossed"), bool):
+                bad.append(f"{where}: a claims mismatch without uncrossed true or false")
+            if r["check"] == "contract":
+                k = r["subject"].split(":", 1)[1] if r["subject"].startswith("contracts:") else None
+                via = (con.get(k) or {}).get("via") or []
+                kinds = r.get("via") or {}
+                if k not in con: bad.append(f"{where}: {r['subject']} is no contract row of this file")
+                elif set(kinds) != set(via) or not set(kinds.values()) <= VIA_KINDS:
+                    bad.append(f"{where}: via must give one of {sorted(VIA_KINDS)} for each entry of the row's via, and nothing else")
+            got[(r["subject"], r["check"])].append(r)
+    missing = [w for w in want if (w[1], w[2]) not in got]
+    out = [r for v in got.values() for r in v]
+    mm = [r for r in out if r["outcome"] == "mismatch"]
+    print(f"rows {len(out)}; subjects owed {len(want)}, without their row {len(missing)}")
+    for sev in ("high", "low"):
+        c = collections.Counter(r["check"] for r in mm if r.get("severity") == sev)
+        print(f"  {sev}: {sum(c.values())}" + (f" ({', '.join(f'{k} {v}' for k, v in sorted(c.items()))})" if c else ""))
+    print(f"  claims mismatches on a case the row's fixtures and probes do not cross: "
+          f"high {sum(1 for r in mm if r['check'] == 'claims' and r.get('uncrossed') and r['severity'] == 'high')}, "
+          f"low {sum(1 for r in mm if r['check'] == 'claims' and r.get('uncrossed') and r['severity'] == 'low')}")
+    vk = collections.Counter(k for r in out if r["check"] == "contract" for k in (r.get("via") or {}).values())
+    if vk: print(f"  via entries by how the unit reaches them: {', '.join(f'{k} {v}' for k, v in sorted(vk.items()))}")
+    for b in bad[:20]: print(f"FAIL {b}")
+    for c, sub, k in missing[:20]: print(f"FAIL no {k} row for {sub}" + (f" (chunk {c})" if c else ""))
+    if bad or missing: sys.exit(1)
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if not a or a[0] in ("-h", "--help") or len(a) < 2: print(__doc__); sys.exit(0 if a and a[0] in ("-h", "--help") else 2)
+    crate, cmd = a[0], a[1]
+    # --base <dir>: a copy of docs/parity/<crate>/ to read and write instead (a trial)
+    base = a[a.index("--base") + 1] if "--base" in a else os.path.join(ROOT, "docs", "parity", crate)
+    if cmd == "draw" and "--seed" in a: draw(crate, base, int(a[a.index("--seed") + 1]))
+    elif cmd == "check": check(crate, base, [a[i + 1] for i, x in enumerate(a) if x == "--chunk"])
+    else: print(__doc__); sys.exit(2)
