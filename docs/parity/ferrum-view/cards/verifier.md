@@ -116,13 +116,3 @@ Part `drawn-5`. The items drawn: tooltip `view.cm6.217`, `view.cm6.222`, `view.c
 runs: the checks" says.
 
 **Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind drawn --chunk tooltip --chunk view` passes (100 subjects owed).
-
-## contracts: layer, tooltip, gutter, motion
-
-**Redoes:** none
-
-Part `contracts-4`. Every contract row of the chunks `layer`, `tooltip`, `gutter` and `motion` (69). Each is read as
-the section "Contracts runs: the checks" says for a contract row.
-
-**Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind contracts --chunk layer --chunk tooltip --chunk gutter --chunk motion`
-passes (69 subjects owed).
