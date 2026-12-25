@@ -392,6 +392,45 @@
 //   ext.wordChars {chars}           [EditorState.languageData.of(() => [{wordChars: chars}])] {api}
 //   page.fragmentCapture {type}     [undefined] adds a capture listener on <div id="editor"> that moves the event's
 //                                   target into a new DocumentFragment, before cm6's listener sees the event {harness}
+// S4 part 3 (docs/parity/ferrum-view/cards/spec-auditor.md "input matcher, part 3"; generator gen-s4-3.ts). The ec.* ops
+// reach the view's EditContextManager (android pages; mirrors/cm6/view/src/domobserver.ts:559-779) through events
+// dispatched on its EditContext, as the browser delivers them; trusted input.text and input.compose reach the same
+// handlers on an android page with the view focused. Offsets marked (pos, context) count UTF-16 units of the
+// EditContext's text, which is the document from the manager's window start (max(0, main head - 10000) when the
+// window was last reset, domobserver.ts:733-737) to its end; in a document shorter than 10000 units they equal
+// document offsets. Each op throws when the view has no manager.
+// Addition to an op above: ext.lineNumbersHandlers takes, in a config, again: true, which gives that lineNumbers
+// config the handlers object of the config before it (one object passed twice; its name and map are not given).
+//   ec.textupdate {view: expr, start, end, text, selStart, selEnd?}   [undefined] {internal}: what the browser does at
+//                                   an input method's text update: the EditContext's updateText(start, end, text) and
+//                                   updateSelection(selStart, selEnd ?? selStart), then a TextUpdateEvent("textupdate",
+//                                   {updateRangeStart: start, updateRangeEnd: end, text, selectionStart: selStart,
+//                                   selectionEnd}) dispatched on it. start, end, selStart, selEnd (pos, context); the
+//                                   text's length (pos)
+//   ec.event {view: expr, type}     [undefined] a CompositionEvent(type) ("compositionstart", "compositionend")
+//                                   dispatched on the EditContext {internal}
+//   ec.bounds {view: expr, start, end}   [{start, rects}: the EditContext's characterBoundsRangeStart and
+//                                   characterBounds() as [x, y, width, height] each, after a
+//                                   CharacterBoundsUpdateEvent({rangeStart: start, rangeEnd: end}) dispatched on it]
+//                                   start, end (pos, context), result start (pos, context); rects in pixels {internal}
+//   ec.formats {view: expr, formats: [[start, end, style, thickness]], plain?}   [undefined] {internal}: a
+//                                   TextFormatUpdateEvent whose textFormats are new TextFormat({rangeStart: start,
+//                                   rangeEnd: end, underlineStyle: style, underlineThickness: thickness}) each
+//                                   (Chromium accepts only its lower-case keywords: "none", "solid", "dotted",
+//                                   "dashed", "wavy"; "none", "thin", "thick"), or with plain true an Event
+//                                   "textformatupdate" whose getTextFormats returns plain objects with those four
+//                                   fields, as Chromium before 2025 delivered capitalized values ("Dashed",
+//                                   "Squiggle", "Solid", "Thin"; domobserver.ts:646). start, end (pos, context). An
+//                                   exception in cm6's listener is the page's (page.errors), not the op's
+//   ec.read {view: expr, fields: [field]}   [{field: value}] of the manager {internal}: text (the EditContext's text),
+//                                   selection ([selectionStart, selectionEnd] of the EditContext, pos, context), window
+//                                   ([from, to] of the manager, pos), composing (null or {contextBase (pos, context),
+//                                   editorBase (pos), drifted}), pending (a context change awaiting its transaction),
+//                                   handlers ({names: the keys of the handler table in order, protoNull: its prototype
+//                                   is null})
+//   ec.watch {view: expr, log: expr}   [undefined] {internal, callbacks}: the EditContext's updateSelectionBounds is
+//                                   wrapped so that each call pushes ["selectionBounds", x, y, width, height] (pixels)
+//                                   before it runs
 import {EditorView, ViewPlugin, Decoration, WidgetType, keymap, dropCursor, rectangularSelection, crosshairCursor, lineNumbers,
   gutter, placeholder, highlightSpecialChars} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, Transaction, RangeSet, ChangeSet, Text} from "@codemirror/state"
@@ -917,7 +956,8 @@ const gutterHandlers = (p: Program, op: string, log: any[], name: string, map: a
 o("ext.lineNumbersHandlers", ["api", "callbacks"], (a, p) => {
   const log = p.ev(a.log)
   markRead(a.configs)
-  return a.configs.map((c: any) => lineNumbers({domEventHandlers: gutterHandlers(p, "ext.lineNumbersHandlers", log, c.name, c.map)}))
+  let prev: any = null
+  return a.configs.map((c: any) => lineNumbers({domEventHandlers: prev = c.again ? prev : gutterHandlers(p, "ext.lineNumbersHandlers", log, c.name, c.map)}))
 })
 o("ext.gutterHandlers", ["api", "callbacks"], (a, p) => {
   const log = p.ev(a.log)
@@ -954,3 +994,51 @@ o("input.editContext", ["internal"], (a, p) => {
   return {attached: v.contentDOM.editContext === m.editContext, text: m.editContext.text}
 })
 o("view.contentAttrsStyle", ["internal"], (a, p) => (p.ev(a.view) as any).contentAttrs.style ?? null)
+
+// S4, part 3 (the header's "S4 part 3")
+/** The view's EditContextManager (android pages only); throws when the view has none. */
+const ecm = (p: Program, a: any): any => {
+  const m = (p.ev(a.view) as any).observer.editContext
+  if (!m) throw new Error("ec: the view has no EditContextManager (the page is not android, or page.editContextOff ran)")
+  return m
+}
+o("ec.textupdate", ["internal"], (a, p) => {
+  const ctx = ecm(p, a).editContext, selEnd = "selEnd" in a ? a.selEnd : a.selStart
+  ctx.updateText(a.start, a.end, a.text)
+  ctx.updateSelection(a.selStart, selEnd)
+  ctx.dispatchEvent(new (window as any).TextUpdateEvent("textupdate", {updateRangeStart: a.start, updateRangeEnd: a.end, text: a.text,
+    selectionStart: a.selStart, selectionEnd: selEnd}))
+  return undefined
+})
+o("ec.event", ["internal"], (a, p) => { ecm(p, a).editContext.dispatchEvent(new CompositionEvent(a.type)); return undefined })
+o("ec.bounds", ["internal"], (a, p) => {
+  const ctx = ecm(p, a).editContext
+  ctx.dispatchEvent(new (window as any).CharacterBoundsUpdateEvent("characterboundsupdate", {rangeStart: a.start, rangeEnd: a.end}))
+  return {start: ctx.characterBoundsRangeStart, rects: ctx.characterBounds().map((r: DOMRect) => [r.x, r.y, r.width, r.height])}
+})
+o("ec.formats", ["internal"], (a, p) => {
+  const ctx = ecm(p, a).editContext
+  markRead(a.formats)
+  const fs = a.formats.map(([rangeStart, rangeEnd, underlineStyle, underlineThickness]: any[]) => ({rangeStart, rangeEnd, underlineStyle, underlineThickness}))
+  let e: any
+  if (a.plain) { e = new Event("textformatupdate"); Object.defineProperty(e, "getTextFormats", {value: () => fs}) }
+  else e = new (window as any).TextFormatUpdateEvent("textformatupdate", {textFormats: fs.map((f: any) => new (window as any).TextFormat(f))})
+  ctx.dispatchEvent(e)
+  return undefined
+})
+const EC_READ: Record<string, (m: any) => any> = {
+  text: m => m.editContext.text, selection: m => [m.editContext.selectionStart, m.editContext.selectionEnd],
+  window: m => [m.from, m.to], composing: m => m.composing ? {...m.composing} : null, pending: m => !!m.pendingContextChange,
+  handlers: m => ({names: Object.keys(m.handlers), protoNull: Object.getPrototypeOf(m.handlers) === null}),
+}
+o("ec.read", ["internal"], (a, p) => {
+  const m = ecm(p, a), r: any = {}
+  markRead(a.fields)
+  for (const f of a.fields) { if (!EC_READ[f]) throw new Error("ec.read: field " + f); r[f] = EC_READ[f](m) }
+  return r
+})
+o("ec.watch", ["internal", "callbacks"], (a, p) => {
+  const ctx = ecm(p, a).editContext, log = p.ev(a.log), orig = ctx.updateSelectionBounds.bind(ctx)
+  ctx.updateSelectionBounds = (r: DOMRect) => { log.push(["selectionBounds", r.x, r.y, r.width, r.height]); return orig(r) }
+  return undefined
+})
