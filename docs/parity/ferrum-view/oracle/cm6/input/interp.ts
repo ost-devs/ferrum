@@ -224,7 +224,7 @@
 //   ext.trLog {log: expr, show: [field]}   [EditorView.updateListener.of(f)] {api, callbacks}: one entry per
 //                                   transaction of each update, an object with the fields of show: "sel" the
 //                                   transaction's selection in the form of view.selectionFull, or null when it sets
-//                                   none (pos); "userEvent" tr.annotation(Transaction.userEvent) ?? null; "scroll"
+//                                   none (pos, callback); "userEvent" tr.annotation(Transaction.userEvent) ?? null; "scroll"
 //                                   tr.scrollIntoView; "doc" tr.state.doc.toString(); "docChanged"
 //   cell.set {cell: expr, key, value: arg}   [undefined] cell[key] = value {harness}
 //   view.selectionFull {view: expr} [{main, ranges: [{anchor, head, assoc?, goalColumn?, undirectional?}]} of
@@ -270,7 +270,7 @@
 // Extensions {api, callbacks}
 //   ext.clipFilter {log: expr, facet, name, transform}   [EditorView.clipboardInputFilter.of(f) for facet "input",
 //                                   EditorView.clipboardOutputFilter.of(f) for "output"]: f(text, state) pushes [name,
-//                                   text, state.doc.length (pos)] and returns transform(text): "upper" upper case,
+//                                   text, state.doc.length (pos, callback)] and returns transform(text): "upper" upper case,
 //                                   "bang" text + "!", "wrap" "<" + text + ">", "bar" text + "|", "double" text +
 //                                   text, "empty" ""
 //   ext.predicate {log: expr, facet, name, rule, throws?}   [EditorView.clickAddsSelectionRange.of(f) or
@@ -377,6 +377,21 @@
 //                                   view.contentDOM.editContext is the manager's EditContext, text: its text}] {internal}
 //   view.contentAttrsStyle {view: expr}   [view.contentAttrs.style ?? null: the combined style string of the
 //                                   contentAttributes facet before the DOM serializes it] {internal}
+// S4 part 2 (docs/parity/ferrum-view/cards/spec-auditor.md "input matcher, part 2"; generator gen-s4-2.ts).
+// Additions to ops above: ext.trLog hands "sel" and ext.clipFilter hands state.doc.length to p.passed (where
+// "callback", M114); ext.widgets takes shadow (true: the widget's <span> also holds an open shadow root with one
+// <b class="in-shadow">); event.fire takes target {shadowIn: selector}, the first child of the shadow root of the
+// page's first element matching selector.
+//   ext.blockWidget {at, name, height?, side?, to?}   [EditorView.decorations.of(Decoration.set([Decoration.widget({widget,
+//                                   block: true, side}).range(at)]))] at, to (pos) {api}: the widget draws a <div
+//                                   class="w-<name>"> holding "[<name>]", height px tall (30 when absent; its
+//                                   estimatedHeight too), whose ignoreEvent returns false (WidgetType's own
+//                                   returns true, and cm6 would not handle a press on it); side -1 when absent.
+//                                   With `to`: Decoration.replace({widget, block: true}).range(at, to) instead (a
+//                                   block widget replacing at..to; side is not used)
+//   ext.wordChars {chars}           [EditorState.languageData.of(() => [{wordChars: chars}])] {api}
+//   page.fragmentCapture {type}     [undefined] adds a capture listener on <div id="editor"> that moves the event's
+//                                   target into a new DocumentFragment, before cm6's listener sees the event {harness}
 import {EditorView, ViewPlugin, Decoration, WidgetType, keymap, dropCursor, rectangularSelection, crosshairCursor, lineNumbers,
   gutter, placeholder, highlightSpecialChars} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, Transaction, RangeSet, ChangeSet, Text} from "@codemirror/state"
@@ -425,6 +440,7 @@ function node(view: EditorView, t: any): any {
   if (t == "document") return document
   if (typeof t == "object" && "line" in t) return view.contentDOM.querySelectorAll(".cm-line")[t.line]
   if (typeof t == "object" && "selector" in t) return document.querySelector(t.selector)
+  if (typeof t == "object" && "shadowIn" in t) return document.querySelector(t.shadowIn)!.shadowRoot!.firstChild
   throw new Error("event: target " + JSON.stringify(t))
 }
 o("event.fire", ["harness"], (a, p) => {
@@ -692,7 +708,7 @@ o("ext.trLog", ["api", "callbacks"], (a, p) => {
     for (const t of u.transactions) {
       const rec: any = {}
       for (const f of fields) {
-        if (f == "sel") rec.sel = t.selection ? selFull(t.selection) : null
+        if (f == "sel") rec.sel = t.selection ? p.passed("ext.trLog", selFull(t.selection)) : null
         else if (f == "userEvent") rec.userEvent = t.annotation(Transaction.userEvent) ?? null
         else if (f == "scroll") rec.scroll = t.scrollIntoView
         else if (f == "doc") rec.doc = t.state.doc.toString()
@@ -770,7 +786,7 @@ o("ext.clipFilter", ["api", "callbacks"], (a, p) => {
   if (!f) throw new Error("ext.clipFilter: transform " + a.transform)
   const facet = a.facet == "input" ? EditorView.clipboardInputFilter : a.facet == "output" ? EditorView.clipboardOutputFilter : null
   if (!facet) throw new Error("ext.clipFilter: facet " + a.facet)
-  return facet.of((t: string, s: EditorState) => { log.push([name, t, s.doc.length]); return f(t) })
+  return facet.of((t: string, s: EditorState) => { log.push([name, t, p.passed("ext.clipFilter", s.doc.length)]); return f(t) })
 })
 const PREDICATES: Record<string, (e: MouseEvent) => boolean> = {altKey: e => e.altKey, ctrlKey: e => e.ctrlKey, true: () => true, false: () => false}
 o("ext.predicate", ["api", "callbacks"], (a, p) => {
@@ -799,9 +815,13 @@ o("ext.style", ["api", "callbacks"], (a, p) => {
 })
 o("ext.atomic", ["api"], a => { markRead(a.ranges); const set = RangeSet.of(a.ranges.map(([f, t]: number[]) => Decoration.mark({}).range(f, t))); return EditorView.atomicRanges.of(() => set) })
 class ProbeWidget extends WidgetType {
-  constructor(readonly name: string, readonly ignore: string, readonly hidden: boolean, readonly drag: boolean) { super() }
+  constructor(readonly name: string, readonly ignore: string, readonly hidden: boolean, readonly drag: boolean, readonly shadow = false) { super() }
   eq(o: ProbeWidget) { return o.name == this.name }
-  toDOM() { const s = document.createElement("span"); s.textContent = "[" + this.name + "]"; s.className = "w-" + this.name; if (this.drag) s.draggable = true; return s }
+  toDOM() {
+    const s = document.createElement("span"); s.textContent = "[" + this.name + "]"; s.className = "w-" + this.name; if (this.drag) s.draggable = true
+    if (this.shadow) { const b = document.createElement("b"); b.className = "in-shadow"; b.textContent = this.name; s.attachShadow({mode: "open"}).appendChild(b) }
+    return s
+  }
   ignoreEvent(e: Event) { return this.ignore == "all" ? true : this.ignore == "none" ? false : this.ignore == "notX" ? e.type != "x" : (() => { throw new Error("widget: ignore " + this.ignore) })() }
   get isHidden() { return this.hidden }
 }
@@ -814,12 +834,27 @@ class PlainWidget extends WidgetType {
 o("ext.widgets", ["api"], a => {
   markRead(a.specs)
   return EditorView.decorations.of(RangeSet.of(a.specs.map((s: any) => {
-    const widget = s.ignore == "inherit" ? new PlainWidget(s.name) : new ProbeWidget(s.name, s.ignore, !!s.hidden, !!s.draggable)
+    const widget = s.ignore == "inherit" ? new PlainWidget(s.name) : new ProbeWidget(s.name, s.ignore, !!s.hidden, !!s.draggable, !!s.shadow)
     return "to" in s ? Decoration.replace({widget}).range(s.from, s.to) : Decoration.widget({widget, side: 1}).range(s.from)
   })))
 })
 o("ext.lineNumbers", ["api"], () => lineNumbers())
 o("ext.theme", ["api"], a => { markRead(a.spec); return EditorView.theme(a.spec) })
+// S4 part 2 (see the header's "S4 part 2")
+class BlockProbe extends WidgetType {
+  constructor(readonly name: string, readonly height: number) { super() }
+  eq(o: BlockProbe) { return o.name == this.name && o.height == this.height }
+  toDOM() { const d = document.createElement("div"); d.className = "w-" + this.name; d.textContent = "[" + this.name + "]"; d.style.height = this.height + "px"; return d }
+  get estimatedHeight() { return this.height }
+  ignoreEvent() { return false }
+}
+o("ext.blockWidget", ["api"], a => EditorView.decorations.of(Decoration.set([a.to != null
+  ? Decoration.replace({widget: new BlockProbe(a.name, a.height ?? 30), block: true}).range(a.at, a.to)
+  : Decoration.widget({widget: new BlockProbe(a.name, a.height ?? 30), block: true, side: a.side ?? -1}).range(a.at)])))
+o("ext.wordChars", ["api"], a => EditorState.languageData.of(() => [{wordChars: a.chars}]))
+o("page.fragmentCapture", ["harness"], a => {
+  editorParent().addEventListener(a.type, e => { document.createDocumentFragment().appendChild(e.target as Node) }, true); return undefined
+})
 
 // ===== part 3: domchange.ts, domobserver.ts and the D8 rows of other files
 o("internal.findDiff", ["internal"], a => findDiff(a.a, a.b, a.preferredPos, a.preferredSide))
