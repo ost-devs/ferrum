@@ -1,9 +1,10 @@
 """The measured sample of a crate specification (docs/workflow/specification.md §8 item 3): the draw, and the check that
 every subject drawn has its outcome row, so that a verifier that reads part of what it was given shows (M123).
 
-    python3 tools/spec_verify.py <crate> draw --seed <n>    draws the sample and writes raw/verify-sample.json
-    python3 tools/spec_verify.py <crate> check [--chunk <c> ...] [--kind drawn|contracts] [--drop]
-                                                            checks raw/verify-*.jsonl against the sample
+    python3 tools/spec_verify.py <crate> draw --seed <n> [--drawn-only --exclude <sample.json>]
+                                                            draws the sample and writes raw/verify-sample.json
+    python3 tools/spec_verify.py <crate> check [--sample <sample.json>] [--chunk <c> ...] [--kind drawn|contracts] [--drop]
+                                                            checks the verify-*.jsonl beside the sample against it
     (either takes --base <dir>, a copy of docs/parity/<crate>/ read and written instead, for a trial)
 
 `draw`: for each chunk of the in-scope inventory rows (disposition not DROP), in sorted order, `random.Random(seed)`
@@ -12,9 +13,14 @@ DROP row, every row of raw/contracts.jsonl (keyed `<chunk>:<n>`, its 1-based pla
 file at the draw's commit), and every site of a reason table of verification.md `## Coverage` (a table whose header's
 third column is `reason`; tools/spec_check.py fails on such a site once a fixture reaches it). It prints, per chunk,
 the items drawn with their behavior counts and the term a run's estimate takes for them, and per chunk the contract
-rows, from which the orchestrator forms the runs (docs/parity/<crate>/plan.md, S4 items 3 and 4).
+rows, from which the orchestrator forms the runs (docs/parity/<crate>/plan.md, the row "S4, item 3"). It never
+writes over a raw/verify-sample.json: a second sample (§8 item 5) is drawn after the first one's sample and outcome
+rows are moved to raw/verify-1/. `--drawn-only --exclude <sample.json>`, that second sample: ceil(10%) of each chunk's
+in-scope rows drawn (the same generator, topped up to 20 in the same way) from those the excluded sample did not draw,
+and no DROP, contract or coverage subject.
 
-`check`: every row of every raw/verify-<part>.jsonl has the fields of its `check` (below), and every subject of the
+`check`: every row of every verify-<part>.jsonl beside the sample (`--sample`, by default raw/verify-sample.json; the
+first sample's, once moved: raw/verify-1/verify-sample.json) has the fields of its `check` (below), and every subject of the
 sample (of the chunks named, or all; a coverage site's chunk is its file's in raw/files.jsonl) has its rows: a drawn item one row of each item check, each of its behaviors a
 `claims` row, a contract row a `contract` row (with `via`, a kind for each entry of the row's own `via`), a DROP row a
 `drop` row, a coverage site a `coverage` row. Exit 1 on a malformed row or a subject without its row. It prints, for the
@@ -41,7 +47,7 @@ from spec_check import reason_sites  # the sites a reason table of verification.
 ITEM_CHECKS = ("disposition", "tests", "stack", "consumers", "reason", "rerun")
 CHECKS = set(ITEM_CHECKS) | {"claims", "contract", "drop", "coverage"}
 VIA_KINDS = {"call", "value", "argument", "override", "other"}
-# a run's estimate for its drawn items (plan.md "S4, items 3 and 4"): a fixed part per run, a term per chunk it reads
+# a run's estimate for its drawn items (plan.md "S4, item 3"): a fixed part per run, a term per chunk it reads
 # the interpreter and runner of, per item and per behavior; the pilot run refits the last three
 PER_CHUNK, PER_ITEM, PER_BEHAVIOR = 8000, 10000, 2000
 
@@ -57,29 +63,37 @@ def contract_keys(base):
     return out
 
 
-def draw(crate, base, seed):
+def draw(crate, base, seed, exclude=None):
     inv = rows(os.path.join(base, "raw", "inventory.jsonl"))
     beh = rows(os.path.join(base, "raw", "behaviors.jsonl"))
     nb = collections.Counter(b["item_id"] for b in beh)
     by = collections.defaultdict(list)
     for r in inv:
         if r.get("disposition") != "DROP": by[r.get("chunk") or ""].append(r["id"])
+    out_p = os.path.join(base, "raw", "verify-sample.json")
+    if os.path.exists(out_p): sys.exit(f"{out_p} exists: move the sample and its outcome rows to raw/verify-<n>/ first")
+    done = set()
+    if exclude:
+        done = {i for v in json.load(open(exclude, encoding="utf-8"))["items"].values() for i in v}
     rng, items = random.Random(seed), {}
     for c in sorted(by):
-        items[c] = sorted(rng.sample(sorted(by[c]), math.ceil(len(by[c]) / 10)))
+        pool = sorted(i for i in by[c] if i not in done)
+        items[c] = sorted(rng.sample(pool, min(len(pool), math.ceil(len(by[c]) / 10))))
     total = sum(len(v) for v in items.values())
     if total < 20:
-        rest = sorted(i for c in by for i in by[c] if i not in items[c])
+        rest = sorted(i for c in by for i in by[c] if i not in items[c] and i not in done)
         for i in sorted(rng.sample(rest, min(20 - total, len(rest)))):
             items[next(c for c in by if i in by[c])].append(i)
-    keys = contract_keys(base)
+    keys = [] if exclude else contract_keys(base)
     sample = {"seed": seed, "commit": subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True).strip(),
-              "items": items, "drop": sorted(r["id"] for r in inv if r.get("disposition") == "DROP"),
-              "contracts": [k for k, _ in keys], "coverage": reason_sites(base)}
-    with open(os.path.join(base, "raw", "verify-sample.json"), "w", encoding="utf-8") as f:
+              "items": items, "drop": [] if exclude else sorted(r["id"] for r in inv if r.get("disposition") == "DROP"),
+              "contracts": [k for k, _ in keys], "coverage": [] if exclude else reason_sites(base)}
+    if exclude: sample["excluded"] = os.path.relpath(os.path.abspath(exclude), base)
+    with open(out_p, "w", encoding="utf-8") as f:
         json.dump(sample, f, indent=1); f.write("\n")
     cc = collections.Counter(k.split(":")[0] for k in sample["contracts"])
-    print(f"seed {seed} at {sample['commit']}: {sum(len(v) for v in items.values())} items drawn of {sum(len(v) for v in by.values())} in scope")
+    print(f"seed {seed} at {sample['commit']}: {sum(len(v) for v in items.values())} items drawn of {sum(len(v) for v in by.values())} in scope"
+          + (f", none of the {len(done)} {exclude} drew" if exclude else ""))
     for c in sorted(items):
         b = sum(nb[i] for i in items[c])
         print(f"  {c}: {', '.join(f'{i} ({nb[i]})' for i in items[c])}; {b} behaviors; "
@@ -128,9 +142,9 @@ def totals(out, want, got, item_of):
                   f"with a low one only {low} ({100 * low / n:.1f}%)")
 
 
-def check(crate, base, chunks, kind=None, drop=False):
-    sp = os.path.join(base, "raw", "verify-sample.json")
-    if not os.path.exists(sp): sys.exit("no raw/verify-sample.json: run draw first")
+def check(crate, base, chunks, kind=None, drop=False, sp=None):
+    sp = sp or os.path.join(base, "raw", "verify-sample.json")
+    if not os.path.exists(sp): sys.exit(f"no {sp}: run draw first")
     s = json.load(open(sp, encoding="utf-8"))
     beh = rows(os.path.join(base, "raw", "behaviors.jsonl"))
     inv = {r["id"]: r for r in rows(os.path.join(base, "raw", "inventory.jsonl"))}
@@ -143,7 +157,7 @@ def check(crate, base, chunks, kind=None, drop=False):
     elif kind == "contracts": want = [w for w in want if w[2] in ("contract", "coverage") or (drop and w[2] == "drop")]
     if chunks: want = [w for w in want if w[0] in chunks or (kind == "contracts" and w[2] == "drop")]
     bad, got = [], collections.defaultdict(list)
-    for p in sorted(glob.glob(os.path.join(base, "raw", "verify-*.jsonl"))):
+    for p in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(sp)), "verify-*.jsonl"))):
         for n, r in enumerate(rows(p), 1):
             where = f"{os.path.basename(p)}:{n}"
             miss = [k for k in ("part", "subject", "check", "outcome", "note") if not r.get(k)]
@@ -181,9 +195,12 @@ if __name__ == "__main__":
     crate, cmd = a[0], a[1]
     # --base <dir>: a copy of docs/parity/<crate>/ to read and write instead (a trial)
     base = a[a.index("--base") + 1] if "--base" in a else os.path.join(ROOT, "docs", "parity", crate)
-    if cmd == "draw" and "--seed" in a: draw(crate, base, int(a[a.index("--seed") + 1]))
+    if cmd == "draw" and "--seed" in a:
+        if ("--drawn-only" in a) != ("--exclude" in a): sys.exit("--drawn-only and --exclude <sample.json> go together")
+        draw(crate, base, int(a[a.index("--seed") + 1]), a[a.index("--exclude") + 1] if "--exclude" in a else None)
     elif cmd == "check":
         kind = a[a.index("--kind") + 1] if "--kind" in a else None
         if kind not in (None, "drawn", "contracts"): sys.exit(f"--kind {kind!r}: drawn or contracts")
-        check(crate, base, [a[i + 1] for i, x in enumerate(a) if x == "--chunk"], kind, "--drop" in a)
+        check(crate, base, [a[i + 1] for i, x in enumerate(a) if x == "--chunk"], kind, "--drop" in a,
+              a[a.index("--sample") + 1] if "--sample" in a else None)
     else: print(__doc__); sys.exit(2)
