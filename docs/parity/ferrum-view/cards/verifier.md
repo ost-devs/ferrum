@@ -4,8 +4,8 @@ Seed: 20261225, drawn at ee803b3 (`docs/parity/ferrum-view/raw/verify-sample.jso
 assignment names: the items drawn of your chunks (a *drawn* run), or the contract rows, `DROP` rows and coverage sites
 of your chunks (a *contracts* run). You wrote none of these rows; if you did, stop and say so.
 
-Checks: `docs/workflow/specification.md` §8 item 3, for your part's kind: the section "Drawn runs: the checks" or
-"Contracts runs: the checks" says what each check reads, and your run's section names your subjects.
+Checks: `docs/workflow/specification.md` §8 item 3, for your part's kind: the section "Drawn runs: the checks" says
+what each check reads, and your run's section names your subjects.
 Item 1 already ran (`python3 tools/spec_check.py ferrum-view`, passing at ee803b3: 4,668 fixtures replay with 0 outputs differing, the 10 chunks regenerate identical, 586 unreached sites with 0 without a reason, 394 test rows classified); do not repeat it or write scripts for it.
 Item 2 (a blind list per chunk, matched against the rows by running cm6) also ran: your checks are what neither shows.
 
@@ -58,28 +58,6 @@ For each behavior of these items, one `claims` row, subject the behavior id: eac
 none of them crosses, not marked as a deduction, is run: a wrong result is a high mismatch, an unmarked right one low,
 and either sets `uncrossed: true`. (`view.getIsolatedRanges.extension.B3` stated for every pair of marks what its
 cases showed for touching ones.)
-
-## Contracts runs: the checks
-
-For each contract row, one `contract` row, read against the code of the units the row names (`raw/functions.jsonl`
-gives their lines and platform reads):
-- its `question`, against each platform read of those units, which it or another row naming the unit asks;
-- its `logic`, against the lines that use each answer;
-- its `fake`, against the question;
-- each `via` entry at the unit's code: the outcome row's `via` gives for each entry of the row's own `via` how the unit
-  reaches it: `call` (a call at the unit), `value` (a function handed on and called elsewhere: name in the note the
-  call that reaches the platform, as `mirrors/cm6/view/src/tooltip.ts:308` does for `windowSpace`), `argument` (an
-  instance passed where its class's members may run), `override` (a call of a base member an override may run),
-  `other`. An entry that is no call at the unit is a mismatch where the row's question says the platform is asked
-  there: high when the place the platform is asked is then wrong (a false fact under the geometry contract S5 decides from
-  these rows, `docs/foundation/ferrum-foundation.md` §6), low for wording;
-- a row with `kept: false`: whether any kept code reads what its units reach (a unit wrongly written so hides a
-  question from that contract or from the input contract).
-
-For each `DROP` row, one `drop` row: read against the premise its disposition records, not re-derived; `used_by` is
-the checker's list, so read only the row's `used_by_note` and `platform`. For each coverage site, one `coverage` row,
-subject `coverage:<file>:<line>`: its reason in `verification.md` `## Coverage`, against the code and the runner's
-platforms it cites (a wrong "no input reaches" hides a missing behavior).
 
 ## drawn 2: gutter, heights
 
