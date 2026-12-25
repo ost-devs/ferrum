@@ -5,6 +5,8 @@ every subject drawn has its outcome row, so that a verifier that reads part of w
                                                             draws the sample and writes raw/verify-sample.json
     python3 tools/spec_verify.py <crate> check [--sample <sample.json>] [--chunk <c> ...] [--kind drawn|contracts] [--drop]
                                                             checks the verify-*.jsonl beside the sample against it
+    python3 tools/spec_verify.py <crate> mismatches [--sample <sample.json>] --chunk <c> ... [--part 1|2]
+                                                            the mismatches an item 4 run fixes, with their notes
     (either takes --base <dir>, a copy of docs/parity/<crate>/ read and written instead, for a trial)
 
 `draw`: for each chunk of the in-scope inventory rows (disposition not DROP), in sorted order, `random.Random(seed)`
@@ -32,6 +34,13 @@ run counts its own rows with a script of its own. `--kind drawn` owes only the i
 `--kind contracts` only the `contract` and `coverage` rows, and the `drop` rows only with `--drop`, so that each run of
 the plan's two kinds passes on its own part while another run on the same chunks has not written yet; without
 `--kind`, every subject of the chunks named, the `drop` rows of each by its inventory chunk.
+
+`mismatches` (docs/workflow/specification.md §8 item 4; the plan's row "S4, item 4"): every mismatch row of the
+verify-*.jsonl beside the sample whose subject is of the chunks named (a contract row by its key, a coverage site by its
+file's chunk, a behavior by its `chunk`, an item or a DROP row by its inventory `chunk`), less the `reason` rows (the
+consultant's field), grouped by subject in the order of the files and their lines, each with its file and line, check,
+severity, `uncrossed` and whole note. `--part 1` and `--part 2` cut that list between subjects at half its rows
+(rounded up), so that a chunk fixed in two runs gives each the same list every time.
 
 A row: {"part", "subject", "check", "outcome": "ok"|"mismatch", "severity": "high"|"low" (a mismatch only), "note"}
 plus, for `claims`, "uncrossed": true|false on a mismatch; for `contract`, "via": {callee: "call"|"value"|"argument"|
@@ -189,6 +198,41 @@ def check(crate, base, chunks, kind=None, drop=False, sp=None):
     if bad or missing: sys.exit(1)
 
 
+def mismatches(crate, base, chunks, part=None, sp=None):
+    sp = sp or os.path.join(base, "raw", "verify-sample.json")
+    inv = {r["id"]: r for r in rows(os.path.join(base, "raw", "inventory.jsonl"))}
+    bch = {r["id"]: r.get("chunk") or "" for r in rows(os.path.join(base, "raw", "behaviors.jsonl"))}
+    fp = os.path.join(base, "raw", "files.jsonl")
+    fchunk = {r["file"]: r.get("chunk") or "" for r in rows(fp)} if os.path.exists(fp) else {}
+    def chunk_of(sub):
+        if sub.startswith("contracts:"): return sub.split(":")[1]
+        if sub.startswith("coverage:"): return fchunk.get(sub[len("coverage:"):].rsplit(":", 1)[0], "")
+        if sub in inv: return inv[sub].get("chunk") or ""
+        return bch.get(sub, "?")
+    known = {r.get("chunk") for r in inv.values()}
+    if set(chunks) - known: sys.exit(f"no chunk {', '.join(sorted(set(chunks) - known))} in raw/inventory.jsonl")
+    groups = {}
+    for p in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(sp)), "verify-*.jsonl"))):
+        for n, r in enumerate(rows(p), 1):
+            if r.get("outcome") != "mismatch" or r.get("check") == "reason" or chunk_of(r["subject"]) not in chunks: continue
+            groups.setdefault(r["subject"], []).append((f"raw/{os.path.basename(p)}:{n}", r))
+    subs, total = list(groups), sum(len(v) for v in groups.values())
+    if part:
+        half, acc, cut = math.ceil(total / 2), 0, len(subs)
+        for i, sub in enumerate(subs):
+            acc += len(groups[sub])
+            if acc >= half: cut = i + 1; break
+        subs = subs[:cut] if part == 1 else subs[cut:]
+    n = sum(len(groups[x]) for x in subs)
+    high = sum(1 for x in subs for _, r in groups[x] if r.get("severity") == "high")
+    print(f"{', '.join(chunks)}{f' part {part}' if part else ''}: {n} mismatches ({high} high) on {len(subs)} subjects, less the reason rows")
+    for sub in subs:
+        print(f"\n{sub} ({chunk_of(sub)})")
+        for where, r in groups[sub]:
+            unc = " uncrossed" if r.get("uncrossed") else ""
+            print(f"  {where} {r['check']} {r.get('severity')}{unc}: {r['note']}")
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if not a or a[0] in ("-h", "--help") or len(a) < 2: print(__doc__); sys.exit(0 if a and a[0] in ("-h", "--help") else 2)
@@ -203,4 +247,10 @@ if __name__ == "__main__":
         if kind not in (None, "drawn", "contracts"): sys.exit(f"--kind {kind!r}: drawn or contracts")
         check(crate, base, [a[i + 1] for i, x in enumerate(a) if x == "--chunk"], kind, "--drop" in a,
               a[a.index("--sample") + 1] if "--sample" in a else None)
+    elif cmd == "mismatches":
+        ch = [a[i + 1] for i, x in enumerate(a) if x == "--chunk"]
+        if not ch: sys.exit("mismatches needs --chunk <c>")
+        part = int(a[a.index("--part") + 1]) if "--part" in a else None
+        if part not in (None, 1, 2): sys.exit("--part 1 or 2")
+        mismatches(crate, base, ch, part, a[a.index("--sample") + 1] if "--sample" in a else None)
     else: print(__doc__); sys.exit(2)

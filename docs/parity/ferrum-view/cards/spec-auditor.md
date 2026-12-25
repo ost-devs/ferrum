@@ -28,27 +28,40 @@ the maintainer, what they release in `docs/decisions/ferrum-view.md` "S1 disposi
 to the state. Open: D4 (how the core asks a surface for geometry, where bidi order is computed): write facts it rests on,
 never a design.
 
-**Schemas** (one JSON object per line; ids stable once written):
-- `raw/<c>-behaviors.jsonl`: `id, item_id, text, cm6, hazards[], stack[], consumer_values[], cost, fixtures[],
-  golden_note` (no `cm6_tests`: the test rows hold the relation). `id` `view.<item>.B<n>` (the inventory `item`), and `view.<item>.<c>.B<n>` for an item whose
-  inventory `chunk` is not `<c>` (a unit of your scope that another chunk's item reaches: ids are one space across the
-  crate, and the other chunk's run cannot see yours; the check fails an id without it, Q34); `item_id` the inventory id; `cm6`
-  `mirrors/cm6/view/src/<file>:<line>[-<line>] (<symbol>)`, several separated by `; `, the line or narrow range the
-  join reads; `fixtures` and `golden_note`, one of them filled. A behavior missing here is
-  missing from Ferrum; a `cm6` citing too wide a range fails the join.
-- `raw/<c>-skeleton.jsonl`: `file, line, kind, note`, `kind` as the printer gives it.
-- `raw/<c>-tests.jsonl`: the rows of `docs/parity/ferrum-view/raw/tests.jsonl` for the test files, same `id, file, line, describe, name,
-  generated`, with `scenario, expected, behaviors[], class, class_reason, port_notes` filled.
-- `raw/<c>-throws.jsonl`: `cm6, kind, error, condition, protects, checkable, public_entry, behaviors[], fixtures[],
-  tests[], positions`.
-- `raw/<c>-contracts.jsonl`: `item_id` (an inventory id, or null when no single row owns the question), `units`
+**Schemas.** The chunk files are joined: every chunk's rows are in one file under `docs/parity/ferrum-view/raw/`, each
+with its `chunk`, and every run of item 4 edits these files in place, its own chunks' rows only (one run at a time).
+One JSON object per line; ids stable once written; a row keeps its place in its file.
+- `raw/behaviors.jsonl`: `id, item_id, text, cm6, hazards[], stack[], consumer_values[], cost, fixtures[],
+  golden_note, chunk` (no `cm6_tests`: the test rows hold the relation). `id` `view.<item>.B<n>` (the inventory `item`,
+  `n` after the item's last), and `view.<item>.<c>.B<n>` for an item whose inventory `chunk` is not `<c>` (a unit of
+  your scope that another chunk's item reaches; the check fails an id without it, Q34); `item_id` the inventory id;
+  `cm6` `mirrors/cm6/view/src/<file>:<line>[-<line>] (<symbol>)`, several separated by `; `, the line or narrow range
+  the join reads; `fixtures` and `golden_note`, one of them filled. A behavior missing here is missing from Ferrum; a
+  `cm6` citing too wide a range fails the join. A row whose `text` a run shows wrong or narrower than its input class
+  gets that field corrected and `corrected: [{"was": <the old text>, "fixtures": [<ids that show it>], "why": <one
+  line>}]` appended to (a row that has one keeps its entries).
+- `raw/tests.jsonl`: `id, file, line, describe, name, generated, scenario, expected, behaviors[], class, class_reason,
+  port_notes, chunk`.
+- `raw/throws.jsonl`: `cm6, kind, error, condition, protects, checkable, public_entry, behaviors[], fixtures[],
+  tests[], positions, chunk`; a corrected `error` or `condition` takes `corrected` as a behavior does, `was` an object
+  of each field changed with its old value.
+- `raw/contracts.jsonl`: `item_id` (an inventory id, or null when no single row owns the question), `units`
   (`<file>:<line> <symbol>` as `tools/cm6/unit_facts.py` prints them, for example
-  `mirrors/cm6/view/src/dropcursor.ts:42 drawDropCursor.readPos`), `question`, `logic`, `fake`.
+  `mirrors/cm6/view/src/dropcursor.ts:42 drawDropCursor.readPos`), `question`, `logic`, `fake`, `chunk`, and on some
+  rows `via` (each unit the row's reach passes through in code Ferrum does not port, `<file>:<line> <symbol>`), `kept`
+  and `corrected` (as a throws row's). A row's key `contracts:<chunk>:<n>` is its place among its chunk's rows in this
+  file, and S4 item 3's outcome rows name rows by it: never add, remove or move a row.
+- `raw/positions.jsonl`: `chunk, op, where, field, text, source, evidence, note` (the "Fixtures" section).
+- `raw/inventory.jsonl`, your chunks' rows: only `does`, `platform`, `used_by` (S1's additions to the checker's list
+  `raw/used_by.jsonl`, each `"<package>: <file>:<line> (<enclosing item>), <how found>"`) and `used_by_note`; never
+  `disposition` or `reason`, the consultant's.
+- `raw/units.jsonl`: `logic` only, of the units your section names.
 
-**Questions**: each question cm6's code does not settle goes in `raw/<c>-questions.jsonl` in the shape of `CLAUDE.md`
-"Raising a question": `{id, item_id, problem, found[], open_because, bears_on[], blocks, raised_by}`, `id`
-`<c>-q<n>`; no options, no recommendation. The crate's open questions are in `docs/parity/ferrum-view/questions.md`:
-add new facts to one only as a new question citing it. A disposition you doubt is a question, not a reading of your own.
+**Questions**: each question cm6's code does not settle goes in `raw/<c>-questions.jsonl`, a new file of your chunk,
+in the shape of `CLAUDE.md` "Raising a question": `{id, item_id, problem, found[], open_because, bears_on[], blocks,
+raised_by}`, `id` `<c>-q<n>` after the chunk's last id (your section gives it); no options, no recommendation. The
+crate's open questions are in `docs/parity/ferrum-view/questions.md`: add new facts to one only as a new question citing
+it. A disposition or a reason you doubt is a question, not a reading of your own.
 
 ## Fixtures: what every fixture and positions row follows
 
@@ -71,11 +84,11 @@ function of the text: `tools/cm6/browser/ferrum-test.ttf` gives advances 0, 8 or
 (`tools/cm6/browser/font-classes.json`), and `docs/parity/ferrum-view/oracle/cm6/metrics.json` the line height and
 character width the page measures.
 
-**For every behavior** of your chunk (and your part's files), as `docs/workflow/specification.md` §5 item 3 says:
+**For every behavior** you add or whose fixtures you add, as `docs/workflow/specification.md` §5 item 3 says:
 fixtures that a generator writes by running the program through your `interp.ts`, never by hand; an op per cm6
 entry point with its kinds (`api`, `internal`, `identity`, `callbacks`, `harness`) and its arguments as data; every
 number that is a position, offset or length passing between the program and cm6, results and callback arguments
-included, marked in the op's header line and given its row of `raw/<c>-positions.jsonl` (`chunk, op, where, field,
+included, marked in the op's header line and given its row of `raw/positions.jsonl` (`chunk, op, where, field,
 text, source, evidence, note`: the schema of `docs/workflow/specification.md` §4) when you write the op. A number cm6
 passes to a function your op makes (or that the function reads from what cm6 passes it) is `where` "callback", with
 that op as `op`; the function records it through `p.passed(op, value)` (`tools/cm6/program.ts`), as
@@ -87,6 +100,66 @@ viewport's edges in a document taller than the editor; the platform where a bran
 result turns on them; the consumer values the behavior lists. A behavior no program can reach in the page gets
 `golden_note` with the reason, and stays without fixtures; one whose fixtures reach some of its branches keeps them, and its
 `golden_note` names each branch they leave unreached as `` `<file>:<line>` `` and why no run reaches it. A platform or
-a page state cm6 reads is set by the runner, not a reason (`docs/workflow/specification.md` §5 item 3). Each throw of `raw/<c>-throws.jsonl` gets the fixtures
+a page state cm6 reads is set by the runner, not a reason (`docs/workflow/specification.md` §5 item 3). Each throw of your chunk in `raw/throws.jsonl` gets the fixtures
 that reach it. Generators draw from `rng` of `"@harness/lib"` (reseeded by `ORACLE_SEED_SALT`) and state in their
 header the seed, the count and the checklist of `docs/workflow/specification.md` §5 item 5.
+
+## Item 4: every run
+
+You are an S4 item 4 fixer (`docs/workflow/specification.md` §8 item 4): S4 item 3's verifiers ran a sample of the
+crate's rows against cm6, and you fix in its rows each mismatch they recorded for your chunks. The sections "Rows" and
+"Fixtures" hold the forms of what you write.
+
+**Start** with `python3 tools/spec_verify.py ferrum-view mismatches` and the options your section gives: your list,
+each mismatch under its subject, with its outcome row (`raw/verify-<part>.jsonl:<line>`), its check, its severity,
+`uncrossed` where the verifier's case crosses no fixture or probe of the row, and the verifier's whole note: what the
+row says, what cm6 does, the run that shows it and the probe it ran. Then `python3 tools/spec_check.py ferrum-view
+--chunk <c> --no-run`: before your first edit its one failure is `order.json` naming your generator, until you write it. A probe a note names is in its part's directory under
+`.scratch/verifier/`: `drawn-1` `a0727dabc7a6abc3a/`, `drawn-2` `a51a1bd34cf8d6703/`, `drawn-3` `a0d6344763ed0dc78/`,
+`drawn-4` `a1d29ca0758459418/`, `drawn-5` `aa8bbfd32efaa4672/`, `contracts-3` `a8ba84776f608a798/`, `contracts-4`
+`ae844d9d680dc81a2/`, `contracts-render` `af29563fcf4b78a6e/`, `contracts-input` `af74e018708665cb6/`.
+
+**For every mismatch** of your list, read the note against the row and cm6's code, and run cm6 where the note rests on
+a run:
+- fix it in the row it names, as the note shows: a behavior's `text` (with its `corrected` entry), `consumer_values`,
+  `stack`, `hazards`; a test row; a contract row's `question`, `logic`, `fake`, `via` or `units`; an inventory row's
+  `does`, `platform`, `used_by` or `used_by_note`;
+- a `claims` mismatch marked `uncrossed`, and any other whose note names a result of a run that no fixture records:
+  a fixture of that case, built from the probe case the note names, through your generator, and the behavior's `text`
+  states what the fixture shows, the fixture in its `fixtures`;
+- a mismatch on a `disposition` or a `reason` (whether the item's disposition holds, what its reason sentence says):
+  the consultant's, settled at `docs/decisions/ferrum-view.md` "2026-12-25 · S4 item 3's findings on the consultant's
+  fields"; you fix only the other fields its note names;
+- a mismatch your run of cm6 shows wrong (cm6 does what the row says): no change, and your report gives the run;
+- a fix that falls in another chunk's row: "Another chunk's row" in the section "Rows".
+
+**New fixtures** go in the new generator your section names, which `order.json` already runs last for your chunk:
+`fixtureWriter(path, false)`, ids from the one after the file's last, header and checklist as
+`docs/parity/ferrum-view/oracle/cm6/decoration/gen-s4.ts` has them. A change to an earlier generator (a fixture's
+`behaviors` rewritten) keeps every fixture's id. A fixture's `behaviors` names only your chunk's behaviors and is written
+by the generator: a behavior you add after a run goes into the generator, and the generator runs again from
+`fixtures/<c>.jsonl` cut back to the line before its first id. Never `order.json`, `raw/<c>-skeleton.jsonl`,
+`raw/<c>-blind.jsonl` or another chunk's files.
+
+**Before you report**: `python3 tools/spec_check.py ferrum-view --chunk <c>` passes (give its last ten lines), and
+`python3 tools/spec_verify.py ferrum-view check` passes (its first line: the outcome rows still name every subject).
+**Final report**: for each mismatch, by its outcome row, what you did (the fields fixed, the fixtures added, or the
+run that shows the note wrong); the behaviors and fixtures you added; your questions' ids; then the two lines of
+`CLAUDE.md` "Reporting from a card".
+
+## decoration, item 4
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/decoration/gen-fix.ts docs/parity/ferrum-view/raw/decoration-questions.jsonl -->
+
+**Redoes:** none
+
+- Chunk `decoration`: `python3 tools/spec_verify.py ferrum-view mismatches --chunk decoration` prints 7 mismatches,
+  2 high, on 7 subjects, all of `drawn-1`.
+- Generator: `docs/parity/ferrum-view/oracle/cm6/decoration/gen-fix.ts`, ids from F0387 (after `gen-s4.ts`'s F0386).
+- Questions: ids from `decoration-q10`.
+
+**Write:** the rows of chunk `decoration` in `docs/parity/ferrum-view/raw/behaviors.jsonl`,
+`docs/parity/ferrum-view/raw/tests.jsonl`, `docs/parity/ferrum-view/raw/throws.jsonl`,
+`docs/parity/ferrum-view/raw/contracts.jsonl`, `docs/parity/ferrum-view/raw/positions.jsonl` and
+`docs/parity/ferrum-view/raw/inventory.jsonl` (the fields the section "Rows" gives); `docs/parity/ferrum-view/oracle/cm6/decoration/`;
+`docs/parity/ferrum-view/fixtures/decoration.jsonl`; `docs/parity/ferrum-view/raw/decoration-questions.jsonl`.
