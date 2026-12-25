@@ -149,33 +149,29 @@ by the generator: a behavior you add after a run goes into the generator, and th
 run that shows the note wrong); the behaviors and fixtures you added; your questions' ids; then the two lines of
 `CLAUDE.md` "Reporting from a card".
 
-## tooltip, item 4
+## the rows other chunks' runs named, item 4
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/tooltip/gen-fix.ts docs/parity/ferrum-view/raw/tooltip-questions.jsonl -->
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-fix-3.ts docs/parity/ferrum-view/raw/render-questions.jsonl -->
 
 **Redoes:** none
 
-- Chunk `tooltip`: `python3 tools/spec_verify.py ferrum-view mismatches --chunk tooltip` prints 11 mismatches, 1 high
-  (`view.tooltipPlugin.createTooltip.B2`), on 8 subjects (`contracts:tooltip:1` to `view.cm6.235`).
-- Also, from `docs/parity/ferrum-view/plan.md` row "S4, item 4" (ii) and row "T8a": `mirrors/cm6/lsp-client/src/hover.ts:43`
-  (`above: true` in the object a `.then` callback returns as a `Tooltip`) in the consumer values of the behaviors of
-  `view.cm6.222`; and the entries T8a added to `docs/parity/ferrum-view/raw/used_by.jsonl`, `mirrors/cm6/lsp-client/src/hover.ts:35`, `:36`, `:37`
-  and `:43` in `view.cm6.219` to `view.cm6.222` (`Tooltip.pos`, `end`, `create`, `above`), read into those items'
-  behaviors' consumer values as the section "Rows" gives.
-- Also, from `render` part 2's item 4 run (`docs/parity/ferrum-view/raw/verify-drawn-4.jsonl:20`, subject `view.cm6.079`), one row of chunk
-  `extension`: the test row `webtest-extension#03` of `docs/parity/ferrum-view/raw/tests.jsonl`
-  (`mirrors/cm6/view/test/webtest-extension.ts:54-57`, a `contentAttributes` value `{spellcheck: "true"}` replacing the
-  base `spellcheck` "false") has empty `behaviors`, and its `class_reason` says the facet waits on D7, which the
-  maintainer has confirmed (section "Rows", "Decisions in force"). Name in it the behaviors the test pins (the run read
-  them as `view.attrsFromFacet.B1` and `view.EditorView.updateAttrs.B2`; F0053 already records a facet value replacing a
-  base one) and bring its `class_reason` to D7 as decided; check both against cm6.
-- Generator: `docs/parity/ferrum-view/oracle/cm6/tooltip/gen-fix.ts`, ids from F0401 (after `gen-s4-2.ts`'s F0400). If
-  no mismatch needs a fixture, write none: `spec_check --chunk tooltip` then fails only on `order.json` naming it; say
-  so in your report and leave `order.json` alone.
-- Questions: ids from `tooltip-q12`.
+Two rows the item 4 runs of `tooltip` and `render` could not write (section "Rows", "Another chunk's row"); no
+generator unless a fix needs a fixture (then `docs/parity/ferrum-view/oracle/cm6/render/gen-fix-3.ts`, ids from F0979,
+added to the `render` list of `order.json` at the merge: say so in your report), and questions with ids from
+`render-q29`.
+- `view.tooltipBaseTheme.render.B1` (chunk `render`), from `docs/parity/ferrum-view/raw/verify-drawn-5.jsonl:36`
+  (mismatch (1)) and `:37`: its `stack` is empty while its 14 rules are CSS (z-index 500, the arrow drawn as border
+  triangles, `mirrors/cm6/view/src/tooltip.ts:401-462`), a stack `docs/workflow/specification.md` §5 item 8 names; its
+  consumer value "Arrow.Size 7 (tooltip.ts:22)" is a constant of the same file, not a value a consuming package passes.
+- The unit `mirrors/cm6/view/src/tooltip.ts:238 tooltipPlugin.createTooltip` in `docs/parity/ferrum-view/raw/units.jsonl`
+  (chunk `tooltip`): its `logic` ("no direct `.cm-tooltip-arrow` child") and its `asks` ("whether the client's node
+  already has an arrow child") say what `view.tooltipPlugin.createTooltip.B2` said before the `tooltip` run corrected it
+  from F0401 to F0408 (the selector `.cm-tooltip > .cm-tooltip-arrow` matches under any nested `.cm-tooltip`; the
+  measure places the first arrow, `:334`). Bring both fields to the behavior as it stands, checked against cm6; leave
+  its `disposition` and `reason`.
 
-**Write:** the test row `webtest-extension#03` above; the rows of chunk `tooltip` in `docs/parity/ferrum-view/raw/behaviors.jsonl`,
-`docs/parity/ferrum-view/raw/tests.jsonl`, `docs/parity/ferrum-view/raw/throws.jsonl`,
-`docs/parity/ferrum-view/raw/contracts.jsonl`, `docs/parity/ferrum-view/raw/positions.jsonl` and
-`docs/parity/ferrum-view/raw/inventory.jsonl` (the fields the section "Rows" gives); `docs/parity/ferrum-view/oracle/cm6/tooltip/`;
-`docs/parity/ferrum-view/fixtures/tooltip.jsonl`; `docs/parity/ferrum-view/raw/tooltip-questions.jsonl`.
+**Write:** the row `view.tooltipBaseTheme.render.B1` of `docs/parity/ferrum-view/raw/behaviors.jsonl`; the `logic` and
+`asks` of the unit above in `docs/parity/ferrum-view/raw/units.jsonl`; `docs/parity/ferrum-view/oracle/cm6/render/`;
+`docs/parity/ferrum-view/fixtures/render.jsonl`; `docs/parity/ferrum-view/raw/render-questions.jsonl`.
+
+**Checks:** `python3 tools/spec_check.py ferrum-view --chunk render` and `--chunk tooltip`, and `python3 tools/spec_verify.py ferrum-view check`.

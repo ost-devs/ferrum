@@ -188,6 +188,16 @@
 //                                   {prop: getComputedStyle(element, pseudo)[prop]} for each name of props, pseudo
 //                                   "::before" or "::after" or absent] {api}
 //   view.docGeometry {view: expr}   [{documentTop, paddingTop, paddingBottom (documentPadding), contentHeight}] {api}
+// Ops of S4 item 4 (docs/parity/ferrum-view/oracle/cm6/tooltip/gen-fix.ts, the fix run's generator)
+//   create.box {..., arrowUnder?}   (above) with arrowUnder, a list of class names: after the content, a chain of nested
+//                                   <div>s, the first a child of the dom, each next a child of the one before, each
+//                                   with its class name in order ("" for none), the last holding a div.cm-tooltip-arrow
+//                                   {api, callbacks}
+//   ext.perLineTextDirection {}     [EditorView.perLineTextDirection.of(true)] {api}
+//   ext.lineAttributes {at, attrs}  [EditorView.decorations.of(a set of one Decoration.line({attributes: attrs}) at the
+//                                   line start at)] at (pos)
+//   view.textDirectionAt {view: expr, pos}   [view.textDirectionAt(pos): 0 left to right, 1 right to left] {api}
+//                                   pos (pos)
 import {EditorView, showTooltip, tooltips, getTooltip, repositionTooltips, hoverTooltip, activateHover,
   closeHoverTooltips, closeHoverTooltip, hasHoverTooltips, Decoration, WidgetType} from "@codemirror/view"
 import {StateField, StateEffect, Compartment} from "@codemirror/state"
@@ -226,7 +236,7 @@ o("create.box", ["api", "callbacks"], (a, p) => {
   const methods: string[] = a.methods ?? []
   const offset = "offset" in a ? A(p, a.offset) : undefined, overlap = "overlap" in a ? A(p, a.overlap) : undefined
   const resize = "resize" in a ? A(p, a.resize) : undefined, getCoords = "getCoords" in a ? p.ev(a.getCoords) : undefined
-  const {name, width, height, text, inlineHeight, arrowChild} = a
+  const {name, width, height, text, inlineHeight, arrowChild, arrowUnder} = a
   markRead(a)
   return (view: EditorView) => {
     const nm = counter ? name + "#" + (++counter.value) : name
@@ -238,6 +248,11 @@ o("create.box", ["api", "callbacks"], (a, p) => {
       dom.appendChild(inner)
     } else if (text != null) dom.textContent = text
     if (inlineHeight != null) dom.style.height = inlineHeight + "px"
+    if (arrowUnder) {
+      let at: HTMLElement = dom
+      for (const cls of arrowUnder as string[]) { const d = document.createElement("div"); d.className = cls; at.appendChild(d); at = d }
+      const ar = document.createElement("div"); ar.className = "cm-tooltip-arrow"; at.appendChild(ar)
+    }
     if (arrowChild) { const ar = document.createElement("div"); ar.className = "cm-tooltip-arrow"; dom.appendChild(ar) }
     const tv: any = {dom}
     for (const m of methods) {
@@ -432,6 +447,9 @@ o("view.metrics", ["api"], (a, p) => {
     scroll: rect(v.scrollDOM.getBoundingClientRect()), editor: rect(v.dom.getBoundingClientRect())}
 })
 o("view.scrollTop", ["api"], (a, p) => { p.ev(a.view).scrollDOM.scrollTop = a.top; return undefined })
+o("ext.perLineTextDirection", ["api"], () => EditorView.perLineTextDirection.of(true))
+o("ext.lineAttributes", ["api"], a => { markRead(a.attrs); return EditorView.decorations.of(Decoration.set([Decoration.line({attributes: a.attrs}).range(a.at)])) })
+o("view.textDirectionAt", ["api"], (a, p) => p.ev(a.view).textDirectionAt(a.pos))
 o("view.docGeometry", ["api"], (a, p) => {
   const v = p.ev(a.view)
   return {documentTop: v.documentTop, paddingTop: v.documentPadding.top, paddingBottom: v.documentPadding.bottom, contentHeight: v.contentHeight}
