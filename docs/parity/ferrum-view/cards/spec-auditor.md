@@ -147,21 +147,22 @@ by the generator: a behavior you add after a run goes into the generator, and th
 run that shows the note wrong); the behaviors and fixtures you added; your questions' ids; then the two lines of
 `CLAUDE.md` "Reporting from a card".
 
-## layer, item 4
+## motion, item 4
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/layer/gen-fix.ts docs/parity/ferrum-view/raw/layer-questions.jsonl -->
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/motion/gen-fix.ts docs/parity/ferrum-view/raw/motion-questions.jsonl -->
 
 **Redoes:** none
 
-- Chunk `layer`: `python3 tools/spec_verify.py ferrum-view mismatches --chunk layer` prints 6 mismatches, none high,
-  on 6 subjects (`contracts:layer:1`, `:4`, `:5`, `:10`, `:23`, `view.cm6.301`): five contract rows and one stack note.
-- Generator: `docs/parity/ferrum-view/oracle/cm6/layer/gen-fix.ts`, ids from F0294 (after `gen-s4.ts`). If no mismatch
-  needs a fixture, write none: `spec_check --chunk layer` then fails only on `order.json` naming it; say so in your
-  report and leave `order.json` alone.
-- Questions: ids from `layer-q10`.
+- Chunk `motion`: `python3 tools/spec_verify.py ferrum-view mismatches --chunk motion` prints 6 mismatches, none high,
+  on 4 subjects (`contracts:motion:3`, `view.cm6.044`, `view.EditorView.bidiSpans.B4`,
+  `view.EditorView^perLineTextDirection.B1`).
+- Generator: `docs/parity/ferrum-view/oracle/cm6/motion/gen-fix.ts`, ids from F0288 (after `gen-s4-2.ts`). If no
+  mismatch needs a fixture, write none: `spec_check --chunk motion` then fails only on `order.json` naming it; say so
+  in your report and leave `order.json` alone.
+- Questions: ids from `motion-q10`.
 
-**Write:** the rows of chunk `layer` in `docs/parity/ferrum-view/raw/behaviors.jsonl`,
+**Write:** the rows of chunk `motion` in `docs/parity/ferrum-view/raw/behaviors.jsonl`,
 `docs/parity/ferrum-view/raw/tests.jsonl`, `docs/parity/ferrum-view/raw/throws.jsonl`,
 `docs/parity/ferrum-view/raw/contracts.jsonl`, `docs/parity/ferrum-view/raw/positions.jsonl` and
-`docs/parity/ferrum-view/raw/inventory.jsonl` (the fields the section "Rows" gives); `docs/parity/ferrum-view/oracle/cm6/layer/`;
-`docs/parity/ferrum-view/fixtures/layer.jsonl`; `docs/parity/ferrum-view/raw/layer-questions.jsonl`.
+`docs/parity/ferrum-view/raw/inventory.jsonl` (the fields the section "Rows" gives); `docs/parity/ferrum-view/oracle/cm6/motion/`;
+`docs/parity/ferrum-view/fixtures/motion.jsonl`; `docs/parity/ferrum-view/raw/motion-questions.jsonl`.
