@@ -18,10 +18,12 @@ appends, which never runs): a zero-count range of V8's raw data that starts afte
 source map is reported by c8 at the place of that last mapping, and a branch at exactly that line and column is
 dropped and counted. Any other site on the line of a function declaration or of a closing brace may still come from
 mapping the compiled code back to the source: read the function before treating it as a branch.
-Once verification.md has a `## Coverage` section, every site still unreached must have its reason: named there as
+Every site still unreached must have its reason, and the run fails on each that has none, also when verification.md
+or its `## Coverage` section does not exist yet (M119): named there as
 `<file>:<line>` in backticks (its fixture was not added, so its reason is owed: specification.md §8 item 1), or named
 so in a behavior's `golden_note`, the branch a partly reached behavior leaves (docs/decisions/method.md "2026-12-24 ·
-Q40 and M115"). `<file>` is the path the site's row has, `mirrors/cm6/<package>/src/<name>`. With --chunk, a crate with
+Q40 and M115"). For a crate with raw/functions.jsonl, a site that no unit of any chunk's scope holds and a unit
+disposed DROP holds has its reason in that disposition, and is counted, not listed (M119). `<file>` is the path the site's row has, `mirrors/cm6/<package>/src/<name>`. With --chunk, a crate with
 a committed raw/coverage.jsonl and raw/functions.jsonl also gets, per chunk named, each site of that file inside the
 lines of a unit of the chunk's scope (tools/chunk_checks.py) with neither reason, less (without --no-run) each site
 the run's own coverage reaches, since the committed file is rewritten only by the full run: the list the chunk's S4
@@ -331,6 +333,44 @@ def coverage_entries(base):
     return set(re.findall(r"`([^`\s]+:\d+)`", m.group(1))) if m else None
 
 
+def dropped_sites(crate, chunks, sites):
+    """For a crate with raw/functions.jsonl (None without it): the `<file>:<line>` of each site that no unit of any
+    chunk's scope holds and a unit out of scope by a DROP holds (its own disposition in raw/units.jsonl, or every
+    inventory row that reaches it disposed DROP: tools/chunk_checks.py `scope`). Its reason is that disposition, whose
+    `reason` the row holds, and item 3's sample reads every DROP against its premise (specification.md §8). A site in
+    no unit (a class field's initializer) or in a unit out of scope for another reason keeps its reason owed (M119)."""
+    if not os.path.exists(os.path.join(ROOT, "docs", "parity", crate, "raw", "functions.jsonl")): return None
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import chunk_checks as cc
+    d = cc.load(crate, next(iter(chunks)), None)
+    disp = {r["id"]: r.get("disposition") for r in d["inv"]}
+    held = collections.defaultdict(list)
+    for c in chunks:
+        for u in cc.scope(cc.load(crate, c, None), c)[0]: held[u["file"]].append((u["line"], u.get("end", u["line"])))
+    def drop(u):
+        ud = d["udisp"].get((u["file"], u["line"], u["symbol"]), {})
+        return cc.dropped(ud.get("disposition")) or bool(u["reached_from"]) and all(cc.dropped(disp.get(r)) for r in u["reached_from"])
+    byfile = collections.defaultdict(list)
+    for u in d["units"]: byfile[u["file"]].append(u)
+    out = set()
+    for x in sites:
+        f, l = x["file"], x["line"]
+        if any(a <= l <= b for a, b in held.get(f, ())): continue
+        if any(u["line"] <= l <= u.get("end", u["line"]) and drop(u) for u in byfile.get(f, ())): out.add(f"{f}:{l}")
+    return out
+
+
+def coverage_missing(base, keys, noted):
+    """The sites of `keys` with neither an entry in verification.md's `## Coverage` section nor a golden_note naming
+    them, sorted, and the failure line for them (None when there are none). A verification.md with no such section,
+    or no verification.md, holds no entry: the check never passes because the file it reads is missing (M119)."""
+    entries = coverage_entries(base)
+    missing = sorted(keys - (entries or set()) - noted)
+    if not missing: return missing, None
+    where = "no `## Coverage` entry" if entries is not None else "no `## Coverage` section in verification.md (none written yet)"
+    return missing, f"verification.md: {where}, and no golden_note naming them, for {len(missing)} sites: {missing[:10]}"
+
+
 def main():
     if sys.argv[1:2] in (['-h'], ['--help']):  # the docstring is the usage (tools/README.md)
         print(__doc__)
@@ -636,13 +676,13 @@ def main():
             noted = cited_sites(beh)
             keys = {f"{x['file']}:{x['line']}" for x in sites}
             print(f"coverage sites named by a behavior's golden_note: {len(keys & noted)}")
-            entries = coverage_entries(base)
-            if entries is not None:
-                missing = sorted(keys - entries - noted)
-                print(f"coverage sites without an entry in verification.md or a golden_note: {len(missing)}")
-                if missing: bad.append(f"verification.md: no `## Coverage` entry, and no golden_note naming it, for {missing[:10]}")
-            else:
-                print("coverage sites without an entry in verification.md: not checked, verification.md has no `## Coverage` section")
+            out = dropped_sites(crate, chunks, sites)
+            if out is not None:
+                print(f"coverage sites inside a unit disposed DROP and no unit in scope, their reason its disposition: {len(out)}")
+                keys -= out
+            missing, fail = coverage_missing(base, keys, noted)
+            print(f"coverage sites without an entry in verification.md or a golden_note: {len(missing)}")
+            if fail: bad.append(fail)
 
     dp, rp, op = (os.path.join(base, "raw", n) for n in ("decisions.jsonl", "replay.jsonl", "fixture-ops.jsonl"))
     if os.path.exists(dp):

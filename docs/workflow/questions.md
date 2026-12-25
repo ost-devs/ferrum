@@ -1,6 +1,6 @@
 # Open questions about the method
 
-Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M119). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
+Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M120). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
 
 ## M109. Rows a run writes after its context compacts may carry more errors than those it writes before, and every long run compacts
 - **Found.** W92 of `docs/workflow/learnings.md`: with the maintainer's `autoCompactWindow` of 300,000 for `claude-opus-5-5`, 13 of 19 S2 runs of `ferrum-view` compacted once (`preTokens` 265,085 to 291,697). Of `extension (a)`'s 116 behaviors, its continuation corrected 3 of the 38 written before the run's compaction and 10 of the 49 written after it (Fisher's exact test p = 0.135).
