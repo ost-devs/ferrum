@@ -147,26 +147,21 @@ by the generator: a behavior you add after a run goes into the generator, and th
 run that shows the note wrong); the behaviors and fixtures you added; your questions' ids; then the two lines of
 `CLAUDE.md` "Reporting from a card".
 
-## view with extension, item 4
+## gutter, item 4
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/view/gen-fix.ts docs/parity/ferrum-view/oracle/cm6/extension/gen-fix.ts docs/parity/ferrum-view/raw/view-questions.jsonl docs/parity/ferrum-view/raw/extension-questions.jsonl -->
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/gutter/gen-fix.ts docs/parity/ferrum-view/raw/gutter-questions.jsonl -->
 
 **Redoes:** none
 
-- Chunk `view`: `python3 tools/spec_verify.py ferrum-view mismatches --chunk view` prints 9 mismatches, 2 high, on
-  9 subjects, of `drawn-4`, `drawn-5` and `contracts-3`.
-- Chunk `extension`: `python3 tools/spec_verify.py ferrum-view mismatches --chunk extension` prints 1 mismatch, low,
-  of `contracts-3`.
-- Generators: `docs/parity/ferrum-view/oracle/cm6/view/gen-fix.ts`, ids from F0347 (after `gen-s4.ts`'s F0346), and
-  `docs/parity/ferrum-view/oracle/cm6/extension/gen-fix.ts`, ids from F0241 (after `gen-s4-2.ts`'s F0240); write a
-  chunk's only if one of its mismatches needs a fixture. `order.json` names both: `spec_check --chunk <c> --no-run`
-  fails on the one you do not write, so remove nothing and report which you left unwritten.
-- Questions: ids from `view-q15` and `extension-q4`.
+- Chunk `gutter`: `python3 tools/spec_verify.py ferrum-view mismatches --chunk gutter` prints 16 mismatches, 1 high,
+  on 16 subjects, of `drawn-2` (6) and `contracts-4` (10).
+- Generator: `docs/parity/ferrum-view/oracle/cm6/gutter/gen-fix.ts`, ids from F0217 (after `gen-s4.ts`'s F0216). If no
+  mismatch needs a fixture, write none: `spec_check --chunk gutter` then fails only on `order.json` naming it; say so in
+  your report and leave `order.json` alone.
+- Questions: ids from `gutter-q4`.
 
-**Write:** the rows of chunks `view` and `extension` in `docs/parity/ferrum-view/raw/behaviors.jsonl`,
+**Write:** the rows of chunk `gutter` in `docs/parity/ferrum-view/raw/behaviors.jsonl`,
 `docs/parity/ferrum-view/raw/tests.jsonl`, `docs/parity/ferrum-view/raw/throws.jsonl`,
 `docs/parity/ferrum-view/raw/contracts.jsonl`, `docs/parity/ferrum-view/raw/positions.jsonl` and
-`docs/parity/ferrum-view/raw/inventory.jsonl` (the fields the section "Rows" gives); `docs/parity/ferrum-view/oracle/cm6/view/`;
-`docs/parity/ferrum-view/oracle/cm6/extension/`; `docs/parity/ferrum-view/fixtures/view.jsonl`;
-`docs/parity/ferrum-view/fixtures/extension.jsonl`; `docs/parity/ferrum-view/raw/view-questions.jsonl`;
-`docs/parity/ferrum-view/raw/extension-questions.jsonl`.
+`docs/parity/ferrum-view/raw/inventory.jsonl` (the fields the section "Rows" gives); `docs/parity/ferrum-view/oracle/cm6/gutter/`;
+`docs/parity/ferrum-view/fixtures/gutter.jsonl`; `docs/parity/ferrum-view/raw/gutter-questions.jsonl`.

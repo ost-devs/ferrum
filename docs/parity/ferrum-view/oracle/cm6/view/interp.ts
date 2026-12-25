@@ -316,8 +316,17 @@
 //   testExport.keys {}              [Object.keys(__test)] {api, internal}
 //   testExport.flag {clear?}        [__test.getHeightChangeFlag(), after __test.clearHeightChangeFlag() when clear is
 //                                   true] {internal}
-import {EditorView, ViewPlugin, ViewUpdate, Decoration, WidgetType, __test} from "@codemirror/view"
-import {EditorState, EditorSelection, Compartment, Prec, StateEffect, ChangeSet, Facet, Transaction} from "@codemirror/state"
+// Added by the S4 item 4 fix run (gen-fix.ts)
+//   error.make {message}            [new Error(message)] {harness}
+//   logException {state: expr, exception: arg, context?: arg}   [logException(state, exception), or
+//                                   logException(state, exception, context) when context is given (an empty string
+//                                   included); undefined] {api}
+//   page.capture also takes what "onerror-null": window.onerror = null, as in a page that defines none
+//   view.bidiSpansOf {view: expr, text: arg, line}   [[from, to, level] of each span of
+//                                   view.bidiSpans(Text.of(text.split("\n")).line(line)): a Line of a document that is
+//                                   not the view's] from, to (pos) {api}
+import {EditorView, ViewPlugin, ViewUpdate, Decoration, WidgetType, logException, __test} from "@codemirror/view"
+import {EditorState, EditorSelection, Compartment, Prec, StateEffect, ChangeSet, Facet, Transaction, Text} from "@codemirror/state"
 import {flattenRect, scrollRectIntoView} from "../../../../../../.harness/view/cm6/view/src/dom"
 import {Language, Program, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
@@ -357,6 +366,8 @@ o("page.capture", ["harness", "callbacks"], (a, p) => {
     ;(console as any)[k] = (...args: any[]) => { log.push([what, ...args.map(show)]) }
   } else if (what == "unhandledrejection") {
     window.addEventListener("unhandledrejection", e => { log.push(["unhandledrejection", show(e.reason)]); e.preventDefault() })
+  } else if (what == "onerror-null") {
+    ;(window as any).onerror = null
   } else throw new Error("page.capture: " + what)
   return undefined
 })
@@ -798,5 +809,17 @@ o("dom.scrollRectIntoView", ["internal"], a => {
 })
 o("testExport.keys", ["api", "internal"], () => Object.keys(__test))
 o("testExport.flag", ["internal"], a => { if (a.clear) (__test as any).clearHeightChangeFlag(); return (__test as any).getHeightChangeFlag() })
+
+// added by the S4 item 4 fix run
+o("error.make", ["harness"], a => new Error(a.message))
+o("logException", ["api"], (a, p) => {
+  const st = p.ev(a.state), e = A(p, a.exception)
+  if ("context" in a) logException(st, e, A(p, a.context)); else logException(st, e)
+  return undefined
+})
+o("view.bidiSpansOf", ["api"], (a, p) => {
+  const v = p.ev(a.view), text = String(A(p, a.text))
+  return v.bidiSpans(Text.of(text.split("\n")).line(a.line)).map((s: any) => [s.from, s.to, s.level])
+})
 
 export const run = lang.run
