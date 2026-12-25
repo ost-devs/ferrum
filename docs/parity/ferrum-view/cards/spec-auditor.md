@@ -151,3 +151,35 @@ printed and how many each way settled (already stated, new behavior, new fixture
 fixtures you added, the rows you corrected with their ids, the notes you removed or narrowed, the coverage sites left
 with neither a fixture nor a note and why, the behaviors flagged by the text classes with their fixtures, your
 questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
+
+## S4, contracts via, every via run
+
+You write only the `via` field and the `question` of rows of your chunks' `raw/<c>-contracts.jsonl`, and the rows with `kept: false` you add there; no other field, file or row. The list of what you settle is, for each of your chunks, `.scratch/chunk-checks/ferrum-view-<c>-no-via.jsonl` as `python3 tools/chunk_checks.py ferrum-view <c> --no-text` writes it: each line a pair, a unit of your chunk's scope (`unit`) and a unit in no chunk's scope that it calls and that reaches the platform (`via`). For each pair, read the call at the unit and the callee (its facts in `docs/parity/ferrum-view/raw/units.jsonl` or `raw/files.jsonl`, and its code under `mirrors/cm6/view/src/`), then write the callee in the `via` of a row whose `units` names the unit:
+- a row that asks: its `question` extended with what the kept code reads of the call's answer or effect, where the question does not say it already (for one: `tooltip.ts:268` `tooltipPlugin.readMeasure` reads `fixedRange`'s left as the origin of the left it writes in fixed mode, `tooltip.ts:298`, `:366`, which the row of `view.cm6.217` does not name);
+- or, where only code not ported reads what the call gives, a row with `kept: false` naming the unit, whose `question` says what only that code reads.
+
+A row keyed to another item is never moved, and a row's `item_id`, `units`, `logic` and `fake` stay as they are. The form of `via`: a list of `` `<file>:<line> <symbol>` `` keys exactly as the pair file gives them (the row of `view.cm6.255` in `raw/gutter-contracts.jsonl` holds one). Before you report, run `python3 tools/chunk_checks.py ferrum-view <c> --no-text` for each of your chunks: its `contracts via` line prints 0 in no row's via and 0 via entries that are no such reach, and the check passes. Report per chunk the pairs settled, the rows whose `question` you extended (id and the sentence added), the `kept: false` rows added, and anything a pair showed that no row's question covers and you could not settle.
+
+## contracts via, render
+
+**Redoes:** none
+
+Chunks: `render`; 35 pairs in all at 2026-12-25. Do the common section "S4, contracts via, every via run" for them.
+
+## contracts via, input
+
+**Redoes:** none
+
+Chunks: `input`; 33 pairs in all at 2026-12-25. Do the common section "S4, contracts via, every via run" for them.
+
+## contracts via, view, heights, decoration, extension
+
+**Redoes:** none
+
+Chunks: `view` (24 pairs), `heights` (6), `decoration` (2) and `extension` (1); 33 pairs in all at 2026-12-25. Do the common section "S4, contracts via, every via run" for them.
+
+## contracts via, layer, tooltip, gutter, motion
+
+**Redoes:** none
+
+Chunks: `layer` (2 pairs), `tooltip` (11), `gutter` (0: its one pair is in a row's via already) and `motion` (3); 16 pairs in all at 2026-12-25. Do the common section "S4, contracts via, every via run" for them.
