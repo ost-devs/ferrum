@@ -4,7 +4,8 @@ Seed: 20261225, drawn at ee803b3 (`docs/parity/ferrum-view/raw/verify-sample.jso
 assignment names: the items drawn of your chunks (a *drawn* run), or the contract rows, `DROP` rows and coverage sites
 of your chunks (a *contracts* run). You wrote none of these rows; if you did, stop and say so.
 
-Checks: `docs/workflow/specification.md` §8 item 3, for your part's kind; your section says what each check reads.
+Checks: `docs/workflow/specification.md` §8 item 3, for your part's kind: the section "Drawn runs: the checks" or
+"Contracts runs: the checks" says what each check reads, and your run's section names your subjects.
 Item 1 already ran (`python3 tools/spec_check.py ferrum-view`, passing at ee803b3: 4,668 fixtures replay with 0 outputs differing, the 10 chunks regenerate identical, 586 unreached sites with 0 without a reason, 394 test rows classified); do not repeat it or write scripts for it.
 Item 2 (a blind list per chunk, matched against the rows by running cm6) also ran: your checks are what neither shows.
 
@@ -35,18 +36,14 @@ whole of your finding, and item 4 fixes it.
 subjects, and the cases you ran that no fixture or probe of the rows crossed; then the two lines of `CLAUDE.md`
 "Reporting from a card".
 
-## drawn 1 (pilot): decoration, extension
-
-**Redoes:** none
-
-Part `drawn-1`. The items drawn: decoration `view.cm6.127`, `view.cm6.132`, `view.cm6.212`, `view.cm6.287`;
-extension `view.cm6.098`, `view.cm6.103`, `view.cm6.114`, `view.cm6.117`, `view.cm6.272` (9 items, 28 behaviors).
+## Drawn runs: the checks
 
 For each item, one row of each check, subject the item id:
-- `disposition`: the facts its disposition rests on, `used_by` (each entry, and any user it lacks: grep the mirrored
-  packages under `mirrors/cm6/`) and `platform`, against the code;
+- `disposition`: the facts its disposition rests on, against the code: `platform`, and `used_by`, which is the
+  checker's list (`tools/cm6/used_by.cjs`), so read its `used_by_note` and grep the mirrored packages under
+  `mirrors/cm6/` for a user the list lacks;
 - `tests`: the classification of each row of `raw/tests.jsonl` whose `behaviors` names one of the item's, against the
-  test's body (compare bodies, not names); `ok` with "no test" when none names it;
+  test's body (compare bodies, not names; the classes: `docs/workflow/specification.md` §6); `ok` with "no test" when none names it;
 - `stack`: each stack note of its behaviors, against the code: a mechanism that exists because of cm6's stack, not
   the editor's need;
 - `consumers`: each consumer value of its behaviors, with its citation, against the package that passes it;
@@ -62,20 +59,7 @@ none of them crosses, not marked as a deduction, is run: a wrong result is a hig
 and either sets `uncrossed: true`. (`view.getIsolatedRanges.extension.B3` stated for every pair of marks what its
 cases showed for touching ones.)
 
-This run is the pilot: in your final report, give for each item the tokens it took as you can read them, or the order
-you read the items in, so that the next runs' figures can be fitted.
-
-**Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind drawn --chunk decoration --chunk extension`
-passes (82 subjects owed).
-
-## contracts: view, heights, decoration, extension, with the DROP rows
-
-**Redoes:** none
-
-Part `contracts-3`. Every contract row of the chunks `view`, `heights`, `decoration` and `extension` (63); the 11
-`DROP` rows (`view.cm6.008`, `view.cm6.009`, `view.cm6.010`, `view.cm6.011`, `view.cm6.033`, `view.cm6.034`,
-`view.cm6.047`, `view.cm6.078`, `view.cm6.083`, `view.cm6.086`, `view.cm6.087`); the coverage sites
-`mirrors/cm6/view/src/browser.ts:19`, `:21`, `:27`, `:29` and `mirrors/cm6/view/src/dom.ts:309`.
+## Contracts runs: the checks
 
 For each contract row, one `contract` row, read against the code of the units the row names (`raw/functions.jsonl`
 gives their lines and platform reads):
@@ -97,38 +81,48 @@ the checker's list, so read only the row's `used_by_note` and `platform`. For ea
 subject `coverage:<file>:<line>`: its reason in `verification.md` `## Coverage`, against the code and the runner's
 platforms it cites (a wrong "no input reaches" hides a missing behavior).
 
-**Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind contracts --drop --chunk view --chunk heights --chunk decoration --chunk extension`
-passes (79 subjects owed).
-
-## contracts: render
+## drawn 2: gutter, heights
 
 **Redoes:** none
 
-Part `contracts-render`. Every contract row of the chunk `render` (22) and the coverage site
-`mirrors/cm6/view/src/tile.ts:231`. Each is read as the section "contracts: view, heights, decoration, extension, with
-the DROP rows" says for a contract row and a coverage site.
+Part `drawn-2`. The items drawn: gutter `view.cm6.245`, `view.cm6.261`, `view.cm6.315`, `view.cm6.329`, `view.cm6.333`; heights `view.cm6.021`, `view.cm6.136`, `view.cm6.154`, `view.cm6.156` (9 items, 47 behaviors). Each is checked as the section "Drawn
+runs: the checks" says.
 
-**Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind contracts --chunk render` passes (23
-subjects owed).
+**Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind drawn --chunk gutter --chunk heights` passes (101 subjects owed).
 
-## contracts: input
+## drawn 3: input, layer
 
 **Redoes:** none
 
-Part `contracts-input`. Every contract row of the chunk `input` (42) and the coverage sites
-`mirrors/cm6/view/src/input.ts:790`, `:794`, `:795`, `:796`, `:797`, `:860`, `:865`, `:866`, `:867`, `:868`. Each is
-read as the section "contracts: view, heights, decoration, extension, with the DROP rows" says for a contract row and
-a coverage site.
+Part `drawn-3`. The items drawn: input `view.cm6.138`, `view.cm6.186`, `view.cm6.216`; layer `view.cm6.199`, `view.cm6.201`, `view.cm6.301` (6 items, 40 behaviors). Each is checked as the section "Drawn
+runs: the checks" says. The fixtures of `input` run in the browser page: rerun them with page probes.
 
-**Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind contracts --chunk input` passes (52
-subjects owed).
+**Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind drawn --chunk input --chunk layer` passes (76 subjects owed).
+
+## drawn 4: motion, render
+
+**Redoes:** none
+
+Part `drawn-4`. The items drawn: motion `view.cm6.044`, `view.cm6.060`, `view.cm6.170`; render `view.cm6.079`, `view.cm6.147`, `view.cm6.298` (6 items, 30 behaviors). Each is checked as the section "Drawn
+runs: the checks" says. The fixtures of `render` run in the browser page: rerun them with page probes.
+
+**Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind drawn --chunk motion --chunk render` passes (66 subjects owed).
+
+## drawn 5: tooltip, view
+
+**Redoes:** none
+
+Part `drawn-5`. The items drawn: tooltip `view.cm6.217`, `view.cm6.222`, `view.cm6.235`; view `view.cm6.018`, `view.cm6.061`, `view.cm6.090`, `view.cm6.195` (7 items, 58 behaviors). Each is checked as the section "Drawn
+runs: the checks" says.
+
+**Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind drawn --chunk tooltip --chunk view` passes (100 subjects owed).
 
 ## contracts: layer, tooltip, gutter, motion
 
 **Redoes:** none
 
 Part `contracts-4`. Every contract row of the chunks `layer`, `tooltip`, `gutter` and `motion` (69). Each is read as
-the section "contracts: view, heights, decoration, extension, with the DROP rows" says for a contract row.
+the section "Contracts runs: the checks" says for a contract row.
 
 **Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind contracts --chunk layer --chunk tooltip --chunk gutter --chunk motion`
 passes (69 subjects owed).
