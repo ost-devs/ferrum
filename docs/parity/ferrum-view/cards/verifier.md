@@ -59,12 +59,3 @@ For each behavior of these items, one `claims` row, subject the behavior id: eac
 none of them crosses, not marked as a deduction, is run: a wrong result is a high mismatch, an unmarked right one low,
 and either sets `uncrossed: true`. (`view.getIsolatedRanges.extension.B3` stated for every pair of marks what its
 cases showed for touching ones.)
-
-## drawn 5: tooltip, view
-
-**Redoes:** none
-
-Part `drawn-5`. The items drawn: tooltip `view.cm6.217`, `view.cm6.222`, `view.cm6.235`; view `view.cm6.018`, `view.cm6.061`, `view.cm6.090`, `view.cm6.195` (7 items, 58 behaviors). Each is checked as the section "Drawn
-runs: the checks" says.
-
-**Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind drawn --chunk tooltip --chunk view` passes (100 subjects owed).

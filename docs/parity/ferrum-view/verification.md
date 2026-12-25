@@ -58,3 +58,20 @@ Subjects: input `view.cm6.138`, `view.cm6.186`, `view.cm6.216`; layer `view.cm6.
 ### Part `drawn-2`
 
 Subjects: gutter `view.cm6.245`, `view.cm6.261`, `view.cm6.315`, `view.cm6.329`, `view.cm6.333`; heights `view.cm6.021`, `view.cm6.136`, `view.cm6.154`, `view.cm6.156` (9 items, 47 behaviors); outcome rows `raw/verify-drawn-2.jsonl`. `python3 tools/spec_verify.py ferrum-view check --kind drawn --chunk gutter --chunk heights`: subjects owed 101, without their row 0. The part's rows: 86 ok; 14 low (`view.cm6.245`, `view.cm6.021` and `view.cm6.154` stack; `view.cm6.315` reason, the Q29 sentence again; `view.cm6.329` disposition; `view.cm6.136` tests, consumers and reason; `view.cm6.154` tests, `test-heightmap#14`'s `expected` explaining 1020 by a sum that gives 1010; claims of `view.GutterMarker.B1`, `view.GutterConfig.lineMarkerChange.B1`, `view.panelPlugin.B1`, `view.panelPlugin.provide.B1`, `view.NodeBuilder.point.B1`); 1 high (`view.WidgetType.estimatedHeight.B1`, uncrossed: "0 to 4 inline is ignored" and a negative value meaning the line height only for a block widget, while `heightmap.ts:644`, `:647`, `:651` store the value for a non-empty inline replaced range, a run giving `line(10-3:3)` and `line(10-3:14)`, the debug string test ports compare). 27 fixtures rerun with the verifier's own calls, all equal.
+
+### Part `drawn-5`
+
+Subjects: tooltip `view.cm6.217`, `view.cm6.222`, `view.cm6.235`; view `view.cm6.018`, `view.cm6.061`, `view.cm6.090`, `view.cm6.195` (7 items, 58 behaviors); outcome rows `raw/verify-drawn-5.jsonl`. `python3 tools/spec_verify.py ferrum-view check --kind drawn --chunk tooltip --chunk view`: subjects owed 100, without their row 0; this part's figures: high 2 (claims 2), low 15 (claims 6, consumers 3, disposition 3, reason 1, stack 1, tests 1); claims mismatches on an uncrossed case: high 2, low 6. The two high, both uncrossed: `view.EditorView.plugin.B2` ("returns null when no live instance exists", while after `destroy` the plugin list is emptied, `editorview.ts:907`, and a plugin looked up before is still returned from the cache, `editorview.ts:617-620`, a page probe giving the destroyed value); `view.tooltipPlugin.createTooltip.B2` (the arrow is appended "unless the node already has such a direct child", while `tooltip.ts:242` queries `.cm-tooltip > .cm-tooltip-arrow` on the node, which matches a nested one, a page probe appending none). Among the low: the parenthesis "(cm6: fractional CSS pixels in client coordinates)" on `view.cm6.191` to `view.cm6.195` is false of `EditorView.scrollMargins`, whose sides are distances (`extension.ts:345`, `:371-375`); `mirrors/cm6/lsp-client/src/hover.ts:43` passes `above: true` and is in neither `raw/used_by.jsonl` nor the row of `view.cm6.222`. 20 fixtures rerun in page probes, all equal.
+
+### The rates (`docs/workflow/specification.md` §8 item 5)
+
+All parts merged: `python3 tools/spec_verify.py ferrum-view check` gives rows 648, subjects owed 648, without their row 0. Every row written: high 13 (claims 6, consumers 1, contract 6), low 98 (claims 27, consumers 7, contract 34, disposition 8, drop 2, reason 7, stack 7, tests 6); claims mismatches on a case the row's fixtures and probes do not cross: high 6, low 24. By kind of subject:
+
+| subjects | sampled | with a high mismatch | with a low one only |
+|---|---|---|---|
+| items drawn (of 318 in scope) | 37 | 6 (16.2%) | 21 (56.8%) |
+| contract rows (all) | 196 | 6 (3.1%) | 34 (17.3%) |
+| `DROP` rows (all) | 11 | 0 | 2 (18.2%) |
+| coverage sites (all) | 16 | 0 | 0 |
+
+Every fixture the drawn runs reran with their own calls to cm6 gave its recorded output (the two of `drawn-4` that differ in style-mod's counter-numbered theme classes aside, equal once mapped).
