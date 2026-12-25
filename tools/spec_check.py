@@ -70,8 +70,10 @@ what Ferrum is compared with):
                                            came from the interpreter or a callback and not from cm6
   at a row that does not list the fixture  a count, not a failure: a row's `fixtures` are the ones that show the
                                            throw, not every one that reaches it (tools/spec_facts.py writes the map)
-A chunk with no interpreter in the language fails with "not run". It writes raw/fixture-ops.jsonl: per chunk and op
-that ran, its kinds, the number of fixtures that ran it and their behavior ids.
+A chunk with no interpreter in the language fails with "not run". Without --chunk it writes raw/fixture-ops.jsonl:
+per chunk and op that ran, its kinds, the number of fixtures that ran it and their behavior ids. A --chunk run writes
+nothing there, since runs of several chunks overlap and the file is every chunk's (M117); it reads the file's rows of
+the chunks it does not run, and its own from its run, for the count below.
 
 With or without a run it reads the consultant's raw/decisions.jsonl and raw/replay.jsonl (specification.md §4):
   ops not only api or harness without a row of raw/replay.jsonl   a count, not a failure: an op added after the
@@ -337,6 +339,7 @@ def main():
     if not args or args[0].startswith("-"):
         print(__doc__); return 2
     crate = args[0]; run = "--no-run" not in args
+    ops_now = None   # the rows of raw/fixture-ops.jsonl this run computed (a --chunk run: its chunks' and the file's others)
     only = [args[i + 1] for i, a in enumerate(args) if a == "--chunk"]
     base = os.path.join(ROOT, "docs", "parity", crate)
     run_cov = None  # with --chunk and a run: (files the run's coverage holds, (file, line) it leaves unreached)
@@ -552,8 +555,12 @@ def main():
                 if r[k]: bad.append(f"replay of {c}: {len(r[k])} {t}: {r[k][:12]}")
             ops += [{"chunk": c, **o} for o in r["ops"]]
         order_of = {c: i for i, c in enumerate(chunks)}
-        with open(ops_path, "w", encoding="utf-8") as f:
-            for o in sorted(ops, key=lambda o: (order_of[o["chunk"]], o["op"])): f.write(json.dumps(o, ensure_ascii=False) + "\n")
+        ops_now = sorted(ops, key=lambda o: (order_of[o["chunk"]], o["op"]))
+        if only:   # M117: runs of several chunks overlap, and the file is every chunk's; only the full run writes it
+            print("raw/fixture-ops.jsonl: not written by a --chunk run (the full run writes it)")
+        else:
+            with open(ops_path, "w", encoding="utf-8") as f:
+                for o in ops_now: f.write(json.dumps(o, ensure_ascii=False) + "\n")
 
 
         work = os.path.join(ROOT, ".scratch", "spec-check" + "".join("-" + c for c in only))  # one per --chunk set: runs for different chunks may overlap
@@ -644,12 +651,13 @@ def main():
             gone = [f for f in fl if ":" not in f or f.split(":")[1] not in fx_ids.get(f.split(":")[0], ())]
             if gone: bad.append(f"raw/decisions.jsonl {d['id']} lists fixtures that do not exist: {gone[:10]}")
             if len(set(fl)) != len(fl): bad.append(f"raw/decisions.jsonl {d['id']} lists a fixture twice")
-    if os.path.exists(rp) and os.path.exists(op):
+    if ops_now is None and os.path.exists(op): ops_now = rows(op)
+    if os.path.exists(rp) and ops_now is not None:
         how = {(r["chunk"], r["op"]): r.get("how") for r in rows(rp)}
         unknown = sorted(f"{c}/{o}" for (c, o), h in how.items() if h not in ("run", "test", "part", "identity", "none", "skip"))
         if unknown: bad.append(f"raw/replay.jsonl: unknown `how` for {unknown[:10]}")
         plain = lambda k: set(k) <= {"api"} or set(k) <= {"harness"}
-        waiting = sorted(f"{o['chunk']}/{o['op']}" for o in rows(op) if not plain(o["kinds"]) and (o["chunk"], o["op"]) not in how)
+        waiting = sorted(f"{o['chunk']}/{o['op']}" for o in ops_now if not plain(o["kinds"]) and (o["chunk"], o["op"]) not in how)
         print(f"ops not only api or harness without a row of raw/replay.jsonl: {len(waiting)}" + (f" {waiting}" if waiting else ""))
 
         # the language's own cases (tools/cm6/lang-cases.ts): the reference of a replayer's evaluator
