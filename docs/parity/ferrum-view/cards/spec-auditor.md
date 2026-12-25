@@ -193,6 +193,13 @@ fixtures you added, the rows you corrected with their ids, the notes you removed
 with neither a fixture nor a note and why, the behaviors flagged by the text classes with their fixtures, your
 questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
 
+## extension row correction
+
+**Redoes:** S2, extension (a)
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/extension/gen-s4-2.ts -->
+
+Chunk `extension`, one row: `view.getIsolatedRanges.extension.B3` (`raw/extension-behaviors.jsonl`). Its sentence "Two adjacent decorations of the same direction (in one set or in two) are therefore not merged" rests on the probe `docs/parity/ferrum-view/oracle/cm6/extension/probe-extension-node.ts`, case `isolates.cases`. The motion chunk's fixture F0287 (`fixtures/motion.jsonl`, behavior `view.MarkDecorationSpec.bidiIsolate.B2` of `raw/motion-behaviors.jsonl`, which you read and do not write) shows a mark of a later `bidiIsolatedRanges` set that starts where an earlier set's mark's isolate, still open, ends, extending that isolate when the two `bidiIsolate` values are `==` (`mirrors/cm6/view/src/extension.ts:313-314`, `mirrors/cm6/state/src/rangeset.ts:861-864`). Settle it by a program run through the chunk's interpreter: write the cases that show when two adjacent marks of one direction merge and when not (one set, two sets in each order, an auto value beside an explicit one), each with an astral variant, in `docs/parity/ferrum-view/oracle/cm6/extension/gen-s4-2.ts`, which `order.json` runs after `gen-s4.ts`, ids after the file's last, with any op you need added to `oracle/cm6/extension/interp.ts` under a header "S4, row correction" and its positions rows. Correct the row's text to what the runs show, with a `corrected` field (Q36), and its `fixtures`; change no other row except where a run shows its text wrong too, each such row with its own `corrected` field. `python3 tools/spec_check.py ferrum-view --chunk extension` (with a run) passes before you report. Report the row as it now reads, the fixtures, and every other row you corrected.
+
 ## render matcher, part 4
 
 **Redoes:** none

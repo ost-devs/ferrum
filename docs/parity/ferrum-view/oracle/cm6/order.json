@@ -6,7 +6,7 @@
     "layer": ["gen.ts", "gen-s4.ts"],
     "tooltip": ["gen.ts", "gen-s4.ts"],
     "view": ["gen.ts", "gen-2.ts", "gen-s4.ts"],
-    "extension": ["gen.ts", "gen-s4.ts"],
+    "extension": ["gen.ts", "gen-s4.ts", "gen-s4-2.ts"],
     "gutter": ["gen.ts", "gen-s4.ts"],
     "motion": ["gen-1.ts", "gen-2.ts", "gen-s4.ts", "gen-s4-2.ts"],
     "input": ["gen-1.ts", "gen-2.ts", "gen-3.ts", "gen-s4.ts", "gen-s4-2.ts", "gen-s4-3.ts"],
