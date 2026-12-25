@@ -57,6 +57,12 @@
 //                                     decoration.ts:135, :141); toDOM builds a <div> (block) or <span> whose height is
 //                                     domHeight px when given (part 2: a drawn height that differs from the estimate),
 //                                     else estimatedHeight px when given and >= 0. `key` is a string read only by eq]
+//   widget.counted {key, estimatedHeight, lineBreaks?, block?}   [a new WidgetType of the class CW, HW's eq and toDOM,
+//                                     whose estimatedHeight is a getter on the class that answers estimatedHeight and
+//                                     counts each call (HW's eq reads it too, and that read counts); lineBreaks as for
+//                                     widget] {api, callbacks}
+//   widget.reads {of: expr}          [how many times estimatedHeight of the CW widget of has been read since it was
+//                                     built] {harness}
 //   deco.widget {widget: expr, side?, block?, inlineOrder?}   [Decoration.widget(spec), the spec holding the keys
 //                                     given]
 //   deco.replace {widget?: expr, block?, inclusive?, inclusiveStart?, inclusiveEnd?}   [Decoration.replace(spec), the
@@ -285,6 +291,13 @@ class HW extends WidgetType {
   }
 }
 
+// widget.counted: estimatedHeight is a getter (as client widgets define it), counting the reads cm6 makes
+class CW extends HW {
+  reads = 0
+  constructor(key: string, private readonly h: number, br: number | undefined, block: boolean) { super(key, undefined, br, block) }
+  get estimatedHeight() { this.reads++; return this.h }
+}
+
 function info(b: BlockInfo): any {
   const t = b.type
   return {from: b.from, length: b.length, to: b.to, top: b.top, height: b.height, bottom: b.bottom,
@@ -325,6 +338,8 @@ o("changes.ranges", ["internal"], (a, p) => {
 o("changedRange", ["internal"], (a, p) => new ChangedRange(val(p, a.fromA), val(p, a.toA), val(p, a.fromB), val(p, a.toB)))
 // widgets and decorations
 o("widget", ["api"], a => new HW(a.key, a.estimatedHeight, a.lineBreaks, !!a.block, a.domHeight))
+o("widget.counted", ["api", "callbacks"], a => new CW(a.key, a.estimatedHeight, a.lineBreaks, !!a.block))
+o("widget.reads", ["harness"], (a, p) => { const w = p.ev(a.of); if (!(w instanceof CW)) throw new Error("widget.reads: not a widget.counted widget"); return w.reads })
 o("deco.widget", ["api"], (a, p) => Decoration.widget({widget: p.ev(a.widget), ...pick(a, ["side", "block", "inlineOrder"])}))
 o("deco.replace", ["api"], (a, p) => Decoration.replace({...("widget" in a ? {widget: p.ev(a.widget)} : {}), ...pick(a, ["block", "inclusive", "inclusiveStart", "inclusiveEnd"])}))
 o("deco.mark", ["api"], a => Decoration.mark({class: a.class}))

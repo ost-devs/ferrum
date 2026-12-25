@@ -147,21 +147,27 @@ by the generator: a behavior you add after a run goes into the generator, and th
 run that shows the note wrong); the behaviors and fixtures you added; your questions' ids; then the two lines of
 `CLAUDE.md` "Reporting from a card".
 
-## heights, item 4
+## input part 1, item 4
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/heights/gen-fix.ts docs/parity/ferrum-view/raw/heights-questions.jsonl -->
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-fix.ts docs/parity/ferrum-view/raw/input-questions.jsonl -->
 
 **Redoes:** none
 
-- Chunk `heights`: `python3 tools/spec_verify.py ferrum-view mismatches --chunk heights` prints 8 mismatches, 1 high,
-  on 6 subjects, of `drawn-2` (7) and `contracts-3` (1).
-- Generator: `docs/parity/ferrum-view/oracle/cm6/heights/gen-fix.ts`, ids from F0497 (after `gen-s4-2.ts`'s F0496). If
-  no mismatch needs a fixture, write none: `spec_check --chunk heights` then fails only on `order.json` naming it; say
-  so in your report and leave `order.json` alone.
-- Questions: ids from `heights-q11`.
+- Chunk `input`, part 1: `python3 tools/spec_verify.py ferrum-view mismatches --chunk input --part 1` prints 11
+  mismatches, 1 high (`contracts:input:38`), on 11 subjects, all contract rows (`contracts:input:1` to `:38`). Part 2
+  (the other 10) is the next run's.
+- Also, from `docs/decisions/ferrum-view.md` "2026-12-25 · S4 items 3 and 4: the second sample, the uncrossed claims,
+  item 4", point 3: `contracts:input:38` and the `logic` of the unit `mirrors/cm6/view/src/input.ts:956`
+  (`handlers.beforeinput`) in `docs/parity/ferrum-view/raw/units.jsonl` lose the claim that the handler returns false.
+  The unit's `DROP` and its `reason` stand: change neither.
+- Generator: `docs/parity/ferrum-view/oracle/cm6/input/gen-fix.ts`, ids from F1045 (after `gen-s4-3.ts`'s F1044). If no
+  mismatch needs a fixture, write none: `spec_check --chunk input` then fails only on `order.json` naming it; say so in
+  your report and leave `order.json` alone.
+- Questions: ids from `input-q30`.
 
-**Write:** the rows of chunk `heights` in `docs/parity/ferrum-view/raw/behaviors.jsonl`,
+**Write:** the rows of chunk `input` in `docs/parity/ferrum-view/raw/behaviors.jsonl`,
 `docs/parity/ferrum-view/raw/tests.jsonl`, `docs/parity/ferrum-view/raw/throws.jsonl`,
 `docs/parity/ferrum-view/raw/contracts.jsonl`, `docs/parity/ferrum-view/raw/positions.jsonl` and
-`docs/parity/ferrum-view/raw/inventory.jsonl` (the fields the section "Rows" gives); `docs/parity/ferrum-view/oracle/cm6/heights/`;
-`docs/parity/ferrum-view/fixtures/heights.jsonl`; `docs/parity/ferrum-view/raw/heights-questions.jsonl`.
+`docs/parity/ferrum-view/raw/inventory.jsonl` (the fields the section "Rows" gives); the `logic` of the unit
+`mirrors/cm6/view/src/input.ts:956` in `docs/parity/ferrum-view/raw/units.jsonl`; `docs/parity/ferrum-view/oracle/cm6/input/`;
+`docs/parity/ferrum-view/fixtures/input.jsonl`; `docs/parity/ferrum-view/raw/input-questions.jsonl`.
