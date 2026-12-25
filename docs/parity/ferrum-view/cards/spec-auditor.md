@@ -199,12 +199,6 @@ questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
 
 Chunk `gutter`: gutters, panels and dialogs. Its blind list: `raw/gutter-blind.jsonl`. Coverage sites of your scope with no reason: 4. Rows with a `corrected` field: 5. M114 was brought to your two positions rows and your `interp.ts` at the fifth interval review: give fixtures to the three behaviors the text classes left flagged (`view.defaults.B1`, `view.gutterView.updateGutters.B1`, `view.GutterConfig.lineMarkerChange.B1`), and make the marker id `"L" + line.from` of `fn.lineMarker` (`docs/parity/ferrum-view/oracle/cm6/gutter/interp.ts`) no longer a string built from a position. Write your own contracts row for `mirrors/cm6/view/src/gutter.ts:340 SingleGutterView.constructor` (Q38; `input`'s matcher also names it). Your chunk is in `PRE_Q37` (`tools/chunk_checks.py`): give every row of `raw/gutter-contracts.jsonl` its `units` (`<file>:<line> <symbol>` as `tools/cm6/unit_facts.py` prints them), and add a row for each unit of your scope that reaches the platform and no row names (22 now: `python3 tools/chunk_checks.py ferrum-view gutter --no-text`, its contracts line); a unit whose every reach is through code not ported that no kept code reads gets a row with `kept: false` (Q39). Once a row has `units`, check 5 fails your chunk as any other.
 
-## motion matcher, part 1
-
-**Redoes:** none
-
-Chunk `motion`, part 1 of 2: `bidi.ts`, bidi order. Its blind list: `raw/motion-blind.jsonl`. You settle the entries the pairing prints whose `cm6` is in `bidi.ts`, and do the common section's row work for the rows and coverage sites of those files. Before you report, `blind_pair --settled` fails only on entries outside your files: give their count. Write in the rows of `raw/motion-tests.jsonl` for webtest-bidi#123 and #124 that the cm6 test runs no loop body (its condition `count++` is 0 at the first test) and that the port runs the walks its name describes, to their end, as `docs/parity/ferrum-view/oracle/cm6/motion/probe-bidi-node.ts` case test.nonJoiner.walks does (motion-q3, `docs/decisions/ferrum-view.md` "2026-12-24 · The chunks' questions before S3"). 
-
 ## motion matcher, part 2
 
 **Redoes:** none
@@ -215,7 +209,6 @@ Chunk `motion`, part 2 of 2: `cursor.ts` and the `EditorView` members of motion,
 ## render matcher, part 3
 
 **Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-s4-3.ts -->
 
 Chunk `render`, part 3 of 4: `tile.ts`. Its blind list: `raw/render-blind.jsonl`. You settle the entries the pairing prints whose `cm6` is in `tile.ts`, and do the common section's row work for the rows and coverage sites of those files. Parts before you settled their files' entries and wrote their generators under `oracle/cm6/render/`: your new fixtures go in `docs/parity/ferrum-view/oracle/cm6/render/gen-s4-3.ts`, which `order.json` runs after theirs, ids after the file's last; leave their rows and `settled` fields as they are. Before you report, `blind_pair --settled` fails only on entries outside your files: give their count. 
 
@@ -229,6 +222,5 @@ Chunk `render`, part 4 of 4: `docview.ts`. Its blind list: `raw/render-blind.jso
 ## input matcher, part 3
 
 **Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-s4-3.ts -->
 
 Chunk `input`, part 3 of 3: `domchange.ts`, `domobserver.ts` and the rows and units of other files disposed with D8. Its blind list: `raw/input-blind.jsonl`. You settle the entries the pairing prints whose `cm6` is in `domchange.ts`, `domobserver.ts` and the other files of D8's rows, and do the common section's row work for the rows and coverage sites of those files. Parts before you settled their files' entries and wrote their generators under `oracle/cm6/input/`: your new fixtures go in `docs/parity/ferrum-view/oracle/cm6/input/gen-s4-3.ts`, which `order.json` runs after theirs, ids after the file's last; leave their rows and `settled` fields as they are. You are the chunk's last part: `blind_pair --settled` passes whole. `EditContextManager` and the other rows under `browser.android` get fixtures under `android`. Give a fixture to composition in one text node with two cursors, `allowMultipleSelections` on, which webtest-composition#28 names and does not reach (its probe `docs/parity/ferrum-view/oracle/cm6/input/probe-page-webtests.ts` case C28), and write in that test's row of `raw/input-tests.jsonl` that the test as written holds one cursor (input-q11, `docs/decisions/ferrum-view.md` "2026-12-24 · The chunks' questions before S3"). Write `mirrors/cm6/view/src/gutter.ts:340 SingleGutterView.constructor` in the `units` of your contracts rows of `view.cm6.332` and `view.cm6.323` (Q38). 
