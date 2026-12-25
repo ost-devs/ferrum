@@ -441,6 +441,24 @@
 //                                   of the op: lines without decorations) of the view's line-th .cm-line element
 //                                   (0-based)] {harness}: start, end (pos) are offsets in that text node, UTF-16 units
 //                                   from the line's start
+//
+// Item 4 fix, part 2 (docs/parity/ferrum-view/oracle/cm6/input/gen-fix-2.ts): the cases S4 item 3's outcome rows
+// raw/verify-drawn-3.jsonl:11, :12, :26, :29, :40 and :52 ran (the verifier's page probes
+// .scratch/verifier/a0d6344763ed0dc78/probe-input.ts and probe-input2.ts).
+//   page.collapseIn {selector, offset}   [undefined] {harness}: getSelection().collapse(n, offset), n the first child
+//                                   (a text node in every fixture of the op: a widget's "[<name>]") of the page's
+//                                   first element matching selector; offset (pos) in that text node's UTF-16 units.
+//                                   The browser queues its own selectionchange for the change; a program that needs
+//                                   cm6 to see it at once fires one with event.fire {type "selectionchange", target
+//                                   "document"}
+//   dropcursor.countReads {view: expr}   [a cell {n: 0}] {internal}: replaces the read of the drop cursor plugin's
+//                                   measure request object (drawDropCursor.measureReq, the one object it passes to
+//                                   every requestMeasure) by a function that adds 1 to n and calls the original; the
+//                                   function keeps the name "bound readPos", so view.countMeasures still counts the
+//                                   requests; `item` {of: cell, index: "n"} reads it
+//   view.requestMeasure {view: expr}   [view.requestMeasure(); undefined] {api}
+//   ext.crosshairAttrsOnly {key?}   [crosshairCursor() or crosshairCursor({key}), its second member alone: the
+//                                   contentAttributes entry without the view plugin it reads] {api}
 import {EditorView, ViewPlugin, Decoration, WidgetType, keymap, dropCursor, rectangularSelection, crosshairCursor, lineNumbers,
   gutter, placeholder, highlightSpecialChars} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, Transaction, RangeSet, ChangeSet, Text} from "@codemirror/state"
@@ -1058,3 +1076,15 @@ o("dom.textRange", ["harness"], (a, p) => {
   const n = (p.ev(a.view) as EditorView).contentDOM.querySelectorAll(".cm-line")[a.line].firstChild!
   return new StaticRange({startContainer: n, startOffset: a.start, endContainer: n, endOffset: a.end})
 })
+
+// item 4 fix, part 2
+o("page.collapseIn", ["harness"], a => { getSelection()!.collapse(document.querySelector(a.selector)!.firstChild!, a.offset); return undefined })
+o("dropcursor.countReads", ["internal"], (a, p) => {
+  const v = p.ev(a.view) as EditorView, inst = v.plugin((dropCursor() as any[])[1]) as any, cell = {n: 0}, orig = inst.measureReq.read
+  const read = (...args: any[]) => { cell.n++; return orig(...args) }
+  Object.defineProperty(read, "name", {value: "bound readPos"})
+  inst.measureReq.read = read
+  return cell
+})
+o("view.requestMeasure", ["api"], (a, p) => { p.ev(a.view).requestMeasure(); return undefined })
+o("ext.crosshairAttrsOnly", ["api"], a => ("key" in a ? crosshairCursor({key: a.key}) : crosshairCursor() as any)[1])
