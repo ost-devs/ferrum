@@ -165,9 +165,3 @@ A row keyed to another item is never moved, and a row's `item_id`, `units`, `log
 **Redoes:** none
 
 Chunks: `view` (24 pairs), `heights` (6), `decoration` (2) and `extension` (1); 33 pairs in all at 2026-12-25. Do the common section "S4, contracts via, every via run" for them.
-
-## contracts via, layer, tooltip, gutter, motion
-
-**Redoes:** none
-
-Chunks: `layer` (2 pairs), `tooltip` (11), `gutter` (0: its one pair is in a row's via already) and `motion` (3); 16 pairs in all at 2026-12-25. Do the common section "S4, contracts via, every via run" for them.
