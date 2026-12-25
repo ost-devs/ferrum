@@ -409,7 +409,13 @@ def main():
     not_back = [f"{b}->{c}:{i}" for b, s in row_fx.items() if b in mine_ids for c, i in sorted(s) if (c, i) in fx_beh and b not in fx_beh[(c, i)]]
     not_listed = [f"{c}:{i}->{b}" for (c, i), s in fx_beh.items() if mine_c(c) for b in sorted(s) if b in beh_ids and (c, i) not in row_fx[b]]
     if not_back: bad.append(f"{len(not_back)} fixtures a behavior row lists that do not name the behavior: {not_back[:10]}")
-    if not_listed: bad.append(f"{len(not_listed)} fixtures naming a behavior whose row does not list them: {not_listed[:10]}")
+    if not_listed:
+        # a run writes only its own chunk's rows, so a fixture naming another chunk's behavior cannot be listed by it
+        # (2026-12-25, three S4 matchers met it): the failure says so where it is met
+        other = [x for x in not_listed if x.rsplit("->", 1)[1] not in mine_ids]
+        bad.append(f"{len(not_listed)} fixtures naming a behavior whose row does not list them: {not_listed[:10]}"
+                   + (f"; {len(other)} of them name another chunk's behavior, whose row this chunk's run does not write: a fixture's"
+                      f" behaviors names only its chunk's own (an S4 matcher puts another chunk's in the blind entry's settled.behaviors)" if other else ""))
     orphan = [f"{c}:{r['id']}->{b}" for c, v in fx.items() if mine_c(c) for r in v for b in r.get("behaviors", []) if b not in beh_ids]
     if orphan: bad.append(f"{len(orphan)} behavior ids cited by fixtures that do not exist: {orphan[:10]}")
     unclassified = [t["id"] for t in tests if not t.get("class") and (not per_chunk or t["id"] in {x["id"] for c in specified if not only or c in only for x in opt(f"{c}-tests.jsonl")})]
@@ -432,7 +438,8 @@ def main():
     for c, files in chunks.items():
         if not mine_c(c): continue  # --chunk: another chunk's generator may still be being written by its own run
         missing = [f for f in files if f not in on_disk.get(c, [])]
-        if missing: bad.append(f"order.json names generators that do not exist in {c}: {missing}")
+        if missing: bad.append(f"order.json names generators that do not exist in {c}: {missing} (a generator a run is to write"
+                               f" fails here until that run writes it)")
     seeds = seed_sources(os.path.join(base, "oracle", "cm6"), chunks)
     n = collections.Counter(k for k, _ in seeds.values())
     print(f"seeds (Q156): {len(seeds)} generators; {n['harness']} draw from rng of @harness/lib, {n['own-salted']} from a "
@@ -585,7 +592,9 @@ def main():
                 a, b = unbuilt(a), unbuilt(b)
                 print(f"browser builds of {c}: {sorted(builds)}" + (" (the committed fixtures and this run differ in build only)" if len(builds) > 1 and a == b else ""))
             print(f"regenerated {c}: {'identical' if a == b else 'DIFFERENT'}")
-            if a != b: bad.append(f"fixtures/{c}.jsonl is not what its generators write, in the order of order.json")
+            if a != b: bad.append(f"fixtures/{c}.jsonl is not what its generators write, in the order of order.json (a fixture's"
+                                  f" id, item, behaviors and output are its generator's: change the generator and run it again from"
+                                  f" fixtures/{c}.jsonl cut back to the line before its first id, never the file by hand)")
         src = os.path.join(ROOT, ".harness", pkg, "cm6", pkg, "src")
         out = os.path.join(work, "cov-report")
         subprocess.run(["npx", "--yes", "c8@10", "report", "--temp-directory", cov, "--reporter=json", "--report-dir", out,
