@@ -354,7 +354,6 @@
 //   docView.coordsAt {view: expr, pos: arg, side, rtl?}   [docView.coordsAt(pos, side) or with rtl, as a rectangle];
 //                                   pos (pos) {internal}
 //   docView.coordsForChar {view: expr, pos: arg}   [docView.coordsForChar(pos) as a rectangle]; pos (pos) {internal}
-//   docView.lineHasWidget {view: expr, pos: arg}   [docView.lineHasWidget(pos)]; pos (pos) {internal}
 //   docView.textDirectionAt {view: expr, pos: arg}   [docView.textDirectionAt(pos)]; pos (pos) {internal}
 //   docView.measureLines {view: expr, from: arg, to: arg}   [docView.measureVisibleLineHeights({from, to}): the
 //                                   heights in pixels]; from, to (pos) {internal}
@@ -427,6 +426,43 @@
 //   tile.addBreak {of: expr}        [of.flags |= TileFlag.BreakAfter; undefined]: a flag the builder sets only on lines
 //                                   and block widgets (buildtile.ts:151), given here to a composite {internal}
 //   dom.setAttr {of: expr, name, value}   [of.setAttribute(name, value); undefined] {harness}
+// S4, render matcher part 4 (docs/parity/ferrum-view/cards/spec-auditor.md "render matcher, part 4"; generator
+// docs/parity/ferrum-view/oracle/cm6/render/gen-s4-4.ts):
+//   observer.pending {view: expr}   [view.observer.pendingRecords().length: the mutation records the view's observer
+//                                   has not processed, moved from its MutationObserver into its queue (where they
+//                                   stay for its next flush)] {internal}
+//   observer.flush {view: expr}     [view.observer.flush(): reads the queued records and the DOM selection and applies
+//                                   what they change; its result] {internal}
+//   observer.gaps {view: expr}      [{observing: whether view.observer.gapIntersection exists, gaps: for each element
+//                                   of view.observer.gaps, {gap: whether its tile (Tile.get) is a widget tile holding a
+//                                   BlockGapWidget, parent: the kind of that tile's parent ("doc", "wrapper", other:
+//                                   its constructor name), height: the element's style.height}}] {internal}
+//   dom.watchStyle {of: expr}       [a MutationObserver watching of's style attribute with old values] {harness}
+//   dom.styleLog {of: expr}         [the values the watched style attribute held, in order: the old value of each
+//                                   record not yet taken, then its value now (null when absent); the records are
+//                                   taken] {harness}
+//   view.contentHeight {view: expr}   [view.contentHeight] {api}
+//   view.docText {view: expr}       [view.state.doc.toString()] {api}
+//   view.mainSelection {view: expr}   [{anchor (pos), head (pos)} of view.state.selection.main] {api}
+//   docView.state {view: expr}      [{forceSelection: docView.forceSelection, hasComposition: [from (pos), to (pos)]
+//                                   of docView.hasComposition, or null}] {internal}
+//   docView.spySelection {view: expr, log: expr}   [wraps the docView's updateSelection for the rest of the program;
+//                                   undefined]: each call pushes ["updateSelection", docView.forceSelection when it is
+//                                   called, mustRead, fromPointer] before it runs {internal, callbacks}
+//   selection.range {anchor: arg, head: arg}   [EditorSelection.range(anchor, head)]; anchor, head (pos) {api}
+//   selection.undirectional {from: arg, to: arg}   [EditorSelection.undirectionalRange(from, to)]; from, to (pos) {api}
+//   selection.fields {of: expr}     [{from (pos), to (pos), anchor (pos), head (pos), assoc, empty, undirectional} of
+//                                   the selection range] {api}
+//   scrollTarget.ofRange {range: expr, y, x, yMargin, xMargin}   [new ScrollTarget(range, y, x, yMargin, xMargin)]
+//                                   {internal}
+//   dom.spyScrollIntoView {log: expr}   [wraps Element.prototype.scrollIntoView for the rest of the program; undefined]:
+//                                   each call pushes ["scrollIntoView", the element's class attribute, its text, the
+//                                   argument, [window.scrollY, visualViewport.offsetTop] before the original runs, the
+//                                   same pair after it] {harness, callbacks}
+//   window.visual {}                [{offsetLeft, offsetTop, width, height} of window.visualViewport, with
+//                                   scrollX and scrollY of the window] {harness}
+//   view.rangeRects {view: expr, from: arg, to: arg}   [the client rectangles of a DOM Range from view.domAtPos(from)
+//                                   to view.domAtPos(to)]; from, to (pos) {api}
 import {EditorView, Decoration, WidgetType, BlockWrapper, GutterMarker, gutter, layer, showDialog, getDialog,
   drawSelection, tooltips, showTooltip, ViewPlugin} from "@codemirror/view"
 import {EditorState, StateEffect, StateField, Compartment, Prec, RangeSet, EditorSelection} from "@codemirror/state"
@@ -435,7 +471,7 @@ import {theme, darkTheme, buildTheme, baseThemeID, baseLightID, baseDarkID, ligh
   from "../../../../../../.harness/view/cm6/view/src/theme"
 import {nativeSelectionHidden, styleModule, contentAttributes, editorAttributes, blockWrappers}
   from "../../../../../../.harness/view/cm6/view/src/extension"
-import {TextTile, WidgetTile, LineTile, MarkTile, BlockWrapperTile, WidgetBufferTile, DocTile, TilePointer}
+import {Tile, TextTile, WidgetTile, LineTile, MarkTile, BlockWrapperTile, WidgetBufferTile, DocTile, TilePointer}
   from "../../../../../../.harness/view/cm6/view/src/tile"
 import browser from "../../../../../../.harness/view/cm6/view/src/browser"
 import {BlockGapWidget, TileUpdate} from "../../../../../../.harness/view/cm6/view/src/buildtile"
@@ -1050,7 +1086,6 @@ o("docView.coordsAt", ["internal"], (a, p) => {
 })
 o("docView.coordsForChar", ["internal"], (a, p) => rectOf(dvOf(p.ev(a.view)).coordsForChar(A(p, a.pos))))
 o("view.coordsForChar", ["api"], (a, p) => rectOf(p.ev(a.view).coordsForChar(A(p, a.pos))))
-o("docView.lineHasWidget", ["internal"], (a, p) => dvOf(p.ev(a.view)).lineHasWidget(A(p, a.pos)))
 o("docView.textDirectionAt", ["internal"], (a, p) => dvOf(p.ev(a.view)).textDirectionAt(A(p, a.pos)))
 o("view.textDirectionAt", ["api"], (a, p) => p.ev(a.view).textDirectionAt(A(p, a.pos)))
 o("view.textDirection", ["api"], (a, p) => p.ev(a.view).textDirection)
@@ -1104,3 +1139,66 @@ o("tile.domFlags", ["internal"], (a, p) => { const f = p.ev(a.of).flags; return 
 o("tile.sync", ["internal"], (a, p) => { p.ev(a.of).sync(); return undefined })
 o("tile.addBreak", ["internal"], (a, p) => { p.ev(a.of).flags |= 1; return undefined })
 o("dom.setAttr", ["harness"], (a, p) => { p.ev(a.of).setAttribute(a.name, a.value); return undefined })
+
+// ---- S4, render matcher part 4 (docview.ts; generator gen-s4-4.ts)
+o("observer.pending", ["internal"], (a, p) => p.ev(a.view).observer.pendingRecords().length)
+o("observer.flush", ["internal"], (a, p) => p.ev(a.view).observer.flush())
+o("observer.gaps", ["internal"], (a, p) => {
+  const obs = p.ev(a.view).observer
+  return {observing: !!obs.gapIntersection, gaps: obs.gaps.map((el: HTMLElement) => {
+    const t: any = Tile.get(el), parent = t && t.parent
+    return {gap: !!t && t instanceof WidgetTile && t.widget instanceof BlockGapWidget,
+      parent: !parent ? null : parent instanceof DocTile ? "doc" : parent instanceof BlockWrapperTile ? "wrapper" : parent.constructor.name,
+      height: el.style.height}
+  })}
+})
+o("dom.watchStyle", ["harness"], (a, p) => {
+  const el = p.ev(a.of), mo = new MutationObserver(() => {})
+  mo.observe(el, {attributes: true, attributeFilter: ["style"], attributeOldValue: true})
+  return {mo, el}
+})
+o("dom.styleLog", ["harness"], (a, p) => {
+  const w = p.ev(a.of)
+  return [...w.mo.takeRecords().map((r: MutationRecord) => r.oldValue), w.el.getAttribute("style")]
+})
+o("view.contentHeight", ["api"], (a, p) => p.ev(a.view).contentHeight)
+o("view.docText", ["api"], (a, p) => p.ev(a.view).state.doc.toString())
+o("view.mainSelection", ["api"], (a, p) => { const m = p.ev(a.view).state.selection.main; return {anchor: m.anchor, head: m.head} })
+o("docView.state", ["internal"], (a, p) => {
+  const d = dvOf(p.ev(a.view)), c = d.hasComposition
+  return {forceSelection: d.forceSelection, hasComposition: c ? [c.from, c.to] : null}
+})
+o("docView.spySelection", ["internal", "callbacks"], (a, p) => {
+  const d = dvOf(p.ev(a.view)), log = p.ev(a.log), orig = d.updateSelection.bind(d)
+  d.updateSelection = (mustRead = false, fromPointer = false) => {
+    log.push(["updateSelection", d.forceSelection, mustRead, fromPointer])
+    return orig(mustRead, fromPointer)
+  }
+  return undefined
+})
+o("selection.range", ["api"], (a, p) => EditorSelection.range(A(p, a.anchor), A(p, a.head)))
+o("selection.undirectional", ["api"], (a, p) => EditorSelection.undirectionalRange(A(p, a.from), A(p, a.to)))
+o("selection.fields", ["api"], (a, p) => {
+  const r = p.ev(a.of)
+  return {from: r.from, to: r.to, anchor: r.anchor, head: r.head, assoc: r.assoc, empty: r.empty, undirectional: r.undirectional}
+})
+o("scrollTarget.ofRange", ["internal"], (a, p) => new ScrollTarget(p.ev(a.range), a.y, a.x, a.yMargin, a.xMargin))
+o("dom.spyScrollIntoView", ["harness", "callbacks"], (a, p) => {
+  const log = p.ev(a.log), proto = Element.prototype as any, orig = proto.scrollIntoView
+  proto.scrollIntoView = function (arg: any) {
+    const vv = (window as any).visualViewport, before = [window.scrollY, vv.offsetTop]
+    const r = orig.call(this, arg)
+    log.push(["scrollIntoView", this.getAttribute("class"), this.textContent, arg === undefined ? null : arg, before, [window.scrollY, vv.offsetTop]])
+    return r
+  }
+  return undefined
+})
+o("window.visual", ["harness"], () => {
+  const vv = (window as any).visualViewport
+  return {offsetLeft: vv.offsetLeft, offsetTop: vv.offsetTop, width: vv.width, height: vv.height, scrollX: window.scrollX, scrollY: window.scrollY}
+})
+o("view.rangeRects", ["api"], (a, p) => {
+  const v = p.ev(a.view), f = v.domAtPos(A(p, a.from)), t = v.domAtPos(A(p, a.to)), r = document.createRange()
+  r.setStart(f.node, f.offset); r.setEnd(t.node, t.offset)
+  return Array.from(r.getClientRects()).map(rectOf)
+})

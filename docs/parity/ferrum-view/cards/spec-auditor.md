@@ -192,10 +192,3 @@ printed and how many each way settled (already stated, new behavior, new fixture
 fixtures you added, the rows you corrected with their ids, the notes you removed or narrowed, the coverage sites left
 with neither a fixture nor a note and why, the behaviors flagged by the text classes with their fixtures, your
 questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
-
-## render matcher, part 4
-
-**Redoes:** none
-
-Chunk `render`, part 4 of 4: `docview.ts`. Its blind list: `raw/render-blind.jsonl`. You settle the entries the pairing prints whose `cm6` is in `docview.ts`, and do the common section's row work for the rows and coverage sites of those files. Parts before you settled their files' entries and wrote their generators under `oracle/cm6/render/`: your new fixtures go in `docs/parity/ferrum-view/oracle/cm6/render/gen-s4-4.ts`, which `order.json` runs after theirs, ids after the file's last; leave their rows and `settled` fields as they are. You are the chunk's last part: `blind_pair --settled` passes whole. Remove `view.DocView.lineHasWidget.render.B1`, now of a `DROP` unit, with its fixtures (from its generator; every other fixture keeps its id) and its positions rows (render-q12, `docs/decisions/ferrum-view.md` "2026-12-24 · The chunks' questions before S3"). The site `docview.ts:559` (the visual viewport's scale) gets fixtures under `page.visualViewport`. Coverage sites of `docview.ts` with no reason: 16 after part 3 (`spec_check --chunk render`, the list it prints last). 
-

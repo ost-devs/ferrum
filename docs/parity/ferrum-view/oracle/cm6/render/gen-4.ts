@@ -17,14 +17,14 @@
 // in the measured line itself. Positions inside a surrogate pair are asked only where the (a) run's behavior names
 // one (CF.astral at 2: D1 positions do not express it, D12).
 //
-// Count: 223 fixtures, F0612 to F0834.
+// Count: 221 fixtures, F0612 to F0834 (F0710 and F0711, the removed LH cases, left unused).
 // Seed: 20261227 (rng of @harness/lib). Seeded cases: 6 random documents (letters, U+00E9, U+1D400, line breaks) with
 // a decoration field replaced at random by marks, widgets and replacements while random changes are applied, each
 // step recording what DocView.update redrew and the drawn tree; and 6 random coordsForChar sweeps over every
 // character boundary of a random line.
 // Checklist (docs/workflow/specification.md §5 item 5):
 //   empty input: the empty document (constructor), no decoration source (D.none), no gap (G.fullyVisible), an empty
-//     decoration set replacing marks (U.bounds), an empty line (CF.emptyLine, LH, MT.emptyOnly);
+//     decoration set replacing marks (U.bounds), an empty line (CF.emptyLine, MT.emptyOnly);
 //   single element / many: one source and five (D.order), one wrapper and two (U.wrappers), a 1000-line document;
 //   equal and duplicate elements, the same object reused: eq widgets and marks (U.points, U.marks), a function source
 //     returning equal decorations (U.fnEqual), equal wrappers with another rank (U.wrappers, U3.rankSwap), the
@@ -402,11 +402,11 @@ async function main() {
     P(V("DocView.coordsAt.B2"), `CA.blockReplaceCoords.${v.variant}`, [
       L(), ...mount(v.d("abcdef\nxyz"), [decos([rp(p(2), p(9), {widget: blockW("RB", "20px", {coords: {left: 1, right: 2, top: 3, bottom: 4}}), block: true})])]),
       st("draw", take()), st("mid", ca(5, 1)), st("widgetCalls", take())], {variant: v.variant})
-    P(V("DocView.coordsAt.B1", "DocView.lineAt.B1", "DocView.coordsForChar.B1", "DocView.coordsForChar.B5", "DocView.lineHasWidget.B1"), `CA.gap.${v.variant}`, [
+    P(V("DocView.coordsAt.B1", "DocView.lineAt.B1", "DocView.coordsForChar.B1", "DocView.coordsForChar.B5"), `CA.gap.${v.variant}`, [
       L(), ...mount(bigDoc(v), [scroller(200)]), ...scrollTo(6000),
       st("viewport", op("view.viewport", {view: vw})),
       st("inGap", ca(3000, 1)), st("gapStart", ca(5, 1)), st("lineAtGap", la(3000, 1)),
-      st("coordsForCharGap", dvo("coordsForChar", {pos: p(3000)})), st("hasWidgetGap", dvo("lineHasWidget", {pos: p(3000)})),
+      st("coordsForCharGap", dvo("coordsForChar", {pos: p(3000)})),
       st("inView", dvo("coordsAt", {pos: item($("viewport"), 0), side: 1})),
       st("pastEnd", cap(dvo("coordsAt", {pos: add(op("view.docLength", {view: vw}), 1), side: 1}))),
       st("viewCoordsForCharPastEnd", cap(op("view.coordsForChar", {view: vw, pos: add(op("view.docLength", {view: vw}), 1)}))),
@@ -461,18 +461,10 @@ async function main() {
     }
   }
 
-  // ======== LH: DocView.lineHasWidget
-  for (const v of BOTH) {
-    const p = v.p, o = v.pre ? 1 : 0
-    const lh = (pos: number) => dvo("lineHasWidget", {pos: p(pos)})
-    const kids = (i: number) => op("map", {over: op("tile.children", {of: op("tile.at", {view: vw, path: [i + o]})}), as: "c", do: op("tile.show", {of: $("c")})})
-    P(V("DocView.lineHasWidget.B1"), `LH.${v.variant}`, [
-      L(), ...mount(v.d("ab\n\ncd\nef\ngh\nij"), [decos([rp(p(4), p(5)), mk(p(7), p(9), {class: "m"}), wd(p(8), wg("In")),
-        rp(p(10), p(12), {widget: blockW("RB", "20px"), block: true}), wd(p(15), wg("End"))])]),
-      st("plain", lh(0)), st("plainEnd", lh(2)), st("emptyLine", lh(3)), st("emptyLineChildren", kids(1)),
-      st("hiddenReplace", lh(4)), st("hiddenReplaceChildren", kids(2)), st("inMark", lh(7)), st("blockReplace", lh(11)),
-      st("widgetAtEnd", lh(15)), st("endLineChildren", kids(5))], {variant: v.variant})
-  }
+  // ======== LH: DocView.lineHasWidget, removed with its behavior (render-q12, docs/decisions/ferrum-view.md
+  // "2026-12-24 · The chunks' questions before S3": the unit is DROP); its two fixtures' ids, F0710 and F0711, stay
+  // unused so that every later fixture keeps its id
+  n += 2
 
   // ======== TD: DocView.textDirectionAt
   for (const v of BOTH) {
@@ -663,6 +655,6 @@ async function main() {
   }
 
   await b.close()
-  console.log(`render gen-4: ${n} fixtures, F${String(FIRST_ID).padStart(4, "0")} to F${String(FIRST_ID + n - 1).padStart(4, "0")}`)
+  console.log(`render gen-4: ${n - 2} fixtures (2 ids left unused), F${String(FIRST_ID).padStart(4, "0")} to F${String(FIRST_ID + n - 1).padStart(4, "0")}`)
 }
 main().catch(e => { console.error(e); process.exit(1) })
