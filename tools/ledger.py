@@ -21,10 +21,12 @@
                                                          touched (a path, or a command's first words), so that a pilot's
                                                          size is split by part of its card from the transcript, never
                                                          from the worker's own count (M39)
-    python3 tools/ledger.py watch <agent id | transcript.jsonl> --estimate <tokens> --report <tokens> --stop <tokens> [--poll <s>] [--find <s>]
+    python3 tools/ledger.py watch <agent id | transcript.jsonl> --estimate <tokens> (--report <tokens> --stop <tokens> | --resume) [--poll <s>] [--find <s>]
                                                          waits, printing nothing, while a running worker's context (the
-                                                         `tokens` of `usage`) grows; at --report (1.5 times the estimate,
-                                                         then each half estimate further) it writes the worker's flag,
+                                                         `tokens` of `usage`) grows; at --report (1.5 times the estimate;
+                                                         for a resumed worker --resume sets it at the worker's size now,
+                                                         compactions counted, plus half the estimate, and --stop at its
+                                                         size plus the estimate, and prints both: M116) it writes the worker's flag,
                                                          which .claude/hooks/stop_line.py turns into a message after each
                                                          of its tool calls, and the worker ends its run with its account
                                                          (M111); at --stop (half an estimate past --report) it prints one
@@ -420,13 +422,24 @@ def watch(target, args):
     the same agent when a watcher starts (a resumed worker)."""
     import glob, signal, time
     for s in (signal.SIGTERM, signal.SIGHUP): signal.signal(s, lambda *_: sys.exit(0))  # TaskStop: still remove the flag
-    if "--report" not in args or "--stop" not in args or "--estimate" not in args:
-        sys.exit("watch needs --estimate <e> --report <1.5 e> --stop <2 e> (M111: the worker reports at its line and "
-                 "is resumed, given to a fresh run or stopped as looping; after a resume, --report <its size + 0.5 e> "
-                 "--stop <its size + e>; docs/workflow/README.md §5 \"Stop-loss\")")
-    stop = int(args[args.index("--stop") + 1])
-    report = int(args[args.index("--report") + 1])
+    resume = "--resume" in args
+    if "--estimate" not in args or resume == ("--report" in args or "--stop" in args) or (not resume and ("--report" not in args or "--stop" not in args)):
+        sys.exit("watch needs --estimate <e> and either --report <1.5 e> --stop <2 e> at a spawn, or --resume after a "
+                 "resume, which sets the lines at the worker's size (compactions counted) plus 0.5 e and plus e (M111, "
+                 "M116; docs/workflow/README.md §5 \"Stop-loss\")")
     estimate = args[args.index("--estimate") + 1]
+    if resume:
+        # M116: a resumed worker's lines start from the watcher's own size of it, which counts what a compaction
+        # dropped; the context --timeline shows is smaller for a run that compacted, and lines from it flag at once
+        found = glob.glob(target if target.endswith(".jsonl") else os.path.expanduser(f"~/.claude/projects/*/*/subagents/agent-{target}.jsonl"))  # refs:ignore: Claude Code's location, outside the repository
+        if len(found) != 1: sys.exit(f"--resume: {len(found)} transcripts match {target}: give the path of the resumed worker's")
+        size = sizes(found[0])[1]
+        if size is None or not estimate.isdigit(): sys.exit("--resume needs a transcript with a request and a numeric --estimate")
+        report, stop = size + int(estimate) // 2, size + int(estimate)
+        print(f"resumed at {size:,}: --report {report:,} --stop {stop:,}", flush=True)
+    else:
+        stop = int(args[args.index("--stop") + 1])
+        report = int(args[args.index("--report") + 1])
     poll = float(args[args.index("--poll") + 1]) if "--poll" in args else 20
     # M80: a watcher whose pattern matches no transcript after --find seconds watches nothing (a mistyped agent id):
     # it exits non-zero, which wakes the session; a worker's transcript exists from its first request, seconds after
@@ -451,7 +464,7 @@ def watch(target, args):
                     # a resumed worker's size is this figure (compactions included), not the context its timeline
                     # shows: lines under it flag the worker at once (2026-12-24, the view matcher)
                     sys.exit(f"--report {report:,} is at or below the worker's size {last:,} (ledger.py usage <transcript>, "
-                             f"its tokens, which count what a compaction dropped): watch again at --report <{last:,} + 0.5 e> --stop <{last:,} + e>")
+                             f"its tokens, which count what a compaction dropped): a resumed worker is watched with --resume --estimate <e>")
                 first = False
                 if (last or 0) >= report and not os.path.exists(flag):
                     os.makedirs(os.path.dirname(flag), exist_ok=True)
@@ -476,6 +489,6 @@ if __name__ == "__main__":
         if "--brief" in a: brief(rest[0] if rest else None)
         else: report(rest[0] if rest else None, "--all" in a)
     elif a[:1] == ["usage"] and len(a) in (2, 3): usage(a[1])
-    elif a[:1] == ["watch"] and len(a) >= 4: watch(a[1], a[2:])
+    elif a[:1] == ["watch"] and len(a) >= 3: watch(a[1], a[2:])
     elif a[:1] == ["checkpoint"] and len(a) >= 2: checkpoint(" ".join(a[1:]))
     else: print(__doc__)
