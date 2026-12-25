@@ -279,12 +279,6 @@ Chunk `render`, part 3 of 4: `tile.ts`. Its blind list: `raw/render-blind.jsonl`
 
 Chunk `render`, part 4 of 4: `docview.ts`. Its blind list: `raw/render-blind.jsonl`. You settle the entries the pairing prints whose `cm6` is in `docview.ts`, and do the common section's row work for the rows and coverage sites of those files. Parts before you settled their files' entries and wrote their generators under `oracle/cm6/render/`: your new fixtures go in `docs/parity/ferrum-view/oracle/cm6/render/gen-s4-4.ts`, which `order.json` runs after theirs, ids after the file's last; leave their rows and `settled` fields as they are. You are the chunk's last part: `blind_pair --settled` passes whole. Remove `view.DocView.lineHasWidget.render.B1`, now of a `DROP` unit, with its fixtures (from its generator; every other fixture keeps its id) and its positions rows (render-q12, `docs/decisions/ferrum-view.md` "2026-12-24 · The chunks' questions before S3"). The site `docview.ts:559` (the visual viewport's scale) gets fixtures under `page.visualViewport`. 
 
-## input matcher, part 1
-
-**Redoes:** none
-
-Chunk `input`, part 1 of 3: `input.ts` lines 1 to 335 and 871 to 1026, `rectangular-selection.ts`, `dropcursor.ts`. Its blind list: `raw/input-blind.jsonl`. You settle the entries the pairing prints whose `cm6` is in `input.ts` lines 1 to 335 and 871 to 1026, `rectangular-selection.ts` and `dropcursor.ts`, and do the common section's row work for the rows and coverage sites of those files. Before you report, `blind_pair --settled` fails only on entries outside your files: give their count. Coverage sites of the chunk with no reason: 176 before part 1. Rows under `browser.android`, `browser.ios` and the other platforms whose notes leave them to a platform get fixtures under it. Its terms run at 1.3 times the other chunks' (E259): read only what an entry needs. 
-
 ## input matcher, part 2
 
 **Redoes:** none

@@ -356,6 +356,27 @@
 //                                   from, to (pos) {internal}
 //   view.styledText {view: expr}    [[textContent, style attribute] of each element with a style attribute inside a
 //                                   .cm-line] {api}
+// S4 part 1 (docs/parity/ferrum-view/cards/spec-auditor.md "input matcher, part 1"; generator gen-s4.ts). The runner
+// now has android, ios, safari and gecko pages (tools/cm6/browser.ts): under android, view.observer.editContext exists
+// (EditContextManager, mirrors/cm6/view/src/domobserver.ts:87) unless page.editContextOff ran before view.create.
+// Additions to ops above: ext.handlers show "keyCode" event.keyCode, "mods" [ctrlKey, altKey, metaKey, shiftKey] as
+// booleans, "synthetic" whether cm6 marked the event synthetic (dispatchKey, mirrors/cm6/view/src/dom.ts:338), "at"
+// Date.now() when the function runs; input.read fields lastScrollTop, lastScrollLeft, lastIOSMomentumScroll,
+// pendingIOSKey ({key, keyCode, mods: [ctrlKey, altKey, metaKey, shiftKey]} or null), delayedAndroidKey (of
+// view.observer: {key, keyCode, force} or null), delayedFlush (view.observer.delayedFlush >= 0, a frame pending);
+// ext.updateListener hands "changes" and "selection" to p.passed (where "callback", M114).
+//   ext.lineWrapping {}             [EditorView.lineWrapping] {api}
+//   ext.contentAttributes {attrs}   [EditorView.contentAttributes.of(attrs)] {api}
+//   page.editContextOff {}          [EditorView.EDIT_CONTEXT = false, undefined]: views created after it use the
+//                                   DOM path under android too {internal}
+//   page.viewportRead {}            [{height, scale} of window.visualViewport, clientHeight of the document element:
+//                                   the terms of iosVirtualKeyboardOpen, mirrors/cm6/view/src/input.ts:280] {harness}
+//   view.setScroll {view: expr, top?, left?}   [undefined] sets view.scrollDOM.scrollTop and scrollLeft, each when
+//                                   given (pixels; the scroll event the browser fires is handled at its time) {api}
+//   input.editContext {view: expr}  [null without view.observer.editContext, else {attached:
+//                                   view.contentDOM.editContext is the manager's EditContext, text: its text}] {internal}
+//   view.contentAttrsStyle {view: expr}   [view.contentAttrs.style ?? null: the combined style string of the
+//                                   contentAttributes facet before the DOM serializes it] {internal}
 import {EditorView, ViewPlugin, Decoration, WidgetType, keymap, dropCursor, rectangularSelection, crosshairCursor, lineNumbers,
   gutter, placeholder, highlightSpecialChars} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, Transaction, RangeSet, ChangeSet, Text} from "@codemirror/state"
@@ -444,6 +465,10 @@ o("ext.handlers", ["api", "callbacks", "internal"], (a, p) => {
         else if (f == "keyState") entry.push([view.inputState.lastKeyCode, view.inputState.lastKeyTime])
         else if (f == "defaultPrevented") entry.push(e.defaultPrevented)
         else if (f == "target") entry.push(targetName(e.target))
+        else if (f == "keyCode") entry.push(e.keyCode)
+        else if (f == "mods") entry.push([!!e.ctrlKey, !!e.altKey, !!e.metaKey, !!e.shiftKey])
+        else if (f == "synthetic") entry.push(!!e.synthetic)
+        else if (f == "at") entry.push(Date.now())
         else throw new Error("ext.handlers: show " + f)
       }
       log.push(entry)
@@ -501,8 +526,8 @@ o("ext.updateListener", ["api", "callbacks", "internal"], (a, p) => {
           const std = STD_ANN(), x = (t as any).annotations.find((n: any) => std.indexOf(n.type) < 0 && typeof n.value == "boolean")
           return x ? x.value : null }); break
         case "userEvent": rec.userEvent = u.transactions.map(t => t.annotation(Transaction.userEvent) ?? null); break
-        case "changes": rec.changes = u.transactions.map(t => t.changes.empty ? null : t.changes.toJSON()); break
-        case "selection": rec.selection = u.state.selection.ranges.map(r => [r.anchor, r.head]); break
+        case "changes": rec.changes = p.passed("ext.updateListener", u.transactions.map(t => t.changes.empty ? null : t.changes.toJSON())); break
+        case "selection": rec.selection = p.passed("ext.updateListener", u.state.selection.ranges.map(r => [r.anchor, r.head])); break
         default: throw new Error("ext.updateListener: field " + f)
       }
     }
@@ -600,6 +625,12 @@ const READ: Record<string, (s: any, v: any) => any> = {
   editContext: (s, v) => !!v.observer.editContext,
   handlerTypes: s => Object.keys(s.handlers),
   handlerCounts: s => Object.fromEntries(Object.entries(s.handlers).map(([k, t]: any) => [k, [t.observers.length, t.handlers.length]])),
+  lastScrollTop: s => s.lastScrollTop, lastScrollLeft: s => s.lastScrollLeft, lastIOSMomentumScroll: s => s.lastIOSMomentumScroll,
+  pendingIOSKey: s => s.pendingIOSKey ? {key: s.pendingIOSKey.key, keyCode: s.pendingIOSKey.keyCode, mods: [s.pendingIOSKey.mods.ctrlKey,
+    s.pendingIOSKey.mods.altKey, s.pendingIOSKey.mods.metaKey, s.pendingIOSKey.mods.shiftKey]} : null,
+  delayedAndroidKey: (s, v) => v.observer.delayedAndroidKey ? {key: v.observer.delayedAndroidKey.key, keyCode: v.observer.delayedAndroidKey.keyCode,
+    force: v.observer.delayedAndroidKey.force} : null,
+  delayedFlush: (s, v) => v.observer.delayedFlush >= 0,
 }
 o("input.read", ["internal"], (a, p) => {
   const v = p.ev(a.view), r: any = {}
@@ -869,3 +900,22 @@ o("view.editContextFormatting", ["internal"], (a, p) => {
   return r
 })
 o("view.styledText", ["api"], (a, p) => Array.from(p.ev(a.view).contentDOM.querySelectorAll(".cm-line [style]"), (e: any) => [e.textContent, e.getAttribute("style")]))
+
+// S4, part 1 (the header's "S4 part 1")
+o("ext.lineWrapping", ["api"], () => EditorView.lineWrapping)
+o("ext.contentAttributes", ["api"], a => { markRead(a.attrs); return EditorView.contentAttributes.of(a.attrs) })
+o("page.editContextOff", ["internal"], () => { (EditorView as any).EDIT_CONTEXT = false; return undefined })
+o("page.viewportRead", ["harness"], () => ({height: window.visualViewport!.height, scale: window.visualViewport!.scale,
+  clientHeight: document.documentElement.clientHeight}))
+o("view.setScroll", ["api"], (a, p) => {
+  const v = p.ev(a.view)
+  if ("top" in a) v.scrollDOM.scrollTop = a.top
+  if ("left" in a) v.scrollDOM.scrollLeft = a.left
+  return undefined
+})
+o("input.editContext", ["internal"], (a, p) => {
+  const v: any = p.ev(a.view), m = v.observer.editContext
+  if (!m) return null
+  return {attached: v.contentDOM.editContext === m.editContext, text: m.editContext.text}
+})
+o("view.contentAttrsStyle", ["internal"], (a, p) => (p.ev(a.view) as any).contentAttrs.style ?? null)
