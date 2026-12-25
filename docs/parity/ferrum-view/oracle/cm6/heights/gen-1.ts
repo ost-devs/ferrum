@@ -51,8 +51,8 @@ import {dirname, join} from "node:path"
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const BASE = join(HERE, "..", "..", "..")
-const ITEM = new Map<string, string>(readFileSync(join(BASE, "raw", "heights-behaviors.jsonl"), "utf8").split("\n")
-  .filter(Boolean).map(l => { const r = JSON.parse(l); return [r.id, r.item_id] }))
+const ITEM = new Map<string, string>(readFileSync(join(BASE, "raw", "behaviors.jsonl"), "utf8").split("\n")
+  .filter(Boolean).map(l => JSON.parse(l)).filter(r => r.chunk === "heights").map(r => [r.id, r.item_id]))
 const SEED = 20261219, RANDOM = 40
 
 type V = {$: string}

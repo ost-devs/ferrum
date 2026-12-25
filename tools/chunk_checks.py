@@ -8,7 +8,9 @@ whose S1 wrote raw/functions.jsonl; run alone:
 Reads from docs/parity/<crate>/: raw/functions.jsonl (the units and their branch skeleton, by tools/cm6/used_by.cjs
 --functions; `--functions` names another file, as for a crate specified before that tool), raw/files.jsonl,
 raw/inventory.jsonl, raw/units.jsonl (unit dispositions; may be absent), the chunk's behaviors (raw/<chunk>-behaviors
-.jsonl, else the rows of raw/behaviors.jsonl whose item's `chunk` is the chunk), raw/<chunk>-skeleton.jsonl (`file,
+.jsonl; after tools/spec_join.py, the rows of raw/behaviors.jsonl whose own `chunk` is the chunk; for a crate whose
+behaviors file was never joined, its rows whose item's `chunk` is the chunk). Every chunk file this text names is read
+so: a chunk's contracts too come from the joined file's rows of that chunk once it is joined, raw/<chunk>-skeleton.jsonl (`file,
 line, kind, note`: an entry that chooses no observable result of its own), the chunk's positions rows (raw/<chunk>-
 positions.jsonl, else the rows of raw/positions.jsonl with that `chunk`) and fixtures/<chunk>.jsonl.
 
@@ -58,13 +60,12 @@ stops: their behaviors are the chunk's to write too.
    row's `units` names. A unit reaches the platform when it reads it directly (`dom` in raw/functions.jsonl: the DOM,
    the browser, the clock) or calls a unit that is in no chunk's scope and reads it or reaches it (`dom`,
    `dom_reach`): the question is asked where the kept code meets the platform, and the units that only compute over
-   the answer are check 1's. A chunk of PRE_Q37 whose file has no row with `units` is not failed: the check prints
-   what it would fail, until its S4 matcher writes them (plan.md "S4: what changes for this crate").
+   the answer are check 1's.
    A row may carry `via`, units in no chunk's scope that reach the platform and that a unit the row names calls: each
    such reach of a unit of the scope, a pair (unit, callee), is in the `via` of a row whose `units` names the unit, a
    kept row when kept code reads the callee's answer or effect (its `question` says what), a `kept: false` row when
    only code not ported does (tooltip-q10 of ferrum-view). Fails on a `via` entry that is no such callee of a unit its
-   row names, and, for a chunk not in PRE_VIA, on a pair in no row's `via` (full list in
+   row names, and on a pair in no row's `via` (full list in
    .scratch/chunk-checks/<crate>-<chunk>-no-via.jsonl).
 
 `--files` limits the scope to the units of those files (names under the package's src/): a run cut into parts (the plan's
@@ -99,13 +100,33 @@ def dropped(d):
     return str(d or '').startswith('DROP')
 
 
+def joined(raw, kind):
+    """Whether raw/<kind>.jsonl holds rows joined from chunk files (each with its `chunk`), as tools/spec_join.py writes."""
+    return any('chunk' in r for r in jsonl(os.path.join(raw, f'{kind}.jsonl')))
+
+
+def chunk_rows(raw, chunk, kind):
+    """A chunk's rows of one kind (behaviors, throws, contracts, tests): raw/<chunk>-<kind>.jsonl while the chunk files
+    exist, else the rows of the joined raw/<kind>.jsonl whose `chunk` is the chunk, without that field, so that every
+    check reads the same rows before and after tools/spec_join.py."""
+    p = os.path.join(raw, f'{chunk}-{kind}.jsonl')
+    if os.path.exists(p): return jsonl(p)
+    return [{k: v for k, v in r.items() if k != 'chunk'} for r in jsonl(os.path.join(raw, f'{kind}.jsonl')) if r.get('chunk') == chunk]
+
+
+def chunks_of(raw, kind):
+    """The chunks that have rows of one kind, from their files or from the joined file, sorted."""
+    own = {f[:-len(f'-{kind}.jsonl')] for f in os.listdir(raw) if f.endswith(f'-{kind}.jsonl')}
+    return sorted(own | {r['chunk'] for r in jsonl(os.path.join(raw, f'{kind}.jsonl')) if r.get('chunk')})
+
+
 def load(crate, chunk, functions):
     base = os.path.join(ROOT, 'docs', 'parity', crate)
     raw = os.path.join(base, 'raw')
     inv = jsonl(os.path.join(raw, 'inventory.jsonl'))
     chunk_of = {r['id']: r.get('chunk') for r in inv}
-    beh = jsonl(os.path.join(raw, f'{chunk}-behaviors.jsonl'))
-    if not beh:
+    beh = chunk_rows(raw, chunk, 'behaviors')
+    if not beh and not joined(raw, 'behaviors'):
         beh = [b for b in jsonl(os.path.join(raw, 'behaviors.jsonl')) if chunk_of.get(b['item_id']) == chunk]
     pos = jsonl(os.path.join(raw, f'{chunk}-positions.jsonl')) or [p for p in jsonl(os.path.join(raw, 'positions.jsonl')) if p.get('chunk') == chunk]
     return {'base': base, 'inv': inv, 'chunk_of': chunk_of, 'beh': beh, 'pos': pos,
@@ -115,8 +136,8 @@ def load(crate, chunk, functions):
             'skel': jsonl(os.path.join(raw, f'{chunk}-skeleton.jsonl')),
             'fx': jsonl(os.path.join(base, 'fixtures', f'{chunk}.jsonl')),
             # every other chunk's behavior ids, for check 3 (S3 joins the chunk files into one id space)
-            'others': collections.Counter(b['id'] for f in sorted(os.listdir(raw)) if f.endswith('-behaviors.jsonl')
-                                          and f != f'{chunk}-behaviors.jsonl' for b in jsonl(os.path.join(raw, f)))}
+            'others': collections.Counter(b['id'] for c in chunks_of(raw, 'behaviors') if c != chunk
+                                          for b in chunk_rows(raw, c, 'behaviors'))}
 
 
 def unit_chunk(d, u):
@@ -271,13 +292,6 @@ def ids_check(d, chunk):
     return dup, held, alien
 
 
-# Chunks whose (a) run wrote raw/<chunk>-contracts.jsonl before check 5 (Q37): their S4 matcher writes `units`, and
-# the orchestrator empties this set at the end of S4 (plan.md "S4: what changes for this crate").
-PRE_Q37 = {'decoration', 'heights', 'view', 'extension', 'motion', 'layer', 'tooltip', 'gutter'}
-# Chunks whose rows have not yet given each reach through code in no chunk's scope its row's `via` (tooltip-q10 of
-# ferrum-view): printed, not failed; the contracts via runs write them after the last matcher, and the orchestrator
-# empties this set with PRE_Q37 before the join (plan.md, the rows "S4, contracts via" and "Join").
-PRE_VIA = {'decoration', 'heights', 'view', 'extension', 'motion', 'layer', 'tooltip', 'gutter', 'render', 'input'}
 
 
 def unit_key(u):
@@ -285,9 +299,9 @@ def unit_key(u):
 
 
 def contracts_check(d, crate, chunk, units, files):
-    """Check 5: (failures, enforced). The rows of raw/<chunk>-contracts.jsonl against the units of the scope that reach
+    """Check 5: the failures. The rows of raw/<chunk>-contracts.jsonl against the units of the scope that reach
     the platform and the chunk's rows disposed CONTRACT."""
-    rows = jsonl(os.path.join(d['base'], 'raw', f'{chunk}-contracts.jsonl'))
+    rows = chunk_rows(os.path.join(d['base'], 'raw'), chunk, 'contracts')
     ids = {r['id'] for r in d['inv']}
     mine = {unit_key(u) for u in units}
     every = set()  # units in some chunk's scope
@@ -327,22 +341,17 @@ def contracts_check(d, crate, chunk, units, files):
     no_via = sorted(pairs - given)
     bad_via = sorted({c for r in rows for c in r.get('via') or ()
                       if not any(c in via_of(k) for k in r.get('units') or ())})
-    via_enforced = chunk not in PRE_VIA
-    enforced = not (chunk in PRE_Q37 and not any('units' in r for r in rows))
     print(f"{chunk} contracts: rows {len(rows)}, units of the scope that reach the platform {len(reach)} "
           f"({sum(1 for u, _ in reach if u['dom'])} directly), not named by a row {len(unasked)}; rows disposed CONTRACT "
           f"with no row {len(rowless)}; item ids not in the inventory {len(bad_id)}; unit keys in no chunk's scope {len(bad_unit)}; "
-          f"units named only by rows with kept false {len(none_kept)}"
-          + ('' if enforced else ' (not enforced: written before check 5, Q37)'))
+          f"units named only by rows with kept false {len(none_kept)}")
     print(f"{chunk} contracts via: reaches through code in no chunk's scope {len(pairs)}, in no row's via {len(no_via)}; "
-          f"via entries that are no such reach of a unit their row names {len(bad_via)}"
-          + ('' if via_enforced else ' (not enforced until the contracts via runs: PRE_VIA, tooltip-q10)'))
+          f"via entries that are no such reach of a unit their row names {len(bad_via)}")
     bad = []
     if no_via:
         p = write(crate, chunk, 'no-via', [{'unit': k, 'via': c} for k, c in no_via])
-        if via_enforced:
-            bad.append(f"{len(no_via)} reaches through code in no chunk's scope in no row's via (all in {p}): "
-                       + ', '.join(f"{k.split('/')[-1]} -> {c.split('/')[-1]}" for k, c in no_via[:SHOW]))
+        bad.append(f"{len(no_via)} reaches through code in no chunk's scope in no row's via (all in {p}): "
+                   + ', '.join(f"{k.split('/')[-1]} -> {c.split('/')[-1]}" for k, c in no_via[:SHOW]))
     if bad_via:
         bad.append(f"{len(bad_via)} via entries that are no call of a unit their row names to code in no chunk's "
                    "scope that reaches the platform: " + ', '.join(bad_via[:SHOW]))
@@ -361,7 +370,7 @@ def contracts_check(d, crate, chunk, units, files):
     if kept_item:
         bad.append(f"{len(kept_item)} contracts rows with kept false and an item id (an item's row asks, Q39): "
                    + ', '.join(map(str, kept_item[:SHOW])))
-    return (bad, True) if enforced else ([], False)
+    return bad
 
 
 def check(crate, chunk, functions=None, text=True, got=None, data=None, files=None):
@@ -398,7 +407,7 @@ def check(crate, chunk, functions=None, text=True, got=None, data=None, files=No
     print(f"{chunk} rows: {len(rows_in)} not disposed DROP, with no behavior {len(rowless)}")
     if rowless:
         bad.append(f"{len(rowless)} rows of the chunk with no behavior: " + ', '.join(rowless[:SHOW]))
-    bad += contracts_check(d, crate, chunk, units, files)[0]
+    bad += contracts_check(d, crate, chunk, units, files)
     if text:
         result_ops, positional, rows = text_classes(d, crate, chunk, got)
         none = [r for r in rows if not r['astral']]

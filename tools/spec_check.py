@@ -396,14 +396,18 @@ def main():
     # behaviors and its filled test rows are in raw/<chunk>-behaviors.jsonl and raw/<chunk>-tests.jsonl; a chunk's
     # test row replaces the row of raw/tests.jsonl with its id
     def opt(name): p = os.path.join(base, "raw", name); return rows(p) if os.path.exists(p) else []
-    beh = opt("behaviors.jsonl")
+    import chunk_checks as cc
+    rawd = os.path.join(base, "raw")
+    # after tools/spec_join.py the chunks' rows are in the joined files with their `chunk`, read per chunk as before
+    def base_rows(kind): return [r for r in opt(f"{kind}.jsonl") if "chunk" not in r]
+    beh = base_rows("behaviors")
     owner = {}  # a row of a chunk's own file (by the row, not its id) -> that chunk: its fixture ids without a "chunk:" prefix are that chunk's
     for c in chunks:
-        for b in opt(f"{c}-behaviors.jsonl"): beh.append(b); owner[id(b)] = c
-    filled = {t["id"]: t for c in chunks for t in opt(f"{c}-tests.jsonl")}
+        for b in cc.chunk_rows(rawd, c, "behaviors"): beh.append(b); owner[id(b)] = c
+    filled = {t["id"]: t for c in chunks for t in cc.chunk_rows(rawd, c, "tests")}
     tests = [filled.pop(t["id"], t) for t in opt("tests.jsonl")] + list(filled.values())
-    specified = {c for c in chunks if os.path.exists(os.path.join(base, "raw", f"{c}-behaviors.jsonl"))}
-    per_chunk = bool(specified) and not os.path.exists(os.path.join(base, "raw", "behaviors.jsonl"))
+    specified = set(chunks) & set(cc.chunks_of(rawd, "behaviors"))
+    per_chunk = bool(specified) and not base_rows("behaviors")
     # with per-chunk files, a chunk whose (b) run has not written its fixtures yet has none, unless --chunk names it
     fx = {c: rows(os.path.join(base, "fixtures", c + ".jsonl")) if not per_chunk or (only and c in only)
           or os.path.exists(os.path.join(base, "fixtures", c + ".jsonl")) else [] for c in chunks}
@@ -461,7 +465,7 @@ def main():
                       f" behaviors names only its chunk's own (an S4 matcher puts another chunk's in the blind entry's settled.behaviors)" if other else ""))
     orphan = [f"{c}:{r['id']}->{b}" for c, v in fx.items() if mine_c(c) for r in v for b in r.get("behaviors", []) if b not in beh_ids]
     if orphan: bad.append(f"{len(orphan)} behavior ids cited by fixtures that do not exist: {orphan[:10]}")
-    unclassified = [t["id"] for t in tests if not t.get("class") and (not per_chunk or t["id"] in {x["id"] for c in specified if not only or c in only for x in opt(f"{c}-tests.jsonl")})]
+    unclassified = [t["id"] for t in tests if not t.get("class") and (not per_chunk or t["id"] in {x["id"] for c in specified if not only or c in only for x in cc.chunk_rows(rawd, c, "tests")})]
     if unclassified: bad.append(f"{len(unclassified)} test cases without a class: {unclassified[:10]}")
     # The test cases cm6's runner registers against the test rows (M104, the plan's T6): a loop or helper of a test
     # file registers one case per it() call, each with that call's line; a row is (file, line, describe, name).
@@ -561,9 +565,9 @@ def main():
         throw_rows = collections.defaultdict(set)   # "mirrors/…/file.ts:line" -> the fixtures its rows list
         # raw/throws.jsonl, and before S3 joins them each chunk's raw/<chunk>-throws.jsonl, whose fixture ids without
         # a "chunk:" prefix are that chunk's
-        for t in opt("throws.jsonl"): throw_rows[t["cm6"].split(" ")[0]].update(t.get("fixtures", []))
+        for t in base_rows("throws"): throw_rows[t["cm6"].split(" ")[0]].update(t.get("fixtures", []))
         for c in chunks:
-            for t in opt(f"{c}-throws.jsonl"): throw_rows[t["cm6"].split(" ")[0]].update(f if ":" in f else f"{c}:{f}" for f in t.get("fixtures", []))
+            for t in cc.chunk_rows(rawd, c, "throws"): throw_rows[t["cm6"].split(" ")[0]].update(f if ":" in f else f"{c}:{f}" for f in t.get("fixtures", []))
         reps = {}
         for l in out.stdout.split("\n"):
             if l.startswith("{"): r = json.loads(l); reps[r["chunk"]] = r

@@ -33,10 +33,10 @@ import {fixtureWriter, encode} from "@harness/lib"
 import {readFileSync} from "node:fs"
 
 const FIXTURES = "docs/parity/ferrum-view/fixtures/render.jsonl"
-const BEHAVIORS = "docs/parity/ferrum-view/raw/render-behaviors.jsonl"
+const BEHAVIORS = "docs/parity/ferrum-view/raw/behaviors.jsonl"
 const FIRST_ID = 873
 const ITEM: Record<string, string> = {}
-for (const l of readFileSync(BEHAVIORS, "utf8").split("\n")) if (l.trim()) { const r = JSON.parse(l); ITEM[r.id] = r.item_id }
+for (const l of readFileSync(BEHAVIORS, "utf8").split("\n")) if (l.trim()) { const r = JSON.parse(l); if (r.chunk === "render") ITEM[r.id] = r.item_id }
 
 const $ = (name: string) => ({$: name})
 const op = (name: string, args: any = {}): any => ({op: name, ...args})

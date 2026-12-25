@@ -50,8 +50,8 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const BASE = join(HERE, "..", "..", "..")
 const FIXTURES = join(BASE, "fixtures", "layer.jsonl")
 const SEED = 20261220
-const ITEM = new Map<string, string>(readFileSync(join(BASE, "raw", "layer-behaviors.jsonl"), "utf8").split("\n")
-  .filter(l => l.trim()).map(l => { const r = JSON.parse(l); return [r.id, r.item_id] as [string, string] }))
+const ITEM = new Map<string, string>(readFileSync(join(BASE, "raw", "behaviors.jsonl"), "utf8").split("\n")
+  .filter(l => l.trim()).map(l => JSON.parse(l)).filter(r => r.chunk === "layer").map(r => [r.id, r.item_id] as [string, string]))
 
 // --- program builders
 const $ = (name: string) => ({$: name})

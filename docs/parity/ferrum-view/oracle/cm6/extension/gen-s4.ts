@@ -40,8 +40,8 @@ const PLATFORMS = ["linux", "mac", "windows", "android", "ios", "safari", "gecko
 type Plat = typeof PLATFORMS[number]
 
 const itemOf: Record<string, string> = {}
-for (const l of readFileSync("docs/parity/ferrum-view/raw/extension-behaviors.jsonl", "utf8").split("\n")) if (l.trim()) {
-  const r = JSON.parse(l); itemOf[r.id] = r.item_id
+for (const l of readFileSync("docs/parity/ferrum-view/raw/behaviors.jsonl", "utf8").split("\n")) if (l.trim()) {
+  const r = JSON.parse(l); if (r.chunk !== "extension") continue; itemOf[r.id] = r.item_id
 }
 
 // --- program builders (as in gen.ts)

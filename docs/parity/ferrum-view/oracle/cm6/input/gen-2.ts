@@ -56,12 +56,12 @@ import {fixtureWriter, rng} from "@harness/lib"
 import {readFileSync} from "node:fs"
 
 const FIXTURES = "docs/parity/ferrum-view/fixtures/input.jsonl"
-const BEHAVIORS = "docs/parity/ferrum-view/raw/input-behaviors.jsonl"
+const BEHAVIORS = "docs/parity/ferrum-view/raw/behaviors.jsonl"
 const SEED = 20261224
 const R = rng(SEED)
 const FIRST_ID = 195
 const ITEM: Record<string, string> = {}
-for (const l of readFileSync(BEHAVIORS, "utf8").split("\n")) if (l.trim()) { const r = JSON.parse(l); ITEM[r.id] = r.item_id }
+for (const l of readFileSync(BEHAVIORS, "utf8").split("\n")) if (l.trim()) { const r = JSON.parse(l); if (r.chunk === "input") ITEM[r.id] = r.item_id }
 
 // --- program builders
 const $ = (name: string) => ({$: name})

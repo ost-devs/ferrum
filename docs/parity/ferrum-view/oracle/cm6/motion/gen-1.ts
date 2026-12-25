@@ -43,11 +43,11 @@ import {fixtureWriter, rng} from "@harness/lib"
 import {readFileSync} from "node:fs"
 
 const FIXTURES = "docs/parity/ferrum-view/fixtures/motion.jsonl"
-const BEHAVIORS = "docs/parity/ferrum-view/raw/motion-behaviors.jsonl"
+const BEHAVIORS = "docs/parity/ferrum-view/raw/behaviors.jsonl"
 const SEED = 20261222
 const R = rng(SEED)
 const ITEM: Record<string, string> = {}
-for (const l of readFileSync(BEHAVIORS, "utf8").split("\n")) if (l.trim()) { const r = JSON.parse(l); ITEM[r.id] = r.item_id }
+for (const l of readFileSync(BEHAVIORS, "utf8").split("\n")) if (l.trim()) { const r = JSON.parse(l); if (r.chunk === "motion") ITEM[r.id] = r.item_id }
 const V = (...xs: string[]) => xs.map(x => "view." + x)
 const B = (...ns: (number | string)[]) => ns.map(n => typeof n == "number" ? "view.BidiSpan.B" + n : "view." + n)
 const MV = (...ns: number[]) => ns.map(n => "view.EditorView.moveByChar.B" + n)

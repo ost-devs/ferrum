@@ -42,12 +42,12 @@ import {fixtureWriter, rng, encode} from "@harness/lib"
 import {readFileSync} from "node:fs"
 
 const FIXTURES = "docs/parity/ferrum-view/fixtures/render.jsonl"
-const BEHAVIORS = "docs/parity/ferrum-view/raw/render-behaviors.jsonl"
+const BEHAVIORS = "docs/parity/ferrum-view/raw/behaviors.jsonl"
 const SEED = 20261225
 const R = rng(SEED)
 const FIRST_ID = 159
 const ITEM: Record<string, string> = {}
-for (const l of readFileSync(BEHAVIORS, "utf8").split("\n")) if (l.trim()) { const r = JSON.parse(l); ITEM[r.id] = r.item_id }
+for (const l of readFileSync(BEHAVIORS, "utf8").split("\n")) if (l.trim()) { const r = JSON.parse(l); if (r.chunk === "render") ITEM[r.id] = r.item_id }
 /** "TileBuilder.addText.B1" -> "view.TileBuilder.addText.render.B1" */
 const V = (...xs: string[]) => xs.map(x => { const i = x.lastIndexOf(".B"); return `view.${x.slice(0, i)}.render${x.slice(i)}` })
 for (const id of Object.keys(ITEM)) void id

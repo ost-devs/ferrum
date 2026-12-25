@@ -4,7 +4,7 @@ They are written under .scratch/views/<crate>/ and never committed: the rows are
     python3 tools/spec_synth.py <crate> <short> <cm6 package> <version> <mirror commit> [stack] [contracts] [hazards] [views]
 
 Example: python3 tools/spec_synth.py ferrum-state state @codemirror/state 6.7.6 651084c stack contracts hazards views
-Reads docs/parity/<crate>/raw/{inventory,behaviors,tests,throws}.jsonl; writes, under .scratch/views/<crate>/, stack.md, contracts.md, hazards.md
+Reads docs/parity/<crate>/raw/{inventory,behaviors,tests,throws}.jsonl and raw/contracts.jsonl where it exists; writes, under .scratch/views/<crate>/, stack.md, contracts.md, hazards.md
 (behavior hazards per item, then the throw facts of raw/throws.jsonl) and the rendered views inventory.md, behaviors.md, tests.md.
 """
 import json,subprocess,collections,sys,os
@@ -41,7 +41,26 @@ if 'stack' in which:
     open(os.path.join(OUT,'stack.md'),'w',encoding='utf-8').write(f"# {CRATE}: mechanisms that exist because of cm6's stack\n\n"+HDR("the stack notes of `raw/behaviors.jsonl` (`stack` field), grouped by inventory item, identical notes merged; each note ends with the behaviors (`B<n>` of that item) that carry it. Generated from the rows; items whose behaviors all say `none found` are left out. Facts, not proposals (`docs/workflow/specification.md` §5, §7).",IDS_B)+f"\nItems with notes: {len(by)} of {len({b['item_id'] for b in B})}; distinct notes: {n}.\n"+section(by))
 if 'contracts' in which:
     c=collections.Counter(r['disposition'] for r in INV.values())
-    open(os.path.join(OUT,'contracts.md'),'w',encoding='utf-8').write(f"# {CRATE}: contracts\n\n"+HDR("per `CONTRACT` item, the question asked of the platform, the logic around it and the smallest fake (`docs/workflow/specification.md` §7).",f"inventory rows `{SHORT}.cm6.<nnn>`")+f"\nNo item of `{PKG}` has the disposition `CONTRACT` (`raw/inventory.jsonl`: {', '.join(f'{k} {v}' for k,v in sorted(c.items()))}; decided in `dispositions.md`), so this crate asks nothing of a surface and this file has no entries.\n")
+    CR=load('raw/contracts.jsonl') if os.path.exists('raw/contracts.jsonl') else []
+    if not CR:
+        open(os.path.join(OUT,'contracts.md'),'w',encoding='utf-8').write(f"# {CRATE}: contracts\n\n"+HDR("per `CONTRACT` item, the question asked of the platform, the logic around it and the smallest fake (`docs/workflow/specification.md` §7).",f"inventory rows `{SHORT}.cm6.<nnn>`")+f"\nNo item of `{PKG}` has the disposition `CONTRACT` (`raw/inventory.jsonl`: {', '.join(f'{k} {v}' for k,v in sorted(c.items()))}; decided in `dispositions.md`), so this crate asks nothing of a surface and this file has no entries.\n")
+    else:
+        cell=lambda v: (', '.join(map(str,v)) if isinstance(v,list) else str(v or '')).replace('\n',' ')
+        def row(r):
+            o=f"- **Units:** {cell(r.get('units'))}"+(f" ({r['chunk']})" if r.get('chunk') else '')+'\n'
+            for k,name in [('question','Question'),('logic','Logic'),('fake','Fake'),('via','Via'),('corrected','Corrected')]:
+                if r.get(k): o+=f"- **{name}:** {cell(r[k])}\n"
+            return o+'\n'
+        kept=[r for r in CR if r.get('kept') is not False]; off=[r for r in CR if r.get('kept') is False]
+        by=collections.OrderedDict()
+        for r in kept: by.setdefault(r.get('item_id'),[]).append(r)
+        rowless=sorted(i for i,r in INV.items() if r['disposition']=='CONTRACT' and i not in by)
+        t=f"\nRows: {len(CR)} ({len(kept)} asked for an item, {len(off)} with kept false); items disposed `CONTRACT`: {c['CONTRACT']}, with no row: {len(rowless)}"+(f" ({', '.join(rowless)})" if rowless else '')+".\n"
+        for iid in sorted(i for i in by if i):
+            t+=f"\n## {iid} `{INV[iid]['item']}`\n\n"+''.join(row(r) for r in by[iid])
+        if by.get(None): t+="\n## Questions no single item owns\n\nKept rows with a null `item_id` (`raw/contracts.jsonl`).\n\n"+''.join(row(r) for r in by[None])
+        if off: t+="\n## Rows with kept false\n\nReaches of the platform that only code not ported reads (`raw/contracts.jsonl`, `kept: false`).\n\n"+''.join(row(r) for r in off)
+        open(os.path.join(OUT,'contracts.md'),'w',encoding='utf-8').write(f"# {CRATE}: contracts\n\n"+HDR("per `CONTRACT` item, the question asked of the platform where the kept code meets it, the logic around it and the smallest fake, from `raw/contracts.jsonl` (`docs/workflow/specification.md` §7); each row names the units it is asked from and, when joined, its chunk.",f"inventory rows `{SHORT}.cm6.<nnn>`; units `mirrors/cm6/{PKG.split('/')[-1]}/src/<file>:<line> <symbol>`")+t)
 if 'hazards' in which:
     by=peritem('hazards',lambda s:False); n=sum(len(v) for v in by.values())
     T=load('raw/throws.jsonl')
@@ -53,5 +72,5 @@ if 'hazards' in which:
 if 'views' in which:
     R=lambda f,cols,title,what,ids: subprocess.run(['python3',os.path.join(ROOT,'tools','render.py'),f,'--cols',cols,'--title',title,'--header',HDR(what,ids)],stdout=open(os.path.join(OUT,title.split(': ')[1]+'.md'),'w',encoding='utf-8'),check=True)
     R('raw/inventory.jsonl','id,item,kind,file,line,chunk,disposition,reason,does,platform,used_by',f'{CRATE}: inventory',f'every exported and internal item of `{PKG}` with its S1 facts and the consultant\'s disposition (`docs/workflow/specification.md` §3), rendered from `raw/inventory.jsonl` with `tools/render.py`.',f'inventory rows `{SHORT}.cm6.<nnn>`')
-    R('raw/behaviors.jsonl','id,item_id,text,cm6,consumer_values,cost,fixtures,golden_note',f'{CRATE}: behaviors','every behavior of the in-scope items (`docs/workflow/specification.md` §5), rendered from `raw/behaviors.jsonl` with `tools/render.py`; hazards and stack notes are in `hazards.md` and `stack.md`.',IDS_B+"; fixtures `F<nnnn>` in `fixtures/<chunk>.jsonl` of the item's chunk; the cm6 tests of a behavior are the rows of `tests.md` that name it (M112)")
+    R('raw/behaviors.jsonl','id,item_id,'+('chunk,' if any('chunk' in x for x in B) else '')+'text,cm6,consumer_values,cost,fixtures,golden_note',f'{CRATE}: behaviors','every behavior of the in-scope items (`docs/workflow/specification.md` §5), rendered from `raw/behaviors.jsonl` with `tools/render.py`; hazards and stack notes are in `hazards.md` and `stack.md`.',IDS_B+"; fixtures `F<nnnn>` in `fixtures/<chunk>.jsonl` of the row's `chunk` (of the item's chunk where the rows have none); the cm6 tests of a behavior are the rows of `tests.md` that name it (M112)")
     R('raw/tests.jsonl','id,file,line,describe,name,class,class_reason,behaviors,scenario,expected,port_notes',f'{CRATE}: tests',f"every cm6 test case of `mirrors/cm6/{PKG.split('/')[-1]}/test/` in catalog order, then one derived test per behavior no cm6 test covers (`docs/workflow/specification.md` §6), rendered from `raw/tests.jsonl` with `tools/render.py`.",f"cm6 tests `<file>#<nn>`; derived tests `derived:<behavior id>`; behaviors `{SHORT}.<item>.B<n>`")

@@ -573,7 +573,6 @@
 {"file": "mirrors/cm6/view/src/tile.ts", "kind": "line", "line": 359}
 {"file": "mirrors/cm6/view/src/tooltip.ts", "kind": "branch", "line": 52}
 {"file": "mirrors/cm6/view/src/tooltip.ts", "kind": "branch", "line": 128}
-{"file": "mirrors/cm6/view/src/tooltip.ts", "kind": "branch", "line": 680}
 {"file": "mirrors/cm6/view/src/viewstate.ts", "kind": "branch", "line": 13}
 {"file": "mirrors/cm6/view/src/viewstate.ts", "kind": "branch", "line": 28}
 {"file": "mirrors/cm6/view/src/viewstate.ts", "kind": "branch", "line": 40}
