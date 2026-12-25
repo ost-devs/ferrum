@@ -58,9 +58,9 @@
 //   event.fire {view: expr, type, class?, init?: arg, at?: expr, define?, target?, related?}   [the event's
 //                                   defaultPrevented after dispatchEvent] dispatches new <class>(type, init) on the
 //                                   target: class
-//                                   "Event", "KeyboardEvent", "MouseEvent", "WheelEvent", "DragEvent", "CompositionEvent" or
-//                                   "FocusEvent", "ClipboardEvent" (absent: KeyboardEvent for a type starting with
-//                                   "key", else Event);
+//                                   "Event", "KeyboardEvent", "MouseEvent", "WheelEvent", "DragEvent", "CompositionEvent",
+//                                   "FocusEvent", "ClipboardEvent" or "InputEvent" (absent: KeyboardEvent for a type
+//                                   starting with "key", else Event);
 //                                   init as the constructor's dictionary (bubbles, cancelable, isComposing, altKey,
 //                                   ctrlKey, shiftKey, metaKey, clientX, clientY in CSS pixels; absent: {}), with the
 //                                   clientX and clientY of the point `at` (a value of view.pointAt or
@@ -431,6 +431,16 @@
 //   ec.watch {view: expr, log: expr}   [undefined] {internal, callbacks}: the EditContext's updateSelectionBounds is
 //                                   wrapped so that each call pushes ["selectionBounds", x, y, width, height] (pixels)
 //                                   before it runs
+//
+// Item 4 fix, part 1 (docs/parity/ferrum-view/oracle/cm6/input/gen-fix.ts): the built-in beforeinput handler's
+// insertReplacementText branch (mirrors/cm6/view/src/input.ts:965-975), reached by event.fire with class "InputEvent"
+// and an init made with `record` holding inputType, a dataTransfer (clip.data) and targetRanges (a list of
+// dom.textRange values). The InputEvent constructor keeps targetRanges, which getTargetRanges() returns.
+//   dom.textRange {view: expr, line, start, end}   [new StaticRange({startContainer: n, startOffset: start,
+//                                   endContainer: n, endOffset: end}), n the first child (a text node in every fixture
+//                                   of the op: lines without decorations) of the view's line-th .cm-line element
+//                                   (0-based)] {harness}: start, end (pos) are offsets in that text node, UTF-16 units
+//                                   from the line's start
 import {EditorView, ViewPlugin, Decoration, WidgetType, keymap, dropCursor, rectangularSelection, crosshairCursor, lineNumbers,
   gutter, placeholder, highlightSpecialChars} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, Transaction, RangeSet, ChangeSet, Text} from "@codemirror/state"
@@ -471,7 +481,7 @@ o("page.watchDefault", ["harness"], a => { const seen: boolean[] = []; window.ad
 
 // events
 /** The event classes, read when an op runs (the page's globals; the module is also loaded outside a page). */
-const EVENT_CLASSES = (): Record<string, any> => ({Event, KeyboardEvent, MouseEvent, WheelEvent, DragEvent, CompositionEvent, FocusEvent, ClipboardEvent})
+const EVENT_CLASSES = (): Record<string, any> => ({Event, KeyboardEvent, MouseEvent, WheelEvent, DragEvent, CompositionEvent, FocusEvent, ClipboardEvent, InputEvent})
 function node(view: EditorView, t: any): any {
   if (t === undefined || t == "content") return view.contentDOM
   if (t === null) return null
@@ -1041,4 +1051,10 @@ o("ec.watch", ["internal", "callbacks"], (a, p) => {
   const ctx = ecm(p, a).editContext, log = p.ev(a.log), orig = ctx.updateSelectionBounds.bind(ctx)
   ctx.updateSelectionBounds = (r: DOMRect) => { log.push(["selectionBounds", r.x, r.y, r.width, r.height]); return orig(r) }
   return undefined
+})
+
+// item 4 fix, part 1
+o("dom.textRange", ["harness"], (a, p) => {
+  const n = (p.ev(a.view) as EditorView).contentDOM.querySelectorAll(".cm-line")[a.line].firstChild!
+  return new StaticRange({startContainer: n, startOffset: a.start, endContainer: n, endOffset: a.end})
 })
