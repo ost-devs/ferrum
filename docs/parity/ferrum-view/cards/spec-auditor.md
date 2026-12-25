@@ -94,7 +94,9 @@ passes to a function your op makes (or that the function reads from what cm6 pas
 that op as `op`; the function records it through `p.passed(op, value)` (`tools/cm6/program.ts`), as
 `log?.push(["lineMarker", ...p.passed("fn.lineMarker", [line.from, line.to]), line.top])`, so that the text classes
 check sees it (M114). A position reaches the output as a number, never inside a string you build from it. The text
-classes of `docs/workflow/specification.md` §5 item 3 for each behavior whose result is measured on text; the dimensions this package turns on (left
+classes of `docs/workflow/specification.md` §5 item 3 for each behavior whose result is measured on text (a behavior
+whose every position is 0, as in an empty document, gets an `astral_note` on its row saying why, never a fixture shaped to
+carry an astral character; `spec_check` accepts the note only where every position its fixtures return is 0); the dimensions this package turns on (left
 to right, right to left and mixed lines; wrapping on and off; replaced ranges, inline and block widgets; tabs; the
 viewport's edges in a document taller than the editor; the platform where a branch reads it) where the behavior's
 result turns on them; the consumer values the behavior lists. A behavior no program can reach in the page gets
