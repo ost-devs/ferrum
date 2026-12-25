@@ -244,6 +244,11 @@
 //   ext.blockWidgetDir {}           [EditorView.theme({".widget": {direction: "rtl"}}): every element of class
 //                                   "widget" (the <div> of deco.blockWidget and of deco.replace's "block" widget,
 //                                   the <span> of the inline widgets) gets the CSS direction rtl] {api}
+// S4 item 4 (docs/parity/ferrum-view/oracle/cm6/motion/gen-fix.ts).
+//   view.bidiCache {view: expr}     [per entry of the private EditorView.bidiCache (editorview.ts:161), in order:
+//                                   [from, to, dir, fresh, isolates], isolates as isolates.of gives them (each
+//                                   [from, to, "ltr" or "rtl", inner])] {internal} from, to (pos, result, in the
+//                                   document); isolates' from, to (pos, result, in the entry's line text)
 import {EditorView, Decoration, Direction, BidiSpan, __test, WidgetType, ViewPlugin} from "@codemirror/view"
 import type {DecorationSet} from "@codemirror/view"
 import {EditorState, EditorSelection, StateField, Text, Compartment, RangeSet, SelectionRange} from "@codemirror/state"
@@ -560,5 +565,9 @@ o("ext.isolateSets", ["api"], a => a.sets.map((set: any[]) =>
 const isoData = (xs: readonly any[]): any[] => xs.map(i => [i.from, i.to, i.direction == Direction.RTL ? "rtl" : "ltr", isoData(i.inner)])
 o("isolates.of", ["internal"], (a, p) => { const v: EditorView = p.ev(a.view); return isoData(getIsolatedRanges(v, v.state.doc.line(a.line))) })
 o("ext.blockWidgetDir", ["api"], () => EditorView.theme({".widget": {direction: "rtl"}}))
+
+// ---- S4 item 4
+o("view.bidiCache", ["internal"], (a, p) => ((p.ev(a.view) as any).bidiCache as any[]).map(c =>
+  [c.from, c.to, c.dir, c.fresh, isoData(c.isolates)]))
 
 export const run = lang.run

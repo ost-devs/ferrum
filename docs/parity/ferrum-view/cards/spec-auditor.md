@@ -147,22 +147,27 @@ by the generator: a behavior you add after a run goes into the generator, and th
 run that shows the note wrong); the behaviors and fixtures you added; your questions' ids; then the two lines of
 `CLAUDE.md` "Reporting from a card".
 
-## motion, item 4
+## render part 1, item 4
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/motion/gen-fix.ts docs/parity/ferrum-view/raw/motion-questions.jsonl -->
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-fix.ts docs/parity/ferrum-view/raw/render-questions.jsonl -->
 
 **Redoes:** none
 
-- Chunk `motion`: `python3 tools/spec_verify.py ferrum-view mismatches --chunk motion` prints 6 mismatches, none high,
-  on 4 subjects (`contracts:motion:3`, `view.cm6.044`, `view.EditorView.bidiSpans.B4`,
-  `view.EditorView^perLineTextDirection.B1`).
-- Generator: `docs/parity/ferrum-view/oracle/cm6/motion/gen-fix.ts`, ids from F0288 (after `gen-s4-2.ts`). If no
-  mismatch needs a fixture, write none: `spec_check --chunk motion` then fails only on `order.json` naming it; say so
-  in your report and leave `order.json` alone.
-- Questions: ids from `motion-q10`.
+- Chunk `render`, part 1: `python3 tools/spec_verify.py ferrum-view mismatches --chunk render --part 1` prints 10
+  mismatches, 3 high, on 10 subjects (`view.cm6.033` and `contracts:render:3` to `:22`). Part 2 (the other 9) is the
+  next run's.
+- Also, from `docs/decisions/ferrum-view.md` "2026-12-25 · S4 items 3 and 4: the second sample, the uncrossed claims,
+  item 4", point 3, and the previous entry, point 1: `contracts:render:9` loses `buildtile.ts:686
+  BlockGapWidget.estimatedHeight` from its `units` and the height map's read from its `logic` (that unit is `DROP`;
+  its disposition stands). The behavior `view.BlockGapWidget.render.B3` is part 2's.
+- Generator: `docs/parity/ferrum-view/oracle/cm6/render/gen-fix.ts`, ids from F0963 (after `gen-s4-4.ts`'s F0962). If
+  no mismatch needs a fixture, write none: `spec_check --chunk render` then fails only on `order.json` naming it; say
+  so in your report and leave `order.json` alone.
+- Questions: ids from `render-q28`.
 
-**Write:** the rows of chunk `motion` in `docs/parity/ferrum-view/raw/behaviors.jsonl`,
+**Write:** the rows of chunk `render` in `docs/parity/ferrum-view/raw/behaviors.jsonl`,
 `docs/parity/ferrum-view/raw/tests.jsonl`, `docs/parity/ferrum-view/raw/throws.jsonl`,
 `docs/parity/ferrum-view/raw/contracts.jsonl`, `docs/parity/ferrum-view/raw/positions.jsonl` and
-`docs/parity/ferrum-view/raw/inventory.jsonl` (the fields the section "Rows" gives); `docs/parity/ferrum-view/oracle/cm6/motion/`;
-`docs/parity/ferrum-view/fixtures/motion.jsonl`; `docs/parity/ferrum-view/raw/motion-questions.jsonl`.
+`docs/parity/ferrum-view/raw/inventory.jsonl` (the fields the section "Rows" gives); the `logic` of a unit of chunk
+`render` in `docs/parity/ferrum-view/raw/units.jsonl`; `docs/parity/ferrum-view/oracle/cm6/render/`;
+`docs/parity/ferrum-view/fixtures/render.jsonl`; `docs/parity/ferrum-view/raw/render-questions.jsonl`.
