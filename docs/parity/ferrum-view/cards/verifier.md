@@ -77,15 +77,6 @@ runs: the checks" says. The fixtures of `input` run in the browser page: rerun t
 
 **Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind drawn --chunk input --chunk layer` passes (76 subjects owed).
 
-## drawn 4: motion, render
-
-**Redoes:** none
-
-Part `drawn-4`. The items drawn: motion `view.cm6.044`, `view.cm6.060`, `view.cm6.170`; render `view.cm6.079`, `view.cm6.147`, `view.cm6.298` (6 items, 30 behaviors). Each is checked as the section "Drawn
-runs: the checks" says. The fixtures of `render` run in the browser page: rerun them with page probes.
-
-**Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind drawn --chunk motion --chunk render` passes (66 subjects owed).
-
 ## drawn 5: tooltip, view
 
 **Redoes:** none
