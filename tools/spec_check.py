@@ -12,6 +12,9 @@ tools/chunk_checks.py on each chunk named (with --no-run, the join alone).
 Without --no-run it also re-runs every generator, in a scratch copy under .scratch/spec-check/ so that no
 tracked file changes, compares each regenerated fixtures/<chunk>.jsonl with the committed one byte for byte, and
 measures which lines and branches of the cm6 package's source the generators reach (V8 coverage, reported by c8).
+Per file it prints the lines unreached of the file's lines and the branches unreached; it prints no total of branches,
+which is V8's count of block ranges after it merges a nested range into an enclosing one of the same count, and so
+varies with how the programs fall across pages and realms while every unreached site stays the same (M122).
 The unreached ones are written to docs/parity/<crate>/raw/coverage.jsonl, one row per site. A site reported on the
 first line of a file is dropped. So is the unmapped end of each compiled module (the export annotation the build
 appends, which never runs): a zero-count range of V8's raw data that starts after the last mapping of the module's
@@ -22,7 +25,9 @@ Every site still unreached must have its reason, and the run fails on each that 
 or its `## Coverage` section does not exist yet (M119): named there as
 `<file>:<line>` in backticks (its fixture was not added, so its reason is owed: specification.md §8 item 1), or named
 so in a behavior's `golden_note`, the branch a partly reached behavior leaves (docs/decisions/method.md "2026-12-24 ·
-Q40 and M115"). For a crate with raw/functions.jsonl, a site that no unit of any chunk's scope holds and a unit
+Q40 and M115"). A site a row of a reason table of that section names (a table whose header's third column is
+`reason`, by the row's first cell) and that the run reaches fails it: the reason has become untrue, whether a fixture
+or a change of the runner's platforms or pages reached it (M120). For a crate with raw/functions.jsonl, a site that no unit of any chunk's scope holds and a unit
 disposed DROP holds has its reason in that disposition, and is counted, not listed (M119). `<file>` is the path the site's row has, `mirrors/cm6/<package>/src/<name>`. With --chunk, a crate with
 a committed raw/coverage.jsonl and raw/functions.jsonl also gets, per chunk named, each site of that file inside the
 lines of a unit of the chunk's scope (tools/chunk_checks.py) with neither reason, less (without --no-run) each site
@@ -360,6 +365,29 @@ def dropped_sites(crate, chunks, sites):
     return out
 
 
+def reason_sites(base):
+    """The sites the rows of verification.md `## Coverage` tables give a reason for: a table whose header's third
+    column is `reason` (an S4 entry: `| site | kind | reason | reported by |`), by each row's first cell. A table of
+    another header (ferrum-state's `| site | kind | outcome | evidence |`, a record of how each site was settled) is
+    not read: its sites are reached or dropped by design (M120)."""
+    vp = os.path.join(base, "verification.md")
+    if not os.path.exists(vp): return []
+    m = re.search(r"^## Coverage\s*$(.*?)(?=^## |\Z)", open(vp, encoding="utf-8").read(), re.M | re.S)
+    out, on = [], False
+    for line in (m.group(1).splitlines() if m else ()):
+        if not line.startswith("|"): on = False; continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) >= 3 and cells[2] == "reason": on = True; continue
+        site = re.match(r"`([^`\s]+:\d+)`", cells[0])
+        if on and site: out.append(site.group(1))
+    return out
+
+
+def coverage_stale(base, unreached):
+    """The sites a reason table names that are not among the run's unreached sites, sorted (M120)."""
+    return sorted(set(reason_sites(base)) - unreached)
+
+
 def coverage_missing(base, keys, noted):
     """The sites of `keys` with neither an entry in verification.md's `## Coverage` section nor a golden_note naming
     them, sorted, and the failure line for them (None when there are none). A verification.md with no such section,
@@ -661,7 +689,7 @@ def main():
             name = os.path.relpath(path, src)
             mirror = f"mirrors/cm6/{pkg}/src/{name}"
             unreached = sorted({d["statementMap"][k]["start"]["line"] for k, n in d["s"].items() if not n})
-            total_b = sum(len(v) for v in d["b"].values()); miss_b = 0
+            miss_b = 0
             for k, counts in d["b"].items():
                 for i, n in enumerate(counts):
                     if not n:
@@ -670,7 +698,7 @@ def main():
                         if (loc.get("line"), loc.get("column")) == artifacts.get(path): dropped += 1
                         elif loc.get("line", 0) > 1: sites.append({"file": mirror, "kind": "branch", "line": loc["line"]})
             for line in unreached: sites.append({"file": mirror, "kind": "line", "line": line})
-            print(f"coverage {name}: lines unreached {len(unreached)} of {len(d['s'])}, branches unreached {miss_b} of {total_b}")
+            print(f"coverage {name}: lines unreached {len(unreached)} of {len(d['s'])}, branches unreached {miss_b}")
         if only:
             run_cov = ({f"mirrors/cm6/{pkg}/src/{os.path.relpath(p, src)}" for p in report}, {(x["file"], x["line"]) for x in sites})
         if not only:
@@ -687,6 +715,9 @@ def main():
             missing, fail = coverage_missing(base, keys, noted)
             print(f"coverage sites without an entry in verification.md or a golden_note: {len(missing)}")
             if fail: bad.append(fail)
+            stale = coverage_stale(base, {f"{x['file']}:{x['line']}" for x in sites})
+            print(f"coverage sites a reason table of verification.md names that the run reaches: {len(stale)}")
+            if stale: bad.append(f"verification.md `## Coverage`: a reason for sites the run now reaches, untrue (M120): {stale[:10]}")
 
     dp, rp, op = (os.path.join(base, "raw", n) for n in ("decisions.jsonl", "replay.jsonl", "fixture-ops.jsonl"))
     if os.path.exists(dp):
