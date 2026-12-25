@@ -44,6 +44,7 @@
 //   cell.make {value: arg}          [a new object {value}]
 //   cell.set {cell: expr, value: arg}   [cell.value = value; undefined]
 //   log.take {of: expr}             [a copy of the array, which is then emptied]
+//   obj.inherit {proto: arg}        [Object.create(proto): an object with no own key whose prototype is proto]
 //   lines {count, text?}            [count lines joined by "\n": line i (1-based) is text + i ("line " when text is
 //                                   absent)]
 // Markers {api, callbacks}
@@ -55,6 +56,8 @@
 //   marker.class {cls, log?: expr}  [a GutterMarker of a class C: elementClass cls, eq by cls, no toDOM; destroy(node)
 //                                   would log ["destroyC", cls]]
 //   marker.plain {}                 [a GutterMarker of a subclass that defines nothing]
+//   range.side0 {id}                [a RangeValue that is not a GutterMarker: startSide = endSide = 0, point true, named id
+//                                   (for markers.set and markers.iter)] {api}
 //   marker.props {of: expr}         [{elementClass, hasToDOM: whether toDOM is truthy, mapMode, startSide, endSide,
 //                                   point} of the marker] {api}
 //   marker.eq {a: expr, b: expr}    [a.eq(b)] {api, callbacks}
@@ -176,6 +179,7 @@
 //   margins {view: expr}            [for each function of the view's EditorView.coveredMargins facet, f(view): null or
 //                                   {top, bottom, left, right (each present when the result has it), elt: its className}]
 //   editor.kids {view: expr}        [the className of each child of view.dom]
+//   editor.rect {view: expr}        [{left, right, top, bottom} of view.dom.getBoundingClientRect()]
 //   panels.layout {view: expr}      [[className, [[data-p, className] of each child]] of each .cm-panels element inside
 //                                   view.dom]
 //   panels.rects {view: expr}       [[className, top, bottom] of each .cm-panels element inside view.dom]
@@ -247,7 +251,7 @@
 import {EditorView, GutterMarker, gutter, gutters, lineNumbers, highlightActiveLineGutter, gutterLineClass,
   gutterWidgetClass, lineNumberMarkers, lineNumberWidgetMarker, Decoration, WidgetType, Direction,
   showPanel, getPanel, panels, showDialog, getDialog} from "@codemirror/view"
-import {EditorState, EditorSelection, Compartment, StateField, StateEffect, RangeSet, Prec} from "@codemirror/state"
+import {EditorState, EditorSelection, Compartment, StateField, StateEffect, RangeSet, RangeValue, Prec} from "@codemirror/state"
 import {Language, Program, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
 
@@ -283,17 +287,24 @@ class C extends GutterMarker {
   destroy(dom: Node) { this.log?.push(["destroyC", this.cls]) }
 }
 class Plain extends GutterMarker {}
+class Side0 extends RangeValue {
+  constructor(readonly id: string) { super() }
+}
+Side0.prototype.startSide = Side0.prototype.endSide = 0
+Side0.prototype.point = true
 const nameOf = (m: any) => m instanceof C ? m.cls : m.id ?? m.elementClass ?? null
 
 o("cell.make", ["harness"], (a, p) => ({value: A(p, a.value)}))
 o("cell.set", ["harness"], (a, p) => { p.ev(a.cell).value = A(p, a.value); return undefined })
 o("log.take", ["harness"], (a, p) => { const l = p.ev(a.of), c = l.slice(); l.length = 0; return c })
+o("obj.inherit", ["harness"], (a, p) => Object.create(A(p, a.proto)))
 o("lines", ["harness"], a => { const t = a.text ?? "line "; return Array.from({length: a.count}, (_, i) => t + (i + 1)).join("\n") })
 
 o("marker.dom", ["api", "callbacks"], (a, p) => new D(a.id, a.cls ?? "", E(p, a, "log")))
 o("marker.identity", ["api", "callbacks"], (a, p) => new I(a.id, E(p, a, "log")))
 o("marker.class", ["api", "callbacks"], (a, p) => new C(a.cls, E(p, a, "log")))
 o("marker.plain", ["api"], () => new Plain)
+o("range.side0", ["api"], a => new Side0(a.id))
 o("marker.props", ["api"], (a, p) => { const m = p.ev(a.of); return {elementClass: m.elementClass, hasToDOM: !!m.toDOM, mapMode: m.mapMode, startSide: m.startSide, endSide: m.endSide, point: m.point} })
 o("marker.eq", ["api", "callbacks"], (a, p) => p.ev(a.a).eq(p.ev(a.b)))
 o("marker.compare", ["internal", "callbacks"], (a, p) => p.ev(a.a).compare(p.ev(a.b)))
@@ -446,6 +457,7 @@ o("gutters.rects", ["api"], (a, p) => Array.from((p.ev(a.view) as EditorView).sc
 o("gutters.minHeight", ["api"], (a, p) => Array.from((p.ev(a.view) as EditorView).scrollDOM.querySelectorAll(".cm-gutters")).map(g => (g as HTMLElement).style.minHeight))
 o("scroll.kids", ["api"], (a, p) => Array.from((p.ev(a.view) as EditorView).scrollDOM.children).map(c => c.className))
 o("margins", ["api"], (a, p) => { const v: EditorView = p.ev(a.view); return v.state.facet(EditorView.coveredMargins).map(f => { const m: any = f(v); return m ? {...m, elt: (m.elt as HTMLElement).className} : m }) })
+o("editor.rect", ["api"], (a, p) => rect((p.ev(a.view) as EditorView).dom.getBoundingClientRect()))
 o("editor.kids", ["api"], (a, p) => Array.from((p.ev(a.view) as EditorView).dom.children).map(c => c.className))
 o("panels.layout", ["api"], (a, p) => Array.from((p.ev(a.view) as EditorView).dom.querySelectorAll(".cm-panels")).map(g =>
   [g.className, Array.from(g.children).map(c => [(c as HTMLElement).dataset.p ?? null, c.className])]))
