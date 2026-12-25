@@ -160,18 +160,6 @@ You write only the `via` field and the `question` of rows of your chunks' `raw/<
 
 A row keyed to another item is never moved, and a row's `item_id`, `units`, `logic` and `fake` stay as they are. The form of `via`: a list of `` `<file>:<line> <symbol>` `` keys exactly as the pair file gives them (the row of `view.cm6.255` in `raw/gutter-contracts.jsonl` holds one). Before you report, run `python3 tools/chunk_checks.py ferrum-view <c> --no-text` for each of your chunks: its `contracts via` line prints 0 in no row's via and 0 via entries that are no such reach, and the check passes. Report per chunk the pairs settled, the rows whose `question` you extended (id and the sentence added), the `kept: false` rows added, and anything a pair showed that no row's question covers and you could not settle.
 
-## contracts via, render
-
-**Redoes:** none
-
-Chunks: `render`; 35 pairs in all at 2026-12-25. Do the common section "S4, contracts via, every via run" for them.
-
-## contracts via, input
-
-**Redoes:** none
-
-Chunks: `input`; 33 pairs in all at 2026-12-25. Do the common section "S4, contracts via, every via run" for them.
-
 ## contracts via, view, heights, decoration, extension
 
 **Redoes:** none
@@ -183,9 +171,3 @@ Chunks: `view` (24 pairs), `heights` (6), `decoration` (2) and `extension` (1); 
 **Redoes:** none
 
 Chunks: `layer` (2 pairs), `tooltip` (11), `gutter` (0: its one pair is in a row's via already) and `motion` (3); 16 pairs in all at 2026-12-25. Do the common section "S4, contracts via, every via run" for them.
-
-## coverage, tooltip
-
-**Redoes:** none
-
-Chunk `tooltip`, its coverage sites with no reason after the last matcher, as the whole `python3 tools/spec_check.py ferrum-view` listed them: `mirrors/cm6/view/src/tooltip.ts:52` (`if (!tip) continue` in `TooltipViewManager.update`) and `mirrors/cm6/view/src/tooltip.ts:680` (`if (pos == null) return` in the hover check). For each site do the item "each coverage site of your scope" of the section "S4 matcher, every matcher run": a fixture that reaches it, or a `golden_note` naming it as `` `<file>:<line>` `` on the behavior that owns its branch, or, where no behavior owns it, a line in your report (`file:line`, why no input reaches it or why it is out of scope). New fixtures go in `docs/parity/ferrum-view/oracle/cm6/tooltip/gen-s4-2.ts`, which `order.json` runs after `gen-s4.ts`, ids after the file's last. `python3 tools/spec_check.py ferrum-view --chunk tooltip` with a run passes before you report.
