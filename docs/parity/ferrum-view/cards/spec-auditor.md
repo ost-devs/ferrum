@@ -264,12 +264,6 @@ Chunk `motion`, part 1 of 2: `bidi.ts`, bidi order. Its blind list: `raw/motion-
 
 Chunk `motion`, part 2 of 2: `cursor.ts` and the `EditorView` members of motion, coordinates and direction. Its blind list: `raw/motion-blind.jsonl`. You settle the entries the pairing prints whose `cm6` is in `cursor.ts` and `editorview.ts`, and do the common section's row work for the rows and coverage sites of those files. Parts before you settled their files' entries and wrote their generators under `oracle/cm6/motion/`: your new fixtures go in `docs/parity/ferrum-view/oracle/cm6/motion/gen-s4-2.ts`, which `order.json` runs after theirs, ids after the file's last; leave their rows and `settled` fields as they are. You are the chunk's last part: `blind_pair --settled` passes whole. Coverage sites of the chunk with no reason: 14 before part 1. Rows with only a `golden_note`: 1. Your chunk is in `PRE_Q37` (`tools/chunk_checks.py`): give every row of `raw/motion-contracts.jsonl` its `units` (`<file>:<line> <symbol>` as `tools/cm6/unit_facts.py` prints them), and add a row for each unit of your scope that reaches the platform and no row names (6 now: `python3 tools/chunk_checks.py ferrum-view motion --no-text`, its contracts line); a unit whose every reach is through code not ported that no kept code reads gets a row with `kept: false` (Q39). Once a row has `units`, check 5 fails your chunk as any other.
 
-## render matcher, part 1
-
-**Redoes:** none
-
-Chunk `render`, part 1 of 4: `theme.ts`, `attributes.ts` and the rows and units of other files disposed with D7. Its blind list: `raw/render-blind.jsonl`. You settle the entries the pairing prints whose `cm6` is in `theme.ts`, `attributes.ts` and the other files of D7's rows (every file but `buildtile.ts`, `tile.ts` and `docview.ts`), and do the common section's row work for the rows and coverage sites of those files. Before you report, `blind_pair --settled` fails only on entries outside your files: give their count. Coverage sites of the chunk with no reason: 35 before part 1. Its terms run at 1.3 times the other chunks' (E259): read only what an entry needs. 
-
 ## render matcher, part 2
 
 **Redoes:** none

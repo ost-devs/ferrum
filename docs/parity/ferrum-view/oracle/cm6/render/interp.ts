@@ -171,7 +171,8 @@
 //   styles.nonces {}                [the nonce attribute (or null) of each style element of the document] {api}
 // Gutters, layers and dialogs {api}
 //   ext.gutter {class?: arg, first?, others?, renderEmpty?}   [gutter({class, lineMarker, renderEmptyElements})]: the
-//                                   line marker of the first line has elementClass first, every other line's others;
+//                                   line marker of the first line (line.from (pos) 0, read through p.passed) has
+//                                   elementClass first, every other line's others;
 //                                   no lineMarker when both are absent; class absent: the key is left out, class
 //                                   {"js_undefined": true}: the key is present with value undefined
 //   ext.layer {class: arg}          [layer({above: false, class, markers: () => [], update: () => false})]
@@ -392,6 +393,20 @@
 //   str.repeat {text: arg, count}   [String(text) repeated count times] {harness}
 // widget.make also takes tag (the tag of the element toDOM returns, in place of <strong> for an inline widget and <hr>
 // for a block widget) and style (that element's style.cssText).
+// S4, render matcher part 1 (docs/parity/ferrum-view/cards/spec-auditor.md "render matcher, part 1"; generator
+// docs/parity/ferrum-view/oracle/cm6/render/gen-s4.ts):
+//   view.toShadow {view: expr}      [moves view.dom into the shadow root of a new <div> appended to the page's body and
+//                                   calls view.setRoot(that shadow root); undefined] {api}
+//   styles.adopted {view: expr, keys}   [for the view's root (view.root): {adopted: root.adoptedStyleSheets.length,
+//                                   styleElements: the number of <style> elements inside the root, keys: for each key
+//                                   whether the text of some rule of the root's adopted sheets contains it}] {api}
+//   styles.sameAdopted {a: expr, b: expr}   [the first adopted sheet of view a's root === that of view b's root]
+//                                   {api, identity}
+//   view.computed {view: expr, selector, prop}   [getComputedStyle(the first element inside view.dom matching
+//                                   selector).getPropertyValue(prop)] {api}
+// ext.gutter also takes eq (true: the markers' eq returns true for any other marker, so two markers of the op's class
+//   compare equal) and byLines (true: the elementClass is first or others followed by "-" and the document's line
+//   count when lineMarker is called).
 import {EditorView, Decoration, WidgetType, BlockWrapper, GutterMarker, gutter, layer, showDialog, getDialog,
   drawSelection, tooltips, showTooltip, ViewPlugin} from "@codemirror/view"
 import {EditorState, StateEffect, StateField, Compartment, Prec, RangeSet, EditorSelection} from "@codemirror/state"
@@ -600,6 +615,25 @@ o("view.measureScheduled", ["internal"], (a, p) => p.ev(a.view).measureScheduled
 o("view.mustMeasure", ["internal"], (a, p) => p.ev(a.view).viewState.mustMeasureContent)
 o("view.setState", ["api"], (a, p) => { p.ev(a.view).setState(p.ev(a.state)); return undefined })
 o("view.setRoot", ["api"], (a, p) => { p.ev(a.view).setRoot(document); return undefined })
+o("view.toShadow", ["api"], (a, p) => {
+  const v = p.ev(a.view), host = document.createElement("div")
+  document.body.appendChild(host)
+  const root = host.attachShadow({mode: "open"})
+  root.appendChild(v.dom)
+  v.setRoot(root)
+  return undefined
+})
+o("styles.adopted", ["api"], (a, p) => {
+  const root: any = p.ev(a.view).root
+  const sheets: CSSStyleSheet[] = Array.from(root.adoptedStyleSheets ?? [])
+  const text = sheets.map(s => Array.from(s.cssRules).map(r => r.cssText).join("\n")).join("\n")
+  return {adopted: sheets.length, styleElements: root.querySelectorAll("style").length, keys: a.keys.map((k: string) => text.includes(k))}
+})
+o("view.computed", ["api"], (a, p) => getComputedStyle(p.ev(a.view).dom.querySelector(a.selector)).getPropertyValue(a.prop))
+o("styles.sameAdopted", ["api", "identity"], (a, p) => {
+  const x: any = p.ev(a.a).root, y: any = p.ev(a.b).root
+  return (x.adoptedStyleSheets ?? [])[0] === (y.adoptedStyleSheets ?? [])[0]
+})
 o("view.scrollTo", ["api"], (a, p) => { const v = p.ev(a.view); v.scrollDOM.scrollTop = a.top; v.measure(); return undefined })
 o("view.viewport", ["api"], (a, p) => { const v = p.ev(a.view); return [v.viewport.from, v.viewport.to] })
 o("view.html", ["api"], (a, p) => p.ev(a.view).contentDOM.innerHTML.replace(/<img[^>]*>/g, "").replace(/ contenteditable="false"/g, ""))
@@ -635,10 +669,14 @@ o("styles.nonces", ["api"], () => Array.from(document.querySelectorAll("style"))
 
 // ---- gutters, layers, dialogs
 class M extends GutterMarker { constructor(readonly c: string) { super(); this.elementClass = c } }
+class ME extends M { eq(_other: any) { return true } }
 o("ext.gutter", ["api"], (a, p) => {
   const config: any = {}
   if ("class" in a) config.class = A(p, a.class)
-  if ("first" in a || "others" in a) { const first = a.first ?? "", others = a.others ?? ""; config.lineMarker = (_v: any, line: any) => new M(line.from == 0 ? first : others) }
+  if ("first" in a || "others" in a) {
+    const first = a.first ?? "", others = a.others ?? "", C = a.eq ? ME : M
+    config.lineMarker = (v: any, line: any) => { const c = p.passed("ext.gutter", line.from) == 0 ? first : others; return new C(a.byLines ? c + "-" + v.state.doc.lines : c) }
+  }
   if ("renderEmpty" in a) config.renderEmptyElements = a.renderEmpty
   return gutter(config)
 })
