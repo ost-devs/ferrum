@@ -110,8 +110,14 @@ def chunk_rows(raw, chunk, kind):
     exist, else the rows of the joined raw/<kind>.jsonl whose `chunk` is the chunk, without that field, so that every
     check reads the same rows before and after tools/spec_join.py."""
     p = os.path.join(raw, f'{chunk}-{kind}.jsonl')
-    if os.path.exists(p): return jsonl(p)
-    return [{k: v for k, v in r.items() if k != 'chunk'} for r in jsonl(os.path.join(raw, f'{kind}.jsonl')) if r.get('chunk') == chunk]
+    joined = [{k: v for k, v in r.items() if k != 'chunk'} for r in jsonl(os.path.join(raw, f'{kind}.jsonl')) if r.get('chunk') == chunk]
+    if os.path.exists(p):
+        # a chunk file written after the join (a card that still names it) would replace the chunk's joined rows for
+        # every check while every later reader reads the joined file: two sources, so fail rather than pick one
+        if joined: sys.exit(f"{p}: the chunk's {kind} rows are also in raw/{kind}.jsonl (joined by tools/spec_join.py); "
+                            f"write them there, and remove this file")
+        return jsonl(p)
+    return joined
 
 
 def chunks_of(raw, kind):

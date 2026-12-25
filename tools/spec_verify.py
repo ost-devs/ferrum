@@ -17,9 +17,12 @@ rows, from which the orchestrator forms the runs (docs/parity/<crate>/plan.md, S
 `check`: every row of every raw/verify-<part>.jsonl has the fields of its `check` (below), and every subject of the
 sample (of the chunks named, or all; a coverage site's chunk is its file's in raw/files.jsonl) has its rows: a drawn item one row of each item check, each of its behaviors a
 `claims` row, a contract row a `contract` row (with `via`, a kind for each entry of the row's own `via`), a DROP row a
-`drop` row, a coverage site a `coverage` row. Exit 1 on a malformed row or a subject without its row. It prints the
-mismatches by severity and check (of every row written: the subjects owed are what the options narrow), and the `claims` mismatches whose case the row's fixtures and probes do not cross
-(`uncrossed`), which E270 counts. `--kind drawn` owes only the item checks and `claims` rows of the items drawn,
+`drop` row, a coverage site a `coverage` row. Exit 1 on a malformed row or a subject without its row. It prints, for the
+subjects the options narrow to (a run's part) and then for every row written, the mismatches by severity and check,
+the `claims` mismatches whose case the row's fixtures and probes do not cross (`uncrossed`), which E270 counts, and
+per kind of subject (a drawn item with its behaviors' `claims` rows, a contract row, a DROP row, a coverage site) how
+many have their rows and the share with a high mismatch and with a low one only: the rates of §8 item 5, so that no
+run counts its own rows with a script of its own. `--kind drawn` owes only the item checks and `claims` rows of the items drawn,
 `--kind contracts` only the `contract` and `coverage` rows, and the `drop` rows only with `--drop`, so that each run of
 the plan's two kinds passes on its own part while another run on the same chunks has not written yet; without
 `--kind`, every subject of the chunks named, the `drop` rows of each by its inventory chunk.
@@ -85,6 +88,46 @@ def draw(crate, base, seed):
     print("wrote raw/verify-sample.json")
 
 
+def want_all(s, beh, inv, fchunk):
+    """Every (chunk, subject, check) the sample owes."""
+    want = []
+    for c, ids in s["items"].items():
+        for i in ids:
+            want += [(c, i, k) for k in ITEM_CHECKS]
+            want += [(c, b["id"], "claims") for b in beh if b["item_id"] == i]
+    want += [(k.split(":")[0], f"contracts:{k}", "contract") for k in s["contracts"]]
+    want += [(inv.get(i, {}).get("chunk") or "", i, "drop") for i in s["drop"]]
+    want += [(fchunk.get(x.rsplit(":", 1)[0], ""), f"coverage:{x}", "coverage") for x in s["coverage"]]
+    return want
+
+
+def totals(out, want, got, item_of):
+    """Mismatches by severity and check among the rows `out`, and the rate per kind of subject among `want` that has
+    its rows (§8 item 5): a drawn item with its behaviors' `claims` rows (`item_of`: behavior id to item id), a
+    contract row, a DROP row, a coverage site."""
+    mm = [r for r in out if r["outcome"] == "mismatch"]
+    for sev in ("high", "low"):
+        c = collections.Counter(r["check"] for r in mm if r.get("severity") == sev)
+        print(f"  {sev}: {sum(c.values())}" + (f" ({', '.join(f'{k} {v}' for k, v in sorted(c.items()))})" if c else ""))
+    print(f"  claims mismatches on a case the row's fixtures and probes do not cross: "
+          f"high {sum(1 for r in mm if r['check'] == 'claims' and r.get('uncrossed') and r['severity'] == 'high')}, "
+          f"low {sum(1 for r in mm if r['check'] == 'claims' and r.get('uncrossed') and r['severity'] == 'low')}")
+    worst = {}  # (kind, subject) -> 0 ok, 1 a low mismatch, 2 a high one
+    for c, sub, k in want:
+        rs = got.get((sub, k))
+        if not rs: continue
+        key = ("item", item_of[sub]) if k == "claims" else ("item", sub) if k in ITEM_CHECKS else (k, sub)
+        sev = max((2 if r.get("severity") == "high" else 1) if r["outcome"] == "mismatch" else 0 for r in rs)
+        worst[key] = max(worst.get(key, 0), sev)
+    by = collections.defaultdict(lambda: [0, 0, 0])
+    for (kind, _), sev in worst.items(): by[kind][sev] += 1
+    for kind in ("item", "contract", "drop", "coverage"):
+        if kind in by:
+            ok, low, high = by[kind]; n = ok + low + high
+            print(f"  {kind} subjects with rows {n}: with a high mismatch {high} ({100 * high / n:.1f}%), "
+                  f"with a low one only {low} ({100 * low / n:.1f}%)")
+
+
 def check(crate, base, chunks, kind=None, drop=False):
     sp = os.path.join(base, "raw", "verify-sample.json")
     if not os.path.exists(sp): sys.exit("no raw/verify-sample.json: run draw first")
@@ -92,16 +135,10 @@ def check(crate, base, chunks, kind=None, drop=False):
     beh = rows(os.path.join(base, "raw", "behaviors.jsonl"))
     inv = {r["id"]: r for r in rows(os.path.join(base, "raw", "inventory.jsonl"))}
     con = dict(contract_keys(base))
-    want = []  # (chunk, subject, check)
-    for c, ids in s["items"].items():
-        for i in ids:
-            want += [(c, i, k) for k in ITEM_CHECKS]
-            want += [(c, b["id"], "claims") for b in beh if b["item_id"] == i]
-    want += [(k.split(":")[0], f"contracts:{k}", "contract") for k in s["contracts"]]
-    want += [(inv.get(i, {}).get("chunk") or "", i, "drop") for i in s["drop"]]
     fp = os.path.join(base, "raw", "files.jsonl")
     fchunk = {r["file"]: r.get("chunk") or "" for r in rows(fp)} if os.path.exists(fp) else {}
-    want += [(fchunk.get(x.rsplit(":", 1)[0], ""), f"coverage:{x}", "coverage") for x in s["coverage"]]
+    want = want_all(s, beh, inv, fchunk)  # (chunk, subject, check)
+    item_of = {b["id"]: b["item_id"] for b in beh}
     if kind == "drawn": want = [w for w in want if w[2] in ITEM_CHECKS or w[2] == "claims"]
     elif kind == "contracts": want = [w for w in want if w[2] in ("contract", "coverage") or (drop and w[2] == "drop")]
     if chunks: want = [w for w in want if w[0] in chunks or (kind == "contracts" and w[2] == "drop")]
@@ -126,16 +163,13 @@ def check(crate, base, chunks, kind=None, drop=False):
             got[(r["subject"], r["check"])].append(r)
     missing = [w for w in want if (w[1], w[2]) not in got]
     out = [r for v in got.values() for r in v]
-    mm = [r for r in out if r["outcome"] == "mismatch"]
     print(f"rows {len(out)}; subjects owed {len(want)}, without their row {len(missing)}")
-    for sev in ("high", "low"):
-        c = collections.Counter(r["check"] for r in mm if r.get("severity") == sev)
-        print(f"  {sev}: {sum(c.values())}" + (f" ({', '.join(f'{k} {v}' for k, v in sorted(c.items()))})" if c else ""))
-    print(f"  claims mismatches on a case the row's fixtures and probes do not cross: "
-          f"high {sum(1 for r in mm if r['check'] == 'claims' and r.get('uncrossed') and r['severity'] == 'high')}, "
-          f"low {sum(1 for r in mm if r['check'] == 'claims' and r.get('uncrossed') and r['severity'] == 'low')}")
-    vk = collections.Counter(k for r in out if r["check"] == "contract" for k in (r.get("via") or {}).values())
-    if vk: print(f"  via entries by how the unit reaches them: {', '.join(f'{k} {v}' for k, v in sorted(vk.items()))}")
+    if chunks or kind:
+        owed = {(w[1], w[2]) for w in want}
+        print("the subjects owed (this part's figures):")
+        totals([r for r in out if (r["subject"], r["check"]) in owed], want, got, item_of)
+    print("every row written (all parts):")
+    totals(out, want_all(s, beh, inv, fchunk), got, item_of)
     for b in bad[:20]: print(f"FAIL {b}")
     for c, sub, k in missing[:20]: print(f"FAIL no {k} row for {sub}" + (f" (chunk {c})" if c else ""))
     if bad or missing: sys.exit(1)
