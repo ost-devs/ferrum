@@ -2,7 +2,8 @@
 every subject drawn has its outcome row, so that a verifier that reads part of what it was given shows (M123).
 
     python3 tools/spec_verify.py <crate> draw --seed <n>    draws the sample and writes raw/verify-sample.json
-    python3 tools/spec_verify.py <crate> check [--chunk <c> ...]   checks raw/verify-*.jsonl against the sample
+    python3 tools/spec_verify.py <crate> check [--chunk <c> ...] [--kind drawn|contracts] [--drop]
+                                                            checks raw/verify-*.jsonl against the sample
     (either takes --base <dir>, a copy of docs/parity/<crate>/ read and written instead, for a trial)
 
 `draw`: for each chunk of the in-scope inventory rows (disposition not DROP), in sorted order, `random.Random(seed)`
@@ -14,11 +15,14 @@ the items drawn with their behavior counts and the term a run's estimate takes f
 rows, from which the orchestrator forms the runs (docs/parity/<crate>/plan.md, S4 items 3 and 4).
 
 `check`: every row of every raw/verify-<part>.jsonl has the fields of its `check` (below), and every subject of the
-sample (of the chunks named, or all) has its rows: a drawn item one row of each item check, each of its behaviors a
+sample (of the chunks named, or all; a coverage site's chunk is its file's in raw/files.jsonl) has its rows: a drawn item one row of each item check, each of its behaviors a
 `claims` row, a contract row a `contract` row (with `via`, a kind for each entry of the row's own `via`), a DROP row a
 `drop` row, a coverage site a `coverage` row. Exit 1 on a malformed row or a subject without its row. It prints the
-mismatches by severity and check, and the `claims` mismatches whose case the row's fixtures and probes do not cross
-(`uncrossed`), which E270 counts.
+mismatches by severity and check (of every row written: the subjects owed are what the options narrow), and the `claims` mismatches whose case the row's fixtures and probes do not cross
+(`uncrossed`), which E270 counts. `--kind drawn` owes only the item checks and `claims` rows of the items drawn,
+`--kind contracts` only the `contract` and `coverage` rows, and the `drop` rows only with `--drop`, so that each run of
+the plan's two kinds passes on its own part while another run on the same chunks has not written yet; without
+`--kind`, every subject of the chunks named, the `drop` rows of each by its inventory chunk.
 
 A row: {"part", "subject", "check", "outcome": "ok"|"mismatch", "severity": "high"|"low" (a mismatch only), "note"}
 plus, for `claims`, "uncrossed": true|false on a mismatch; for `contract`, "via": {callee: "call"|"value"|"argument"|
@@ -81,7 +85,7 @@ def draw(crate, base, seed):
     print("wrote raw/verify-sample.json")
 
 
-def check(crate, base, chunks):
+def check(crate, base, chunks, kind=None, drop=False):
     sp = os.path.join(base, "raw", "verify-sample.json")
     if not os.path.exists(sp): sys.exit("no raw/verify-sample.json: run draw first")
     s = json.load(open(sp, encoding="utf-8"))
@@ -95,8 +99,12 @@ def check(crate, base, chunks):
             want += [(c, b["id"], "claims") for b in beh if b["item_id"] == i]
     want += [(k.split(":")[0], f"contracts:{k}", "contract") for k in s["contracts"]]
     want += [(inv.get(i, {}).get("chunk") or "", i, "drop") for i in s["drop"]]
-    want += [("", f"coverage:{x}", "coverage") for x in s["coverage"]]
-    if chunks: want = [w for w in want if w[0] in chunks or (w[2] in ("drop", "coverage") and "" in chunks)]
+    fp = os.path.join(base, "raw", "files.jsonl")
+    fchunk = {r["file"]: r.get("chunk") or "" for r in rows(fp)} if os.path.exists(fp) else {}
+    want += [(fchunk.get(x.rsplit(":", 1)[0], ""), f"coverage:{x}", "coverage") for x in s["coverage"]]
+    if kind == "drawn": want = [w for w in want if w[2] in ITEM_CHECKS or w[2] == "claims"]
+    elif kind == "contracts": want = [w for w in want if w[2] in ("contract", "coverage") or (drop and w[2] == "drop")]
+    if chunks: want = [w for w in want if w[0] in chunks or (kind == "contracts" and w[2] == "drop")]
     bad, got = [], collections.defaultdict(list)
     for p in sorted(glob.glob(os.path.join(base, "raw", "verify-*.jsonl"))):
         for n, r in enumerate(rows(p), 1):
@@ -140,5 +148,8 @@ if __name__ == "__main__":
     # --base <dir>: a copy of docs/parity/<crate>/ to read and write instead (a trial)
     base = a[a.index("--base") + 1] if "--base" in a else os.path.join(ROOT, "docs", "parity", crate)
     if cmd == "draw" and "--seed" in a: draw(crate, base, int(a[a.index("--seed") + 1]))
-    elif cmd == "check": check(crate, base, [a[i + 1] for i, x in enumerate(a) if x == "--chunk"])
+    elif cmd == "check":
+        kind = a[a.index("--kind") + 1] if "--kind" in a else None
+        if kind not in (None, "drawn", "contracts"): sys.exit(f"--kind {kind!r}: drawn or contracts")
+        check(crate, base, [a[i + 1] for i, x in enumerate(a) if x == "--chunk"], kind, "--drop" in a)
     else: print(__doc__); sys.exit(2)

@@ -1,6 +1,6 @@
 # spec-auditor card: ferrum-view, S4 (@codemirror/view 6.44.3, mirror commit a257380)
 
-Your assignment names your section: a coverage run or a contracts via run of a chunk or a group of chunks.
+Your assignment names your section: an S4 item 4 fix run of a chunk, written from S4 item 3's mismatches.
 Everything you need is here; `docs/workflow/specification.md` §5, §6 and §8 is the method behind it and
 `docs/parity/ferrum-view/plan.md` "S4: what changes for this crate" the procedure, for when this card is not enough.
 
@@ -90,65 +90,3 @@ result turns on them; the consumer values the behavior lists. A behavior no prog
 a page state cm6 reads is set by the runner, not a reason (`docs/workflow/specification.md` §5 item 3). Each throw of `raw/<c>-throws.jsonl` gets the fixtures
 that reach it. Generators draw from `rng` of `"@harness/lib"` (reseeded by `ORACLE_SEED_SALT`) and state in their
 header the seed, the count and the checklist of `docs/workflow/specification.md` §5 item 5.
-
-## S4 matcher, every matcher run
-
-You are S4 item 2's matcher (`docs/workflow/specification.md` §8 item 2, `docs/parity/ferrum-view/plan.md` "S4: what
-changes for this crate"): you settle by running cm6 what your chunk's blind list shows that its rows may lack, and
-write what is missing. The sections "Rows" and "Fixtures" hold the forms of what you write.
-
-**Write only**, for your chunk `<c>`, under `docs/parity/ferrum-view/`: `oracle/cm6/<c>/` (your `interp.ts`, your
-generator, probes), `fixtures/<c>.jsonl`, `raw/<c>-positions.jsonl`, rows appended to `raw/<c>-questions.jsonl`. In
-`raw/<c>-behaviors.jsonl` and `raw/<c>-throws.jsonl`: new rows (ids after the item's last), `fixtures`,
-`golden_note`, a `hazards` entry as the list below says, and in a row whose `text` (of a throws row: `error`, `condition`) a run shows wrong or narrower than its
-input class, that field corrected with `corrected: [{"was": <the old text; for a throws row, an object of each field
-changed with its old value>, "fixtures": [<ids that show it>], "why": <one line>}]` added. In `raw/<c>-tests.jsonl`
-and `raw/<c>-contracts.jsonl`, what your run section names. In `raw/<c>-blind.jsonl`, only a `settled` field on the
-entries the pairing prints. New fixtures go in a new generator `oracle/cm6/<c>/gen-s4.ts`, which `order.json` already
-runs last for your chunk: `fixtureWriter(path, false)`, ids from the one after the file's last, as
-`docs/parity/ferrum-view/oracle/cm6/render/gen-4.ts` does. A change to an earlier generator (a fixture removed, an
-output reshaped) keeps every other fixture's id. Never `raw/<c>-skeleton.jsonl`, the inventory, `order.json` or
-another chunk's files.
-
-**Start** with `python3 tools/blind_pair.py ferrum-view <c>`: (i) results and (iii) calls no behavior cites, and (ii)
-each dimension with, first, the behaviors of any item citing the unit where it turns, then its item's other behaviors,
-and their fixtures' text classes (the full list in
-`.scratch/blind-pair/ferrum-view-<c>.txt`). Then `python3 tools/spec_check.py ferrum-view --chunk <c> --no-run`, whose
-coverage line names the sites of your scope with no reason (the list: its sites in `docs/parity/ferrum-view/raw/coverage.jsonl` that fall in
-the units `python3 tools/chunk_checks.py ferrum-view <c> --scope` prints). Until your generator exists that check also fails on `order.json` naming it.
-
-**For every entry the pairing prints**, read its `cm6` line and the behaviors of its item, and settle it by a run: a
-fixture through your `interp.ts`, or a committed probe case where no op can reach it. A result or call a behavior
-already states under other lines: that behavior and the fixture that shows it. One no behavior states: a new behavior
-with its fixtures. A dimension the item's fixtures do not cross where the code turns on it: fixtures that cross it,
-and where its result differs, the behavior that says so. Record each in the entry as `settled`: `{"how": "<one line>",
-"behaviors": [ids], "fixtures": [ids], "probe": "<file> <case>"}` (`how` and one of `fixtures` or `probe`). An entry
-you find wrong (no such result, a line that does not turn) is settled the same way, its `how` saying so. A fixture's `behaviors` names only your chunk's behaviors: `spec_check --chunk` fails on a fixture that names a behavior whose row does not list it, and you write no other chunk's rows; another chunk's behavior an entry rests on goes in the entry's `settled.behaviors`. A fixture's `behaviors` is written by your generator: a behavior you add after a run goes into the generator, and the generator runs again from `fixtures/<c>.jsonl` cut back to the line before its first id.
-
-**Also, for every row of your chunk:**
-- each behavior or throws row with only a `golden_note`, and each row with a `corrected` field: read its text against
-  cm6's code and correct it where it is wrong, as above;
-- each `golden_note` that rests on a platform or a page state the runner now sets (`tools/cm6/browser.ts`, its header:
-  the platforms `linux`, `mac`, `windows`, `android`, `ios`, `safari`, `gecko`; `tools/cm6/page.ts`: `page.resize`,
-  `page.visualViewport`): give the row fixtures; remove a note they make untrue, and narrow one they leave partial to
-  the branches still unreached, each as `` `<file>:<line>` `` with why no run reaches it;
-- each `hazards` entry that says no fixture or platform reaches a branch your fixtures now reach: remove it, or narrow it
-  to what still is not reached;
-- each coverage site of your scope: a fixture that reaches it, or that note on the behavior that owns its branch; where
-  no behavior owns it, a line in your report (`file:line`, why no input reaches it or why it is out of scope), from
-  which the orchestrator writes the `verification.md` `## Coverage` entry. `spec_check --chunk <c>` run without
-  `--no-run` takes off its list each site your chunk's fixtures now reach, so the list it prints last is what is left;
-- each position cm6 passes to a function an op makes (M114, the "Fixtures" section's "For every behavior"): `where`
-  "callback", the number through `p.passed(op, value)`, and an astral fixture for each behavior the text classes then
-  flag.
-
-**Questions** you find go in `raw/<c>-questions.jsonl` as the "Rows" section's "Questions" says, ids after the file's
-last.
-
-**Before you report**: `python3 tools/spec_check.py ferrum-view --chunk <c>` passes (give its last ten lines), and
-`python3 tools/blind_pair.py ferrum-view <c> --settled` passes (give its last line). **Final report**: the entries
-printed and how many each way settled (already stated, new behavior, new fixtures, wrong entry), the behaviors and
-fixtures you added, the rows you corrected with their ids, the notes you removed or narrowed, the coverage sites left
-with neither a fixture nor a note and why, the behaviors flagged by the text classes with their fixtures, your
-questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
-

@@ -41,7 +41,8 @@ What it checks, each a failure when it does not hold:
             the block `tools/impl_check.py <crate> row-gate` prints with no row, whose first line is `Run at <commit>:
             python3 tools/impl_check.py <crate> row-gate ...`, up to the end of its fenced block or its first blank
             line; the files `cargo test` reads (crates/<crate>/, docs/parity/<crate>/fixtures/, docs/parity/<crate>/raw/)
-            do not differ between that commit and the card's base (--rev, else HEAD); and no line outside the block
+            do not differ between that commit and the card's base (--rev, else HEAD), where the crate has
+            crates/<crate>/Cargo.toml at the base (a specification's verifier runs before any test exists); and no line outside the block
             says which tests fail at the base (`at your base ... fail...`, `fail...`/`passes except` with `at the base`,
             `not written yet` or `before your code`); the line ending in `:`
             that leads into the block is part of it.
@@ -302,7 +303,8 @@ def main():
                     elif "=" not in t and o in takes: skip = True
 
     # base (M71): the base's failing tests only as row-gate's output, run at a commit whose tested files are the base's
-    if role in ("test-writer", "implementer", "verifier"):
+    # a crate with no crates/<crate>/ at the base has no tests to fail: a specification's verifier card holds no block
+    if role in ("test-writer", "implementer", "verifier") and tree.exists(f"crates/{crate}/Cargo.toml"):
         lines = text.split("\n")
         starts = [i for i, l in enumerate(lines) if re.match(r"\s*Run at [0-9a-f]{7,40}: python3 tools/impl_check\.py \S+ row-gate\b", l)]  # refs:ignore: a pattern, not a path
         inside = set()
