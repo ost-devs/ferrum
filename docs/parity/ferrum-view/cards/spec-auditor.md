@@ -223,12 +223,6 @@ fixtures you added, the rows you corrected with their ids, the notes you removed
 with neither a fixture nor a note and why, the behaviors flagged by the text classes with their fixtures, your
 questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## heights matcher, part 2
-
-**Redoes:** none
-
-Chunk `heights`, part 2 of 2: `viewstate.ts` and the units of `dom.ts`, `decoration.ts` and `editorview.ts` that `--scope` gives `heights`. Part 1 settled the entries of `heightmap.ts` and wrote `oracle/cm6/heights/gen-s4.ts`: your new fixtures go in `docs/parity/ferrum-view/oracle/cm6/heights/gen-s4-2.ts`, which `order.json` runs after it, ids after its last; leave part 1's rows and `settled` fields as they are. Coverage sites of your scope with no reason: 14 for the chunk before part 1. Rows with a `corrected` field: 2. Your chunk is in `PRE_Q37` (`tools/chunk_checks.py`): give every row of `raw/heights-contracts.jsonl` its `units` (`<file>:<line> <symbol>` as `tools/cm6/unit_facts.py` prints them), and add a row for each unit of your scope that reaches the platform and no row names (7 now: `python3 tools/chunk_checks.py ferrum-view heights --no-text`, its contracts line); a unit whose every reach is through code not ported that no kept code reads gets a row with `kept: false` (Q39). Once a row has `units`, check 5 fails your chunk as any other.
-
 ## tooltip matcher
 
 **Redoes:** none
