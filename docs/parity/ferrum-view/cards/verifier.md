@@ -20,7 +20,7 @@ The rows, joined, under `docs/parity/ferrum-view/`: `raw/inventory.jsonl` (`disp
 `platform`, `used_by`, `used_by_note`), `raw/behaviors.jsonl` (`text`, `cm6`, `hazards`, `stack`, `consumer_values`,
 `fixtures`, `golden_note`), `raw/tests.jsonl` (`class`, `class_reason`, `behaviors`), `raw/contracts.jsonl`
 (`item_id`, `units`, `question`, `logic`, `fake`, `via`, `kept`), `raw/functions.jsonl` (each unit's lines, its
-platform reads `dom` and `untyped`, its `calls` and `values`), `fixtures/<chunk>.jsonl`, `verification.md`
+platform reads `dom` and `untyped`, its `calls` and `values`), `fixtures/<chunk>.jsonl` (fixture ids are per chunk: input's F0080 is not layer's), `verification.md`
 `## Coverage`; each row carries its `chunk`. A contract row is keyed `contracts:<chunk>:<n>`, its 1-based place among
 its chunk's rows in `raw/contracts.jsonl`. The decisions in force: `.claude/rules/decisions.md`.
 
@@ -39,9 +39,9 @@ subjects, and the cases you ran that no fixture or probe of the rows crossed; th
 ## Drawn runs: the checks
 
 For each item, one row of each check, subject the item id:
-- `disposition`: the facts its disposition rests on, against the code: `platform`, and `used_by`, which is the
-  checker's list (`tools/cm6/used_by.cjs`), so read its `used_by_note` and grep the mirrored packages under
-  `mirrors/cm6/` for a user the list lacks;
+- `disposition`: the facts its disposition rests on, against the code: `platform`, and its users. The checker's
+  list of every reference is `raw/used_by.jsonl`; the inventory row's `used_by` holds only what the checker could not
+  see, with `used_by_note`: read those, and grep the mirrored packages under `mirrors/cm6/` for a user neither lists;
 - `tests`: the classification of each row of `raw/tests.jsonl` whose `behaviors` names one of the item's, against the
   test's body (compare bodies, not names; the classes: `docs/workflow/specification.md` §6); `ok` with "no test" when none names it;
 - `stack`: each stack note of its behaviors, against the code: a mechanism that exists because of cm6's stack, not
@@ -67,15 +67,6 @@ Part `drawn-2`. The items drawn: gutter `view.cm6.245`, `view.cm6.261`, `view.cm
 runs: the checks" says.
 
 **Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind drawn --chunk gutter --chunk heights` passes (101 subjects owed).
-
-## drawn 3: input, layer
-
-**Redoes:** none
-
-Part `drawn-3`. The items drawn: input `view.cm6.138`, `view.cm6.186`, `view.cm6.216`; layer `view.cm6.199`, `view.cm6.201`, `view.cm6.301` (6 items, 40 behaviors). Each is checked as the section "Drawn
-runs: the checks" says. The fixtures of `input` run in the browser page: rerun them with page probes.
-
-**Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind drawn --chunk input --chunk layer` passes (76 subjects owed).
 
 ## drawn 5: tooltip, view
 
