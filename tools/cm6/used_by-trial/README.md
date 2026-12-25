@@ -4,9 +4,9 @@ The trials of steps T1 and T1b (`docs/parity/ferrum-view/plan.md`), run by the o
 2026-12-19. The lists beside this file are written by `python3 tools/cm6/used_by_trial.py --out tools/cm6/used_by-trial`
 (trials 1 and 3), except `unreached-view.jsonl` (section 4, a reading); trial 2 is a reading, recorded here. The
 outputs the tool writes for `ferrum-view`, from `mirrors/cm6/view` at 6.44.3, are
-`docs/parity/ferrum-view/raw/used_by.jsonl` (the 333 inventory rows' references, `found: false` for none),
-`docs/parity/ferrum-view/raw/functions.jsonl` (1214 units in 34 files: 260 with a direct DOM read, 441 reaching one,
-3827 skeleton entries, 14 reached from no row) and `docs/parity/ferrum-view/raw/untyped.jsonl` (1054 member reads
+`docs/parity/ferrum-view/raw/used_by.jsonl` (the 329 inventory rows' references, `found: false` for none),
+`docs/parity/ferrum-view/raw/functions.jsonl` (1214 units in 34 files: 261 with a direct DOM read, 443 reaching one,
+3827 skeleton entries, 13 reached from no row) and `docs/parity/ferrum-view/raw/untyped.jsonl` (1054 member reads
 through a receiver typed any, in every package); `python3 tools/cm6/unit_facts.py ferrum-view --files <file,...>`
 prints a run's part of them.
 
@@ -17,7 +17,8 @@ what the checker resolves the name on that line to), `used_by-summaries.jsonl` (
 the tool's count). The tool read cm6 as it stood when the hand list was last changed (commit 98c254b, 2026-11-09,
 `old-cm6-pins.json`): against the current mirrors, `view` (6.43.15 then, 6.44.3 now) and the packages that follow a
 branch have moved, and a first comparison against them showed 1357 hand-only entries in other packages, nearly all
-line drift. Against the old sources: 2896 entries the same, 126 hand-only, 320 tool-only, 121 summaries.
+line drift. Against the old sources, the tool as it stands at T8a: 2903 entries
+the same, 119 hand-only, 547 tool-only, 121 summaries.
 
 What the differences are, from reading them (the classes in `used_by-diffs.jsonl` are given by rule; these notes say
 what is behind each):
@@ -29,10 +30,10 @@ what is behind each):
   fields through the destructured locals (`.260` to `.264`); the rest are namesakes the hand list took for the item
   (`ViewState.update` and `InputState.update` at `mirrors/cm6/view/src/editorview.ts:317`, `:321`, `:469` for
   `EditorState.update`; `ResolvedSpec.selection` at `mirrors/cm6/state/src/transaction.ts:351`).
-- **Hand only, a property typed by another type (37).** 23 are the `changes` of objects returned from
-  `changeByRange` callbacks, whose type is that callback's return, not `TransactionSpec` (row `state.cm6.110`); the
-  `RangeComparator` methods of `DecorationComparator` and `WrapperComparator` (`mirrors/cm6/view/src/docview.ts:633`,
-  `:646`, no `implements`); the `define` calls whose spec the hand list cites by the call's line (`.259`).
+- **Hand only, a property typed by another type (30).** 22 are the `changes` of objects returned from
+  `changeByRange` callbacks, whose type is that callback's return, not `TransactionSpec` (row `state.cm6.110`; the one
+  at `mirrors/cm6/commands/src/comment.ts:136` and the six `RangeComparator` methods of `DecorationComparator` and
+  `WrapperComparator`, `mirrors/cm6/view/src/docview.ts:635` to `:650`, are tied since T1b, tagged `, implementation`); the `define` calls whose spec the hand list cites by the call's line (`.259`).
 - **Hand only, not named on the line (26).** A value passing through: `config` handed whole to `EditorState.create`
   (`mirrors/cm6/view/src/editorview.ts:204`), `cmpVal` calling `eq` (`mirrors/cm6/state/src/rangeset.ts:403`), a
   `RangeSet` built and returned (`RangeSetBuilder.finish`), object literals passed to `RangeSet.spans` (row
@@ -41,11 +42,14 @@ what is behind each):
 - **Hand only, untyped receiver (7).** `(ext as any).extension`, `styles.tabSize` on a CSS declaration typed any,
   `changes` declared `let changes = null` in `mirrors/cm6/collab/src/collab.ts:97`. These are the members the S1
   worker greps (the tool's `untyped` field lists such reads for the package's own units).
-- **Tool only (320).** References the checker resolves to the item that the hand list left out (240: in-class
+- **Tool only (547).** References the checker resolves to the item that the hand list left out (467, of which 227
+  are T1b's, tagged `structural` (206) or `implementation` (21) in `used_by-diffs.jsonl` and not read one by one; of the
+  other 240: in-class
   `this.doc`, static calls such as `EditorSelection.cursor`, prototype assignments at
   `mirrors/cm6/state/src/rangeset.ts:34`; 30 read at random, all real), 44 references inside a type, and 36 names of
   an override or an implementation (`TextLeaf.replace` for `Text.replace`), marked `, declaration` by the tool.
-- **Summaries (121).** Compared by count only: 19 differ, 15 of them by 1 to 4; the larger gaps (rows
+- **Summaries (121).** Compared by count only: 25 differ, 15 of them by 1 to 4 at T1 (the 6 more since T1b, rows `state.cm6.078`, `.079`,
+  `.094`, `.219` twice and `.220`, by T1b's structural references); the larger gaps (rows
   `state.cm6.061`, `.110`, `.112`) come from the same classes (literals returned from `changeByRange`,
   references in types the hand count left out).
 

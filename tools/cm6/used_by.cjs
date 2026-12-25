@@ -207,13 +207,30 @@ const implementers = new Map();
     }
   };
   // a type parameter stands for its constraint (`ViewPlugin.define<V extends PluginValue>`); a function or a class
-  // given where one is expected gives its result or its instances where the expected one's result is
+  // given where one is expected gives its result or its instances where the expected one's result is; an instance of a
+  // generic type given where an instance of the same type is expected gives each type argument, each member of a union
+  // apart, where the expected one's is (`hoverRequest(...).then(result => ({..., above: true}))`, a
+  // `Promise<{above: true, ...}>` where a `Promise<Tooltip | null>` is expected: the literal's own contextual type is
+  // `.then`'s type parameter inferred from the literal, never the Tooltip, lsp-client/src/hover.ts:34)
+  const sameRef = (a, b) => a && b && (a.objectFlags & ts.ObjectFlags.Reference) && (b.objectFlags & ts.ObjectFlags.Reference) && a.target === b.target;
   const implPair = (at, want0) => {
     const pairs = [[at, want0]];
     for (const [g1, g2] of [["getCallSignatures", "getCallSignatures"], ["getConstructSignatures", "getConstructSignatures"]]) {
       const s1 = at[g1]()[0], s2 = want0[g2]()[0];
       if (s1 && s2) pairs.push([s1.getReturnType(), s2.getReturnType()]);
     }
+    const args = (a, b, depth) => {
+      if (depth > 3 || !sameRef(a, b)) return;
+      const xa = checker.getTypeArguments(a), xb = checker.getTypeArguments(b);
+      xa.forEach((t, i) => {
+        if (!xb[i]) return;
+        for (const ta of t.isUnion() ? t.types : [t]) {
+          pairs.push([ta, xb[i]]);
+          for (const tb of xb[i].isUnion() ? xb[i].types : [xb[i]]) args(ta, tb, depth + 1);
+        }
+      });
+    };
+    for (const [a, b] of pairs.slice()) for (const bb of b.isUnion() ? b.types : [b]) args(a, bb, 0);
     for (const [at, wantP] of pairs) for (const w0 of wantP.isUnion() ? wantP.types : [wantP]) {
       const w = w0.flags & ts.TypeFlags.TypeParameter ? checker.getBaseConstraintOfType(w0) : w0;
       if (!w) continue;

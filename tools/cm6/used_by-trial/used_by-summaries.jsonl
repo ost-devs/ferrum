@@ -58,10 +58,10 @@
 {"id": "state.cm6.078", "package": "commands", "hand": "23 call sites in 2 files, e.g. mirrors/cm6/commands/src/commands.ts:35 (rangeEnd)", "tool": 23, "tool_not_type": 23}
 {"id": "state.cm6.078", "package": "search", "hand": "21 call sites in 3 files, e.g. mirrors/cm6/search/src/goto-line.ts:48 (gotoLine)", "tool": 21, "tool_not_type": 21}
 {"id": "state.cm6.078", "package": "state", "hand": "12 call sites in 2 files, e.g. mirrors/cm6/state/src/selection.ts:40 (SelectionRange.anchor)", "tool": 12, "tool_not_type": 12}
-{"id": "state.cm6.078", "package": "view", "hand": "53 call sites in 8 files, e.g. mirrors/cm6/view/src/cursor.ts:117 (moveVertically)", "tool": 53, "tool_not_type": 53}
+{"id": "state.cm6.078", "package": "view", "hand": "53 call sites in 8 files, e.g. mirrors/cm6/view/src/cursor.ts:117 (moveVertically)", "tool": 54, "tool_not_type": 54}
 {"id": "state.cm6.079", "package": "commands", "hand": "14 call sites in 2 files, e.g. mirrors/cm6/commands/src/commands.ts:35 (rangeEnd)", "tool": 14, "tool_not_type": 14}
 {"id": "state.cm6.079", "package": "search", "hand": "19 call sites in 2 files, e.g. mirrors/cm6/search/src/search.ts:420 (searchHighlighter.highlight)", "tool": 19, "tool_not_type": 19}
-{"id": "state.cm6.079", "package": "view", "hand": "43 call sites in 8 files, e.g. mirrors/cm6/view/src/cursor.ts:165 (skipAtomsForSelection)", "tool": 43, "tool_not_type": 43}
+{"id": "state.cm6.079", "package": "view", "hand": "43 call sites in 8 files, e.g. mirrors/cm6/view/src/cursor.ts:165 (skipAtomsForSelection)", "tool": 44, "tool_not_type": 44}
 {"id": "state.cm6.081", "package": "view", "hand": "18 call sites in 6 files, e.g. mirrors/cm6/view/src/cursor.ts:170 (skipAtomsForSelection)", "tool": 18, "tool_not_type": 18}
 {"id": "state.cm6.082", "package": "autocomplete", "hand": "17 call sites in 1 file, e.g. mirrors/cm6/autocomplete/src/closebrackets.ts:46 (bracketState.update)", "tool": 17, "tool_not_type": 17}
 {"id": "state.cm6.082", "package": "commands", "hand": "48 call sites in 1 file, e.g. mirrors/cm6/commands/src/commands.ts:43 (ltrAtCursor)", "tool": 48, "tool_not_type": 48}
@@ -73,7 +73,7 @@
 {"id": "state.cm6.092", "package": "commands", "hand": "13 call sites in 2 files, e.g. mirrors/cm6/commands/src/commands.ts:24 (CommandTarget)", "tool": 13, "tool_not_type": 2}
 {"id": "state.cm6.092", "package": "state", "hand": "21 call sites in 4 files, e.g. mirrors/cm6/state/src/extension.ts:10 (StateCommand)", "tool": 23, "tool_not_type": 10}
 {"id": "state.cm6.092", "package": "view", "hand": "22 call sites in 4 files, e.g. mirrors/cm6/view/src/domchange.ts:219 (applyDOMChangeInner)", "tool": 23, "tool_not_type": 0}
-{"id": "state.cm6.094", "package": "autocomplete", "hand": "11 call sites in 3 files, e.g. mirrors/cm6/autocomplete/src/closebrackets.ts:44 (bracketState.update)", "tool": 11, "tool_not_type": 11}
+{"id": "state.cm6.094", "package": "autocomplete", "hand": "11 call sites in 3 files, e.g. mirrors/cm6/autocomplete/src/closebrackets.ts:44 (bracketState.update)", "tool": 12, "tool_not_type": 12}
 {"id": "state.cm6.110", "package": "autocomplete", "hand": "11 call sites in 3 files, e.g. mirrors/cm6/autocomplete/src/closebrackets.ts:100 (deleteBracketPair)", "tool": 1, "tool_not_type": 1}
 {"id": "state.cm6.112", "package": "autocomplete", "hand": "18 call sites in 4 files, e.g. mirrors/cm6/autocomplete/src/closebrackets.ts:161 (handleOpen)", "tool": 13, "tool_not_type": 13}
 {"id": "state.cm6.112", "package": "merge", "hand": "12 call sites in 4 files, e.g. mirrors/cm6/merge/src/deco.ts:224 (updateSpacers)", "tool": 12, "tool_not_type": 12}
@@ -94,10 +94,10 @@
 {"id": "state.cm6.213", "package": "autocomplete", "hand": "11 call sites in 2 files, e.g. closebrackets.ts:81 (inputHandler)", "tool": 11, "tool_not_type": 11}
 {"id": "state.cm6.219", "package": "commands", "hand": "39 call sites in 2 files, e.g. commands.ts:59 (byCharLogical)", "tool": 39, "tool_not_type": 39}
 {"id": "state.cm6.219", "package": "lang-markdown", "hand": "22 call sites in 1 file, e.g. commands.ts:42 (getContext)", "tool": 22, "tool_not_type": 22}
-{"id": "state.cm6.219", "package": "language", "hand": "18 call sites in 2 files, e.g. indent.ts:79 (indentRange)", "tool": 18, "tool_not_type": 18}
-{"id": "state.cm6.219", "package": "view", "hand": "51 call sites in 11 files, e.g. bidi.ts:430 (moveVisually)", "tool": 51, "tool_not_type": 51}
+{"id": "state.cm6.219", "package": "language", "hand": "18 call sites in 2 files, e.g. indent.ts:79 (indentRange)", "tool": 23, "tool_not_type": 23}
+{"id": "state.cm6.219", "package": "view", "hand": "51 call sites in 11 files, e.g. bidi.ts:430 (moveVisually)", "tool": 53, "tool_not_type": 53}
 {"id": "state.cm6.220", "package": "commands", "hand": "17 call sites in 2 files, e.g. commands.ts:59 (byCharLogical)", "tool": 17, "tool_not_type": 17}
-{"id": "state.cm6.220", "package": "view", "hand": "26 call sites in 11 files, e.g. bidi.ts:434 (moveVisually)", "tool": 26, "tool_not_type": 26}
+{"id": "state.cm6.220", "package": "view", "hand": "26 call sites in 11 files, e.g. bidi.ts:434 (moveVisually)", "tool": 28, "tool_not_type": 28}
 {"id": "state.cm6.221", "package": "view", "hand": "11 call sites in 5 files, e.g. cursor.ts:86 (moveByChar)", "tool": 11, "tool_not_type": 11}
 {"id": "state.cm6.222", "package": "commands", "hand": "24 call sites in 2 files, e.g. commands.ts:62 (byCharLogical)", "tool": 24, "tool_not_type": 24}
 {"id": "state.cm6.222", "package": "lang-markdown", "hand": "16 call sites in 1 file, e.g. commands.ts:43 (getContext)", "tool": 16, "tool_not_type": 16}
