@@ -132,22 +132,6 @@ three gets one `"result"` entry for what it returns or does.
 behavior). **Final report**: entries per kind and per item, the items with none of (ii), and anything in the source you
 could not settle by reading, with `file:line`.
 
-## tooltip lister
-
-**Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/raw/tooltip-blind.jsonl -->
-
-Chunk `tooltip`: tooltips and their hover units, `dom.ts` `clipMargins`. Your files, for `--files`: `dom.ts,tooltip.ts`; your items are the printer's rows whose `chunk` is `tooltip`
-and your units those `--scope` prints for it. Write `docs/parity/ferrum-view/raw/tooltip-blind.jsonl`.
-
-## extension lister
-
-**Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/raw/extension-blind.jsonl -->
-
-Chunk `extension`: the view's extension points (view plugins, facets of the view), keymaps and the platform flags. Your files, for `--files`: `browser.ts,extension.ts,keymap.ts`; your items are the printer's rows whose `chunk` is `extension`
-and your units those `--scope` prints for it. Write `docs/parity/ferrum-view/raw/extension-blind.jsonl`.
-
 ## gutter lister
 
 **Redoes:** none
@@ -261,7 +245,6 @@ Chunk `motion`, part 2 of 2: `cursor.ts` and the `EditorView` members of motion,
 ## render matcher, part 2
 
 **Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-s4-2.ts -->
 
 Chunk `render`, part 2 of 4: `buildtile.ts`. Its blind list: `raw/render-blind.jsonl`. You settle the entries the pairing prints whose `cm6` is in `buildtile.ts`, and do the common section's row work for the rows and coverage sites of those files. Parts before you settled their files' entries and wrote their generators under `oracle/cm6/render/`: your new fixtures go in `docs/parity/ferrum-view/oracle/cm6/render/gen-s4-2.ts`, which `order.json` runs after theirs, ids after the file's last; leave their rows and `settled` fields as they are. Before you report, `blind_pair --settled` fails only on entries outside your files: give their count. Bring to M114 the positions rows of `widget.make` and those render (b) part 2 wrote that name a number cm6 passes to a function an op makes: `where` "callback", the number through `p.passed`, an astral fixture for each behavior the text classes then flag.  The lister placed all 66 units of `buildtile.ts` (reached from no row) under the items whose results they compute, the line, text and update-pass units under `view.cm6.295`; the pairing lists first, for each dimension, the behaviors of any item that cite its unit.
 
@@ -282,7 +265,6 @@ Chunk `render`, part 4 of 4: `docview.ts`. Its blind list: `raw/render-blind.jso
 ## input matcher, part 2
 
 **Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-s4-2.ts -->
 
 Chunk `input`, part 2 of 3: `input.ts` lines 336 to 870 (mouse selection, clipboard, drag and drop). Its blind list: `raw/input-blind.jsonl`. You settle the entries the pairing prints whose `cm6` is in `input.ts` lines 336 to 870, and do the common section's row work for the rows and coverage sites of those files. Parts before you settled their files' entries and wrote their generators under `oracle/cm6/input/`: your new fixtures go in `docs/parity/ferrum-view/oracle/cm6/input/gen-s4-2.ts`, which `order.json` runs after theirs, ids after the file's last; leave their rows and `settled` fields as they are. Before you report, `blind_pair --settled` fails only on entries outside your files: give their count. Bring `ext.clipFilter`'s positions row to M114: `where` "callback", the number through `p.passed`, an astral fixture for each behavior the text classes then flag. 
 
