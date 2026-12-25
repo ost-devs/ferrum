@@ -77,8 +77,10 @@
 //                                   (view, line, others): pushes ["lineMarker", line.from (pos), line.to (pos),
 //                                   line.top, line.height, the names of others]; returns null when result is "none" or
 //                                   line.from is in nullAt, the marker `marker` (the same object at every call) when
-//                                   result is "same", else ("new") a new marker.dom with id "L" + line.from logging to
-//                                   markerLog] nullAt (pos)
+//                                   result is "same", else ("new") a new marker.dom with id "L" + n logging to
+//                                   markerLog, n the number of the document line holding line.from
+//                                   (view.state.doc.lineAt(line.from).number: a line number, not a position)] nullAt
+//                                   (pos)
 //   fn.widgetMarker {log?: expr, nullFor?: [name], markerLog?: expr}   [a widgetMarker function (view, widget, block):
 //                                   pushes ["widgetMarker", the widget's name, block.from (pos), block.to (pos),
 //                                   block.top, block.height, block.type (a number) or "composite"]; returns null when
@@ -96,7 +98,8 @@
 //                                   change, a new marker.dom with id prefix + k (k counting from 1), else the spacer
 //                                   marker it was given]
 //   fn.gutterHandler {log: expr, name, returns}   [a domEventHandlers entry (view, line, event): pushes [name,
-//                                   line.from (pos), line.to (pos), event.type]; returns `returns`]
+//                                   line.from (pos), line.to (pos), event.type]; returns `returns`] line.from, line.to
+//                                   (pos, callback)
 //   fn.formatNumber {style, prefix?}   [a formatNumber function: style "lines" (n, state) => "#" + n + "/" +
 //                                   state.doc.lines; style "prefix" n => prefix + n]
 // Extensions {api}
@@ -108,13 +111,17 @@
 //   ext.gutterWidgetClass {fn: expr}   [gutterWidgetClass.of(fn)]
 //   ext.lineNumberMarkers {set: expr}  [lineNumberMarkers.of(set)]
 //   ext.lineNumberWidgetMarker {fn: expr}   [lineNumberWidgetMarker.of(fn)]
-//   ext.blocks {widgets?: [[pos, name, height, side]], replaces?: [[from, to, name, height]]}   [EditorView.decorations
-//                                   .of(a set of block widgets Decoration.widget({widget, block: true, side}).range(pos)
-//                                   and block replacements Decoration.replace({widget, block: true}).range(from, to));
-//                                   each widget is named `name` (eq by name) and draws a <div> of that height in px
-//                                   (estimatedHeight the same)] pos, from, to (pos)
+//   ext.blocks {widgets?: [[pos, name, height, side]], replaces?: [[from, to, name, height]], bare?: [[from, to]],
+//                                   inline?: [[from, to]]}   [EditorView.decorations.of(a set of block widgets
+//                                   Decoration.widget({widget, block: true, side}).range(pos), block replacements
+//                                   Decoration.replace({widget, block: true}).range(from, to), block replacements
+//                                   without a widget Decoration.replace({block: true}).range(from, to) (bare) and
+//                                   inline replacements without a widget Decoration.replace({}).range(from, to)
+//                                   (inline)); each widget is named `name` (eq by name) and draws a <div> of that
+//                                   height in px (estimatedHeight the same)] pos, from, to (pos)
 //   ext.lineWrapping {}             [EditorView.lineWrapping]
-//   ext.theme {spec}                [EditorView.theme(spec)]
+//   ext.theme {spec, dark?}         [EditorView.theme(spec, {dark}) when dark is given, else EditorView.theme(spec)]
+//   ext.lineSeparator {sep}         [EditorState.lineSeparator.of(sep)]
 //   ext.contentAttributes {attrs}   [EditorView.contentAttributes.of(attrs)]
 //   ext.editorAttributes {attrs}    [EditorView.editorAttributes.of(attrs)]
 //   ext.multipleSelections {}       [EditorState.allowMultipleSelections.of(true)]
@@ -151,6 +158,7 @@
 //   view.contentHeight {view: expr} [view.contentHeight]
 //   view.documentTop {view: expr}   [view.documentTop]
 //   view.textDirection {view: expr} ["LTR" or "RTL": Direction[view.textDirection]]
+//   view.scale {view: expr}         [[view.scaleX, view.scaleY]]
 //   view.themeClasses {view: expr}  [view.themeClasses]
 //   view.lineClasses {view: expr}   [[from, to, elementClass] of each range of each gutterLineClass set of the view's
 //                                   state, set by set] from, to (pos, result)
@@ -221,7 +229,8 @@
 //   fn.dialogContent {mode, cell?: expr}   [a content function (view, close): stores close in cell.value when cell is
 //                                   given, then returns, by mode: "form" a <form class="mine"> holding an <input>;
 //                                   "formNoFields" an empty <form class="mine">; "null" null; "twoForms" a <div> holding
-//                                   <form class="f1"><input></form><form class="f2"><button>b</button></form>]
+//                                   <form class="f1"><input></form><form class="f2"><button>b</button></form>;
+//                                   "noForm" a <div class="mine"> holding an <input> and no form]
 //   cell.call {cell: expr}          [cell.value(), the close callback content received; undefined]
 //   dialog.watch {of: expr}         [a watcher of of.result: an object whose state ("pending" or "resolved") and value
 //                                   (null, or the className of the resolved form, or its tagName when it has none) the
@@ -317,7 +326,7 @@ o("fn.lineMarker", ["api", "callbacks"], (a, p) => {
     log?.push(["lineMarker", ...p.passed("fn.lineMarker", [line.from, line.to]), line.top, line.height, others.map(nameOf)])
     if (result == "none" || nullAt.includes(line.from)) return null
     if (result == "same") return marker
-    return new D("L" + line.from, "", mlog)
+    return new D("L" + view.state.doc.lineAt(line.from).number, "", mlog)
   }
 })
 o("fn.widgetMarker", ["api", "callbacks"], (a, p) => {
@@ -350,7 +359,7 @@ o("fn.updateSpacer", ["api", "callbacks"], (a, p) => {
 })
 o("fn.gutterHandler", ["api", "callbacks"], (a, p) => {
   const log = p.ev(a.log), name = a.name, returns = a.returns
-  return (view: EditorView, line: any, event: Event) => { log.push([name, line.from, line.to, event.type]); return returns }
+  return (view: EditorView, line: any, event: Event) => { log.push([name, ...p.passed("fn.gutterHandler", [line.from, line.to]), event.type]); return returns }
 })
 o("fn.formatNumber", ["api", "callbacks"], a => {
   if (a.style == "lines") return (n: number, s: EditorState) => "#" + n + "/" + s.doc.lines
@@ -377,10 +386,13 @@ o("ext.blocks", ["api"], a => {
   const rs: any[] = []
   for (const [pos, name, h, side] of a.widgets ?? []) rs.push(Decoration.widget({widget: new Blk(name, h), block: true, side}).range(pos))
   for (const [from, to, name, h] of a.replaces ?? []) rs.push(Decoration.replace({widget: new Blk(name, h), block: true}).range(from, to))
+  for (const [from, to] of a.bare ?? []) rs.push(Decoration.replace({block: true}).range(from, to))
+  for (const [from, to] of a.inline ?? []) rs.push(Decoration.replace({}).range(from, to))
   return EditorView.decorations.of(Decoration.set(rs, true))
 })
 o("ext.lineWrapping", ["api"], () => EditorView.lineWrapping)
-o("ext.theme", ["api"], a => { markRead(a.spec); return EditorView.theme(a.spec) })
+o("ext.theme", ["api"], a => { markRead(a.spec); return "dark" in a ? EditorView.theme(a.spec, {dark: a.dark}) : EditorView.theme(a.spec) })
+o("ext.lineSeparator", ["api"], a => EditorState.lineSeparator.of(a.sep))
 o("ext.contentAttributes", ["api"], a => { markRead(a.attrs); return EditorView.contentAttributes.of(a.attrs) })
 o("ext.editorAttributes", ["api"], a => { markRead(a.attrs); return EditorView.editorAttributes.of(a.attrs) })
 o("ext.multipleSelections", ["api"], () => EditorState.allowMultipleSelections.of(true))
@@ -419,6 +431,7 @@ o("view.lineBlocks", ["api"], (a, p) => p.ev(a.view).viewportLineBlocks.map((b: 
 o("view.contentHeight", ["api"], (a, p) => p.ev(a.view).contentHeight)
 o("view.documentTop", ["api"], (a, p) => p.ev(a.view).documentTop)
 o("view.textDirection", ["api"], (a, p) => Direction[p.ev(a.view).textDirection])
+o("view.scale", ["api"], (a, p) => { const v: EditorView = p.ev(a.view); return [v.scaleX, v.scaleY] })
 o("view.themeClasses", ["api"], (a, p) => p.ev(a.view).themeClasses)
 o("view.lineClasses", ["api"], (a, p) => { const out: any[] = []; for (const s of p.ev(a.view).state.facet(gutterLineClass)) for (const c = s.iter(); c.value; c.next()) out.push([c.from, c.to, c.value.elementClass]); return out })
 o("view.doc", ["api"], (a, p) => p.ev(a.view).state.doc.toString())
@@ -502,6 +515,7 @@ o("fn.dialogContent", ["api", "callbacks"], (a, p) => {
   return (view: EditorView, close: () => void) => {
     if (cell) cell.value = close
     if (mode == "null") return null
+    if (mode == "noForm") { const d = document.createElement("div"); d.className = "mine"; d.appendChild(document.createElement("input")); return d }
     if (mode == "twoForms") { const d = document.createElement("div"); d.innerHTML = "<form class=\"f1\"><input></form><form class=\"f2\"><button>b</button></form>"; return d }
     const f = document.createElement("form"); f.className = "mine"
     if (mode == "form") f.appendChild(document.createElement("input"))

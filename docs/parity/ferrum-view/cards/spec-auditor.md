@@ -193,12 +193,6 @@ fixtures you added, the rows you corrected with their ids, the notes you removed
 with neither a fixture nor a note and why, the behaviors flagged by the text classes with their fixtures, your
 questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## gutter matcher
-
-**Redoes:** none
-
-Chunk `gutter`: gutters, panels and dialogs. Its blind list: `raw/gutter-blind.jsonl`. Coverage sites of your scope with no reason: 4. Rows with a `corrected` field: 5. M114 was brought to your two positions rows and your `interp.ts` at the fifth interval review: give fixtures to the three behaviors the text classes left flagged (`view.defaults.B1`, `view.gutterView.updateGutters.B1`, `view.GutterConfig.lineMarkerChange.B1`), and make the marker id `"L" + line.from` of `fn.lineMarker` (`docs/parity/ferrum-view/oracle/cm6/gutter/interp.ts`) no longer a string built from a position. Write your own contracts row for `mirrors/cm6/view/src/gutter.ts:340 SingleGutterView.constructor` (Q38; `input`'s matcher also names it). Your chunk is in `PRE_Q37` (`tools/chunk_checks.py`): give every row of `raw/gutter-contracts.jsonl` its `units` (`<file>:<line> <symbol>` as `tools/cm6/unit_facts.py` prints them), and add a row for each unit of your scope that reaches the platform and no row names (22 now: `python3 tools/chunk_checks.py ferrum-view gutter --no-text`, its contracts line); a unit whose every reach is through code not ported that no kept code reads gets a row with `kept: false` (Q39). Once a row has `units`, check 5 fails your chunk as any other.
-
 ## motion matcher, part 2
 
 **Redoes:** none
