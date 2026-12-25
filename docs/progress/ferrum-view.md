@@ -2,7 +2,7 @@
 
 Where the work is, and nothing else (`docs/workflow/README.md` §5 "State"): what runs and what remains, never what finished. What each finished run cost and found: its `step` row in `python3 tools/ledger.py report ferrum-view` and its evidence file; why: `docs/decisions/`. How this crate goes through the stage: its `plan.md` under `docs/parity/ferrum-view/`, written at the consultant's plan call.
 
-- **Stage:** specification, S4 item 4 of the "Specification" section of `docs/parity/ferrum-view/plan.md`.
+- **Stage:** specification, step S4 item 4 of the "Specification" section of `docs/parity/ferrum-view/plan.md`.
 - **Now:** item 4's card: the "Rows" and "Fixtures" of `docs/parity/ferrum-view/cards/spec-auditor.md` rewritten to the joined files, and the section of its first run, `decoration`.
 - **Next, in order:** the 11 item 4 runs one at a time (`decoration`; `view` with `extension`; `gutter`; `heights`; `input` in two parts; `layer`; `motion`; `render` in two parts; `tooltip`, with `hover.ts:35`, `:36`, `:37`, `:43` added to `view.cm6.219` to `.222` in `raw/used_by.jsonl`), then the whole `spec_check`; T8, the mutation tool, and its review call; the survivors; the second sample (the first sample's files moved to `raw/verify-1/` before its draw); S5; S6.
 - **Waiting on:** nothing.
