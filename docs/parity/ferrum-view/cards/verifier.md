@@ -14,7 +14,8 @@ top-level `await`). Import cm6 as `"@codemirror/view"` and `"@codemirror/state"`
 (`tools/cm6/oracle-lib.ts`). A probe that needs a document runs in the page with
 `npx tsx --tsconfig .harness/view/tsconfig.json tools/cm6/page_probe.ts <probe file> [linux|mac|windows]` (its header
 says what a page probe is; the platforms the runner sets: `tools/cm6/browser.ts`, its header); write no runner of your
-own. Keep probes and working files under your `.scratch/` directory.
+own. The page runs a fake clock (`tools/cm6/browser.ts`, `CLOCK`): a probe that waits on real time uses
+`__ferrumClock.real.setTimeout`. Keep probes and working files under your `.scratch/` directory.
 
 The rows, joined, under `docs/parity/ferrum-view/`: `raw/inventory.jsonl` (`disposition`, `reason`, `does`,
 `platform`, `used_by`, `used_by_note`), `raw/behaviors.jsonl` (`text`, `cm6`, `hazards`, `stack`, `consumer_values`,
@@ -58,15 +59,6 @@ For each behavior of these items, one `claims` row, subject the behavior id: eac
 none of them crosses, not marked as a deduction, is run: a wrong result is a high mismatch, an unmarked right one low,
 and either sets `uncrossed: true`. (`view.getIsolatedRanges.extension.B3` stated for every pair of marks what its
 cases showed for touching ones.)
-
-## drawn 2: gutter, heights
-
-**Redoes:** none
-
-Part `drawn-2`. The items drawn: gutter `view.cm6.245`, `view.cm6.261`, `view.cm6.315`, `view.cm6.329`, `view.cm6.333`; heights `view.cm6.021`, `view.cm6.136`, `view.cm6.154`, `view.cm6.156` (9 items, 47 behaviors). Each is checked as the section "Drawn
-runs: the checks" says.
-
-**Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind drawn --chunk gutter --chunk heights` passes (101 subjects owed).
 
 ## drawn 5: tooltip, view
 
