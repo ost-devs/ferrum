@@ -1,6 +1,20 @@
 # Open questions about the method
 
-Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M117). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
+Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M119). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
+
+## M117. Every chunk's `spec_check` rewrites one file that several runs at once share
+- **Found.** `tools/spec_check.py` writes the whole of `docs/parity/ferrum-view/raw/fixture-ops.jsonl` on every run, from every chunk's files as they stand, also with `--chunk <c>`. With four matchers running, each run of theirs rewrites the other chunks' rows from those chunks' unmerged files. The `view` matcher's merge commit (5627a4b) took 45 `render` rows that the `render` matcher's run wrote between the orchestrator's composing the file and the commit (ledger escape of 2026-12-25). `docs/parity/ferrum-view/plan.md` (the paragraph on how a chunk's runs go, "No two runs of a batch write one file") and its S4 row ("each writing only its chunk's own files").
+- **Open because.** The plan and the card name the chunk's own files as each run's write paths; the card's matcher section calls the file one that `spec_check` writes and no run edits. Nothing says whose rows the file holds while runs overlap, or that a merge commits it.
+- **Bears on it.** `tools/stage_chunk_ops.py` (new) stages the file at a merge as HEAD's rows plus the merged chunk's, in the index only; the heights part 2 and input part 1 merges used it; tried with an edit to a `gutter` row of the working copy, which stays out of the index when `input` is staged and goes in when `gutter` is. What it cannot do: a matcher reading the file during its run reads other chunks' unmerged rows, and every merge still has to compose it. The join and S4 item 3 read the file (deduction from its name in the plan; not traced).
+- **Blocks.** Nothing now: the tool holds each merge.
+- **Raised by.** The orchestrator, 2026-12-25.
+
+## M118. The review of the method falls due again on runs spawned before the last review
+- **Found.** The consultant's "S4 second interval review of the method" (ledger, 2026-12-25) was called while the input part 1, render part 1 and heights part 2 matchers ran, and its prompt gave their state. The three merged after it; `python3 tools/ledger.py add step` then printed METHOD REVIEW DUE at 1,232,536 tokens, which are those three runs (491,132 + 281,853 + 459,551).
+- **Open because.** `docs/workflow/README.md` §7 and `.claude/skills/ferrum-run/SKILL.md` item 8 count worker tokens after the last row with `review=method` by the order of the rows, which is the order of the merges; a run that the last review saw running is counted after it.
+- **Bears on it.** Each review costs about 185,000 to 196,000 tokens (its two rows in S4). With four runs of 250,000 to 550,000 at once, a review falls due at nearly every boundary after a batch, whatever the last review read. The orchestrator called it this time, as the rule says.
+- **Blocks.** Nothing.
+- **Raised by.** The orchestrator, 2026-12-25.
 
 ## M109. Rows a run writes after its context compacts may carry more errors than those it writes before, and every long run compacts
 - **Found.** W92 of `docs/workflow/learnings.md`: with the maintainer's `autoCompactWindow` of 300,000 for `claude-opus-5-5`, 13 of 19 S2 runs of `ferrum-view` compacted once (`preTokens` 265,085 to 291,697). Of `extension (a)`'s 116 behaviors, its continuation corrected 3 of the 38 written before the run's compaction and 10 of the 49 written after it (Fisher's exact test p = 0.135).
