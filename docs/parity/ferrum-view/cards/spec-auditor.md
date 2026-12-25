@@ -149,30 +149,33 @@ by the generator: a behavior you add after a run goes into the generator, and th
 run that shows the note wrong); the behaviors and fixtures you added; your questions' ids; then the two lines of
 `CLAUDE.md` "Reporting from a card".
 
-## render part 2, item 4
+## tooltip, item 4
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-fix-2.ts docs/parity/ferrum-view/raw/render-questions.jsonl -->
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/tooltip/gen-fix.ts docs/parity/ferrum-view/raw/tooltip-questions.jsonl -->
 
 **Redoes:** none
 
-- Chunk `render`, part 2: `python3 tools/spec_verify.py ferrum-view mismatches --chunk render --part 2` prints 9
-  mismatches, 2 high (one is `view.EditorView.updateAttrs.B5`), on 8 subjects (`view.cm6.079` to
-  `view.BlockWrapperSpec.attributes.B1`). Part 1's rows are done: leave them; `view.TileUpdate.forward.render.B1` and
-  `B2` were stated there.
-- Also, from `docs/decisions/ferrum-view.md` "2026-12-25 · S4 items 3 and 4: the second sample, the uncrossed claims,
-  item 4", point 3, and `docs/parity/ferrum-view/plan.md` row "S4, item 4" (ii): remove the behavior
-  `view.BlockGapWidget.render.B3` from `docs/parity/ferrum-view/raw/behaviors.jsonl` (its unit,
-  `buildtile.ts:686 BlockGapWidget.estimatedHeight`, is `DROP`), and name, in each fixture and test row that names it,
-  the behavior that states the gap's height instead. And, from `heights`' item 4 run: the test rows
-  `webtest-draw-decoration#96` and `#97` of `docs/parity/ferrum-view/raw/tests.jsonl` name `view.BlockInfo.height.B1`
-  among their behaviors.
-- Generator: `docs/parity/ferrum-view/oracle/cm6/render/gen-fix-2.ts`, ids from F0970 (after part 1's `gen-fix.ts`,
-  F0963 to F0969). If no mismatch needs a fixture, write none: `spec_check --chunk render` then fails only on
-  `order.json` naming it; say so in your report and leave `order.json` alone.
-- Questions: ids from `render-q28`.
+- Chunk `tooltip`: `python3 tools/spec_verify.py ferrum-view mismatches --chunk tooltip` prints 11 mismatches, 1 high
+  (`view.tooltipPlugin.createTooltip.B2`), on 8 subjects (`contracts:tooltip:1` to `view.cm6.235`).
+- Also, from `docs/parity/ferrum-view/plan.md` row "S4, item 4" (ii) and row "T8a": `mirrors/cm6/lsp-client/src/hover.ts:43`
+  (`above: true` in the object a `.then` callback returns as a `Tooltip`) in the consumer values of the behaviors of
+  `view.cm6.222`; and the entries T8a added to `docs/parity/ferrum-view/raw/used_by.jsonl`, `mirrors/cm6/lsp-client/src/hover.ts:35`, `:36`, `:37`
+  and `:43` in `view.cm6.219` to `view.cm6.222` (`Tooltip.pos`, `end`, `create`, `above`), read into those items'
+  behaviors' consumer values as the section "Rows" gives.
+- Also, from `render` part 2's item 4 run (`docs/parity/ferrum-view/raw/verify-drawn-4.jsonl:20`, subject `view.cm6.079`), one row of chunk
+  `extension`: the test row `webtest-extension#03` of `docs/parity/ferrum-view/raw/tests.jsonl`
+  (`mirrors/cm6/view/test/webtest-extension.ts:54-57`, a `contentAttributes` value `{spellcheck: "true"}` replacing the
+  base `spellcheck` "false") has empty `behaviors`, and its `class_reason` says the facet waits on D7, which the
+  maintainer has confirmed (section "Rows", "Decisions in force"). Name in it the behaviors the test pins (the run read
+  them as `view.attrsFromFacet.B1` and `view.EditorView.updateAttrs.B2`; F0053 already records a facet value replacing a
+  base one) and bring its `class_reason` to D7 as decided; check both against cm6.
+- Generator: `docs/parity/ferrum-view/oracle/cm6/tooltip/gen-fix.ts`, ids from F0401 (after `gen-s4-2.ts`'s F0400). If
+  no mismatch needs a fixture, write none: `spec_check --chunk tooltip` then fails only on `order.json` naming it; say
+  so in your report and leave `order.json` alone.
+- Questions: ids from `tooltip-q12`.
 
-**Write:** the rows of chunk `render` in `docs/parity/ferrum-view/raw/behaviors.jsonl`,
+**Write:** the test row `webtest-extension#03` above; the rows of chunk `tooltip` in `docs/parity/ferrum-view/raw/behaviors.jsonl`,
 `docs/parity/ferrum-view/raw/tests.jsonl`, `docs/parity/ferrum-view/raw/throws.jsonl`,
 `docs/parity/ferrum-view/raw/contracts.jsonl`, `docs/parity/ferrum-view/raw/positions.jsonl` and
-`docs/parity/ferrum-view/raw/inventory.jsonl` (the fields the section "Rows" gives); `docs/parity/ferrum-view/oracle/cm6/render/`;
-`docs/parity/ferrum-view/fixtures/render.jsonl`; `docs/parity/ferrum-view/raw/render-questions.jsonl`.
+`docs/parity/ferrum-view/raw/inventory.jsonl` (the fields the section "Rows" gives); `docs/parity/ferrum-view/oracle/cm6/tooltip/`;
+`docs/parity/ferrum-view/fixtures/tooltip.jsonl`; `docs/parity/ferrum-view/raw/tooltip-questions.jsonl`.

@@ -463,8 +463,18 @@
 //                                   scrollX and scrollY of the window] {harness}
 //   view.rangeRects {view: expr, from: arg, to: arg}   [the client rectangles of a DOM Range from view.domAtPos(from)
 //                                   to view.domAtPos(to)]; from, to (pos) {api}
+// S4 item 4, render part 2 (docs/parity/ferrum-view/cards/spec-auditor.md "render part 2, item 4"; generator
+// docs/parity/ferrum-view/oracle/cm6/render/gen-fix-2.ts):
+// ext.attrsFn also takes returns "undefined" (f returns undefined), "false" (false), "empty" ("") and "zero" (0).
+//   view.update {view: expr}        [view.update([]): an update with no transaction; undefined] {api}
+//   obj.set {of: expr, key, value}  [of[key] = value; undefined] {harness}
+//   obj.freeze {of: expr}           [Object.freeze(of): the same object] {harness}
+//   view.lineBlocks {view: expr}    [for each block of view.viewportLineBlocks: {from (pos), to (pos), top, height,
+//                                   type}: type is the name of its BlockType ("Text", "WidgetBefore", "WidgetAfter",
+//                                   "WidgetRange"), or, for a block joined from several, the list of its parts in the
+//                                   same form] {api}
 import {EditorView, Decoration, WidgetType, BlockWrapper, GutterMarker, gutter, layer, showDialog, getDialog,
-  drawSelection, tooltips, showTooltip, ViewPlugin} from "@codemirror/view"
+  drawSelection, tooltips, showTooltip, ViewPlugin, BlockType} from "@codemirror/view"
 import {EditorState, StateEffect, StateField, Compartment, Prec, RangeSet, EditorSelection} from "@codemirror/state"
 import {combineAttrs, attrsEq, noAttrs, updateAttrs as updateAttrsFn} from "../../../../../../.harness/view/cm6/view/src/attributes"
 import {theme, darkTheme, buildTheme, baseThemeID, baseLightID, baseDarkID, lightDarkIDs, baseTheme}
@@ -553,8 +563,9 @@ o("ext.exceptionSink", ["api", "callbacks"], (a, p) => { const log = p.ev(a.log)
 o("ext.attrsFn", ["api", "callbacks"], (a, p) => {
   if (a.facet != "contentAttributes" && a.facet != "editorAttributes") throw new Error("render: ext.attrsFn facet " + a.facet)
   const log = p.ev(a.log), name = a.name, returns = a.returns
-  if (returns != "null" && returns != "lines") throw new Error("render: ext.attrsFn returns " + returns)
-  return (EditorView as any)[a.facet].of((view: EditorView) => { log.push([name]); return returns == "null" ? null : {"data-lines": String(view.state.doc.lines)} })
+  const falsy: Record<string, any> = {null: null, undefined: undefined, false: false, empty: "", zero: 0}
+  if (!(returns in falsy) && returns != "lines") throw new Error("render: ext.attrsFn returns " + returns)
+  return (EditorView as any)[a.facet].of((view: EditorView) => { log.push([name]); return returns in falsy ? falsy[returns] : {"data-lines": String(view.state.doc.lines)} })
 })
 o("ext.wrappersFn", ["api", "callbacks"], (a, p) => {
   const log = p.ev(a.log), name = a.name, set = p.ev(a.set)
@@ -1202,3 +1213,10 @@ o("view.rangeRects", ["api"], (a, p) => {
   r.setStart(f.node, f.offset); r.setEnd(t.node, t.offset)
   return Array.from(r.getClientRects()).map(rectOf)
 })
+// ---- S4 item 4, render part 2
+o("view.update", ["api"], (a, p) => { p.ev(a.view).update([]); return undefined })
+o("obj.set", ["harness"], (a, p) => { p.ev(a.of)[a.key] = a.value; return undefined })
+o("obj.freeze", ["harness"], (a, p) => Object.freeze(p.ev(a.of)))
+const blockOf = (b: any): any => ({from: b.from, to: b.to, top: b.top, height: b.height,
+  type: Array.isArray(b.type) ? b.type.map(blockOf) : (BlockType as any)[b.type]})
+o("view.lineBlocks", ["api"], (a, p) => p.ev(a.view).viewportLineBlocks.map(blockOf))

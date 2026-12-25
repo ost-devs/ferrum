@@ -118,9 +118,9 @@ C({name: "S4b.gapElement", behaviors: ["view.BlockGapWidget.render.B1"], steps: 
   st("estimatedHeight", op("item", {of: op("widget.fields", {of: op("item", {of: op("view.widgets", {view: vw}), index: 0})}), index: "estimatedHeight"})),
 ]})
 
-// ---- buildtile.ts:686, the gap's height when the lines it stands for are taller than the default: a 200 px block
+// ---- docview.ts:487-489 (computeBlockGapDeco), the gap's height when the lines it stands for are taller than the default: a 200 px block
 // widget before line 5, or the first 20 lines wrapped; the view scrolled to the end so that the top lines are a gap
-C({name: "S4b.gapHeights", variants: ["plain", "tallBlock", "wrapped"], behaviors: ["view.BlockGapWidget.render.B3"], steps: v => {
+C({name: "S4b.gapHeights", variants: ["plain", "tallBlock", "wrapped"], behaviors: ["view.DocView.computeBlockGapDeco.render.B2"], steps: v => {
   const long = "x".repeat(200)
   const doc = v == "wrapped"
     ? op("concat", {of: [op("lines", {count: 20, text: long}), "\n", op("lines", {count: 280, text: "line "})]})

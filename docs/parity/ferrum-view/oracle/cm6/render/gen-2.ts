@@ -356,7 +356,7 @@ async function main() {
   // ======== gaps: BlockGapWidget
   for (const v of BOTH) {
     const text = v.variant == "ascii" ? "line " : ASTRAL + " "
-    F(V("BlockGapWidget.B1", "BlockGapWidget.B2", "BlockGapWidget.B3", "BlockGapWidget.B4"), `U.gaps.${v.variant}`,
+    F(V("BlockGapWidget.B1", "BlockGapWidget.B2", "DocView.computeBlockGapDeco.B2", "BlockGapWidget.B4"), `U.gaps.${v.variant}`,
       [st("v", op("view.mount", {doc: lines(3000, text), extensions: [ext("editorAttributes", {style: "height: 300px"})]})), adv(),
        st("top", tiles()), st("g", op("item", {of: op("view.widgets", {view: $("v")}), index: 0})), st("fields", op("widget.fields", {of: $("g")})),
        st("h", op("item", {of: $("fields"), index: "estimatedHeight"})),
