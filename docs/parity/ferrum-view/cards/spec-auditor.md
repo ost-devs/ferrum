@@ -196,7 +196,7 @@ already states under other lines: that behavior and the fixture that shows it. O
 with its fixtures. A dimension the item's fixtures do not cross where the code turns on it: fixtures that cross it,
 and where its result differs, the behavior that says so. Record each in the entry as `settled`: `{"how": "<one line>",
 "behaviors": [ids], "fixtures": [ids], "probe": "<file> <case>"}` (`how` and one of `fixtures` or `probe`). An entry
-you find wrong (no such result, a line that does not turn) is settled the same way, its `how` saying so. A fixture's `behaviors` names only your chunk's behaviors: `spec_check --chunk` fails on a fixture that names a behavior whose row does not list it, and you write no other chunk's rows; another chunk's behavior an entry rests on goes in the entry's `settled.behaviors`.
+you find wrong (no such result, a line that does not turn) is settled the same way, its `how` saying so. A fixture's `behaviors` names only your chunk's behaviors: `spec_check --chunk` fails on a fixture that names a behavior whose row does not list it, and you write no other chunk's rows; another chunk's behavior an entry rests on goes in the entry's `settled.behaviors`. A fixture's `behaviors` is written by your generator: a behavior you add after a run goes into the generator, and the generator runs again from `fixtures/<c>.jsonl` cut back to the line before its first id.
 
 **Also, for every row of your chunk:**
 - each behavior or throws row with only a `golden_note`, and each row with a `corrected` field: read its text against
@@ -226,7 +226,6 @@ questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
 ## heights matcher, part 2
 
 **Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/heights/gen-s4-2.ts -->
 
 Chunk `heights`, part 2 of 2: `viewstate.ts` and the units of `dom.ts`, `decoration.ts` and `editorview.ts` that `--scope` gives `heights`. Part 1 settled the entries of `heightmap.ts` and wrote `oracle/cm6/heights/gen-s4.ts`: your new fixtures go in `docs/parity/ferrum-view/oracle/cm6/heights/gen-s4-2.ts`, which `order.json` runs after it, ids after its last; leave part 1's rows and `settled` fields as they are. Coverage sites of your scope with no reason: 14 for the chunk before part 1. Rows with a `corrected` field: 2. Your chunk is in `PRE_Q37` (`tools/chunk_checks.py`): give every row of `raw/heights-contracts.jsonl` its `units` (`<file>:<line> <symbol>` as `tools/cm6/unit_facts.py` prints them), and add a row for each unit of your scope that reaches the platform and no row names (7 now: `python3 tools/chunk_checks.py ferrum-view heights --no-text`, its contracts line); a unit whose every reach is through code not ported that no kept code reads gets a row with `kept: false` (Q39). Once a row has `units`, check 5 fails your chunk as any other.
 
@@ -274,7 +273,6 @@ Chunk `motion`, part 2 of 2: `cursor.ts` and the `EditorView` members of motion,
 ## render matcher, part 1
 
 **Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-s4.ts -->
 
 Chunk `render`, part 1 of 4: `theme.ts`, `attributes.ts` and the rows and units of other files disposed with D7. Its blind list: `raw/render-blind.jsonl`. You settle the entries the pairing prints whose `cm6` is in `theme.ts`, `attributes.ts` and the other files of D7's rows (every file but `buildtile.ts`, `tile.ts` and `docview.ts`), and do the common section's row work for the rows and coverage sites of those files. Before you report, `blind_pair --settled` fails only on entries outside your files: give their count. Coverage sites of the chunk with no reason: 35 before part 1. Its terms run at 1.3 times the other chunks' (E259): read only what an entry needs. 
 
