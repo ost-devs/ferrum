@@ -157,7 +157,8 @@ The work must reach the result with less waste each time, and you are the one wh
   - drafts written, and what they block;
   - questions you raised that nobody asked;
   - each change to text the orchestrator read at its start and holds unchanged (its skill and notes, the workflow and the stage briefs), so that it reads the changed part again: its copy is never re-read (M46).
-  - what you read outside your kind's list, and why.
+  - what you read outside your kind's list, and why;
+  - whether the call held a review of the method, as `review=method` or `review=none` for its ledger row, which `tools/ledger.py` refuses without one.
 
 ## Talking with the maintainer
 

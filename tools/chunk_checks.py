@@ -37,7 +37,9 @@ stops: their behaviors are the chunk's to write too.
    coincidence (a count equal to a position) also makes it positional: the output's paths are not tied to the
    op's result fields. Every behavior with a
    positional fixture must have a fixture whose input holds an astral character (a code point above U+FFFF in any
-   string). Per such behavior it prints which of CRLF, lone CR, U+2028 and a cluster of several code points its
+   string), or an `astral_note` saying why no astral character can move its positions, accepted only where every
+   number its positional fixtures return is 0 (a position no unit or text model moves: every position in an empty
+   document, Q154 of ferrum-view) and printed for the specification's approval to read. Per such behavior it prints which of CRLF, lone CR, U+2028 and a cluster of several code points its
    fixtures' inputs hold (a cluster: a combining mark, ZWJ, a variation selector or emoji modifier after a character,
    two regional indicators, or a Hangul leading jamo followed by a vowel jamo). Fails on each behavior with none.
 
@@ -263,7 +265,8 @@ def text_classes(d, crate, chunk, got=None):
     result_ops = {p['op'] for p in d['pos'] if p.get('where') in ('result', 'callback')}  # callback: Program.passed (M114)
     got = got if got is not None else (returned(crate, chunk, d['base'], result_ops) if result_ops and d['fx'] else {})
     fx = {f['id']: f for f in d['fx']}
-    positional = {f['id'] for f in d['fx'] if numbers(f.get('output'), set()) & set(got.get(f['id'], ()))}
+    held = {f['id']: numbers(f.get('output'), set()) & set(got.get(f['id'], ())) for f in d['fx']}
+    positional = {i for i, n in held.items() if n}
     rows = []
     for b in d['beh']:
         ids = [x.split(':')[-1] for x in b.get('fixtures') or [] if ':' not in x or x.split(':')[0] == chunk]
@@ -273,7 +276,8 @@ def text_classes(d, crate, chunk, got=None):
         for i in ids:
             if i in fx:
                 cls.update(k for k, v in classes(fx[i]['input']).items() if v)
-        rows.append({'behavior': b['id'], 'fixtures': len(ids), **{k: cls[k] for k in ('astral', 'CRLF', 'lone CR', 'U+2028', 'cluster')}})
+        rows.append({'behavior': b['id'], 'fixtures': len(ids), **{k: cls[k] for k in ('astral', 'CRLF', 'lone CR', 'U+2028', 'cluster')},
+                     'note': b.get('astral_note'), 'nonzero': sorted({x for i in ids for x in held.get(i, ())} - {0})[:3]})
     return result_ops, positional, rows
 
 
@@ -416,13 +420,19 @@ def check(crate, chunk, functions=None, text=True, got=None, data=None, files=No
     bad += contracts_check(d, crate, chunk, units, files)
     if text:
         result_ops, positional, rows = text_classes(d, crate, chunk, got)
-        none = [r for r in rows if not r['astral']]
+        noted = [r for r in rows if not r['astral'] and r['note'] and not r['nonzero']]
+        none = [r for r in rows if not r['astral'] and r not in noted]
         print(f"{chunk} text classes: ops with a result position {len(result_ops)}, positional fixtures {len(positional)}, "
-              f"behaviors with one {len(rows)}, without an astral input {len(none)}")
+              f"behaviors with one {len(rows)}, without an astral input {len(none) + len(noted)}, of them with an "
+              f"astral_note and every returned position 0 {len(noted)}")
         for r in rows:
             print('  ' + r['behavior'] + ': ' + ', '.join(f"{k} {r[k]}" for k in ('astral', 'CRLF', 'lone CR', 'U+2028', 'cluster')) + f" of {r['fixtures']}")
+        for r in noted:
+            print(f"  astral_note {r['behavior']}: {r['note']}")
         if none:
-            bad.append(f"{len(none)} behaviors with a positional fixture and none with an astral input: " + ', '.join(r['behavior'] for r in none[:SHOW]))
+            bad.append(f"{len(none)} behaviors with a positional fixture and none with an astral input: " + ', '.join(
+                r['behavior'] + (f" (its astral_note stands only where every returned position is 0; returned {r['nonzero']})" if r['note'] else '')
+                for r in none[:SHOW]))
     return bad
 
 

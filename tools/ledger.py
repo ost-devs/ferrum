@@ -46,7 +46,8 @@
                                                          the summary (M110)
 
 Kinds and their keys (date defaults to today; numbers are parsed):
-  step     crate stage step role model effort tokens redoes [consumed] [attempts] [note]   one finished worker run or orchestrator step;
+  step     crate stage step role model effort tokens redoes [review] [consumed] [attempts] [note]
+                                                                     one finished worker run or orchestrator step;
                                                                      effort: read from the transcript, never typed alone: a
                                                                      role=orchestrator row is refused when it differs from the
                                                                      last request of this session's transcript
@@ -71,9 +72,10 @@ Kinds and their keys (date defaults to today; numbers are parsed):
                                                                      consumed: the sum over the run's requests of the four
                                                                      usage counts in its transcript (docs/workflow/README.md §8),
                                                                      what the run cost; recorded for workers from 2026-11-24 (M23)
-                                                                     [review]: `method` on a consultant run that held a review
+                                                                     review: on a consultant run, `method` when it held a review
                                                                      of the method (a stage's plan or pilot review, the interval
-                                                                     review, part (a) of a stage's end); after each step row,
+                                                                     review, part (a) of a stage's end, as its report says),
+                                                                     else `none`; absent on other roles; after each step row,
                                                                      `add` prints METHOD REVIEW DUE when the worker runs since
                                                                      the last such row reach 1,000,000 tokens, and `report
                                                                      --brief` prints the same line (M62's interval review was
@@ -160,8 +162,16 @@ def add(kind, pairs):
             if not prev: sys.exit(f"continues={row['continues']!r} is no step of {row['crate']} in the ledger")
             if prev[-1].get("redoes") and prev[-1]["redoes"] != row["redoes"]:
                 sys.exit(f"continues={row['continues']!r}, whose redoes is {prev[-1]['redoes']!r}: a run that does the items a stopped run left gives the same redoes")
-    if kind == "step" and "review" in row and (row["review"] != "method" or row["role"] != "consultant"):
+    if kind == "step" and "review" in row and row["review"] not in ("method", "none"):
+        sys.exit("review is method or none")
+    if kind == "step" and row.get("review") == "method" and row["role"] != "consultant":
         sys.exit("review=method is for a consultant run that held a review of the method")
+    if kind == "step" and row["role"] == "consultant" and "review" not in row:
+        # the plan call of 2026-12-25 was recorded without review=method, and the count of worker runs since the last
+        # review ran from the review before it (ledger escape of that date, class orchestrator): the field is asked of
+        # every consultant row, and the consultant's report says which (.claude/agents/consultant.md)
+        sys.exit("a consultant step needs review=method (the call held a review of the method: a stage's plan or pilot "
+                 "review, an interval review, part (a) of a stage's end, as its report says) or review=none")
     with open(PATH, "a", encoding="utf-8") as f:
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
     if kind == "step": review_due()
