@@ -45,7 +45,8 @@
 //                                   that pushes ["onerror", message, source, lineno, colno, error] (each argument as
 //                                   received, the error as an error value) and returns `returns` (true when absent);
 //                                   "onerror-null": window.onerror = null; "console.error": console.error becomes a
-//                                   function that pushes ["console.error", ...its arguments]. The page is a fresh realm
+//                                   function that pushes ["console.error", ...its arguments]; "console.warn" (added by
+//                                   the S4 matcher): the same for console.warn. The page is a fresh realm
 //                                   per program, so nothing is restored
 //   page.keyLog {log: expr}         [undefined] a keydown listener on window (bubbling, after the editor's) that pushes
 //                                   ["keydown", event.key, event.defaultPrevented]
@@ -190,7 +191,8 @@
 //                                   "throw" pushes [name, "read"] and throws new Error("read " + name). write(value,
 //                                   view), only when write is given: "log" pushes [name, "write", value, view
 //                                   instanceof EditorView]; "throw" pushes [name, "write"] and throws
-//                                   new Error("write " + name)
+//                                   new Error("write " + name); "requeue" (added by the S4 matcher) pushes [name,
+//                                   "write", value] and calls view.requestMeasure with the same request object
 //   view.requestMeasure {view: expr, request?: expr}   [view.requestMeasure() or with the request; undefined] {api}
 // State {api}
 //   state.create {doc?, extensions?: [arg]}   [EditorState.create of the keys given]
@@ -224,6 +226,13 @@
 // Platform
 //   browser.flags {}                [{mac, windows, linux, ios, android} of browser.ts's default export, not exported
 //                                   by the package] {internal}
+// Added by the S4 matcher (docs/parity/ferrum-view/cards/spec-auditor.md "extension matcher"; generator gen-s4.ts)
+//   browser.allFlags {}             [a copy of every member of browser.ts's default export: mac, windows, linux, ie,
+//                                   ie_version, gecko, gecko_version, chrome, chrome_version, ios, android, webkit,
+//                                   webkit_version, safari, safari_version, tabSize] {internal}
+//   Callback positions (M114): the docViewUpdate length and the update fields changes and changedRanges a plugin made
+//   by plugin.define logs, the same fields an ext.updateListener logs, and the range.anchor and range.head an
+//   ext.scrollHandler logs go through Program.passed with that op's name (their positions rows say `where` "callback")
 import {EditorView, ViewPlugin, ViewUpdate, Decoration, Direction, keymap, runScopeHandlers, logException, __test} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, ChangeSet} from "@codemirror/state"
 import {viewPlugin, ScrollTarget, scrollIntoView, getIsolatedRanges, getCoveredMargins, ViewUpdate as VU}
@@ -244,8 +253,9 @@ const targetFields = (t: any) => ({from: t.range.from, to: t.range.to, anchor: t
   assoc: t.range.assoc, y: t.y, x: t.x, yMargin: t.yMargin, xMargin: t.xMargin, isSnapshot: t.isSnapshot})
 const pluginShown = (v: any) => v ? {n: v.n} : null
 
-/** The fields of a ViewUpdate a program asked for (header, "Fields of a ViewUpdate"). */
-function fields(u: any, show: string[]): any {
+/** The fields of a ViewUpdate a program asked for (header, "Fields of a ViewUpdate"). `pass`, given by an op whose
+ * function cm6 calls with the update, hands the position fields (changes, changedRanges) to Program.passed (M114). */
+function fields(u: any, show: string[], pass: (v: any) => any = v => v): any {
   const rec: any = {}
   for (const f of show) {
     switch (f) {
@@ -261,8 +271,8 @@ function fields(u: any, show: string[]): any {
       case "focusChanged": rec.focusChanged = u.focusChanged; break
       case "isViewState": rec.isViewState = u.state === u.view.state; break
       case "startIsOld": rec.startIsOld = u.startState !== u.state; break
-      case "changes": rec.changes = u.changes.toJSON(); break
-      case "changedRanges": rec.changedRanges = u.changedRanges.map(crf); break
+      case "changes": rec.changes = pass(u.changes.toJSON()); break
+      case "changedRanges": rec.changedRanges = pass(u.changedRanges.map(crf)); break
       case "startDoc": rec.startDoc = u.startState.doc.toString(); break
       case "doc": rec.doc = u.state.doc.toString(); break
       default: throw new Error("update field " + f)
@@ -289,6 +299,8 @@ o("page.capture", ["harness", "callbacks"], (a, p) => {
     ;(window as any).onerror = null
   } else if (what == "console.error") {
     console.error = (...args: any[]) => { log.push(["console.error", ...args.map(errv)]) }
+  } else if (what == "console.warn") {
+    console.warn = (...args: any[]) => { log.push(["console.warn", ...args.map(errv)]) }
   } else throw new Error("page.capture: " + what)
   return undefined
 })
@@ -359,7 +371,7 @@ o("plugin.define", ["api", "callbacks"], (a, p) => {
     const value: any = {n: 0}
     if (update == "log") value.update = (u: ViewUpdate) => {
       value.n++
-      log.push(show ? [name, "update", fields(u, show)] : [name, "update"])
+      log.push(show ? [name, "update", fields(u, show, v => p.passed("plugin.define", v))] : [name, "update"])
       if (keep) keep.push(u)
       if (reads) log.push([name, "reads", pluginShown(view.plugin(reads))])
     }
@@ -370,7 +382,7 @@ o("plugin.define", ["api", "callbacks"], (a, p) => {
       log.push([name, "destroy"])
       if (destroy == "throw") throw new Error("destroy " + name)
     }
-    if (dvu == "log") value.docViewUpdate = (v: EditorView) => { log.push([name, "docViewUpdate", v.state.doc.length]) }
+    if (dvu == "log") value.docViewUpdate = (v: EditorView) => { log.push([name, "docViewUpdate", p.passed("plugin.define", v.state.doc.length)]) }
     else if (dvu == "throw") value.docViewUpdate = () => { throw new Error("docViewUpdate " + name) }
     if (marks) value.deco = Decoration.set(marks.map(([f, t, c]) => Decoration.mark({class: c}).range(f, t)), true)
     return value
@@ -415,7 +427,7 @@ o("ext.updateListener", ["api", "callbacks", "internal"], (a, p) => {
   if (show) markRead(show)
   const keep = "keep" in a ? p.ev(a.keep) : null
   return EditorView.updateListener.of((u: ViewUpdate) => {
-    log.push(show ? [name, fields(u, show)] : [name])
+    log.push(show ? [name, fields(u, show, v => p.passed("ext.updateListener", v))] : [name])
     if (keep) keep.push(u)
     if (throws == "always" || throws == "withTransactions" && u.transactions.length || throws == "withoutTransactions" && !u.transactions.length)
       throw new Error("boom " + name)
@@ -503,7 +515,7 @@ o("deco.set", ["api"], a => Decoration.set(a.marks.map(([f, t, c]: any[]) => Dec
 o("ext.scrollHandler", ["api", "callbacks"], (a, p) => {
   const log = p.ev(a.log), name = a.name, ret = a.returns
   return EditorView.scrollHandler.of((view, range, opts) => {
-    log.push([name, range.anchor, range.head, {x: opts.x, y: opts.y, xMargin: opts.xMargin, yMargin: opts.yMargin}])
+    log.push([name, p.passed("ext.scrollHandler", range.anchor), p.passed("ext.scrollHandler", range.head), {x: opts.x, y: opts.y, xMargin: opts.xMargin, yMargin: opts.yMargin}])
     if (ret == "throw") throw new Error("handler " + name)
     return ret
   })
@@ -538,6 +550,7 @@ o("measure.make", ["api", "callbacks"], (a, p) => {
   }
   if (write !== undefined) req.write = (value: any, view: EditorView) => {
     if (write == "log") log.push([name, "write", value, view instanceof EditorView])
+    else if (write == "requeue") { log.push([name, "write", value]); view.requestMeasure(req) }
     else if (write == "throw") { log.push([name, "write"]); throw new Error("write " + name) }
     else throw new Error("measure.make: write " + write)
   }
@@ -591,5 +604,8 @@ o("view.scrollerRect", ["api"], (a, p) => { const r = p.ev(a.view).scrollDOM.get
 
 // platform
 o("browser.flags", ["internal"], () => ({mac: browser.mac, windows: browser.windows, linux: browser.linux, ios: browser.ios, android: browser.android}))
+
+// added by the S4 matcher
+o("browser.allFlags", ["internal"], () => ({...browser}))
 
 export const run = lang.run

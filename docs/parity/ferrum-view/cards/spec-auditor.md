@@ -210,16 +210,8 @@ questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
 ## tooltip matcher
 
 **Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/tooltip/gen-s4.ts -->
 
 Chunk `tooltip`: tooltips and their hover units, `dom.ts` `clipMargins`. Its blind list: `raw/tooltip-blind.jsonl`. Coverage sites of your scope with no reason: 19. Notes that rest on a platform or on a window resize (`tooltip.ts`'s resize listener) get fixtures under the platforms and `page.resize`. Your chunk is in `PRE_Q37` (`tools/chunk_checks.py`): give every row of `raw/tooltip-contracts.jsonl` its `units` (`<file>:<line> <symbol>` as `tools/cm6/unit_facts.py` prints them), and add a row for each unit of your scope that reaches the platform and no row names (23 now: `python3 tools/chunk_checks.py ferrum-view tooltip --no-text`, its contracts line); a unit whose every reach is through code not ported that no kept code reads gets a row with `kept: false` (Q39). Once a row has `units`, check 5 fails your chunk as any other.
-
-## extension matcher
-
-**Redoes:** none
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/extension/gen-s4.ts -->
-
-Chunk `extension`: the view's extension points, keymaps and the platform flags. Its blind list: `raw/extension-blind.jsonl`. Coverage sites of your scope with no reason: 7. Rows with only a `golden_note`: 1; with a `corrected` field: 1. Your contracts file holds seven rows keyed `unit:<...>`, no inventory id: write each with `item_id` null and the unit in `units`. Your chunk is in `PRE_Q37` (`tools/chunk_checks.py`): give every row of `raw/extension-contracts.jsonl` its `units` (`<file>:<line> <symbol>` as `tools/cm6/unit_facts.py` prints them), and add a row for each unit of your scope that reaches the platform and no row names (5 now: `python3 tools/chunk_checks.py ferrum-view extension --no-text`, its contracts line); a unit whose every reach is through code not ported that no kept code reads gets a row with `kept: false` (Q39). Once a row has `units`, check 5 fails your chunk as any other.
 
 ## gutter matcher
 
@@ -241,12 +233,6 @@ Chunk `motion`, part 1 of 2: `bidi.ts`, bidi order. Its blind list: `raw/motion-
 <!-- refs:planned docs/parity/ferrum-view/oracle/cm6/motion/gen-s4-2.ts -->
 
 Chunk `motion`, part 2 of 2: `cursor.ts` and the `EditorView` members of motion, coordinates and direction. Its blind list: `raw/motion-blind.jsonl`. You settle the entries the pairing prints whose `cm6` is in `cursor.ts` and `editorview.ts`, and do the common section's row work for the rows and coverage sites of those files. Parts before you settled their files' entries and wrote their generators under `oracle/cm6/motion/`: your new fixtures go in `docs/parity/ferrum-view/oracle/cm6/motion/gen-s4-2.ts`, which `order.json` runs after theirs, ids after the file's last; leave their rows and `settled` fields as they are. You are the chunk's last part: `blind_pair --settled` passes whole. Coverage sites of the chunk with no reason: 14 before part 1. Rows with only a `golden_note`: 1. Your chunk is in `PRE_Q37` (`tools/chunk_checks.py`): give every row of `raw/motion-contracts.jsonl` its `units` (`<file>:<line> <symbol>` as `tools/cm6/unit_facts.py` prints them), and add a row for each unit of your scope that reaches the platform and no row names (6 now: `python3 tools/chunk_checks.py ferrum-view motion --no-text`, its contracts line); a unit whose every reach is through code not ported that no kept code reads gets a row with `kept: false` (Q39). Once a row has `units`, check 5 fails your chunk as any other.
-
-## render matcher, part 2
-
-**Redoes:** none
-
-Chunk `render`, part 2 of 4: `buildtile.ts`. Its blind list: `raw/render-blind.jsonl`. You settle the entries the pairing prints whose `cm6` is in `buildtile.ts`, and do the common section's row work for the rows and coverage sites of those files. Parts before you settled their files' entries and wrote their generators under `oracle/cm6/render/`: your new fixtures go in `docs/parity/ferrum-view/oracle/cm6/render/gen-s4-2.ts`, which `order.json` runs after theirs, ids after the file's last; leave their rows and `settled` fields as they are. Before you report, `blind_pair --settled` fails only on entries outside your files: give their count. Bring to M114 the positions rows of `widget.make` and those render (b) part 2 wrote that name a number cm6 passes to a function an op makes: `where` "callback", the number through `p.passed`, an astral fixture for each behavior the text classes then flag.  The lister placed all 66 units of `buildtile.ts` (reached from no row) under the items whose results they compute, the line, text and update-pass units under `view.cm6.295`; the pairing lists first, for each dimension, the behaviors of any item that cite its unit.
 
 ## render matcher, part 3
 

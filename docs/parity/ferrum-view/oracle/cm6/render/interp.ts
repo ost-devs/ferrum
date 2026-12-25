@@ -112,8 +112,9 @@
 //                                   name; updateDOM(dom, view, from) pushes ["updateDOM", name, dom's text, from's
 //                                   name], rewrites dom's text to name when accepts is true, and returns accepts
 //                                   (false when absent); destroy(dom) pushes ["destroy", name, dom's text];
-//                                   coordsAt(dom, pos, side) pushes ["coordsAt", name, dom's text, pos (pos), side]
-//                                   and returns coords (null when absent)
+//                                   coordsAt(dom, pos, side) pushes ["coordsAt", name, dom's text, pos (pos, a
+//                                   number cm6 passes to the widget, recorded through p.passed), side] and returns
+//                                   coords (null when absent)
 // Block wrappers
 //   wrapper.create {spec: arg}      [BlockWrapper.create(spec)] {api}
 //   wrapper.fields {of: expr}       [{tagName, attributes, rank, startSide, endSide, point, mapMode}] {internal}
@@ -227,7 +228,8 @@
 //                                   the docView's decorations and dynamicDecorationMap for decorations "view", [] and
 //                                   [false] for "none"; {tiles: the tile tree of the root it returns, gotos: the calls
 //                                   to the block wrapper cursor's goto, maxGap (pos): the largest pos - wrapperPos of
-//                                   the builder at a call of updateBlockWrappers}]; fromA, toA (pos) on the view's
+//                                   the builder at a call of updateBlockWrappers, each read in the wrapped method and
+//                                   recorded through p.passed}]; fromA, toA (pos) on the view's
 //                                   document, fromB, toB (pos) on the same document (no change applied) {internal}
 //   textStream.run {view: expr, ops: [[kind, n]]}   [a TextStream over the view's document (the one a new TileUpdate
 //                                   holds) given each op in order: ["skip", len] calls skip(len), ["next", maxLen]
@@ -407,6 +409,15 @@
 // ext.gutter also takes eq (true: the markers' eq returns true for any other marker, so two markers of the op's class
 //   compare equal) and byLines (true: the elementClass is first or others followed by "-" and the document's line
 //   count when lineMarker is called).
+// S4, render matcher part 2 (docs/parity/ferrum-view/cards/spec-auditor.md "render matcher, part 2"; generator
+// docs/parity/ferrum-view/oracle/cm6/render/gen-s4-2.ts):
+//   tileUpdate.spy {log: expr}      [wraps TileUpdate.prototype.run for the rest of the program: each call pushes
+//                                   ["run", changes as [[fromA, toA, fromB, toB]] (pos), the composition's range as
+//                                   [fromA, toA, fromB, toB] (pos) or null], both recorded through p.passed, then
+//                                   runs the original; during that call the update's cache.clear pushes ["clear",
+//                                   the number of tiles in all buckets before it empties them]; undefined]
+//                                   {internal, callbacks}
+//   cache.clear {cache: expr}       [calls the cache's clear(); undefined] {internal}
 import {EditorView, Decoration, WidgetType, BlockWrapper, GutterMarker, gutter, layer, showDialog, getDialog,
   drawSelection, tooltips, showTooltip, ViewPlugin} from "@codemirror/view"
 import {EditorState, StateEffect, StateField, Compartment, Prec, RangeSet, EditorSelection} from "@codemirror/state"
@@ -554,7 +565,12 @@ class W extends WidgetType {
     return this.accepts
   }
   destroy(dom: HTMLElement) { this.log.push(["destroy", this.name, dom.textContent]) }
-  coordsAt(dom: HTMLElement, pos: number, side: number) { this.log.push(["coordsAt", this.name, dom.textContent, pos, side]); return this.coords }
+  /** The program that made the widget (widget.make): coordsAt hands the position cm6 passes it through p.passed (M114). */
+  prog: Program | null = null
+  coordsAt(dom: HTMLElement, pos: number, side: number) {
+    this.log.push(["coordsAt", this.name, dom.textContent, this.prog ? this.prog.passed("widget.make", pos) : pos, side])
+    return this.coords
+  }
 }
 class W2 extends W {}
 class B extends W {
@@ -563,7 +579,9 @@ class B extends W {
 o("widget.make", ["api", "callbacks"], (a, p) => {
   const cls = a.cls == "inline" ? W : a.cls == "other" ? W2 : a.cls == "block" ? B : a.cls == "watch" ? W3 : a.cls == "hidden" ? W4 : null
   if (!cls) throw new Error("render: widget.make cls " + a.cls)
-  return new cls(p.ev(a.log), a.name, a.key ?? a.name, a.accepts ?? false, "coords" in a ? A(p, a.coords) : null, a.tag ?? null, a.style ?? null)
+  const w = new cls(p.ev(a.log), a.name, a.key ?? a.name, a.accepts ?? false, "coords" in a ? A(p, a.coords) : null, a.tag ?? null, a.style ?? null)
+  w.prog = p
+  return w
 })
 
 // ---- block wrappers
@@ -785,7 +803,7 @@ o("tileUpdate.run", ["internal"], (a, p) => {
   const cur = tu.builder.blockWrappers, g = cur.goto
   cur.goto = function (...args: any[]) { gotos++; return g.apply(this, args) }
   const ubw = tu.builder.updateBlockWrappers
-  tu.builder.updateBlockWrappers = function () { maxGap = Math.max(maxGap, this.pos - this.wrapperPos); return ubw.call(this) }
+  tu.builder.updateBlockWrappers = function () { maxGap = Math.max(maxGap, p.passed("tileUpdate.run", this.pos - this.wrapperPos)); return ubw.call(this) }
   const root = tu.run(a.changes.map((c: number[]) => new ChangedRange(c[0], c[1], c[2], c[3])), null)
   return {tiles: tileTree(root), gotos, maxGap}
 })
@@ -1056,3 +1074,18 @@ o("window.viewport", ["harness"], () => {
 })
 o("str.repeat", ["harness"], (a, p) => String(A(p, a.text)).repeat(a.count))
 o("view.docLength", ["api"], (a, p) => p.ev(a.view).state.doc.length)
+
+// ---- S4, render matcher part 2 (buildtile.ts; generator gen-s4-2.ts)
+o("tileUpdate.spy", ["internal", "callbacks"], (a, p) => {
+  const log = p.ev(a.log), proto = TileUpdate.prototype as any, run0 = proto.run
+  proto.run = function (changes: any[], composition: any) {
+    const cache = this.cache, clear0 = cache.clear
+    cache.clear = function () { log.push(["clear", this.buckets.reduce((n: number, b: any[]) => n + b.length, 0)]); return clear0.call(this) }
+    const r = composition && composition.range
+    log.push(["run", p.passed("tileUpdate.spy", changes.map((c: any) => [c.fromA, c.toA, c.fromB, c.toB])),
+      r ? p.passed("tileUpdate.spy", [r.fromA, r.toA, r.fromB, r.toB]) : null])
+    return run0.call(this, changes, composition)
+  }
+  return undefined
+})
+o("cache.clear", ["internal"], (a, p) => { p.ev(a.cache).clear(); return undefined })
