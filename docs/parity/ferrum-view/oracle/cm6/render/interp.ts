@@ -418,6 +418,15 @@
 //                                   the number of tiles in all buckets before it empties them]; undefined]
 //                                   {internal, callbacks}
 //   cache.clear {cache: expr}       [calls the cache's clear(); undefined] {internal}
+// S4, render matcher part 3 (docs/parity/ferrum-view/cards/spec-auditor.md "render matcher, part 3"; generator
+// docs/parity/ferrum-view/oracle/cm6/render/gen-s4-3.ts):
+//   tile.domFlags {of: expr}        [{synced, attrsDirty}: whether of.flags holds TileFlag.Synced (2) and
+//                                   TileFlag.AttrsDirty (4), the two DOM flags tile.flags leaves out] {internal}
+//   tile.sync {of: expr}            [of.sync(); undefined]: writes the tile's attributes (when AttrsDirty), its text (a
+//                                   text tile) and its children into its element {internal}
+//   tile.addBreak {of: expr}        [of.flags |= TileFlag.BreakAfter; undefined]: a flag the builder sets only on lines
+//                                   and block widgets (buildtile.ts:151), given here to a composite {internal}
+//   dom.setAttr {of: expr, name, value}   [of.setAttribute(name, value); undefined] {harness}
 import {EditorView, Decoration, WidgetType, BlockWrapper, GutterMarker, gutter, layer, showDialog, getDialog,
   drawSelection, tooltips, showTooltip, ViewPlugin} from "@codemirror/view"
 import {EditorState, StateEffect, StateField, Compartment, Prec, RangeSet, EditorSelection} from "@codemirror/state"
@@ -1089,3 +1098,9 @@ o("tileUpdate.spy", ["internal", "callbacks"], (a, p) => {
   return undefined
 })
 o("cache.clear", ["internal"], (a, p) => { p.ev(a.cache).clear(); return undefined })
+
+// ---- S4, render matcher part 3 (tile.ts; generator gen-s4-3.ts)
+o("tile.domFlags", ["internal"], (a, p) => { const f = p.ev(a.of).flags; return {synced: !!(f & 2), attrsDirty: !!(f & 4)} })
+o("tile.sync", ["internal"], (a, p) => { p.ev(a.of).sync(); return undefined })
+o("tile.addBreak", ["internal"], (a, p) => { p.ev(a.of).flags |= 1; return undefined })
+o("dom.setAttr", ["harness"], (a, p) => { p.ev(a.of).setAttribute(a.name, a.value); return undefined })
