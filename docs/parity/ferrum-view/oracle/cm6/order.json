@@ -10,7 +10,7 @@
     "gutter": ["gen.ts", "gen-s4.ts"],
     "motion": ["gen-1.ts", "gen-2.ts", "gen-s4.ts", "gen-s4-2.ts"],
     "input": ["gen-1.ts", "gen-2.ts", "gen-3.ts", "gen-s4.ts", "gen-s4-2.ts", "gen-s4-3.ts"],
-    "render": ["gen-1.ts", "gen-2.ts", "gen-3.ts", "gen-4.ts", "gen-s4.ts", "gen-s4-2.ts", "gen-s4-3.ts"]
+    "render": ["gen-1.ts", "gen-2.ts", "gen-3.ts", "gen-4.ts", "gen-s4.ts", "gen-s4-2.ts", "gen-s4-3.ts", "gen-s4-4.ts"]
   },
   "engines": {"decoration": "browser", "heights": "browser", "layer": "browser", "tooltip": "browser", "view": "browser", "extension": "browser", "gutter": "browser", "motion": "browser", "input": "browser", "render": "browser"},
   "fresh_realm": true
