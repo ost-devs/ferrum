@@ -60,6 +60,12 @@ stops: their behaviors are the chunk's to write too.
    `dom_reach`): the question is asked where the kept code meets the platform, and the units that only compute over
    the answer are check 1's. A chunk of PRE_Q37 whose file has no row with `units` is not failed: the check prints
    what it would fail, until its S4 matcher writes them (plan.md "S4: what changes for this crate").
+   A row may carry `via`, units in no chunk's scope that reach the platform and that a unit the row names calls: each
+   such reach of a unit of the scope, a pair (unit, callee), is in the `via` of a row whose `units` names the unit, a
+   kept row when kept code reads the callee's answer or effect (its `question` says what), a `kept: false` row when
+   only code not ported does (tooltip-q10 of ferrum-view). Fails on a `via` entry that is no such callee of a unit its
+   row names, and, for a chunk not in PRE_VIA, on a pair in no row's `via` (full list in
+   .scratch/chunk-checks/<crate>-<chunk>-no-via.jsonl).
 
 `--files` limits the scope to the units of those files (names under the package's src/): a run cut into parts (the plan's
 "S2: the chunks") passes the join on its part's files; the last part runs without it. Exit status 1 when a check fails. The full lists are written to .scratch/chunk-checks/<crate>-<chunk>-*.jsonl.
@@ -268,6 +274,10 @@ def ids_check(d, chunk):
 # Chunks whose (a) run wrote raw/<chunk>-contracts.jsonl before check 5 (Q37): their S4 matcher writes `units`, and
 # the orchestrator empties this set at the end of S4 (plan.md "S4: what changes for this crate").
 PRE_Q37 = {'decoration', 'heights', 'view', 'extension', 'motion', 'layer', 'tooltip', 'gutter'}
+# Chunks whose rows have not yet given each reach through code in no chunk's scope its row's `via` (tooltip-q10 of
+# ferrum-view): printed, not failed; the contracts via runs write them after the last matcher, and the orchestrator
+# empties this set with PRE_Q37 before the join (plan.md, the rows "S4, contracts via" and "Join").
+PRE_VIA = {'decoration', 'heights', 'view', 'extension', 'motion', 'layer', 'tooltip', 'gutter', 'render', 'input'}
 
 
 def unit_key(u):
@@ -305,13 +315,37 @@ def contracts_check(d, crate, chunk, units, files):
                and (not files or r.get('file', '').split('/')[-1] in files) and r['id'] not in items]
     unasked = [{'unit': unit_key(u), 'dom': sorted({x['name'] for x in u['dom']}), 'via': via}
                for u, via in reach if unit_key(u) not in named]
+    # tooltip-q10: a reach through a unit of no chunk's scope is given pair by pair, (unit, callee), in the `via` of a
+    # row whose `units` names the unit: on a kept row the question asks through it (kept code reads its answer or
+    # effect, and the question says what); on a kept false row only code not ported reads it. The callee has no
+    # behaviors anywhere, so the row is the one place its answer is joined to the kept code that reads it.
+    def via_of(k):
+        return {c for c in by[k].get('calls', ()) if c in by and c not in every
+                and (by[c]['dom'] or by[c]['dom_reach'])} if k in by else set()
+    pairs = {(unit_key(u), c) for u, via in reach for c in via}
+    given = {(k, c) for r in rows for k in r.get('units') or () for c in r.get('via') or ()}
+    no_via = sorted(pairs - given)
+    bad_via = sorted({c for r in rows for c in r.get('via') or ()
+                      if not any(c in via_of(k) for k in r.get('units') or ())})
+    via_enforced = chunk not in PRE_VIA
     enforced = not (chunk in PRE_Q37 and not any('units' in r for r in rows))
     print(f"{chunk} contracts: rows {len(rows)}, units of the scope that reach the platform {len(reach)} "
           f"({sum(1 for u, _ in reach if u['dom'])} directly), not named by a row {len(unasked)}; rows disposed CONTRACT "
           f"with no row {len(rowless)}; item ids not in the inventory {len(bad_id)}; unit keys in no chunk's scope {len(bad_unit)}; "
           f"units named only by rows with kept false {len(none_kept)}"
           + ('' if enforced else ' (not enforced: written before check 5, Q37)'))
+    print(f"{chunk} contracts via: reaches through code in no chunk's scope {len(pairs)}, in no row's via {len(no_via)}; "
+          f"via entries that are no such reach of a unit their row names {len(bad_via)}"
+          + ('' if via_enforced else ' (not enforced until the contracts via runs: PRE_VIA, tooltip-q10)'))
     bad = []
+    if no_via:
+        p = write(crate, chunk, 'no-via', [{'unit': k, 'via': c} for k, c in no_via])
+        if via_enforced:
+            bad.append(f"{len(no_via)} reaches through code in no chunk's scope in no row's via (all in {p}): "
+                       + ', '.join(f"{k.split('/')[-1]} -> {c.split('/')[-1]}" for k, c in no_via[:SHOW]))
+    if bad_via:
+        bad.append(f"{len(bad_via)} via entries that are no call of a unit their row names to code in no chunk's "
+                   "scope that reaches the platform: " + ', '.join(bad_via[:SHOW]))
     if unasked:
         p = write(crate, chunk, 'unasked', unasked)
         bad.append(f"{len(unasked)} units that reach the platform named by no contracts row (all in {p}): "

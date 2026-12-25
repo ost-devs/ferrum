@@ -66,7 +66,7 @@ raw/names.jsonl            §7: names the mechanical conversion may not settle
 raw/decisions.jsonl        the consultant's decisions about single items (README.md §3); nobody else writes it
 raw/improvements.jsonl     the consultant's register of ways to be better than cm6 (README.md §1); nobody else writes it
 raw/xc.jsonl               capabilities needed from lower crates, and offered to higher ones
-raw/contracts.jsonl        for a crate with `CONTRACT` items: per platform question, its item (or none) and the units where the code reaches the platform, the logic's use of each answer, the smallest fake (§7)
+raw/contracts.jsonl        for a crate with `CONTRACT` items: per platform question, its item (or none), the units where the code reaches the platform and the calls to code not ported it asks through (`via`, §5 item 9), the logic's use of each answer, the smallest fake (§7)
 raw/coverage.jsonl         §8 item 1: lines and branches of cm6 no recorded run reaches (written by the tool)
 raw/fixture-ops.jsonl      §8 item 1: per chunk and op, its kinds and the fixtures and behaviors that run it (written by the tool)
 raw/replay.jsonl           what the crate's fixture replayer does with each op that is not only `api` (the consultant, at S5); nobody else writes it
@@ -165,6 +165,8 @@ For every item in scope (`CORE`, `CONTRACT`, the core-owned part of `SURFACE`, a
    - the smallest fake that reproduces cm6's tests: fixed-width cells, fixed line height, a hand-built tree.
 
    A unit whose every reach of the platform is through code not ported, and whose answer or effect no kept code reads (a DOM node created for the browser, a clock read stored only for code not ported), asks nothing: it is named by a row marked `kept: false`, with no item, whose `question` says each reach and why nothing kept reads it, so that the check counts it apart and the design reads it against the code instead of counting it as a question (`docs/decisions/ferrum-view.md` "Q39").
+
+   A row's `units` say where its question reaches the platform, not that every reach of each unit is that question. A unit's own reads lie on branches the skeleton join holds to behaviors; a reach through a call to code not ported has no behavior anywhere, so each such call of a unit (where the crate's S1 wrote unit facts, the pairs check 5 prints) is named in the `via` of a row that names the unit: a row that asks, whose `question` then says what the kept code reads of that call's answer or effect, or a `kept: false` row, when only code not ported reads it; one unit may be named by both kinds (`docs/decisions/ferrum-view.md` "tooltip-q10").
 
 ## 6. Tests
 
