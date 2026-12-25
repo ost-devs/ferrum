@@ -31,6 +31,11 @@
 // between the program and cm6, callback arguments and recorded values included; each has its row in
 // docs/parity/ferrum-view/raw/view-positions.jsonl, which names the text it is measured on. Pixels (coordinates,
 // heights, scroll offsets, margins), counts, line numbers, levels, flags, sides and directions are not positions.
+// A position cm6 passes to a function an op makes (ext.updateListener's "head", plugin.define's docViewUpdate length,
+// measure.make's "viewport", ext.scrollHandler's range, ext.decoSet's dynamic viewport) is handed to `Program.passed`
+// under that op's name where the function records it (tools/cm6/program.ts; its positions row says `where` "callback").
+// Platforms. A fixture's top-level `platform` (tools/cm6/browser.ts `UA`) chooses the page; the S4 cases of gen-s4.ts
+// run some programs under android, ios, safari and gecko, where the branch they reach reads it.
 //
 // Ops of the chunk (result in brackets; kinds in braces).
 // The language's browser ops (tools/cm6/page.ts, registered by browserOps): clock.advance {ms} {harness}; input.mouse
@@ -224,6 +229,74 @@
 //   view.mutateText {view: expr, index, text}   [undefined] sets the nodeValue of the first text node of the index-th
 //                                   .cm-line element to text: a DOM change cm6's observer sees {harness}
 //   view.scrollSnapshot {view: expr}   [view.scrollSnapshot()] {api}
+// Added by the S4 matcher (gen-s4.ts)
+//   add {a: arg, b: arg}            [a + b] {harness}
+//   view.domShape {view: expr}      [{tag: view.dom.tagName, children: [[tagName, className] of each child of view.dom],
+//                                   announce: {isFirstChild, className, ariaLive}, scroller: {isSecondChild, className,
+//                                   tabIndex}, content: {tag, parentIsScroller, childOfScrollerCount}, connected:
+//                                   view.dom.isConnected, parentIsEditor: view.dom.parentNode is <div id="editor">}]
+//                                   {api}
+//   view.rootKind {view: expr}      ["document" when view.root === document, "shadow" when it is a ShadowRoot, else
+//                                   "other"] {api}
+//   view.observerState {view: expr} [{androidKey: the delayed Android key's key or null, force: its force flag or null,
+//                                   delayedFlush: "frame" when observer.delayedFlush > -1, else -1, editContext: whether
+//                                   the observer made an EditContext}] {internal}
+//   view.appendBlock {view: expr, index, remove?}   [undefined] appends a <div> holding the text "zz" to the index-th
+//                                   .cm-line element: a childList mutation adding a block element, as iOS inserts on
+//                                   Enter; with remove true it removes it again at once (two records, the text as before)
+//                                   {harness}
+//   view.scrollOffsetVar {view: expr}   [view.scrollDOM.style.getPropertyValue("--scroll-offset"), "" when unset]
+//                                   {internal}
+//   view.domClass {view: expr}      [the class list of view.dom, as an array] {api}
+//   view.contentAttr {view: expr, name}   [view.contentDOM.getAttribute(name)] {api}
+//   view.inputState {view: expr}    [{lastIOSMomentumScroll, lastContextMenu, touchActive} of view.inputState] {internal}
+//   view.styleModules {view: expr}  [the view's mounted style module array (styleModules), for `same`] {internal, identity}
+//   ext.contentAttributes {attrs, asFunction?}   [EditorView.contentAttributes.of(attrs), or of(() => attrs) with
+//                                   asFunction true] {api}
+//   ext.lineWrapping {}             [EditorView.lineWrapping] {api}
+//   ext.editable {value}            [EditorView.editable.of(value)] {api}
+//   ext.readOnly {value}            [EditorState.readOnly.of(value)] {api}
+//   ext.keyLog {log: expr}          [EditorView.domEventHandlers({keydown})] {api, callbacks}: each keydown event that
+//                                   reaches the handlers pushes ["keydown", event.key, event.keyCode, synthetic] (the
+//                                   flag dispatchKey, dom.ts:338, sets on the events it makes) and returns false
+//   ext.decoSet also takes replaces: [[from (pos), to (pos)]], each Decoration.replace({}).range(from, to)
+//   plugin.define also takes create "logFocus": c(view) pushes [name, "create", view.hasFocus]; and askOnCreate: expr,
+//                                   with which c(view) pushes [name, "create", view.plugin(askOnCreate)?.seen ?? null]
+//   page.removeFonts {}             [undefined] makes document.fonts undefined (an own property shadowing the
+//                                   prototype's getter), as in an engine without the CSS Font Loading API {harness}
+//   page.documentFocus {focused}    [undefined] replaces document.hasFocus with a function returning focused: the page
+//                                   emulates focus, so document.hasFocus() is otherwise always true {harness}
+//   page.contextMenu {view: expr}   [undefined] dispatches new MouseEvent("contextmenu", {bubbles: true, cancelable:
+//                                   true}) on view.contentDOM, an untrusted event on which cm6's contextmenu observer runs
+//                                   as on a trusted one (input.ts handleEvent reads no isTrusted) {harness}
+//   page.editorTransform {scale}    [undefined] sets <div id="editor">'s style.transform to scale(scale), origin 0 0
+//                                   {harness}
+//   page.visualViewportState {}     [{height, offsetTop, innerHeight} of window.visualViewport and window] {harness}
+//   page.capture also takes what "unhandledrejection": a listener that pushes ["unhandledrejection", String(reason)]
+//                                   for each promise rejection no handler took, and marks it handled
+//   view.create's config also takes parent "shadow" (a <div> inside a shadow root attached to a <div> appended to
+//                                   <div id="editor">), "shadowRoot" (that shadow root itself), "detached" (a <div> in no
+//                                   document), and root "document" (config.root = document) or "shadow" (config.root =
+//                                   the shadow root made for parent "shadow" or "shadowRoot", else a new one on a
+//                                   <div> appended to <div id="editor">)
+//   dom.scrollWalk {setup, at, side, x, y, xMargin?, yMargin?, ltr?, margins?, scale?, innerPosition?}   [where scrollRectIntoView
+//                                   moved things, on a test page built per setup in <div id="editor"> (emptied) or the
+//                                   document: the target is an empty <span> placed absolutely at at = [x, y] px inside
+//                                   the content (1000 x 1000 px) of a 100 x 100 px scroller (overflow auto), and the
+//                                   rectangle passed is {left, right: left + 8, top, bottom: top + 20} from the span's
+//                                   client rectangle. setup "shadow": the scroller inside a shadow root of a host <div>;
+//                                   "slot": the scroller inside a shadow root, holding a <slot> to which the light-DOM
+//                                   content (holding the span) is assigned; "nested": the scroller at top 500 inside an
+//                                   outer scroller of 200 x 200 px with content 10 x 2000 px; "scaled": the scroller with
+//                                   transform scale(scale), origin 0 0; "window": no scroller, the span at `at` inside a
+//                                   static <div> of 10 x 3000 px appended to the body (#editor emptied), so that the
+//                                   window scrolls; "outsideBody": the scroller inside a <div> appended to the <html>
+//                                   element after the body; "foreignDoc": the scroller in a document made by
+//                                   document.implementation.createHTMLDocument (no window). margins: each {left?,
+//                                   right?, top?, bottom?, elt} with elt "body" (document.body) or "inner" (the content
+//                                   element of the inner scroller). xMargin, yMargin 5 and ltr true when absent. Result
+//                                   {scroller: [scrollLeft, scrollTop] of the (inner) scroller, or null for "window",
+//                                   outer: [scrollLeft, scrollTop] for "nested", window: [scrollX, scrollY]}] {internal}
 // dom.ts and index.ts {internal}
 //   flattenRect {rect, toLeft}      [{rect: flattenRect(rect, toLeft), same: the result === rect}] (dom.ts is not
 //                                   exported: the module the package loads)
@@ -282,6 +355,8 @@ o("page.capture", ["harness", "callbacks"], (a, p) => {
   } else if (what == "console.error" || what == "console.warn") {
     const k = what == "console.error" ? "error" : "warn"
     ;(console as any)[k] = (...args: any[]) => { log.push([what, ...args.map(show)]) }
+  } else if (what == "unhandledrejection") {
+    window.addEventListener("unhandledrejection", e => { log.push(["unhandledrejection", show(e.reason)]); e.preventDefault() })
   } else throw new Error("page.capture: " + what)
   return undefined
 })
@@ -306,7 +381,7 @@ o("ext.updateListener", ["api", "callbacks", "internal"], (a, p) => {
         case "flags": rec.flags = (u as any).flags; break
         case "doc": rec.doc = u.state.doc.toString(); break
         case "docChanged": rec.docChanged = u.docChanged; break
-        case "head": rec.head = u.state.selection.main.head; break
+        case "head": rec.head = p.passed("ext.updateListener", u.state.selection.main.head); break
         case "focusChanged": rec.focusChanged = u.focusChanged; break
         case "viewportChanged": rec.viewportChanged = u.viewportChanged; break
         case "heightChanged": rec.heightChanged = u.heightChanged; break
@@ -344,10 +419,11 @@ function query(view: EditorView, q: string): any {
 }
 o("plugin.define", ["api", "callbacks", "internal"], (a, p) => {
   const log = p.ev(a.log), name = a.name, create = a.create, update = a.update, destroy = a.destroy, dvu = a.docViewUpdate
-  const ask = "ask" in a ? p.ev(a.ask) : null
+  const ask = "ask" in a ? p.ev(a.ask) : null, askOnCreate = "askOnCreate" in a ? p.ev(a.askOnCreate) : null
   const holder: any = {armed: null}
   const plugin: any = ViewPlugin.define(view => {
-    log.push(create == "logState" ? [name, "create", (view as any).updateState] : [name, "create"])
+    log.push(create == "logState" ? [name, "create", (view as any).updateState] : create == "logFocus" ? [name, "create", view.hasFocus]
+      : askOnCreate ? [name, "create", (view.plugin(askOnCreate) as any)?.seen ?? null] : [name, "create"])
     if (create == "throw") throw new Error("create " + name)
     const value: any = {
       seen: 0,
@@ -366,7 +442,7 @@ o("plugin.define", ["api", "callbacks", "internal"], (a, p) => {
       log.push(destroy == "logFocus" ? [name, "destroy", view.root.activeElement === view.contentDOM] : [name, "destroy"])
       if (destroy == "throw") throw new Error("destroy " + name)
     }
-    if (dvu == "log") value.docViewUpdate = (v: EditorView) => { log.push([name, "docViewUpdate", v.state.doc.length]) }
+    if (dvu == "log") value.docViewUpdate = (v: EditorView) => { log.push([name, "docViewUpdate", p.passed("plugin.define", v.state.doc.length)]) }
     else if (dvu == "throw") value.docViewUpdate = () => { throw new Error("docViewUpdate " + name) }
     return value
   })
@@ -387,7 +463,7 @@ o("measure.make", ["api", "callbacks", "internal"], (a, p) => {
       case "throw": throw new Error("read " + name)
       case "state": log.push([name, "read", (view as any).updateState]); r = name; break
       case "coords": { const st = (view as any).updateState; const c = view.coordsAtPos(0); log.push([name, "read", st, c ? "rect" : "null"]); r = 1; break }
-      case "viewport": log.push([name, "read", {from: view.viewport.from, to: view.viewport.to}]); r = 0; break
+      case "viewport": log.push([name, "read", p.passed("measure.make", {from: view.viewport.from, to: view.viewport.to})]); r = 0; break
       case "dispatch": log.push([name, "read"]); view.dispatch({}); break
       default: throw new Error("measure.make: read " + read)
     }
@@ -421,7 +497,7 @@ o("fn.lastView", ["harness", "identity"], (a, p) => p.ev(a.of).lastView)
 o("ext.scrollHandler", ["api", "callbacks"], (a, p) => {
   const log = p.ev(a.log), name = a.name, ret = a.returns
   return EditorView.scrollHandler.of((view, range, opts) => {
-    log.push([name, range.anchor, range.head, {x: opts.x, y: opts.y, xMargin: opts.xMargin, yMargin: opts.yMargin}])
+    log.push([name, ...p.passed("ext.scrollHandler", [range.anchor, range.head]), {x: opts.x, y: opts.y, xMargin: opts.xMargin, yMargin: opts.yMargin}])
     if (ret == "throw") throw new Error("handler " + name)
     return ret
   })
@@ -452,13 +528,14 @@ o("ext.decoSet", ["api", "callbacks"], (a, p) => {
   const ranges: any[] = []
   for (const [from, to, cls] of a.marks ?? []) ranges.push(Decoration.mark({class: cls}).range(from, to))
   for (const [pos, h] of a.blocks ?? []) ranges.push(Decoration.widget({widget: new BlockW(h), block: true, side: -1}).range(pos))
+  for (const [from, to] of a.replaces ?? []) ranges.push(Decoration.replace({}).range(from, to))
   const set = Decoration.set(ranges, true)
   const facet = a.facet == "decorations" ? EditorView.decorations : a.facet == "outerDecorations" ? EditorView.outerDecorations : null
   if (!facet) throw new Error("ext.decoSet: facet " + a.facet)
   if (!("dynamic" in a)) return facet.of(set)
   const log = p.ev(a.dynamic.log), name = a.dynamic.name, when: string | undefined = a.dynamic.throwWhen
   return facet.of((view: EditorView) => {
-    log.push([name, view.viewport.from, view.viewport.to])
+    log.push([name, ...p.passed("ext.decoSet", [view.viewport.from, view.viewport.to])])
     if (when != null && view.state.doc.toString().includes(when)) throw new Error("deco " + name)
     return set
   })
@@ -506,7 +583,20 @@ o("view.create", ["api"], (a, p) => {
   if ("scrollTo" in k) c.scrollTo = p.ev(k.scrollTo)
   if ("dispatchTransactions" in k) c.dispatchTransactions = p.ev(k.dispatchTransactions)
   if ("dispatch" in k) c.dispatch = p.ev(k.dispatch)
-  if ("parent" in k && k.parent) c.parent = editorParent()
+  let shadow: ShadowRoot | null = null
+  const makeShadow = () => { const host = document.createElement("div"); editorParent().appendChild(host); return shadow = host.attachShadow({mode: "open"}) }
+  if ("parent" in k && k.parent) {
+    if (k.parent === true) c.parent = editorParent()
+    else if (k.parent == "shadow") { const d = document.createElement("div"); makeShadow().appendChild(d); c.parent = d }
+    else if (k.parent == "shadowRoot") c.parent = makeShadow()
+    else if (k.parent == "detached") c.parent = document.createElement("div")
+    else throw new Error("view.create: parent " + k.parent)
+  }
+  if ("root" in k) {
+    if (k.root == "document") c.root = document
+    else if (k.root == "shadow") c.root = shadow ?? makeShadow()
+    else throw new Error("view.create: root " + k.root)
+  }
   return new EditorView(c)
 })
 o("view.dispatch", ["api"], (a, p) => { p.ev(a.view).dispatch(...a.args.map((x: any) => A(p, x))); return undefined })
@@ -584,6 +674,95 @@ o("view.mutateText", ["harness"], (a, p) => {
   return undefined
 })
 o("view.scrollSnapshot", ["api"], (a, p) => p.ev(a.view).scrollSnapshot())
+
+// added by the S4 matcher
+o("add", ["harness"], (a, p) => A(p, a.a) + A(p, a.b))
+o("view.domShape", ["api"], (a, p) => {
+  const v = p.ev(a.view), d = v.dom, kids = Array.from(d.children) as HTMLElement[]
+  return {tag: d.tagName, children: kids.map(k => [k.tagName, k.className]),
+    announce: {isFirstChild: kids[0] === v.announceDOM, className: v.announceDOM.className, ariaLive: v.announceDOM.getAttribute("aria-live")},
+    scroller: {isSecondChild: kids[1] === v.scrollDOM, className: v.scrollDOM.className, tabIndex: v.scrollDOM.tabIndex},
+    content: {tag: v.contentDOM.tagName, parentIsScroller: v.contentDOM.parentNode === v.scrollDOM, childOfScrollerCount: v.scrollDOM.children.length},
+    connected: d.isConnected, parentIsEditor: d.parentNode === editorParent()}
+})
+o("view.rootKind", ["api"], (a, p) => { const r = p.ev(a.view).root; return r === document ? "document" : r instanceof ShadowRoot ? "shadow" : "other" })
+o("view.observerState", ["internal"], (a, p) => {
+  const ob: any = (p.ev(a.view) as any).observer, k = ob.delayedAndroidKey
+  return {androidKey: k ? k.key : null, force: k ? k.force : null, delayedFlush: ob.delayedFlush > -1 ? "frame" : ob.delayedFlush, editContext: !!ob.editContext}
+})
+o("view.appendBlock", ["harness"], (a, p) => {
+  const line = p.ev(a.view).contentDOM.querySelectorAll(".cm-line")[a.index], d = document.createElement("div")
+  d.textContent = "zz"; line.appendChild(d); if (a.remove) d.remove(); return undefined
+})
+o("view.scrollOffsetVar", ["internal"], (a, p) => p.ev(a.view).scrollDOM.style.getPropertyValue("--scroll-offset"))
+o("view.domClass", ["api"], (a, p) => Array.from(p.ev(a.view).dom.classList))
+o("view.contentAttr", ["api"], (a, p) => p.ev(a.view).contentDOM.getAttribute(a.name))
+o("view.inputState", ["internal"], (a, p) => { const i: any = (p.ev(a.view) as any).inputState; return {lastIOSMomentumScroll: i.lastIOSMomentumScroll, lastContextMenu: i.lastContextMenu, touchActive: i.touchActive} })
+o("view.styleModules", ["internal", "identity"], (a, p) => (p.ev(a.view) as any).styleModules)
+o("ext.contentAttributes", ["api"], a => { const at = a.attrs; return EditorView.contentAttributes.of(a.asFunction ? () => at : at) })
+o("ext.lineWrapping", ["api"], () => EditorView.lineWrapping)
+o("ext.editable", ["api"], a => EditorView.editable.of(a.value))
+o("ext.readOnly", ["api"], a => EditorState.readOnly.of(a.value))
+o("ext.keyLog", ["api", "callbacks"], (a, p) => {
+  const log = p.ev(a.log)
+  return EditorView.domEventHandlers({keydown(e: KeyboardEvent) { log.push(["keydown", e.key, e.keyCode, !!(e as any).synthetic]); return false }})
+})
+o("page.removeFonts", ["harness"], () => { Object.defineProperty(document, "fonts", {value: undefined, configurable: true}); return undefined })
+o("page.documentFocus", ["harness"], a => { const f = !!a.focused; (document as any).hasFocus = () => f; return undefined })
+o("page.contextMenu", ["harness"], (a, p) => { p.ev(a.view).contentDOM.dispatchEvent(new MouseEvent("contextmenu", {bubbles: true, cancelable: true})); return undefined })
+o("page.editorTransform", ["harness"], a => { const e = editorParent(); e.style.transformOrigin = "0 0"; e.style.transform = `scale(${a.scale})`; return undefined })
+o("page.visualViewportState", ["harness"], () => ({height: window.visualViewport!.height, offsetTop: window.visualViewport!.offsetTop, innerHeight: window.innerHeight}))
+o("dom.scrollWalk", ["internal"], a => {
+  const host = editorParent()
+  host.textContent = ""
+  const setup: string = a.setup
+  const box = (doc: Document) => {
+    const sc = doc.createElement("div")
+    sc.style.cssText = "position: absolute; left: 0; top: 0; width: 100px; height: 100px; overflow: auto"
+    const inner = doc.createElement("div"); inner.style.cssText = "position: relative; width: 1000px; height: 1000px"
+    sc.appendChild(inner)
+    return {sc, inner}
+  }
+  const span = document.createElement("span")
+  span.style.cssText = `position: absolute; left: ${a.at[0]}px; top: ${a.at[1]}px`
+  let sc: HTMLElement | null = null, inner: HTMLElement | null = null, outer: HTMLElement | null = null, target: HTMLElement = span
+  if (setup == "shadow") {
+    const h = document.createElement("div"); host.appendChild(h)
+    ;({sc, inner} = box(document)); h.attachShadow({mode: "open"}).appendChild(sc); inner.appendChild(span)
+  } else if (setup == "slot") {
+    const h = document.createElement("div"); host.appendChild(h)
+    ;({sc, inner} = box(document)); inner.appendChild(document.createElement("slot")); h.attachShadow({mode: "open"}).appendChild(sc)
+    const light = document.createElement("div"); light.style.cssText = "position: absolute; left: 0; top: 0; width: 1000px; height: 1000px"
+    light.appendChild(span); h.appendChild(light)
+  } else if (setup == "nested") {
+    outer = document.createElement("div")
+    outer.style.cssText = "position: absolute; left: 0; top: 0; width: 200px; height: 200px; overflow: auto"
+    const pad = document.createElement("div"); pad.style.cssText = "height: 2000px; width: 10px; position: relative"
+    outer.appendChild(pad); host.appendChild(outer)
+    ;({sc, inner} = box(document)); sc.style.top = "500px"; if (a.innerPosition) sc.style.position = a.innerPosition; pad.appendChild(sc); inner.appendChild(span)
+  } else if (setup == "scaled") {
+    ;({sc, inner} = box(document)); sc.style.transformOrigin = "0 0"; sc.style.transform = `scale(${a.scale})`; host.appendChild(sc); inner.appendChild(span)
+  } else if (setup == "window") {
+    const tall = document.createElement("div"); tall.style.cssText = "position: relative; width: 10px; height: 3000px"
+    tall.appendChild(span); document.body.appendChild(tall)
+  } else if (setup == "outsideBody") {
+    const d = document.createElement("div"); d.style.cssText = "position: absolute; left: 0; top: 0"
+    ;({sc, inner} = box(document)); d.appendChild(sc); document.documentElement.appendChild(d); inner.appendChild(span)
+  } else if (setup == "foreignDoc") {
+    const doc = document.implementation.createHTMLDocument("")
+    ;({sc, inner} = box(doc)); doc.body.appendChild(sc); target = doc.createElement("span"); inner.appendChild(target)
+  } else throw new Error("dom.scrollWalk: setup " + setup)
+  const r = target.getBoundingClientRect()
+  const xm = "xMargin" in a ? a.xMargin : 5, ym = "yMargin" in a ? a.yMargin : 5, ltr = "ltr" in a ? a.ltr : true
+  const margins = ("margins" in a ? a.margins : []).map((m: any) => {
+    const {elt, ...rest} = m
+    return {...rest, elt: elt == "inner" ? inner : elt == "body" ? document.body : (() => { throw new Error("dom.scrollWalk: elt " + elt) })()}
+  })
+  scrollRectIntoView(target, {left: r.left, right: r.left + 8, top: r.top, bottom: r.top + 20}, margins, a.side, a.x, a.y, xm, ym, ltr)
+  const out: any = {scroller: sc ? [sc.scrollLeft, sc.scrollTop] : null, window: [window.scrollX, window.scrollY]}
+  if (outer) out.outer = [outer.scrollLeft, outer.scrollTop]
+  return out
+})
 
 // dom.ts and index.ts
 o("flattenRect", ["internal"], a => { const r = a.rect; const f = flattenRect(r, a.toLeft); return {rect: rect(f), same: f === r} })
