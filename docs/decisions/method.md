@@ -4963,3 +4963,18 @@ The consultant, kind `method`, at the same call.
 **Binding text.** For `ferrum-view`: `docs/parity/ferrum-view/plan.md`, the paragraph "Item 3 draws its sample" and the D4 bullet; `tools/spec_verify.py` (`VIA_KINDS`, the contract row's `via`). For the tool: the expectation E275, read at the plan call of that crate's specification.
 
 **Checked against.** `tools/cm6/used_by.cjs` at 3375b84: lines 397–402 add, for an argument whose class differs from the contextual type, every member matching a property of that type (the `cache.add(tile)` edge); line 419 and the `targets` of line 421 add `owner(d)` for any identifier resolved to a declaration, called or not (the `windowSpace` edge), and `dispatch(d)` for overrides (lines 341–369). `tools/chunk_checks.py` check 5 reads `calls` as given. The M121 question's counts are the via runs' reports.
+
+## 2026-12-25 · The method review before `ferrum-view`'s S4 item 3
+The consultant, kind `method`, at the same call as M120 to M123.
+
+**Where the tokens went.** Worker runs since the seventh interval review: 740,064. The two coverage runs took 185,427 against 207,000. The four contracts via runs took 554,637 against about 722,000; each came in under its figure (0.53 to 0.97). The join was the orchestrator's, with tools, and is not measured. No figure is refit mid-stage (M62). The new item 3 figures (M123) are priced from these runs and from `ferrum-state`'s samples, and the pilot refits them.
+
+**Defects found by a later step.**
+- The join's first whole run failed because 31 generators read the chunk files that the join removes. The orchestrator recorded it at the join.
+- The extension coverage run was given `dom.ts:309`, a site in no unit. The plan's coverage sentence ("by the chunk of its file", written at the sixth interval review) named no source for a file's chunk, and the run read it as a chunk's scope. This is recorded as a low escape of class `plan`, fixed at its cause: the sentence now names `raw/files.jsonl` and the site in no unit. The routing chosen was sound in substance, since the reason holds at `dom.ts:307-309`, and item 3 reads all 16 coverage reasons (M123).
+
+**Not a defect.** Line 3 of `docs/parity/ferrum-view/cards/spec-auditor.md` still names "a coverage run or a contracts via run" after those sections left the card. No run read the card in that state, so nothing was produced from it. The orchestrator rewrites the line in its next card commit, which also removes the "S4 matcher, every matcher run" section (all ten matchers have merged) and adds item 4's section.
+
+**Expectations settled.** E266 confirmed: only the full run and the join wrote `raw/fixture-ops.jsonl`. E269 confirmed: 7 sites left without a reason after the last matcher, brought to 0 within 0.92 and 0.87 of the coverage runs' figures. Its third clause is now a gate (M119), and the truth of the reasons is E272's measure. New: E271 and E272 (M122, M120), E273 and E274 (M123), E275 (M121).
+
+**Changes this call made to text a running session holds.** `docs/workflow/specification.md` §4, §8 items 3 and 5, Appendix B; `.claude/agents/verifier.md`; `docs/parity/ferrum-view/plan.md`: the row "S4, items 3 and 4", the coverage sentence and the paragraph "Item 3 draws its sample" of "S4: what changes for this crate", and the D4 bullet; `tools/spec_verify.py` (new), `tools/spec_check.py` and `tools/README.md`.
