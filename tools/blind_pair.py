@@ -7,6 +7,9 @@ written by a lister that has not seen the chunk's rows, against the behaviors.
   python3 tools/blind_pair.py <crate> <chunk>             the pairing, for the chunk's matcher
   python3 tools/blind_pair.py <crate> <chunk> --settled   the pairing, failing on an entry it prints that the matcher
                                                           has not settled (the matcher's check before it reports)
+  python3 tools/blind_pair.py <crate> <chunk> --settled --files <f>[,<f>...]
+                                                          the same on the entries a line of whose cm6 is in the files
+                                                          (name, or name:a-b[;c-d]), counting the others: a part's check
 
 raw/<chunk>-blind.jsonl holds one entry per line: `item_id` (an inventory row of the chunk not disposed DROP), `kind`
 ("result", "dimension" or "call"), `text`, `cm6` (`mirrors/cm6/<package>/src/<file>:<line>` or `:<a>-<b>`), and for a
@@ -178,6 +181,8 @@ def settled_check(crate, chunk, rows):
     narrow = [{f: [(a, z) for a, z in rs if z - a < 3] for f, rs in cc.ranges(b.get("cm6")).items()} for _, b in beh]
     bad = []
     for n, r in enumerate(rows, 1):
+        if r["kind"] == "skip":
+            continue
         if r["kind"] != "dimension":
             ls = lines_of(r["cm6"])
             if any(a <= x <= z for rs in narrow for f, ns in ls.items() for a, z in rs.get(f, ()) for x in ns):
@@ -244,9 +249,26 @@ def main():
             print(l)
     print(f"full list: {os.path.relpath(path, ROOT)}")
     if settled:
-        bad = settled_check(crate, chunk, rows)
+        outside = 0
+        if "--files" in args:
+            # a part's files: name or name:a-b[;c-d] (input.ts:1-335;871-1026); an entry is the part's when a line of
+            # its `cm6` falls in them, and the others are counted, not checked (the part's own check before it reports)
+            spec = {}
+            for f in args[args.index("--files") + 1].split(","):
+                name, _, rs = f.partition(":")
+                spec[name] = [tuple(int(x) for x in r.split("-")) if "-" in r else (int(r), int(r)) for r in rs.split(";")] if rs else None
+            def mine(r):
+                return any(os.path.basename(f) in spec and (spec[os.path.basename(f)] is None or any(a <= x <= z for a, z in spec[os.path.basename(f)] for x in ns))
+                           for f, ns in lines_of(r["cm6"]).items())
+            keep = [r if mine(r) else None for r in rows]
+            outside = sum(1 for r in keep if r is None)
+            bad = [b for b in settled_check(crate, chunk, [r or {"kind": "skip"} for r in keep]) if b]
+        else:
+            bad = settled_check(crate, chunk, rows)
         for b in bad[:30]:
             print("FAIL", b)
+        if outside:
+            print(f"entries outside --files, not checked: {outside}")
         print(f"settled check {'failed: ' + str(len(bad)) if bad else 'passed'}")
         return 1 if bad else 0
     return 0
