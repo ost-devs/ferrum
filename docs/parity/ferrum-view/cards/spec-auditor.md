@@ -140,8 +140,8 @@ write what is missing. The sections "Rows" and "Fixtures" hold the forms of what
 
 **Write only**, for your chunk `<c>`, under `docs/parity/ferrum-view/`: `oracle/cm6/<c>/` (your `interp.ts`, your
 generator, probes), `fixtures/<c>.jsonl`, `raw/<c>-positions.jsonl`, rows appended to `raw/<c>-questions.jsonl`. In
-`raw/<c>-behaviors.jsonl` and `raw/<c>-throws.jsonl`: new rows (ids after the item's last), `fixtures` and
-`golden_note`, and in a row whose `text` (of a throws row: `error`, `condition`) a run shows wrong or narrower than its
+`raw/<c>-behaviors.jsonl` and `raw/<c>-throws.jsonl`: new rows (ids after the item's last), `fixtures`,
+`golden_note`, a `hazards` entry as the list below says, and in a row whose `text` (of a throws row: `error`, `condition`) a run shows wrong or narrower than its
 input class, that field corrected with `corrected: [{"was": <the old text; for a throws row, an object of each field
 changed with its old value>, "fixtures": [<ids that show it>], "why": <one line>}]` added. In `raw/<c>-tests.jsonl`
 and `raw/<c>-contracts.jsonl`, what your run section names. In `raw/<c>-blind.jsonl`, only a `settled` field on the
@@ -173,6 +173,8 @@ you find wrong (no such result, a line that does not turn) is settled the same w
   the platforms `linux`, `mac`, `windows`, `android`, `ios`, `safari`, `gecko`; `tools/cm6/page.ts`: `page.resize`,
   `page.visualViewport`): give the row fixtures; remove a note they make untrue, and narrow one they leave partial to
   the branches still unreached, each as `` `<file>:<line>` `` with why no run reaches it;
+- each `hazards` entry that says no fixture or platform reaches a branch your fixtures now reach: remove it, or narrow it
+  to what still is not reached;
 - each coverage site of your scope: a fixture that reaches it, or that note on the behavior that owns its branch; where
   no behavior owns it, a line in your report (`file:line`, why no input reaches it or why it is out of scope), from
   which the orchestrator writes the `verification.md` `## Coverage` entry. `spec_check --chunk <c>` run without
@@ -190,12 +192,6 @@ printed and how many each way settled (already stated, new behavior, new fixture
 fixtures you added, the rows you corrected with their ids, the notes you removed or narrowed, the coverage sites left
 with neither a fixture nor a note and why, the behaviors flagged by the text classes with their fixtures, your
 questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
-
-## tooltip matcher
-
-**Redoes:** none
-
-Chunk `tooltip`: tooltips and their hover units, `dom.ts` `clipMargins`. Its blind list: `raw/tooltip-blind.jsonl`. Coverage sites of your scope with no reason: 19. Notes that rest on a platform or on a window resize (`tooltip.ts`'s resize listener) get fixtures under the platforms and `page.resize`. Your chunk is in `PRE_Q37` (`tools/chunk_checks.py`): give every row of `raw/tooltip-contracts.jsonl` its `units` (`<file>:<line> <symbol>` as `tools/cm6/unit_facts.py` prints them), and add a row for each unit of your scope that reaches the platform and no row names (23 now: `python3 tools/chunk_checks.py ferrum-view tooltip --no-text`, its contracts line); a unit whose every reach is through code not ported that no kept code reads gets a row with `kept: false` (Q39). Once a row has `units`, check 5 fails your chunk as any other.
 
 ## gutter matcher
 

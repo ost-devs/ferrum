@@ -172,6 +172,22 @@
 //                                   textDirection, inView, scroll: the scroll element's rectangle, editor: view.dom's
 //                                   rectangle}]
 //   view.scrollTop {view: expr, top}   [view.scrollDOM.scrollTop = top; undefined]
+// Ops of S4 (docs/parity/ferrum-view/oracle/cm6/tooltip/gen-s4.ts, the matcher's generator)
+//   page.container {style?}         (above) with style, a CSS text set as the new <div>'s style.cssText {harness}
+//   ext.replaceWidget {from, to, text, block?}   (above) with block true, Decoration.replace({widget, block: true}):
+//                                   the widget is a block <div> holding text {api} from, to (pos)
+//   page.removeGlobal {name}        [window[name] = undefined for the rest of the program (a browser without
+//                                   ResizeObserver or IntersectionObserver: cm6 tests typeof == "function" when a
+//                                   plugin is built, tooltip.ts:173, :179); undefined] {harness}
+//   page.rootStyle {css}            [document.documentElement.style.cssText = css (the root's scrollbar-gutter, width
+//                                   and margins that fixedRange reads, tooltip.ts:124-134); undefined] {harness}
+//   page.scrollX {x}                [window.scrollTo(x, window.scrollY); undefined] {harness}
+//   create.throwing {message}       [a `create` function whose every call throws new Error(message)] {api, callbacks}
+//   tooltips.computed {view: expr, root?: expr, index, selector?, pseudo?, props}   [for the index-th tooltip node (as
+//                                   tooltips.styles finds them), or its first descendant matching selector when given:
+//                                   {prop: getComputedStyle(element, pseudo)[prop]} for each name of props, pseudo
+//                                   "::before" or "::after" or absent] {api}
+//   view.docGeometry {view: expr}   [{documentTop, paddingTop, paddingBottom (documentPadding), contentHeight}] {api}
 import {EditorView, showTooltip, tooltips, getTooltip, repositionTooltips, hoverTooltip, activateHover,
   closeHoverTooltips, closeHoverTooltip, hasHoverTooltips, Decoration, WidgetType} from "@codemirror/view"
 import {StateField, StateEffect, Compartment} from "@codemirror/state"
@@ -195,7 +211,10 @@ o("cell.make", ["harness"], (a, p) => ({value: A(p, a.value)}))
 o("cell.set", ["harness"], (a, p) => { p.ev(a.cell).value = A(p, a.value); return undefined })
 o("log.take", ["harness"], (a, p) => { const l = p.ev(a.of), c = l.slice(); l.length = 0; return c })
 o("clock.now", ["harness"], () => now())
-o("page.container", ["harness"], () => { const d = document.createElement("div"); document.body.appendChild(d); return d })
+o("page.container", ["harness"], a => { const d = document.createElement("div"); if ("style" in a) d.style.cssText = a.style; document.body.appendChild(d); return d })
+o("page.removeGlobal", ["harness"], a => { (window as any)[a.name] = undefined; return undefined })
+o("page.rootStyle", ["harness"], a => { document.documentElement.style.cssText = a.css; return undefined })
+o("page.scrollX", ["harness"], a => { window.scrollTo(a.x, window.scrollY); return undefined })
 o("page.spacer", ["harness"], a => { const d = document.createElement("div"); d.style.height = a.height + "px"; document.body.appendChild(d); return undefined })
 o("page.children", ["harness"], (a, p) => p.ev(a.of).childElementCount)
 o("page.containerClass", ["harness"], (a, p) => { const c = p.ev(a.of).lastElementChild; return c ? c.className : null })
@@ -251,6 +270,7 @@ const makeTip = (p: Program, spec: any, pos: number) => {
   return t
 }
 o("tooltip.make", ["api"], (a, p) => makeTip(p, a, A(p, a.pos)))
+o("create.throwing", ["api", "callbacks"], a => { const m = a.message; return () => { throw new Error(m) } })
 
 // extensions
 o("ext.showTooltip", ["api"], (a, p) => showTooltip.of(a.tooltip === null ? null : p.ev(a.tooltip)))
@@ -271,10 +291,11 @@ o("ext.contentAttributes", ["api"], a => { markRead(a.attrs); return EditorView.
 o("ext.exceptionSink", ["api"], (a, p) => { const log = p.ev(a.log); return EditorView.exceptionSink.of((e: any) => { log.push(String(e)) }) })
 o("ext.updateLog", ["api"], (a, p) => { const log = p.ev(a.log); return EditorView.updateListener.of(u => { if (u.transactions.length) log.push([u.transactions.length, u.docChanged]) }) })
 class TextWidget extends WidgetType {
-  constructor(readonly text: string) { super() }
-  toDOM() { const s = document.createElement("span"); s.textContent = this.text; return s }
+  constructor(readonly text: string, readonly block = false) { super() }
+  toDOM() { const s = document.createElement(this.block ? "div" : "span"); s.textContent = this.text; return s }
 }
-o("ext.replaceWidget", ["api"], a => EditorView.decorations.of(Decoration.set(Decoration.replace({widget: new TextWidget(a.text)}).range(a.from, a.to))))
+o("ext.replaceWidget", ["api"], a => EditorView.decorations.of(Decoration.set(
+  (a.block ? Decoration.replace({widget: new TextWidget(a.text, true), block: true}) : Decoration.replace({widget: new TextWidget(a.text)})).range(a.from, a.to))))
 o("ext.lineWrapping", ["api"], () => EditorView.lineWrapping)
 o("ext.scrollMargins", ["api"], a => { markRead(a.margins); const m = a.margins; return EditorView.scrollMargins.of(() => m) })
 o("ext.list", ["harness"], (a, p) => a.of.map((x: any) => p.ev(x)))
@@ -357,6 +378,14 @@ o("tooltips.setSize", ["harness"], (a, p) => { const d = tipNodes(a, p)[a.index]
 o("tooltips.setTop", ["harness"], (a, p) => { tipNodes(a, p)[a.index].style.top = a.top + "px"; return undefined })
 o("tooltips.arrowRect", ["api"], (a, p) => { const ar = tipNodes(a, p)[a.index].querySelector(".cm-tooltip-arrow"); return ar ? rect(ar.getBoundingClientRect()) : null })
 o("tooltips.rects", ["api"], (a, p) => tipNodes(a, p).map(d => rect(d.getBoundingClientRect())))
+o("tooltips.computed", ["api"], (a, p) => {
+  const node = tipNodes(a, p)[a.index], el = "selector" in a ? node.querySelector(a.selector) : node
+  markRead(a.props)
+  if (!el) return null
+  const cs: any = getComputedStyle(el, "pseudo" in a ? a.pseudo : null), r: any = {}
+  for (const k of a.props) r[k] = cs[k]
+  return r
+})
 const pluginOf = (view: any) => view.plugins.map((x: any) => x.value).find((x: any) => x && x.manager && x.measureReq) ?? null
 o("tooltipPlugin.state", ["internal"], (a, p) => {
   const view = p.ev(a.view), pl = pluginOf(view)
@@ -403,5 +432,9 @@ o("view.metrics", ["api"], (a, p) => {
     scroll: rect(v.scrollDOM.getBoundingClientRect()), editor: rect(v.dom.getBoundingClientRect())}
 })
 o("view.scrollTop", ["api"], (a, p) => { p.ev(a.view).scrollDOM.scrollTop = a.top; return undefined })
+o("view.docGeometry", ["api"], (a, p) => {
+  const v = p.ev(a.view)
+  return {documentTop: v.documentTop, paddingTop: v.documentPadding.top, paddingBottom: v.documentPadding.bottom, contentHeight: v.contentHeight}
+})
 
 export const run = lang.run
