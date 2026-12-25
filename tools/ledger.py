@@ -437,6 +437,7 @@ def watch(target, args):
     agent = re.sub(r"^agent-|\.jsonl$", "", os.path.basename(target))
     flag = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".scratch", "stop-line", agent)
     if os.path.exists(flag): os.remove(flag)  # a resumed worker: its last line's message is spent
+    first = True
     try:
         while True:
             found = glob.glob(pattern)
@@ -446,6 +447,12 @@ def watch(target, args):
                 sys.exit(2)
             if found:
                 n, last, total = sizes(found[0])
+                if first and last is not None and last >= report:
+                    # a resumed worker's size is this figure (compactions included), not the context its timeline
+                    # shows: lines under it flag the worker at once (2026-12-24, the view matcher)
+                    sys.exit(f"--report {report:,} is at or below the worker's size {last:,} (ledger.py usage <transcript>, "
+                             f"its tokens, which count what a compaction dropped): watch again at --report <{last:,} + 0.5 e> --stop <{last:,} + e>")
+                first = False
                 if (last or 0) >= report and not os.path.exists(flag):
                     os.makedirs(os.path.dirname(flag), exist_ok=True)
                     with open(flag, "w", encoding="utf-8") as f:

@@ -178,3 +178,6 @@ Their words: `dev/maintainer/instructions/2026-12-20-compactacao-e-stop-loss.md`
 ## W94. Two fields of the specification hold one relation and no check joins them (2026-12-21)
 
 A behavior's `cm6_tests` and a test row's `behaviors` both say which cm6 test covers which behavior; the (a) runs write them at different moments, and across `ferrum-view`'s chunks they disagree on thousands of pairs (most in `motion`). Found when `render (a)` part 2 re-derived its own rows' field from its test rows and could not touch part 1's. Method question M112.
+
+## W95. A resume's lines read from the wrong size flag the worker at once (2026-12-24)
+The `view` matcher of `ferrum-view`'s S4 was resumed at its report line with lines computed from the context of its last request (179,166), not from the watcher's size, which counts what its compaction dropped (462,000): it was flagged at its first request and stopped at 487,035 with its rows unwritten. `tools/ledger.py watch` now refuses such lines; the question is M116 in `docs/workflow/questions.md`.
