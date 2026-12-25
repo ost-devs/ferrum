@@ -4967,7 +4967,7 @@ The consultant, kind `method`, at the same call.
 ## 2026-12-25 · The method review before `ferrum-view`'s S4 item 3
 The consultant, kind `method`, at the same call as M120 to M123.
 
-**Where the tokens went.** Worker runs since the seventh interval review: 740,064. The two coverage runs took 185,427 against 207,000. The four contracts via runs took 554,637 against about 722,000; each came in under its figure (0.53 to 0.97). The join was the orchestrator's, with tools, and is not measured. No figure is refit mid-stage (M62). The new item 3 figures (M123) are priced from these runs and from `ferrum-state`'s samples, and the pilot refits them.
+**Where the tokens went.** Worker runs since the seventh interval review: 740,064. The two coverage runs took 185,427 against 207,000. The four contracts via runs took 554,637 against 703,000 (176,000, 176,000, 195,000 and 156,000); each came in under its figure (0.53 to 0.97). The join was the orchestrator's, with tools, and is not measured. No figure is refit mid-stage (M62). The new item 3 figures (M123) are priced from these runs and from `ferrum-state`'s samples, and the pilot refits them.
 
 **Defects found by a later step.**
 - The join's first whole run failed because 31 generators read the chunk files that the join removes. The orchestrator recorded it at the join.
