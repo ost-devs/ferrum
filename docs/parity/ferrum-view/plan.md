@@ -139,4 +139,4 @@ Item 3 draws its sample as `docs/workflow/specification.md` §8 says. Its every-
 
 ### Expectations settled in this stage
 
-At T1b's trial: E225. At T4 and the pilot review: E232. At the pilot review: E233, E234, E235. At the end of S4's items 1 and 2: E220, E221, E226, E228. At the join: E260. At the first S5 call, from `verification.md` and S4's runs: E1, E2, E11, E13, E33. At S5: E16, E17, E38. At S6 (a): E44, E145, E185, E186, E194, E205, E227.
+At T1b's trial: E225. At T4 and the pilot review: E232. At the pilot review: E233, E234, E235. At the end of S4's items 1 and 2: E220, E221, E228. At the join: E260. At the first S5 call, from `verification.md` and S4's runs: E1, E2, E11, E13, E33. At S5: E16, E17, E38. At S6 (a): E44, E145, E185, E186, E194, E205, E227.
