@@ -46,11 +46,13 @@
 //                                   `tag` with textContent text] {callbacks}
 //   fn.calls {of: expr}             [the calls recorded by a function of fn.render (a list of [code, description,
 //                                   placeholder]) or the number of calls of a function of fn.content] {callbacks}
-//   widget.make {cls, id?, estimatedHeight?, lineBreaks?}   [a new client widget: cls "V" a WidgetType subclass that
-//                                   overrides only toDOM (an empty span); cls "W" one whose eq compares `id`
-//                                   (other.id == this.id) and whose getters estimatedHeight and lineBreaks return the
-//                                   given values (-1 and 0 when absent); cls "W2" a subclass of W with no member of its
-//                                   own] {api}
+//   widget.make {cls, id?, estimatedHeight?, lineBreaks?, className?}   [a new client widget: cls "V" a WidgetType
+//                                   subclass that overrides only toDOM (an empty span); cls "E" one that overrides
+//                                   toDOM (an empty span) and the internal getter editable (returning true); cls "W"
+//                                   one whose eq compares `id` (other.id == this.id) and whose getters estimatedHeight
+//                                   and lineBreaks return the given values (-1 and 0 when absent); cls "W2" a subclass
+//                                   of W with no member of its own. With className (cls "V" or "E"), toDOM's span gets
+//                                   that className, for view.query] {api}
 // Decorations (decoration.ts) {api}
 //   decoration.mark {spec: arg}     [Decoration.mark(spec)]
 //   decoration.widget {spec: arg}   [Decoration.widget(spec)]
@@ -200,7 +202,11 @@ const describe = (d: any) => d ? {tag: d.nodeName, text: d.textContent, cls: d.c
 const list = (s: DecorationSet) => { const r: any[] = []; for (let c = s.iter(); c.value; c.next()) r.push([c.from, c.to, c.value.startSide, c.value.endSide]); return r }
 const editorParent = () => document.getElementById("editor")!
 
-class V extends WidgetType { toDOM() { return document.createElement("span") } }
+class V extends WidgetType {
+  constructor(readonly cls?: string) { super() }
+  toDOM() { const e = document.createElement("span"); if (this.cls !== undefined) e.className = this.cls; return e }
+}
+class E extends V { get editable() { return true } }
 class W extends WidgetType {
   constructor(readonly id: any, readonly h: number, readonly lb: number) { super() }
   toDOM() { return document.createElement("span") }
@@ -240,7 +246,8 @@ o("fn.content", ["callbacks"], a => {
 })
 o("fn.calls", ["callbacks"], (a, p) => { const f = p.ev(a.of); return Array.isArray(f.calls) ? f.calls.slice() : f.count })
 o("widget.make", ["api"], a => {
-  if (a.cls == "V") return new V
+  if (a.cls == "V") return new V(a.className)
+  if (a.cls == "E") return new E(a.className)
   const h = "estimatedHeight" in a ? a.estimatedHeight : -1, lb = "lineBreaks" in a ? a.lineBreaks : 0
   if (a.cls == "W") return new W(a.id, h, lb)
   if (a.cls == "W2") return new W2(a.id, h, lb)

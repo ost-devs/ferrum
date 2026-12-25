@@ -147,19 +147,26 @@ by the generator: a behavior you add after a run goes into the generator, and th
 run that shows the note wrong); the behaviors and fixtures you added; your questions' ids; then the two lines of
 `CLAUDE.md` "Reporting from a card".
 
-## decoration, item 4
+## view with extension, item 4
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/decoration/gen-fix.ts docs/parity/ferrum-view/raw/decoration-questions.jsonl -->
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/view/gen-fix.ts docs/parity/ferrum-view/oracle/cm6/extension/gen-fix.ts docs/parity/ferrum-view/raw/view-questions.jsonl docs/parity/ferrum-view/raw/extension-questions.jsonl -->
 
 **Redoes:** none
 
-- Chunk `decoration`: `python3 tools/spec_verify.py ferrum-view mismatches --chunk decoration` prints 7 mismatches,
-  2 high, on 7 subjects, all of `drawn-1`.
-- Generator: `docs/parity/ferrum-view/oracle/cm6/decoration/gen-fix.ts`, ids from F0387 (after `gen-s4.ts`'s F0386).
-- Questions: ids from `decoration-q10`.
+- Chunk `view`: `python3 tools/spec_verify.py ferrum-view mismatches --chunk view` prints 9 mismatches, 2 high, on
+  9 subjects, of `drawn-4`, `drawn-5` and `contracts-3`.
+- Chunk `extension`: `python3 tools/spec_verify.py ferrum-view mismatches --chunk extension` prints 1 mismatch, low,
+  of `contracts-3`.
+- Generators: `docs/parity/ferrum-view/oracle/cm6/view/gen-fix.ts`, ids from F0347 (after `gen-s4.ts`'s F0346), and
+  `docs/parity/ferrum-view/oracle/cm6/extension/gen-fix.ts`, ids from F0241 (after `gen-s4-2.ts`'s F0240); write a
+  chunk's only if one of its mismatches needs a fixture. `order.json` names both: `spec_check --chunk <c> --no-run`
+  fails on the one you do not write, so remove nothing and report which you left unwritten.
+- Questions: ids from `view-q15` and `extension-q4`.
 
-**Write:** the rows of chunk `decoration` in `docs/parity/ferrum-view/raw/behaviors.jsonl`,
+**Write:** the rows of chunks `view` and `extension` in `docs/parity/ferrum-view/raw/behaviors.jsonl`,
 `docs/parity/ferrum-view/raw/tests.jsonl`, `docs/parity/ferrum-view/raw/throws.jsonl`,
 `docs/parity/ferrum-view/raw/contracts.jsonl`, `docs/parity/ferrum-view/raw/positions.jsonl` and
-`docs/parity/ferrum-view/raw/inventory.jsonl` (the fields the section "Rows" gives); `docs/parity/ferrum-view/oracle/cm6/decoration/`;
-`docs/parity/ferrum-view/fixtures/decoration.jsonl`; `docs/parity/ferrum-view/raw/decoration-questions.jsonl`.
+`docs/parity/ferrum-view/raw/inventory.jsonl` (the fields the section "Rows" gives); `docs/parity/ferrum-view/oracle/cm6/view/`;
+`docs/parity/ferrum-view/oracle/cm6/extension/`; `docs/parity/ferrum-view/fixtures/view.jsonl`;
+`docs/parity/ferrum-view/fixtures/extension.jsonl`; `docs/parity/ferrum-view/raw/view-questions.jsonl`;
+`docs/parity/ferrum-view/raw/extension-questions.jsonl`.
