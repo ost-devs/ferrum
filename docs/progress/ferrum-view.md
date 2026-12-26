@@ -3,8 +3,8 @@
 Where the work is, and nothing else (`docs/workflow/README.md` §5 "State"): what runs and what remains, never what finished. What each finished run cost and found: its `step` row in `python3 tools/ledger.py report ferrum-view` and its evidence file; why: `docs/decisions/`. How this crate goes through the stage: its `plan.md` under `docs/parity/ferrum-view/`, written at the consultant's plan call.
 
 - **Stage:** specification, step S4 survivors (the row "S4, survivors" of the "Specification" section of `docs/parity/ferrum-view/plan.md`).
-- **Now:** the pilot's second survivor run, `extension` (`docs/parity/ferrum-view/cards/spec-auditor.md` "extension, survivors (the pilot's second run)").
-- **Next, in order:** the pilot verifier on `decoration`'s and `extension`'s `equivalent` rows; the other survivor runs, one at a time (gutter, layer, motion, tooltip, view, render, input, heights, cut by file or unit where above 250,000); `spec_mutants all --check` and the whole `spec_check`; the second sample (the first sample's files moved to `raw/verify-1/` before its draw); S5; S6.
+- **Now:** the pilot verifier on `decoration`'s and `extension`'s 34 `equivalent` rows (`docs/parity/ferrum-view/cards/verifier.md` "Survivors' pilot: the equivalent rows"); a kill it shows stops the step for a consultant call.
+- **Next, in order:** the other survivor runs, one at a time (gutter, layer, motion, tooltip, view, render, input, heights, cut by file or unit where above 250,000); `spec_mutants all --check` and the whole `spec_check`; the second sample (the first sample's files moved to `raw/verify-1/` before its draw); S5; S6.
 - **Waiting on:** nothing.
 - **Read before acting:** `docs/workflow/README.md` whole; `docs/workflow/specification.md`; `docs/foundation/ferrum-foundation.md` §1–§2; `docs/parity/ferrum-view/questions.md`; the rows of `docs/parity/ferrum-state/raw/improvements.jsonl` whose `when` names `ferrum-view`; M96 in `docs/workflow/questions.md`.
 - **Set up a session:** `python3 .claude/skills/mirrors/fetch_mirrors.py` if `mirrors/cm6/` is missing; the Rust of every check is the one `rust-toolchain.toml` pins.

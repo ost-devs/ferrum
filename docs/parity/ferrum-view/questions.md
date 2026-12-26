@@ -1557,3 +1557,22 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Other amounts of `@codemirror/view` that are added to positions or compared with lengths (the line gaps' margins and sizes in `viewstate.ts`, among others) were not swept.
 - **Blocks.** The Rust form of `MatchDecorator`'s config and of `computeVisibleRanges`' threshold, at S5. Then the replay of any fixture whose margin or replaced range holds non-ASCII text. Nothing of S4.
 - **Raised by.** The consultant, at Q158's call, 2026-12-26.
+
+## Q160. A key binding named `_any`, or a chord whose first stroke is `_any`, reaches the slot cm6 keeps for `any` bindings, and what it does there depends on the order of the bindings
+- **Found.**
+  - The compiled keymap of a scope is one object keyed by normalized key name (`mirrors/cm6/view/src/keymap.ts:157`, `:170`). Its `any` slot is the property `_any` (`:116-118`, `:199-201`), and `normalizeKeyName` leaves the name `_any` as it is (`:81-100`).
+  - `buildKeymap` makes a prefix entry only when `scopeObj[prefix]` is absent (`:175`), and a full entry only when `scopeObj[full]` is absent, with its run list copied from `scopeObj._any`'s (`:187-190`).
+  - `runHandlers` runs `scopeObj._any` for every key that no lookup handled (`:268`).
+  - Fixtures of `view.buildKeymap.B10`:
+    - F0246: the only binding is `{key: "_any"}`, and its command runs for q and for Enter.
+    - F0244: an `any` binding, then `"_any x"`. q and x each run `any`, and the chord never runs.
+    - F0245: `"_any x"`, then an `any` binding. q and x are each swallowed as a pending prefix, `any` is never called, and the chord never runs.
+  - T8's mutant 196 of `raw/extension-mutants.jsonl` (`:175 if T`) is killed only through this collision (F0244).
+- **Open because.** cm6's code fixes the result for each order, and the fixtures record it. But neither the code nor its comment at `keymap.ts:116-117`, the `KeyBinding` documentation (`:9-75`) or `CHANGELOG.md` says whether `_any` is a reserved key name or a collision, and no decision covers key names. A port that keeps `any` bindings apart from key names gives none of the three results above.
+- **Bears on it.**
+  - The slot's name sits in the key names' namespace because the compiled keymap is a null-prototype JavaScript object used as a map (`:157`, `:170`, `:200`). That is a deduction from the code's structure. The `CHANGELOG.md` entry that added `any` (`mirrors/cm6/view/CHANGELOG.md:1536`) says nothing of the slot's name.
+  - It shows in the keydown result, in `preventDefault`, and in which commands run.
+  - It reaches only an application that writes key names from data. No real key event is named `_any` (`mirrors/marijn/w3c-keyname/index.js:101-118`), and no mirrored package binds it.
+  - Not run: a binding named `_any` after an `any` binding, and `_any` under a `scope`.
+- **Blocks.** Nothing of S4. It decides the keymap's port (`view.cm6.182`) before `buildKeymap` is implemented, at S5.
+- **Raised by.** The orchestrator, from the S4 survivors run of `extension` (`extension-q4`), 2026-12-26.

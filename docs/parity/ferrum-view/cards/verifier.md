@@ -59,3 +59,47 @@ For each behavior of these items, one `claims` row, subject the behavior id: eac
 none of them crosses, not marked as a deduction, is run: a wrong result is a high mismatch, an unmarked right one low,
 and either sets `uncrossed: true`. (`view.getIsolatedRanges.extension.B3` stated for every pair of marks what its
 cases showed for touching ones.)
+
+## Survivors' pilot: the equivalent rows
+
+<!-- refs:planned docs/parity/ferrum-view/raw/verify-mutants-pilot.jsonl -->
+
+**Redoes:** none
+
+This run is not item 3's. The S4 survivor runs of `decoration` and `extension` settled T8's surviving mutants
+(`docs/parity/ferrum-view/plan.md`, the row "S4, survivors"), and you read each `equivalent` they wrote against cm6's
+code. Your subjects are every `survived` row with an `equivalent` in `docs/parity/ferrum-view/raw/decoration-mutants.jsonl`
+(ids 22, 34, 46, 53, 57, 83, 123, 131, 136, 155, 207, 210, 221) and `docs/parity/ferrum-view/raw/extension-mutants.jsonl` (ids
+3, 4, 8, 9, 10, 12, 14, 15, 17, 21, 25, 27, 29, 65, 88, 133, 278, 297, 298, 299, 309). A row is `{id, file, line, kind, symbol, entry, op, outcome, fixture, reached, equivalent}`. Its
+`op` is the forced outcome, from the operators in the header of `tools/cm6/mutate.cjs`. The mutated code is the copy
+under `.scratch/patches/ferrum-view/mutants-<chunk>/`, where each mutant is on when `__fm` holds its id.
+
+The reasons that qualify an `equivalent`, from the plan's row:
+- both sides give one result: the lines where they meet are named;
+- the side only does work that no output reads;
+- the difference is JavaScript's alone (`undefined` where `null`, which no reader tells apart, D11 (c));
+- the difference is only in code disposed `DROP`, with the disposition named.
+
+A noted entry's `equivalent` may cite its note in `raw/<chunk>-skeleton.jsonl` when the note's reason covers the forced
+side. An input counts only if Ferrum's types can express it (D12). For `MatchDecorator`'s `maxLength`, that means 0 or
+more (`docs/decisions/ferrum-view.md` "2026-12-26 · Q158"), so a negative, fractional, NaN or `null` value kills
+nothing.
+
+**For each row**, read its `equivalent` against the code it names and against the forced side. Then write one row to
+`docs/parity/ferrum-view/raw/verify-mutants-pilot.jsonl`, as the docstring of `tools/spec_verify.py` gives it:
+`{"part": "mutants-pilot", "subject": "mutant:<chunk>:<id>", "check": "equivalent", "outcome", "severity", "note"}`.
+- **The reason holds:** the row is `ok`. Its note says what you read.
+- **The reason does not hold**, and there is an input in D12's domain whose result differs under the mutant:
+  1. write that input as a program through the chunk's interpreter (`docs/parity/ferrum-view/oracle/cm6/<chunk>/interp.ts`), with `fixtureWriter` from `"@harness/lib"`, into a file of your `.scratch/` directory;
+  2. show the kill with `python3 tools/spec_mutants.py ferrum-view <chunk> --ids <id> --fixtures <that file>`, a trial that leaves the committed rows alone, whose rows go to `.scratch/mutants/ferrum-view-<chunk>/rows.jsonl`;
+  3. the row is a `high` mismatch. Its note gives the program, the command and the outcome `killed`.
+- **The reason does not hold**, but no input in the domain tells the sides apart: the row is a `low` mismatch, and its note says which reason does hold.
+
+**Write only** `docs/parity/ferrum-view/raw/verify-mutants-pilot.jsonl`, plus your `.scratch/` directory. Before you
+report, check that the file has one row per subject.
+
+**Final report:**
+- the count of rows by outcome and severity;
+- each kill shown, with its program and command;
+- each low, with the reason that does hold;
+- then the two lines of `CLAUDE.md` "Reporting from a card".
