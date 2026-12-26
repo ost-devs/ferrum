@@ -170,3 +170,22 @@ row, see "Another chunk's row" in the section "Rows".
 - the skeleton notes you changed;
 - your questions' ids;
 - then the two lines of `CLAUDE.md` "Reporting from a card".
+
+## gutter, survivors
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/gutter/gen-mut.ts docs/parity/ferrum-view/raw/gutter-questions.jsonl -->
+
+**Redoes:** none
+
+Every `survived` row of `docs/parity/ferrum-view/raw/gutter-mutants.jsonl`: 33 rows at 33 entries, none at an entry
+`docs/parity/ferrum-view/raw/gutter-skeleton.jsonl` notes. The pilot's two runs (`decoration`, `extension`) settled
+their rows the same way: 15 cases, 34 equivalents and 1 unrecorded difference.
+
+New fixtures go in `docs/parity/ferrum-view/oracle/cm6/gutter/gen-mut.ts` (ids from F0227). The orchestrator adds it
+to `order.json` at the merge. Until then, `spec_check --chunk gutter` fails on the regeneration alone, so show that the
+file regenerates identical when your generator runs after the chunk's others in the check's work copy. Questions go in
+`docs/parity/ferrum-view/raw/gutter-questions.jsonl` (ids from `gutter-q4`).
+
+**Write:** (the section "Survivors: every run" says which fields) `docs/parity/ferrum-view/raw/behaviors.jsonl`; `docs/parity/ferrum-view/raw/positions.jsonl`; `docs/parity/ferrum-view/raw/contracts.jsonl`; `docs/parity/ferrum-view/raw/inventory.jsonl`; `docs/parity/ferrum-view/raw/tests.jsonl`; `docs/parity/ferrum-view/raw/gutter-mutants.jsonl`; `docs/parity/ferrum-view/raw/gutter-skeleton.jsonl`; `docs/parity/ferrum-view/fixtures/gutter.jsonl`; `docs/parity/ferrum-view/oracle/cm6/gutter/`; `docs/parity/ferrum-view/raw/gutter-questions.jsonl`.
+
+**Checks:** `python3 tools/spec_mutants.py ferrum-view gutter --check`; `python3 tools/spec_check.py ferrum-view --chunk gutter`.
