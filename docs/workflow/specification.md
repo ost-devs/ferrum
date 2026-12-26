@@ -116,6 +116,8 @@ For every item in scope (`CORE`, `CONTRACT`, the core-owned part of `SURFACE`, a
 
    Which cm6 tests cover it is written on the tests' rows (§4 `raw/tests.jsonl` `behaviors`, §6).
 
+   A behavior states a result only for the cases a fixture or a probe of the row runs. A claim over a class of inputs or of code (on every call, for any node, that nothing reads a value, that no consumer overrides a member, what a consumer passes) cites what covers the class: the probe cases that run each member the code tells apart (a destroyed view as well as a live one, a nested match as well as a direct child), the search's command and its output, or each branch that builds a consumer's value. A fake's numbers come from the data the page's metrics are built from, cited by file. A case the text states and nothing runs is run, or raised as a question (`ferrum-view`'s measured sample found 6 high mismatches of this kind in 203 behaviors, each made by an S2 run: E270).
+
    Dimensions to consider (add whatever the code shows):
    - the return value, including "did nothing";
    - the resulting selection: anchor and head, `assoc`, goal column, bidi level, main index, order, merging;

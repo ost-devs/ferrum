@@ -139,7 +139,11 @@ one of three ways:
   - the difference needs a client subclass of a class whose kinds are closed in Ferrum: `Decoration`, whose kinds are
     `decoration.ts`'s three (Q161), a class its package's `src/index.ts` does not export, or one whose constructor is
     `private`. A class set closed on any other ground is no reason (a class cm6 exports for clients to extend, such as
-    `WidgetType` or `GutterMarker`, is open): raise a question.
+    `WidgetType` or `GutterMarker`, is open).
+
+  Where the domain of an input is unsettled (whether a class is closed, a number's range), raise a question and write
+  the row's `equivalent` with the reason it would rest on and the question's id: `--check` then passes, and the
+  consultant's answer settles the row (`decoration`'s rows 131 and 136 did so with Q158).
 
   A noted entry's `equivalent` may cite its note in `raw/<c>-skeleton.jsonl` when the note's reason covers the forced
   side.
