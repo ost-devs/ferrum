@@ -151,13 +151,22 @@ one of three ways:
   difference as a `golden_note` of the behavior that names the site; that note names the site in backticks with its
   whole path (`` `mirrors/cm6/view/src/<file>.ts:<line>` ``). The row's `golden_note` is that behavior's id.
 
+**Settle unit by unit.** For each unit (or a few whose entries one case settles), write its cases, run your generator
+again, show them with `--write`, write its `equivalent` and `golden_note` rows and correct its behaviors; then run
+`python3 tools/ledger.py checkpoint '<rows settled, by id; the unit next>'` before you read the next unit. Your context
+is compacted only at such a point (from 250,000), and the summary keeps every checkpoint line word for word; a run that
+probes every unit before it writes one carries all of it to its first checkpoint (`motion` part 2 read to 264,485
+tokens before its first, and read its sources again after a compaction).
+
 A skeleton note that you find untrue you correct or remove, and a behavior then names the entry. You write an outcome
 into `raw/<c>-mutants.jsonl` only through the tool's `--write`. By hand you write only `equivalent` and `golden_note`.
 
-**New fixtures** go in the new generator your section names, which the orchestrator adds to `order.json` at the merge:
-`fixtureWriter(path, false)`, ids from the one after the file's last, header and checklist as
-`docs/parity/ferrum-view/oracle/cm6/decoration/gen-s4.ts` has them. A change to an earlier generator keeps every
-fixture's id. A fixture's `behaviors` names only your chunk's behaviors and is written by the generator. A behavior you
+**New fixtures** go in the new generator your section names, which your section's commit already names last for
+your chunk in `order.json`: `spec_check --chunk` regenerates, in a work copy, every generator `order.json` names, so it
+fails until your generator exists and writes exactly the fixtures you appended. `fixtureWriter(path, false)`, ids from
+the one after the file's last, header and checklist as `docs/parity/ferrum-view/oracle/cm6/decoration/gen-s4.ts` has
+them. A part of a chunk cut in parts writes its own generator and never appends to an earlier part's. A change to an
+earlier generator keeps every fixture's id. A fixture's `behaviors` names only your chunk's behaviors and is written by the generator. A behavior you
 add after a run goes into the generator, and the generator runs again from `fixtures/<c>.jsonl` cut back to the line
 before its first id. Never touch `order.json`, `raw/<c>-blind.jsonl` or another chunk's files; for another chunk's
 row, see "Another chunk's row" in the section "Rows".

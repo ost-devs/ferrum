@@ -26,6 +26,8 @@ What it checks, each a failure when it does not hold:
   ids       every behavior (`<prefix>.<Item>.B<n>`), decision row (`<prefix>.cm6.<nnn>.d<n>`), inventory item
             (`<prefix>.cm6.<nnn>`), improvement row (`<prefix>.imp.<nnn>`), fixture (`<chunk>:F<n>`), `D<n>` of
             .claude/rules/decisions.md and `N<n>` of .claude/rules/rust-naming-decisions.md the card names exists.
+  next      the first id a card gives a run's new questions (`ids from `<chunk>-q<n>``) is above every id of that
+            prefix in docs/parity/<crate>/questions.md, docs/decisions/<crate>.md and the raw questions files.
   state     (M99) no sentence that tells the run to create a file (`create`, `creates`, `created`, `creating` outside a
             backtick span, and not conditional: `if missing`, `if absent`, `if it does not exist`, `unless`) names a
             file (not a directory) that exists at the card's base: an existing file is added to, and a worker told to
@@ -262,6 +264,19 @@ def main():
             chunks[c] = set(re.findall(r'^\{"id":"(F\d+)"', t, re.M)) if t else None
         if chunks[c] is None: continue  # not a chunk of this crate (a word followed by a colon)
         if f not in chunks[c]: fail("ids", f"{c}:{f}: no fixture of docs/parity/{crate}/fixtures/{c}.jsonl")
+
+    # next: the first id a card gives a run's new questions is above every id of its prefix already written (the
+    # layer survivors' card gave `layer-q7` while layer-q7 to q9 were in questions.md: docs/decisions/method.md
+    # "2026-12-26 · The interval review after four survivor runs")
+    used = {}
+    for f in [f"docs/parity/{crate}/questions.md", f"docs/decisions/{crate}.md"] + sorted(
+            f for f in tree.files([raw + "/"]) if f.endswith("-questions.jsonl")):
+        for c, n in re.findall(r"\b([a-z]+)-q(\d+)\b", tree.text(f) or ""):
+            used[c] = max(used.get(c, 0), int(n))
+    for c, n in re.findall(r"ids from `([a-z]+)-q(\d+)`", text):
+        if int(n) <= used.get(c, 0):
+            fail("next", f"{c}-q{n}: {c}-q{used[c]} is already written (questions.md, the decisions record or a raw "
+                 f"questions file); the run's first id is {c}-q{used[c] + 1}")
 
     # covers
     for m_ in re.finditer(r"//\s*covers:([^`\n]*)", text):
