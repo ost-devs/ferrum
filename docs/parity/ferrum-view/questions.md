@@ -1545,3 +1545,26 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Bears on it.** A view may draw its own arrow (the base theme styles `.cm-tooltip-arrow`, `tooltip.ts:417-461`), and the selector lets the plugin skip a second; the nested match follows from a CSS selector over the subtree (deduction from the code; no comment or `CHANGELOG.md` entry). Observable: whether a second arrow exists, and which arrow gets the computed left; when the client's arrow does not match the selector, two arrows exist and the client's is placed (F0403, F0407). No mirrored package builds an arrow inside a tooltip view (deduction from a grep of `cm-tooltip-arrow` over `mirrors/cm6/*/src`: `view/src/tooltip.ts` and the theme rules of `theme-one-dark/src/one-dark.ts:98`, `:102`); the hover host never has its own (`tooltip.ts:551-555`). Edge: an application nesting `cm-tooltip` elements in a tooltip view.
 - **Blocks.** The Rust form of `TooltipView`'s arrow and of `createTooltip`'s arrow test, at S5; nothing of S4.
 - **Raised by.** The orchestrator, from S4 item 4's `tooltip` run (`tooltip-q12`), 2026-12-25.
+
+## Q158. A `MatchDecorator` `maxLength` below 0 is ignored when the one visible range is the viewport, and narrows the matched ranges otherwise
+- **Found.** `mirrors/cm6/view/src/matchdecorator.ts:69` (`MatchDecorator.constructor`) types the option `maxLength?: number`. `:71` defaults it to 1000 and checks neither its sign nor that it is an integer.
+  - `:16-17` (`matchRanges`) returns `view.visibleRanges` as they are when the one visible range equals the viewport, without reading `maxLength`.
+  - `:20-21` otherwise compute `from = max(line start, from - maxLength)` and `to = min(line end, to + maxLength)`, so a negative value moves each edge inward.
+  - `docs/parity/ferrum-view/oracle/cm6/decoration/probe-mut-maxlength.ts`, on "1 2 … 5" (49 characters, `/\d/g`):
+    - with no fold (one visible range 0-49), `maxLength` -3, 0 and absent each decorate every digit;
+    - with a fold 0-22, -3 decorates 26 to 44, 0 decorates 22 to 48, and absent decorates 0 to 48.
+  - `docs/parity/ferrum-view/oracle/cm6/decoration/probe-mut-maxlength-trial.ts`: T8's mutants 131 (`:16 if F`) and 136 (`:17 return S`) were run as a trial on its -3 program, and both were killed. On every committed fixture they survive. They are written `equivalent` in `raw/decoration-mutants.jsonl` for `maxLength >= 0`.
+- **Open because.**
+  - cm6's type admits every number.
+  - D1 counts lengths in UTF-8 bytes, and D17 bounds every length Ferrum holds by `isize::MAX`, but neither says whether this option can hold a value below 0. Nor does any entry of `docs/decisions/ferrum-view.md`.
+  - The crate has no `design.md` yet.
+- **Bears on it.**
+  - The doc comment (`matchdecorator.ts:62-67`) describes the option as how much additional invisible content to include, which reads as an amount of 0 or more. It does not say what a negative value does.
+  - `mirrors/cm6/view/CHANGELOG.md:1950` gives the option's need: to "control how far it scans into hidden parts of viewport lines".
+  - No consumer in `mirrors/cm6/*/src` passes it (`highlight-space.ts:20`, `:34`, `special-chars.ts:106` use 1000).
+  - With `maxLength >= 0`, the early return and the loop give the same range, because every viewport edge is a line edge (`viewstate.ts:402-403`, `:416-417`, `:425-426`; `heightmap.ts:510-515`). With a value below 0, the early return is observable once a fold of 20 or more characters splits or cuts the visible ranges.
+  - A fractional value, or NaN, exists only for a JavaScript number. What NaN does is a deduction from the code, not run.
+- **Blocks.**
+  - The pilot verifier's reading of the `equivalent` of mutant rows 131 and 136 (plan row "S4, survivors"), from `extension`'s merge.
+  - The Rust form of the option, at S5.
+- **Raised by.** The orchestrator, from the S4 survivors run of `decoration` (`decoration-q10`), 2026-12-26.

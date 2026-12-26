@@ -171,19 +171,20 @@ row, see "Another chunk's row" in the section "Rows".
 - your questions' ids;
 - then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## decoration, survivors (the pilot's first run)
+## extension, survivors (the pilot's second run)
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/decoration/gen-mut.ts docs/parity/ferrum-view/raw/decoration-questions.jsonl -->
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/extension/gen-mut.ts docs/parity/ferrum-view/raw/extension-questions.jsonl -->
 
 **Redoes:** none
 
-The first survivor run: every `survived` row of `docs/parity/ferrum-view/raw/decoration-mutants.jsonl` (22 rows at 21
-entries, 1 an entry `docs/parity/ferrum-view/raw/decoration-skeleton.jsonl` notes). After you, a `verifier` reads each
-`equivalent` row you write against cm6's code. Write each one so that the lines it names show the reason.
+The pilot's second survivor run: every `survived` row of `docs/parity/ferrum-view/raw/extension-mutants.jsonl` (28
+rows at 24 entries, 10 of them at entries `docs/parity/ferrum-view/raw/extension-skeleton.jsonl` notes). After you, a
+`verifier` reads each `equivalent` row of `decoration` and of your chunk against cm6's code. Write each one so that the
+lines it names show the reason. Where you cite a skeleton note, say how its reason covers the forced side.
 
-New fixtures go in `docs/parity/ferrum-view/oracle/cm6/decoration/gen-mut.ts` (ids from F0396). Questions go in
-`docs/parity/ferrum-view/raw/decoration-questions.jsonl` (ids from `decoration-q10`).
+New fixtures go in `docs/parity/ferrum-view/oracle/cm6/extension/gen-mut.ts` (ids from F0241). Questions go in
+`docs/parity/ferrum-view/raw/extension-questions.jsonl` (ids from `extension-q4`).
 
-**Write:** (the section "Survivors: every run" says which fields) `docs/parity/ferrum-view/raw/behaviors.jsonl`; `docs/parity/ferrum-view/raw/positions.jsonl`; `docs/parity/ferrum-view/raw/contracts.jsonl`; `docs/parity/ferrum-view/raw/inventory.jsonl`; `docs/parity/ferrum-view/raw/tests.jsonl`; `docs/parity/ferrum-view/raw/decoration-mutants.jsonl`; `docs/parity/ferrum-view/raw/decoration-skeleton.jsonl`; `docs/parity/ferrum-view/fixtures/decoration.jsonl`; `docs/parity/ferrum-view/oracle/cm6/decoration/`; `docs/parity/ferrum-view/raw/decoration-questions.jsonl`.
+**Write:** (the section "Survivors: every run" says which fields) `docs/parity/ferrum-view/raw/behaviors.jsonl`; `docs/parity/ferrum-view/raw/positions.jsonl`; `docs/parity/ferrum-view/raw/contracts.jsonl`; `docs/parity/ferrum-view/raw/inventory.jsonl`; `docs/parity/ferrum-view/raw/tests.jsonl`; `docs/parity/ferrum-view/raw/extension-mutants.jsonl`; `docs/parity/ferrum-view/raw/extension-skeleton.jsonl`; `docs/parity/ferrum-view/fixtures/extension.jsonl`; `docs/parity/ferrum-view/oracle/cm6/extension/`; `docs/parity/ferrum-view/raw/extension-questions.jsonl`.
 
-**Checks:** `python3 tools/spec_mutants.py ferrum-view decoration --check`; `python3 tools/spec_check.py ferrum-view --chunk decoration`.
+**Checks:** `python3 tools/spec_mutants.py ferrum-view extension --check`; `python3 tools/spec_check.py ferrum-view --chunk extension`.
