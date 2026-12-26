@@ -1,6 +1,6 @@
 // The run of a chunk's mutants for tools/spec_mutants.py (docs/parity/ferrum-view/plan.md, step T8):
 //   npx tsx --tsconfig .harness/<package>/tsconfig.json tools/cm6/mutants.mts <crate> <chunk> --copy <dir>
-//       --mutants <mutants.json> --out <rows.jsonl> [--ids <id>,...] [--fixtures <file>] [--every]
+//       --mutants <mutants.json> --out <rows.jsonl> [--ids <id>,...] [--fixtures <file>] [--every] [--cut <f>] [--min-ms <ms>]
 // <dir> is a copy of the harness whose cm6 source tools/cm6/mutate.cjs rewrote into one schema of every mutant of the
 // chunk; <mutants.json> its output. The page runs the copy's bundle (tools/cm6/browser.ts, `harness`, with `deep`: an
 // interpreter's relative imports of the harness's cm6 modules resolve in the copy too).
@@ -11,7 +11,8 @@
 //    once, and a time taken around the call gave the file's last fixtures limits of minutes). A fixture whose
 //    recorded output is {"timeout": ms} is left out of every mutant's run.
 // 2. Each mutant (or those of --ids): the fixtures that reached its entry, in the file's order, run in batches of the
-//    runner's pages with the mutant on (`__fm`), each with a limit of ten times its plain time (at least 1000 ms): the
+//    runner's pages with the mutant on (`__fm`), each with a limit of ten times its plain time (at least 1000 ms; --cut
+//    and --min-ms change both, plan.md T8b): the
 //    first fixture whose output is not the recorded one kills it (`killed`, with that fixture), one cut off by its limit
 //    ends it as `timeout` (with that fixture), and a mutant that every fixture survives is `survived`; a mutant whose
 //    entry no fixture reached is `survived` with no fixture (`reached: 0`). Later batches are not run once it is
@@ -30,6 +31,8 @@ const opt = (k: string) => { const i = argv.indexOf(k); return i >= 0 ? argv[i +
 const copy = resolve(opt("--copy")!), out = resolve(opt("--out")!)
 const mutants: any[] = JSON.parse(readFileSync(resolve(opt("--mutants")!), "utf8"))
 const every = argv.includes("--every")
+const cut = Number(opt("--cut") ?? 10), minMs = Number(opt("--min-ms") ?? 1000)
+if (!(cut > 0) || !(minMs > 0)) { console.error("--cut and --min-ms take a positive number"); process.exit(2) }
 const only = opt("--ids") ? new Set(opt("--ids")!.split(",").map(Number)) : null
 const fxFile = opt("--fixtures") ?? resolve("docs", "parity", crate, "fixtures", chunk + ".jsonl")
 const all: any[] = readFileSync(fxFile, "utf8").split("\n").filter(l => l.trim()).map(l => JSON.parse(l))
@@ -62,7 +65,7 @@ try {
     let outcome = "survived", fixture: string | null = null
     for (let i = 0; i < reach.length && outcome == "survived"; i += size) {
       const batch = reach.slice(i, i + size)
-      const got = await Promise.all(batch.map(([fx, p]) => b.runWith(fx.input, {pre: `globalThis.__fm = ${m.id}`, limit: Math.max(1000, 10 * p!.ms)})
+      const got = await Promise.all(batch.map(([fx, p]) => b.runWith(fx.input, {pre: `globalThis.__fm = ${m.id}`, limit: Math.max(minMs, cut * p!.ms)})
         .then(one => one.output, (e: any) => ({error: String(e?.message ?? e)}))))
       for (const [j, [fx]] of batch.entries()) {
         if (isTimeout(got[j]) && !isTimeout(fx.output)) { outcome = "timeout"; fixture = fx.id; break }

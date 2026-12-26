@@ -3,6 +3,10 @@ the chunk's units no fixture pins.
 
     python3 tools/spec_mutants.py <crate> <chunk> [--ids <id>,...] [--draw <n> --seed <s>] [--every] [--fixtures <file>]
     python3 tools/spec_mutants.py <crate> <chunk> --report [<rows.jsonl>]
+    python3 tools/spec_mutants.py <crate> <chunk> --ids <id>,... --write [--cut <f>] [--min-ms <ms>] [--fixtures <file>]
+    python3 tools/spec_mutants.py <crate> <chunk> --set-survived <id>,... --why <text>
+    python3 tools/spec_mutants.py <crate> <chunk>|all --check
+    (each takes --raw <dir>, a copy of docs/parity/<crate>/raw/ read and written instead, for a trial)
 
 A copy of the harness (tools/oracle_patch.py `patched`, under .scratch/patches/<crate>/mutants-<chunk>/) gets every
 mutant of the chunk written into its cm6 source as one schema (tools/cm6/mutate.cjs: the branch entries of
@@ -14,6 +18,18 @@ differs, `timeout` with the fixture cut off, or `survived`) go to raw/<chunk>-mu
 or --fixtures (a trial) to .scratch/mutants/<crate>-<chunk>/rows.jsonl instead, and the committed file is left alone.
 --draw <n> --seed <s>: n mutants drawn with random.Random(s).sample from the chunk's, in id order. --every: each mutant
 runs every fixture of the chunk, not only those that reached its entry (the trial of the selection, M105).
+--cut <f> and --min-ms <ms>: each fixture's limit is f times its plain time, at least ms (by default 10 and 1000).
+
+T8b (plan.md): --write with --ids runs those mutants and replaces their rows of raw/<chunk>-mutants.jsonl with the
+run's outcome, writes `cut` (and `min_ms`) on a row cut at another factor than ten (or another floor than 1000 ms),
+and keeps `equivalent` and `golden_note` on a row still `survived` (dropped on a row now killed or cut off: the
+survivor runs write an outcome only through the tool). --set-survived writes those rows `survived`, with no fixture
+and `survived_by` the --why text, and runs nothing: the plan's rule for a mutant that survived in a run alone and was
+not killed at a later cut, or whose outcome differs between two runs at the same cut. --check: every `survived` row
+of the chunk (or of every chunk with a mutants file, `all`) carries a non-empty `equivalent`, or a `golden_note`
+naming a behavior of raw/behaviors.jsonl whose own golden_note names the row's site in backticks
+(`<file>:<line>`, as tools/spec_check.py reads a coverage site's); printed per chunk: the survivors settled by
+`equivalent`, by `golden_note`, and those not, each listed; exit 1 when any is not.
 
 Printed after the run, and by --report from the committed rows (or the file given): the mutants per outcome, the
 survivors per unit (`line kind op`, and how many fixtures reached the entry: 0 is an entry no fixture reaches), then,
@@ -53,14 +69,81 @@ def report(crate, chunk, path):
     for r in wrong: print(f"  {r['file'].replace('mirrors/cm6/', '')}:{r['line']} {r['kind']} {r['op']}: {r['outcome']} by {r['fixture']}")
 
 
+def write_rows(path, rs):
+    with open(path, "w", encoding="utf-8") as f:
+        for r in rs: f.write(json.dumps(r, ensure_ascii=False) + "\n")
+
+
+def merge(path, run, cut, min_ms):
+    """Replace the rows of `path` whose ids the run gives by the run's rows (--write)."""
+    old = rows(path); by = {r["id"]: r for r in run}
+    missing = sorted(set(by) - {r["id"] for r in old})
+    if missing: sys.exit(f"{path}: no rows for ids {missing[:20]}")
+    out = []
+    for r in old:
+        n = by.get(r["id"])
+        if not n: out.append(r); continue
+        n = dict(n)
+        if cut != 10: n["cut"] = cut
+        if min_ms != 1000: n["min_ms"] = min_ms
+        if n["outcome"] == "survived":
+            for k in ("equivalent", "golden_note"):
+                if r.get(k): n[k] = r[k]
+        out.append(n)
+    write_rows(path, out)
+    print(f"wrote {len(by)} rows of {os.path.relpath(path, ROOT)}: " + ", ".join(f"{k} {v}" for k, v in sorted(collections.Counter(r['outcome'] for r in run).items())))
+
+
+def set_survived(path, ids, why):
+    rs = rows(path); have = {r["id"] for r in rs}
+    if set(ids) - have: sys.exit(f"{path}: no rows for ids {sorted(set(ids) - have)[:20]}")
+    for r in rs:
+        if r["id"] in ids: r.update(outcome="survived", fixture=None, survived_by=why)
+    write_rows(path, rs)
+    print(f"wrote {len(ids)} rows of {os.path.relpath(path, ROOT)} survived: {why}")
+
+
+def check(raw, chunks):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from spec_check import cited_sites
+    beh = {b["id"]: b for b in rows(os.path.join(raw, "behaviors.jsonl"))}
+    failed = False
+    for c in chunks:
+        rs = [r for r in rows(os.path.join(raw, f"{c}-mutants.jsonl")) if r["outcome"] == "survived"]
+        eq, gn, bad = [], [], []
+        for r in rs:
+            site = f"{r['file']}:{r['line']}"
+            if (r.get("equivalent") or "").strip(): eq.append(r); continue
+            b = beh.get(r.get("golden_note") or "")
+            if b and site in cited_sites([b]): gn.append(r); continue
+            why = ("no equivalent and no golden_note" if not r.get("golden_note") else
+                   f"golden_note {r['golden_note']!r} is no behavior" if not b else
+                   f"the golden_note of {r['golden_note']} does not name `{site}`")
+            bad.append((r, why))
+        print(f"{c}: survived {len(rs)}: equivalent {len(eq)}, golden_note {len(gn)}, not settled {len(bad)}")
+        for r, why in bad[:40]: print(f"  {r['id']} {r['file'].replace('mirrors/cm6/', '')}:{r['line']} {r['kind']} {r['op']}: {why}")
+        if len(bad) > 40: print(f"  ... {len(bad) - 40} more")
+        failed |= bool(bad)
+    if failed: sys.exit(1)
+
+
 def main():
     a = sys.argv[1:]
     if len(a) < 2 or a[0] in ("-h", "--help"): print(__doc__); sys.exit(0 if a and a[0] in ("-h", "--help") else 2)
     crate, chunk = a[0], a[1]
     opt = lambda k: a[a.index(k) + 1] if k in a else None
+    raw = os.path.abspath(opt("--raw")) if opt("--raw") else os.path.join(ROOT, "docs", "parity", crate, "raw")
+    if "--check" in a:
+        chunks = sorted(f[:-len("-mutants.jsonl")] for f in os.listdir(raw) if f.endswith("-mutants.jsonl")) if chunk == "all" else [chunk]
+        return check(raw, chunks)
+    if chunk == "all": sys.exit("all goes only with --check")
+    if "--set-survived" in a:
+        if not opt("--why"): sys.exit("--set-survived needs --why <text>")
+        return set_survived(os.path.join(raw, f"{chunk}-mutants.jsonl"), {int(x) for x in opt("--set-survived").split(",")}, opt("--why"))
+    if "--write" in a and not opt("--ids"): sys.exit("--write goes with --ids")
     if "--report" in a:
         i = a.index("--report")
-        path = a[i + 1] if len(a) > i + 1 and not a[i + 1].startswith("--") else os.path.join(ROOT, "docs", "parity", crate, "raw", f"{chunk}-mutants.jsonl")
+        path = a[i + 1] if len(a) > i + 1 and not a[i + 1].startswith("--") else os.path.join(raw, f"{chunk}-mutants.jsonl")
         return report(crate, chunk, path)
     pkg = json.load(open(os.path.join(ROOT, "docs", "parity", crate, "oracle", "cm6", "order.json")))["package"]
     empty = os.path.join(ROOT, ".scratch", "mutants", "empty.patch")
@@ -83,20 +166,24 @@ def main():
     open(mpath, "w").write(r.stdout)
     mutants = json.loads(r.stdout)
     print(f"{chunk}: {len(mutants)} mutants at {len({m['entry'] for m in mutants})} entries of {len(units)} units")
-    trial = any(k in a for k in ("--ids", "--draw", "--every", "--fixtures"))
+    trial = any(k in a for k in ("--ids", "--draw", "--every", "--fixtures", "--write"))
+    cut, min_ms = float(opt("--cut") or 10), float(opt("--min-ms") or 1000)
+    cut, min_ms = (int(x) if x == int(x) else x for x in (cut, min_ms))
     ids = opt("--ids")
     if "--draw" in a:
         ids = ",".join(str(i) for i in sorted(random.Random(int(opt("--seed"))).sample([m["id"] for m in mutants], int(opt("--draw")))))
         print(f"drawn: {ids}")
-    out = os.path.join(work, "rows.jsonl") if trial else os.path.join(ROOT, "docs", "parity", crate, "raw", f"{chunk}-mutants.jsonl")
+    out = os.path.join(work, "rows.jsonl") if trial else os.path.join(raw, f"{chunk}-mutants.jsonl")
     cmd = ["npx", "tsx", "--tsconfig", tsconfig, os.path.join(ROOT, "tools", "cm6", "mutants.mts"), crate, chunk,
            "--copy", copy, "--mutants", mpath, "--out", out]
     if ids: cmd += ["--ids", ids]
     if opt("--fixtures"): cmd += ["--fixtures", os.path.abspath(opt("--fixtures"))]
     if "--every" in a: cmd += ["--every"]
+    cmd += ["--cut", str(cut), "--min-ms", str(min_ms)]
     r = subprocess.run(cmd, cwd=ROOT)
     if r.returncode: sys.exit(r.returncode)
     report(crate, chunk, out)
+    if "--write" in a: merge(os.path.join(raw, f"{chunk}-mutants.jsonl"), rows(out), cut, min_ms)
 
 
 if __name__ == "__main__":

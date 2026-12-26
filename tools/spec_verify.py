@@ -1,7 +1,7 @@
 """The measured sample of a crate specification (docs/workflow/specification.md §8 item 3): the draw, and the check that
 every subject drawn has its outcome row, so that a verifier that reads part of what it was given shows (M123).
 
-    python3 tools/spec_verify.py <crate> draw --seed <n> [--drawn-only --exclude <sample.json>]
+    python3 tools/spec_verify.py <crate> draw --seed <n> [--drawn-only --exclude <sample.json>] [--mutants]
                                                             draws the sample and writes raw/verify-sample.json
     python3 tools/spec_verify.py <crate> check [--sample <sample.json>] [--chunk <c> ...] [--kind drawn|contracts] [--drop]
                                                             checks the verify-*.jsonl beside the sample against it
@@ -19,13 +19,15 @@ rows, from which the orchestrator forms the runs (docs/parity/<crate>/plan.md, t
 writes over a raw/verify-sample.json: a second sample (§8 item 5) is drawn after the first one's sample and outcome
 rows are moved to raw/verify-1/. `--drawn-only --exclude <sample.json>`, that second sample: ceil(10%) of each chunk's
 in-scope rows drawn (the same generator, topped up to 20 in the same way) from those the excluded sample did not draw,
-and no DROP, contract or coverage subject.
+and no DROP, contract or coverage subject. `--mutants` (plan.md T8b): also ceil(10%) of each chunk's `survived` rows of
+raw/<chunk>-mutants.jsonl that carry an `equivalent`, by the same generator after the items, as subjects
+`mutant:<chunk>:<id>` with the check `equivalent`.
 
 `check`: every row of every verify-<part>.jsonl beside the sample (`--sample`, by default raw/verify-sample.json; the
 first sample's, once moved: raw/verify-1/verify-sample.json) has the fields of its `check` (below), and every subject of the
 sample (of the chunks named, or all; a coverage site's chunk is its file's in raw/files.jsonl) has its rows: a drawn item one row of each item check, each of its behaviors a
 `claims` row, a contract row a `contract` row (with `via`, a kind for each entry of the row's own `via`), a DROP row a
-`drop` row, a coverage site a `coverage` row. Exit 1 on a malformed row or a subject without its row. It prints, for the
+`drop` row, a coverage site a `coverage` row, a drawn mutant an `equivalent` row (owed with `--kind drawn` too). Exit 1 on a malformed row or a subject without its row. It prints, for the
 subjects the options narrow to (a run's part) and then for every row written, the mismatches by severity and check,
 the `claims` mismatches whose case the row's fixtures and probes do not cross (`uncrossed`), which E270 counts, and
 per kind of subject (a drawn item with its behaviors' `claims` rows, a contract row, a DROP row, a coverage site) how
@@ -54,7 +56,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from spec_check import reason_sites  # the sites a reason table of verification.md `## Coverage` names (M120)
 ITEM_CHECKS = ("disposition", "tests", "stack", "consumers", "reason", "rerun")
-CHECKS = set(ITEM_CHECKS) | {"claims", "contract", "drop", "coverage"}
+CHECKS = set(ITEM_CHECKS) | {"claims", "contract", "drop", "coverage", "equivalent"}
 VIA_KINDS = {"call", "value", "argument", "override", "other"}
 # a run's estimate for its drawn items (plan.md "S4, item 3"): a fixed part per run, a term per chunk it reads
 # the interpreter and runner of, per item and per behavior; the pilot run refits the last three
@@ -72,7 +74,7 @@ def contract_keys(base):
     return out
 
 
-def draw(crate, base, seed, exclude=None):
+def draw(crate, base, seed, exclude=None, mutants=False):
     inv = rows(os.path.join(base, "raw", "inventory.jsonl"))
     beh = rows(os.path.join(base, "raw", "behaviors.jsonl"))
     nb = collections.Counter(b["item_id"] for b in beh)
@@ -93,11 +95,18 @@ def draw(crate, base, seed, exclude=None):
         rest = sorted(i for c in by for i in by[c] if i not in items[c] and i not in done)
         for i in sorted(rng.sample(rest, min(20 - total, len(rest)))):
             items[next(c for c in by if i in by[c])].append(i)
+    drawn_m = {}
+    if mutants:
+        for p in sorted(glob.glob(os.path.join(base, "raw", "*-mutants.jsonl"))):
+            c = os.path.basename(p)[:-len("-mutants.jsonl")]
+            pool = sorted(r["id"] for r in rows(p) if r["outcome"] == "survived" and (r.get("equivalent") or "").strip())
+            if pool: drawn_m[c] = sorted(rng.sample(pool, math.ceil(len(pool) / 10)))
     keys = [] if exclude else contract_keys(base)
     sample = {"seed": seed, "commit": subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True).strip(),
               "items": items, "drop": [] if exclude else sorted(r["id"] for r in inv if r.get("disposition") == "DROP"),
               "contracts": [k for k, _ in keys], "coverage": [] if exclude else reason_sites(base)}
     if exclude: sample["excluded"] = os.path.relpath(os.path.abspath(exclude), base)
+    if mutants: sample["mutants"] = drawn_m
     with open(out_p, "w", encoding="utf-8") as f:
         json.dump(sample, f, indent=1); f.write("\n")
     cc = collections.Counter(k.split(":")[0] for k in sample["contracts"])
@@ -108,6 +117,7 @@ def draw(crate, base, seed, exclude=None):
         print(f"  {c}: {', '.join(f'{i} ({nb[i]})' for i in items[c])}; {b} behaviors; "
               f"term {PER_CHUNK + PER_ITEM * len(items[c]) + PER_BEHAVIOR * b:,}; contract rows {cc[c]}")
     print(f"DROP rows {len(sample['drop'])}; contract rows {len(sample['contracts'])}; coverage sites {len(sample['coverage'])}")
+    if mutants: print("mutants with an equivalent drawn: " + ("; ".join(f"{c} {len(v)} ({', '.join(map(str, v))})" for c, v in drawn_m.items()) or "none"))
     print("wrote raw/verify-sample.json")
 
 
@@ -121,6 +131,7 @@ def want_all(s, beh, inv, fchunk):
     want += [(k.split(":")[0], f"contracts:{k}", "contract") for k in s["contracts"]]
     want += [(inv.get(i, {}).get("chunk") or "", i, "drop") for i in s["drop"]]
     want += [(fchunk.get(x.rsplit(":", 1)[0], ""), f"coverage:{x}", "coverage") for x in s["coverage"]]
+    want += [(c, f"mutant:{c}:{i}", "equivalent") for c, ids in (s.get("mutants") or {}).items() for i in ids]
     return want
 
 
@@ -144,7 +155,7 @@ def totals(out, want, got, item_of):
         worst[key] = max(worst.get(key, 0), sev)
     by = collections.defaultdict(lambda: [0, 0, 0])
     for (kind, _), sev in worst.items(): by[kind][sev] += 1
-    for kind in ("item", "contract", "drop", "coverage"):
+    for kind in ("item", "contract", "drop", "coverage", "equivalent"):
         if kind in by:
             ok, low, high = by[kind]; n = ok + low + high
             print(f"  {kind} subjects with rows {n}: with a high mismatch {high} ({100 * high / n:.1f}%), "
@@ -162,7 +173,7 @@ def check(crate, base, chunks, kind=None, drop=False, sp=None):
     fchunk = {r["file"]: r.get("chunk") or "" for r in rows(fp)} if os.path.exists(fp) else {}
     want = want_all(s, beh, inv, fchunk)  # (chunk, subject, check)
     item_of = {b["id"]: b["item_id"] for b in beh}
-    if kind == "drawn": want = [w for w in want if w[2] in ITEM_CHECKS or w[2] == "claims"]
+    if kind == "drawn": want = [w for w in want if w[2] in ITEM_CHECKS or w[2] in ("claims", "equivalent")]
     elif kind == "contracts": want = [w for w in want if w[2] in ("contract", "coverage") or (drop and w[2] == "drop")]
     if chunks: want = [w for w in want if w[0] in chunks or (kind == "contracts" and w[2] == "drop")]
     bad, got = [], collections.defaultdict(list)
@@ -207,6 +218,7 @@ def mismatches(crate, base, chunks, part=None, sp=None):
     def chunk_of(sub):
         if sub.startswith("contracts:"): return sub.split(":")[1]
         if sub.startswith("coverage:"): return fchunk.get(sub[len("coverage:"):].rsplit(":", 1)[0], "")
+        if sub.startswith("mutant:"): return sub.split(":")[1]
         if sub in inv: return inv[sub].get("chunk") or ""
         return bch.get(sub, "?")
     known = {r.get("chunk") for r in inv.values()}
@@ -241,7 +253,7 @@ if __name__ == "__main__":
     base = a[a.index("--base") + 1] if "--base" in a else os.path.join(ROOT, "docs", "parity", crate)
     if cmd == "draw" and "--seed" in a:
         if ("--drawn-only" in a) != ("--exclude" in a): sys.exit("--drawn-only and --exclude <sample.json> go together")
-        draw(crate, base, int(a[a.index("--seed") + 1]), a[a.index("--exclude") + 1] if "--exclude" in a else None)
+        draw(crate, base, int(a[a.index("--seed") + 1]), a[a.index("--exclude") + 1] if "--exclude" in a else None, "--mutants" in a)
     elif cmd == "check":
         kind = a[a.index("--kind") + 1] if "--kind" in a else None
         if kind not in (None, "drawn", "contracts"): sys.exit(f"--kind {kind!r}: drawn or contracts")
