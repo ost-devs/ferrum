@@ -187,3 +187,22 @@ row, see "Another chunk's row" in the section "Rows".
 - the skeleton notes you changed;
 - your questions' ids;
 - then the two lines of `CLAUDE.md` "Reporting from a card".
+
+## tooltip part 1, survivors: tooltip.ts to line 275
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/tooltip/gen-mut.ts docs/parity/ferrum-view/raw/tooltip-questions.jsonl -->
+
+**Redoes:** none
+
+The `survived` rows of `docs/parity/ferrum-view/raw/tooltip-mutants.jsonl` whose `line` is below 276: 22 rows at 17
+entries (units `TooltipViewManager.update`, `tooltipConfig.combine`, and `tooltipPlugin`'s `constructor`,
+`measureSoon`, `update` and `destroy`), one of them at an entry `docs/parity/ferrum-view/raw/tooltip-skeleton.jsonl`
+notes. The rows from line 276 on are parts 2 and 3's, later runs: leave them as they are.
+
+New fixtures go in `docs/parity/ferrum-view/oracle/cm6/tooltip/gen-mut.ts` (ids from F0425), which this section's
+commit names last for `tooltip` in `order.json`. Questions go in `docs/parity/ferrum-view/raw/tooltip-questions.jsonl`
+(ids from `tooltip-q13`).
+
+**Write:** (the section "Survivors: every run" says which fields) `docs/parity/ferrum-view/raw/behaviors.jsonl`; `docs/parity/ferrum-view/raw/positions.jsonl`; `docs/parity/ferrum-view/raw/contracts.jsonl`; `docs/parity/ferrum-view/raw/inventory.jsonl`; `docs/parity/ferrum-view/raw/tests.jsonl`; `docs/parity/ferrum-view/raw/tooltip-mutants.jsonl`; `docs/parity/ferrum-view/raw/tooltip-skeleton.jsonl`; `docs/parity/ferrum-view/fixtures/tooltip.jsonl`; `docs/parity/ferrum-view/oracle/cm6/tooltip/`; `docs/parity/ferrum-view/raw/tooltip-questions.jsonl`.
+
+**Checks:** `python3 tools/spec_mutants.py ferrum-view tooltip --check` (its count of rows not settled is parts 2 and 3's 53 rows, and no other); `python3 tools/spec_check.py ferrum-view --chunk tooltip`.
