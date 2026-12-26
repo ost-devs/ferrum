@@ -1,388 +1,388 @@
-{"id":1,"file":"mirrors/cm6/view/src/dom.ts","line":98,"kind":"if","symbol":"flattenRect","entry":1,"op":"T","outcome":"killed","fixture":"F0125","reached":29,"ms":209}
-{"id":2,"file":"mirrors/cm6/view/src/dom.ts","line":98,"kind":"if","symbol":"flattenRect","entry":1,"op":"F","outcome":"killed","fixture":"F0201","reached":29,"ms":598}
-{"id":3,"file":"mirrors/cm6/view/src/dom.ts","line":98,"kind":"return","symbol":"flattenRect","entry":2,"op":"S","outcome":"killed","fixture":"F0201","reached":9,"ms":187}
-{"id":4,"file":"mirrors/cm6/view/src/dom.ts","line":99,"kind":"?:","symbol":"flattenRect","entry":3,"op":"T","outcome":"killed","fixture":"F0200","reached":21,"ms":388}
-{"id":5,"file":"mirrors/cm6/view/src/dom.ts","line":99,"kind":"?:","symbol":"flattenRect","entry":3,"op":"F","outcome":"killed","fixture":"F0125","reached":21,"ms":204}
-{"id":6,"file":"mirrors/cm6/view/src/dom.ts","line":141,"kind":"||","symbol":"scrollRectIntoView","entry":4,"op":"L","outcome":"killed","fixture":"F0334","reached":131,"ms":6502}
-{"id":7,"file":"mirrors/cm6/view/src/dom.ts","line":141,"kind":"||","symbol":"scrollRectIntoView","entry":4,"op":"R","outcome":"survived","fixture":null,"reached":131,"ms":7601}
-{"id":8,"file":"mirrors/cm6/view/src/dom.ts","line":143,"kind":"for","symbol":"scrollRectIntoView","entry":5,"op":"Z","outcome":"killed","fixture":"F0023","reached":131,"ms":255}
-{"id":9,"file":"mirrors/cm6/view/src/dom.ts","line":143,"kind":"&&","symbol":"scrollRectIntoView","entry":6,"op":"L","outcome":"killed","fixture":"F0197","reached":131,"ms":4506}
-{"id":10,"file":"mirrors/cm6/view/src/dom.ts","line":143,"kind":"&&","symbol":"scrollRectIntoView","entry":6,"op":"R","outcome":"survived","fixture":null,"reached":131,"ms":8572}
-{"id":11,"file":"mirrors/cm6/view/src/dom.ts","line":144,"kind":"if","symbol":"scrollRectIntoView","entry":7,"op":"T","outcome":"killed","fixture":"F0326","reached":131,"ms":8431}
-{"id":12,"file":"mirrors/cm6/view/src/dom.ts","line":144,"kind":"if","symbol":"scrollRectIntoView","entry":7,"op":"F","outcome":"killed","fixture":"F0023","reached":131,"ms":312}
-{"id":13,"file":"mirrors/cm6/view/src/dom.ts","line":147,"kind":"if","symbol":"scrollRectIntoView","entry":8,"op":"T","outcome":"killed","fixture":"F0077","reached":131,"ms":642}
-{"id":14,"file":"mirrors/cm6/view/src/dom.ts","line":147,"kind":"if","symbol":"scrollRectIntoView","entry":8,"op":"F","outcome":"killed","fixture":"F0321","reached":131,"ms":9695}
-{"id":15,"file":"mirrors/cm6/view/src/dom.ts","line":151,"kind":"if","symbol":"scrollRectIntoView","entry":9,"op":"T","outcome":"killed","fixture":"F0160","reached":131,"ms":2997}
-{"id":16,"file":"mirrors/cm6/view/src/dom.ts","line":151,"kind":"if","symbol":"scrollRectIntoView","entry":9,"op":"F","outcome":"killed","fixture":"F0197","reached":131,"ms":6260}
-{"id":17,"file":"mirrors/cm6/view/src/dom.ts","line":152,"kind":"if","symbol":"scrollRectIntoView","entry":10,"op":"T","outcome":"killed","fixture":"F0023","reached":131,"ms":382}
-{"id":18,"file":"mirrors/cm6/view/src/dom.ts","line":152,"kind":"if","symbol":"scrollRectIntoView","entry":10,"op":"F","outcome":"killed","fixture":"F0160","reached":131,"ms":3229}
-{"id":19,"file":"mirrors/cm6/view/src/dom.ts","line":152,"kind":"||","symbol":"scrollRectIntoView","entry":11,"op":"L","outcome":"killed","fixture":"F0322","reached":131,"ms":10119}
-{"id":20,"file":"mirrors/cm6/view/src/dom.ts","line":152,"kind":"||","symbol":"scrollRectIntoView","entry":11,"op":"R","outcome":"survived","fixture":null,"reached":131,"ms":12365}
-{"id":21,"file":"mirrors/cm6/view/src/dom.ts","line":153,"kind":"if","symbol":"scrollRectIntoView","entry":12,"op":"T","outcome":"killed","fixture":"F0183","reached":131,"ms":6164}
-{"id":22,"file":"mirrors/cm6/view/src/dom.ts","line":153,"kind":"if","symbol":"scrollRectIntoView","entry":12,"op":"F","outcome":"killed","fixture":"F0160","reached":131,"ms":3933}
-{"id":23,"file":"mirrors/cm6/view/src/dom.ts","line":153,"kind":"||","symbol":"scrollRectIntoView","entry":13,"op":"L","outcome":"survived","fixture":null,"reached":131,"ms":13809}
-{"id":24,"file":"mirrors/cm6/view/src/dom.ts","line":153,"kind":"||","symbol":"scrollRectIntoView","entry":13,"op":"R","outcome":"survived","fixture":null,"reached":131,"ms":14790}
-{"id":25,"file":"mirrors/cm6/view/src/dom.ts","line":154,"kind":"if","symbol":"scrollRectIntoView","entry":14,"op":"T","outcome":"killed","fixture":"F0023","reached":131,"ms":533}
-{"id":26,"file":"mirrors/cm6/view/src/dom.ts","line":154,"kind":"if","symbol":"scrollRectIntoView","entry":14,"op":"F","outcome":"killed","fixture":"F0160","reached":131,"ms":4423}
-{"id":27,"file":"mirrors/cm6/view/src/dom.ts","line":154,"kind":"&&","symbol":"scrollRectIntoView","entry":15,"op":"L","outcome":"killed","fixture":"F0023","reached":131,"ms":467}
-{"id":28,"file":"mirrors/cm6/view/src/dom.ts","line":154,"kind":"&&","symbol":"scrollRectIntoView","entry":15,"op":"R","outcome":"survived","fixture":null,"reached":131,"ms":15794}
-{"id":29,"file":"mirrors/cm6/view/src/dom.ts","line":155,"kind":"||","symbol":"scrollRectIntoView","entry":16,"op":"L","outcome":"killed","fixture":"F0160","reached":131,"ms":4786}
-{"id":30,"file":"mirrors/cm6/view/src/dom.ts","line":155,"kind":"||","symbol":"scrollRectIntoView","entry":16,"op":"R","outcome":"killed","fixture":"F0327","reached":131,"ms":14760}
-{"id":31,"file":"mirrors/cm6/view/src/dom.ts","line":167,"kind":"if","symbol":"scrollRectIntoView","entry":17,"op":"T","outcome":"killed","fixture":"F0023","reached":131,"ms":497}
-{"id":32,"file":"mirrors/cm6/view/src/dom.ts","line":167,"kind":"if","symbol":"scrollRectIntoView","entry":17,"op":"F","outcome":"survived","fixture":null,"reached":131,"ms":17352}
-{"id":33,"file":"mirrors/cm6/view/src/dom.ts","line":169,"kind":"if","symbol":"scrollRectIntoView","entry":18,"op":"T","outcome":"killed","fixture":"F0023","reached":131,"ms":539}
-{"id":34,"file":"mirrors/cm6/view/src/dom.ts","line":169,"kind":"if","symbol":"scrollRectIntoView","entry":18,"op":"F","outcome":"killed","fixture":"F0086","reached":131,"ms":2248}
-{"id":35,"file":"mirrors/cm6/view/src/dom.ts","line":170,"kind":"if","symbol":"scrollRectIntoView","entry":19,"op":"T","outcome":"killed","fixture":"F0077","reached":124,"ms":1306}
-{"id":36,"file":"mirrors/cm6/view/src/dom.ts","line":170,"kind":"if","symbol":"scrollRectIntoView","entry":19,"op":"F","outcome":"killed","fixture":"F0161","reached":124,"ms":5249}
-{"id":37,"file":"mirrors/cm6/view/src/dom.ts","line":172,"kind":"if","symbol":"scrollRectIntoView","entry":20,"op":"T","outcome":"killed","fixture":"F0161","reached":36,"ms":1117}
-{"id":38,"file":"mirrors/cm6/view/src/dom.ts","line":172,"kind":"if","symbol":"scrollRectIntoView","entry":20,"op":"F","outcome":"killed","fixture":"F0166","reached":36,"ms":1166}
-{"id":39,"file":"mirrors/cm6/view/src/dom.ts","line":172,"kind":"&&","symbol":"scrollRectIntoView","entry":21,"op":"L","outcome":"killed","fixture":"F0161","reached":36,"ms":1162}
-{"id":40,"file":"mirrors/cm6/view/src/dom.ts","line":172,"kind":"&&","symbol":"scrollRectIntoView","entry":21,"op":"R","outcome":"killed","fixture":"F0167","reached":36,"ms":1734}
-{"id":41,"file":"mirrors/cm6/view/src/dom.ts","line":174,"kind":"if","symbol":"scrollRectIntoView","entry":22,"op":"T","outcome":"survived","fixture":null,"reached":98,"ms":13962}
-{"id":42,"file":"mirrors/cm6/view/src/dom.ts","line":174,"kind":"if","symbol":"scrollRectIntoView","entry":22,"op":"F","outcome":"killed","fixture":"F0077","reached":98,"ms":1339}
-{"id":43,"file":"mirrors/cm6/view/src/dom.ts","line":176,"kind":"if","symbol":"scrollRectIntoView","entry":23,"op":"T","outcome":"killed","fixture":"F0077","reached":38,"ms":537}
-{"id":44,"file":"mirrors/cm6/view/src/dom.ts","line":176,"kind":"if","symbol":"scrollRectIntoView","entry":23,"op":"F","outcome":"killed","fixture":"F0086","reached":38,"ms":559}
-{"id":45,"file":"mirrors/cm6/view/src/dom.ts","line":176,"kind":"&&","symbol":"scrollRectIntoView","entry":24,"op":"L","outcome":"killed","fixture":"F0239","reached":38,"ms":2631}
-{"id":46,"file":"mirrors/cm6/view/src/dom.ts","line":176,"kind":"&&","symbol":"scrollRectIntoView","entry":24,"op":"R","outcome":"killed","fixture":"F0085","reached":38,"ms":646}
-{"id":47,"file":"mirrors/cm6/view/src/dom.ts","line":182,"kind":"?:","symbol":"scrollRectIntoView","entry":25,"op":"T","outcome":"killed","fixture":"F0023","reached":67,"ms":509}
-{"id":48,"file":"mirrors/cm6/view/src/dom.ts","line":182,"kind":"?:","symbol":"scrollRectIntoView","entry":25,"op":"F","outcome":"killed","fixture":"F0079","reached":67,"ms":1118}
-{"id":49,"file":"mirrors/cm6/view/src/dom.ts","line":182,"kind":"&&","symbol":"scrollRectIntoView","entry":26,"op":"L","outcome":"killed","fixture":"F0172","reached":67,"ms":3895}
-{"id":50,"file":"mirrors/cm6/view/src/dom.ts","line":182,"kind":"&&","symbol":"scrollRectIntoView","entry":26,"op":"R","outcome":"killed","fixture":"F0023","reached":67,"ms":567}
-{"id":51,"file":"mirrors/cm6/view/src/dom.ts","line":183,"kind":"?:","symbol":"scrollRectIntoView","entry":27,"op":"T","outcome":"killed","fixture":"F0080","reached":57,"ms":1109}
-{"id":52,"file":"mirrors/cm6/view/src/dom.ts","line":183,"kind":"?:","symbol":"scrollRectIntoView","entry":27,"op":"F","outcome":"killed","fixture":"F0023","reached":57,"ms":585}
-{"id":53,"file":"mirrors/cm6/view/src/dom.ts","line":183,"kind":"||","symbol":"scrollRectIntoView","entry":28,"op":"L","outcome":"killed","fixture":"F0173","reached":57,"ms":3964}
-{"id":54,"file":"mirrors/cm6/view/src/dom.ts","line":183,"kind":"||","symbol":"scrollRectIntoView","entry":28,"op":"R","outcome":"killed","fixture":"F0023","reached":57,"ms":506}
-{"id":55,"file":"mirrors/cm6/view/src/dom.ts","line":183,"kind":"&&","symbol":"scrollRectIntoView","entry":29,"op":"L","outcome":"killed","fixture":"F0172","reached":17,"ms":557}
-{"id":56,"file":"mirrors/cm6/view/src/dom.ts","line":183,"kind":"&&","symbol":"scrollRectIntoView","entry":29,"op":"R","outcome":"killed","fixture":"F0243","reached":17,"ms":905}
-{"id":57,"file":"mirrors/cm6/view/src/dom.ts","line":187,"kind":"if","symbol":"scrollRectIntoView","entry":30,"op":"T","outcome":"killed","fixture":"F0183","reached":131,"ms":7242}
-{"id":58,"file":"mirrors/cm6/view/src/dom.ts","line":187,"kind":"if","symbol":"scrollRectIntoView","entry":30,"op":"F","outcome":"survived","fixture":null,"reached":131,"ms":15724}
-{"id":59,"file":"mirrors/cm6/view/src/dom.ts","line":189,"kind":"if","symbol":"scrollRectIntoView","entry":31,"op":"T","outcome":"killed","fixture":"F0187","reached":131,"ms":7862}
-{"id":60,"file":"mirrors/cm6/view/src/dom.ts","line":189,"kind":"if","symbol":"scrollRectIntoView","entry":31,"op":"F","outcome":"killed","fixture":"F0184","reached":131,"ms":6987}
-{"id":61,"file":"mirrors/cm6/view/src/dom.ts","line":190,"kind":"if","symbol":"scrollRectIntoView","entry":32,"op":"T","outcome":"killed","fixture":"F0183","reached":129,"ms":6862}
-{"id":62,"file":"mirrors/cm6/view/src/dom.ts","line":190,"kind":"if","symbol":"scrollRectIntoView","entry":32,"op":"F","outcome":"killed","fixture":"F0184","reached":129,"ms":6749}
-{"id":63,"file":"mirrors/cm6/view/src/dom.ts","line":192,"kind":"if","symbol":"scrollRectIntoView","entry":33,"op":"T","outcome":"killed","fixture":"F0184","reached":53,"ms":2717}
-{"id":64,"file":"mirrors/cm6/view/src/dom.ts","line":192,"kind":"if","symbol":"scrollRectIntoView","entry":33,"op":"F","outcome":"killed","fixture":"F0244","reached":53,"ms":3463}
-{"id":65,"file":"mirrors/cm6/view/src/dom.ts","line":192,"kind":"&&","symbol":"scrollRectIntoView","entry":34,"op":"L","outcome":"killed","fixture":"F0184","reached":53,"ms":2760}
-{"id":66,"file":"mirrors/cm6/view/src/dom.ts","line":192,"kind":"&&","symbol":"scrollRectIntoView","entry":34,"op":"R","outcome":"killed","fixture":"F0252","reached":53,"ms":3668}
-{"id":67,"file":"mirrors/cm6/view/src/dom.ts","line":194,"kind":"if","symbol":"scrollRectIntoView","entry":35,"op":"T","outcome":"survived","fixture":null,"reached":83,"ms":9557}
-{"id":68,"file":"mirrors/cm6/view/src/dom.ts","line":194,"kind":"if","symbol":"scrollRectIntoView","entry":35,"op":"F","outcome":"killed","fixture":"F0183","reached":83,"ms":4200}
-{"id":69,"file":"mirrors/cm6/view/src/dom.ts","line":196,"kind":"if","symbol":"scrollRectIntoView","entry":36,"op":"T","outcome":"killed","fixture":"F0183","reached":8,"ms":462}
-{"id":70,"file":"mirrors/cm6/view/src/dom.ts","line":196,"kind":"if","symbol":"scrollRectIntoView","entry":36,"op":"F","outcome":"killed","fixture":"F0186","reached":8,"ms":471}
-{"id":71,"file":"mirrors/cm6/view/src/dom.ts","line":196,"kind":"&&","symbol":"scrollRectIntoView","entry":37,"op":"L","outcome":"killed","fixture":"F0248","reached":8,"ms":827}
-{"id":72,"file":"mirrors/cm6/view/src/dom.ts","line":196,"kind":"&&","symbol":"scrollRectIntoView","entry":37,"op":"R","outcome":"killed","fixture":"F0185","reached":8,"ms":470}
-{"id":73,"file":"mirrors/cm6/view/src/dom.ts","line":201,"kind":"?:","symbol":"scrollRectIntoView","entry":38,"op":"T","outcome":"killed","fixture":"F0187","reached":25,"ms":421}
-{"id":74,"file":"mirrors/cm6/view/src/dom.ts","line":201,"kind":"?:","symbol":"scrollRectIntoView","entry":38,"op":"F","outcome":"killed","fixture":"F0191","reached":25,"ms":795}
-{"id":75,"file":"mirrors/cm6/view/src/dom.ts","line":202,"kind":"?:","symbol":"scrollRectIntoView","entry":39,"op":"T","outcome":"killed","fixture":"F0188","reached":14,"ms":400}
-{"id":76,"file":"mirrors/cm6/view/src/dom.ts","line":202,"kind":"?:","symbol":"scrollRectIntoView","entry":39,"op":"F","outcome":"killed","fixture":"F0187","reached":14,"ms":472}
-{"id":77,"file":"mirrors/cm6/view/src/dom.ts","line":206,"kind":"if","symbol":"scrollRectIntoView","entry":40,"op":"T","outcome":"survived","fixture":null,"reached":131,"ms":14730}
-{"id":78,"file":"mirrors/cm6/view/src/dom.ts","line":206,"kind":"if","symbol":"scrollRectIntoView","entry":40,"op":"F","outcome":"killed","fixture":"F0023","reached":131,"ms":437}
-{"id":79,"file":"mirrors/cm6/view/src/dom.ts","line":206,"kind":"||","symbol":"scrollRectIntoView","entry":41,"op":"L","outcome":"killed","fixture":"F0023","reached":131,"ms":486}
-{"id":80,"file":"mirrors/cm6/view/src/dom.ts","line":206,"kind":"||","symbol":"scrollRectIntoView","entry":41,"op":"R","outcome":"survived","fixture":null,"reached":131,"ms":14510}
-{"id":81,"file":"mirrors/cm6/view/src/dom.ts","line":207,"kind":"if","symbol":"scrollRectIntoView","entry":42,"op":"T","outcome":"killed","fixture":"F0023","reached":125,"ms":449}
-{"id":82,"file":"mirrors/cm6/view/src/dom.ts","line":207,"kind":"if","symbol":"scrollRectIntoView","entry":42,"op":"F","outcome":"killed","fixture":"F0321","reached":125,"ms":11796}
-{"id":83,"file":"mirrors/cm6/view/src/dom.ts","line":211,"kind":"if","symbol":"scrollRectIntoView","entry":43,"op":"T","outcome":"survived","fixture":null,"reached":117,"ms":13479}
-{"id":84,"file":"mirrors/cm6/view/src/dom.ts","line":211,"kind":"if","symbol":"scrollRectIntoView","entry":43,"op":"F","outcome":"killed","fixture":"F0023","reached":117,"ms":477}
-{"id":85,"file":"mirrors/cm6/view/src/dom.ts","line":216,"kind":"if","symbol":"scrollRectIntoView","entry":44,"op":"T","outcome":"survived","fixture":null,"reached":117,"ms":13178}
-{"id":86,"file":"mirrors/cm6/view/src/dom.ts","line":216,"kind":"if","symbol":"scrollRectIntoView","entry":44,"op":"F","outcome":"killed","fixture":"F0183","reached":117,"ms":5938}
-{"id":87,"file":"mirrors/cm6/view/src/dom.ts","line":223,"kind":"if","symbol":"scrollRectIntoView","entry":45,"op":"T","outcome":"survived","fixture":null,"reached":117,"ms":13615}
-{"id":88,"file":"mirrors/cm6/view/src/dom.ts","line":223,"kind":"if","symbol":"scrollRectIntoView","entry":45,"op":"F","outcome":"survived","fixture":null,"reached":117,"ms":13791}
-{"id":89,"file":"mirrors/cm6/view/src/dom.ts","line":223,"kind":"&&","symbol":"scrollRectIntoView","entry":46,"op":"L","outcome":"survived","fixture":null,"reached":117,"ms":14303}
-{"id":90,"file":"mirrors/cm6/view/src/dom.ts","line":223,"kind":"&&","symbol":"scrollRectIntoView","entry":46,"op":"R","outcome":"survived","fixture":null,"reached":117,"ms":14229}
-{"id":91,"file":"mirrors/cm6/view/src/dom.ts","line":224,"kind":"if","symbol":"scrollRectIntoView","entry":47,"op":"T","outcome":"killed","fixture":"F0339","reached":117,"ms":13888}
-{"id":92,"file":"mirrors/cm6/view/src/dom.ts","line":224,"kind":"if","symbol":"scrollRectIntoView","entry":47,"op":"F","outcome":"killed","fixture":"F0338","reached":117,"ms":13733}
-{"id":93,"file":"mirrors/cm6/view/src/dom.ts","line":224,"kind":"&&","symbol":"scrollRectIntoView","entry":48,"op":"L","outcome":"killed","fixture":"F0339","reached":117,"ms":14350}
-{"id":94,"file":"mirrors/cm6/view/src/dom.ts","line":224,"kind":"&&","symbol":"scrollRectIntoView","entry":48,"op":"R","outcome":"survived","fixture":null,"reached":117,"ms":13852}
-{"id":95,"file":"mirrors/cm6/view/src/dom.ts","line":227,"kind":"if","symbol":"scrollRectIntoView","entry":49,"op":"T","outcome":"killed","fixture":"F0196","reached":131,"ms":8403}
-{"id":96,"file":"mirrors/cm6/view/src/dom.ts","line":227,"kind":"if","symbol":"scrollRectIntoView","entry":49,"op":"F","outcome":"survived","fixture":null,"reached":131,"ms":15160}
-{"id":97,"file":"mirrors/cm6/view/src/dom.ts","line":228,"kind":"if","symbol":"scrollRectIntoView","entry":50,"op":"T","outcome":"survived","fixture":null,"reached":117,"ms":14119}
-{"id":98,"file":"mirrors/cm6/view/src/dom.ts","line":228,"kind":"if","symbol":"scrollRectIntoView","entry":50,"op":"F","outcome":"survived","fixture":null,"reached":117,"ms":14334}
-{"id":99,"file":"mirrors/cm6/view/src/dom.ts","line":228,"kind":"||","symbol":"scrollRectIntoView","entry":51,"op":"L","outcome":"survived","fixture":null,"reached":117,"ms":14055}
-{"id":100,"file":"mirrors/cm6/view/src/dom.ts","line":228,"kind":"||","symbol":"scrollRectIntoView","entry":51,"op":"R","outcome":"survived","fixture":null,"reached":117,"ms":14089}
-{"id":101,"file":"mirrors/cm6/view/src/dom.ts","line":228,"kind":"||","symbol":"scrollRectIntoView","entry":52,"op":"L","outcome":"survived","fixture":null,"reached":117,"ms":13838}
-{"id":102,"file":"mirrors/cm6/view/src/dom.ts","line":228,"kind":"||","symbol":"scrollRectIntoView","entry":52,"op":"R","outcome":"survived","fixture":null,"reached":117,"ms":13842}
-{"id":103,"file":"mirrors/cm6/view/src/dom.ts","line":229,"kind":"||","symbol":"scrollRectIntoView","entry":53,"op":"L","outcome":"survived","fixture":null,"reached":117,"ms":13447}
-{"id":104,"file":"mirrors/cm6/view/src/dom.ts","line":229,"kind":"||","symbol":"scrollRectIntoView","entry":53,"op":"R","outcome":"survived","fixture":null,"reached":117,"ms":13971}
-{"id":105,"file":"mirrors/cm6/view/src/dom.ts","line":233,"kind":"||","symbol":"scrollRectIntoView","entry":54,"op":"L","outcome":"killed","fixture":"F0196","reached":117,"ms":7414}
-{"id":106,"file":"mirrors/cm6/view/src/dom.ts","line":233,"kind":"||","symbol":"scrollRectIntoView","entry":54,"op":"R","outcome":"survived","fixture":null,"reached":117,"ms":13926}
-{"id":107,"file":"mirrors/cm6/view/src/dom.ts","line":234,"kind":"if","symbol":"scrollRectIntoView","entry":55,"op":"T","outcome":"survived","fixture":null,"reached":3,"ms":330}
-{"id":108,"file":"mirrors/cm6/view/src/dom.ts","line":234,"kind":"if","symbol":"scrollRectIntoView","entry":55,"op":"F","outcome":"survived","fixture":null,"reached":3,"ms":327}
-{"id":109,"file":"mirrors/cm6/view/src/editorview.ts","line":196,"kind":"if","symbol":"EditorView.constructor","entry":56,"op":"T","outcome":"killed","fixture":"F0013","reached":230,"ms":2169}
-{"id":110,"file":"mirrors/cm6/view/src/editorview.ts","line":196,"kind":"if","symbol":"EditorView.constructor","entry":56,"op":"F","outcome":"killed","fixture":"F0001","reached":230,"ms":606}
-{"id":111,"file":"mirrors/cm6/view/src/editorview.ts","line":199,"kind":"||","symbol":"EditorView.constructor","entry":57,"op":"L","outcome":"killed","fixture":"F0011","reached":230,"ms":1507}
-{"id":112,"file":"mirrors/cm6/view/src/editorview.ts","line":199,"kind":"||","symbol":"EditorView.constructor","entry":57,"op":"R","outcome":"killed","fixture":"F0009","reached":230,"ms":1379}
-{"id":113,"file":"mirrors/cm6/view/src/editorview.ts","line":200,"kind":"||","symbol":"EditorView.constructor","entry":58,"op":"L","outcome":"killed","fixture":"F0001","reached":230,"ms":452}
-{"id":114,"file":"mirrors/cm6/view/src/editorview.ts","line":200,"kind":"||","symbol":"EditorView.constructor","entry":58,"op":"R","outcome":"killed","fixture":"F0009","reached":230,"ms":1537}
-{"id":115,"file":"mirrors/cm6/view/src/editorview.ts","line":200,"kind":"&&","symbol":"EditorView.constructor","entry":59,"op":"L","outcome":"killed","fixture":"F0011","reached":226,"ms":1427}
-{"id":116,"file":"mirrors/cm6/view/src/editorview.ts","line":200,"kind":"&&","symbol":"EditorView.constructor","entry":59,"op":"R","outcome":"killed","fixture":"F0001","reached":226,"ms":447}
-{"id":117,"file":"mirrors/cm6/view/src/editorview.ts","line":203,"kind":"||","symbol":"EditorView.constructor","entry":60,"op":"L","outcome":"killed","fixture":"F0013","reached":230,"ms":2061}
-{"id":118,"file":"mirrors/cm6/view/src/editorview.ts","line":203,"kind":"||","symbol":"EditorView.constructor","entry":60,"op":"R","outcome":"killed","fixture":"F0287","reached":230,"ms":23573}
-{"id":119,"file":"mirrors/cm6/view/src/editorview.ts","line":203,"kind":"||","symbol":"EditorView.constructor","entry":61,"op":"L","outcome":"killed","fixture":"F0287","reached":230,"ms":23113}
-{"id":120,"file":"mirrors/cm6/view/src/editorview.ts","line":203,"kind":"||","symbol":"EditorView.constructor","entry":61,"op":"R","outcome":"killed","fixture":"F0287","reached":230,"ms":23559}
-{"id":121,"file":"mirrors/cm6/view/src/editorview.ts","line":205,"kind":"||","symbol":"EditorView.constructor","entry":62,"op":"L","outcome":"killed","fixture":"F0001","reached":230,"ms":468}
-{"id":122,"file":"mirrors/cm6/view/src/editorview.ts","line":205,"kind":"||","symbol":"EditorView.constructor","entry":62,"op":"R","outcome":"killed","fixture":"F0013","reached":230,"ms":1932}
-{"id":123,"file":"mirrors/cm6/view/src/editorview.ts","line":206,"kind":"if","symbol":"EditorView.constructor","entry":63,"op":"T","outcome":"killed","fixture":"F0001","reached":230,"ms":497}
-{"id":124,"file":"mirrors/cm6/view/src/editorview.ts","line":206,"kind":"if","symbol":"EditorView.constructor","entry":63,"op":"F","outcome":"killed","fixture":"F0021","reached":230,"ms":2826}
-{"id":125,"file":"mirrors/cm6/view/src/editorview.ts","line":206,"kind":"&&","symbol":"EditorView.constructor","entry":64,"op":"L","outcome":"killed","fixture":"F0021","reached":230,"ms":3136}
-{"id":126,"file":"mirrors/cm6/view/src/editorview.ts","line":206,"kind":"&&","symbol":"EditorView.constructor","entry":64,"op":"R","outcome":"killed","fixture":"F0001","reached":230,"ms":491}
-{"id":127,"file":"mirrors/cm6/view/src/editorview.ts","line":209,"kind":"for-of","symbol":"EditorView.constructor","entry":65,"op":"Z","outcome":"killed","fixture":"F0013","reached":230,"ms":1893}
-{"id":128,"file":"mirrors/cm6/view/src/editorview.ts","line":220,"kind":"if","symbol":"EditorView.constructor","entry":66,"op":"T","outcome":"killed","fixture":"F0289","reached":230,"ms":24514}
-{"id":129,"file":"mirrors/cm6/view/src/editorview.ts","line":220,"kind":"if","symbol":"EditorView.constructor","entry":66,"op":"F","outcome":"killed","fixture":"F0020","reached":230,"ms":2397}
-{"id":130,"file":"mirrors/cm6/view/src/editorview.ts","line":220,"kind":"?.","symbol":"EditorView.constructor","entry":67,"op":"N","outcome":"killed","fixture":"F0020","reached":230,"ms":2394}
-{"id":131,"file":"mirrors/cm6/view/src/editorview.ts","line":241,"kind":"?:","symbol":"EditorView.dispatch","entry":68,"op":"T","outcome":"killed","fixture":"F0001","reached":166,"ms":443}
-{"id":132,"file":"mirrors/cm6/view/src/editorview.ts","line":241,"kind":"?:","symbol":"EditorView.dispatch","entry":68,"op":"F","outcome":"killed","fixture":"F0006","reached":166,"ms":977}
-{"id":133,"file":"mirrors/cm6/view/src/editorview.ts","line":241,"kind":"&&","symbol":"EditorView.dispatch","entry":69,"op":"L","outcome":"killed","fixture":"F0001","reached":166,"ms":462}
-{"id":134,"file":"mirrors/cm6/view/src/editorview.ts","line":241,"kind":"&&","symbol":"EditorView.dispatch","entry":69,"op":"R","outcome":"survived","fixture":null,"reached":166,"ms":21563}
-{"id":135,"file":"mirrors/cm6/view/src/editorview.ts","line":242,"kind":"?:","symbol":"EditorView.dispatch","entry":70,"op":"T","outcome":"killed","fixture":"F0001","reached":162,"ms":439}
-{"id":136,"file":"mirrors/cm6/view/src/editorview.ts","line":242,"kind":"?:","symbol":"EditorView.dispatch","entry":70,"op":"F","outcome":"killed","fixture":"F0001","reached":162,"ms":452}
-{"id":137,"file":"mirrors/cm6/view/src/editorview.ts","line":242,"kind":"&&","symbol":"EditorView.dispatch","entry":71,"op":"L","outcome":"killed","fixture":"F0001","reached":162,"ms":482}
-{"id":138,"file":"mirrors/cm6/view/src/editorview.ts","line":242,"kind":"&&","symbol":"EditorView.dispatch","entry":71,"op":"R","outcome":"survived","fixture":null,"reached":162,"ms":21203}
-{"id":139,"file":"mirrors/cm6/view/src/editorview.ts","line":254,"kind":"if","symbol":"EditorView.update","entry":72,"op":"T","outcome":"killed","fixture":"F0001","reached":166,"ms":677}
-{"id":140,"file":"mirrors/cm6/view/src/editorview.ts","line":254,"kind":"if","symbol":"EditorView.update","entry":72,"op":"F","outcome":"killed","fixture":"F0026","reached":166,"ms":1741}
-{"id":141,"file":"mirrors/cm6/view/src/editorview.ts","line":255,"kind":"throw","symbol":"EditorView.update","entry":73,"op":"S","outcome":"killed","fixture":"F0026","reached":3,"ms":425}
-{"id":142,"file":"mirrors/cm6/view/src/editorview.ts","line":259,"kind":"for-of","symbol":"EditorView.update","entry":74,"op":"Z","outcome":"killed","fixture":"F0001","reached":164,"ms":661}
-{"id":143,"file":"mirrors/cm6/view/src/editorview.ts","line":260,"kind":"if","symbol":"EditorView.update","entry":75,"op":"T","outcome":"killed","fixture":"F0001","reached":160,"ms":867}
-{"id":144,"file":"mirrors/cm6/view/src/editorview.ts","line":260,"kind":"if","symbol":"EditorView.update","entry":75,"op":"F","outcome":"killed","fixture":"F0024","reached":160,"ms":1872}
-{"id":145,"file":"mirrors/cm6/view/src/editorview.ts","line":261,"kind":"throw","symbol":"EditorView.update","entry":76,"op":"S","outcome":"killed","fixture":"F0024","reached":4,"ms":625}
-{"id":146,"file":"mirrors/cm6/view/src/editorview.ts","line":264,"kind":"if","symbol":"EditorView.update","entry":77,"op":"T","outcome":"killed","fixture":"F0001","reached":164,"ms":623}
-{"id":147,"file":"mirrors/cm6/view/src/editorview.ts","line":264,"kind":"if","symbol":"EditorView.update","entry":77,"op":"F","outcome":"killed","fixture":"F0042","reached":164,"ms":3700}
-{"id":148,"file":"mirrors/cm6/view/src/editorview.ts","line":266,"kind":"return","symbol":"EditorView.update","entry":78,"op":"S","outcome":"killed","fixture":"F0042","reached":2,"ms":310}
-{"id":149,"file":"mirrors/cm6/view/src/editorview.ts","line":270,"kind":"if","symbol":"EditorView.update","entry":79,"op":"T","outcome":"killed","fixture":"F0001","reached":162,"ms":578}
-{"id":150,"file":"mirrors/cm6/view/src/editorview.ts","line":270,"kind":"if","symbol":"EditorView.update","entry":79,"op":"F","outcome":"killed","fixture":"F0115","reached":162,"ms":12536}
-{"id":151,"file":"mirrors/cm6/view/src/editorview.ts","line":274,"kind":"if","symbol":"EditorView.update","entry":80,"op":"T","outcome":"killed","fixture":"F0001","reached":162,"ms":754}
-{"id":152,"file":"mirrors/cm6/view/src/editorview.ts","line":274,"kind":"if","symbol":"EditorView.update","entry":80,"op":"F","outcome":"killed","fixture":"F0098","reached":162,"ms":11157}
-{"id":153,"file":"mirrors/cm6/view/src/editorview.ts","line":279,"kind":"if","symbol":"EditorView.update","entry":81,"op":"T","outcome":"killed","fixture":"F0115","reached":23,"ms":656}
-{"id":154,"file":"mirrors/cm6/view/src/editorview.ts","line":279,"kind":"if","symbol":"EditorView.update","entry":81,"op":"F","outcome":"killed","fixture":"F0098","reached":23,"ms":1551}
-{"id":155,"file":"mirrors/cm6/view/src/editorview.ts","line":285,"kind":"if","symbol":"EditorView.update","entry":82,"op":"T","outcome":"timeout","fixture":"F0283","reached":162,"ms":21534}
-{"id":156,"file":"mirrors/cm6/view/src/editorview.ts","line":285,"kind":"if","symbol":"EditorView.update","entry":82,"op":"F","outcome":"killed","fixture":"F0292","reached":162,"ms":19963}
-{"id":157,"file":"mirrors/cm6/view/src/editorview.ts","line":288,"kind":"if","symbol":"EditorView.update","entry":83,"op":"T","outcome":"survived","fixture":null,"reached":157,"ms":25502}
-{"id":158,"file":"mirrors/cm6/view/src/editorview.ts","line":288,"kind":"if","symbol":"EditorView.update","entry":83,"op":"F","outcome":"killed","fixture":"F0298","reached":157,"ms":22378}
-{"id":159,"file":"mirrors/cm6/view/src/editorview.ts","line":296,"kind":"if","symbol":"EditorView.update","entry":84,"op":"T","outcome":"killed","fixture":"F0292","reached":162,"ms":25066}
-{"id":160,"file":"mirrors/cm6/view/src/editorview.ts","line":296,"kind":"if","symbol":"EditorView.update","entry":84,"op":"F","outcome":"killed","fixture":"F0296","reached":162,"ms":23202}
-{"id":161,"file":"mirrors/cm6/view/src/editorview.ts","line":296,"kind":"||","symbol":"EditorView.update","entry":85,"op":"L","outcome":"killed","fixture":"F0297","reached":162,"ms":21512}
-{"id":162,"file":"mirrors/cm6/view/src/editorview.ts","line":296,"kind":"||","symbol":"EditorView.update","entry":85,"op":"R","outcome":"killed","fixture":"F0296","reached":162,"ms":16950}
-{"id":163,"file":"mirrors/cm6/view/src/editorview.ts","line":296,"kind":"&&","symbol":"EditorView.update","entry":86,"op":"L","outcome":"killed","fixture":"F0292","reached":162,"ms":13732}
-{"id":164,"file":"mirrors/cm6/view/src/editorview.ts","line":296,"kind":"&&","symbol":"EditorView.update","entry":86,"op":"R","outcome":"survived","fixture":null,"reached":162,"ms":17036}
-{"id":165,"file":"mirrors/cm6/view/src/editorview.ts","line":300,"kind":"if","symbol":"EditorView.update","entry":87,"op":"T","outcome":"killed","fixture":"F0001","reached":162,"ms":392}
-{"id":166,"file":"mirrors/cm6/view/src/editorview.ts","line":300,"kind":"if","symbol":"EditorView.update","entry":87,"op":"F","outcome":"killed","fixture":"F0095","reached":162,"ms":5959}
-{"id":167,"file":"mirrors/cm6/view/src/editorview.ts","line":301,"kind":"return","symbol":"EditorView.update","entry":88,"op":"S","outcome":"killed","fixture":"F0095","reached":2,"ms":230}
-{"id":168,"file":"mirrors/cm6/view/src/editorview.ts","line":309,"kind":"for-of","symbol":"EditorView.update","entry":89,"op":"Z","outcome":"killed","fixture":"F0047","reached":161,"ms":2637}
-{"id":169,"file":"mirrors/cm6/view/src/editorview.ts","line":310,"kind":"if","symbol":"EditorView.update","entry":90,"op":"T","outcome":"killed","fixture":"F0001","reached":157,"ms":393}
-{"id":170,"file":"mirrors/cm6/view/src/editorview.ts","line":310,"kind":"if","symbol":"EditorView.update","entry":90,"op":"F","outcome":"killed","fixture":"F0047","reached":157,"ms":2590}
-{"id":171,"file":"mirrors/cm6/view/src/editorview.ts","line":311,"kind":"if","symbol":"EditorView.update","entry":91,"op":"T","outcome":"killed","fixture":"F0026","reached":157,"ms":1253}
-{"id":172,"file":"mirrors/cm6/view/src/editorview.ts","line":311,"kind":"if","symbol":"EditorView.update","entry":91,"op":"F","outcome":"killed","fixture":"F0047","reached":157,"ms":2596}
-{"id":173,"file":"mirrors/cm6/view/src/editorview.ts","line":315,"kind":"?:","symbol":"EditorView.update","entry":92,"op":"T","outcome":"killed","fixture":"F0047","reached":20,"ms":677}
-{"id":174,"file":"mirrors/cm6/view/src/editorview.ts","line":315,"kind":"?:","symbol":"EditorView.update","entry":92,"op":"F","outcome":"killed","fixture":"F0047","reached":20,"ms":468}
-{"id":175,"file":"mirrors/cm6/view/src/editorview.ts","line":315,"kind":"?:","symbol":"EditorView.update","entry":93,"op":"T","outcome":"killed","fixture":"F0047","reached":4,"ms":411}
-{"id":176,"file":"mirrors/cm6/view/src/editorview.ts","line":315,"kind":"?:","symbol":"EditorView.update","entry":93,"op":"F","outcome":"killed","fixture":"F0047","reached":4,"ms":508}
-{"id":177,"file":"mirrors/cm6/view/src/editorview.ts","line":318,"kind":"for-of","symbol":"EditorView.update","entry":94,"op":"Z","outcome":"killed","fixture":"F0047","reached":157,"ms":2593}
-{"id":178,"file":"mirrors/cm6/view/src/editorview.ts","line":319,"kind":"if","symbol":"EditorView.update","entry":95,"op":"T","outcome":"killed","fixture":"F0041","reached":69,"ms":427}
-{"id":179,"file":"mirrors/cm6/view/src/editorview.ts","line":319,"kind":"if","symbol":"EditorView.update","entry":95,"op":"F","outcome":"killed","fixture":"F0047","reached":69,"ms":417}
-{"id":180,"file":"mirrors/cm6/view/src/editorview.ts","line":323,"kind":"if","symbol":"EditorView.update","entry":96,"op":"T","outcome":"killed","fixture":"F0039","reached":161,"ms":2551}
-{"id":181,"file":"mirrors/cm6/view/src/editorview.ts","line":323,"kind":"if","symbol":"EditorView.update","entry":96,"op":"F","outcome":"killed","fixture":"F0026","reached":161,"ms":1313}
-{"id":182,"file":"mirrors/cm6/view/src/editorview.ts","line":328,"kind":"if","symbol":"EditorView.update","entry":97,"op":"T","outcome":"survived","fixture":null,"reached":161,"ms":17411}
-{"id":183,"file":"mirrors/cm6/view/src/editorview.ts","line":328,"kind":"if","symbol":"EditorView.update","entry":97,"op":"F","outcome":"killed","fixture":"F0304","reached":161,"ms":15800}
-{"id":184,"file":"mirrors/cm6/view/src/editorview.ts","line":333,"kind":"if","symbol":"EditorView.update","entry":98,"op":"T","outcome":"killed","fixture":"F0026","reached":161,"ms":1413}
-{"id":185,"file":"mirrors/cm6/view/src/editorview.ts","line":333,"kind":"if","symbol":"EditorView.update","entry":98,"op":"F","outcome":"killed","fixture":"F0041","reached":161,"ms":2671}
-{"id":186,"file":"mirrors/cm6/view/src/editorview.ts","line":335,"kind":"if","symbol":"EditorView.update","entry":99,"op":"T","outcome":"killed","fixture":"F0026","reached":161,"ms":1269}
-{"id":187,"file":"mirrors/cm6/view/src/editorview.ts","line":335,"kind":"if","symbol":"EditorView.update","entry":99,"op":"F","outcome":"killed","fixture":"F0024","reached":161,"ms":1324}
-{"id":188,"file":"mirrors/cm6/view/src/editorview.ts","line":335,"kind":"||","symbol":"EditorView.update","entry":100,"op":"L","outcome":"survived","fixture":null,"reached":161,"ms":18845}
-{"id":189,"file":"mirrors/cm6/view/src/editorview.ts","line":335,"kind":"||","symbol":"EditorView.update","entry":100,"op":"R","outcome":"killed","fixture":"F0090","reached":161,"ms":6334}
-{"id":190,"file":"mirrors/cm6/view/src/editorview.ts","line":335,"kind":"||","symbol":"EditorView.update","entry":101,"op":"L","outcome":"survived","fixture":null,"reached":161,"ms":18775}
-{"id":191,"file":"mirrors/cm6/view/src/editorview.ts","line":335,"kind":"||","symbol":"EditorView.update","entry":101,"op":"R","outcome":"killed","fixture":"F0090","reached":161,"ms":6388}
-{"id":192,"file":"mirrors/cm6/view/src/editorview.ts","line":335,"kind":"||","symbol":"EditorView.update","entry":102,"op":"L","outcome":"killed","fixture":"F0090","reached":161,"ms":6222}
-{"id":193,"file":"mirrors/cm6/view/src/editorview.ts","line":335,"kind":"||","symbol":"EditorView.update","entry":102,"op":"R","outcome":"survived","fixture":null,"reached":161,"ms":19216}
-{"id":194,"file":"mirrors/cm6/view/src/editorview.ts","line":335,"kind":"||","symbol":"EditorView.update","entry":103,"op":"L","outcome":"survived","fixture":null,"reached":161,"ms":19643}
-{"id":195,"file":"mirrors/cm6/view/src/editorview.ts","line":335,"kind":"||","symbol":"EditorView.update","entry":103,"op":"R","outcome":"survived","fixture":null,"reached":161,"ms":21119}
-{"id":196,"file":"mirrors/cm6/view/src/editorview.ts","line":337,"kind":"if","symbol":"EditorView.update","entry":104,"op":"T","outcome":"killed","fixture":"F0103","reached":161,"ms":8208}
-{"id":197,"file":"mirrors/cm6/view/src/editorview.ts","line":337,"kind":"if","symbol":"EditorView.update","entry":104,"op":"F","outcome":"killed","fixture":"F0103","reached":161,"ms":7807}
-{"id":198,"file":"mirrors/cm6/view/src/editorview.ts","line":338,"kind":"if","symbol":"EditorView.update","entry":105,"op":"T","outcome":"killed","fixture":"F0001","reached":161,"ms":472}
-{"id":199,"file":"mirrors/cm6/view/src/editorview.ts","line":338,"kind":"if","symbol":"EditorView.update","entry":105,"op":"F","outcome":"killed","fixture":"F0001","reached":161,"ms":448}
-{"id":200,"file":"mirrors/cm6/view/src/editorview.ts","line":338,"kind":"for-of","symbol":"EditorView.update","entry":106,"op":"Z","outcome":"killed","fixture":"F0001","reached":161,"ms":461}
-{"id":201,"file":"mirrors/cm6/view/src/editorview.ts","line":343,"kind":"if","symbol":"EditorView.update","entry":107,"op":"T","outcome":"survived","fixture":null,"reached":161,"ms":20164}
-{"id":202,"file":"mirrors/cm6/view/src/editorview.ts","line":343,"kind":"if","symbol":"EditorView.update","entry":107,"op":"F","outcome":"killed","fixture":"F0115","reached":161,"ms":9709}
-{"id":203,"file":"mirrors/cm6/view/src/editorview.ts","line":343,"kind":"||","symbol":"EditorView.update","entry":108,"op":"L","outcome":"killed","fixture":"F0292","reached":161,"ms":16063}
-{"id":204,"file":"mirrors/cm6/view/src/editorview.ts","line":343,"kind":"||","symbol":"EditorView.update","entry":108,"op":"R","outcome":"killed","fixture":"F0115","reached":161,"ms":9478}
-{"id":205,"file":"mirrors/cm6/view/src/editorview.ts","line":344,"kind":"if","symbol":"EditorView.update","entry":109,"op":"T","outcome":"killed","fixture":"F0292","reached":8,"ms":401}
-{"id":206,"file":"mirrors/cm6/view/src/editorview.ts","line":344,"kind":"if","symbol":"EditorView.update","entry":109,"op":"F","outcome":"killed","fixture":"F0115","reached":8,"ms":406}
-{"id":207,"file":"mirrors/cm6/view/src/editorview.ts","line":344,"kind":"&&","symbol":"EditorView.update","entry":110,"op":"L","outcome":"survived","fixture":null,"reached":8,"ms":635}
-{"id":208,"file":"mirrors/cm6/view/src/editorview.ts","line":344,"kind":"&&","symbol":"EditorView.update","entry":110,"op":"R","outcome":"killed","fixture":"F0292","reached":8,"ms":388}
-{"id":209,"file":"mirrors/cm6/view/src/editorview.ts","line":345,"kind":"if","symbol":"EditorView.update","entry":111,"op":"T","outcome":"survived","fixture":null,"reached":8,"ms":594}
-{"id":210,"file":"mirrors/cm6/view/src/editorview.ts","line":345,"kind":"if","symbol":"EditorView.update","entry":111,"op":"F","outcome":"killed","fixture":"F0292","reached":8,"ms":393}
-{"id":211,"file":"mirrors/cm6/view/src/editorview.ts","line":346,"kind":"if","symbol":"EditorView.update","entry":112,"op":"T","outcome":"killed","fixture":"F0292","reached":4,"ms":208}
-{"id":212,"file":"mirrors/cm6/view/src/editorview.ts","line":346,"kind":"if","symbol":"EditorView.update","entry":112,"op":"F","outcome":"killed","fixture":"F0295","reached":4,"ms":215}
-{"id":213,"file":"mirrors/cm6/view/src/editorview.ts","line":346,"kind":"&&","symbol":"EditorView.update","entry":113,"op":"L","outcome":"killed","fixture":"F0299","reached":5,"ms":319}
-{"id":214,"file":"mirrors/cm6/view/src/editorview.ts","line":346,"kind":"&&","symbol":"EditorView.update","entry":113,"op":"R","outcome":"killed","fixture":"F0292","reached":5,"ms":200}
-{"id":215,"file":"mirrors/cm6/view/src/editorview.ts","line":358,"kind":"if","symbol":"EditorView.setState","entry":114,"op":"T","outcome":"killed","fixture":"F0042","reached":21,"ms":481}
-{"id":216,"file":"mirrors/cm6/view/src/editorview.ts","line":358,"kind":"if","symbol":"EditorView.setState","entry":114,"op":"F","outcome":"killed","fixture":"F0027","reached":21,"ms":450}
-{"id":217,"file":"mirrors/cm6/view/src/editorview.ts","line":359,"kind":"throw","symbol":"EditorView.setState","entry":115,"op":"S","outcome":"killed","fixture":"F0027","reached":1,"ms":188}
-{"id":218,"file":"mirrors/cm6/view/src/editorview.ts","line":360,"kind":"if","symbol":"EditorView.setState","entry":116,"op":"T","outcome":"killed","fixture":"F0046","reached":20,"ms":492}
-{"id":219,"file":"mirrors/cm6/view/src/editorview.ts","line":360,"kind":"if","symbol":"EditorView.setState","entry":116,"op":"F","outcome":"killed","fixture":"F0042","reached":20,"ms":435}
-{"id":220,"file":"mirrors/cm6/view/src/editorview.ts","line":362,"kind":"return","symbol":"EditorView.setState","entry":117,"op":"S","outcome":"killed","fixture":"F0042","reached":2,"ms":238}
-{"id":221,"file":"mirrors/cm6/view/src/editorview.ts","line":367,"kind":"for-of","symbol":"EditorView.setState","entry":118,"op":"Z","outcome":"killed","fixture":"F0046","reached":18,"ms":458}
-{"id":222,"file":"mirrors/cm6/view/src/editorview.ts","line":372,"kind":"for-of","symbol":"EditorView.setState","entry":119,"op":"Z","outcome":"killed","fixture":"F0046","reached":18,"ms":448}
-{"id":223,"file":"mirrors/cm6/view/src/editorview.ts","line":376,"kind":"?.","symbol":"EditorView.setState","entry":120,"op":"N","outcome":"killed","fixture":"F0309","reached":18,"ms":2042}
-{"id":224,"file":"mirrors/cm6/view/src/editorview.ts","line":382,"kind":"if","symbol":"EditorView.setState","entry":121,"op":"T","outcome":"killed","fixture":"F0097","reached":18,"ms":452}
-{"id":225,"file":"mirrors/cm6/view/src/editorview.ts","line":382,"kind":"if","symbol":"EditorView.setState","entry":121,"op":"F","outcome":"killed","fixture":"F0309","reached":18,"ms":2040}
-{"id":226,"file":"mirrors/cm6/view/src/editorview.ts","line":388,"kind":"if","symbol":"EditorView.updatePlugins","entry":122,"op":"T","outcome":"survived","fixture":null,"reached":221,"ms":26719}
-{"id":227,"file":"mirrors/cm6/view/src/editorview.ts","line":388,"kind":"if","symbol":"EditorView.updatePlugins","entry":122,"op":"F","outcome":"killed","fixture":"F0099","reached":221,"ms":9982}
-{"id":228,"file":"mirrors/cm6/view/src/editorview.ts","line":390,"kind":"for-of","symbol":"EditorView.updatePlugins","entry":123,"op":"Z","outcome":"killed","fixture":"F0099","reached":2,"ms":234}
-{"id":229,"file":"mirrors/cm6/view/src/editorview.ts","line":392,"kind":"if","symbol":"EditorView.updatePlugins","entry":124,"op":"T","outcome":"killed","fixture":"F0099","reached":2,"ms":254}
-{"id":230,"file":"mirrors/cm6/view/src/editorview.ts","line":392,"kind":"if","symbol":"EditorView.updatePlugins","entry":124,"op":"F","outcome":"killed","fixture":"F0099","reached":2,"ms":368}
-{"id":231,"file":"mirrors/cm6/view/src/editorview.ts","line":400,"kind":"for-of","symbol":"EditorView.updatePlugins","entry":125,"op":"Z","outcome":"killed","fixture":"F0099","reached":2,"ms":242}
-{"id":232,"file":"mirrors/cm6/view/src/editorview.ts","line":400,"kind":"if","symbol":"EditorView.updatePlugins","entry":126,"op":"T","outcome":"killed","fixture":"F0099","reached":2,"ms":236}
-{"id":233,"file":"mirrors/cm6/view/src/editorview.ts","line":400,"kind":"if","symbol":"EditorView.updatePlugins","entry":126,"op":"F","outcome":"killed","fixture":"F0099","reached":2,"ms":239}
-{"id":234,"file":"mirrors/cm6/view/src/editorview.ts","line":404,"kind":"for-of","symbol":"EditorView.updatePlugins","entry":127,"op":"Z","outcome":"killed","fixture":"F0016","reached":221,"ms":1801}
-{"id":235,"file":"mirrors/cm6/view/src/editorview.ts","line":406,"kind":"for","symbol":"EditorView.updatePlugins","entry":128,"op":"Z","outcome":"killed","fixture":"F0026","reached":221,"ms":2676}
-{"id":236,"file":"mirrors/cm6/view/src/editorview.ts","line":407,"kind":"if","symbol":"EditorView.updatePlugins","entry":129,"op":"T","outcome":"survived","fixture":null,"reached":221,"ms":27936}
-{"id":237,"file":"mirrors/cm6/view/src/editorview.ts","line":407,"kind":"if","symbol":"EditorView.updatePlugins","entry":129,"op":"F","outcome":"survived","fixture":null,"reached":221,"ms":31606}
-{"id":238,"file":"mirrors/cm6/view/src/editorview.ts","line":411,"kind":"for-of","symbol":"EditorView.docViewUpdate","entry":130,"op":"Z","outcome":"killed","fixture":"F0103","reached":121,"ms":3982}
-{"id":239,"file":"mirrors/cm6/view/src/editorview.ts","line":413,"kind":"if","symbol":"EditorView.docViewUpdate","entry":131,"op":"T","outcome":"survived","fixture":null,"reached":13,"ms":1149}
-{"id":240,"file":"mirrors/cm6/view/src/editorview.ts","line":413,"kind":"if","symbol":"EditorView.docViewUpdate","entry":131,"op":"F","outcome":"killed","fixture":"F0103","reached":13,"ms":418}
-{"id":241,"file":"mirrors/cm6/view/src/editorview.ts","line":413,"kind":"&&","symbol":"EditorView.docViewUpdate","entry":132,"op":"L","outcome":"survived","fixture":null,"reached":13,"ms":2169}
-{"id":242,"file":"mirrors/cm6/view/src/editorview.ts","line":413,"kind":"&&","symbol":"EditorView.docViewUpdate","entry":132,"op":"R","outcome":"survived","fixture":null,"reached":13,"ms":1109}
-{"id":243,"file":"mirrors/cm6/view/src/editorview.ts","line":422,"kind":"if","symbol":"EditorView.measure","entry":133,"op":"T","outcome":"killed","fixture":"F0001","reached":221,"ms":538}
-{"id":244,"file":"mirrors/cm6/view/src/editorview.ts","line":422,"kind":"if","symbol":"EditorView.measure","entry":133,"op":"F","outcome":"killed","fixture":"F0311","reached":221,"ms":27541}
-{"id":245,"file":"mirrors/cm6/view/src/editorview.ts","line":422,"kind":"return","symbol":"EditorView.measure","entry":134,"op":"S","outcome":"killed","fixture":"F0311","reached":4,"ms":557}
-{"id":246,"file":"mirrors/cm6/view/src/editorview.ts","line":423,"kind":"if","symbol":"EditorView.measure","entry":135,"op":"T","outcome":"survived","fixture":null,"reached":221,"ms":30549}
-{"id":247,"file":"mirrors/cm6/view/src/editorview.ts","line":423,"kind":"if","symbol":"EditorView.measure","entry":135,"op":"F","outcome":"survived","fixture":null,"reached":221,"ms":30112}
-{"id":248,"file":"mirrors/cm6/view/src/editorview.ts","line":424,"kind":"if","symbol":"EditorView.measure","entry":136,"op":"T","outcome":"killed","fixture":"F0001","reached":221,"ms":502}
-{"id":249,"file":"mirrors/cm6/view/src/editorview.ts","line":424,"kind":"if","symbol":"EditorView.measure","entry":136,"op":"F","outcome":"killed","fixture":"F0301","reached":221,"ms":25378}
-{"id":250,"file":"mirrors/cm6/view/src/editorview.ts","line":427,"kind":"return","symbol":"EditorView.measure","entry":137,"op":"S","outcome":"killed","fixture":"F0301","reached":1,"ms":101}
-{"id":251,"file":"mirrors/cm6/view/src/editorview.ts","line":431,"kind":"if","symbol":"EditorView.measure","entry":138,"op":"T","outcome":"killed","fixture":"F0127","reached":221,"ms":13138}
-{"id":252,"file":"mirrors/cm6/view/src/editorview.ts","line":431,"kind":"if","symbol":"EditorView.measure","entry":138,"op":"F","outcome":"killed","fixture":"F0127","reached":221,"ms":14585}
-{"id":253,"file":"mirrors/cm6/view/src/editorview.ts","line":436,"kind":"if","symbol":"EditorView.measure","entry":139,"op":"T","outcome":"killed","fixture":"F0132","reached":221,"ms":13620}
-{"id":254,"file":"mirrors/cm6/view/src/editorview.ts","line":436,"kind":"if","symbol":"EditorView.measure","entry":139,"op":"F","outcome":"killed","fixture":"F0132","reached":221,"ms":13764}
-{"id":255,"file":"mirrors/cm6/view/src/editorview.ts","line":440,"kind":"for","symbol":"EditorView.measure","entry":140,"op":"Z","outcome":"killed","fixture":"F0001","reached":221,"ms":514}
-{"id":256,"file":"mirrors/cm6/view/src/editorview.ts","line":441,"kind":"if","symbol":"EditorView.measure","entry":141,"op":"T","outcome":"killed","fixture":"F0132","reached":221,"ms":15266}
-{"id":257,"file":"mirrors/cm6/view/src/editorview.ts","line":441,"kind":"if","symbol":"EditorView.measure","entry":141,"op":"F","outcome":"killed","fixture":"F0132","reached":221,"ms":14351}
-{"id":258,"file":"mirrors/cm6/view/src/editorview.ts","line":442,"kind":"if","symbol":"EditorView.measure","entry":142,"op":"T","outcome":"killed","fixture":"F0077","reached":219,"ms":7998}
-{"id":259,"file":"mirrors/cm6/view/src/editorview.ts","line":442,"kind":"if","symbol":"EditorView.measure","entry":142,"op":"F","outcome":"survived","fixture":null,"reached":219,"ms":29191}
-{"id":260,"file":"mirrors/cm6/view/src/editorview.ts","line":442,"kind":"||","symbol":"EditorView.measure","entry":143,"op":"L","outcome":"killed","fixture":"F0020","reached":219,"ms":2453}
-{"id":261,"file":"mirrors/cm6/view/src/editorview.ts","line":442,"kind":"||","symbol":"EditorView.measure","entry":143,"op":"R","outcome":"survived","fixture":null,"reached":219,"ms":28912}
-{"id":262,"file":"mirrors/cm6/view/src/editorview.ts","line":454,"kind":"if","symbol":"EditorView.measure","entry":144,"op":"T","outcome":"killed","fixture":"F0001","reached":221,"ms":561}
-{"id":263,"file":"mirrors/cm6/view/src/editorview.ts","line":454,"kind":"if","symbol":"EditorView.measure","entry":144,"op":"F","outcome":"survived","fixture":null,"reached":221,"ms":28916}
-{"id":264,"file":"mirrors/cm6/view/src/editorview.ts","line":454,"kind":"&&","symbol":"EditorView.measure","entry":145,"op":"L","outcome":"killed","fixture":"F0047","reached":221,"ms":5560}
-{"id":265,"file":"mirrors/cm6/view/src/editorview.ts","line":454,"kind":"&&","symbol":"EditorView.measure","entry":145,"op":"R","outcome":"killed","fixture":"F0001","reached":221,"ms":507}
-{"id":266,"file":"mirrors/cm6/view/src/editorview.ts","line":454,"kind":"&&","symbol":"EditorView.measure","entry":146,"op":"L","outcome":"killed","fixture":"F0036","reached":221,"ms":3966}
-{"id":267,"file":"mirrors/cm6/view/src/editorview.ts","line":454,"kind":"&&","symbol":"EditorView.measure","entry":146,"op":"R","outcome":"killed","fixture":"F0001","reached":221,"ms":537}
-{"id":268,"file":"mirrors/cm6/view/src/editorview.ts","line":455,"kind":"if","symbol":"EditorView.measure","entry":147,"op":"T","outcome":"killed","fixture":"F0001","reached":221,"ms":504}
-{"id":269,"file":"mirrors/cm6/view/src/editorview.ts","line":455,"kind":"if","symbol":"EditorView.measure","entry":147,"op":"F","outcome":"timeout","fixture":"F0124","reached":221,"ms":15285}
-{"id":270,"file":"mirrors/cm6/view/src/editorview.ts","line":456,"kind":"?:","symbol":"EditorView.measure","entry":148,"op":"T","outcome":"survived","fixture":null,"reached":1,"ms":206}
-{"id":271,"file":"mirrors/cm6/view/src/editorview.ts","line":456,"kind":"?:","symbol":"EditorView.measure","entry":148,"op":"F","outcome":"killed","fixture":"F0124","reached":1,"ms":198}
-{"id":272,"file":"mirrors/cm6/view/src/editorview.ts","line":463,"kind":"if","symbol":"EditorView.measure","entry":149,"op":"T","outcome":"killed","fixture":"F0130","reached":221,"ms":14756}
-{"id":273,"file":"mirrors/cm6/view/src/editorview.ts","line":463,"kind":"if","symbol":"EditorView.measure","entry":149,"op":"F","outcome":"killed","fixture":"F0036","reached":221,"ms":4364}
-{"id":274,"file":"mirrors/cm6/view/src/editorview.ts","line":466,"kind":"return","symbol":"EditorView.measure","entry":150,"op":"S","outcome":"killed","fixture":"F0036","reached":20,"ms":474}
-{"id":275,"file":"mirrors/cm6/view/src/editorview.ts","line":467,"kind":"return","symbol":"EditorView.measure","entry":151,"op":"S","outcome":"killed","fixture":"F0120","reached":4,"ms":521}
-{"id":276,"file":"mirrors/cm6/view/src/editorview.ts","line":471,"kind":"if","symbol":"EditorView.measure","entry":152,"op":"T","outcome":"killed","fixture":"F0130","reached":221,"ms":14538}
-{"id":277,"file":"mirrors/cm6/view/src/editorview.ts","line":471,"kind":"if","symbol":"EditorView.measure","entry":152,"op":"F","outcome":"killed","fixture":"F0001","reached":221,"ms":537}
-{"id":278,"file":"mirrors/cm6/view/src/editorview.ts","line":474,"kind":"if","symbol":"EditorView.measure","entry":153,"op":"T","outcome":"survived","fixture":null,"reached":221,"ms":28041}
-{"id":279,"file":"mirrors/cm6/view/src/editorview.ts","line":474,"kind":"if","symbol":"EditorView.measure","entry":153,"op":"F","outcome":"killed","fixture":"F0016","reached":221,"ms":2116}
-{"id":280,"file":"mirrors/cm6/view/src/editorview.ts","line":479,"kind":"if","symbol":"EditorView.measure","entry":154,"op":"T","outcome":"killed","fixture":"F0103","reached":221,"ms":11457}
-{"id":281,"file":"mirrors/cm6/view/src/editorview.ts","line":479,"kind":"if","symbol":"EditorView.measure","entry":154,"op":"F","outcome":"killed","fixture":"F0137","reached":221,"ms":15684}
-{"id":282,"file":"mirrors/cm6/view/src/editorview.ts","line":481,"kind":"for","symbol":"EditorView.measure","entry":155,"op":"Z","outcome":"killed","fixture":"F0037","reached":221,"ms":4000}
-{"id":283,"file":"mirrors/cm6/view/src/editorview.ts","line":481,"kind":"if","symbol":"EditorView.measure","entry":156,"op":"T","outcome":"killed","fixture":"F0120","reached":20,"ms":956}
-{"id":284,"file":"mirrors/cm6/view/src/editorview.ts","line":481,"kind":"if","symbol":"EditorView.measure","entry":156,"op":"F","outcome":"killed","fixture":"F0037","reached":20,"ms":472}
-{"id":285,"file":"mirrors/cm6/view/src/editorview.ts","line":484,"kind":"if","symbol":"EditorView.measure","entry":157,"op":"T","outcome":"killed","fixture":"F0119","reached":19,"ms":569}
-{"id":286,"file":"mirrors/cm6/view/src/editorview.ts","line":484,"kind":"if","symbol":"EditorView.measure","entry":157,"op":"F","outcome":"killed","fixture":"F0037","reached":19,"ms":516}
-{"id":287,"file":"mirrors/cm6/view/src/editorview.ts","line":487,"kind":"if","symbol":"EditorView.measure","entry":158,"op":"T","outcome":"survived","fixture":null,"reached":221,"ms":29714}
-{"id":288,"file":"mirrors/cm6/view/src/editorview.ts","line":487,"kind":"if","symbol":"EditorView.measure","entry":158,"op":"F","outcome":"survived","fixture":null,"reached":221,"ms":28573}
-{"id":289,"file":"mirrors/cm6/view/src/editorview.ts","line":488,"kind":"if","symbol":"EditorView.measure","entry":159,"op":"T","outcome":"killed","fixture":"F0123","reached":221,"ms":13627}
-{"id":290,"file":"mirrors/cm6/view/src/editorview.ts","line":488,"kind":"if","symbol":"EditorView.measure","entry":159,"op":"F","outcome":"killed","fixture":"F0023","reached":221,"ms":2718}
-{"id":291,"file":"mirrors/cm6/view/src/editorview.ts","line":488,"kind":"&&","symbol":"EditorView.measure","entry":160,"op":"L","outcome":"killed","fixture":"F0123","reached":221,"ms":13583}
-{"id":292,"file":"mirrors/cm6/view/src/editorview.ts","line":488,"kind":"&&","symbol":"EditorView.measure","entry":160,"op":"R","outcome":"killed","fixture":"F0137","reached":221,"ms":16036}
-{"id":293,"file":"mirrors/cm6/view/src/editorview.ts","line":489,"kind":"if","symbol":"EditorView.measure","entry":161,"op":"T","outcome":"killed","fixture":"F0129","reached":221,"ms":15036}
-{"id":294,"file":"mirrors/cm6/view/src/editorview.ts","line":489,"kind":"if","symbol":"EditorView.measure","entry":161,"op":"F","outcome":"killed","fixture":"F0023","reached":221,"ms":2575}
-{"id":295,"file":"mirrors/cm6/view/src/editorview.ts","line":490,"kind":"if","symbol":"EditorView.measure","entry":162,"op":"T","outcome":"killed","fixture":"F0001","reached":219,"ms":486}
-{"id":296,"file":"mirrors/cm6/view/src/editorview.ts","line":490,"kind":"if","symbol":"EditorView.measure","entry":162,"op":"F","outcome":"killed","fixture":"F0023","reached":219,"ms":2610}
-{"id":297,"file":"mirrors/cm6/view/src/editorview.ts","line":496,"kind":"?:","symbol":"EditorView.measure","entry":163,"op":"T","outcome":"killed","fixture":"F0077","reached":218,"ms":7276}
-{"id":298,"file":"mirrors/cm6/view/src/editorview.ts","line":496,"kind":"?:","symbol":"EditorView.measure","entry":163,"op":"F","outcome":"survived","fixture":null,"reached":218,"ms":29206}
-{"id":299,"file":"mirrors/cm6/view/src/editorview.ts","line":499,"kind":"if","symbol":"EditorView.measure","entry":164,"op":"T","outcome":"killed","fixture":"F0134","reached":218,"ms":15738}
-{"id":300,"file":"mirrors/cm6/view/src/editorview.ts","line":499,"kind":"if","symbol":"EditorView.measure","entry":164,"op":"F","outcome":"killed","fixture":"F0132","reached":218,"ms":15335}
-{"id":301,"file":"mirrors/cm6/view/src/editorview.ts","line":499,"kind":"&&","symbol":"EditorView.measure","entry":165,"op":"L","outcome":"killed","fixture":"F0134","reached":218,"ms":15396}
-{"id":302,"file":"mirrors/cm6/view/src/editorview.ts","line":499,"kind":"&&","symbol":"EditorView.measure","entry":165,"op":"R","outcome":"killed","fixture":"F0137","reached":218,"ms":16143}
-{"id":303,"file":"mirrors/cm6/view/src/editorview.ts","line":499,"kind":"||","symbol":"EditorView.measure","entry":166,"op":"L","outcome":"survived","fixture":null,"reached":218,"ms":28925}
-{"id":304,"file":"mirrors/cm6/view/src/editorview.ts","line":499,"kind":"||","symbol":"EditorView.measure","entry":166,"op":"R","outcome":"killed","fixture":"F0132","reached":218,"ms":14905}
-{"id":305,"file":"mirrors/cm6/view/src/editorview.ts","line":500,"kind":"||","symbol":"EditorView.measure","entry":167,"op":"L","outcome":"killed","fixture":"F0278","reached":16,"ms":1247}
-{"id":306,"file":"mirrors/cm6/view/src/editorview.ts","line":500,"kind":"||","symbol":"EditorView.measure","entry":167,"op":"R","outcome":"killed","fixture":"F0132","reached":16,"ms":566}
-{"id":307,"file":"mirrors/cm6/view/src/editorview.ts","line":500,"kind":"||","symbol":"EditorView.measure","entry":168,"op":"L","outcome":"killed","fixture":"F0135","reached":16,"ms":580}
-{"id":308,"file":"mirrors/cm6/view/src/editorview.ts","line":500,"kind":"||","symbol":"EditorView.measure","entry":168,"op":"R","outcome":"killed","fixture":"F0132","reached":16,"ms":707}
-{"id":309,"file":"mirrors/cm6/view/src/editorview.ts","line":503,"kind":"if","symbol":"EditorView.measure","entry":169,"op":"T","outcome":"killed","fixture":"F0132","reached":12,"ms":634}
-{"id":310,"file":"mirrors/cm6/view/src/editorview.ts","line":503,"kind":"if","symbol":"EditorView.measure","entry":169,"op":"F","outcome":"killed","fixture":"F0312","reached":12,"ms":2398}
-{"id":311,"file":"mirrors/cm6/view/src/editorview.ts","line":503,"kind":"&&","symbol":"EditorView.measure","entry":170,"op":"L","outcome":"killed","fixture":"F0313","reached":12,"ms":1979}
-{"id":312,"file":"mirrors/cm6/view/src/editorview.ts","line":503,"kind":"&&","symbol":"EditorView.measure","entry":170,"op":"R","outcome":"survived","fixture":null,"reached":12,"ms":2033}
-{"id":313,"file":"mirrors/cm6/view/src/editorview.ts","line":506,"kind":"if","symbol":"EditorView.measure","entry":171,"op":"T","outcome":"killed","fixture":"F0132","reached":11,"ms":594}
-{"id":314,"file":"mirrors/cm6/view/src/editorview.ts","line":506,"kind":"if","symbol":"EditorView.measure","entry":171,"op":"F","outcome":"killed","fixture":"F0136","reached":11,"ms":530}
-{"id":315,"file":"mirrors/cm6/view/src/editorview.ts","line":507,"kind":"if","symbol":"EditorView.measure","entry":172,"op":"T","outcome":"killed","fixture":"F0132","reached":10,"ms":585}
-{"id":316,"file":"mirrors/cm6/view/src/editorview.ts","line":507,"kind":"if","symbol":"EditorView.measure","entry":172,"op":"F","outcome":"survived","fixture":null,"reached":10,"ms":1519}
-{"id":317,"file":"mirrors/cm6/view/src/editorview.ts","line":523,"kind":"if","symbol":"EditorView.measure","entry":173,"op":"T","outcome":"killed","fixture":"F0020","reached":221,"ms":2523}
-{"id":318,"file":"mirrors/cm6/view/src/editorview.ts","line":523,"kind":"if","symbol":"EditorView.measure","entry":173,"op":"F","outcome":"killed","fixture":"F0001","reached":221,"ms":551}
-{"id":319,"file":"mirrors/cm6/view/src/editorview.ts","line":523,"kind":"&&","symbol":"EditorView.measure","entry":174,"op":"L","outcome":"killed","fixture":"F0036","reached":221,"ms":4208}
-{"id":320,"file":"mirrors/cm6/view/src/editorview.ts","line":523,"kind":"&&","symbol":"EditorView.measure","entry":174,"op":"R","outcome":"killed","fixture":"F0020","reached":221,"ms":2722}
-{"id":321,"file":"mirrors/cm6/view/src/editorview.ts","line":524,"kind":"for-of","symbol":"EditorView.measure","entry":175,"op":"Z","outcome":"killed","fixture":"F0001","reached":221,"ms":590}
-{"id":322,"file":"mirrors/cm6/view/src/editorview.ts","line":586,"kind":"if","symbol":"EditorView.readMeasured","entry":176,"op":"T","outcome":"killed","fixture":"F0038","reached":30,"ms":1499}
-{"id":323,"file":"mirrors/cm6/view/src/editorview.ts","line":586,"kind":"if","symbol":"EditorView.readMeasured","entry":176,"op":"F","outcome":"killed","fixture":"F0028","reached":30,"ms":507}
-{"id":324,"file":"mirrors/cm6/view/src/editorview.ts","line":587,"kind":"throw","symbol":"EditorView.readMeasured","entry":177,"op":"S","outcome":"killed","fixture":"F0028","reached":9,"ms":481}
-{"id":325,"file":"mirrors/cm6/view/src/editorview.ts","line":588,"kind":"if","symbol":"EditorView.readMeasured","entry":178,"op":"T","outcome":"survived","fixture":null,"reached":22,"ms":3531}
-{"id":326,"file":"mirrors/cm6/view/src/editorview.ts","line":588,"kind":"if","symbol":"EditorView.readMeasured","entry":178,"op":"F","outcome":"killed","fixture":"F0091","reached":22,"ms":486}
-{"id":327,"file":"mirrors/cm6/view/src/editorview.ts","line":588,"kind":"&&","symbol":"EditorView.readMeasured","entry":179,"op":"L","outcome":"survived","fixture":null,"reached":22,"ms":3444}
-{"id":328,"file":"mirrors/cm6/view/src/editorview.ts","line":588,"kind":"&&","symbol":"EditorView.readMeasured","entry":179,"op":"R","outcome":"survived","fixture":null,"reached":22,"ms":3506}
-{"id":329,"file":"mirrors/cm6/view/src/editorview.ts","line":598,"kind":"if","symbol":"EditorView.requestMeasure","entry":180,"op":"T","outcome":"timeout","fixture":"F0124","reached":230,"ms":16459}
-{"id":330,"file":"mirrors/cm6/view/src/editorview.ts","line":598,"kind":"if","symbol":"EditorView.requestMeasure","entry":180,"op":"F","outcome":"killed","fixture":"F0001","reached":230,"ms":482}
-{"id":331,"file":"mirrors/cm6/view/src/editorview.ts","line":600,"kind":"if","symbol":"EditorView.requestMeasure","entry":181,"op":"T","outcome":"killed","fixture":"F0001","reached":230,"ms":452}
-{"id":332,"file":"mirrors/cm6/view/src/editorview.ts","line":600,"kind":"if","symbol":"EditorView.requestMeasure","entry":181,"op":"F","outcome":"killed","fixture":"F0036","reached":230,"ms":4314}
-{"id":333,"file":"mirrors/cm6/view/src/editorview.ts","line":601,"kind":"if","symbol":"EditorView.requestMeasure","entry":182,"op":"T","outcome":"killed","fixture":"F0036","reached":26,"ms":454}
-{"id":334,"file":"mirrors/cm6/view/src/editorview.ts","line":601,"kind":"if","symbol":"EditorView.requestMeasure","entry":182,"op":"F","outcome":"killed","fixture":"F0119","reached":26,"ms":1629}
-{"id":335,"file":"mirrors/cm6/view/src/editorview.ts","line":601,"kind":"return","symbol":"EditorView.requestMeasure","entry":183,"op":"S","outcome":"killed","fixture":"F0119","reached":2,"ms":286}
-{"id":336,"file":"mirrors/cm6/view/src/editorview.ts","line":602,"kind":"if","symbol":"EditorView.requestMeasure","entry":184,"op":"T","outcome":"killed","fixture":"F0119","reached":26,"ms":1444}
-{"id":337,"file":"mirrors/cm6/view/src/editorview.ts","line":602,"kind":"if","symbol":"EditorView.requestMeasure","entry":184,"op":"F","outcome":"killed","fixture":"F0119","reached":26,"ms":1443}
-{"id":338,"file":"mirrors/cm6/view/src/editorview.ts","line":602,"kind":"for","symbol":"EditorView.requestMeasure","entry":185,"op":"Z","outcome":"killed","fixture":"F0119","reached":2,"ms":287}
-{"id":339,"file":"mirrors/cm6/view/src/editorview.ts","line":603,"kind":"if","symbol":"EditorView.requestMeasure","entry":186,"op":"T","outcome":"killed","fixture":"F0119","reached":2,"ms":287}
-{"id":340,"file":"mirrors/cm6/view/src/editorview.ts","line":603,"kind":"if","symbol":"EditorView.requestMeasure","entry":186,"op":"F","outcome":"killed","fixture":"F0119","reached":2,"ms":289}
-{"id":341,"file":"mirrors/cm6/view/src/editorview.ts","line":605,"kind":"return","symbol":"EditorView.requestMeasure","entry":187,"op":"S","outcome":"killed","fixture":"F0119","reached":2,"ms":322}
-{"id":342,"file":"mirrors/cm6/view/src/editorview.ts","line":618,"kind":"if","symbol":"EditorView.plugin","entry":188,"op":"T","outcome":"killed","fixture":"F0347","reached":20,"ms":2526}
-{"id":343,"file":"mirrors/cm6/view/src/editorview.ts","line":618,"kind":"if","symbol":"EditorView.plugin","entry":188,"op":"F","outcome":"killed","fixture":"F0016","reached":20,"ms":464}
-{"id":344,"file":"mirrors/cm6/view/src/editorview.ts","line":618,"kind":"||","symbol":"EditorView.plugin","entry":189,"op":"L","outcome":"killed","fixture":"F0100","reached":20,"ms":2209}
-{"id":345,"file":"mirrors/cm6/view/src/editorview.ts","line":618,"kind":"||","symbol":"EditorView.plugin","entry":189,"op":"R","outcome":"killed","fixture":"F0016","reached":20,"ms":467}
-{"id":346,"file":"mirrors/cm6/view/src/editorview.ts","line":618,"kind":"&&","symbol":"EditorView.plugin","entry":190,"op":"L","outcome":"killed","fixture":"F0347","reached":4,"ms":461}
-{"id":347,"file":"mirrors/cm6/view/src/editorview.ts","line":618,"kind":"&&","symbol":"EditorView.plugin","entry":190,"op":"R","outcome":"killed","fixture":"F0347","reached":4,"ms":472}
-{"id":348,"file":"mirrors/cm6/view/src/editorview.ts","line":619,"kind":"||","symbol":"EditorView.plugin","entry":191,"op":"L","outcome":"killed","fixture":"F0100","reached":20,"ms":1871}
-{"id":349,"file":"mirrors/cm6/view/src/editorview.ts","line":619,"kind":"||","symbol":"EditorView.plugin","entry":191,"op":"R","outcome":"killed","fixture":"F0016","reached":20,"ms":469}
-{"id":350,"file":"mirrors/cm6/view/src/editorview.ts","line":620,"kind":"&&","symbol":"EditorView.plugin","entry":192,"op":"L","outcome":"killed","fixture":"F0016","reached":20,"ms":472}
-{"id":351,"file":"mirrors/cm6/view/src/editorview.ts","line":620,"kind":"&&","symbol":"EditorView.plugin","entry":192,"op":"R","outcome":"killed","fixture":"F0016","reached":20,"ms":489}
-{"id":352,"file":"mirrors/cm6/view/src/editorview.ts","line":878,"kind":"&&","symbol":"EditorView.hasFocus","entry":193,"op":"L","outcome":"killed","fixture":"F0097","reached":230,"ms":10521}
-{"id":353,"file":"mirrors/cm6/view/src/editorview.ts","line":878,"kind":"&&","symbol":"EditorView.hasFocus","entry":193,"op":"R","outcome":"killed","fixture":"F0315","reached":230,"ms":26791}
-{"id":354,"file":"mirrors/cm6/view/src/editorview.ts","line":878,"kind":"||","symbol":"EditorView.hasFocus","entry":194,"op":"L","outcome":"killed","fixture":"F0315","reached":230,"ms":26599}
-{"id":355,"file":"mirrors/cm6/view/src/editorview.ts","line":878,"kind":"||","symbol":"EditorView.hasFocus","entry":194,"op":"R","outcome":"killed","fixture":"F0044","reached":230,"ms":5683}
-{"id":356,"file":"mirrors/cm6/view/src/editorview.ts","line":878,"kind":"&&","symbol":"EditorView.hasFocus","entry":195,"op":"L","outcome":"killed","fixture":"F0315","reached":2,"ms":209}
-{"id":357,"file":"mirrors/cm6/view/src/editorview.ts","line":878,"kind":"&&","symbol":"EditorView.hasFocus","entry":195,"op":"R","outcome":"killed","fixture":"F0316","reached":2,"ms":245}
-{"id":358,"file":"mirrors/cm6/view/src/editorview.ts","line":878,"kind":"?.","symbol":"EditorView.hasFocus","entry":196,"op":"N","outcome":"killed","fixture":"F0315","reached":1,"ms":84}
-{"id":359,"file":"mirrors/cm6/view/src/editorview.ts","line":905,"kind":"if","symbol":"EditorView.destroy","entry":197,"op":"T","outcome":"survived","fixture":null,"reached":8,"ms":1072}
-{"id":360,"file":"mirrors/cm6/view/src/editorview.ts","line":905,"kind":"if","symbol":"EditorView.destroy","entry":197,"op":"F","outcome":"killed","fixture":"F0044","reached":8,"ms":490}
-{"id":361,"file":"mirrors/cm6/view/src/editorview.ts","line":906,"kind":"for-of","symbol":"EditorView.destroy","entry":198,"op":"Z","outcome":"killed","fixture":"F0042","reached":8,"ms":488}
-{"id":362,"file":"mirrors/cm6/view/src/editorview.ts","line":913,"kind":"if","symbol":"EditorView.destroy","entry":199,"op":"T","outcome":"survived","fixture":null,"reached":8,"ms":963}
-{"id":363,"file":"mirrors/cm6/view/src/editorview.ts","line":913,"kind":"if","symbol":"EditorView.destroy","entry":199,"op":"F","outcome":"survived","fixture":null,"reached":8,"ms":980}
-{"id":364,"file":"mirrors/cm6/view/src/editorview.ts","line":940,"kind":"?:","symbol":"EditorView.scrollIntoView","entry":200,"op":"T","outcome":"killed","fixture":"F0021","reached":77,"ms":643}
-{"id":365,"file":"mirrors/cm6/view/src/editorview.ts","line":940,"kind":"?:","symbol":"EditorView.scrollIntoView","entry":200,"op":"F","outcome":"killed","fixture":"F0023","reached":77,"ms":485}
-{"id":366,"file":"mirrors/cm6/view/src/editorview.ts","line":941,"kind":"??","symbol":"EditorView.scrollIntoView","entry":201,"op":"L","outcome":"killed","fixture":"F0021","reached":77,"ms":504}
-{"id":367,"file":"mirrors/cm6/view/src/editorview.ts","line":941,"kind":"??","symbol":"EditorView.scrollIntoView","entry":201,"op":"R","outcome":"killed","fixture":"F0021","reached":77,"ms":505}
-{"id":368,"file":"mirrors/cm6/view/src/editorview.ts","line":941,"kind":"??","symbol":"EditorView.scrollIntoView","entry":202,"op":"L","outcome":"killed","fixture":"F0021","reached":77,"ms":488}
-{"id":369,"file":"mirrors/cm6/view/src/editorview.ts","line":941,"kind":"??","symbol":"EditorView.scrollIntoView","entry":202,"op":"R","outcome":"killed","fixture":"F0064","reached":77,"ms":1531}
-{"id":370,"file":"mirrors/cm6/view/src/editorview.ts","line":942,"kind":"??","symbol":"EditorView.scrollIntoView","entry":203,"op":"L","outcome":"killed","fixture":"F0021","reached":77,"ms":506}
-{"id":371,"file":"mirrors/cm6/view/src/editorview.ts","line":942,"kind":"??","symbol":"EditorView.scrollIntoView","entry":203,"op":"R","outcome":"killed","fixture":"F0064","reached":77,"ms":1616}
-{"id":372,"file":"mirrors/cm6/view/src/editorview.ts","line":942,"kind":"??","symbol":"EditorView.scrollIntoView","entry":204,"op":"L","outcome":"killed","fixture":"F0021","reached":77,"ms":604}
-{"id":373,"file":"mirrors/cm6/view/src/editorview.ts","line":942,"kind":"??","symbol":"EditorView.scrollIntoView","entry":204,"op":"R","outcome":"killed","fixture":"F0064","reached":77,"ms":1381}
-{"id":374,"file":"mirrors/cm6/view/src/editorview.ts","line":1141,"kind":"for-of","symbol":"EditorView.cursorScrollMargin.combine","entry":205,"op":"Z","outcome":"killed","fixture":"F0051","reached":352,"ms":6230}
-{"id":375,"file":"mirrors/cm6/view/src/editorview.ts","line":1142,"kind":"if","symbol":"EditorView.cursorScrollMargin.combine","entry":206,"op":"T","outcome":"killed","fixture":"F0053","reached":11,"ms":478}
-{"id":376,"file":"mirrors/cm6/view/src/editorview.ts","line":1142,"kind":"if","symbol":"EditorView.cursorScrollMargin.combine","entry":206,"op":"F","outcome":"killed","fixture":"F0051","reached":11,"ms":524}
-{"id":377,"file":"mirrors/cm6/view/src/editorview.ts","line":1272,"kind":"if","symbol":"CachedOrder.update","entry":207,"op":"T","outcome":"killed","fixture":"F0209","reached":161,"ms":14187}
-{"id":378,"file":"mirrors/cm6/view/src/editorview.ts","line":1272,"kind":"if","symbol":"CachedOrder.update","entry":207,"op":"F","outcome":"killed","fixture":"F0209","reached":161,"ms":13880}
-{"id":379,"file":"mirrors/cm6/view/src/editorview.ts","line":1272,"kind":"&&","symbol":"CachedOrder.update","entry":208,"op":"L","outcome":"killed","fixture":"F0209","reached":161,"ms":14162}
-{"id":380,"file":"mirrors/cm6/view/src/editorview.ts","line":1272,"kind":"&&","symbol":"CachedOrder.update","entry":208,"op":"R","outcome":"killed","fixture":"F0209","reached":161,"ms":14132}
-{"id":381,"file":"mirrors/cm6/view/src/editorview.ts","line":1272,"kind":"return","symbol":"CachedOrder.update","entry":209,"op":"S","outcome":"killed","fixture":"F0209","reached":131,"ms":12647}
-{"id":382,"file":"mirrors/cm6/view/src/editorview.ts","line":1273,"kind":"?:","symbol":"CachedOrder.update","entry":210,"op":"T","outcome":"killed","fixture":"F0001","reached":55,"ms":524}
-{"id":383,"file":"mirrors/cm6/view/src/editorview.ts","line":1273,"kind":"?:","symbol":"CachedOrder.update","entry":210,"op":"F","outcome":"killed","fixture":"F0211","reached":55,"ms":4361}
-{"id":384,"file":"mirrors/cm6/view/src/editorview.ts","line":1274,"kind":"for","symbol":"CachedOrder.update","entry":211,"op":"Z","outcome":"killed","fixture":"F0209","reached":55,"ms":3837}
-{"id":385,"file":"mirrors/cm6/view/src/editorview.ts","line":1276,"kind":"if","symbol":"CachedOrder.update","entry":212,"op":"T","outcome":"killed","fixture":"F0209","reached":10,"ms":531}
-{"id":386,"file":"mirrors/cm6/view/src/editorview.ts","line":1276,"kind":"if","symbol":"CachedOrder.update","entry":212,"op":"F","outcome":"killed","fixture":"F0209","reached":10,"ms":530}
-{"id":387,"file":"mirrors/cm6/view/src/editorview.ts","line":1276,"kind":"&&","symbol":"CachedOrder.update","entry":213,"op":"L","outcome":"killed","fixture":"F0209","reached":10,"ms":500}
-{"id":388,"file":"mirrors/cm6/view/src/editorview.ts","line":1276,"kind":"&&","symbol":"CachedOrder.update","entry":213,"op":"R","outcome":"killed","fixture":"F0211","reached":10,"ms":542}
+{"id": 1, "file": "mirrors/cm6/view/src/dom.ts", "line": 98, "kind": "if", "symbol": "flattenRect", "entry": 1, "op": "T", "outcome": "killed", "fixture": "F0125", "reached": 29, "ms": 209}
+{"id": 2, "file": "mirrors/cm6/view/src/dom.ts", "line": 98, "kind": "if", "symbol": "flattenRect", "entry": 1, "op": "F", "outcome": "killed", "fixture": "F0201", "reached": 29, "ms": 598}
+{"id": 3, "file": "mirrors/cm6/view/src/dom.ts", "line": 98, "kind": "return", "symbol": "flattenRect", "entry": 2, "op": "S", "outcome": "killed", "fixture": "F0201", "reached": 9, "ms": 187}
+{"id": 4, "file": "mirrors/cm6/view/src/dom.ts", "line": 99, "kind": "?:", "symbol": "flattenRect", "entry": 3, "op": "T", "outcome": "killed", "fixture": "F0200", "reached": 21, "ms": 388}
+{"id": 5, "file": "mirrors/cm6/view/src/dom.ts", "line": 99, "kind": "?:", "symbol": "flattenRect", "entry": 3, "op": "F", "outcome": "killed", "fixture": "F0125", "reached": 21, "ms": 204}
+{"id": 6, "file": "mirrors/cm6/view/src/dom.ts", "line": 141, "kind": "||", "symbol": "scrollRectIntoView", "entry": 4, "op": "L", "outcome": "killed", "fixture": "F0334", "reached": 131, "ms": 6502}
+{"id": 7, "file": "mirrors/cm6/view/src/dom.ts", "line": 141, "kind": "||", "symbol": "scrollRectIntoView", "entry": 4, "op": "R", "outcome": "survived", "fixture": null, "reached": 131, "ms": 7601}
+{"id": 8, "file": "mirrors/cm6/view/src/dom.ts", "line": 143, "kind": "for", "symbol": "scrollRectIntoView", "entry": 5, "op": "Z", "outcome": "killed", "fixture": "F0023", "reached": 131, "ms": 255}
+{"id": 9, "file": "mirrors/cm6/view/src/dom.ts", "line": 143, "kind": "&&", "symbol": "scrollRectIntoView", "entry": 6, "op": "L", "outcome": "killed", "fixture": "F0197", "reached": 131, "ms": 4506}
+{"id": 10, "file": "mirrors/cm6/view/src/dom.ts", "line": 143, "kind": "&&", "symbol": "scrollRectIntoView", "entry": 6, "op": "R", "outcome": "survived", "fixture": null, "reached": 131, "ms": 8572}
+{"id": 11, "file": "mirrors/cm6/view/src/dom.ts", "line": 144, "kind": "if", "symbol": "scrollRectIntoView", "entry": 7, "op": "T", "outcome": "killed", "fixture": "F0326", "reached": 131, "ms": 8431}
+{"id": 12, "file": "mirrors/cm6/view/src/dom.ts", "line": 144, "kind": "if", "symbol": "scrollRectIntoView", "entry": 7, "op": "F", "outcome": "killed", "fixture": "F0023", "reached": 131, "ms": 312}
+{"id": 13, "file": "mirrors/cm6/view/src/dom.ts", "line": 147, "kind": "if", "symbol": "scrollRectIntoView", "entry": 8, "op": "T", "outcome": "killed", "fixture": "F0077", "reached": 131, "ms": 642}
+{"id": 14, "file": "mirrors/cm6/view/src/dom.ts", "line": 147, "kind": "if", "symbol": "scrollRectIntoView", "entry": 8, "op": "F", "outcome": "killed", "fixture": "F0321", "reached": 131, "ms": 9695}
+{"id": 15, "file": "mirrors/cm6/view/src/dom.ts", "line": 151, "kind": "if", "symbol": "scrollRectIntoView", "entry": 9, "op": "T", "outcome": "killed", "fixture": "F0160", "reached": 131, "ms": 2997}
+{"id": 16, "file": "mirrors/cm6/view/src/dom.ts", "line": 151, "kind": "if", "symbol": "scrollRectIntoView", "entry": 9, "op": "F", "outcome": "killed", "fixture": "F0197", "reached": 131, "ms": 6260}
+{"id": 17, "file": "mirrors/cm6/view/src/dom.ts", "line": 152, "kind": "if", "symbol": "scrollRectIntoView", "entry": 10, "op": "T", "outcome": "killed", "fixture": "F0023", "reached": 131, "ms": 382}
+{"id": 18, "file": "mirrors/cm6/view/src/dom.ts", "line": 152, "kind": "if", "symbol": "scrollRectIntoView", "entry": 10, "op": "F", "outcome": "killed", "fixture": "F0160", "reached": 131, "ms": 3229}
+{"id": 19, "file": "mirrors/cm6/view/src/dom.ts", "line": 152, "kind": "||", "symbol": "scrollRectIntoView", "entry": 11, "op": "L", "outcome": "killed", "fixture": "F0322", "reached": 131, "ms": 10119}
+{"id": 20, "file": "mirrors/cm6/view/src/dom.ts", "line": 152, "kind": "||", "symbol": "scrollRectIntoView", "entry": 11, "op": "R", "outcome": "survived", "fixture": null, "reached": 131, "ms": 12365}
+{"id": 21, "file": "mirrors/cm6/view/src/dom.ts", "line": 153, "kind": "if", "symbol": "scrollRectIntoView", "entry": 12, "op": "T", "outcome": "killed", "fixture": "F0183", "reached": 131, "ms": 6164}
+{"id": 22, "file": "mirrors/cm6/view/src/dom.ts", "line": 153, "kind": "if", "symbol": "scrollRectIntoView", "entry": 12, "op": "F", "outcome": "killed", "fixture": "F0160", "reached": 131, "ms": 3933}
+{"id": 23, "file": "mirrors/cm6/view/src/dom.ts", "line": 153, "kind": "||", "symbol": "scrollRectIntoView", "entry": 13, "op": "L", "outcome": "survived", "fixture": null, "reached": 131, "ms": 13809}
+{"id": 24, "file": "mirrors/cm6/view/src/dom.ts", "line": 153, "kind": "||", "symbol": "scrollRectIntoView", "entry": 13, "op": "R", "outcome": "survived", "fixture": null, "reached": 131, "ms": 14790}
+{"id": 25, "file": "mirrors/cm6/view/src/dom.ts", "line": 154, "kind": "if", "symbol": "scrollRectIntoView", "entry": 14, "op": "T", "outcome": "killed", "fixture": "F0023", "reached": 131, "ms": 533}
+{"id": 26, "file": "mirrors/cm6/view/src/dom.ts", "line": 154, "kind": "if", "symbol": "scrollRectIntoView", "entry": 14, "op": "F", "outcome": "killed", "fixture": "F0160", "reached": 131, "ms": 4423}
+{"id": 27, "file": "mirrors/cm6/view/src/dom.ts", "line": 154, "kind": "&&", "symbol": "scrollRectIntoView", "entry": 15, "op": "L", "outcome": "killed", "fixture": "F0023", "reached": 131, "ms": 467}
+{"id": 28, "file": "mirrors/cm6/view/src/dom.ts", "line": 154, "kind": "&&", "symbol": "scrollRectIntoView", "entry": 15, "op": "R", "outcome": "survived", "fixture": null, "reached": 131, "ms": 15794}
+{"id": 29, "file": "mirrors/cm6/view/src/dom.ts", "line": 155, "kind": "||", "symbol": "scrollRectIntoView", "entry": 16, "op": "L", "outcome": "killed", "fixture": "F0160", "reached": 131, "ms": 4786}
+{"id": 30, "file": "mirrors/cm6/view/src/dom.ts", "line": 155, "kind": "||", "symbol": "scrollRectIntoView", "entry": 16, "op": "R", "outcome": "killed", "fixture": "F0327", "reached": 131, "ms": 14760}
+{"id": 31, "file": "mirrors/cm6/view/src/dom.ts", "line": 167, "kind": "if", "symbol": "scrollRectIntoView", "entry": 17, "op": "T", "outcome": "killed", "fixture": "F0023", "reached": 131, "ms": 497}
+{"id": 32, "file": "mirrors/cm6/view/src/dom.ts", "line": 167, "kind": "if", "symbol": "scrollRectIntoView", "entry": 17, "op": "F", "outcome": "survived", "fixture": null, "reached": 131, "ms": 17352}
+{"id": 33, "file": "mirrors/cm6/view/src/dom.ts", "line": 169, "kind": "if", "symbol": "scrollRectIntoView", "entry": 18, "op": "T", "outcome": "killed", "fixture": "F0023", "reached": 131, "ms": 539}
+{"id": 34, "file": "mirrors/cm6/view/src/dom.ts", "line": 169, "kind": "if", "symbol": "scrollRectIntoView", "entry": 18, "op": "F", "outcome": "killed", "fixture": "F0086", "reached": 131, "ms": 2248}
+{"id": 35, "file": "mirrors/cm6/view/src/dom.ts", "line": 170, "kind": "if", "symbol": "scrollRectIntoView", "entry": 19, "op": "T", "outcome": "killed", "fixture": "F0077", "reached": 124, "ms": 1306}
+{"id": 36, "file": "mirrors/cm6/view/src/dom.ts", "line": 170, "kind": "if", "symbol": "scrollRectIntoView", "entry": 19, "op": "F", "outcome": "killed", "fixture": "F0161", "reached": 124, "ms": 5249}
+{"id": 37, "file": "mirrors/cm6/view/src/dom.ts", "line": 172, "kind": "if", "symbol": "scrollRectIntoView", "entry": 20, "op": "T", "outcome": "killed", "fixture": "F0161", "reached": 36, "ms": 1117}
+{"id": 38, "file": "mirrors/cm6/view/src/dom.ts", "line": 172, "kind": "if", "symbol": "scrollRectIntoView", "entry": 20, "op": "F", "outcome": "killed", "fixture": "F0166", "reached": 36, "ms": 1166}
+{"id": 39, "file": "mirrors/cm6/view/src/dom.ts", "line": 172, "kind": "&&", "symbol": "scrollRectIntoView", "entry": 21, "op": "L", "outcome": "killed", "fixture": "F0161", "reached": 36, "ms": 1162}
+{"id": 40, "file": "mirrors/cm6/view/src/dom.ts", "line": 172, "kind": "&&", "symbol": "scrollRectIntoView", "entry": 21, "op": "R", "outcome": "killed", "fixture": "F0167", "reached": 36, "ms": 1734}
+{"id": 41, "file": "mirrors/cm6/view/src/dom.ts", "line": 174, "kind": "if", "symbol": "scrollRectIntoView", "entry": 22, "op": "T", "outcome": "survived", "fixture": null, "reached": 98, "ms": 13962}
+{"id": 42, "file": "mirrors/cm6/view/src/dom.ts", "line": 174, "kind": "if", "symbol": "scrollRectIntoView", "entry": 22, "op": "F", "outcome": "killed", "fixture": "F0077", "reached": 98, "ms": 1339}
+{"id": 43, "file": "mirrors/cm6/view/src/dom.ts", "line": 176, "kind": "if", "symbol": "scrollRectIntoView", "entry": 23, "op": "T", "outcome": "killed", "fixture": "F0077", "reached": 38, "ms": 537}
+{"id": 44, "file": "mirrors/cm6/view/src/dom.ts", "line": 176, "kind": "if", "symbol": "scrollRectIntoView", "entry": 23, "op": "F", "outcome": "killed", "fixture": "F0086", "reached": 38, "ms": 559}
+{"id": 45, "file": "mirrors/cm6/view/src/dom.ts", "line": 176, "kind": "&&", "symbol": "scrollRectIntoView", "entry": 24, "op": "L", "outcome": "killed", "fixture": "F0239", "reached": 38, "ms": 2631}
+{"id": 46, "file": "mirrors/cm6/view/src/dom.ts", "line": 176, "kind": "&&", "symbol": "scrollRectIntoView", "entry": 24, "op": "R", "outcome": "killed", "fixture": "F0085", "reached": 38, "ms": 646}
+{"id": 47, "file": "mirrors/cm6/view/src/dom.ts", "line": 182, "kind": "?:", "symbol": "scrollRectIntoView", "entry": 25, "op": "T", "outcome": "killed", "fixture": "F0023", "reached": 67, "ms": 509}
+{"id": 48, "file": "mirrors/cm6/view/src/dom.ts", "line": 182, "kind": "?:", "symbol": "scrollRectIntoView", "entry": 25, "op": "F", "outcome": "killed", "fixture": "F0079", "reached": 67, "ms": 1118}
+{"id": 49, "file": "mirrors/cm6/view/src/dom.ts", "line": 182, "kind": "&&", "symbol": "scrollRectIntoView", "entry": 26, "op": "L", "outcome": "killed", "fixture": "F0172", "reached": 67, "ms": 3895}
+{"id": 50, "file": "mirrors/cm6/view/src/dom.ts", "line": 182, "kind": "&&", "symbol": "scrollRectIntoView", "entry": 26, "op": "R", "outcome": "killed", "fixture": "F0023", "reached": 67, "ms": 567}
+{"id": 51, "file": "mirrors/cm6/view/src/dom.ts", "line": 183, "kind": "?:", "symbol": "scrollRectIntoView", "entry": 27, "op": "T", "outcome": "killed", "fixture": "F0080", "reached": 57, "ms": 1109}
+{"id": 52, "file": "mirrors/cm6/view/src/dom.ts", "line": 183, "kind": "?:", "symbol": "scrollRectIntoView", "entry": 27, "op": "F", "outcome": "killed", "fixture": "F0023", "reached": 57, "ms": 585}
+{"id": 53, "file": "mirrors/cm6/view/src/dom.ts", "line": 183, "kind": "||", "symbol": "scrollRectIntoView", "entry": 28, "op": "L", "outcome": "killed", "fixture": "F0173", "reached": 57, "ms": 3964}
+{"id": 54, "file": "mirrors/cm6/view/src/dom.ts", "line": 183, "kind": "||", "symbol": "scrollRectIntoView", "entry": 28, "op": "R", "outcome": "killed", "fixture": "F0023", "reached": 57, "ms": 506}
+{"id": 55, "file": "mirrors/cm6/view/src/dom.ts", "line": 183, "kind": "&&", "symbol": "scrollRectIntoView", "entry": 29, "op": "L", "outcome": "killed", "fixture": "F0172", "reached": 17, "ms": 557}
+{"id": 56, "file": "mirrors/cm6/view/src/dom.ts", "line": 183, "kind": "&&", "symbol": "scrollRectIntoView", "entry": 29, "op": "R", "outcome": "killed", "fixture": "F0243", "reached": 17, "ms": 905}
+{"id": 57, "file": "mirrors/cm6/view/src/dom.ts", "line": 187, "kind": "if", "symbol": "scrollRectIntoView", "entry": 30, "op": "T", "outcome": "killed", "fixture": "F0183", "reached": 131, "ms": 7242}
+{"id": 58, "file": "mirrors/cm6/view/src/dom.ts", "line": 187, "kind": "if", "symbol": "scrollRectIntoView", "entry": 30, "op": "F", "outcome": "survived", "fixture": null, "reached": 131, "ms": 15724}
+{"id": 59, "file": "mirrors/cm6/view/src/dom.ts", "line": 189, "kind": "if", "symbol": "scrollRectIntoView", "entry": 31, "op": "T", "outcome": "killed", "fixture": "F0187", "reached": 131, "ms": 7862}
+{"id": 60, "file": "mirrors/cm6/view/src/dom.ts", "line": 189, "kind": "if", "symbol": "scrollRectIntoView", "entry": 31, "op": "F", "outcome": "killed", "fixture": "F0184", "reached": 131, "ms": 6987}
+{"id": 61, "file": "mirrors/cm6/view/src/dom.ts", "line": 190, "kind": "if", "symbol": "scrollRectIntoView", "entry": 32, "op": "T", "outcome": "killed", "fixture": "F0183", "reached": 129, "ms": 6862}
+{"id": 62, "file": "mirrors/cm6/view/src/dom.ts", "line": 190, "kind": "if", "symbol": "scrollRectIntoView", "entry": 32, "op": "F", "outcome": "killed", "fixture": "F0184", "reached": 129, "ms": 6749}
+{"id": 63, "file": "mirrors/cm6/view/src/dom.ts", "line": 192, "kind": "if", "symbol": "scrollRectIntoView", "entry": 33, "op": "T", "outcome": "killed", "fixture": "F0184", "reached": 53, "ms": 2717}
+{"id": 64, "file": "mirrors/cm6/view/src/dom.ts", "line": 192, "kind": "if", "symbol": "scrollRectIntoView", "entry": 33, "op": "F", "outcome": "killed", "fixture": "F0244", "reached": 53, "ms": 3463}
+{"id": 65, "file": "mirrors/cm6/view/src/dom.ts", "line": 192, "kind": "&&", "symbol": "scrollRectIntoView", "entry": 34, "op": "L", "outcome": "killed", "fixture": "F0184", "reached": 53, "ms": 2760}
+{"id": 66, "file": "mirrors/cm6/view/src/dom.ts", "line": 192, "kind": "&&", "symbol": "scrollRectIntoView", "entry": 34, "op": "R", "outcome": "killed", "fixture": "F0252", "reached": 53, "ms": 3668}
+{"id": 67, "file": "mirrors/cm6/view/src/dom.ts", "line": 194, "kind": "if", "symbol": "scrollRectIntoView", "entry": 35, "op": "T", "outcome": "survived", "fixture": null, "reached": 83, "ms": 9557}
+{"id": 68, "file": "mirrors/cm6/view/src/dom.ts", "line": 194, "kind": "if", "symbol": "scrollRectIntoView", "entry": 35, "op": "F", "outcome": "killed", "fixture": "F0183", "reached": 83, "ms": 4200}
+{"id": 69, "file": "mirrors/cm6/view/src/dom.ts", "line": 196, "kind": "if", "symbol": "scrollRectIntoView", "entry": 36, "op": "T", "outcome": "killed", "fixture": "F0183", "reached": 8, "ms": 462}
+{"id": 70, "file": "mirrors/cm6/view/src/dom.ts", "line": 196, "kind": "if", "symbol": "scrollRectIntoView", "entry": 36, "op": "F", "outcome": "killed", "fixture": "F0186", "reached": 8, "ms": 471}
+{"id": 71, "file": "mirrors/cm6/view/src/dom.ts", "line": 196, "kind": "&&", "symbol": "scrollRectIntoView", "entry": 37, "op": "L", "outcome": "killed", "fixture": "F0248", "reached": 8, "ms": 827}
+{"id": 72, "file": "mirrors/cm6/view/src/dom.ts", "line": 196, "kind": "&&", "symbol": "scrollRectIntoView", "entry": 37, "op": "R", "outcome": "killed", "fixture": "F0185", "reached": 8, "ms": 470}
+{"id": 73, "file": "mirrors/cm6/view/src/dom.ts", "line": 201, "kind": "?:", "symbol": "scrollRectIntoView", "entry": 38, "op": "T", "outcome": "killed", "fixture": "F0187", "reached": 25, "ms": 421}
+{"id": 74, "file": "mirrors/cm6/view/src/dom.ts", "line": 201, "kind": "?:", "symbol": "scrollRectIntoView", "entry": 38, "op": "F", "outcome": "killed", "fixture": "F0191", "reached": 25, "ms": 795}
+{"id": 75, "file": "mirrors/cm6/view/src/dom.ts", "line": 202, "kind": "?:", "symbol": "scrollRectIntoView", "entry": 39, "op": "T", "outcome": "killed", "fixture": "F0188", "reached": 14, "ms": 400}
+{"id": 76, "file": "mirrors/cm6/view/src/dom.ts", "line": 202, "kind": "?:", "symbol": "scrollRectIntoView", "entry": 39, "op": "F", "outcome": "killed", "fixture": "F0187", "reached": 14, "ms": 472}
+{"id": 77, "file": "mirrors/cm6/view/src/dom.ts", "line": 206, "kind": "if", "symbol": "scrollRectIntoView", "entry": 40, "op": "T", "outcome": "survived", "fixture": null, "reached": 131, "ms": 14730}
+{"id": 78, "file": "mirrors/cm6/view/src/dom.ts", "line": 206, "kind": "if", "symbol": "scrollRectIntoView", "entry": 40, "op": "F", "outcome": "killed", "fixture": "F0023", "reached": 131, "ms": 437}
+{"id": 79, "file": "mirrors/cm6/view/src/dom.ts", "line": 206, "kind": "||", "symbol": "scrollRectIntoView", "entry": 41, "op": "L", "outcome": "killed", "fixture": "F0023", "reached": 131, "ms": 486}
+{"id": 80, "file": "mirrors/cm6/view/src/dom.ts", "line": 206, "kind": "||", "symbol": "scrollRectIntoView", "entry": 41, "op": "R", "outcome": "survived", "fixture": null, "reached": 131, "ms": 14510}
+{"id": 81, "file": "mirrors/cm6/view/src/dom.ts", "line": 207, "kind": "if", "symbol": "scrollRectIntoView", "entry": 42, "op": "T", "outcome": "killed", "fixture": "F0023", "reached": 125, "ms": 449}
+{"id": 82, "file": "mirrors/cm6/view/src/dom.ts", "line": 207, "kind": "if", "symbol": "scrollRectIntoView", "entry": 42, "op": "F", "outcome": "killed", "fixture": "F0321", "reached": 125, "ms": 11796}
+{"id": 83, "file": "mirrors/cm6/view/src/dom.ts", "line": 211, "kind": "if", "symbol": "scrollRectIntoView", "entry": 43, "op": "T", "outcome": "survived", "fixture": null, "reached": 117, "ms": 13479}
+{"id": 84, "file": "mirrors/cm6/view/src/dom.ts", "line": 211, "kind": "if", "symbol": "scrollRectIntoView", "entry": 43, "op": "F", "outcome": "killed", "fixture": "F0023", "reached": 117, "ms": 477}
+{"id": 85, "file": "mirrors/cm6/view/src/dom.ts", "line": 216, "kind": "if", "symbol": "scrollRectIntoView", "entry": 44, "op": "T", "outcome": "survived", "fixture": null, "reached": 117, "ms": 13178}
+{"id": 86, "file": "mirrors/cm6/view/src/dom.ts", "line": 216, "kind": "if", "symbol": "scrollRectIntoView", "entry": 44, "op": "F", "outcome": "killed", "fixture": "F0183", "reached": 117, "ms": 5938}
+{"id": 87, "file": "mirrors/cm6/view/src/dom.ts", "line": 223, "kind": "if", "symbol": "scrollRectIntoView", "entry": 45, "op": "T", "outcome": "survived", "fixture": null, "reached": 117, "ms": 13615}
+{"id": 88, "file": "mirrors/cm6/view/src/dom.ts", "line": 223, "kind": "if", "symbol": "scrollRectIntoView", "entry": 45, "op": "F", "outcome": "survived", "fixture": null, "reached": 117, "ms": 13791}
+{"id": 89, "file": "mirrors/cm6/view/src/dom.ts", "line": 223, "kind": "&&", "symbol": "scrollRectIntoView", "entry": 46, "op": "L", "outcome": "survived", "fixture": null, "reached": 117, "ms": 14303}
+{"id": 90, "file": "mirrors/cm6/view/src/dom.ts", "line": 223, "kind": "&&", "symbol": "scrollRectIntoView", "entry": 46, "op": "R", "outcome": "survived", "fixture": null, "reached": 117, "ms": 14229}
+{"id": 91, "file": "mirrors/cm6/view/src/dom.ts", "line": 224, "kind": "if", "symbol": "scrollRectIntoView", "entry": 47, "op": "T", "outcome": "killed", "fixture": "F0339", "reached": 117, "ms": 13888}
+{"id": 92, "file": "mirrors/cm6/view/src/dom.ts", "line": 224, "kind": "if", "symbol": "scrollRectIntoView", "entry": 47, "op": "F", "outcome": "killed", "fixture": "F0338", "reached": 117, "ms": 13733}
+{"id": 93, "file": "mirrors/cm6/view/src/dom.ts", "line": 224, "kind": "&&", "symbol": "scrollRectIntoView", "entry": 48, "op": "L", "outcome": "killed", "fixture": "F0339", "reached": 117, "ms": 14350}
+{"id": 94, "file": "mirrors/cm6/view/src/dom.ts", "line": 224, "kind": "&&", "symbol": "scrollRectIntoView", "entry": 48, "op": "R", "outcome": "survived", "fixture": null, "reached": 117, "ms": 13852}
+{"id": 95, "file": "mirrors/cm6/view/src/dom.ts", "line": 227, "kind": "if", "symbol": "scrollRectIntoView", "entry": 49, "op": "T", "outcome": "killed", "fixture": "F0196", "reached": 131, "ms": 8403}
+{"id": 96, "file": "mirrors/cm6/view/src/dom.ts", "line": 227, "kind": "if", "symbol": "scrollRectIntoView", "entry": 49, "op": "F", "outcome": "survived", "fixture": null, "reached": 131, "ms": 15160}
+{"id": 97, "file": "mirrors/cm6/view/src/dom.ts", "line": 228, "kind": "if", "symbol": "scrollRectIntoView", "entry": 50, "op": "T", "outcome": "survived", "fixture": null, "reached": 117, "ms": 14119}
+{"id": 98, "file": "mirrors/cm6/view/src/dom.ts", "line": 228, "kind": "if", "symbol": "scrollRectIntoView", "entry": 50, "op": "F", "outcome": "survived", "fixture": null, "reached": 117, "ms": 14334}
+{"id": 99, "file": "mirrors/cm6/view/src/dom.ts", "line": 228, "kind": "||", "symbol": "scrollRectIntoView", "entry": 51, "op": "L", "outcome": "survived", "fixture": null, "reached": 117, "ms": 14055}
+{"id": 100, "file": "mirrors/cm6/view/src/dom.ts", "line": 228, "kind": "||", "symbol": "scrollRectIntoView", "entry": 51, "op": "R", "outcome": "survived", "fixture": null, "reached": 117, "ms": 14089}
+{"id": 101, "file": "mirrors/cm6/view/src/dom.ts", "line": 228, "kind": "||", "symbol": "scrollRectIntoView", "entry": 52, "op": "L", "outcome": "survived", "fixture": null, "reached": 117, "ms": 13838}
+{"id": 102, "file": "mirrors/cm6/view/src/dom.ts", "line": 228, "kind": "||", "symbol": "scrollRectIntoView", "entry": 52, "op": "R", "outcome": "survived", "fixture": null, "reached": 117, "ms": 13842}
+{"id": 103, "file": "mirrors/cm6/view/src/dom.ts", "line": 229, "kind": "||", "symbol": "scrollRectIntoView", "entry": 53, "op": "L", "outcome": "survived", "fixture": null, "reached": 117, "ms": 13447}
+{"id": 104, "file": "mirrors/cm6/view/src/dom.ts", "line": 229, "kind": "||", "symbol": "scrollRectIntoView", "entry": 53, "op": "R", "outcome": "survived", "fixture": null, "reached": 117, "ms": 13971}
+{"id": 105, "file": "mirrors/cm6/view/src/dom.ts", "line": 233, "kind": "||", "symbol": "scrollRectIntoView", "entry": 54, "op": "L", "outcome": "killed", "fixture": "F0196", "reached": 117, "ms": 7414}
+{"id": 106, "file": "mirrors/cm6/view/src/dom.ts", "line": 233, "kind": "||", "symbol": "scrollRectIntoView", "entry": 54, "op": "R", "outcome": "survived", "fixture": null, "reached": 117, "ms": 13926}
+{"id": 107, "file": "mirrors/cm6/view/src/dom.ts", "line": 234, "kind": "if", "symbol": "scrollRectIntoView", "entry": 55, "op": "T", "outcome": "survived", "fixture": null, "reached": 3, "ms": 330}
+{"id": 108, "file": "mirrors/cm6/view/src/dom.ts", "line": 234, "kind": "if", "symbol": "scrollRectIntoView", "entry": 55, "op": "F", "outcome": "survived", "fixture": null, "reached": 3, "ms": 327}
+{"id": 109, "file": "mirrors/cm6/view/src/editorview.ts", "line": 196, "kind": "if", "symbol": "EditorView.constructor", "entry": 56, "op": "T", "outcome": "killed", "fixture": "F0013", "reached": 230, "ms": 2169}
+{"id": 110, "file": "mirrors/cm6/view/src/editorview.ts", "line": 196, "kind": "if", "symbol": "EditorView.constructor", "entry": 56, "op": "F", "outcome": "killed", "fixture": "F0001", "reached": 230, "ms": 606}
+{"id": 111, "file": "mirrors/cm6/view/src/editorview.ts", "line": 199, "kind": "||", "symbol": "EditorView.constructor", "entry": 57, "op": "L", "outcome": "killed", "fixture": "F0011", "reached": 230, "ms": 1507}
+{"id": 112, "file": "mirrors/cm6/view/src/editorview.ts", "line": 199, "kind": "||", "symbol": "EditorView.constructor", "entry": 57, "op": "R", "outcome": "killed", "fixture": "F0009", "reached": 230, "ms": 1379}
+{"id": 113, "file": "mirrors/cm6/view/src/editorview.ts", "line": 200, "kind": "||", "symbol": "EditorView.constructor", "entry": 58, "op": "L", "outcome": "killed", "fixture": "F0001", "reached": 230, "ms": 452}
+{"id": 114, "file": "mirrors/cm6/view/src/editorview.ts", "line": 200, "kind": "||", "symbol": "EditorView.constructor", "entry": 58, "op": "R", "outcome": "killed", "fixture": "F0009", "reached": 230, "ms": 1537}
+{"id": 115, "file": "mirrors/cm6/view/src/editorview.ts", "line": 200, "kind": "&&", "symbol": "EditorView.constructor", "entry": 59, "op": "L", "outcome": "killed", "fixture": "F0011", "reached": 226, "ms": 1427}
+{"id": 116, "file": "mirrors/cm6/view/src/editorview.ts", "line": 200, "kind": "&&", "symbol": "EditorView.constructor", "entry": 59, "op": "R", "outcome": "killed", "fixture": "F0001", "reached": 226, "ms": 447}
+{"id": 117, "file": "mirrors/cm6/view/src/editorview.ts", "line": 203, "kind": "||", "symbol": "EditorView.constructor", "entry": 60, "op": "L", "outcome": "killed", "fixture": "F0013", "reached": 230, "ms": 2061}
+{"id": 118, "file": "mirrors/cm6/view/src/editorview.ts", "line": 203, "kind": "||", "symbol": "EditorView.constructor", "entry": 60, "op": "R", "outcome": "killed", "fixture": "F0287", "reached": 230, "ms": 23573}
+{"id": 119, "file": "mirrors/cm6/view/src/editorview.ts", "line": 203, "kind": "||", "symbol": "EditorView.constructor", "entry": 61, "op": "L", "outcome": "killed", "fixture": "F0287", "reached": 230, "ms": 23113}
+{"id": 120, "file": "mirrors/cm6/view/src/editorview.ts", "line": 203, "kind": "||", "symbol": "EditorView.constructor", "entry": 61, "op": "R", "outcome": "killed", "fixture": "F0287", "reached": 230, "ms": 23559}
+{"id": 121, "file": "mirrors/cm6/view/src/editorview.ts", "line": 205, "kind": "||", "symbol": "EditorView.constructor", "entry": 62, "op": "L", "outcome": "killed", "fixture": "F0001", "reached": 230, "ms": 468}
+{"id": 122, "file": "mirrors/cm6/view/src/editorview.ts", "line": 205, "kind": "||", "symbol": "EditorView.constructor", "entry": 62, "op": "R", "outcome": "killed", "fixture": "F0013", "reached": 230, "ms": 1932}
+{"id": 123, "file": "mirrors/cm6/view/src/editorview.ts", "line": 206, "kind": "if", "symbol": "EditorView.constructor", "entry": 63, "op": "T", "outcome": "killed", "fixture": "F0001", "reached": 230, "ms": 497}
+{"id": 124, "file": "mirrors/cm6/view/src/editorview.ts", "line": 206, "kind": "if", "symbol": "EditorView.constructor", "entry": 63, "op": "F", "outcome": "killed", "fixture": "F0021", "reached": 230, "ms": 2826}
+{"id": 125, "file": "mirrors/cm6/view/src/editorview.ts", "line": 206, "kind": "&&", "symbol": "EditorView.constructor", "entry": 64, "op": "L", "outcome": "killed", "fixture": "F0021", "reached": 230, "ms": 3136}
+{"id": 126, "file": "mirrors/cm6/view/src/editorview.ts", "line": 206, "kind": "&&", "symbol": "EditorView.constructor", "entry": 64, "op": "R", "outcome": "killed", "fixture": "F0001", "reached": 230, "ms": 491}
+{"id": 127, "file": "mirrors/cm6/view/src/editorview.ts", "line": 209, "kind": "for-of", "symbol": "EditorView.constructor", "entry": 65, "op": "Z", "outcome": "killed", "fixture": "F0013", "reached": 230, "ms": 1893}
+{"id": 128, "file": "mirrors/cm6/view/src/editorview.ts", "line": 220, "kind": "if", "symbol": "EditorView.constructor", "entry": 66, "op": "T", "outcome": "killed", "fixture": "F0289", "reached": 230, "ms": 24514}
+{"id": 129, "file": "mirrors/cm6/view/src/editorview.ts", "line": 220, "kind": "if", "symbol": "EditorView.constructor", "entry": 66, "op": "F", "outcome": "killed", "fixture": "F0020", "reached": 230, "ms": 2397}
+{"id": 130, "file": "mirrors/cm6/view/src/editorview.ts", "line": 220, "kind": "?.", "symbol": "EditorView.constructor", "entry": 67, "op": "N", "outcome": "killed", "fixture": "F0020", "reached": 230, "ms": 2394}
+{"id": 131, "file": "mirrors/cm6/view/src/editorview.ts", "line": 241, "kind": "?:", "symbol": "EditorView.dispatch", "entry": 68, "op": "T", "outcome": "killed", "fixture": "F0001", "reached": 166, "ms": 443}
+{"id": 132, "file": "mirrors/cm6/view/src/editorview.ts", "line": 241, "kind": "?:", "symbol": "EditorView.dispatch", "entry": 68, "op": "F", "outcome": "killed", "fixture": "F0006", "reached": 166, "ms": 977}
+{"id": 133, "file": "mirrors/cm6/view/src/editorview.ts", "line": 241, "kind": "&&", "symbol": "EditorView.dispatch", "entry": 69, "op": "L", "outcome": "killed", "fixture": "F0001", "reached": 166, "ms": 462}
+{"id": 134, "file": "mirrors/cm6/view/src/editorview.ts", "line": 241, "kind": "&&", "symbol": "EditorView.dispatch", "entry": 69, "op": "R", "outcome": "survived", "fixture": null, "reached": 166, "ms": 21563}
+{"id": 135, "file": "mirrors/cm6/view/src/editorview.ts", "line": 242, "kind": "?:", "symbol": "EditorView.dispatch", "entry": 70, "op": "T", "outcome": "killed", "fixture": "F0001", "reached": 162, "ms": 439}
+{"id": 136, "file": "mirrors/cm6/view/src/editorview.ts", "line": 242, "kind": "?:", "symbol": "EditorView.dispatch", "entry": 70, "op": "F", "outcome": "killed", "fixture": "F0001", "reached": 162, "ms": 452}
+{"id": 137, "file": "mirrors/cm6/view/src/editorview.ts", "line": 242, "kind": "&&", "symbol": "EditorView.dispatch", "entry": 71, "op": "L", "outcome": "killed", "fixture": "F0001", "reached": 162, "ms": 482}
+{"id": 138, "file": "mirrors/cm6/view/src/editorview.ts", "line": 242, "kind": "&&", "symbol": "EditorView.dispatch", "entry": 71, "op": "R", "outcome": "survived", "fixture": null, "reached": 162, "ms": 21203}
+{"id": 139, "file": "mirrors/cm6/view/src/editorview.ts", "line": 254, "kind": "if", "symbol": "EditorView.update", "entry": 72, "op": "T", "outcome": "killed", "fixture": "F0001", "reached": 166, "ms": 677}
+{"id": 140, "file": "mirrors/cm6/view/src/editorview.ts", "line": 254, "kind": "if", "symbol": "EditorView.update", "entry": 72, "op": "F", "outcome": "killed", "fixture": "F0026", "reached": 166, "ms": 1741}
+{"id": 141, "file": "mirrors/cm6/view/src/editorview.ts", "line": 255, "kind": "throw", "symbol": "EditorView.update", "entry": 73, "op": "S", "outcome": "killed", "fixture": "F0026", "reached": 3, "ms": 425}
+{"id": 142, "file": "mirrors/cm6/view/src/editorview.ts", "line": 259, "kind": "for-of", "symbol": "EditorView.update", "entry": 74, "op": "Z", "outcome": "killed", "fixture": "F0001", "reached": 164, "ms": 661}
+{"id": 143, "file": "mirrors/cm6/view/src/editorview.ts", "line": 260, "kind": "if", "symbol": "EditorView.update", "entry": 75, "op": "T", "outcome": "killed", "fixture": "F0001", "reached": 160, "ms": 867}
+{"id": 144, "file": "mirrors/cm6/view/src/editorview.ts", "line": 260, "kind": "if", "symbol": "EditorView.update", "entry": 75, "op": "F", "outcome": "killed", "fixture": "F0024", "reached": 160, "ms": 1872}
+{"id": 145, "file": "mirrors/cm6/view/src/editorview.ts", "line": 261, "kind": "throw", "symbol": "EditorView.update", "entry": 76, "op": "S", "outcome": "killed", "fixture": "F0024", "reached": 4, "ms": 625}
+{"id": 146, "file": "mirrors/cm6/view/src/editorview.ts", "line": 264, "kind": "if", "symbol": "EditorView.update", "entry": 77, "op": "T", "outcome": "killed", "fixture": "F0001", "reached": 164, "ms": 623}
+{"id": 147, "file": "mirrors/cm6/view/src/editorview.ts", "line": 264, "kind": "if", "symbol": "EditorView.update", "entry": 77, "op": "F", "outcome": "killed", "fixture": "F0042", "reached": 164, "ms": 3700}
+{"id": 148, "file": "mirrors/cm6/view/src/editorview.ts", "line": 266, "kind": "return", "symbol": "EditorView.update", "entry": 78, "op": "S", "outcome": "killed", "fixture": "F0042", "reached": 2, "ms": 310}
+{"id": 149, "file": "mirrors/cm6/view/src/editorview.ts", "line": 270, "kind": "if", "symbol": "EditorView.update", "entry": 79, "op": "T", "outcome": "killed", "fixture": "F0001", "reached": 162, "ms": 578}
+{"id": 150, "file": "mirrors/cm6/view/src/editorview.ts", "line": 270, "kind": "if", "symbol": "EditorView.update", "entry": 79, "op": "F", "outcome": "killed", "fixture": "F0115", "reached": 162, "ms": 12536}
+{"id": 151, "file": "mirrors/cm6/view/src/editorview.ts", "line": 274, "kind": "if", "symbol": "EditorView.update", "entry": 80, "op": "T", "outcome": "killed", "fixture": "F0001", "reached": 162, "ms": 754}
+{"id": 152, "file": "mirrors/cm6/view/src/editorview.ts", "line": 274, "kind": "if", "symbol": "EditorView.update", "entry": 80, "op": "F", "outcome": "killed", "fixture": "F0098", "reached": 162, "ms": 11157}
+{"id": 153, "file": "mirrors/cm6/view/src/editorview.ts", "line": 279, "kind": "if", "symbol": "EditorView.update", "entry": 81, "op": "T", "outcome": "killed", "fixture": "F0115", "reached": 23, "ms": 656}
+{"id": 154, "file": "mirrors/cm6/view/src/editorview.ts", "line": 279, "kind": "if", "symbol": "EditorView.update", "entry": 81, "op": "F", "outcome": "killed", "fixture": "F0098", "reached": 23, "ms": 1551}
+{"id": 155, "file": "mirrors/cm6/view/src/editorview.ts", "line": 285, "kind": "if", "symbol": "EditorView.update", "entry": 82, "op": "T", "outcome": "killed", "fixture": "F0298", "reached": 162, "ms": 7465, "cut": 30, "min_ms": 60000}
+{"id": 156, "file": "mirrors/cm6/view/src/editorview.ts", "line": 285, "kind": "if", "symbol": "EditorView.update", "entry": 82, "op": "F", "outcome": "killed", "fixture": "F0292", "reached": 162, "ms": 19963}
+{"id": 157, "file": "mirrors/cm6/view/src/editorview.ts", "line": 288, "kind": "if", "symbol": "EditorView.update", "entry": 83, "op": "T", "outcome": "survived", "fixture": null, "reached": 157, "ms": 25502}
+{"id": 158, "file": "mirrors/cm6/view/src/editorview.ts", "line": 288, "kind": "if", "symbol": "EditorView.update", "entry": 83, "op": "F", "outcome": "killed", "fixture": "F0298", "reached": 157, "ms": 22378}
+{"id": 159, "file": "mirrors/cm6/view/src/editorview.ts", "line": 296, "kind": "if", "symbol": "EditorView.update", "entry": 84, "op": "T", "outcome": "killed", "fixture": "F0292", "reached": 162, "ms": 25066}
+{"id": 160, "file": "mirrors/cm6/view/src/editorview.ts", "line": 296, "kind": "if", "symbol": "EditorView.update", "entry": 84, "op": "F", "outcome": "killed", "fixture": "F0296", "reached": 162, "ms": 23202}
+{"id": 161, "file": "mirrors/cm6/view/src/editorview.ts", "line": 296, "kind": "||", "symbol": "EditorView.update", "entry": 85, "op": "L", "outcome": "killed", "fixture": "F0297", "reached": 162, "ms": 21512}
+{"id": 162, "file": "mirrors/cm6/view/src/editorview.ts", "line": 296, "kind": "||", "symbol": "EditorView.update", "entry": 85, "op": "R", "outcome": "killed", "fixture": "F0296", "reached": 162, "ms": 16950}
+{"id": 163, "file": "mirrors/cm6/view/src/editorview.ts", "line": 296, "kind": "&&", "symbol": "EditorView.update", "entry": 86, "op": "L", "outcome": "killed", "fixture": "F0292", "reached": 162, "ms": 13732}
+{"id": 164, "file": "mirrors/cm6/view/src/editorview.ts", "line": 296, "kind": "&&", "symbol": "EditorView.update", "entry": 86, "op": "R", "outcome": "survived", "fixture": null, "reached": 162, "ms": 17036}
+{"id": 165, "file": "mirrors/cm6/view/src/editorview.ts", "line": 300, "kind": "if", "symbol": "EditorView.update", "entry": 87, "op": "T", "outcome": "killed", "fixture": "F0001", "reached": 162, "ms": 392}
+{"id": 166, "file": "mirrors/cm6/view/src/editorview.ts", "line": 300, "kind": "if", "symbol": "EditorView.update", "entry": 87, "op": "F", "outcome": "killed", "fixture": "F0095", "reached": 162, "ms": 5959}
+{"id": 167, "file": "mirrors/cm6/view/src/editorview.ts", "line": 301, "kind": "return", "symbol": "EditorView.update", "entry": 88, "op": "S", "outcome": "killed", "fixture": "F0095", "reached": 2, "ms": 230}
+{"id": 168, "file": "mirrors/cm6/view/src/editorview.ts", "line": 309, "kind": "for-of", "symbol": "EditorView.update", "entry": 89, "op": "Z", "outcome": "killed", "fixture": "F0047", "reached": 161, "ms": 2637}
+{"id": 169, "file": "mirrors/cm6/view/src/editorview.ts", "line": 310, "kind": "if", "symbol": "EditorView.update", "entry": 90, "op": "T", "outcome": "killed", "fixture": "F0001", "reached": 157, "ms": 393}
+{"id": 170, "file": "mirrors/cm6/view/src/editorview.ts", "line": 310, "kind": "if", "symbol": "EditorView.update", "entry": 90, "op": "F", "outcome": "killed", "fixture": "F0047", "reached": 157, "ms": 2590}
+{"id": 171, "file": "mirrors/cm6/view/src/editorview.ts", "line": 311, "kind": "if", "symbol": "EditorView.update", "entry": 91, "op": "T", "outcome": "killed", "fixture": "F0026", "reached": 157, "ms": 1253}
+{"id": 172, "file": "mirrors/cm6/view/src/editorview.ts", "line": 311, "kind": "if", "symbol": "EditorView.update", "entry": 91, "op": "F", "outcome": "killed", "fixture": "F0047", "reached": 157, "ms": 2596}
+{"id": 173, "file": "mirrors/cm6/view/src/editorview.ts", "line": 315, "kind": "?:", "symbol": "EditorView.update", "entry": 92, "op": "T", "outcome": "killed", "fixture": "F0047", "reached": 20, "ms": 677}
+{"id": 174, "file": "mirrors/cm6/view/src/editorview.ts", "line": 315, "kind": "?:", "symbol": "EditorView.update", "entry": 92, "op": "F", "outcome": "killed", "fixture": "F0047", "reached": 20, "ms": 468}
+{"id": 175, "file": "mirrors/cm6/view/src/editorview.ts", "line": 315, "kind": "?:", "symbol": "EditorView.update", "entry": 93, "op": "T", "outcome": "killed", "fixture": "F0047", "reached": 4, "ms": 411}
+{"id": 176, "file": "mirrors/cm6/view/src/editorview.ts", "line": 315, "kind": "?:", "symbol": "EditorView.update", "entry": 93, "op": "F", "outcome": "killed", "fixture": "F0047", "reached": 4, "ms": 508}
+{"id": 177, "file": "mirrors/cm6/view/src/editorview.ts", "line": 318, "kind": "for-of", "symbol": "EditorView.update", "entry": 94, "op": "Z", "outcome": "killed", "fixture": "F0047", "reached": 157, "ms": 2593}
+{"id": 178, "file": "mirrors/cm6/view/src/editorview.ts", "line": 319, "kind": "if", "symbol": "EditorView.update", "entry": 95, "op": "T", "outcome": "killed", "fixture": "F0041", "reached": 69, "ms": 427}
+{"id": 179, "file": "mirrors/cm6/view/src/editorview.ts", "line": 319, "kind": "if", "symbol": "EditorView.update", "entry": 95, "op": "F", "outcome": "killed", "fixture": "F0047", "reached": 69, "ms": 417}
+{"id": 180, "file": "mirrors/cm6/view/src/editorview.ts", "line": 323, "kind": "if", "symbol": "EditorView.update", "entry": 96, "op": "T", "outcome": "killed", "fixture": "F0039", "reached": 161, "ms": 2551}
+{"id": 181, "file": "mirrors/cm6/view/src/editorview.ts", "line": 323, "kind": "if", "symbol": "EditorView.update", "entry": 96, "op": "F", "outcome": "killed", "fixture": "F0026", "reached": 161, "ms": 1313}
+{"id": 182, "file": "mirrors/cm6/view/src/editorview.ts", "line": 328, "kind": "if", "symbol": "EditorView.update", "entry": 97, "op": "T", "outcome": "survived", "fixture": null, "reached": 161, "ms": 17411}
+{"id": 183, "file": "mirrors/cm6/view/src/editorview.ts", "line": 328, "kind": "if", "symbol": "EditorView.update", "entry": 97, "op": "F", "outcome": "killed", "fixture": "F0304", "reached": 161, "ms": 15800}
+{"id": 184, "file": "mirrors/cm6/view/src/editorview.ts", "line": 333, "kind": "if", "symbol": "EditorView.update", "entry": 98, "op": "T", "outcome": "killed", "fixture": "F0026", "reached": 161, "ms": 1413}
+{"id": 185, "file": "mirrors/cm6/view/src/editorview.ts", "line": 333, "kind": "if", "symbol": "EditorView.update", "entry": 98, "op": "F", "outcome": "killed", "fixture": "F0041", "reached": 161, "ms": 2671}
+{"id": 186, "file": "mirrors/cm6/view/src/editorview.ts", "line": 335, "kind": "if", "symbol": "EditorView.update", "entry": 99, "op": "T", "outcome": "killed", "fixture": "F0026", "reached": 161, "ms": 1269}
+{"id": 187, "file": "mirrors/cm6/view/src/editorview.ts", "line": 335, "kind": "if", "symbol": "EditorView.update", "entry": 99, "op": "F", "outcome": "killed", "fixture": "F0024", "reached": 161, "ms": 1324}
+{"id": 188, "file": "mirrors/cm6/view/src/editorview.ts", "line": 335, "kind": "||", "symbol": "EditorView.update", "entry": 100, "op": "L", "outcome": "survived", "fixture": null, "reached": 161, "ms": 18845}
+{"id": 189, "file": "mirrors/cm6/view/src/editorview.ts", "line": 335, "kind": "||", "symbol": "EditorView.update", "entry": 100, "op": "R", "outcome": "killed", "fixture": "F0090", "reached": 161, "ms": 6334}
+{"id": 190, "file": "mirrors/cm6/view/src/editorview.ts", "line": 335, "kind": "||", "symbol": "EditorView.update", "entry": 101, "op": "L", "outcome": "survived", "fixture": null, "reached": 161, "ms": 18775}
+{"id": 191, "file": "mirrors/cm6/view/src/editorview.ts", "line": 335, "kind": "||", "symbol": "EditorView.update", "entry": 101, "op": "R", "outcome": "killed", "fixture": "F0090", "reached": 161, "ms": 6388}
+{"id": 192, "file": "mirrors/cm6/view/src/editorview.ts", "line": 335, "kind": "||", "symbol": "EditorView.update", "entry": 102, "op": "L", "outcome": "killed", "fixture": "F0090", "reached": 161, "ms": 6222}
+{"id": 193, "file": "mirrors/cm6/view/src/editorview.ts", "line": 335, "kind": "||", "symbol": "EditorView.update", "entry": 102, "op": "R", "outcome": "survived", "fixture": null, "reached": 161, "ms": 19216}
+{"id": 194, "file": "mirrors/cm6/view/src/editorview.ts", "line": 335, "kind": "||", "symbol": "EditorView.update", "entry": 103, "op": "L", "outcome": "survived", "fixture": null, "reached": 161, "ms": 19643}
+{"id": 195, "file": "mirrors/cm6/view/src/editorview.ts", "line": 335, "kind": "||", "symbol": "EditorView.update", "entry": 103, "op": "R", "outcome": "survived", "fixture": null, "reached": 161, "ms": 21119}
+{"id": 196, "file": "mirrors/cm6/view/src/editorview.ts", "line": 337, "kind": "if", "symbol": "EditorView.update", "entry": 104, "op": "T", "outcome": "killed", "fixture": "F0103", "reached": 161, "ms": 8208}
+{"id": 197, "file": "mirrors/cm6/view/src/editorview.ts", "line": 337, "kind": "if", "symbol": "EditorView.update", "entry": 104, "op": "F", "outcome": "killed", "fixture": "F0103", "reached": 161, "ms": 7807}
+{"id": 198, "file": "mirrors/cm6/view/src/editorview.ts", "line": 338, "kind": "if", "symbol": "EditorView.update", "entry": 105, "op": "T", "outcome": "killed", "fixture": "F0001", "reached": 161, "ms": 472}
+{"id": 199, "file": "mirrors/cm6/view/src/editorview.ts", "line": 338, "kind": "if", "symbol": "EditorView.update", "entry": 105, "op": "F", "outcome": "killed", "fixture": "F0001", "reached": 161, "ms": 448}
+{"id": 200, "file": "mirrors/cm6/view/src/editorview.ts", "line": 338, "kind": "for-of", "symbol": "EditorView.update", "entry": 106, "op": "Z", "outcome": "killed", "fixture": "F0001", "reached": 161, "ms": 461}
+{"id": 201, "file": "mirrors/cm6/view/src/editorview.ts", "line": 343, "kind": "if", "symbol": "EditorView.update", "entry": 107, "op": "T", "outcome": "survived", "fixture": null, "reached": 161, "ms": 20164}
+{"id": 202, "file": "mirrors/cm6/view/src/editorview.ts", "line": 343, "kind": "if", "symbol": "EditorView.update", "entry": 107, "op": "F", "outcome": "killed", "fixture": "F0115", "reached": 161, "ms": 9709}
+{"id": 203, "file": "mirrors/cm6/view/src/editorview.ts", "line": 343, "kind": "||", "symbol": "EditorView.update", "entry": 108, "op": "L", "outcome": "killed", "fixture": "F0292", "reached": 161, "ms": 16063}
+{"id": 204, "file": "mirrors/cm6/view/src/editorview.ts", "line": 343, "kind": "||", "symbol": "EditorView.update", "entry": 108, "op": "R", "outcome": "killed", "fixture": "F0115", "reached": 161, "ms": 9478}
+{"id": 205, "file": "mirrors/cm6/view/src/editorview.ts", "line": 344, "kind": "if", "symbol": "EditorView.update", "entry": 109, "op": "T", "outcome": "killed", "fixture": "F0292", "reached": 8, "ms": 401}
+{"id": 206, "file": "mirrors/cm6/view/src/editorview.ts", "line": 344, "kind": "if", "symbol": "EditorView.update", "entry": 109, "op": "F", "outcome": "killed", "fixture": "F0115", "reached": 8, "ms": 406}
+{"id": 207, "file": "mirrors/cm6/view/src/editorview.ts", "line": 344, "kind": "&&", "symbol": "EditorView.update", "entry": 110, "op": "L", "outcome": "survived", "fixture": null, "reached": 8, "ms": 635}
+{"id": 208, "file": "mirrors/cm6/view/src/editorview.ts", "line": 344, "kind": "&&", "symbol": "EditorView.update", "entry": 110, "op": "R", "outcome": "killed", "fixture": "F0292", "reached": 8, "ms": 388}
+{"id": 209, "file": "mirrors/cm6/view/src/editorview.ts", "line": 345, "kind": "if", "symbol": "EditorView.update", "entry": 111, "op": "T", "outcome": "survived", "fixture": null, "reached": 8, "ms": 594}
+{"id": 210, "file": "mirrors/cm6/view/src/editorview.ts", "line": 345, "kind": "if", "symbol": "EditorView.update", "entry": 111, "op": "F", "outcome": "killed", "fixture": "F0292", "reached": 8, "ms": 393}
+{"id": 211, "file": "mirrors/cm6/view/src/editorview.ts", "line": 346, "kind": "if", "symbol": "EditorView.update", "entry": 112, "op": "T", "outcome": "killed", "fixture": "F0292", "reached": 4, "ms": 208}
+{"id": 212, "file": "mirrors/cm6/view/src/editorview.ts", "line": 346, "kind": "if", "symbol": "EditorView.update", "entry": 112, "op": "F", "outcome": "killed", "fixture": "F0295", "reached": 4, "ms": 215}
+{"id": 213, "file": "mirrors/cm6/view/src/editorview.ts", "line": 346, "kind": "&&", "symbol": "EditorView.update", "entry": 113, "op": "L", "outcome": "killed", "fixture": "F0299", "reached": 5, "ms": 319}
+{"id": 214, "file": "mirrors/cm6/view/src/editorview.ts", "line": 346, "kind": "&&", "symbol": "EditorView.update", "entry": 113, "op": "R", "outcome": "killed", "fixture": "F0292", "reached": 5, "ms": 200}
+{"id": 215, "file": "mirrors/cm6/view/src/editorview.ts", "line": 358, "kind": "if", "symbol": "EditorView.setState", "entry": 114, "op": "T", "outcome": "killed", "fixture": "F0042", "reached": 21, "ms": 481}
+{"id": 216, "file": "mirrors/cm6/view/src/editorview.ts", "line": 358, "kind": "if", "symbol": "EditorView.setState", "entry": 114, "op": "F", "outcome": "killed", "fixture": "F0027", "reached": 21, "ms": 450}
+{"id": 217, "file": "mirrors/cm6/view/src/editorview.ts", "line": 359, "kind": "throw", "symbol": "EditorView.setState", "entry": 115, "op": "S", "outcome": "killed", "fixture": "F0027", "reached": 1, "ms": 188}
+{"id": 218, "file": "mirrors/cm6/view/src/editorview.ts", "line": 360, "kind": "if", "symbol": "EditorView.setState", "entry": 116, "op": "T", "outcome": "killed", "fixture": "F0046", "reached": 20, "ms": 492}
+{"id": 219, "file": "mirrors/cm6/view/src/editorview.ts", "line": 360, "kind": "if", "symbol": "EditorView.setState", "entry": 116, "op": "F", "outcome": "killed", "fixture": "F0042", "reached": 20, "ms": 435}
+{"id": 220, "file": "mirrors/cm6/view/src/editorview.ts", "line": 362, "kind": "return", "symbol": "EditorView.setState", "entry": 117, "op": "S", "outcome": "killed", "fixture": "F0042", "reached": 2, "ms": 238}
+{"id": 221, "file": "mirrors/cm6/view/src/editorview.ts", "line": 367, "kind": "for-of", "symbol": "EditorView.setState", "entry": 118, "op": "Z", "outcome": "killed", "fixture": "F0046", "reached": 18, "ms": 458}
+{"id": 222, "file": "mirrors/cm6/view/src/editorview.ts", "line": 372, "kind": "for-of", "symbol": "EditorView.setState", "entry": 119, "op": "Z", "outcome": "killed", "fixture": "F0046", "reached": 18, "ms": 448}
+{"id": 223, "file": "mirrors/cm6/view/src/editorview.ts", "line": 376, "kind": "?.", "symbol": "EditorView.setState", "entry": 120, "op": "N", "outcome": "killed", "fixture": "F0309", "reached": 18, "ms": 2042}
+{"id": 224, "file": "mirrors/cm6/view/src/editorview.ts", "line": 382, "kind": "if", "symbol": "EditorView.setState", "entry": 121, "op": "T", "outcome": "killed", "fixture": "F0097", "reached": 18, "ms": 452}
+{"id": 225, "file": "mirrors/cm6/view/src/editorview.ts", "line": 382, "kind": "if", "symbol": "EditorView.setState", "entry": 121, "op": "F", "outcome": "killed", "fixture": "F0309", "reached": 18, "ms": 2040}
+{"id": 226, "file": "mirrors/cm6/view/src/editorview.ts", "line": 388, "kind": "if", "symbol": "EditorView.updatePlugins", "entry": 122, "op": "T", "outcome": "survived", "fixture": null, "reached": 221, "ms": 26719}
+{"id": 227, "file": "mirrors/cm6/view/src/editorview.ts", "line": 388, "kind": "if", "symbol": "EditorView.updatePlugins", "entry": 122, "op": "F", "outcome": "killed", "fixture": "F0099", "reached": 221, "ms": 9982}
+{"id": 228, "file": "mirrors/cm6/view/src/editorview.ts", "line": 390, "kind": "for-of", "symbol": "EditorView.updatePlugins", "entry": 123, "op": "Z", "outcome": "killed", "fixture": "F0099", "reached": 2, "ms": 234}
+{"id": 229, "file": "mirrors/cm6/view/src/editorview.ts", "line": 392, "kind": "if", "symbol": "EditorView.updatePlugins", "entry": 124, "op": "T", "outcome": "killed", "fixture": "F0099", "reached": 2, "ms": 254}
+{"id": 230, "file": "mirrors/cm6/view/src/editorview.ts", "line": 392, "kind": "if", "symbol": "EditorView.updatePlugins", "entry": 124, "op": "F", "outcome": "killed", "fixture": "F0099", "reached": 2, "ms": 368}
+{"id": 231, "file": "mirrors/cm6/view/src/editorview.ts", "line": 400, "kind": "for-of", "symbol": "EditorView.updatePlugins", "entry": 125, "op": "Z", "outcome": "killed", "fixture": "F0099", "reached": 2, "ms": 242}
+{"id": 232, "file": "mirrors/cm6/view/src/editorview.ts", "line": 400, "kind": "if", "symbol": "EditorView.updatePlugins", "entry": 126, "op": "T", "outcome": "killed", "fixture": "F0099", "reached": 2, "ms": 236}
+{"id": 233, "file": "mirrors/cm6/view/src/editorview.ts", "line": 400, "kind": "if", "symbol": "EditorView.updatePlugins", "entry": 126, "op": "F", "outcome": "killed", "fixture": "F0099", "reached": 2, "ms": 239}
+{"id": 234, "file": "mirrors/cm6/view/src/editorview.ts", "line": 404, "kind": "for-of", "symbol": "EditorView.updatePlugins", "entry": 127, "op": "Z", "outcome": "killed", "fixture": "F0016", "reached": 221, "ms": 1801}
+{"id": 235, "file": "mirrors/cm6/view/src/editorview.ts", "line": 406, "kind": "for", "symbol": "EditorView.updatePlugins", "entry": 128, "op": "Z", "outcome": "killed", "fixture": "F0026", "reached": 221, "ms": 2676}
+{"id": 236, "file": "mirrors/cm6/view/src/editorview.ts", "line": 407, "kind": "if", "symbol": "EditorView.updatePlugins", "entry": 129, "op": "T", "outcome": "survived", "fixture": null, "reached": 221, "ms": 27936}
+{"id": 237, "file": "mirrors/cm6/view/src/editorview.ts", "line": 407, "kind": "if", "symbol": "EditorView.updatePlugins", "entry": 129, "op": "F", "outcome": "survived", "fixture": null, "reached": 221, "ms": 31606}
+{"id": 238, "file": "mirrors/cm6/view/src/editorview.ts", "line": 411, "kind": "for-of", "symbol": "EditorView.docViewUpdate", "entry": 130, "op": "Z", "outcome": "killed", "fixture": "F0103", "reached": 121, "ms": 3982}
+{"id": 239, "file": "mirrors/cm6/view/src/editorview.ts", "line": 413, "kind": "if", "symbol": "EditorView.docViewUpdate", "entry": 131, "op": "T", "outcome": "survived", "fixture": null, "reached": 13, "ms": 1149}
+{"id": 240, "file": "mirrors/cm6/view/src/editorview.ts", "line": 413, "kind": "if", "symbol": "EditorView.docViewUpdate", "entry": 131, "op": "F", "outcome": "killed", "fixture": "F0103", "reached": 13, "ms": 418}
+{"id": 241, "file": "mirrors/cm6/view/src/editorview.ts", "line": 413, "kind": "&&", "symbol": "EditorView.docViewUpdate", "entry": 132, "op": "L", "outcome": "survived", "fixture": null, "reached": 13, "ms": 2169}
+{"id": 242, "file": "mirrors/cm6/view/src/editorview.ts", "line": 413, "kind": "&&", "symbol": "EditorView.docViewUpdate", "entry": 132, "op": "R", "outcome": "survived", "fixture": null, "reached": 13, "ms": 1109}
+{"id": 243, "file": "mirrors/cm6/view/src/editorview.ts", "line": 422, "kind": "if", "symbol": "EditorView.measure", "entry": 133, "op": "T", "outcome": "killed", "fixture": "F0001", "reached": 221, "ms": 538}
+{"id": 244, "file": "mirrors/cm6/view/src/editorview.ts", "line": 422, "kind": "if", "symbol": "EditorView.measure", "entry": 133, "op": "F", "outcome": "killed", "fixture": "F0311", "reached": 221, "ms": 27541}
+{"id": 245, "file": "mirrors/cm6/view/src/editorview.ts", "line": 422, "kind": "return", "symbol": "EditorView.measure", "entry": 134, "op": "S", "outcome": "killed", "fixture": "F0311", "reached": 4, "ms": 557}
+{"id": 246, "file": "mirrors/cm6/view/src/editorview.ts", "line": 423, "kind": "if", "symbol": "EditorView.measure", "entry": 135, "op": "T", "outcome": "survived", "fixture": null, "reached": 221, "ms": 30549}
+{"id": 247, "file": "mirrors/cm6/view/src/editorview.ts", "line": 423, "kind": "if", "symbol": "EditorView.measure", "entry": 135, "op": "F", "outcome": "survived", "fixture": null, "reached": 221, "ms": 30112}
+{"id": 248, "file": "mirrors/cm6/view/src/editorview.ts", "line": 424, "kind": "if", "symbol": "EditorView.measure", "entry": 136, "op": "T", "outcome": "killed", "fixture": "F0001", "reached": 221, "ms": 502}
+{"id": 249, "file": "mirrors/cm6/view/src/editorview.ts", "line": 424, "kind": "if", "symbol": "EditorView.measure", "entry": 136, "op": "F", "outcome": "killed", "fixture": "F0301", "reached": 221, "ms": 25378}
+{"id": 250, "file": "mirrors/cm6/view/src/editorview.ts", "line": 427, "kind": "return", "symbol": "EditorView.measure", "entry": 137, "op": "S", "outcome": "killed", "fixture": "F0301", "reached": 1, "ms": 101}
+{"id": 251, "file": "mirrors/cm6/view/src/editorview.ts", "line": 431, "kind": "if", "symbol": "EditorView.measure", "entry": 138, "op": "T", "outcome": "killed", "fixture": "F0127", "reached": 221, "ms": 13138}
+{"id": 252, "file": "mirrors/cm6/view/src/editorview.ts", "line": 431, "kind": "if", "symbol": "EditorView.measure", "entry": 138, "op": "F", "outcome": "killed", "fixture": "F0127", "reached": 221, "ms": 14585}
+{"id": 253, "file": "mirrors/cm6/view/src/editorview.ts", "line": 436, "kind": "if", "symbol": "EditorView.measure", "entry": 139, "op": "T", "outcome": "killed", "fixture": "F0132", "reached": 221, "ms": 13620}
+{"id": 254, "file": "mirrors/cm6/view/src/editorview.ts", "line": 436, "kind": "if", "symbol": "EditorView.measure", "entry": 139, "op": "F", "outcome": "killed", "fixture": "F0132", "reached": 221, "ms": 13764}
+{"id": 255, "file": "mirrors/cm6/view/src/editorview.ts", "line": 440, "kind": "for", "symbol": "EditorView.measure", "entry": 140, "op": "Z", "outcome": "killed", "fixture": "F0001", "reached": 221, "ms": 514}
+{"id": 256, "file": "mirrors/cm6/view/src/editorview.ts", "line": 441, "kind": "if", "symbol": "EditorView.measure", "entry": 141, "op": "T", "outcome": "killed", "fixture": "F0132", "reached": 221, "ms": 15266}
+{"id": 257, "file": "mirrors/cm6/view/src/editorview.ts", "line": 441, "kind": "if", "symbol": "EditorView.measure", "entry": 141, "op": "F", "outcome": "killed", "fixture": "F0132", "reached": 221, "ms": 14351}
+{"id": 258, "file": "mirrors/cm6/view/src/editorview.ts", "line": 442, "kind": "if", "symbol": "EditorView.measure", "entry": 142, "op": "T", "outcome": "killed", "fixture": "F0077", "reached": 219, "ms": 7998}
+{"id": 259, "file": "mirrors/cm6/view/src/editorview.ts", "line": 442, "kind": "if", "symbol": "EditorView.measure", "entry": 142, "op": "F", "outcome": "survived", "fixture": null, "reached": 219, "ms": 29191}
+{"id": 260, "file": "mirrors/cm6/view/src/editorview.ts", "line": 442, "kind": "||", "symbol": "EditorView.measure", "entry": 143, "op": "L", "outcome": "killed", "fixture": "F0020", "reached": 219, "ms": 2453}
+{"id": 261, "file": "mirrors/cm6/view/src/editorview.ts", "line": 442, "kind": "||", "symbol": "EditorView.measure", "entry": 143, "op": "R", "outcome": "survived", "fixture": null, "reached": 219, "ms": 28912}
+{"id": 262, "file": "mirrors/cm6/view/src/editorview.ts", "line": 454, "kind": "if", "symbol": "EditorView.measure", "entry": 144, "op": "T", "outcome": "killed", "fixture": "F0001", "reached": 221, "ms": 561}
+{"id": 263, "file": "mirrors/cm6/view/src/editorview.ts", "line": 454, "kind": "if", "symbol": "EditorView.measure", "entry": 144, "op": "F", "outcome": "survived", "fixture": null, "reached": 221, "ms": 28916}
+{"id": 264, "file": "mirrors/cm6/view/src/editorview.ts", "line": 454, "kind": "&&", "symbol": "EditorView.measure", "entry": 145, "op": "L", "outcome": "killed", "fixture": "F0047", "reached": 221, "ms": 5560}
+{"id": 265, "file": "mirrors/cm6/view/src/editorview.ts", "line": 454, "kind": "&&", "symbol": "EditorView.measure", "entry": 145, "op": "R", "outcome": "killed", "fixture": "F0001", "reached": 221, "ms": 507}
+{"id": 266, "file": "mirrors/cm6/view/src/editorview.ts", "line": 454, "kind": "&&", "symbol": "EditorView.measure", "entry": 146, "op": "L", "outcome": "killed", "fixture": "F0036", "reached": 221, "ms": 3966}
+{"id": 267, "file": "mirrors/cm6/view/src/editorview.ts", "line": 454, "kind": "&&", "symbol": "EditorView.measure", "entry": 146, "op": "R", "outcome": "killed", "fixture": "F0001", "reached": 221, "ms": 537}
+{"id": 268, "file": "mirrors/cm6/view/src/editorview.ts", "line": 455, "kind": "if", "symbol": "EditorView.measure", "entry": 147, "op": "T", "outcome": "killed", "fixture": "F0001", "reached": 221, "ms": 504}
+{"id": 269, "file": "mirrors/cm6/view/src/editorview.ts", "line": 455, "kind": "if", "symbol": "EditorView.measure", "entry": 147, "op": "F", "outcome": "timeout", "fixture": "F0124", "reached": 221, "ms": 66018, "cut": 30, "min_ms": 60000}
+{"id": 270, "file": "mirrors/cm6/view/src/editorview.ts", "line": 456, "kind": "?:", "symbol": "EditorView.measure", "entry": 148, "op": "T", "outcome": "survived", "fixture": null, "reached": 1, "ms": 206}
+{"id": 271, "file": "mirrors/cm6/view/src/editorview.ts", "line": 456, "kind": "?:", "symbol": "EditorView.measure", "entry": 148, "op": "F", "outcome": "killed", "fixture": "F0124", "reached": 1, "ms": 198}
+{"id": 272, "file": "mirrors/cm6/view/src/editorview.ts", "line": 463, "kind": "if", "symbol": "EditorView.measure", "entry": 149, "op": "T", "outcome": "killed", "fixture": "F0130", "reached": 221, "ms": 14756}
+{"id": 273, "file": "mirrors/cm6/view/src/editorview.ts", "line": 463, "kind": "if", "symbol": "EditorView.measure", "entry": 149, "op": "F", "outcome": "killed", "fixture": "F0036", "reached": 221, "ms": 4364}
+{"id": 274, "file": "mirrors/cm6/view/src/editorview.ts", "line": 466, "kind": "return", "symbol": "EditorView.measure", "entry": 150, "op": "S", "outcome": "killed", "fixture": "F0036", "reached": 20, "ms": 474}
+{"id": 275, "file": "mirrors/cm6/view/src/editorview.ts", "line": 467, "kind": "return", "symbol": "EditorView.measure", "entry": 151, "op": "S", "outcome": "killed", "fixture": "F0120", "reached": 4, "ms": 521}
+{"id": 276, "file": "mirrors/cm6/view/src/editorview.ts", "line": 471, "kind": "if", "symbol": "EditorView.measure", "entry": 152, "op": "T", "outcome": "killed", "fixture": "F0130", "reached": 221, "ms": 14538}
+{"id": 277, "file": "mirrors/cm6/view/src/editorview.ts", "line": 471, "kind": "if", "symbol": "EditorView.measure", "entry": 152, "op": "F", "outcome": "killed", "fixture": "F0001", "reached": 221, "ms": 537}
+{"id": 278, "file": "mirrors/cm6/view/src/editorview.ts", "line": 474, "kind": "if", "symbol": "EditorView.measure", "entry": 153, "op": "T", "outcome": "survived", "fixture": null, "reached": 221, "ms": 28041}
+{"id": 279, "file": "mirrors/cm6/view/src/editorview.ts", "line": 474, "kind": "if", "symbol": "EditorView.measure", "entry": 153, "op": "F", "outcome": "killed", "fixture": "F0016", "reached": 221, "ms": 2116}
+{"id": 280, "file": "mirrors/cm6/view/src/editorview.ts", "line": 479, "kind": "if", "symbol": "EditorView.measure", "entry": 154, "op": "T", "outcome": "killed", "fixture": "F0103", "reached": 221, "ms": 11457}
+{"id": 281, "file": "mirrors/cm6/view/src/editorview.ts", "line": 479, "kind": "if", "symbol": "EditorView.measure", "entry": 154, "op": "F", "outcome": "killed", "fixture": "F0137", "reached": 221, "ms": 15684}
+{"id": 282, "file": "mirrors/cm6/view/src/editorview.ts", "line": 481, "kind": "for", "symbol": "EditorView.measure", "entry": 155, "op": "Z", "outcome": "killed", "fixture": "F0037", "reached": 221, "ms": 4000}
+{"id": 283, "file": "mirrors/cm6/view/src/editorview.ts", "line": 481, "kind": "if", "symbol": "EditorView.measure", "entry": 156, "op": "T", "outcome": "killed", "fixture": "F0120", "reached": 20, "ms": 956}
+{"id": 284, "file": "mirrors/cm6/view/src/editorview.ts", "line": 481, "kind": "if", "symbol": "EditorView.measure", "entry": 156, "op": "F", "outcome": "killed", "fixture": "F0037", "reached": 20, "ms": 472}
+{"id": 285, "file": "mirrors/cm6/view/src/editorview.ts", "line": 484, "kind": "if", "symbol": "EditorView.measure", "entry": 157, "op": "T", "outcome": "killed", "fixture": "F0119", "reached": 19, "ms": 569}
+{"id": 286, "file": "mirrors/cm6/view/src/editorview.ts", "line": 484, "kind": "if", "symbol": "EditorView.measure", "entry": 157, "op": "F", "outcome": "killed", "fixture": "F0037", "reached": 19, "ms": 516}
+{"id": 287, "file": "mirrors/cm6/view/src/editorview.ts", "line": 487, "kind": "if", "symbol": "EditorView.measure", "entry": 158, "op": "T", "outcome": "survived", "fixture": null, "reached": 221, "ms": 29714}
+{"id": 288, "file": "mirrors/cm6/view/src/editorview.ts", "line": 487, "kind": "if", "symbol": "EditorView.measure", "entry": 158, "op": "F", "outcome": "survived", "fixture": null, "reached": 221, "ms": 28573}
+{"id": 289, "file": "mirrors/cm6/view/src/editorview.ts", "line": 488, "kind": "if", "symbol": "EditorView.measure", "entry": 159, "op": "T", "outcome": "killed", "fixture": "F0123", "reached": 221, "ms": 13627}
+{"id": 290, "file": "mirrors/cm6/view/src/editorview.ts", "line": 488, "kind": "if", "symbol": "EditorView.measure", "entry": 159, "op": "F", "outcome": "killed", "fixture": "F0023", "reached": 221, "ms": 2718}
+{"id": 291, "file": "mirrors/cm6/view/src/editorview.ts", "line": 488, "kind": "&&", "symbol": "EditorView.measure", "entry": 160, "op": "L", "outcome": "killed", "fixture": "F0123", "reached": 221, "ms": 13583}
+{"id": 292, "file": "mirrors/cm6/view/src/editorview.ts", "line": 488, "kind": "&&", "symbol": "EditorView.measure", "entry": 160, "op": "R", "outcome": "killed", "fixture": "F0137", "reached": 221, "ms": 16036}
+{"id": 293, "file": "mirrors/cm6/view/src/editorview.ts", "line": 489, "kind": "if", "symbol": "EditorView.measure", "entry": 161, "op": "T", "outcome": "killed", "fixture": "F0129", "reached": 221, "ms": 15036}
+{"id": 294, "file": "mirrors/cm6/view/src/editorview.ts", "line": 489, "kind": "if", "symbol": "EditorView.measure", "entry": 161, "op": "F", "outcome": "killed", "fixture": "F0023", "reached": 221, "ms": 2575}
+{"id": 295, "file": "mirrors/cm6/view/src/editorview.ts", "line": 490, "kind": "if", "symbol": "EditorView.measure", "entry": 162, "op": "T", "outcome": "killed", "fixture": "F0001", "reached": 219, "ms": 486}
+{"id": 296, "file": "mirrors/cm6/view/src/editorview.ts", "line": 490, "kind": "if", "symbol": "EditorView.measure", "entry": 162, "op": "F", "outcome": "killed", "fixture": "F0023", "reached": 219, "ms": 2610}
+{"id": 297, "file": "mirrors/cm6/view/src/editorview.ts", "line": 496, "kind": "?:", "symbol": "EditorView.measure", "entry": 163, "op": "T", "outcome": "killed", "fixture": "F0077", "reached": 218, "ms": 7276}
+{"id": 298, "file": "mirrors/cm6/view/src/editorview.ts", "line": 496, "kind": "?:", "symbol": "EditorView.measure", "entry": 163, "op": "F", "outcome": "survived", "fixture": null, "reached": 218, "ms": 29206}
+{"id": 299, "file": "mirrors/cm6/view/src/editorview.ts", "line": 499, "kind": "if", "symbol": "EditorView.measure", "entry": 164, "op": "T", "outcome": "killed", "fixture": "F0134", "reached": 218, "ms": 15738}
+{"id": 300, "file": "mirrors/cm6/view/src/editorview.ts", "line": 499, "kind": "if", "symbol": "EditorView.measure", "entry": 164, "op": "F", "outcome": "killed", "fixture": "F0132", "reached": 218, "ms": 15335}
+{"id": 301, "file": "mirrors/cm6/view/src/editorview.ts", "line": 499, "kind": "&&", "symbol": "EditorView.measure", "entry": 165, "op": "L", "outcome": "killed", "fixture": "F0134", "reached": 218, "ms": 15396}
+{"id": 302, "file": "mirrors/cm6/view/src/editorview.ts", "line": 499, "kind": "&&", "symbol": "EditorView.measure", "entry": 165, "op": "R", "outcome": "killed", "fixture": "F0137", "reached": 218, "ms": 16143}
+{"id": 303, "file": "mirrors/cm6/view/src/editorview.ts", "line": 499, "kind": "||", "symbol": "EditorView.measure", "entry": 166, "op": "L", "outcome": "survived", "fixture": null, "reached": 218, "ms": 28925}
+{"id": 304, "file": "mirrors/cm6/view/src/editorview.ts", "line": 499, "kind": "||", "symbol": "EditorView.measure", "entry": 166, "op": "R", "outcome": "killed", "fixture": "F0132", "reached": 218, "ms": 14905}
+{"id": 305, "file": "mirrors/cm6/view/src/editorview.ts", "line": 500, "kind": "||", "symbol": "EditorView.measure", "entry": 167, "op": "L", "outcome": "killed", "fixture": "F0278", "reached": 16, "ms": 1247}
+{"id": 306, "file": "mirrors/cm6/view/src/editorview.ts", "line": 500, "kind": "||", "symbol": "EditorView.measure", "entry": 167, "op": "R", "outcome": "killed", "fixture": "F0132", "reached": 16, "ms": 566}
+{"id": 307, "file": "mirrors/cm6/view/src/editorview.ts", "line": 500, "kind": "||", "symbol": "EditorView.measure", "entry": 168, "op": "L", "outcome": "killed", "fixture": "F0135", "reached": 16, "ms": 580}
+{"id": 308, "file": "mirrors/cm6/view/src/editorview.ts", "line": 500, "kind": "||", "symbol": "EditorView.measure", "entry": 168, "op": "R", "outcome": "killed", "fixture": "F0132", "reached": 16, "ms": 707}
+{"id": 309, "file": "mirrors/cm6/view/src/editorview.ts", "line": 503, "kind": "if", "symbol": "EditorView.measure", "entry": 169, "op": "T", "outcome": "killed", "fixture": "F0132", "reached": 12, "ms": 634}
+{"id": 310, "file": "mirrors/cm6/view/src/editorview.ts", "line": 503, "kind": "if", "symbol": "EditorView.measure", "entry": 169, "op": "F", "outcome": "killed", "fixture": "F0312", "reached": 12, "ms": 2398}
+{"id": 311, "file": "mirrors/cm6/view/src/editorview.ts", "line": 503, "kind": "&&", "symbol": "EditorView.measure", "entry": 170, "op": "L", "outcome": "killed", "fixture": "F0313", "reached": 12, "ms": 1979}
+{"id": 312, "file": "mirrors/cm6/view/src/editorview.ts", "line": 503, "kind": "&&", "symbol": "EditorView.measure", "entry": 170, "op": "R", "outcome": "survived", "fixture": null, "reached": 12, "ms": 2033}
+{"id": 313, "file": "mirrors/cm6/view/src/editorview.ts", "line": 506, "kind": "if", "symbol": "EditorView.measure", "entry": 171, "op": "T", "outcome": "killed", "fixture": "F0132", "reached": 11, "ms": 594}
+{"id": 314, "file": "mirrors/cm6/view/src/editorview.ts", "line": 506, "kind": "if", "symbol": "EditorView.measure", "entry": 171, "op": "F", "outcome": "killed", "fixture": "F0136", "reached": 11, "ms": 530}
+{"id": 315, "file": "mirrors/cm6/view/src/editorview.ts", "line": 507, "kind": "if", "symbol": "EditorView.measure", "entry": 172, "op": "T", "outcome": "killed", "fixture": "F0132", "reached": 10, "ms": 585}
+{"id": 316, "file": "mirrors/cm6/view/src/editorview.ts", "line": 507, "kind": "if", "symbol": "EditorView.measure", "entry": 172, "op": "F", "outcome": "survived", "fixture": null, "reached": 10, "ms": 1519}
+{"id": 317, "file": "mirrors/cm6/view/src/editorview.ts", "line": 523, "kind": "if", "symbol": "EditorView.measure", "entry": 173, "op": "T", "outcome": "killed", "fixture": "F0020", "reached": 221, "ms": 2523}
+{"id": 318, "file": "mirrors/cm6/view/src/editorview.ts", "line": 523, "kind": "if", "symbol": "EditorView.measure", "entry": 173, "op": "F", "outcome": "killed", "fixture": "F0001", "reached": 221, "ms": 551}
+{"id": 319, "file": "mirrors/cm6/view/src/editorview.ts", "line": 523, "kind": "&&", "symbol": "EditorView.measure", "entry": 174, "op": "L", "outcome": "killed", "fixture": "F0036", "reached": 221, "ms": 4208}
+{"id": 320, "file": "mirrors/cm6/view/src/editorview.ts", "line": 523, "kind": "&&", "symbol": "EditorView.measure", "entry": 174, "op": "R", "outcome": "killed", "fixture": "F0020", "reached": 221, "ms": 2722}
+{"id": 321, "file": "mirrors/cm6/view/src/editorview.ts", "line": 524, "kind": "for-of", "symbol": "EditorView.measure", "entry": 175, "op": "Z", "outcome": "killed", "fixture": "F0001", "reached": 221, "ms": 590}
+{"id": 322, "file": "mirrors/cm6/view/src/editorview.ts", "line": 586, "kind": "if", "symbol": "EditorView.readMeasured", "entry": 176, "op": "T", "outcome": "killed", "fixture": "F0038", "reached": 30, "ms": 1499}
+{"id": 323, "file": "mirrors/cm6/view/src/editorview.ts", "line": 586, "kind": "if", "symbol": "EditorView.readMeasured", "entry": 176, "op": "F", "outcome": "killed", "fixture": "F0028", "reached": 30, "ms": 507}
+{"id": 324, "file": "mirrors/cm6/view/src/editorview.ts", "line": 587, "kind": "throw", "symbol": "EditorView.readMeasured", "entry": 177, "op": "S", "outcome": "killed", "fixture": "F0028", "reached": 9, "ms": 481}
+{"id": 325, "file": "mirrors/cm6/view/src/editorview.ts", "line": 588, "kind": "if", "symbol": "EditorView.readMeasured", "entry": 178, "op": "T", "outcome": "survived", "fixture": null, "reached": 22, "ms": 3531}
+{"id": 326, "file": "mirrors/cm6/view/src/editorview.ts", "line": 588, "kind": "if", "symbol": "EditorView.readMeasured", "entry": 178, "op": "F", "outcome": "killed", "fixture": "F0091", "reached": 22, "ms": 486}
+{"id": 327, "file": "mirrors/cm6/view/src/editorview.ts", "line": 588, "kind": "&&", "symbol": "EditorView.readMeasured", "entry": 179, "op": "L", "outcome": "survived", "fixture": null, "reached": 22, "ms": 3444}
+{"id": 328, "file": "mirrors/cm6/view/src/editorview.ts", "line": 588, "kind": "&&", "symbol": "EditorView.readMeasured", "entry": 179, "op": "R", "outcome": "survived", "fixture": null, "reached": 22, "ms": 3506}
+{"id": 329, "file": "mirrors/cm6/view/src/editorview.ts", "line": 598, "kind": "if", "symbol": "EditorView.requestMeasure", "entry": 180, "op": "T", "outcome": "timeout", "fixture": "F0124", "reached": 230, "ms": 67002, "cut": 30, "min_ms": 60000}
+{"id": 330, "file": "mirrors/cm6/view/src/editorview.ts", "line": 598, "kind": "if", "symbol": "EditorView.requestMeasure", "entry": 180, "op": "F", "outcome": "killed", "fixture": "F0001", "reached": 230, "ms": 482}
+{"id": 331, "file": "mirrors/cm6/view/src/editorview.ts", "line": 600, "kind": "if", "symbol": "EditorView.requestMeasure", "entry": 181, "op": "T", "outcome": "killed", "fixture": "F0001", "reached": 230, "ms": 452}
+{"id": 332, "file": "mirrors/cm6/view/src/editorview.ts", "line": 600, "kind": "if", "symbol": "EditorView.requestMeasure", "entry": 181, "op": "F", "outcome": "killed", "fixture": "F0036", "reached": 230, "ms": 4314}
+{"id": 333, "file": "mirrors/cm6/view/src/editorview.ts", "line": 601, "kind": "if", "symbol": "EditorView.requestMeasure", "entry": 182, "op": "T", "outcome": "killed", "fixture": "F0036", "reached": 26, "ms": 454}
+{"id": 334, "file": "mirrors/cm6/view/src/editorview.ts", "line": 601, "kind": "if", "symbol": "EditorView.requestMeasure", "entry": 182, "op": "F", "outcome": "killed", "fixture": "F0119", "reached": 26, "ms": 1629}
+{"id": 335, "file": "mirrors/cm6/view/src/editorview.ts", "line": 601, "kind": "return", "symbol": "EditorView.requestMeasure", "entry": 183, "op": "S", "outcome": "killed", "fixture": "F0119", "reached": 2, "ms": 286}
+{"id": 336, "file": "mirrors/cm6/view/src/editorview.ts", "line": 602, "kind": "if", "symbol": "EditorView.requestMeasure", "entry": 184, "op": "T", "outcome": "killed", "fixture": "F0119", "reached": 26, "ms": 1444}
+{"id": 337, "file": "mirrors/cm6/view/src/editorview.ts", "line": 602, "kind": "if", "symbol": "EditorView.requestMeasure", "entry": 184, "op": "F", "outcome": "killed", "fixture": "F0119", "reached": 26, "ms": 1443}
+{"id": 338, "file": "mirrors/cm6/view/src/editorview.ts", "line": 602, "kind": "for", "symbol": "EditorView.requestMeasure", "entry": 185, "op": "Z", "outcome": "killed", "fixture": "F0119", "reached": 2, "ms": 287}
+{"id": 339, "file": "mirrors/cm6/view/src/editorview.ts", "line": 603, "kind": "if", "symbol": "EditorView.requestMeasure", "entry": 186, "op": "T", "outcome": "killed", "fixture": "F0119", "reached": 2, "ms": 287}
+{"id": 340, "file": "mirrors/cm6/view/src/editorview.ts", "line": 603, "kind": "if", "symbol": "EditorView.requestMeasure", "entry": 186, "op": "F", "outcome": "killed", "fixture": "F0119", "reached": 2, "ms": 289}
+{"id": 341, "file": "mirrors/cm6/view/src/editorview.ts", "line": 605, "kind": "return", "symbol": "EditorView.requestMeasure", "entry": 187, "op": "S", "outcome": "killed", "fixture": "F0119", "reached": 2, "ms": 322}
+{"id": 342, "file": "mirrors/cm6/view/src/editorview.ts", "line": 618, "kind": "if", "symbol": "EditorView.plugin", "entry": 188, "op": "T", "outcome": "killed", "fixture": "F0347", "reached": 20, "ms": 2526}
+{"id": 343, "file": "mirrors/cm6/view/src/editorview.ts", "line": 618, "kind": "if", "symbol": "EditorView.plugin", "entry": 188, "op": "F", "outcome": "killed", "fixture": "F0016", "reached": 20, "ms": 464}
+{"id": 344, "file": "mirrors/cm6/view/src/editorview.ts", "line": 618, "kind": "||", "symbol": "EditorView.plugin", "entry": 189, "op": "L", "outcome": "killed", "fixture": "F0100", "reached": 20, "ms": 2209}
+{"id": 345, "file": "mirrors/cm6/view/src/editorview.ts", "line": 618, "kind": "||", "symbol": "EditorView.plugin", "entry": 189, "op": "R", "outcome": "killed", "fixture": "F0016", "reached": 20, "ms": 467}
+{"id": 346, "file": "mirrors/cm6/view/src/editorview.ts", "line": 618, "kind": "&&", "symbol": "EditorView.plugin", "entry": 190, "op": "L", "outcome": "killed", "fixture": "F0347", "reached": 4, "ms": 461}
+{"id": 347, "file": "mirrors/cm6/view/src/editorview.ts", "line": 618, "kind": "&&", "symbol": "EditorView.plugin", "entry": 190, "op": "R", "outcome": "killed", "fixture": "F0347", "reached": 4, "ms": 472}
+{"id": 348, "file": "mirrors/cm6/view/src/editorview.ts", "line": 619, "kind": "||", "symbol": "EditorView.plugin", "entry": 191, "op": "L", "outcome": "killed", "fixture": "F0100", "reached": 20, "ms": 1871}
+{"id": 349, "file": "mirrors/cm6/view/src/editorview.ts", "line": 619, "kind": "||", "symbol": "EditorView.plugin", "entry": 191, "op": "R", "outcome": "killed", "fixture": "F0016", "reached": 20, "ms": 469}
+{"id": 350, "file": "mirrors/cm6/view/src/editorview.ts", "line": 620, "kind": "&&", "symbol": "EditorView.plugin", "entry": 192, "op": "L", "outcome": "killed", "fixture": "F0016", "reached": 20, "ms": 472}
+{"id": 351, "file": "mirrors/cm6/view/src/editorview.ts", "line": 620, "kind": "&&", "symbol": "EditorView.plugin", "entry": 192, "op": "R", "outcome": "killed", "fixture": "F0016", "reached": 20, "ms": 489}
+{"id": 352, "file": "mirrors/cm6/view/src/editorview.ts", "line": 878, "kind": "&&", "symbol": "EditorView.hasFocus", "entry": 193, "op": "L", "outcome": "killed", "fixture": "F0097", "reached": 230, "ms": 10521}
+{"id": 353, "file": "mirrors/cm6/view/src/editorview.ts", "line": 878, "kind": "&&", "symbol": "EditorView.hasFocus", "entry": 193, "op": "R", "outcome": "killed", "fixture": "F0315", "reached": 230, "ms": 26791}
+{"id": 354, "file": "mirrors/cm6/view/src/editorview.ts", "line": 878, "kind": "||", "symbol": "EditorView.hasFocus", "entry": 194, "op": "L", "outcome": "killed", "fixture": "F0315", "reached": 230, "ms": 26599}
+{"id": 355, "file": "mirrors/cm6/view/src/editorview.ts", "line": 878, "kind": "||", "symbol": "EditorView.hasFocus", "entry": 194, "op": "R", "outcome": "killed", "fixture": "F0044", "reached": 230, "ms": 5683}
+{"id": 356, "file": "mirrors/cm6/view/src/editorview.ts", "line": 878, "kind": "&&", "symbol": "EditorView.hasFocus", "entry": 195, "op": "L", "outcome": "killed", "fixture": "F0315", "reached": 2, "ms": 209}
+{"id": 357, "file": "mirrors/cm6/view/src/editorview.ts", "line": 878, "kind": "&&", "symbol": "EditorView.hasFocus", "entry": 195, "op": "R", "outcome": "killed", "fixture": "F0316", "reached": 2, "ms": 245}
+{"id": 358, "file": "mirrors/cm6/view/src/editorview.ts", "line": 878, "kind": "?.", "symbol": "EditorView.hasFocus", "entry": 196, "op": "N", "outcome": "killed", "fixture": "F0315", "reached": 1, "ms": 84}
+{"id": 359, "file": "mirrors/cm6/view/src/editorview.ts", "line": 905, "kind": "if", "symbol": "EditorView.destroy", "entry": 197, "op": "T", "outcome": "survived", "fixture": null, "reached": 8, "ms": 1072}
+{"id": 360, "file": "mirrors/cm6/view/src/editorview.ts", "line": 905, "kind": "if", "symbol": "EditorView.destroy", "entry": 197, "op": "F", "outcome": "killed", "fixture": "F0044", "reached": 8, "ms": 490}
+{"id": 361, "file": "mirrors/cm6/view/src/editorview.ts", "line": 906, "kind": "for-of", "symbol": "EditorView.destroy", "entry": 198, "op": "Z", "outcome": "killed", "fixture": "F0042", "reached": 8, "ms": 488}
+{"id": 362, "file": "mirrors/cm6/view/src/editorview.ts", "line": 913, "kind": "if", "symbol": "EditorView.destroy", "entry": 199, "op": "T", "outcome": "survived", "fixture": null, "reached": 8, "ms": 963}
+{"id": 363, "file": "mirrors/cm6/view/src/editorview.ts", "line": 913, "kind": "if", "symbol": "EditorView.destroy", "entry": 199, "op": "F", "outcome": "survived", "fixture": null, "reached": 8, "ms": 980}
+{"id": 364, "file": "mirrors/cm6/view/src/editorview.ts", "line": 940, "kind": "?:", "symbol": "EditorView.scrollIntoView", "entry": 200, "op": "T", "outcome": "killed", "fixture": "F0021", "reached": 77, "ms": 643}
+{"id": 365, "file": "mirrors/cm6/view/src/editorview.ts", "line": 940, "kind": "?:", "symbol": "EditorView.scrollIntoView", "entry": 200, "op": "F", "outcome": "killed", "fixture": "F0023", "reached": 77, "ms": 485}
+{"id": 366, "file": "mirrors/cm6/view/src/editorview.ts", "line": 941, "kind": "??", "symbol": "EditorView.scrollIntoView", "entry": 201, "op": "L", "outcome": "killed", "fixture": "F0021", "reached": 77, "ms": 504}
+{"id": 367, "file": "mirrors/cm6/view/src/editorview.ts", "line": 941, "kind": "??", "symbol": "EditorView.scrollIntoView", "entry": 201, "op": "R", "outcome": "killed", "fixture": "F0021", "reached": 77, "ms": 505}
+{"id": 368, "file": "mirrors/cm6/view/src/editorview.ts", "line": 941, "kind": "??", "symbol": "EditorView.scrollIntoView", "entry": 202, "op": "L", "outcome": "killed", "fixture": "F0021", "reached": 77, "ms": 488}
+{"id": 369, "file": "mirrors/cm6/view/src/editorview.ts", "line": 941, "kind": "??", "symbol": "EditorView.scrollIntoView", "entry": 202, "op": "R", "outcome": "killed", "fixture": "F0064", "reached": 77, "ms": 1531}
+{"id": 370, "file": "mirrors/cm6/view/src/editorview.ts", "line": 942, "kind": "??", "symbol": "EditorView.scrollIntoView", "entry": 203, "op": "L", "outcome": "killed", "fixture": "F0021", "reached": 77, "ms": 506}
+{"id": 371, "file": "mirrors/cm6/view/src/editorview.ts", "line": 942, "kind": "??", "symbol": "EditorView.scrollIntoView", "entry": 203, "op": "R", "outcome": "killed", "fixture": "F0064", "reached": 77, "ms": 1616}
+{"id": 372, "file": "mirrors/cm6/view/src/editorview.ts", "line": 942, "kind": "??", "symbol": "EditorView.scrollIntoView", "entry": 204, "op": "L", "outcome": "killed", "fixture": "F0021", "reached": 77, "ms": 604}
+{"id": 373, "file": "mirrors/cm6/view/src/editorview.ts", "line": 942, "kind": "??", "symbol": "EditorView.scrollIntoView", "entry": 204, "op": "R", "outcome": "killed", "fixture": "F0064", "reached": 77, "ms": 1381}
+{"id": 374, "file": "mirrors/cm6/view/src/editorview.ts", "line": 1141, "kind": "for-of", "symbol": "EditorView.cursorScrollMargin.combine", "entry": 205, "op": "Z", "outcome": "killed", "fixture": "F0051", "reached": 352, "ms": 6230}
+{"id": 375, "file": "mirrors/cm6/view/src/editorview.ts", "line": 1142, "kind": "if", "symbol": "EditorView.cursorScrollMargin.combine", "entry": 206, "op": "T", "outcome": "killed", "fixture": "F0053", "reached": 11, "ms": 478}
+{"id": 376, "file": "mirrors/cm6/view/src/editorview.ts", "line": 1142, "kind": "if", "symbol": "EditorView.cursorScrollMargin.combine", "entry": 206, "op": "F", "outcome": "killed", "fixture": "F0051", "reached": 11, "ms": 524}
+{"id": 377, "file": "mirrors/cm6/view/src/editorview.ts", "line": 1272, "kind": "if", "symbol": "CachedOrder.update", "entry": 207, "op": "T", "outcome": "killed", "fixture": "F0209", "reached": 161, "ms": 14187}
+{"id": 378, "file": "mirrors/cm6/view/src/editorview.ts", "line": 1272, "kind": "if", "symbol": "CachedOrder.update", "entry": 207, "op": "F", "outcome": "killed", "fixture": "F0209", "reached": 161, "ms": 13880}
+{"id": 379, "file": "mirrors/cm6/view/src/editorview.ts", "line": 1272, "kind": "&&", "symbol": "CachedOrder.update", "entry": 208, "op": "L", "outcome": "killed", "fixture": "F0209", "reached": 161, "ms": 14162}
+{"id": 380, "file": "mirrors/cm6/view/src/editorview.ts", "line": 1272, "kind": "&&", "symbol": "CachedOrder.update", "entry": 208, "op": "R", "outcome": "killed", "fixture": "F0209", "reached": 161, "ms": 14132}
+{"id": 381, "file": "mirrors/cm6/view/src/editorview.ts", "line": 1272, "kind": "return", "symbol": "CachedOrder.update", "entry": 209, "op": "S", "outcome": "killed", "fixture": "F0209", "reached": 131, "ms": 12647}
+{"id": 382, "file": "mirrors/cm6/view/src/editorview.ts", "line": 1273, "kind": "?:", "symbol": "CachedOrder.update", "entry": 210, "op": "T", "outcome": "killed", "fixture": "F0001", "reached": 55, "ms": 524}
+{"id": 383, "file": "mirrors/cm6/view/src/editorview.ts", "line": 1273, "kind": "?:", "symbol": "CachedOrder.update", "entry": 210, "op": "F", "outcome": "killed", "fixture": "F0211", "reached": 55, "ms": 4361}
+{"id": 384, "file": "mirrors/cm6/view/src/editorview.ts", "line": 1274, "kind": "for", "symbol": "CachedOrder.update", "entry": 211, "op": "Z", "outcome": "killed", "fixture": "F0209", "reached": 55, "ms": 3837}
+{"id": 385, "file": "mirrors/cm6/view/src/editorview.ts", "line": 1276, "kind": "if", "symbol": "CachedOrder.update", "entry": 212, "op": "T", "outcome": "killed", "fixture": "F0209", "reached": 10, "ms": 531}
+{"id": 386, "file": "mirrors/cm6/view/src/editorview.ts", "line": 1276, "kind": "if", "symbol": "CachedOrder.update", "entry": 212, "op": "F", "outcome": "killed", "fixture": "F0209", "reached": 10, "ms": 530}
+{"id": 387, "file": "mirrors/cm6/view/src/editorview.ts", "line": 1276, "kind": "&&", "symbol": "CachedOrder.update", "entry": 213, "op": "L", "outcome": "killed", "fixture": "F0209", "reached": 10, "ms": 500}
+{"id": 388, "file": "mirrors/cm6/view/src/editorview.ts", "line": 1276, "kind": "&&", "symbol": "CachedOrder.update", "entry": 213, "op": "R", "outcome": "killed", "fixture": "F0211", "reached": 10, "ms": 542}
