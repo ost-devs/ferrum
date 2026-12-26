@@ -1546,25 +1546,14 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** The Rust form of `TooltipView`'s arrow and of `createTooltip`'s arrow test, at S5; nothing of S4.
 - **Raised by.** The orchestrator, from S4 item 4's `tooltip` run (`tooltip-q12`), 2026-12-25.
 
-## Q158. A `MatchDecorator` `maxLength` below 0 is ignored when the one visible range is the viewport, and narrows the matched ranges otherwise
-- **Found.** `mirrors/cm6/view/src/matchdecorator.ts:69` (`MatchDecorator.constructor`) types the option `maxLength?: number`. `:71` defaults it to 1000 and checks neither its sign nor that it is an integer.
-  - `:16-17` (`matchRanges`) returns `view.visibleRanges` as they are when the one visible range equals the viewport, without reading `maxLength`.
-  - `:20-21` otherwise compute `from = max(line start, from - maxLength)` and `to = min(line end, to + maxLength)`, so a negative value moves each edge inward.
-  - `docs/parity/ferrum-view/oracle/cm6/decoration/probe-mut-maxlength.ts`, on "1 2 … 5" (49 characters, `/\d/g`):
-    - with no fold (one visible range 0-49), `maxLength` -3, 0 and absent each decorate every digit;
-    - with a fold 0-22, -3 decorates 26 to 44, 0 decorates 22 to 48, and absent decorates 0 to 48.
-  - `docs/parity/ferrum-view/oracle/cm6/decoration/probe-mut-maxlength-trial.ts`: T8's mutants 131 (`:16 if F`) and 136 (`:17 return S`) were run as a trial on its -3 program, and both were killed. On every committed fixture they survive. They are written `equivalent` in `raw/decoration-mutants.jsonl` for `maxLength >= 0`.
-- **Open because.**
-  - cm6's type admits every number.
-  - D1 counts lengths in UTF-8 bytes, and D17 bounds every length Ferrum holds by `isize::MAX`, but neither says whether this option can hold a value below 0. Nor does any entry of `docs/decisions/ferrum-view.md`.
-  - The crate has no `design.md` yet.
+## Q159. `MatchDecorator`'s `maxLength`, and the 20 of `computeVisibleRanges`, are amounts cm6 counts in UTF-16 units and combines with positions
+- **Found.** `mirrors/cm6/view/src/matchdecorator.ts:20-21` (`matchRanges`) computes `from - maxLength` and `to + maxLength` from a visible range's edges, then clips them to the line. `mirrors/cm6/view/src/viewstate.ts:566-569` (`computeVisibleRanges`) passes 20 as `RangeSet.spans`'s `minPointSize`, so only a replaced range of 20 or more units splits the visible ranges (`view.matchRanges.B2`). Both numbers are lengths in cm6's unit, the UTF-16 code unit. D1 counts every position and length in UTF-8 bytes.
+- **Open because.** D1 says how a length is counted and how a recorded position is converted ("through the text they refer to"). Neither number refers to one place in a text: each is an amount added to or subtracted from positions, or compared with a range's length. No decision says whether such an amount keeps its value in bytes, is converted, or is counted in another way. Raised from Q158's call, which settled only the option's domain (`docs/decisions/ferrum-view.md` "2026-12-26 · Q158").
 - **Bears on it.**
-  - The doc comment (`matchdecorator.ts:62-67`) describes the option as how much additional invisible content to include, which reads as an amount of 0 or more. It does not say what a negative value does.
-  - `mirrors/cm6/view/CHANGELOG.md:1950` gives the option's need: to "control how far it scans into hidden parts of viewport lines".
-  - No consumer in `mirrors/cm6/*/src` passes it (`highlight-space.ts:20`, `:34`, `special-chars.ts:106` use 1000).
-  - With `maxLength >= 0`, the early return and the loop give the same range, because every viewport edge is a line edge (`viewstate.ts:402-403`, `:416-417`, `:425-426`; `heightmap.ts:510-515`). With a value below 0, the early return is observable once a fold of 20 or more characters splits or cuts the visible ranges.
-  - A fractional value, or NaN, exists only for a JavaScript number. What NaN does is a deduction from the code, not run.
-- **Blocks.**
-  - The pilot verifier's reading of the `equivalent` of mutant rows 131 and 136 (plan row "S4, survivors"), from `extension`'s merge.
-  - The Rust form of the option, at S5.
-- **Raised by.** The orchestrator, from the S4 survivors run of `decoration` (`decoration-q10`), 2026-12-26.
+  - The option's need is a scanning budget: `mirrors/cm6/view/CHANGELOG.md:1950`, "control how far it scans into hidden parts of viewport lines", and the doc comment at `matchdecorator.ts:62-67` ("for speed"). The 20 keeps short replaced ranges from splitting the matched region (deduction from `viewstate.ts:566-569`; no comment there).
+  - Counted in bytes, an amount covers fewer characters of non-ASCII text than cm6's: a CJK character is 1 unit and 3 bytes, an astral one 2 units and 4 bytes. So a match that starts in hidden text within 1000 units of the visible edge, but more than 1000 bytes from it, gets a decoration in cm6 and would not in Ferrum (deduction from `:20-21`, not run). A replaced range of 7 CJK characters is 7 units and 21 bytes, so it would split the visible ranges in Ferrum and not in cm6 (deduction, not run).
+  - In bytes, `from - maxLength` can fall inside a character. `iterMatches` starts `doc.iterRange` there (`matchdecorator.ts:8`). D1 makes a position inside a character a violated precondition (D13), so the code would need to move such a position to a character boundary (deduction from D1, not run against `ferrum-state`'s `Text::iter_range`).
+  - The committed fixtures with an explicit `maxLength` (0 or 3) and astral text (`docs/parity/ferrum-view/oracle/cm6/decoration/gen.ts:374`, `splitAstral`) have only ASCII text within their margins, so both units give one result on them (deduction from the inputs, not run). Every mirrored consumer uses the default 1000 (`highlight-space.ts:20`, `:34`, `special-chars.ts:106`).
+  - Other amounts of `@codemirror/view` that are added to positions or compared with lengths (the line gaps' margins and sizes in `viewstate.ts`, among others) were not swept.
+- **Blocks.** The Rust form of `MatchDecorator`'s config and of `computeVisibleRanges`' threshold, at S5. Then the replay of any fixture whose margin or replaced range holds non-ASCII text. Nothing of S4.
+- **Raised by.** The consultant, at Q158's call, 2026-12-26.
