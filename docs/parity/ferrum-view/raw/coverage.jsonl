@@ -90,7 +90,6 @@
 {"file": "mirrors/cm6/view/src/docview.ts", "kind": "branch", "line": 314}
 {"file": "mirrors/cm6/view/src/docview.ts", "kind": "branch", "line": 319}
 {"file": "mirrors/cm6/view/src/docview.ts", "kind": "branch", "line": 321}
-{"file": "mirrors/cm6/view/src/docview.ts", "kind": "branch", "line": 322}
 {"file": "mirrors/cm6/view/src/docview.ts", "kind": "branch", "line": 329}
 {"file": "mirrors/cm6/view/src/docview.ts", "kind": "branch", "line": 347}
 {"file": "mirrors/cm6/view/src/docview.ts", "kind": "branch", "line": 347}
@@ -156,8 +155,6 @@
 {"file": "mirrors/cm6/view/src/docview.ts", "kind": "line", "line": 309}
 {"file": "mirrors/cm6/view/src/docview.ts", "kind": "line", "line": 310}
 {"file": "mirrors/cm6/view/src/docview.ts", "kind": "line", "line": 311}
-{"file": "mirrors/cm6/view/src/docview.ts", "kind": "line", "line": 323}
-{"file": "mirrors/cm6/view/src/docview.ts", "kind": "line", "line": 324}
 {"file": "mirrors/cm6/view/src/docview.ts", "kind": "line", "line": 572}
 {"file": "mirrors/cm6/view/src/docview.ts", "kind": "line", "line": 573}
 {"file": "mirrors/cm6/view/src/docview.ts", "kind": "line", "line": 574}
@@ -176,9 +173,7 @@
 {"file": "mirrors/cm6/view/src/dom.ts", "kind": "branch", "line": 20}
 {"file": "mirrors/cm6/view/src/dom.ts", "kind": "branch", "line": 30}
 {"file": "mirrors/cm6/view/src/dom.ts", "kind": "branch", "line": 49}
-{"file": "mirrors/cm6/view/src/dom.ts", "kind": "branch", "line": 73}
 {"file": "mirrors/cm6/view/src/dom.ts", "kind": "branch", "line": 75}
-{"file": "mirrors/cm6/view/src/dom.ts", "kind": "branch", "line": 77}
 {"file": "mirrors/cm6/view/src/dom.ts", "kind": "branch", "line": 119}
 {"file": "mirrors/cm6/view/src/dom.ts", "kind": "branch", "line": 253}
 {"file": "mirrors/cm6/view/src/dom.ts", "kind": "branch", "line": 281}
@@ -298,7 +293,6 @@
 {"file": "mirrors/cm6/view/src/domobserver.ts", "kind": "branch", "line": 22}
 {"file": "mirrors/cm6/view/src/domobserver.ts", "kind": "branch", "line": 96}
 {"file": "mirrors/cm6/view/src/domobserver.ts", "kind": "branch", "line": 146}
-{"file": "mirrors/cm6/view/src/domobserver.ts", "kind": "branch", "line": 187}
 {"file": "mirrors/cm6/view/src/domobserver.ts", "kind": "branch", "line": 197}
 {"file": "mirrors/cm6/view/src/domobserver.ts", "kind": "branch", "line": 197}
 {"file": "mirrors/cm6/view/src/domobserver.ts", "kind": "branch", "line": 197}
@@ -343,9 +337,6 @@
 {"file": "mirrors/cm6/view/src/domobserver.ts", "kind": "line", "line": 167}
 {"file": "mirrors/cm6/view/src/domobserver.ts", "kind": "line", "line": 168}
 {"file": "mirrors/cm6/view/src/domobserver.ts", "kind": "line", "line": 169}
-{"file": "mirrors/cm6/view/src/domobserver.ts", "kind": "line", "line": 188}
-{"file": "mirrors/cm6/view/src/domobserver.ts", "kind": "line", "line": 189}
-{"file": "mirrors/cm6/view/src/domobserver.ts", "kind": "line", "line": 190}
 {"file": "mirrors/cm6/view/src/domobserver.ts", "kind": "line", "line": 198}
 {"file": "mirrors/cm6/view/src/domobserver.ts", "kind": "line", "line": 212}
 {"file": "mirrors/cm6/view/src/domobserver.ts", "kind": "line", "line": 260}
@@ -435,8 +426,6 @@
 {"file": "mirrors/cm6/view/src/draw-selection.ts", "kind": "branch", "line": 128}
 {"file": "mirrors/cm6/view/src/editorview.ts", "kind": "branch", "line": 129}
 {"file": "mirrors/cm6/view/src/editorview.ts", "kind": "branch", "line": 895}
-{"file": "mirrors/cm6/view/src/editorview.ts", "kind": "line", "line": 754}
-{"file": "mirrors/cm6/view/src/editorview.ts", "kind": "line", "line": 755}
 {"file": "mirrors/cm6/view/src/editorview.ts", "kind": "line", "line": 1235}
 {"file": "mirrors/cm6/view/src/editorview.ts", "kind": "line", "line": 1236}
 {"file": "mirrors/cm6/view/src/editorview.ts", "kind": "line", "line": 1237}
@@ -460,12 +449,8 @@
 {"file": "mirrors/cm6/view/src/input.ts", "kind": "branch", "line": 909}
 {"file": "mirrors/cm6/view/src/input.ts", "kind": "branch", "line": 927}
 {"file": "mirrors/cm6/view/src/input.ts", "kind": "branch", "line": 957}
-{"file": "mirrors/cm6/view/src/input.ts", "kind": "branch", "line": 967}
-{"file": "mirrors/cm6/view/src/input.ts", "kind": "branch", "line": 967}
 {"file": "mirrors/cm6/view/src/input.ts", "kind": "branch", "line": 987}
 {"file": "mirrors/cm6/view/src/input.ts", "kind": "branch", "line": 1000}
-{"file": "mirrors/cm6/view/src/input.ts", "kind": "branch", "line": 1000}
-{"file": "mirrors/cm6/view/src/input.ts", "kind": "branch", "line": 1007}
 {"file": "mirrors/cm6/view/src/input.ts", "kind": "branch", "line": 1007}
 {"file": "mirrors/cm6/view/src/input.ts", "kind": "branch", "line": 1007}
 {"file": "mirrors/cm6/view/src/input.ts", "kind": "line", "line": 133}
@@ -519,14 +504,6 @@
 {"file": "mirrors/cm6/view/src/input.ts", "kind": "line", "line": 866}
 {"file": "mirrors/cm6/view/src/input.ts", "kind": "line", "line": 867}
 {"file": "mirrors/cm6/view/src/input.ts", "kind": "line", "line": 868}
-{"file": "mirrors/cm6/view/src/input.ts", "kind": "line", "line": 968}
-{"file": "mirrors/cm6/view/src/input.ts", "kind": "line", "line": 969}
-{"file": "mirrors/cm6/view/src/input.ts", "kind": "line", "line": 970}
-{"file": "mirrors/cm6/view/src/input.ts", "kind": "line", "line": 971}
-{"file": "mirrors/cm6/view/src/input.ts", "kind": "line", "line": 972}
-{"file": "mirrors/cm6/view/src/input.ts", "kind": "line", "line": 973}
-{"file": "mirrors/cm6/view/src/input.ts", "kind": "line", "line": 974}
-{"file": "mirrors/cm6/view/src/input.ts", "kind": "line", "line": 975}
 {"file": "mirrors/cm6/view/src/input.ts", "kind": "line", "line": 988}
 {"file": "mirrors/cm6/view/src/input.ts", "kind": "line", "line": 989}
 {"file": "mirrors/cm6/view/src/input.ts", "kind": "line", "line": 990}
