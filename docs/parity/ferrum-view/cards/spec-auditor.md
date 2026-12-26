@@ -136,6 +136,10 @@ one of three ways:
   - the side only does work that no output reads: a cache, or a measure that measures the same;
   - the difference is JavaScript's alone, such as `undefined` where `null`, which no reader tells apart (D11 (c));
   - the difference is only in code disposed `DROP`: name the disposition.
+  - the difference needs a client subclass of a class whose kinds are closed in Ferrum: `Decoration`, whose kinds are
+    `decoration.ts`'s three (Q161), a class its package's `src/index.ts` does not export, or one whose constructor is
+    `private`. A class set closed on any other ground is no reason (a class cm6 exports for clients to extend, such as
+    `WidgetType` or `GutterMarker`, is open): raise a question.
 
   A noted entry's `equivalent` may cite its note in `raw/<c>-skeleton.jsonl` when the note's reason covers the forced
   side.
