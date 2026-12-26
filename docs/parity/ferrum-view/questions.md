@@ -414,7 +414,7 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - mirrors/cm6/view/src/tooltip.ts:180-182 (tooltipPlugin.constructor, the IntersectionObserver callback): measureSoon when `Date.now() > this.lastTransaction - 50` and the last entry's intersectionRatio < 1.
   - lastTransaction is set to Date.now() at each update with transactions (tooltip.ts:216), so the test is false only when Date.now() is at or before lastTransaction - 50, that is when the clock goes back by 50 ms or more (S4 item 4's `tooltip` run).
   - Behavior view.tooltipPlugin.constructor.B3.
-- **Open because.** cm6's code gives the result (a measure after every partial-visibility report); no comment or CHANGELOG entry states the intent of the 50 ms term. The disposition (S1 dispositions (2) point 3) makes visibility the surface's report under D4; it does not say whether the report is filtered by time.
+- **Open because.** cm6's code gives the result (a measure after every partial-visibility report); no comment or CHANGELOG entry states the intent of the 50 ms term. The disposition (S1 dispositions (3) point 3) makes visibility the surface's report under D4; it does not say whether the report is filtered by time.
 - **Bears on it.**
   - Observable in cm6: a tooltip whose node becomes partly hidden is re-measured 50 ms later whatever the time since the last transaction (measureSoon coalesces).
   - Deduction, not verified: a form such as `Date.now() > this.lastTransaction + 50` would skip reports within 50 ms after a transaction (reports caused by the transaction's own re-placement); the code as written does not.

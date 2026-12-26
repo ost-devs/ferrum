@@ -198,6 +198,13 @@
 //                                   line start at)] at (pos)
 //   view.textDirectionAt {view: expr, pos}   [view.textDirectionAt(pos): 0 left to right, 1 right to left] {api}
 //                                   pos (pos)
+// Ops of the S4 survivor run, part 2 (docs/parity/ferrum-view/oracle/cm6/tooltip/gen-mut-2.ts)
+//   tooltips.setLeft {view: expr, root?: expr, index, left}   [sets the left style of the index-th tooltip node (as
+//                                   tooltips.styles finds them) to the string left ("" removes it), as a script of the
+//                                   page could: a left style parseInt reads as NaN (setLeftStyle, tooltip.ts:397);
+//                                   undefined] {harness}
+//   ext.markAttributes {from, to, attrs}   [EditorView.decorations.of(a set of one Decoration.mark({attributes: attrs})
+//                                   over from..to)] {api} from, to (pos)
 import {EditorView, showTooltip, tooltips, getTooltip, repositionTooltips, hoverTooltip, activateHover,
   closeHoverTooltips, closeHoverTooltip, hasHoverTooltips, Decoration, WidgetType} from "@codemirror/view"
 import {StateField, StateEffect, Compartment} from "@codemirror/state"
@@ -311,6 +318,7 @@ class TextWidget extends WidgetType {
 }
 o("ext.replaceWidget", ["api"], a => EditorView.decorations.of(Decoration.set(
   (a.block ? Decoration.replace({widget: new TextWidget(a.text, true), block: true}) : Decoration.replace({widget: new TextWidget(a.text)})).range(a.from, a.to))))
+o("ext.markAttributes", ["api"], a => { markRead(a.attrs); return EditorView.decorations.of(Decoration.set(Decoration.mark({attributes: a.attrs}).range(a.from, a.to))) })
 o("ext.lineWrapping", ["api"], () => EditorView.lineWrapping)
 o("ext.scrollMargins", ["api"], a => { markRead(a.margins); const m = a.margins; return EditorView.scrollMargins.of(() => m) })
 o("ext.list", ["harness"], (a, p) => a.of.map((x: any) => p.ev(x)))
@@ -391,6 +399,7 @@ o("tooltips.styles", ["api"], (a, p) => tipNodes(a, p).map(d => ({name: d.getAtt
   arrow: (d.querySelector(".cm-tooltip-arrow") as HTMLElement | null)?.style.left ?? null, children: [...d.children].map(c => c.className)})))
 o("tooltips.setSize", ["harness"], (a, p) => { const d = tipNodes(a, p)[a.index].firstElementChild as HTMLElement; d.style.width = a.width + "px"; d.style.height = a.height + "px"; return undefined })
 o("tooltips.setTop", ["harness"], (a, p) => { tipNodes(a, p)[a.index].style.top = a.top + "px"; return undefined })
+o("tooltips.setLeft", ["harness"], (a, p) => { tipNodes(a, p)[a.index].style.left = a.left; return undefined })
 o("tooltips.arrowRect", ["api"], (a, p) => { const ar = tipNodes(a, p)[a.index].querySelector(".cm-tooltip-arrow"); return ar ? rect(ar.getBoundingClientRect()) : null })
 o("tooltips.rects", ["api"], (a, p) => tipNodes(a, p).map(d => rect(d.getBoundingClientRect())))
 o("tooltips.computed", ["api"], (a, p) => {
