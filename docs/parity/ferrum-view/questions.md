@@ -1592,3 +1592,20 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - The gutter fixtures cannot carry such a case: the page cannot build the view, and a replayer would need a document of 1e9 or more units per fixture.
 - **Blocks.** The disposition of mutant row 158 and the reference of the gutters' conformance for documents of 1e9 or more UTF-16 units, from S5 (design) on.
 - **Raised by.** The spec-auditor of the S4 survivor run of `gutter` (its `gutter-q4`), 2026-12-26; moved here by the orchestrator.
+
+## Q163. Selection and cursor markers are drawn offset from their text by the width of a border on the scroller
+- **Found.**
+  - `getBase` (`mirrors/cm6/view/src/layer.ts:85-89`) takes the origin's left as `view.scrollDOM.getBoundingClientRect().left` in a left-to-right editor (the scroller's border-box edge) and `rect.right - scrollDOM.clientWidth * scaleX` in a right-to-left one; `clientWidth` excludes borders and a scrollbar.
+  - The layer element is absolutely positioned at left 0, top 0 inside the scroller (`layer.ts:228-229` appends it to `scrollDOM`; base theme `mirrors/cm6/view/src/theme.ts:98-102` `.cm-layer`, `:43-50` `.cm-scroller` position relative), so its origin is the scroller's padding-box corner, inside the border.
+  - Fixture `M.base.border.ltr` (F0297, F0298): a scroller with a 7 px left and a 3 px right border, `a?c` with its second character selected; `coordsAtPos` gives left 21 to 29, the marker is `[21, 6, 8, 18]`, and the drawn element's client rect is 28 to 36: 7 px right of the text.
+  - Fixture `M.base.border.rtl` (F0299, F0300): the same in a right-to-left editor; `coordsAtPos` gives 579 to 587, the marker is `[569, 6, 8, 18]`, and the drawn element is at 576 to 584: 3 px left of the text.
+  - Behaviors `view.getBase.B1`, `view.getBase.B2`; mutant rows 73 and 74 of `raw/layer-mutants.jsonl` (`layer.ts:87` forced either way) are killed by these fixtures.
+- **Open because.** cm6's code fixes what is drawn, and the fixtures record it. No code comment or `CHANGELOG.md` entry mentions borders on the scroller (`mirrors/cm6/view/CHANGELOG.md:2453`, 0.17.10, introduced the `clientWidth` term for right-to-left scrollbars). No decision in `.claude/rules/decisions.md` or `docs/decisions/ferrum-view.md` covers it, and D4 (how the core asks a surface for geometry) is open.
+- **Bears on it.**
+  - Neither formula subtracts a border; that borders on `.cm-scroller` were not considered, the base theme setting none, is a deduction from the code.
+  - Observable: in an editor whose theme gives `.cm-scroller` a border, every drawn selection piece and cursor is shifted horizontally from its text, by the left border's width to the right in a left-to-right editor and by the right border's width to the left in a right-to-left one (both fixtures). A border on `.cm-editor` or `.cm-content` does not enter `getBase` (deduction from `layer.ts:86`, not probed).
+  - The marker values cm6 returns (`RectangleMarker.forRange`, the markers a client layer receives) carry the offset; a client drawing its own layer with them inherits it.
+  - Under D4 a Ferrum surface reports geometry in its own space; whether a border-like inset exists there between the scroller's edge and the layer's origin is not settled by anything read.
+  - Not verified: a vertical scrollbar that takes space (the runner's Chromium has overlay scrollbars: `clientWidth` 590 = 600 - 7 - 3), where the right-to-left formula's scrollbar term applies.
+- **Blocks.** Nothing in S4 (the fixtures record cm6's values either way); the implementation of `getBase` and the geometry contract (D4), at S5.
+- **Raised by.** The spec-auditor of the S4 survivor run of `layer` (its `layer-q10`), 2026-12-26; moved here by the orchestrator.

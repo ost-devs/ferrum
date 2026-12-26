@@ -4,7 +4,8 @@
 // (scrollPastEnd). Every fixture of docs/parity/ferrum-view/fixtures/layer.jsonl stores the `input` this module ran;
 // `run(input)` returns the output written beside it ({"ok": value} or {"error": {name, message}}). The chunk runs in
 // the page of tools/cm6/browser.ts (oracle/cm6/order.json `engines`); the generators are
-// docs/parity/ferrum-view/oracle/cm6/layer/gen.ts and gen-s4.ts (run after it), and they only build inputs.
+// docs/parity/ferrum-view/oracle/cm6/layer/gen.ts, gen-s4.ts and gen-mut.ts (run in that order), and they only build
+// inputs.
 //
 // An input is a program or a bare expression of the language of tools/cm6/program.ts (its header: steps, variables,
 // `if`, `out`, the language's ops, kinds, ops between steps). The chunk has no setup keys. A program mounts its views
@@ -181,6 +182,13 @@
 //   view.styleOf {view: expr, selector, props: [name]}   [for each element matching selector under view.dom
 //                                   (querySelectorAll, document order), an object holding getComputedStyle(element)
 //                                   [name] for each name of props] {api}
+// Ops of the survivor run (docs/parity/ferrum-view/oracle/cm6/layer/gen-mut.ts, S4 survivors)
+//   marker.client with cls "KC"     [a client LayerMarker of a fourth class: eq(o) is o.id == this.id; draw() as KA's;
+//                                   update(dom, old) appends ["update", "KC", id, old's id or null when old is null or
+//                                   undefined, dom's data-el or, when it has none, its className], sets dom's
+//                                   textContent to id and returns true: it reads nothing else of old] {api, callbacks}
+//   view.layerKidRects {view: expr, cls}   [for each child element of the view's layer element of class cls, the
+//                                   {left, right, top, bottom} of its getBoundingClientRect()] {api}
 import {EditorView, layer, LayerMarker, RectangleMarker, drawSelection, getDrawSelectionConfig, scrollPastEnd,
   Decoration, WidgetType, DecorationSet, ViewUpdate} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, StateEffect, StateField} from "@codemirror/state"
@@ -208,6 +216,16 @@ class KB implements LayerMarker {
   eq(o: any) { return o.id == this.id }
   draw() { return drawClient(this.rec, "KB", this.id) }
   update(dom: HTMLElement, old: any) { return updateClient(this.rec, "KB", this.id, true, dom, old) }
+}
+class KC implements LayerMarker {
+  constructor(readonly id: any, readonly rec: Rec) {}
+  eq(o: any) { return o.id == this.id }
+  draw() { return drawClient(this.rec, "KC", this.id) }
+  update(dom: HTMLElement, old: any) {
+    this.rec.calls.push(["update", "KC", this.id, old == null ? null : old.id, dom.dataset.el ?? dom.className])
+    dom.textContent = String(this.id)
+    return true
+  }
 }
 class KN implements LayerMarker {
   constructor(readonly id: any, readonly rec: Rec) {}
@@ -270,6 +288,7 @@ o("marker.client", ["api", "callbacks"], (a, p) => {
   if (a.cls == "KA") return new KA(a.id, "upd" in a ? !!a.upd : true, rec)
   if (a.cls == "KB") return new KB(a.id, rec)
   if (a.cls == "KN") return new KN(a.id, rec)
+  if (a.cls == "KC") return new KC(a.id, rec)
   throw new Error("marker.client: unknown class " + a.cls)
 })
 o("layer.config", ["api", "callbacks", "internal"], (a, p) => {
@@ -408,6 +427,7 @@ o("view.layer", ["api"], (a, p) => {
 })
 o("view.layerKids", ["api"], (a, p) => Array.from(layerOf(p.ev(a.view), a.cls)!.children).map((c: any) =>
   [c.dataset.el ?? null, c.className, c.textContent, c.getAttribute("style")]))
+o("view.layerKidRects", ["api"], (a, p) => Array.from(layerOf(p.ev(a.view), a.cls)!.children).map((c: any) => rect(c.getBoundingClientRect())))
 o("view.layerElement", ["api", "identity"], (a, p) => layerOf(p.ev(a.view), a.cls))
 o("vs.editorHeight", ["internal"], (a, p) => (p.ev(a.view) as any).viewState.editorHeight)
 
