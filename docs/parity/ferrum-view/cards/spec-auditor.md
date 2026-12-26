@@ -135,7 +135,13 @@ one of three ways:
   - both sides give one result: name the lines where they meet;
   - the side only does work that no output reads: a cache, or a measure that measures the same;
   - the difference is JavaScript's alone, such as `undefined` where `null`, which no reader tells apart (D11 (c));
-  - the difference is only in code disposed `DROP`: name the disposition.
+  - the difference is only in code disposed `DROP`: name the disposition. This holds whether or not a behavior
+    states that code with fixtures (such behaviors exist so that every reached site is named, and the replay design
+    decides each op), so a case there is written only when you cannot show that the difference stays inside that
+    code. It does not hold where an open question puts that code's disposition in question, since its answer may bring
+    the code into Ferrum: search `docs/parity/ferrum-view/questions.md` for the unit's symbol (among them Q87, Q128,
+    Q143, Q146, Q150, Q155), and D4 holds open what `scrollRectIntoView`'s walk computes between one container and the
+    next (`mirrors/cm6/view/src/dom.ts:221-232`). Settle such a row by a case or by another reason.
   - the difference needs a client subclass of a class whose kinds are closed in Ferrum: `Decoration`, whose kinds are
     `decoration.ts`'s three (Q161), a class its package's `src/index.ts` does not export, or one whose constructor is
     `private`. A class set closed on any other ground is no reason (a class cm6 exports for clients to extend, such as
