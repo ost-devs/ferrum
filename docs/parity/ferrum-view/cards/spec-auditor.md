@@ -200,3 +200,22 @@ row, see "Another chunk's row" in the section "Rows".
 - your questions' ids;
 - then the two lines of `CLAUDE.md` "Reporting from a card".
 
+## view part 4, survivors: editorview.ts lines 423 to 913
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/view/gen-mut-4.ts docs/parity/ferrum-view/raw/view-questions.jsonl -->
+
+**Redoes:** none
+
+The `survived` rows of `docs/parity/ferrum-view/raw/view-mutants.jsonl` that carry neither `equivalent` nor
+`golden_note`: 19 rows at 15 entries in `mirrors/cm6/view/src/editorview.ts` lines 423 to 913 (units `EditorView`'s
+`measure`, `readMeasured` and `destroy`), none at an entry `docs/parity/ferrum-view/raw/view-skeleton.jsonl` notes.
+Parts 1 to 3 settled every other row of `view`: leave them as they are. In a `&&` or `||` chain over several lines, T8
+puts each operator's row on its token's line (`tools/cm6/mutate.cjs:89-91`).
+
+New fixtures go in `docs/parity/ferrum-view/oracle/cm6/view/gen-mut-4.ts` (ids from F0380), which this section's
+commit names last for `view` in `order.json`. Questions go in `docs/parity/ferrum-view/raw/view-questions.jsonl` (ids
+from `view-q15`).
+
+**Write:** (the section "Survivors: every run" says which fields) `docs/parity/ferrum-view/raw/behaviors.jsonl`; `docs/parity/ferrum-view/raw/positions.jsonl`; `docs/parity/ferrum-view/raw/contracts.jsonl`; `docs/parity/ferrum-view/raw/inventory.jsonl`; `docs/parity/ferrum-view/raw/tests.jsonl`; `docs/parity/ferrum-view/raw/view-mutants.jsonl`; `docs/parity/ferrum-view/raw/view-skeleton.jsonl`; `docs/parity/ferrum-view/fixtures/view.jsonl`; `docs/parity/ferrum-view/oracle/cm6/view/`; `docs/parity/ferrum-view/raw/view-questions.jsonl`.
+
+**Checks:** `python3 tools/spec_mutants.py ferrum-view view --check` (no row left not settled); `python3 tools/spec_check.py ferrum-view --chunk view`.
