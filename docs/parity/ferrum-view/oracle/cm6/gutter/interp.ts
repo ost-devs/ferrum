@@ -56,6 +56,14 @@
 //   marker.class {cls, log?: expr}  [a GutterMarker of a class C: elementClass cls, eq by cls, no toDOM; destroy(node)
 //                                   would log ["destroyC", cls]]
 //   marker.plain {}                 [a GutterMarker of a subclass that defines nothing]
+//   marker.detaching {id}           [a GutterMarker of a class X: toDOM(view) a new <span> holding id, numbered as
+//                                   marker.dom's, that removes itself from its parent on a "mousedown" event whose
+//                                   target it is (a listener of its own, which runs before the column's); no eq override,
+//                                   destroy not overridden]
+//   marker.attached {id, log: expr} [a GutterMarker of a class P: toDOM(view) pushes ["toDOM", id, whether view.dom holds
+//                                   a .cm-gutters-before element, whether it holds a .cm-gutters-after element] (what a
+//                                   toDOM that reads the editor's DOM sees while the gutters are drawn) and returns a new
+//                                   <span> holding id, numbered as marker.dom's; eq by id]
 //   range.side0 {id}                [a RangeValue that is not a GutterMarker: startSide = endSide = 0, point true, named id
 //                                   (for markers.set and markers.iter)] {api}
 //   marker.props {of: expr}         [{elementClass, hasToDOM: whether toDOM is truthy, mapMode, startSide, endSide,
@@ -103,6 +111,8 @@
 //   fn.gutterHandler {log: expr, name, returns}   [a domEventHandlers entry (view, line, event): pushes [name,
 //                                   line.from (pos), line.to (pos), event.type]; returns `returns`] line.from, line.to
 //                                   (pos, callback)
+//   fn.throwing {message}           [a function that throws new Error(message) whatever it is called with: a markers,
+//                                   lineMarker or other configuration callback that fails]
 //   fn.formatNumber {style, prefix?}   [a formatNumber function: style "lines" (n, state) => "#" + n + "/" +
 //                                   state.doc.lines; style "prefix" n => prefix + n]
 // Extensions {api}
@@ -123,6 +133,7 @@
 //                                   (inline)); each widget is named `name` (eq by name) and draws a <div> of that
 //                                   height in px (estimatedHeight the same)] pos, from, to (pos)
 //   ext.lineWrapping {}             [EditorView.lineWrapping]
+//   ext.drawSelection {}            [drawSelection(): its layers append their elements to view.scrollDOM]
 //   ext.theme {spec, dark?}         [EditorView.theme(spec, {dark}) when dark is given, else EditorView.theme(spec)]
 //   ext.lineSeparator {sep}         [EditorState.lineSeparator.of(sep)]
 //   ext.contentAttributes {attrs}   [EditorView.contentAttributes.of(attrs)]
@@ -141,6 +152,9 @@
 //   effect.reconfigureAll {ext: arg}   [StateEffect.reconfigure.of(ext)]
 //   effect.appendConfig {ext: arg}  [StateEffect.appendConfig.of(ext)]
 //   effect.unit {}                  [StateEffect.define().of(null): an effect no extension reads]
+//   effect.carry {value: expr}      [StateEffect.define().of(value): an effect of a new type, which no extension reads,
+//                                   carrying value]
+//   effect.value {of: expr}         [of.value, the value an effect carries]
 // State {api}
 //   state.create {doc: arg, extensions: [arg]}   [EditorState.create({doc, extensions})]
 // Views {api}
@@ -197,6 +211,7 @@
 //   page.layout {of: expr}          [[className, [data-p or className of each child]] of each child of the element]
 //   page.input {}                   [a new <input> appended to document.body]
 //   dom.focus {of: expr}            [of.focus(); undefined]
+//   dom.setClass {of: expr, cls}    [of.className = cls; undefined]
 //   dom.stray {parent: expr, first?}   [a new <i class="stray"> inserted into parent, as its first child when first is
 //                                   true, else as its last; the element]
 //   page.active {}                  [{el: the focused element: "content" when it is a view's content element, else its
@@ -234,7 +249,10 @@
 //                                   given, then returns, by mode: "form" a <form class="mine"> holding an <input>;
 //                                   "formNoFields" an empty <form class="mine">; "null" null; "twoForms" a <div> holding
 //                                   <form class="f1"><input></form><form class="f2"><button>b</button></form>;
-//                                   "noForm" a <div class="mine"> holding an <input> and no form]
+//                                   "noForm" a <div class="mine"> holding an <input> and no form; "twoFields" a <form
+//                                   class="mine"> holding two <input>s and no button (no implicit submission); "foreign"
+//                                   a <form class="mine"> holding an <input> and then an element of namespace "urn:x"
+//                                   named x with class "fx" (an Element that is neither HTML nor SVG: no focus method)]
 //   cell.call {cell: expr}          [cell.value(), the close callback content received; undefined]
 //   dialog.watch {of: expr}         [a watcher of of.result: an object whose state ("pending" or "resolved") and value
 //                                   (null, or the className of the resolved form, or its tagName when it has none) the
@@ -250,7 +268,7 @@
 //   getDialog {view: expr, className}   [null when getDialog(view, className) is null, else its dom's className]
 import {EditorView, GutterMarker, gutter, gutters, lineNumbers, highlightActiveLineGutter, gutterLineClass,
   gutterWidgetClass, lineNumberMarkers, lineNumberWidgetMarker, Decoration, WidgetType, Direction,
-  showPanel, getPanel, panels, showDialog, getDialog} from "@codemirror/view"
+  showPanel, getPanel, panels, showDialog, getDialog, drawSelection} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, StateField, StateEffect, RangeSet, RangeValue, Prec} from "@codemirror/state"
 import {Language, Program, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
@@ -287,6 +305,22 @@ class C extends GutterMarker {
   destroy(dom: Node) { this.log?.push(["destroyC", this.cls]) }
 }
 class Plain extends GutterMarker {}
+class P extends GutterMarker {
+  constructor(readonly id: string, readonly log: any[]) { super() }
+  eq(o: any) { return o instanceof P && o.id == this.id }
+  toDOM(view: EditorView) {
+    this.log.push(["toDOM", this.id, !!view.dom.querySelector(".cm-gutters-before"), !!view.dom.querySelector(".cm-gutters-after")])
+    const s = document.createElement("span"); s.textContent = this.id; s.dataset.n = String(++nodeSeq); return s
+  }
+}
+class X extends GutterMarker {
+  constructor(readonly id: string) { super() }
+  toDOM() {
+    const s = document.createElement("span"); s.textContent = this.id; s.dataset.n = String(++nodeSeq)
+    s.addEventListener("mousedown", e => { if (e.target == s) s.remove() })
+    return s
+  }
+}
 class Side0 extends RangeValue {
   constructor(readonly id: string) { super() }
 }
@@ -304,6 +338,8 @@ o("marker.dom", ["api", "callbacks"], (a, p) => new D(a.id, a.cls ?? "", E(p, a,
 o("marker.identity", ["api", "callbacks"], (a, p) => new I(a.id, E(p, a, "log")))
 o("marker.class", ["api", "callbacks"], (a, p) => new C(a.cls, E(p, a, "log")))
 o("marker.plain", ["api"], () => new Plain)
+o("marker.detaching", ["api", "callbacks"], a => new X(a.id))
+o("marker.attached", ["api", "callbacks"], (a, p) => new P(a.id, p.ev(a.log)))
 o("range.side0", ["api"], a => new Side0(a.id))
 o("marker.props", ["api"], (a, p) => { const m = p.ev(a.of); return {elementClass: m.elementClass, hasToDOM: !!m.toDOM, mapMode: m.mapMode, startSide: m.startSide, endSide: m.endSide, point: m.point} })
 o("marker.eq", ["api", "callbacks"], (a, p) => p.ev(a.a).eq(p.ev(a.b)))
@@ -372,6 +408,7 @@ o("fn.gutterHandler", ["api", "callbacks"], (a, p) => {
   const log = p.ev(a.log), name = a.name, returns = a.returns
   return (view: EditorView, line: any, event: Event) => { log.push([name, ...p.passed("fn.gutterHandler", [line.from, line.to]), event.type]); return returns }
 })
+o("fn.throwing", ["api", "callbacks"], a => { const m = a.message; return () => { throw new Error(m) } })
 o("fn.formatNumber", ["api", "callbacks"], a => {
   if (a.style == "lines") return (n: number, s: EditorState) => "#" + n + "/" + s.doc.lines
   if (a.style == "prefix") { const pre = a.prefix; return (n: number) => pre + n }
@@ -402,6 +439,7 @@ o("ext.blocks", ["api"], a => {
   return EditorView.decorations.of(Decoration.set(rs, true))
 })
 o("ext.lineWrapping", ["api"], () => EditorView.lineWrapping)
+o("ext.drawSelection", ["api"], () => drawSelection())
 o("ext.theme", ["api"], a => { markRead(a.spec); return "dark" in a ? EditorView.theme(a.spec, {dark: a.dark}) : EditorView.theme(a.spec) })
 o("ext.lineSeparator", ["api"], a => EditorState.lineSeparator.of(a.sep))
 o("ext.contentAttributes", ["api"], a => { markRead(a.attrs); return EditorView.contentAttributes.of(a.attrs) })
@@ -420,6 +458,8 @@ o("effect.reconfigure", ["api"], (a, p) => p.ev(a.comp).reconfigure(A(p, a.ext))
 o("effect.reconfigureAll", ["api"], (a, p) => StateEffect.reconfigure.of(A(p, a.ext)))
 o("effect.appendConfig", ["api"], (a, p) => StateEffect.appendConfig.of(A(p, a.ext)))
 o("effect.unit", ["api"], () => StateEffect.define<null>().of(null))
+o("effect.carry", ["api"], (a, p) => StateEffect.define<any>().of(p.ev(a.value)))
+o("effect.value", ["api"], (a, p) => p.ev(a.of).value)
 o("state.create", ["api"], (a, p) => EditorState.create({doc: A(p, a.doc), extensions: a.extensions.map((x: any) => A(p, x))}))
 
 // ---- views
@@ -477,6 +517,7 @@ o("page.container", ["harness"], a => { const d = document.createElement("div");
 o("page.layout", ["harness"], (a, p) => Array.from((p.ev(a.of) as Element).children).map(c => [c.className, Array.from(c.children).map(x => (x as HTMLElement).dataset.p ?? x.className)]))
 o("page.input", ["harness"], () => { const i = document.createElement("input"); document.body.appendChild(i); return i })
 o("dom.focus", ["harness"], (a, p) => { p.ev(a.of).focus(); return undefined })
+o("dom.setClass", ["harness"], (a, p) => { p.ev(a.of).className = a.cls; return undefined })
 o("dom.stray", ["harness"], (a, p) => { const par = p.ev(a.parent), e = document.createElement("i"); e.className = "stray"; if (a.first) par.insertBefore(e, par.firstChild); else par.appendChild(e); return e })
 o("page.active", ["harness"], () => {
   const el = document.activeElement as HTMLElement | null
@@ -528,6 +569,11 @@ o("fn.dialogContent", ["api", "callbacks"], (a, p) => {
     if (cell) cell.value = close
     if (mode == "null") return null
     if (mode == "noForm") { const d = document.createElement("div"); d.className = "mine"; d.appendChild(document.createElement("input")); return d }
+    if (mode == "twoFields") { const f = document.createElement("form"); f.className = "mine"; f.append(document.createElement("input"), document.createElement("input")); return f }
+    if (mode == "foreign") {
+      const f = document.createElement("form"), x = document.createElementNS("urn:x", "x"); f.className = "mine"; x.setAttribute("class", "fx")
+      f.append(document.createElement("input"), x); return f
+    }
     if (mode == "twoForms") { const d = document.createElement("div"); d.innerHTML = "<form class=\"f1\"><input></form><form class=\"f2\"><button>b</button></form>"; return d }
     const f = document.createElement("form"); f.className = "mine"
     if (mode == "form") f.appendChild(document.createElement("input"))
