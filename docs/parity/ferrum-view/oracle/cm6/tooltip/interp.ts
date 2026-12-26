@@ -205,6 +205,11 @@
 //                                   undefined] {harness}
 //   ext.markAttributes {from, to, attrs}   [EditorView.decorations.of(a set of one Decoration.mark({attributes: attrs})
 //                                   over from..to)] {api} from, to (pos)
+// Ops of the S4 survivor run, part 3 (docs/parity/ferrum-view/oracle/cm6/tooltip/gen-mut-3.ts)
+//   page.errors {}                  [a new array; from then on, for each error the page reports as uncaught (an
+//                                   exception thrown by an event listener, such as HoverPlugin's mousemove, which the
+//                                   browser calls with no caller to receive it), the window's "error" event appends
+//                                   the error's constructor name, or null when the event carries no error] {harness}
 import {EditorView, showTooltip, tooltips, getTooltip, repositionTooltips, hoverTooltip, activateHover,
   closeHoverTooltips, closeHoverTooltip, hasHoverTooltips, Decoration, WidgetType} from "@codemirror/view"
 import {StateField, StateEffect, Compartment} from "@codemirror/state"
@@ -236,6 +241,11 @@ o("page.spacer", ["harness"], a => { const d = document.createElement("div"); d.
 o("page.children", ["harness"], (a, p) => p.ev(a.of).childElementCount)
 o("page.containerClass", ["harness"], (a, p) => { const c = p.ev(a.of).lastElementChild; return c ? c.className : null })
 o("page.scroll", ["harness"], a => { window.scrollTo(0, a.y); return undefined })
+o("page.errors", ["harness"], () => {
+  const errors: (string | null)[] = []
+  window.addEventListener("error", (e: ErrorEvent) => { errors.push(e.error ? e.error.constructor.name : null) })
+  return errors
+})
 
 // tooltip views and tooltips
 o("create.box", ["api", "callbacks"], (a, p) => {

@@ -188,25 +188,24 @@ row, see "Another chunk's row" in the section "Rows".
 - your questions' ids;
 - then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## tooltip part 3, survivors: tooltip.ts lines 720 to 900
+## view part 1, survivors: dom.ts lines 141 to 215
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/tooltip/gen-mut-3.ts docs/parity/ferrum-view/raw/tooltip-questions.jsonl -->
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/view/gen-mut.ts docs/parity/ferrum-view/raw/view-questions.jsonl -->
 
 **Redoes:** none
 
-The `survived` rows of `docs/parity/ferrum-view/raw/tooltip-mutants.jsonl` whose `line` is 720 or more and that carry
-neither `equivalent` nor `golden_note`: 27 rows at 24 entries (units `HoverPlugin`'s `tooltip`, `mousemove`,
-`mouseleave` and `watchTooltipLeave`, `isInTooltip`, `isOverRange`, `hoverTooltip`, `getTooltip` and `activateHover`),
-none at an entry `docs/parity/ferrum-view/raw/tooltip-skeleton.jsonl` notes. Parts 1 and 2 settled the rows below
-line 720: leave them as they are. These units wait in part on D8 (the pointer tracking of `HoverPlugin`,
-`docs/decisions/ferrum-view.md` "S1 dispositions (3)" point 3): an equivalence that rests on it is written as the
-section "Survivors: every run" says for a domain left unsettled. In a `&&` or `||` chain over several lines, T8 puts
-each operator's row on its token's line (`tools/cm6/mutate.cjs:89-91`).
+The `survived` rows of `docs/parity/ferrum-view/raw/view-mutants.jsonl` in `mirrors/cm6/view/src/dom.ts` whose `line`
+is 141 to 215 and that carry neither `equivalent` nor `golden_note`: 13 rows at 12 entries, all in
+`scrollRectIntoView`, five of them at entries `docs/parity/ferrum-view/raw/view-skeleton.jsonl` notes. The unit's
+disposition keeps the distances (`dom.ts:165-205`) and drops the walk up the DOM ancestors and the DOM writes
+(`raw/units.jsonl`, the row of `dom.ts:134`). The rows of `dom.ts` from line 216 on and those of `editorview.ts` are
+later runs' (parts 2 to 4): leave them as they are. In a `&&` or `||` chain over several lines, T8 puts each
+operator's row on its token's line (`tools/cm6/mutate.cjs:89-91`).
 
-New fixtures go in `docs/parity/ferrum-view/oracle/cm6/tooltip/gen-mut-3.ts` (ids from F0459), which this section's
-commit names last for `tooltip` in `order.json`. Questions go in `docs/parity/ferrum-view/raw/tooltip-questions.jsonl`
-(ids from `tooltip-q13`).
+New fixtures go in `docs/parity/ferrum-view/oracle/cm6/view/gen-mut.ts` (ids from F0353), which this section's commit
+names last for `view` in `order.json`. Questions go in `docs/parity/ferrum-view/raw/view-questions.jsonl` (ids from
+`view-q15`).
 
-**Write:** (the section "Survivors: every run" says which fields) `docs/parity/ferrum-view/raw/behaviors.jsonl`; `docs/parity/ferrum-view/raw/positions.jsonl`; `docs/parity/ferrum-view/raw/contracts.jsonl`; `docs/parity/ferrum-view/raw/inventory.jsonl`; `docs/parity/ferrum-view/raw/tests.jsonl`; `docs/parity/ferrum-view/raw/tooltip-mutants.jsonl`; `docs/parity/ferrum-view/raw/tooltip-skeleton.jsonl`; `docs/parity/ferrum-view/fixtures/tooltip.jsonl`; `docs/parity/ferrum-view/oracle/cm6/tooltip/`; `docs/parity/ferrum-view/raw/tooltip-questions.jsonl`.
+**Write:** (the section "Survivors: every run" says which fields) `docs/parity/ferrum-view/raw/behaviors.jsonl`; `docs/parity/ferrum-view/raw/positions.jsonl`; `docs/parity/ferrum-view/raw/contracts.jsonl`; `docs/parity/ferrum-view/raw/inventory.jsonl`; `docs/parity/ferrum-view/raw/tests.jsonl`; `docs/parity/ferrum-view/raw/view-mutants.jsonl`; `docs/parity/ferrum-view/raw/view-skeleton.jsonl`; `docs/parity/ferrum-view/fixtures/view.jsonl`; `docs/parity/ferrum-view/oracle/cm6/view/`; `docs/parity/ferrum-view/raw/view-questions.jsonl`.
 
-**Checks:** `python3 tools/spec_mutants.py ferrum-view tooltip --check` (no row left not settled); `python3 tools/spec_check.py ferrum-view --chunk tooltip`.
+**Checks:** `python3 tools/spec_mutants.py ferrum-view view --check` (its count of rows not settled is parts 2 to 4's 56 rows, and no other); `python3 tools/spec_check.py ferrum-view --chunk view`.
