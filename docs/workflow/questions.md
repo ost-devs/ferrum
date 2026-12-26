@@ -1,6 +1,6 @@
 # Open questions about the method
 
-Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M124). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
+Questions for the consultant about how the work runs (`docs/workflow/README.md` §7), in the shape of `CLAUDE.md` "Raising a question", ids `M<n>` (the next is M125). The orchestrator adds one when an observation calls the method into question or a stop-loss fires; the consultant removes it when it records the decision (`docs/decisions/method.md`).
 
 ## M109. Rows a run writes after its context compacts may carry more errors than those it writes before, and every long run compacts
 - **Found.** W92 of `docs/workflow/learnings.md`: with the maintainer's `autoCompactWindow` of 300,000 for `claude-opus-5-5`, 13 of 19 S2 runs of `ferrum-view` compacted once (`preTokens` 265,085 to 291,697). Of `extension (a)`'s 116 behaviors, its continuation corrected 3 of the 38 written before the run's compaction and 10 of the 49 written after it (Fisher's exact test p = 0.135).
@@ -17,3 +17,18 @@ Questions for the consultant about how the work runs (`docs/workflow/README.md` 
 - **Bears on it.** Every escape of this kind was caught by a planned reader (a verifier or the conformance stage), so none reached a release. The cost is in runs: a verifier finding, an implementer run to fix it, and a verifier judging the site again. `ferrum-view` will have more panics reached through computed inputs (its facets read the state's), so the multi-clause case grows. Deduced, not measured: a check of the clauses needs probes whose dimensions include every input the condition names, which is the same work the deviation lines' `join` asks for.
 - **Blocks.** Nothing now. It is decided before `ferrum-view`'s implementation stage writes its first `# Panics` text, after trying `oracle_patch join`/`clauses` on a probe that has the property those runs lacked: among its cases a `compare` that disagrees with `==` and a dependency's slot computation (the inputs the site's condition reads, `src/facet.rs:1435-1465`). The probes of delta/ID and delta/P3 were not committed (only `.scratch/`, gitignored); the run that tries the check writes such a probe, commits it with its output, and shows whether the check fails on de659b8's text and passes on 62bdabc's.
 - **Raised by.** The consultant, at the end-of-delta review (a) of `ferrum-state`, 2026-12-15.
+
+## M124. Two survivor runs settle mutants of the same `DROP` code differently, one by `equivalent` and one by fixtures that pin it
+- **Found.**
+  - `view`'s parts 1 and 2 (ledger step rows "S4 survivors, view part 1" and "part 2", 2026-12-26) each settled rows of `scrollRectIntoView`'s walk up the DOM ancestors, which `raw/units.jsonl` (the row of `dom.ts:134`) disposes `DROP`: "the walk over scrollable ancestor elements and the window and the DOM scroll writes".
+  - Part 1 wrote rows 7, 10, 20, 24 and 28 (`dom.ts:141-154`) `equivalent`, "the difference is only in code disposed `DROP`".
+  - Part 2 wrote fixtures F0366-F0368 that kill rows 96, 106 and 108 (`dom.ts:227`, `:233`, `:234`: the walk's end after the body, a slotted scroller, a shadow root's host), and said so in its report: "I wrote cases for the noted entries at dom.ts:223-234, because B9 and B8 already state these rules".
+  - `view.scrollRectIntoView.B8`, the walk, has fixtures since S4's matcher (F0326-F0346, op `dom.scrollWalk`).
+- **Open because.** The card's section "Survivors: every run" admits both: a case is always a settlement, and the `DROP` reason is one of the reasons an `equivalent` may give. No rule says which a run takes when a behavior already states the `DROP` code's rule with fixtures.
+- **Bears on it.**
+  - A fixture of `DROP` code is an output the replayer must run, skip or part (`raw/replay.jsonl`, the design's per op that is not only `api`: `docs/workflow/specification.md` §5). An `equivalent` adds nothing to replay.
+  - Cost: a case needs a page setup and a generator entry; part 2 added three setups to `dom.scrollWalk` in `interp.ts`. An `equivalent` costs a reading.
+  - What either leaves for S5: B8's fixtures exist either way, so the question of what Ferrum owes for the walk stands with or without part 2's three.
+  - Other chunks may hold the same shape: survivor rows in code a unit disposes `DROP` in part, where a behavior states that part (not counted).
+- **Blocks.** Nothing; the coming survivor runs (`view` part 4, `render`, `input`, `heights`) settle such rows either way until it is answered.
+- **Raised by.** The orchestrator, 2026-12-26, at the merge of `view` part 2.
