@@ -249,6 +249,19 @@
 //                                   [from, to, dir, fresh, isolates], isolates as isolates.of gives them (each
 //                                   [from, to, "ltr" or "rtl", inner])] {internal} from, to (pos, result, in the
 //                                   document); isolates' from, to (pos, result, in the entry's line text)
+// S4 survivors, part 2 (docs/parity/ferrum-view/oracle/cm6/motion/gen-mut.ts).
+//   deco.replaceSpec {from, to, widget?, height?, block?, inclusiveStart?, inclusiveEnd?}   [Decoration.replace({widget,
+//                                   block, inclusiveStart, inclusiveEnd}).range(from, to), each key passed only when
+//                                   present, the widget as for deco.replace: a zero-length replaced range (from == to)
+//                                   needs an inclusive side (decoration.ts:354), and a non-inclusive start of a block
+//                                   range sorts after a block widget of side 1 at the same position (decoration.ts:184,
+//                                   :182)] {api} from, to (pos)
+//   deco.markSpec {from, to, style, inclusiveStart?, inclusiveEnd?}   [Decoration.mark({attributes: {style},
+//                                   inclusiveStart, inclusiveEnd}).range(from, to), each inclusive key passed only when
+//                                   present: an inclusive end (side 1, decoration.ts:179, :287) sorts after the start
+//                                   of an inline replace with an inclusive start at the mark's end (side -2,
+//                                   decoration.ts:178, :254), so the replace is drawn inside the mark] {api} from, to
+//                                   (pos)
 import {EditorView, Decoration, Direction, BidiSpan, __test, WidgetType, ViewPlugin} from "@codemirror/view"
 import type {DecorationSet} from "@codemirror/view"
 import {EditorState, EditorSelection, StateField, Text, Compartment, RangeSet, SelectionRange} from "@codemirror/state"
@@ -569,5 +582,13 @@ o("ext.blockWidgetDir", ["api"], () => EditorView.theme({".widget": {direction: 
 // ---- S4 item 4
 o("view.bidiCache", ["internal"], (a, p) => ((p.ev(a.view) as any).bidiCache as any[]).map(c =>
   [c.from, c.to, c.dir, c.fresh, isoData(c.isolates)]))
+
+// ---- S4 survivors, part 2
+o("deco.replaceSpec", ["api"], a => Decoration.replace({...("widget" in a ? {widget: widgetOf(a.widget, a.height)} : {}),
+  ...("block" in a ? {block: a.block} : {}), ...("inclusiveStart" in a ? {inclusiveStart: a.inclusiveStart} : {}),
+  ...("inclusiveEnd" in a ? {inclusiveEnd: a.inclusiveEnd} : {})}).range(a.from, a.to))
+o("deco.markSpec", ["api"], a => Decoration.mark({attributes: {style: a.style},
+  ...("inclusiveStart" in a ? {inclusiveStart: a.inclusiveStart} : {}),
+  ...("inclusiveEnd" in a ? {inclusiveEnd: a.inclusiveEnd} : {})}).range(a.from, a.to))
 
 export const run = lang.run
