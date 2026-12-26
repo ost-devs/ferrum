@@ -340,6 +340,12 @@
 //   dom.scrollWalk also takes htmlOverflow: the style overflow-y set on the <html> element before the call ("auto"
 //                                   makes it a container scrollRectIntoView's walk would handle, dom.ts:152; absent:
 //                                   the page's own style, computed "visible")
+// Added by the S4 survivors run of view part 3 (gen-mut-3.ts)
+//   plugin.define also takes handler "contextmenu": the plugin spec gets eventHandlers {contextmenu(event, view)},
+//                                   which pushes [name, "contextmenu", view.plugin(plugin) === null] (whether the view
+//                                   holds the plugin's value: true after the plugin was deactivated) and returns false;
+//                                   cm6 calls it bound to the plugin value it held when it computed its handler table
+//                                   (input.ts bindHandler) {callbacks}
 import {EditorView, ViewPlugin, ViewUpdate, Decoration, WidgetType, logException, __test} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, ChangeSet, Facet, Transaction, Text} from "@codemirror/state"
 import {flattenRect, scrollRectIntoView} from "../../../../../../.harness/view/cm6/view/src/dom"
@@ -447,6 +453,9 @@ o("plugin.define", ["api", "callbacks", "internal"], (a, p) => {
   const log = p.ev(a.log), name = a.name, create = a.create, update = a.update, destroy = a.destroy, dvu = a.docViewUpdate
   const ask = "ask" in a ? p.ev(a.ask) : null, askOnCreate = "askOnCreate" in a ? p.ev(a.askOnCreate) : null
   const holder: any = {armed: null}
+  const handler = a.handler
+  if (handler !== undefined && handler != "contextmenu") throw new Error("plugin.define: handler " + handler)
+  const spec: any = handler ? {eventHandlers: {contextmenu(_e: Event, view: EditorView) { log.push([name, "contextmenu", view.plugin(plugin) === null]); return false }}} : undefined
   const plugin: any = ViewPlugin.define(view => {
     log.push(create == "logState" ? [name, "create", (view as any).updateState] : create == "logFocus" ? [name, "create", view.hasFocus]
       : askOnCreate ? [name, "create", (view.plugin(askOnCreate) as any)?.seen ?? null] : [name, "create"])
@@ -471,7 +480,7 @@ o("plugin.define", ["api", "callbacks", "internal"], (a, p) => {
     if (dvu == "log") value.docViewUpdate = (v: EditorView) => { log.push([name, "docViewUpdate", p.passed("plugin.define", v.state.doc.length)]) }
     else if (dvu == "throw") value.docViewUpdate = () => { throw new Error("docViewUpdate " + name) }
     return value
-  })
+  }, spec)
   plugin.__ferrumHolder = holder
   return plugin
 })
