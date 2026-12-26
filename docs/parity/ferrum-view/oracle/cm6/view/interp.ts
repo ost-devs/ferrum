@@ -325,6 +325,10 @@
 //   view.bidiSpansOf {view: expr, text: arg, line}   [[from, to, level] of each span of
 //                                   view.bidiSpans(Text.of(text.split("\n")).line(line)): a Line of a document that is
 //                                   not the view's] from, to (pos) {api}
+// Added by the S4 survivors run of view part 1 (gen-mut.ts)
+//   dom.scrollRectIntoView also takes overflow: [x, y], the test scroller's style overflow-x and overflow-y ("auto"
+//                                   both when absent), as "hidden" for a scroller whose content overflows on an axis
+//                                   it does not scroll (scrollRectIntoView reads the computed style, dom.ts:152-153)
 import {EditorView, ViewPlugin, ViewUpdate, Decoration, WidgetType, logException, __test} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, ChangeSet, Facet, Transaction, Text} from "@codemirror/state"
 import {flattenRect, scrollRectIntoView} from "../../../../../../.harness/view/cm6/view/src/dom"
@@ -790,6 +794,7 @@ o("dom.scrollRectIntoView", ["internal"], a => {
   }
   const sc = document.createElement("div")
   sc.style.cssText = `position: ${nested || "absolute"}; left: 0; top: ${nested ? 500 : 0}px; width: 100px; height: 100px; overflow: auto`
+  if ("overflow" in a) { sc.style.overflowX = a.overflow[0]; sc.style.overflowY = a.overflow[1] }
   const inner = document.createElement("div"); inner.style.cssText = "width: 1000px; height: 1000px"
   sc.appendChild(inner); into.appendChild(sc)
   const span = document.createElement("span"); inner.appendChild(span)
