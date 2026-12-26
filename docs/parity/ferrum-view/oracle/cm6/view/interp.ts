@@ -329,6 +329,17 @@
 //   dom.scrollRectIntoView also takes overflow: [x, y], the test scroller's style overflow-x and overflow-y ("auto"
 //                                   both when absent), as "hidden" for a scroller whose content overflows on an axis
 //                                   it does not scroll (scrollRectIntoView reads the computed style, dom.ts:152-153)
+// Added by the S4 survivors run of view part 2 (gen-mut-2.ts)
+//   dom.scrollWalk also takes setup "nestedWide": the scroller at left 500, top 500 inside an outer scroller of
+//                                   200 x 200 px with content 2000 x 2000 px, so that the outer scrolls on both axes;
+//                                   "nestedShadow": the outer scroller of "nested" holding, at top 500, a host <div>
+//                                   (position absolute) whose shadow root holds the scroller; "nestedSlot": a host
+//                                   <div> whose shadow root holds the outer scroller of "nested", its content holding a
+//                                   <slot>, and the scroller (style top 500 px) is the host's light-DOM child assigned
+//                                   to that slot. Result as for "nested" ({scroller, outer, window})
+//   dom.scrollWalk also takes htmlOverflow: the style overflow-y set on the <html> element before the call ("auto"
+//                                   makes it a container scrollRectIntoView's walk would handle, dom.ts:152; absent:
+//                                   the page's own style, computed "visible")
 import {EditorView, ViewPlugin, ViewUpdate, Decoration, WidgetType, logException, __test} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, ChangeSet, Facet, Transaction, Text} from "@codemirror/state"
 import {flattenRect, scrollRectIntoView} from "../../../../../../.harness/view/cm6/view/src/dom"
@@ -755,6 +766,25 @@ o("dom.scrollWalk", ["internal"], a => {
     const pad = document.createElement("div"); pad.style.cssText = "height: 2000px; width: 10px; position: relative"
     outer.appendChild(pad); host.appendChild(outer)
     ;({sc, inner} = box(document)); sc.style.top = "500px"; if (a.innerPosition) sc.style.position = a.innerPosition; pad.appendChild(sc); inner.appendChild(span)
+  } else if (setup == "nestedWide" || setup == "nestedShadow") {
+    outer = document.createElement("div")
+    outer.style.cssText = "position: absolute; left: 0; top: 0; width: 200px; height: 200px; overflow: auto"
+    const pad = document.createElement("div")
+    pad.style.cssText = setup == "nestedWide" ? "height: 2000px; width: 2000px; position: relative" : "height: 2000px; width: 10px; position: relative"
+    outer.appendChild(pad); host.appendChild(outer)
+    ;({sc, inner} = box(document)); inner.appendChild(span)
+    if (setup == "nestedWide") { sc.style.left = "500px"; sc.style.top = "500px"; pad.appendChild(sc) }
+    else {
+      const h = document.createElement("div"); h.style.cssText = "position: absolute; left: 0; top: 500px; width: 100px; height: 100px"
+      pad.appendChild(h); h.attachShadow({mode: "open"}).appendChild(sc)
+    }
+  } else if (setup == "nestedSlot") {
+    const h = document.createElement("div"); host.appendChild(h)
+    outer = document.createElement("div")
+    outer.style.cssText = "position: absolute; left: 0; top: 0; width: 200px; height: 200px; overflow: auto"
+    const pad = document.createElement("div"); pad.style.cssText = "height: 2000px; width: 10px; position: relative"
+    pad.appendChild(document.createElement("slot")); outer.appendChild(pad); h.attachShadow({mode: "open"}).appendChild(outer)
+    ;({sc, inner} = box(document)); sc.style.top = "500px"; inner.appendChild(span); h.appendChild(sc)
   } else if (setup == "scaled") {
     ;({sc, inner} = box(document)); sc.style.transformOrigin = "0 0"; sc.style.transform = `scale(${a.scale})`; host.appendChild(sc); inner.appendChild(span)
   } else if (setup == "window") {
@@ -767,6 +797,7 @@ o("dom.scrollWalk", ["internal"], a => {
     const doc = document.implementation.createHTMLDocument("")
     ;({sc, inner} = box(doc)); doc.body.appendChild(sc); target = doc.createElement("span"); inner.appendChild(target)
   } else throw new Error("dom.scrollWalk: setup " + setup)
+  if ("htmlOverflow" in a) document.documentElement.style.overflowY = a.htmlOverflow
   const r = target.getBoundingClientRect()
   const xm = "xMargin" in a ? a.xMargin : 5, ym = "yMargin" in a ? a.yMargin : 5, ltr = "ltr" in a ? a.ltr : true
   const margins = ("margins" in a ? a.margins : []).map((m: any) => {
