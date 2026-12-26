@@ -1648,5 +1648,5 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Under the forced side the handler fails after its effects; in a Rust port the same slip would be a panic inside the pointer handler (D13), which a replayer catching panics could record as the page records the `TypeError` (deduction; no Ferrum code exists).
   - No other fixture of the chunk reads `page.errors`; every other row the run settled is killed by a difference in the field, the calls, the update listener or a thrown API call.
   - No reason for the throw found in cm6: the destructuring relies on the condition at `:728`, which only the mutant breaks.
-- **Blocks.** The replay row of `page.errors` (S5, or the implementation stage when the replayer is written) and the comparison of F0463 and F0464; row 324's settlement stands on F0463 meanwhile.
+- **Blocks.** The replay row of `page.errors` (S5, or the implementation stage when the replayer is written) and the comparison of F0463 and F0464; row 324's settlement stands on F0463 meanwhile. How the survivor runs settle such a difference is decided (`docs/decisions/ferrum-view.md` "2026-12-26 · Q166, for the survivor runs"); what stays open is what the replayer compares.
 - **Raised by.** The spec-auditor of the S4 survivor run of `tooltip`, part 3 (its `tooltip-q13`), 2026-12-26; moved here by the orchestrator.

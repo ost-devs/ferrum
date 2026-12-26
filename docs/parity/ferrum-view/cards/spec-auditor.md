@@ -130,6 +130,12 @@ one of three ways:
   back `killed` by your fixture. A row that comes back `timeout` or `survived` is not a case shown. The behavior that
   names the entry states the case, with its `corrected` entry when its text changes. If none does, a new behavior
   states it.
+  A difference only the browser's report of uncaught errors shows (an exception thrown by an event listener, which
+  has no caller to receive it) is a case too: record it through an op of your chunk's interpreter that reads that report
+  as `page.errors` does in `docs/parity/ferrum-view/oracle/cm6/tooltip/interp.ts` (its header, "Ops of the S4 survivor
+  run, part 3"; kind `harness`), and let the behavior state what escapes, or that nothing does. Under D13 a failure
+  that escapes an event's entry point is something Ferrum gives as cm6 does, so it is no `equivalent`; what Ferrum's
+  replayer compares for it is Q166's, at S5.
 - **(b) Equivalent.** The row's `equivalent` says why no input Ferrum's types can express (D12) gives, with the
   decision forced, another result that Ferrum reproduces. Only these reasons qualify:
   - both sides give one result: name the lines where they meet;

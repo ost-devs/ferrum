@@ -859,3 +859,29 @@ The consultant, kind `question ferrum-view`, on Q161, raised by the orchestrator
 **Binding text.** `docs/parity/ferrum-view/plan.md`: the row "S4, survivors" (b), the row "S4, second sample" (the reasons and the domain of a kill), and "Decisions this stage takes, and when" (the bullet on `Decoration`'s kinds, for S5). `docs/parity/ferrum-view/cards/spec-auditor.md` "Survivors: every run" (b). `docs/parity/ferrum-view/raw/decoration-mutants.jsonl` rows 57 and 83 (`equivalent`). Ledger: E285's partial result.
 
 **Checked against.** `tools/spec_mutants.py ferrum-view decoration --check` after the rewrite: "survived 13: equivalent 13, golden_note 0, not settled 0". `--check` reads only whether `equivalent` or `golden_note` is set (its docstring), so the new reason changes no gate. `tools/spec_verify.py ferrum-view check` exit 0, and the pilot's rows stay as the verifier wrote them. `tools/check_refs.py`: 0 findings. `python3 .claude/hooks/guard.py paths consultant` on the plan, the card and `raw/decoration-mutants.jsonl`: 0 outside. The published declaration of `Decoration` comes from `npm pack @codemirror/view@6.44.3` (`dist/index.d.ts:295-321`). Mirror pin `refs/tags/6.44.3`.
+
+## 2026-12-26 · Q166, for the survivor runs: a difference only the browser's error report shows is a case
+
+The consultant, at the interval review after `view` part 3 (`docs/decisions/method.md` "2026-12-26 · The interval review after `view` part 3; M124"). The orchestrator asked only whether Q166 bears on how the coming survivor runs settle such a difference. It does: `input` holds most of the view's event handlers, and any of its mutants may differ only by an exception that escapes a listener. The rest of Q166, what Ferrum's replayer compares for the op, stays open for S5.
+
+**The question.** Row 324 of `raw/tooltip-mutants.jsonl` differs from cm6 only by a `TypeError` thrown inside `HoverPlugin`'s `mousemove` listener after its effects. No cm6 caller receives it; only the browser's report of uncaught errors sees it. The run killed the row with a fixture (F0463) that reads that report through a new harness op, `page.errors`. The card listed no form for such a difference.
+
+**The decision.** For the survivor runs, such a difference is a case (a). It is recorded through an op of the chunk's interpreter that reads the page's uncaught errors as `page.errors` does in `oracle/cm6/tooltip/interp.ts`, kind `harness`. The behavior that names the entry states what escapes, or that nothing does. Row 324's settlement by F0463 stands.
+
+**Why.**
+- D13 makes this observable. It says that a panic escaping an entry point through which a surface hands the engine an event does not end the application, and that the engine goes on "as cm6 goes on after an uncaught exception in an event handler". Whether a failure escapes the handler, and what the state is after it, is therefore cm6's behavior at an entry point Ferrum will have (D8). An `equivalent` says no input gives a result Ferrum reproduces, and D13 says Ferrum reproduces this one.
+- The runner records it, so it is not a `golden_note`. `spec_check --chunk tooltip` regenerated F0463 identically at the merge of part 3.
+- What the fixture pins on cm6's side does not depend on S5's answer. It pins that the handler does nothing, and that nothing escapes. The forced side's `TypeError` is only how the mutant shows. How the replayer maps the error's JavaScript class, which D13 does not port, is the open part of Q166. A record made now serves any of its answers.
+
+**Alternatives that lost.**
+- *`equivalent`, the throw being cm6's engine at work.* D11 (c) covers results that come from reading past an end or from computing with `undefined`. Here the original side gives no error and the forced side does, so the difference is whether a failure escapes at all. D13 keeps that.
+- *Wait for S5's replay design before the `input` runs.* The cases cost the same either way, and leaving the form unsaid would let each run choose, as M124 showed for `DROP` code.
+- *A shared op in `tools/cm6/page.ts`.* Each chunk's interpreter holds its own page ops (`page.scroll` differs between `tooltip` and `input`). One more copy of a five-line op costs less than a change to the shared runner in mid-step.
+
+**Confidence.** High. It follows D13's text and changes only the form of a record the runner already makes.
+
+**Reopens.** S5 finding that Ferrum's entry points cannot tell whether a failure escaped. The fixtures would then be left out of the replay with that reason, and nothing else changes.
+
+**Binding text.** `docs/parity/ferrum-view/plan.md`, the row "S4, survivors" (a). `docs/parity/ferrum-view/cards/spec-auditor.md` "Survivors: every run" (a). `docs/parity/ferrum-view/questions.md` Q166 "Blocks", which keeps the replay row open.
+
+**Checked against.** Q166 as raised, and the op's header and code at `docs/parity/ferrum-view/oracle/cm6/tooltip/interp.ts:208-212` and `:244-248`. D13 in `.claude/rules/decisions.md`. The ledger's step row of `tooltip` part 3 (row 324 killed by F0463, and `spec_check --chunk tooltip` passing on 492 fixtures). `grep` of `page.scroll` across the chunks' interpreters (`tooltip` and `input` define different ops under that name).
