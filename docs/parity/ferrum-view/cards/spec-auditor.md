@@ -179,22 +179,21 @@ row, see "Another chunk's row" in the section "Rows".
 - your questions' ids;
 - then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## motion part 1, survivors: bidi.ts and editorview.ts
+## motion part 2, survivors: cursor.ts
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/motion/gen-mut.ts docs/parity/ferrum-view/raw/motion-questions.jsonl -->
+<!-- refs:planned docs/parity/ferrum-view/raw/motion-questions.jsonl -->
 
 **Redoes:** none
 
-The `survived` rows of `docs/parity/ferrum-view/raw/motion-mutants.jsonl` whose `file` is `mirrors/cm6/view/src/bidi.ts`
-or `mirrors/cm6/view/src/editorview.ts`: 23 rows at 22 entries, one of them at an entry
-`docs/parity/ferrum-view/raw/motion-skeleton.jsonl` notes. The rows of `cursor.ts` are part 2's, a later run: leave
-them as they are.
+The `survived` rows of `docs/parity/ferrum-view/raw/motion-mutants.jsonl` whose `file` is `mirrors/cm6/view/src/cursor.ts`:
+40 rows at 34 entries, none at an entry `docs/parity/ferrum-view/raw/motion-skeleton.jsonl` notes. Part 1 settled the
+chunk's other rows; leave them as they are.
 
-New fixtures go in `docs/parity/ferrum-view/oracle/cm6/motion/gen-mut.ts` (ids from F0290); part 2 appends to it. The
-orchestrator adds it to `order.json` at the merge. Until then, `spec_check --chunk motion` fails on the regeneration
-alone, so show that the file regenerates identical when your generator runs after the chunk's others in the check's
-work copy. Questions go in `docs/parity/ferrum-view/raw/motion-questions.jsonl` (ids from `motion-q10`).
+New fixtures are appended to `docs/parity/ferrum-view/oracle/cm6/motion/gen-mut.ts`, which part 1 wrote and
+`order.json` lists last for `motion` (ids from F0299). `spec_check --chunk motion` regenerates it in its work copy, so it
+passes only once your additions regenerate identical. Questions go in
+`docs/parity/ferrum-view/raw/motion-questions.jsonl` (ids from `motion-q12`).
 
 **Write:** (the section "Survivors: every run" says which fields) `docs/parity/ferrum-view/raw/behaviors.jsonl`; `docs/parity/ferrum-view/raw/positions.jsonl`; `docs/parity/ferrum-view/raw/contracts.jsonl`; `docs/parity/ferrum-view/raw/inventory.jsonl`; `docs/parity/ferrum-view/raw/tests.jsonl`; `docs/parity/ferrum-view/raw/motion-mutants.jsonl`; `docs/parity/ferrum-view/raw/motion-skeleton.jsonl`; `docs/parity/ferrum-view/fixtures/motion.jsonl`; `docs/parity/ferrum-view/oracle/cm6/motion/`; `docs/parity/ferrum-view/raw/motion-questions.jsonl`.
 
-**Checks:** `python3 tools/spec_mutants.py ferrum-view motion --check` (its count of rows not settled is part 2's 40 `cursor.ts` rows, and no other); `python3 tools/spec_check.py ferrum-view --chunk motion`.
+**Checks:** `python3 tools/spec_mutants.py ferrum-view motion --check`; `python3 tools/spec_check.py ferrum-view --chunk motion`.

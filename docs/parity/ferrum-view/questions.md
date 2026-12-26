@@ -1609,3 +1609,30 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Not verified: a vertical scrollbar that takes space (the runner's Chromium has overlay scrollbars: `clientWidth` 590 = 600 - 7 - 3), where the right-to-left formula's scrollbar term applies.
 - **Blocks.** Nothing in S4 (the fixtures record cm6's values either way); the implementation of `getBase` and the geometry contract (D4), at S5.
 - **Raised by.** The spec-auditor of the S4 survivor run of `layer` (its `layer-q10`), 2026-12-26; moved here by the orchestrator.
+
+## Q164. With two touching isolates in an N1 run, `processNeutrals` writes the run's type into the earlier isolate, and the write changes a line's order through W5's read of module state
+- **Found.**
+  - `processNeutrals` (`mirrors/cm6/view/src/bidi.ts:266-268`): the backward write jumps at `j == fromJ` to the isolate's start and writes `types[--j]` in the same step. When the isolate before ends at that start, its end is written before the next test, its `fromJ` is passed, and every offset down to the run's start is written, the earlier isolate's text included.
+  - Fixture F0291 (`oracle/cm6/motion/gen-mut.ts`, case `mut.n1.runOverTwoIsolates`): after `"ששש12345"` LTR, `"x $c d y"` LTR with isolates `[2, 4, RTL, inner [3, 4, LTR]]` and `[5, 6, LTR]` gives the `$` level 2; `"x $cd y"` with `[4, 5, LTR]`, touching the first, gives level 1, as both do in a fresh realm.
+  - Behaviors `view.BidiSpan.B30` (corrected by the run), `view.BidiSpan.B22`; mutant row 176 of `raw/motion-mutants.jsonl` (`bidi.ts:267` `?:` F), killed by F0291.
+- **Open because.** Decision `view.cm6.044.d3` (Q16, `docs/decisions/ferrum-view.md` "S1 dispositions" item 9) has Ferrum keep the bidi analysis's state between analyses per thread, and `view.imp.009` (`raw/improvements.jsonl`, scheduled for the improvement delta) bounds the W5 read by the segment end; neither names this write, and cm6's code gives no sign that writing inside an isolate is intended (the jump at `:267` exists to skip isolates).
+- **Bears on it.**
+  - Each isolate's own analysis rewrites the offsets written (`computeCharTypes`, `bidi.ts:150-157`), so the only reader that sees the write is W5's read at an inner isolate's first offset (`bidi.ts:175`), which `view.BidiSpan.B22` records as a read of state left by earlier analyses.
+  - Observable: the level of an ET run that ends at an inner isolate's start inside the earlier of two touching isolates, when an earlier analysis in the same realm (per thread in Ferrum) left EN at that offset. For `EditorView.bidiSpans` callers: cursor motion (`cursor.ts:81`, `:89`, `:238`), selection drawing (`layer.ts:171`), hover (`tooltip.ts:684`). Touching isolates arise from `@codemirror/language`'s `bidiIsolates` on adjacent syntax nodes (`mirrors/cm6/language/src/isolate.ts:125-127`; deduction, not run).
+  - With `view.imp.009`'s patch the read at `:175` no longer reaches an isolate's offsets, so this write would have no observable effect (deduction from the improvement's `reference`, not run).
+  - Why cm6 does it: no comment at `bidi.ts:266-268` explains the write, and the `CHANGELOG.md` entries on isolates (`mirrors/cm6/view/CHANGELOG.md:49`, `:75`, `:933`, `:937`, `:1117`) are about direction resolution and isolate ranges.
+- **Blocks.** Nothing in S4 (F0291 records cm6's output either way); the implementation of the backward write and `view.imp.009`'s evaluation.
+- **Raised by.** The spec-auditor of the S4 survivor run of `motion`, part 1 (its `motion-q10`), 2026-12-26; moved here by the orchestrator.
+
+## Q165. Whether a `BidiSpan` level below 0 is an input of Ferrum's internal bidi functions is not settled, and one mutant's equivalence rests on it
+- **Found.**
+  - `moveVisually` (`mirrors/cm6/view/src/bidi.ts:438`) passes `start.bidiLevel ?? -1` to `BidiSpan.find`, which returns at once a span whose `level == level` (`:103`): -1 stands for "no level" because no span the analysis builds has it (levels 0 and up: `:397`, `:401`, `:302`, `:321`, `:347`, `:365`; `trivialOrder` 0, `:407`).
+  - Mutant row 311 of `raw/motion-mutants.jsonl` (`:438` `??` L: null passed instead of -1) gives another result only for an order holding a span of level -1, built through `BidiSpan`'s `@internal` constructor (`:78-89`), which the interpreter exposes as `span.make` (`oracle/cm6/motion/interp.ts` header). Fixtures F0087-F0093 build spans of levels 0 to 4 only. The row's `equivalent` is written conditional on this question.
+  - F0098 (case `span.find.throw.emptyOrder`) and the run's F0294, F0295 pass orders the analysis never builds (an empty order, another line's order) to the internal functions.
+- **Open because.** D12 excludes a negative position, length, count or index; a bidi level is a span's embedding depth, which the rule does not name. D15 exposes `@internal` members in a `__test` module and does not say what values their parameters range over. `design.md` does not exist yet.
+- **Bears on it.**
+  - No caller of cm6 builds a span of negative level: the constructor is `@internal` (`bidi.ts:77`), and every span reaching a client comes from `computeOrder` or `trivialOrder` (`EditorView.bidiSpans`, `editorview.ts:859`, `:867`).
+  - A `SelectionRange`'s bidi level is stored in 3 bits, 0 to 6, 7 meaning none (`mirrors/cm6/state/src/selection.ts:3-5`, `:13`, `:203`), so `start.bidiLevel` is null or 0 to 6.
+  - If a level below 0 is outside the domain, the forced side of row 311 gives the same result for every input; if inside, a fixture with a level -1 span kills it, and the replayer must build such a span.
+- **Blocks.** The settlement of mutant row 311; the type of `BidiSpan`'s level and of `find`'s level parameter in the design.
+- **Raised by.** The spec-auditor of the S4 survivor run of `motion`, part 1 (its `motion-q11`), 2026-12-26; moved here by the orchestrator.
