@@ -473,6 +473,13 @@
 //                                   type}: type is the name of its BlockType ("Text", "WidgetBefore", "WidgetAfter",
 //                                   "WidgetRange"), or, for a block joined from several, the list of its parts in the
 //                                   same form] {api}
+// S4 survivors, render part 4 (docs/parity/ferrum-view/cards/spec-auditor.md "render part 4, survivors: docview.ts
+// lines 61 to 150"; generator docs/parity/ferrum-view/oracle/cm6/render/gen-mut-3.ts):
+// widget.make also takes cls "focusing" (class W5, a subclass of W whose toDOM(view) pushes ["toDOM", name] and returns
+//   an element whose text is name followed by an <input>; a blur event on that input pushes ["blur", name] and calls
+//   view.focus(), as a client's handler may; the browser fires blur synchronously when the sync moves the focused
+//   input's element, so the handler runs inside the redraw).
+//   dom.focus {of: expr}            [of.focus(); undefined] {harness}
 import {EditorView, Decoration, WidgetType, BlockWrapper, GutterMarker, gutter, layer, showDialog, getDialog,
   drawSelection, tooltips, showTooltip, ViewPlugin, BlockType} from "@codemirror/view"
 import {EditorState, StateEffect, StateField, Compartment, Prec, RangeSet, EditorSelection} from "@codemirror/state"
@@ -633,7 +640,7 @@ class B extends W {
   toDOM() { this.log.push(["toDOM", this.name]); return this.el("hr") }
 }
 o("widget.make", ["api", "callbacks"], (a, p) => {
-  const cls = a.cls == "inline" ? W : a.cls == "other" ? W2 : a.cls == "block" ? B : a.cls == "watch" ? W3 : a.cls == "hidden" ? W4 : null
+  const cls = a.cls == "inline" ? W : a.cls == "other" ? W2 : a.cls == "block" ? B : a.cls == "watch" ? W3 : a.cls == "hidden" ? W4 : a.cls == "focusing" ? W5 : null
   if (!cls) throw new Error("render: widget.make cls " + a.cls)
   const w = new cls(p.ev(a.log), a.name, a.key ?? a.name, a.accepts ?? false, "coords" in a ? A(p, a.coords) : null, a.tag ?? null, a.style ?? null)
   w.prog = p
@@ -903,6 +910,17 @@ class W3 extends W {
   destroy(dom: HTMLElement) { const t = (dom as any).cmTile; this.log.push(["destroy", this.name, dom.textContent, t && t.parent ? tileKind(t.parent) : null]) }
 }
 class W4 extends W { get isHidden() { return true } }
+/** S4 survivors, render part 4: a widget whose toDOM calls view.focus() while the redraw that builds it runs. */
+class W5 extends W {
+  toDOM(view: EditorView) {
+    this.log.push(["toDOM", this.name])
+    const el = this.el("strong"), input = document.createElement("input")
+    input.addEventListener("blur", () => { this.log.push(["blur", this.name]); view.focus() })
+    el.appendChild(input)
+    return el
+  }
+}
+o("dom.focus", ["harness"], (a, p) => { p.ev(a.of).focus(); return undefined })
 function tileKind(t: any): string {
   if (t instanceof DocTile) return "doc"
   if (t instanceof BlockWrapperTile) return "wrapper"
