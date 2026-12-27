@@ -190,3 +190,6 @@ The join of `ferrum-view`'s specification removed `raw/<chunk>-behaviors.jsonl`,
 
 ## W98. A coverage count mapped back through a bundle reads a branch body as run (2026-12-27)
 `spec_check --chunk input` failed M125 on `view.InputState.keydown.B6`'s note, which said `mirrors/cm6/view/src/input.ts:179` is never run; the survivor run showed the note true until its own fixtures, and c8 gave that line the count of the block around it. A check built on a measure is as good as the measure, and the trial of M125 read four pairs without asking whether each site was really run. The question is M126 in `docs/workflow/questions.md`. Basis: evidence, `input` part 1's step row in `docs/progress/ledger.jsonl` and T8 row 367 of `docs/parity/ferrum-view/raw/input-mutants.jsonl`.
+
+## W99. A rule asked of a worker in its card and its prompt is not a rule it follows (2026-12-27)
+Two survivor runs in a row (`heights` parts 6 and 7) wrote no `ledger.py checkpoint` inside a unit, though the card asked for one after each group from 32b00cc2 on and each spawn prompt repeated it; one compacted at a context the hook judged safe only because a message ended without a tool call. What a run must leave as data (a checkpoint line) is held only where a tool reads it (M128).
