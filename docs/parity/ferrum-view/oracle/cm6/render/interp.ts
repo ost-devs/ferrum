@@ -484,6 +484,11 @@
 // lines 359 to 559"; generator docs/parity/ferrum-view/oracle/cm6/render/gen-mut-4.ts):
 //   window.noVisualViewport {}      [defines window.visualViewport as an own property of value null for the rest of the
 //                                   program, as in a browser without the Visual Viewport API; undefined] {harness}
+// S4 survivors, render part 7 (docs/parity/ferrum-view/cards/spec-auditor.md "render part 7, survivors: tile.ts lines
+// 373 to 562"; generator docs/parity/ferrum-view/oracle/cm6/render/gen-mut-6.ts):
+// widget.make also takes coordsSeq: arg (a list of rectangles or nulls, in place of coords): coordsAt returns its
+//   members in turn, one per call, and its last member at every call after that, as a client's coordsAt whose answer
+//   depends on what it saw before may; each call is logged as with coords.
 import {EditorView, Decoration, WidgetType, BlockWrapper, GutterMarker, gutter, layer, showDialog, getDialog,
   drawSelection, tooltips, showTooltip, ViewPlugin, BlockType} from "@codemirror/view"
 import {EditorState, StateEffect, StateField, Compartment, Prec, RangeSet, EditorSelection} from "@codemirror/state"
@@ -636,8 +641,11 @@ class W extends WidgetType {
   prog: Program | null = null
   coordsAt(dom: HTMLElement, pos: number, side: number) {
     this.log.push(["coordsAt", this.name, dom.textContent, this.prog ? this.prog.passed("widget.make", pos) : pos, side])
+    if (this.seq) return this.seq.length > 1 ? this.seq.shift() : this.seq[0]
     return this.coords
   }
+  /** coordsSeq of widget.make (part 7): the answers coordsAt gives in turn, the last one repeated. */
+  seq: any[] | null = null
 }
 class W2 extends W {}
 class B extends W {
@@ -648,6 +656,7 @@ o("widget.make", ["api", "callbacks"], (a, p) => {
   if (!cls) throw new Error("render: widget.make cls " + a.cls)
   const w = new cls(p.ev(a.log), a.name, a.key ?? a.name, a.accepts ?? false, "coords" in a ? A(p, a.coords) : null, a.tag ?? null, a.style ?? null)
   w.prog = p
+  if ("coordsSeq" in a) w.seq = [...A(p, a.coordsSeq)]
   return w
 })
 
