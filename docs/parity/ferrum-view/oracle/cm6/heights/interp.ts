@@ -195,6 +195,9 @@
 //                                     and view.lineBlockAt(pos) read through block.info, view.contentHeight, and the
 //                                     count of view.viewportLineBlocks] pos (pos); the from, length and to of the
 //                                     block.info results (pos) {api, callbacks}
+//   ext.drawSelection {}             [drawSelection() (draw-selection.ts): among its extensions nativeSelectionHidden.of(true)
+//                                     (draw-selection.ts:57), the facet ViewState.update reads (viewstate.ts:262)]
+//                                     (part 4's survivor run)
 //   effect.appendConfig {ext: expr}  [StateEffect.appendConfig.of(ext)]
 //   effect.scrollIntoView {pos: arg, y?}   [EditorView.scrollIntoView(pos, {y}) ({} when y is absent)] pos (pos)
 //   selection.cursor {pos: arg, assoc?}   [EditorSelection.cursor(pos, assoc) (assoc 0 when absent)] pos (pos)
@@ -210,6 +213,9 @@
 //                                     an EditorSelection or {anchor, head?}: anchor (pos), head (pos)
 //   view.requestMeasure {view: expr} [view.requestMeasure(); undefined]
 //   view.focus {view: expr}          [view.focus(); undefined]
+//   view.blur {view: expr}           [view.contentDOM.blur(); undefined]: the blur observer (input.ts:903-906) then
+//                                     dispatches the focus change after 10 ms of the clock (input.ts:882-888) (part 4's
+//                                     survivor run)
 //   view.get {view: expr, member}    [view[member] for member one of inView, documentTop, documentPadding, scaleX,
 //                                     scaleY, contentHeight, defaultCharacterWidth, defaultLineHeight, lineWrapping,
 //                                     textDirection, hasFocus]
@@ -257,12 +263,18 @@
 //   lineGap.same {a: arg, b: arg}    [LineGap.same(A, B), A and B the LineGaps new LineGap(from, to, size,
 //                                     displaySize) of the lists of [from, to, size, displaySize]] from (pos), to (pos)
 //                                     of every member
+//   lineGap.drawEq {view: expr, a: arg, b: arg}   [A.eq(B), A and B the decorations (the `value` of the Range) that
+//                                     new LineGap(from, to, size, displaySize).draw(view.viewState, wrapping) returns for
+//                                     the lists a and b of [from, to, size, displaySize, wrapping]: Decoration.eq of two
+//                                     replace decorations, which compares their LineGapWidgets with LineGapWidget.eq
+//                                     (decoration.ts:346-351, :375-377, :127-129)] a[0], a[1], b[0], b[1] (pos) (part 4's
+//                                     survivor run)
 //
 // Browser ops (tools/cm6/page.ts, registered by browserOps): clock.advance (part 2's programs), input.key, input.text,
 // input.compose, input.mouse (no program uses them).
 import {Language, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
-import {Decoration, WidgetType, BlockType, BlockInfo, EditorView, ViewPlugin, __test} from "@codemirror/view"
+import {Decoration, WidgetType, BlockType, BlockInfo, EditorView, ViewPlugin, drawSelection, __test} from "@codemirror/view"
 import {Text, EditorState, ChangeSet, EditorSelection, StateEffect} from "@codemirror/state"
 // not exported by the package: the same module file the package's index.ts loads (esbuild resolves the path, so this
 // is the one module instance, with the one heightChangeFlag)
@@ -456,6 +468,7 @@ o("ext.readProbe", ["api", "callbacks"], (a, p) => {
       viewportLineBlocks: cap(() => view.viewportLineBlocks.length)})
   }}))
 })
+o("ext.drawSelection", ["api"], () => drawSelection())
 o("effect.appendConfig", ["api"], (a, p) => StateEffect.appendConfig.of(p.ev(a.ext)))
 o("effect.scrollIntoView", ["api"], (a, p) => EditorView.scrollIntoView(val(p, a.pos), "y" in a ? {y: a.y} : {}))
 o("selection.cursor", ["api"], (a, p) => EditorSelection.cursor(val(p, a.pos), "assoc" in a ? a.assoc : 0))
@@ -477,6 +490,7 @@ o("view.dispatch", ["api"], (a, p) => {
 })
 o("view.requestMeasure", ["api"], (a, p) => { p.ev(a.view).requestMeasure(); return undefined })
 o("view.focus", ["api"], (a, p) => { p.ev(a.view).focus(); return undefined })
+o("view.blur", ["api"], (a, p) => { p.ev(a.view).contentDOM.blur(); return undefined })
 o("view.get", ["api"], (a, p) => {
   if (!VIEW_MEMBERS.includes(a.member)) throw new Error("view.get: no member " + a.member)
   return p.ev(a.view)[a.member]
@@ -533,6 +547,11 @@ o("vs.scrollAnchorAt", ["internal"], (a, p) => vsOf(p, a.view).scrollAnchorAt(va
 o("lineGap.same", ["internal"], (a, p) => {
   const mk = (l: any[]) => l.map(g => new LineGap(g[0], g[1], g[2], g[3]))
   return LineGap.same(mk(val(p, a.a)), mk(val(p, a.b)))
+})
+o("lineGap.drawEq", ["internal"], (a, p) => {
+  const vs = vsOf(p, a.view)
+  const mk = (g: any[]) => new LineGap(g[0], g[1], g[2], g[3]).draw(vs, g[4]).value
+  return mk(val(p, a.a)).eq(mk(val(p, a.b)))
 })
 
 export const run = lang.run
