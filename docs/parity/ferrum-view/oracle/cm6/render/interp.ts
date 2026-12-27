@@ -480,6 +480,10 @@
 //   view.focus(), as a client's handler may; the browser fires blur synchronously when the sync moves the focused
 //   input's element, so the handler runs inside the redraw).
 //   dom.focus {of: expr}            [of.focus(); undefined] {harness}
+// S4 survivors, render part 5 (docs/parity/ferrum-view/cards/spec-auditor.md "render part 5, survivors: docview.ts
+// lines 359 to 559"; generator docs/parity/ferrum-view/oracle/cm6/render/gen-mut-4.ts):
+//   window.noVisualViewport {}      [defines window.visualViewport as an own property of value null for the rest of the
+//                                   program, as in a browser without the Visual Viewport API; undefined] {harness}
 import {EditorView, Decoration, WidgetType, BlockWrapper, GutterMarker, gutter, layer, showDialog, getDialog,
   drawSelection, tooltips, showTooltip, ViewPlugin, BlockType} from "@codemirror/view"
 import {EditorState, StateEffect, StateField, Compartment, Prec, RangeSet, EditorSelection} from "@codemirror/state"
@@ -1141,6 +1145,7 @@ o("ext.scrollHandler", ["api", "callbacks"], (a, p) => {
     return returns == "true"
   })
 })
+o("window.noVisualViewport", ["harness"], () => { Object.defineProperty(window, "visualViewport", {value: null, configurable: true}); return undefined })
 o("window.viewport", ["harness"], () => {
   const vv = (window as any).visualViewport
   return {exists: !!vv, innerHeight: window.innerHeight, height: vv ? vv.height : null, offsetTop: vv ? vv.offsetTop : null}
