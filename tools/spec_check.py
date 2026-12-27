@@ -27,7 +27,10 @@ or its `## Coverage` section does not exist yet (M119): named there as
 so in a behavior's `golden_note`, the branch a partly reached behavior leaves (docs/decisions/method.md "2026-12-24 ·
 Q40 and M115"). A site a row of a reason table of that section names (a table whose header's third column is
 `reason`, by the row's first cell) and that the run reaches fails it: the reason has become untrue, whether a fixture
-or a change of the runner's platforms or pages reached it (M120). For a crate with raw/functions.jsonl, a site that no unit of any chunk's scope holds and a unit
+or a change of the runner's platforms or pages reached it (M120). So does, in the whole run and with --chunk for the
+named chunks' behaviors, a site a behavior's golden_note names in backticks by its whole path (`mirrors/...:<line>`), in
+a file the run's coverage holds, that the run reaches, unless a `survived` mutant row at that site names the behavior
+in its golden_note (an unrecorded difference sits where fixtures reach): the note's claim of no reach is untrue (M125). For a crate with raw/functions.jsonl, a site that no unit of any chunk's scope holds and a unit
 disposed DROP holds has its reason in that disposition, and is counted, not listed (M119). `<file>` is the path the site's row has, `mirrors/cm6/<package>/src/<name>`. With --chunk, a crate with
 a committed raw/coverage.jsonl and raw/functions.jsonl also gets, per chunk named, each site of that file inside the
 lines of a unit of the chunk's scope (tools/chunk_checks.py) with neither reason, less (without --no-run) each site
@@ -328,6 +331,32 @@ def merge_coverage(a, b):
 def cited_sites(beh):
     """Every `<file>:<line>` a behavior's golden_note names in backticks: the reason of that coverage site."""
     return {m for b in beh for m in re.findall(r"`([^`\s]+:\d+)`", b.get("golden_note") or "")}
+
+
+def golden_stale(beh, rawd, files, unreached):
+    """The (behavior id, site) pairs where a behavior's golden_note names in backticks, by its whole path
+    `mirrors/...:<line>`, a site of a file the run's coverage holds that the run leaves no site at, sorted. Such a
+    note says no recorded run reaches the site (its reason of coverage, or the branch a partly reached behavior
+    leaves), and a fixture added later, by any run, has made it untrue (M125, as M120 for the reason tables). A pair
+    whose site is that of a `survived` row of a raw/<chunk>-mutants.jsonl whose golden_note names the behavior is
+    left out: an unrecorded difference sits at a site fixtures reach. `unreached` holds (file, line) pairs."""
+    unrecorded = set()
+    for p in sorted(glob.glob(os.path.join(rawd, "*-mutants.jsonl"))):
+        for r in rows(p):
+            if r.get("outcome") == "survived" and r.get("golden_note"):
+                unrecorded.add((r["golden_note"], f"{r['file']}:{r['line']}"))
+    out = set()
+    for b in beh:
+        for s in re.findall(r"`(mirrors/[^`\s]+):(\d+)`", b.get("golden_note") or ""):
+            site = f"{s[0]}:{s[1]}"
+            if s[0] in files and (s[0], int(s[1])) not in unreached and (b["id"], site) not in unrecorded:
+                out.add((b["id"], site))
+    return sorted(out)
+
+
+GOLDEN_STALE = ("a behavior's golden_note names in backticks a site this run reaches (M125): a note that says nothing"
+                " reaches it is untrue, so correct the note and the behavior's text from the fixture that reaches it; a"
+                " site the note only cites as evidence is written without backticks")
 
 
 def coverage_entries(base):
@@ -699,8 +728,11 @@ def main():
                         elif loc.get("line", 0) > 1: sites.append({"file": mirror, "kind": "branch", "line": loc["line"]})
             for line in unreached: sites.append({"file": mirror, "kind": "line", "line": line})
             print(f"coverage {name}: lines unreached {len(unreached)} of {len(d['s'])}, branches unreached {miss_b}")
-        if only:
-            run_cov = ({f"mirrors/cm6/{pkg}/src/{os.path.relpath(p, src)}" for p in report}, {(x["file"], x["line"]) for x in sites})
+        run_cov = ({f"mirrors/cm6/{pkg}/src/{os.path.relpath(p, src)}" for p in report}, {(x["file"], x["line"]) for x in sites})
+        stale_gn = golden_stale([b for b in beh if mine(b)], os.path.join(base, "raw"), *run_cov)
+        print(f"golden_note sites this run reaches: {len(stale_gn)}")
+        if stale_gn: bad.append(f"{GOLDEN_STALE}: {[f'{i} `{s}`' for i, s in stale_gn][:10]}")
+        if not only: run_cov = None
         if not only:
             with open(os.path.join(base, "raw", "coverage.jsonl"), "w", encoding="utf-8") as f:
                 for s in sites: f.write(json.dumps(s) + "\n")
