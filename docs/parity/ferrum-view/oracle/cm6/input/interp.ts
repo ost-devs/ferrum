@@ -459,6 +459,22 @@
 //   view.requestMeasure {view: expr}   [view.requestMeasure(); undefined] {api}
 //   ext.crosshairAttrsOnly {key?}   [crosshairCursor() or crosshairCursor({key}), its second member alone: the
 //                                   contentAttributes entry without the view plugin it reads] {api}
+//
+// S4 survivors, input part 1 (docs/parity/ferrum-view/oracle/cm6/input/gen-mut.ts; the card's section "input part 1,
+// survivors"): the uncaught report of a rejected promise, and the visual viewport of an open on-screen keyboard.
+//   page.rejections {}              [a list, to which a window "unhandledrejection" listener pushes {name, message} of
+//                                   the reason of each promise rejected with no handler, calling preventDefault]
+//                                   {harness}: an exception thrown in a microtask cm6 queued (the event InputState
+//                                   defers while the view updates, mirrors/cm6/view/src/input.ts:112) reaches no
+//                                   caller and no window "error" listener (page.errors), only this report; the browser
+//                                   dispatches it in a task after the microtask, so a program reads the list after a
+//                                   between op
+//   page.keyboard {height}          [undefined] {harness}: window.visualViewport.height reads height (CSS pixels) from
+//                                   now on, the scale and the layout viewport (document.documentElement.clientHeight)
+//                                   staying as they are, as an open on-screen keyboard leaves the visual viewport on
+//                                   iOS; the runner's page.visualViewport divides height and scale alike, so the
+//                                   ratio iosVirtualKeyboardOpen computes (mirrors/cm6/view/src/input.ts:280-283)
+//                                   stays 1 under it (F0878); page.viewportRead reads the value set here
 import {EditorView, ViewPlugin, Decoration, WidgetType, keymap, dropCursor, rectangularSelection, crosshairCursor, lineNumbers,
   gutter, placeholder, highlightSpecialChars} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, Transaction, RangeSet, ChangeSet, Text} from "@codemirror/state"
@@ -1088,3 +1104,15 @@ o("dropcursor.countReads", ["internal"], (a, p) => {
 })
 o("view.requestMeasure", ["api"], (a, p) => { p.ev(a.view).requestMeasure(); return undefined })
 o("ext.crosshairAttrsOnly", ["api"], a => ("key" in a ? crosshairCursor({key: a.key}) : crosshairCursor() as any)[1])
+
+// S4 survivors, input part 1 (gen-mut.ts)
+o("page.rejections", ["harness"], () => {
+  const seen: any[] = []
+  window.addEventListener("unhandledrejection", e => { const r: any = e.reason; seen.push({name: r?.name ?? null, message: r?.message ?? String(r)}); e.preventDefault() })
+  return seen
+})
+o("page.keyboard", ["harness"], a => {
+  if (!(typeof a.height == "number" && a.height > 0)) throw new Error("page.keyboard: height must be a number > 0")
+  Object.defineProperty(window.visualViewport!, "height", {get: () => a.height, configurable: true})
+  return undefined
+})

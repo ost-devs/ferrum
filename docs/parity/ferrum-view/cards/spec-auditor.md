@@ -204,31 +204,26 @@ row, see "Another chunk's row" in the section "Rows".
 - your questions' ids;
 - then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## input part 1, survivors: input.ts lines 104 to 316
+## input part 2, survivors: input.ts lines 447 to 653
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-mut.ts docs/parity/ferrum-view/raw/input-questions.jsonl -->
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-mut-2.ts docs/parity/ferrum-view/raw/input-questions.jsonl -->
 
 **Redoes:** none
 
-The `survived` rows of `docs/parity/ferrum-view/raw/input-mutants.jsonl` in `mirrors/cm6/view/src/input.ts` up to line
-316 that carry neither `equivalent` nor `golden_note`: 25 rows at 20 entries, lines 104 to 316 (units `InputState`'s
-`constructor`, `handleEvent`, `runHandlers`, `keydown` and `update`, and `computeHandlers`), 12 of them at entries
-`docs/parity/ferrum-view/raw/input-skeleton.jsonl` notes. The other 144 rows of `input`, in the rest of `input.ts`, in
-`domchange.ts`, `domobserver.ts`, `dropcursor.ts` and `rectangular-selection.ts`, are later parts': leave them as
-they are. In a `&&` or `||` chain over several lines, T8 puts each operator's row on its token's line
+The `survived` rows of `docs/parity/ferrum-view/raw/input-mutants.jsonl` in `mirrors/cm6/view/src/input.ts` from line
+447 to line 653 that carry neither `equivalent` nor `golden_note`: 23 rows at 20 entries (units
+`MouseSelection.setScrollSpeed`, `MouseSelection.scroll`, `isInPrimarySelection`, `eventBelongsToEditor`, `doPaste`,
+`handlers.mousedown` and `rangeForClick`), two of them at entries `docs/parity/ferrum-view/raw/input-skeleton.jsonl`
+notes. Part 1 settled `input.ts` up to line 316; the other 121 rows of `input` (the rest of `input.ts`,
+`domchange.ts`, `domobserver.ts`, `dropcursor.ts`, `rectangular-selection.ts`) are later parts': leave them as they
+are. In a `&&` or `||` chain over several lines, T8 puts each operator's row on its token's line
 (`tools/cm6/mutate.cjs:89-91`).
 
-`python3 tools/spec_check.py ferrum-view --chunk input` fails now, before your work, on one note (M125):
-`view.InputState.keydown.B6`'s `golden_note` says `mirrors/cm6/view/src/input.ts:177` to `:179` are never run, and
-`input`'s own fixtures run them. Rows 367 and 369 to 373 are at that line. Correct the note and the behavior's text
-from the fixture that reaches it, as the section "Survivors: every run" says of a `golden_note` a fixture makes
-untrue; your section's check passes only once it is corrected.
-
-New fixtures go in `docs/parity/ferrum-view/oracle/cm6/input/gen-mut.ts` (ids from F1068). Write it only if you
-write a fixture, and then add `"gen-mut.ts"` last to the list of `input` in
+New fixtures go in `docs/parity/ferrum-view/oracle/cm6/input/gen-mut-2.ts` (ids from F1082). Write it only if you
+write a fixture, and then add `"gen-mut-2.ts"` last to the list of `input` in
 `docs/parity/ferrum-view/oracle/cm6/order.json`: a generator that writes none is not added. Questions go in
-`docs/parity/ferrum-view/raw/input-questions.jsonl` (ids from `input-q31`).
+`docs/parity/ferrum-view/raw/input-questions.jsonl` (ids from `input-q32`).
 
 **Write:** (the section "Survivors: every run" says which fields) `docs/parity/ferrum-view/raw/behaviors.jsonl`; `docs/parity/ferrum-view/raw/positions.jsonl`; `docs/parity/ferrum-view/raw/contracts.jsonl`; `docs/parity/ferrum-view/raw/inventory.jsonl`; `docs/parity/ferrum-view/raw/tests.jsonl`; `docs/parity/ferrum-view/raw/input-mutants.jsonl`; `docs/parity/ferrum-view/raw/input-skeleton.jsonl`; `docs/parity/ferrum-view/fixtures/input.jsonl`; `docs/parity/ferrum-view/oracle/cm6/input/`; `docs/parity/ferrum-view/oracle/cm6/order.json` (the line of `input` only); `docs/parity/ferrum-view/raw/input-questions.jsonl`.
 
-**Checks:** `python3 tools/spec_mutants.py ferrum-view input --check` (its count of rows not settled is the later parts' 144 rows, and no other); `python3 tools/spec_check.py ferrum-view --chunk input`.
+**Checks:** `python3 tools/spec_mutants.py ferrum-view input --check` (its count of rows not settled is the later parts' 121 rows, and no other); `python3 tools/spec_check.py ferrum-view --chunk input`.
