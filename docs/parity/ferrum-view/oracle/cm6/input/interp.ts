@@ -489,6 +489,20 @@
 //                                   leaves r.activeElement null while an element outside r is focused
 //   page.shadowActive {view: expr}  ["content" when view.root.activeElement is the view's contentDOM, null when it is
 //                                   null, else its tag name] {harness}
+//
+// S4 survivors, input part 3 (docs/parity/ferrum-view/oracle/cm6/input/gen-mut-3.ts; the card's section "input part 3,
+// survivors: input.ts lines 662 to 796"): an event that arrives during an update at an element that update removes, and
+// a DataTransfer without a file list.
+// Addition to an op above: event.fireDuringUpdate takes target, class and init as event.fire does (target "content"
+//   when absent, class "Event" when absent, init {} when absent; init is evaluated when the op runs, the event built
+//   and dispatched in the plugin's update); without them it dispatches new Event(type) on contentDOM as before. The
+//   plugin's update runs before the view redraws (mirrors/cm6/view/src/editorview.ts:324-327), so a target the same
+//   transaction removes is still in the document when the event is dispatched, and InputState defers the handler to a
+//   microtask (mirrors/cm6/view/src/input.ts:112), which runs after the redraw.
+//   clip.nullFiles {data}           [a new DataTransfer with setData(type, text) for each key of data, in its order,
+//                                   whose files reads null (an own property of the object, over DataTransfer's getter):
+//                                   a drop payload with no file list, which handlers.drop tests for truthiness
+//                                   (mirrors/cm6/view/src/input.ts:760-761)] {harness}
 import {EditorView, ViewPlugin, Decoration, WidgetType, keymap, dropCursor, rectangularSelection, crosshairCursor, lineNumbers,
   gutter, placeholder, highlightSpecialChars} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, Transaction, RangeSet, ChangeSet, Text} from "@codemirror/state"
@@ -554,9 +568,12 @@ o("event.fire", ["harness"], (a, p) => {
 })
 o("event.fireDuringUpdate", ["api", "callbacks"], (a, p) => {
   const when = p.ev(a.when), log = p.ev(a.log), type = a.type
+  // part 3 survivors: target, class and init as in event.fire
+  const cls = a.class ?? "Event", init = "init" in a ? {...A(p, a.init)} : null, target = a.target
   return ViewPlugin.define(view => ({update(u: any) {
     if (u.transactions.some((t: any) => t.effects.some((e: any) => e.is(when)))) {
-      log.push(["update-start"]); view.contentDOM.dispatchEvent(new Event(type)); log.push(["update-end"])
+      const ev = init ? new (EVENT_CLASSES()[cls])(type, init) : new (EVENT_CLASSES()[cls])(type)
+      log.push(["update-start"]); node(view, target).dispatchEvent(ev); log.push(["update-end"])
     }
   }}))
 })
@@ -1151,4 +1168,12 @@ o("view.createShadow", ["api"], (a, p) => {
 o("page.shadowActive", ["harness"], (a, p) => {
   const v = p.ev(a.view) as EditorView, act = v.root.activeElement
   return act == v.contentDOM ? "content" : act ? act.tagName : null
+})
+
+// S4 survivors, input part 3 (gen-mut-3.ts)
+o("clip.nullFiles", ["harness"], a => {
+  const d = new DataTransfer(); markRead(a.data)
+  for (const k in a.data) d.setData(k, a.data[k])
+  Object.defineProperty(d, "files", {value: null})
+  return d
 })
