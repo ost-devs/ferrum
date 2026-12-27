@@ -227,7 +227,7 @@ untrue; your section's check passes only once it is corrected.
 New fixtures go in `docs/parity/ferrum-view/oracle/cm6/input/gen-mut.ts` (ids from F1068). Write it only if you
 write a fixture, and then add `"gen-mut.ts"` last to the list of `input` in
 `docs/parity/ferrum-view/oracle/cm6/order.json`: a generator that writes none is not added. Questions go in
-`docs/parity/ferrum-view/raw/input-questions.jsonl` (ids from `input-q30`).
+`docs/parity/ferrum-view/raw/input-questions.jsonl` (ids from `input-q31`).
 
 **Write:** (the section "Survivors: every run" says which fields) `docs/parity/ferrum-view/raw/behaviors.jsonl`; `docs/parity/ferrum-view/raw/positions.jsonl`; `docs/parity/ferrum-view/raw/contracts.jsonl`; `docs/parity/ferrum-view/raw/inventory.jsonl`; `docs/parity/ferrum-view/raw/tests.jsonl`; `docs/parity/ferrum-view/raw/input-mutants.jsonl`; `docs/parity/ferrum-view/raw/input-skeleton.jsonl`; `docs/parity/ferrum-view/fixtures/input.jsonl`; `docs/parity/ferrum-view/oracle/cm6/input/`; `docs/parity/ferrum-view/oracle/cm6/order.json` (the line of `input` only); `docs/parity/ferrum-view/raw/input-questions.jsonl`.
 
