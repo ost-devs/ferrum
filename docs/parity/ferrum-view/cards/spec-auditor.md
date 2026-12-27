@@ -221,3 +221,24 @@ row, see "Another chunk's row" in the section "Rows".
 - the skeleton notes you changed;
 - your questions' ids;
 - then the two lines of `CLAUDE.md` "Reporting from a card".
+
+## coverage, render, after the survivors
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-s4-5.ts docs/parity/ferrum-view/raw/render-questions.jsonl -->
+
+**Redoes:** none
+
+Chunk `render`, its coverage site with no reason after the survivors' last merge, as the whole `python3 tools/spec_check.py ferrum-view` listed it: `mirrors/cm6/view/src/buildtile.ts:507`, kind `branch` in `docs/parity/ferrum-view/raw/coverage.jsonl` (`if (activeMarks.length)` in the `leave` callback of the tile walk). The coverage now merges one c8 report per page bundle by line and branch range (M126), so a never-run branch of a line counted run before is listed: read the site as that branch.
+
+For the site, one of three:
+- a fixture that reaches it, through `render`'s interpreter, in the new generator `docs/parity/ferrum-view/oracle/cm6/render/gen-s4-5.ts` (ids from F1056; the section "Fixtures" holds its forms, and the section "Survivors: every run" its paragraph "New fixtures" holds how a generator is written and named last in `render`'s line of `order.json`, never another chunk's line). The behavior that owns the branch states what the fixture shows, with its `corrected` entry where its text changes; none owning it, a new behavior does;
+- where no run reaches it, a `golden_note` on the behavior that owns its branch, naming the site as `` `mirrors/cm6/view/src/buildtile.ts:507` `` with why no run reaches it;
+- where no behavior owns it, a line in your report (`file:line`, why no input reaches it or why it is out of scope), from which the orchestrator writes the `verification.md` `## Coverage` entry.
+
+`python3 tools/spec_check.py ferrum-view --chunk render` takes off its coverage list each site `render`'s fixtures reach, so the list it prints last is what is left. Questions go in `docs/parity/ferrum-view/raw/render-questions.jsonl` (ids from `render-q30`), as the section "Rows" says.
+
+**Write:** as the section "Survivors: every run" lists, for `render`, without `docs/parity/ferrum-view/raw/render-mutants.jsonl`.
+
+**Checks:** `python3 tools/spec_check.py ferrum-view --chunk render` passes; give its last ten lines.
+
+**Final report:** how the site was settled (the fixture and the behavior, the note, or the report line), the behaviors corrected or added, your questions' ids, then the two lines of `CLAUDE.md` "Reporting from a card".
