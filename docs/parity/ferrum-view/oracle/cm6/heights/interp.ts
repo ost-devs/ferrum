@@ -204,8 +204,11 @@
 //   selection.range {anchor: arg, head: arg}   [EditorSelection.range(anchor, head)] anchor (pos), head (pos)
 //   selection.create {ranges: [expr]}   [EditorSelection.create(ranges)]
 // views {api}
-//   view.new {doc: arg, extensions: [expr], mount}   [new EditorView({doc, extensions, parent: <div id="editor">}),
-//                                     without parent when mount is false]
+//   view.new {doc: arg, extensions: [expr], mount, scrollTo?: expr}   [new EditorView({doc, extensions, parent:
+//                                     <div id="editor">}), without parent when mount is false; with scrollTo (an
+//                                     effect.scrollIntoView value) as the config's scrollTo when given (part 6's
+//                                     survivor run): EditorView's constructor stores it as the scroll target without
+//                                     moving the viewport (editorview.ts:206-207)]
 //   view.destroy {view: expr}        [view.destroy(); undefined]
 //   view.dispatch {view: expr, changes?: arg, selection?: arg, effects?: [expr]}   [view.dispatch({changes,
 //                                     selection, effects}) with the keys given; undefined] changes as ChangeSpec reads
@@ -478,6 +481,7 @@ o("selection.create", ["api"], (a, p) => EditorSelection.create(p.evs(a.ranges))
 o("view.new", ["api"], (a, p) => {
   const config: any = {doc: val(p, a.doc), extensions: p.evs(a.extensions)}
   if (a.mount) config.parent = editorParent()
+  if ("scrollTo" in a) config.scrollTo = p.ev(a.scrollTo)
   return new EditorView(config)
 })
 o("view.destroy", ["api"], (a, p) => { p.ev(a.view).destroy(); return undefined })

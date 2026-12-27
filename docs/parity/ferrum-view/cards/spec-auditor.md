@@ -222,25 +222,25 @@ row, see "Another chunk's row" in the section "Rows".
 - your questions' ids;
 - then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## heights part 6, survivors: ViewState.measure from line 335
+## heights part 7, survivors: ViewState.ensureLineGaps and ViewState.updateLineGaps
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/heights/gen-mut-6.ts docs/parity/ferrum-view/raw/heights-questions.jsonl -->
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/heights/gen-mut-7.ts docs/parity/ferrum-view/raw/heights-questions.jsonl -->
 
 **Redoes:** none
 
 The `survived` rows of `docs/parity/ferrum-view/raw/heights-mutants.jsonl` that carry neither `equivalent` nor
-`golden_note`, in `ViewState.measure` of `mirrors/cm6/view/src/viewstate.ts` from line 335 to line 376, the part from
-`if (measureContent)` (line 333) on: 26 rows at 21 entries, none at an entry
-`docs/parity/ferrum-view/raw/heights-skeleton.jsonl` notes. The part before line 333 is settled. The other rows of
-`viewstate.ts` are later parts': leave them as they are. In a `&&` or `||` chain over several lines, T8 puts each
-operator's row on its token's line (`tools/cm6/mutate.cjs:89-91`).
+`golden_note`, in `mirrors/cm6/view/src/viewstate.ts` from line 466 to line 556: 30 rows at 24 entries, in
+`ViewState.ensureLineGaps` and `ViewState.updateLineGaps`, none at an entry
+`docs/parity/ferrum-view/raw/heights-skeleton.jsonl` notes. The rows from line 564 on are the next part's: leave them as
+they are. In a `&&` or `||` chain over several lines, T8 puts each operator's row on its token's line
+(`tools/cm6/mutate.cjs:89-91`).
 
-New fixtures go in `docs/parity/ferrum-view/oracle/cm6/heights/gen-mut-6.ts` (ids from F0604, the one after
+New fixtures go in `docs/parity/ferrum-view/oracle/cm6/heights/gen-mut-7.ts` (ids from F0640, the one after
 `docs/parity/ferrum-view/fixtures/heights.jsonl`'s last). Write it only if you write a fixture, and then add
-`"gen-mut-6.ts"` last to the list of `heights` in `docs/parity/ferrum-view/oracle/cm6/order.json`: a generator that
+`"gen-mut-7.ts"` last to the list of `heights` in `docs/parity/ferrum-view/oracle/cm6/order.json`: a generator that
 writes none is not added. Questions go in `docs/parity/ferrum-view/raw/heights-questions.jsonl` (ids from
-`heights-q13`).
+`heights-q15`).
 
 **Write:** (the section "Survivors: every run" says which fields) `docs/parity/ferrum-view/raw/behaviors.jsonl`; `docs/parity/ferrum-view/raw/positions.jsonl`; `docs/parity/ferrum-view/raw/contracts.jsonl`; `docs/parity/ferrum-view/raw/inventory.jsonl`; `docs/parity/ferrum-view/raw/tests.jsonl`; `docs/parity/ferrum-view/raw/heights-mutants.jsonl`; `docs/parity/ferrum-view/raw/heights-skeleton.jsonl`; `docs/parity/ferrum-view/fixtures/heights.jsonl`; `docs/parity/ferrum-view/oracle/cm6/heights/`; `docs/parity/ferrum-view/oracle/cm6/order.json` (the line of `heights` only); `docs/parity/ferrum-view/raw/heights-questions.jsonl`.
 
-**Checks:** `python3 tools/spec_mutants.py ferrum-view heights --check` (its rows not settled are the 61 of `viewstate.ts` from line 466 to line 743); `python3 tools/spec_check.py ferrum-view --chunk heights`.
+**Checks:** `python3 tools/spec_mutants.py ferrum-view heights --check` (its rows not settled are the 31 of `viewstate.ts` from line 564 to line 743); `python3 tools/spec_check.py ferrum-view --chunk heights`.
