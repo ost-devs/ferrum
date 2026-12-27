@@ -16,6 +16,11 @@ Every agent with a definition is also told to run `python3 tools/ledger.py check
 its ceiling, and keeps the checkpoint lines in the summary (M110, `docs/decisions/method.md`). The text is given at
 the start rather than in each definition, so that it has one home.
 
+Every agent with a definition is also told to end its background commands before it reports: a survivor run of
+`ferrum-view` left one running after its report, which the session stopped, and the sentence the session then added to
+each spawn prompt held in the three runs after it (`docs/decisions/method.md` "2026-12-27 · The interval review after
+`input` part 8"); given here, it reaches every run without the session's memory.
+
 Input: the SubagentStart JSON on stdin (`agent_id`, `agent_type`). Output: `additionalContext`, or nothing.
 Trial: `printf '{"agent_id":"a1","agent_type":"spec-auditor"}' | python3 .claude/hooks/scratch_dir.py`.
 """
@@ -56,6 +61,9 @@ def main() -> int:
                  "the next part. Once your context is large it is compacted only at such a point, a commit or the end of "
                  "your turn (or at its ceiling), and the summary keeps every checkpoint line word for word; what you read "
                  "after the last one is read again after a compaction.")
+    texts.append("Before you report, end every command you started in the background that still runs (`TaskStop` with "
+                 "its id, or `kill`), or wait for it: a command left running goes on writing into the tree and using the "
+                 "machine under the run that comes after yours.")
     text = "\n\n".join(texts)
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": text}}))
     return 0

@@ -110,9 +110,12 @@ header the seed, the count and the checklist of `docs/workflow/specification.md`
 ## Survivors: every run
 
 You settle T8's survivors in your chunks. T8 (`tools/spec_mutants.py`) wrote into cm6's code, at each branch entry of a
-unit in the chunk's scope, mutants that force the entry's decision one way (`T` true, `F` false, `L` the left side
-only, `R` the right side only, after the left is evaluated (`tools/cm6/mutate.cjs` `__fmL`), `S` an early return or throw skipped, `Z` a loop run zero times, `N` `?.` nullish),
-and ran each on the fixtures that reach the entry. A `survived` row of `raw/<c>-mutants.jsonl` is a forced outcome
+unit in the chunk's scope, mutants that force the entry's decision one way, as `tools/cm6/mutate.cjs` defines them in
+its header and helpers (`__fmC`, `__fmL`, `__fmN`): `T` true and `F` false, the condition still evaluated; `L` the
+left side as the result, the right never evaluated; `R` the right side as the result, after the left is evaluated; `S`
+an early return or throw skipped, its expression not evaluated; `Z` a loop statement skipped, a `for`'s initializer included; `N` a `?.` chain
+`undefined`, the chain not evaluated. It ran each on the fixtures that reach the entry. Read the helpers before you
+judge whether a side effect of a condition, an operand or a chain happens under a mutant. A `survived` row of `raw/<c>-mutants.jsonl` is a forced outcome
 that no fixture of the chunk tells apart. Each says either that a case of cm6 is not pinned, or that the decision
 makes no difference Ferrum would reproduce.
 
