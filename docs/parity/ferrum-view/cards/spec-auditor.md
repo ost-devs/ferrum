@@ -111,7 +111,7 @@ header the seed, the count and the checklist of `docs/workflow/specification.md`
 
 You settle T8's survivors in your chunks. T8 (`tools/spec_mutants.py`) wrote into cm6's code, at each branch entry of a
 unit in the chunk's scope, mutants that force the entry's decision one way (`T` true, `F` false, `L` the left side
-only, `R` never short-circuiting, `S` an early return or throw skipped, `Z` a loop run zero times, `N` `?.` nullish),
+only, `R` the right side only, after the left is evaluated (`tools/cm6/mutate.cjs` `__fmL`), `S` an early return or throw skipped, `Z` a loop run zero times, `N` `?.` nullish),
 and ran each on the fixtures that reach the entry. A `survived` row of `raw/<c>-mutants.jsonl` is a forced outcome
 that no fixture of the chunk tells apart. Each says either that a case of cm6 is not pinned, or that the decision
 makes no difference Ferrum would reproduce.
@@ -212,26 +212,24 @@ row, see "Another chunk's row" in the section "Rows".
 - your questions' ids;
 - then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## input part 4, survivors: input.ts lines 852 to 945
+## input part 5, survivors: domchange.ts applyDOMChangeInner
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-mut-4.ts docs/parity/ferrum-view/raw/input-questions.jsonl -->
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-mut-5.ts docs/parity/ferrum-view/raw/input-questions.jsonl -->
 
 **Redoes:** none
 
-The `survived` rows of `docs/parity/ferrum-view/raw/input-mutants.jsonl` in `mirrors/cm6/view/src/input.ts` from line
-852 that carry neither `equivalent` nor `golden_note`: 16 rows at 13 entries, lines 852 to 945 (units
-`handlers.copy`/`handlers.cut`, `observers.focus`, `observers.compositionstart`/`compositionupdate` and
-`compositionEnd`/`observers.compositionend`), eight of them at entries
-`docs/parity/ferrum-view/raw/input-skeleton.jsonl` notes. They are the last rows of `input.ts`: parts 1 to 3 settled
-the others. The other 82 rows of `input` (`domchange.ts`, `domobserver.ts`, `dropcursor.ts`,
+The `survived` rows of `docs/parity/ferrum-view/raw/input-mutants.jsonl` in `mirrors/cm6/view/src/domchange.ts` in the
+unit `applyDOMChangeInner` (lines 185 to 203) that carry neither `equivalent` nor `golden_note`: 18 rows at 14
+entries, five of them at entries `docs/parity/ferrum-view/raw/input-skeleton.jsonl` notes. Parts 1 to 4 settled
+`input.ts`; the other 64 rows of `input` (the rest of `domchange.ts` from line 220, `domobserver.ts`, `dropcursor.ts`,
 `rectangular-selection.ts`) are later parts': leave them as they are. In a `&&` or `||` chain over several lines, T8
 puts each operator's row on its token's line (`tools/cm6/mutate.cjs:89-91`).
 
-New fixtures go in `docs/parity/ferrum-view/oracle/cm6/input/gen-mut-4.ts` (ids from F1115). Write it only if you
-write a fixture, and then add `"gen-mut-4.ts"` last to the list of `input` in
+New fixtures go in `docs/parity/ferrum-view/oracle/cm6/input/gen-mut-5.ts` (ids from F1128). Write it only if you
+write a fixture, and then add `"gen-mut-5.ts"` last to the list of `input` in
 `docs/parity/ferrum-view/oracle/cm6/order.json`: a generator that writes none is not added. Questions go in
 `docs/parity/ferrum-view/raw/input-questions.jsonl` (ids from `input-q33`).
 
 **Write:** (the section "Survivors: every run" says which fields) `docs/parity/ferrum-view/raw/behaviors.jsonl`; `docs/parity/ferrum-view/raw/positions.jsonl`; `docs/parity/ferrum-view/raw/contracts.jsonl`; `docs/parity/ferrum-view/raw/inventory.jsonl`; `docs/parity/ferrum-view/raw/tests.jsonl`; `docs/parity/ferrum-view/raw/input-mutants.jsonl`; `docs/parity/ferrum-view/raw/input-skeleton.jsonl`; `docs/parity/ferrum-view/fixtures/input.jsonl`; `docs/parity/ferrum-view/oracle/cm6/input/`; `docs/parity/ferrum-view/oracle/cm6/order.json` (the line of `input` only); `docs/parity/ferrum-view/raw/input-questions.jsonl`.
 
-**Checks:** `python3 tools/spec_mutants.py ferrum-view input --check` (its count of rows not settled is the later parts' 82 rows, and no other); `python3 tools/spec_check.py ferrum-view --chunk input`.
+**Checks:** `python3 tools/spec_mutants.py ferrum-view input --check` (its count of rows not settled is the later parts' 64 rows, and no other); `python3 tools/spec_check.py ferrum-view --chunk input`.
