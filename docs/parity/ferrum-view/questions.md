@@ -1665,3 +1665,14 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - The page's own scroll anchoring does not hide it: the scroller has `overflow-anchor: none` (`mirrors/cm6/view/src/theme.ts:52`).
 - **Blocks.** Nothing in S4; the design of the measure cycle at S5 (D4), and whether F0384 is a deviation row.
 - **Raised by.** The spec-auditor of the S4 survivor run of `view`, part 4 (its `view-q15`), 2026-12-26; moved here by the orchestrator.
+
+## Q168. `TilePointer.advance`'s test for a tile a walker refuses to skip reads the method `isComposite` instead of calling it, so the test's non-composite side is never taken
+- **Found.**
+  - `mirrors/cm6/view/src/tile.ts:561-562` (`TilePointer.advance`): `(!walker || walker.skip(next, 0, next.length) !== false || !next.isComposite)`. `isComposite` is a method (`tile.ts:59` `Tile.isComposite`, `:146` `CompositeTile.isComposite`), so `!next.isComposite` is false for every tile, and a tile whose `skip` returns false is entered (`tile.ts:567-570`) whether it is composite or not.
+  - In cm6's own walkers `skip` returns false only for composite tiles: the reuse walker for a composite (`mirrors/cm6/view/src/buildtile.ts:395-397`) and `preserve`'s `skip` at its final else (`buildtile.ts:491-492`), reached by a block wrapper only. T8's row 260 of `raw/render-mutants.jsonl` (`buildtile.ts:484` forced false) is the one run that makes `skip` return false for a leaf (a widget buffer); entering the zero-length leaf then leaves it at once with the state the skip gives (`tile.ts:541-544`), and the row survived on its 43 fixtures.
+- **Open because.** No cm6 code comment or `CHANGELOG.md` entry says whether the method reference is meant. With cm6's walkers no input reaches the side the expression appears to guard, so no fixture can tell the written expression from a call. `TilePointer.advance` is `CORE` (`raw/units.jsonl`); its survivor rows are a later part's of this step.
+- **Bears on it.**
+  - Observable: nothing with cm6's walkers. A Rust port that calls the method (a leaf refused by `skip` passed instead of entered) gives the same result for a zero-length leaf and differs only for a leaf with a length that a walker refuses, which no cm6 walker does (the run's deduction from the two return-false sites).
+  - Why it exists: none found (no comment at `tile.ts:561-562`; the condition reads as a guard so that a refused leaf is still passed).
+- **Blocks.** Nothing in the specification stage; the implementer's reading of `TilePointer.advance` (S5 and the code step of `tile.ts`).
+- **Raised by.** The spec-auditor of the S4 survivor run of `render`, part 3 (its `render-q29`), 2026-12-27; moved here by the orchestrator.
