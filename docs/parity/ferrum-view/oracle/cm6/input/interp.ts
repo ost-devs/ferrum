@@ -503,6 +503,20 @@
 //                                   whose files reads null (an own property of the object, over DataTransfer's getter):
 //                                   a drop payload with no file list, which handlers.drop tests for truthiness
 //                                   (mirrors/cm6/view/src/input.ts:760-761)] {harness}
+//
+// S4 survivors, input part 7 (docs/parity/ferrum-view/oracle/cm6/input/gen-mut-7.ts; the card's section "input part 7,
+// survivors: domobserver.ts EditContextManager.constructor"): the operating-system flags the text update reads, and a
+// root that gives no selection.
+//   browser.set {mac?, android?}    [sets those flags of cm6's browser module (mirrors/cm6/view/src/browser.ts, an
+//                                   object read at each use) for the rest of the program; undefined] {internal}: an
+//                                   android page builds the view's EditContextManager when the view is created
+//                                   (mirrors/cm6/view/src/domobserver.ts:87-90), and a program that sets the flags
+//                                   after that runs the manager's handlers under the operating-system flags it states,
+//                                   as a surface gives them to the text-input protocol (D8)
+//   page.rootSelectionNull {view: expr}   [undefined] {harness}: the view's root, a shadow root (view.createShadow),
+//                                   gets an own getSelection returning null, which cm6's getSelection then calls
+//                                   (mirrors/cm6/view/src/dom.ts:11-12): a root whose selection is unavailable, as the
+//                                   Selection API gives null for a document without a browsing context
 import {EditorView, ViewPlugin, Decoration, WidgetType, keymap, dropCursor, rectangularSelection, crosshairCursor, lineNumbers,
   gutter, placeholder, highlightSpecialChars} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, Transaction, RangeSet, ChangeSet, Text} from "@codemirror/state"
@@ -510,6 +524,7 @@ import {Language, Program, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
 import {findDiff, sameSelPos, applyDOMChangeInner} from "../../../../../../.harness/view/cm6/view/src/domchange"
 import * as extensionModule from "../../../../../../.harness/view/cm6/view/src/extension"
+import browser from "../../../../../../.harness/view/cm6/view/src/browser"
 
 const isExpr = (x: any) => !!x && typeof x == "object" && !Array.isArray(x) && ("$" in x || "op" in x)
 /** An `arg`: an expression's value, or the data as it is (read whole). */
@@ -1176,4 +1191,21 @@ o("clip.nullFiles", ["harness"], a => {
   for (const k in a.data) d.setData(k, a.data[k])
   Object.defineProperty(d, "files", {value: null})
   return d
+})
+
+// S4 survivors, input part 7 (gen-mut-7.ts)
+const BROWSER_FLAGS = ["mac", "android"]
+o("browser.set", ["internal"], a => {
+  for (const k of Object.keys(a)) if (k != "op" && k != "as" && k != "if" && !BROWSER_FLAGS.includes(k)) throw new Error("input: browser.set " + k)
+  for (const k of BROWSER_FLAGS) if (k in a) {
+    if (typeof a[k] != "boolean") throw new Error("input: browser.set " + k + " must be a boolean")
+    ;(browser as any)[k] = a[k]
+  }
+  return undefined
+})
+o("page.rootSelectionNull", ["harness"], (a, p) => {
+  const root: any = (p.ev(a.view) as EditorView).root
+  if (root.nodeType != 11) throw new Error("page.rootSelectionNull: the view's root is not a shadow root")
+  Object.defineProperty(root, "getSelection", {value: () => null, configurable: true})
+  return undefined
 })

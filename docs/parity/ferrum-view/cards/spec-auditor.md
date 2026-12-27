@@ -212,24 +212,25 @@ row, see "Another chunk's row" in the section "Rows".
 - your questions' ids;
 - then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## input part 7, survivors: domobserver.ts EditContextManager.constructor
+## input part 8, survivors: dropcursor.ts and rectangular-selection.ts
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-mut-7.ts docs/parity/ferrum-view/raw/input-questions.jsonl -->
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-mut-8.ts docs/parity/ferrum-view/raw/input-questions.jsonl -->
 
 **Redoes:** none
 
-The `survived` rows of `docs/parity/ferrum-view/raw/input-mutants.jsonl` in `mirrors/cm6/view/src/domobserver.ts` that
-carry neither `equivalent` nor `golden_note`: 29 rows at 19 entries, lines 588 to 675, all in the unit
-`EditContextManager.constructor` (the EditContext event handlers it installs), eleven of them at entries
-`docs/parity/ferrum-view/raw/input-skeleton.jsonl` notes. Parts 1 to 6 settled `input.ts` and `domchange.ts`; the
-other 17 rows of `input` (`dropcursor.ts`, `rectangular-selection.ts`) are part 8's: leave them as they are. In a `&&`
-or `||` chain over several lines, T8 puts each operator's row on its token's line (`tools/cm6/mutate.cjs:89-91`).
+The `survived` rows of `docs/parity/ferrum-view/raw/input-mutants.jsonl` that carry neither `equivalent` nor
+`golden_note`, now all in `mirrors/cm6/view/src/dropcursor.ts` (6 rows at 5 entries: `dropCursorPos.update`,
+`drawDropCursor.update`, `readPos` and `destroy`) and `mirrors/cm6/view/src/rectangular-selection.ts` (11 rows at 9
+entries: `getPos`, `rectangleFor`, `rectangleSelectionStyle`): 17 rows at 14 entries, four of them at entries
+`docs/parity/ferrum-view/raw/input-skeleton.jsonl` notes. They are the last rows of `input`: parts 1 to 7 settled the
+others. In a `&&` or `||` chain over several lines, T8 puts each operator's row on its token's line
+(`tools/cm6/mutate.cjs:89-91`).
 
-New fixtures go in `docs/parity/ferrum-view/oracle/cm6/input/gen-mut-7.ts` (ids from F1167). Write it only if you
-write a fixture, and then add `"gen-mut-7.ts"` last to the list of `input` in
+New fixtures go in `docs/parity/ferrum-view/oracle/cm6/input/gen-mut-8.ts` (ids from F1182). Write it only if you
+write a fixture, and then add `"gen-mut-8.ts"` last to the list of `input` in
 `docs/parity/ferrum-view/oracle/cm6/order.json`: a generator that writes none is not added. Questions go in
 `docs/parity/ferrum-view/raw/input-questions.jsonl` (ids from `input-q33`).
 
 **Write:** (the section "Survivors: every run" says which fields) `docs/parity/ferrum-view/raw/behaviors.jsonl`; `docs/parity/ferrum-view/raw/positions.jsonl`; `docs/parity/ferrum-view/raw/contracts.jsonl`; `docs/parity/ferrum-view/raw/inventory.jsonl`; `docs/parity/ferrum-view/raw/tests.jsonl`; `docs/parity/ferrum-view/raw/input-mutants.jsonl`; `docs/parity/ferrum-view/raw/input-skeleton.jsonl`; `docs/parity/ferrum-view/fixtures/input.jsonl`; `docs/parity/ferrum-view/oracle/cm6/input/`; `docs/parity/ferrum-view/oracle/cm6/order.json` (the line of `input` only); `docs/parity/ferrum-view/raw/input-questions.jsonl`.
 
-**Checks:** `python3 tools/spec_mutants.py ferrum-view input --check` (its count of rows not settled is part 8's 17 rows, and no other); `python3 tools/spec_check.py ferrum-view --chunk input`.
+**Checks:** `python3 tools/spec_mutants.py ferrum-view input --check` (its count of rows not settled is 0); `python3 tools/spec_check.py ferrum-view --chunk input`.
