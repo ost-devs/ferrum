@@ -40,7 +40,9 @@ One JSON object per line; ids stable once written; a row keeps its place in its 
   the join reads; `fixtures` and `golden_note`, one of them filled. A behavior missing here is missing from Ferrum; a
   `cm6` citing too wide a range fails the join. A row whose `text` a run shows wrong or narrower than its input class
   gets that field corrected and `corrected: [{"was": <the old text>, "fixtures": [<ids that show it>], "why": <one
-  line>}]` appended to (a row that has one keeps its entries).
+  line>}]` appended to (a row that has one keeps its entries). A text that states, as if it happened, the effect of a
+  branch its `golden_note` says no input reaches is corrected to the code's condition, with `fixtures: []` and a `why`
+  that names the note's site (Q181).
 - `raw/tests.jsonl`: `id, file, line, describe, name, generated, scenario, expected, behaviors[], class, class_reason,
   port_notes, chunk`.
 - `raw/throws.jsonl`: `cm6, kind, error, condition, protects, checkable, public_entry, behaviors[], fixtures[],

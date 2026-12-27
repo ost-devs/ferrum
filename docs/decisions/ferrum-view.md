@@ -962,3 +962,41 @@ The consultant, kind `question ferrum-view`, on five questions raised by the S4 
 **Binding text.** `docs/parity/ferrum-view/raw/improvements.jsonl` (`view.imp.021` to `.024`). `docs/parity/ferrum-view/plan.md`, the row "S4, second sample" (the fix runs' items). Q172, Q174, Q177, Q178 and Q179 removed from `docs/parity/ferrum-view/questions.md`. Ledger: the escape of class `decision`.
 
 **Checked against.** Rows 364, 386, 403 and 404 of `raw/render-mutants.jsonl` at 8151bdf5, read whole. `docview.ts:60-95`, `:590-620`. `heightmap.ts:140-213`, `:266-362`. The behaviors `view.HeightMapText.replace.B1`, `.B2`, `view.ViewState.constructor.B1` and their fixtures' ids. F0638's output in `fixtures/heights.jsonl`: the frame's `TypeError` is caught by the op, so no row of `raw/throws.jsonl` lists it. The units of `printing` and `fullPixelRange` in `raw/units.jsonl`: `CONTRACT`; `DOMObserver.onPrint`: `DROP`. The rows of `raw/improvements.jsonl` for their fields. `python3 .claude/hooks/guard.py paths consultant` on each path written.
+
+## 2026-12-27 · Q181 and Q182: a text on a branch no input reaches; the missed-compositionend work-around stays not ported
+Decided by the consultant, at the S4 boundary after the survivors and the coverage runs (call `question ferrum-view`).
+
+**Question.** Q181: `view.TileUpdate.preserve.render.B11` says "Leaving a line drops all active marks and the open count", while `mirrors/cm6/view/src/buildtile.ts:507` resets both only when active marks remain, and its `golden_note` says no run reaches that true side. The card's form for correcting a text asks for the fixtures that show it wrong, and none can. Q182: the work-around's character test at `domobserver.ts:625` is a literal without the `u` flag, so it matches eighteen ASCII characters and no Unicode property. Q26 decided not to port the work-around without this fact. Does Q26 stand, and what does Ferrum's proof do with the fixtures F1191 to F1218?
+
+**Decision.**
+1. *Q181.* A text that states, as if it happened, the effect of a branch its `golden_note` says no input reaches is corrected to the code's condition, with a `corrected` entry whose `fixtures` is empty and whose `why` names the note's site. B11 is corrected this way by `render`'s fix run of the second sample. No separate sweep: the fix runs of `render`, `heights` and `input` read their chunks' 21 behaviors whose `golden_note` names a site in backticks, and I read the other 13 at S5's approval.
+2. *Q182.* Q26 stands: the work-around (`domobserver.ts:623-627`) is not ported. `view.EditContextManager.constructor.B13` keeps cm6's result, and its text is marked not ported, as the unit's reason already says, by `input`'s fix run. At S5, `design.md`'s list of what has no counterpart takes the `input` fixtures the work-around changes. That list comes from a replay of `input` on the harness copy of cm6 with lines 623-627 removed, and that run is those fixtures' reference. They are never listed by reading.
+
+**Why.**
+- *Q181, what the text is for.* A test-writer and an implementer port from the text. An unconditional reset gives the same output as cm6 only if the note's reading is right, and the reading is a deduction. A text that keeps cm6's condition is right either way. The card's form asked for fixtures because a correction must show its evidence. Here the evidence is the note's site, which `tools/spec_check.py` `golden_stale` already checks: GOLDEN_STALE fails the run as soon as any fixture reaches a site the note names in backticks. So an empty `fixtures` list does not leave the correction unchecked.
+- *Q181, why no sweep of its own.* A text of this kind costs nothing while the note holds, and a note that stops holding fails `golden_stale`. The 34 behaviors with such a note are counted by a run over `raw/behaviors.jsonl` (render 7, heights 6, input 8, decoration 3, tooltip 3, motion 3, gutter 2, layer 1, extension 1). The three chunks whose producers run anyway in the second sample read their own. A run per chunk for the other 13 would cost about 100,000 each, while reading them at S5's approval costs a few thousand.
+- *Q182, does Q26's reason still hold?* The work-around exists because a browser's EditContext can fail to fire `compositionend` (the comment at `domobserver.ts:623`, CHANGELOG.md 6.44.0). That is a limit of the browser owning input. Under D8, Ferrum's composition ends when the surface's input method says so, through the protocol. The new fact is what the literal test matches, run in node over every UTF-16 unit: 18 characters, `AN\_abcehilmprtu{}`. It changes how often the work-around fires, not why it exists. In cm6, on the only page that has an EditContextManager (Android with `window.EditContext`, `domobserver.ts:87-90`), a deletion during a composition ends that composition next to most letters, every digit and every non-ASCII character, while the input method is still composing. The next update then reads as `input.type`, not `input.type.compose` (F1191 against F1193). Ferrum follows the input method's own end. For the person editing, that is the state the input method actually holds. D11 does not apply: D11 governs ported behavior, and this branch's disposition is Q26's, under the rule for browser work-arounds in "S1 dispositions (5)".
+- *Q182, the fixtures.* They record cm6 as it runs, and they stay as cm6's record. The precedent of `ferrum-state` ("S5, second part") applies: the fixtures a deviation leaves out are found by writing it into the harness copy and replaying. There, reading found 1 fixture where the replay found 170.
+
+**Alternatives.**
+- *Q181: leave B11's text as it is.* It gives the same output under the note's reading, but it states an effect cm6's code does not have. A port written from it rests on a deduction nobody checks.
+- *Q181: a sweep of all 34 rows by one run now.* It would cost about 100,000 for rows whose error cannot pass silently.
+- *Q182: port the work-around with the literal class (D11's floor).* That would end compositions that the input method is still running, for a browser defect a native surface does not have. It would also make a cm6 defect inside a browser work-around Ferrum's behavior.
+- *Q182: port the work-around with the class cm6's pattern names (`\p{Alphabetic}`, `\p{Number}`, `_`, the `u` flag as at `mirrors/cm6/state/src/charcategory.ts:16`).* A native surface has no missed `compositionend` to work around.
+
+**Confidence.** High on both.
+
+**Reopens.**
+- Q181: a fixture that reaches a site a `golden_note` names, which GOLDEN_STALE shows.
+- Q182: a surface whose platform drops the end of a composition. A web surface on Android's EditContext would meet cm6's browser defect, and under D8 the work-around would then be that surface's, with the class its pattern names. Not for the maintainer to decide, only to know: the literal class looks like a defect of cm6 that could be reported upstream. Whether to report it is theirs.
+
+**Binding text.** `docs/parity/ferrum-view/cards/spec-auditor.md` (the `corrected` form, Q181). `docs/parity/ferrum-view/plan.md`: the row "S4, second sample" (the items of the fix runs of `render` and `input`, and the `golden_note` reading of the three runs) and the row S5 (the other 13 rows, and the replay for the list of what has no counterpart). Q181 and Q182 removed from `docs/parity/ferrum-view/questions.md`.
+
+**Checked against.**
+- `tools/spec_check.py` `golden_stale` and GOLDEN_STALE, read whole: a backticked `mirrors/...:<line>` that the run reaches fails the run.
+- No tool reads `corrected` fields' `fixtures` (`grep` over `tools/`: only `spec_synth.py` prints the field). So the empty list is a card rule, and S5's re-reading of corrected rows is what reads it.
+- `buildtile.ts:505-511` read.
+- The count of 34 is from a run over `raw/behaviors.jsonl` at 2a77b9ea.
+- The 18 characters are from `node` over 0..0xFFFF on the literal at `domobserver.ts:625`, read at :623-627.
+- The record "S1 dispositions (5)", item 7, and the reason of `EditContextManager.constructor` in `raw/units.jsonl`.
+- `python3 .claude/hooks/guard.py paths consultant` on each path written: none outside.
