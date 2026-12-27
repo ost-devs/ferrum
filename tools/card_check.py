@@ -27,7 +27,10 @@ What it checks, each a failure when it does not hold:
             (`<prefix>.cm6.<nnn>`), improvement row (`<prefix>.imp.<nnn>`), fixture (`<chunk>:F<n>`), `D<n>` of
             .claude/rules/decisions.md and `N<n>` of .claude/rules/rust-naming-decisions.md the card names exists.
   next      the first id a card gives a run's new questions (`ids from `<chunk>-q<n>``) is above every id of that
-            prefix in docs/parity/<crate>/questions.md, docs/decisions/<crate>.md and the raw questions files.
+            prefix in docs/parity/<crate>/questions.md, docs/decisions/<crate>.md and the raw questions files; and
+            the first fixture id it gives (`ids from F<n>`) is the one after the last id of
+            docs/parity/<crate>/fixtures/<chunk>.jsonl, the chunk being the nearest `fixtures/<chunk>.jsonl` or
+            `oracle/cm6/<chunk>/` path of its paragraph (ids run per chunk file); a paragraph with no such path fails.
   state     (M99) no sentence that tells the run to create a file (`create`, `creates`, `created`, `creating` outside a
             backtick span, and not conditional: `if missing`, `if absent`, `if it does not exist`, `unless`) names a
             file (not a directory) that exists at the card's base: an existing file is added to, and a worker told to
@@ -277,6 +280,27 @@ def main():
         if int(n) <= used.get(c, 0):
             fail("next", f"{c}-q{n}: {c}-q{used[c]} is already written (questions.md, the decisions record or a raw "
                  f"questions file); the run's first id is {c}-q{used[c] + 1}")
+
+    # next, fixtures: the first fixture id a card gives a run (`ids from F<n>`) is the one after the last id of the
+    # chunk's fixtures file, the chunk named in the same paragraph by a `fixtures/<c>.jsonl` or `oracle/cm6/<c>/` path
+    # (heights part 1's section gave input's next id, F1191, where fixtures/heights.jsonl ended at F0504:
+    # docs/decisions/method.md "2026-12-27 · The interval review after `heights` part 5")
+    for para in re.split(r"\n\s*\n", text):
+        for m_ in re.finditer(r"ids from (F)(\d+)", para):
+            near = [(abs(c.start() - m_.start()), c.group(1))
+                    for c in re.finditer(r"(?:/fixtures/|/oracle/cm6/)([a-z]+)[/.]", para)]
+            if not near:
+                fail("next", f"F{m_.group(2)}: the paragraph that gives it names no `fixtures/<chunk>.jsonl` or "
+                     f"`oracle/cm6/<chunk>/` path, and fixture ids run per chunk file")
+                continue
+            c = min(near)[1]
+            t = tree.text(f"docs/parity/{crate}/fixtures/{c}.jsonl")
+            if t is None: continue
+            ids = [int(x) for x in re.findall(r'^\{"id":"F(\d+)"', t, re.M)]
+            want = max(ids) + 1 if ids else 1
+            if int(m_.group(2)) != want:
+                fail("next", f"F{m_.group(2)}: docs/parity/{crate}/fixtures/{c}.jsonl ends at F{want - 1:04d}; the "
+                     f"run's first fixture id is F{want:04d}")
 
     # covers
     for m_ in re.finditer(r"//\s*covers:([^`\n]*)", text):

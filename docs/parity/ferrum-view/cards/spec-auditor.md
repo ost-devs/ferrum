@@ -176,7 +176,8 @@ one of three ways:
 
 **Settle unit by unit.** For each unit (or a few whose entries one case settles), write its cases, run your generator
 again, show them with `--write`, write its `equivalent` and `golden_note` rows and correct its behaviors; then run
-`python3 tools/ledger.py checkpoint '<rows settled, by id; the unit next>'` before you read the next unit. Your context
+`python3 tools/ledger.py checkpoint '<rows settled, by id; the unit next>'` before you read the next unit. A unit your section cuts by line, or one of more than ten entries, you settle the
+same way in groups of a few entries in line order, with a checkpoint after each group. Your context
 is compacted only at such a point (from 250,000), and the summary keeps every checkpoint line word for word; a run that
 probes every unit before it writes one carries all of it to its first checkpoint (`motion` part 2 read to 264,485
 tokens before its first, and read its sources again after a compaction).
@@ -186,6 +187,12 @@ A skeleton note that you find untrue you correct or remove, and a behavior then 
 behavior's text says what the fixture shows. `spec_check --chunk` fails on each such note of your chunk, whoever's
 fixture reached the site (M125); a site a note only cites as evidence is written without backticks. You write an outcome
 into `raw/<c>-mutants.jsonl` only through the tool's `--write`. By hand you write only `equivalent` and `golden_note`.
+
+A result you see outside your rows that no behavior states (a dry run of your generator, a probe of another unit) is a
+question, not a case of your run. Keep the program that showed it as a case of a probe file in your chunk's
+`oracle/cm6/<c>/` (a `probe-*.ts` committed with your output, as `heights/probe-viewstate-c.ts` holds its cases), and
+let the question cite the probe and the case: a run's result reaches a reader only as committed output (Q174's height 0
+rests on a dry run nobody kept).
 
 **New fixtures** go in the new generator your section names. Write it only if you write a fixture, and then add it
 last to your chunk's list in `order.json`: `spec_check --chunk` regenerates, in a work copy, every generator `order.json`
