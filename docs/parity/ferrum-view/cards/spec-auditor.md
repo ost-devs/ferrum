@@ -153,6 +153,14 @@ one of three ways:
     `private`. A class set closed on any other ground is no reason (a class cm6 exports for clients to extend, such as
     `WidgetType` or `GutterMarker`, is open).
 
+  A value the page measures (a rectangle, a size, a line height, a scale, a scroll offset, a pointer's coordinates)
+  reaches Ferrum as an answer a surface gives through the layout contract (D4) or with an event (D8), computed by its
+  own text system. What the runner's Chromium gives, or never gives, is therefore no reason: a size or height of 0, a
+  scale other than 1 and a negative coordinate are answers a surface can give (an element not shown, a zoomed view,
+  text scrolled above the viewport). Settle such a row by a case the page can make (`font-size: 0`, `display: none`, a
+  CSS transform, a scroll) or by the code alone. Whether a size, a height or a scale can be negative, NaN or infinite is
+  Q171's, decided with D4: an `equivalent` that rests on that names Q171.
+
   Where the domain of an input is unsettled (whether a class is closed, a number's range), raise a question and write
   the row's `equivalent` with the reason it would rest on and the question's id: `--check` then passes, and the
   consultant's answer settles the row (`decoration`'s rows 131 and 136 did so with Q158).

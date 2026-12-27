@@ -1706,3 +1706,16 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Not verified: browsers other than Chromium 156 (the runner's); Firefox's ShadowRoot has no getSelection but has activeElement with the same retargeting (not run).
 - **Blocks.** The D8 surface contract of handlers.mousedown's focus handling (what a surface does with another element's focus when the editor cannot take it), at S3's design of the input contract.
 - **Raised by.** The spec-auditor of the S4 survivor run of `input`, part 2 (its `input-q32`), 2026-12-27; moved here by the orchestrator.
+
+## Q171. Which numbers a surface's geometry answers can carry is not settled before D4, and survivor rows at guards on measured values rest on it
+- **Found.**
+  - `raw/heights-mutants.jsonl` holds `survived` rows not yet settled at guards that read measured values: `mirrors/cm6/view/src/viewstate.ts:279` (`if (domRect.width && domRect.height)`, `ViewState.measure`), `:281` (`scaleX > .005`), `:338` (`lineHeight > 0`), `:346-347` (the signs of `dTop` and `dBottom`), and `mirrors/cm6/view/src/heightmap.ts:464-465`, `:473` (`HeightMapGap.updateHeight`, where -1 and -2 are sentinels beside measured heights).
+  - `view.TextTile.coordsIn.render.B6` (the high row escape of 2026-12-27, made by S2 `render` (a) part 3, 43297966) said Chromium's one-character ranges never give a zero-width rectangle, so `tile.ts:424`'s replacement changed no value; a soft hyphen at a soft wrap gives one (F1048, F1049, F1052, F1053).
+  - Row 97 of `raw/view-mutants.jsonl` (`dom.ts:228`) settles its `equivalent` partly on the bounding box's sides being finite.
+- **Open because.** D12 excludes a negative, fractional, NaN or infinite position, length, count or index, and names no geometry number (a size, a height, a scale, a coordinate). D4, the layout contract, is decided at S5. The method review after `input` part 2 (`docs/decisions/method.md`, 2026-12-27) settled for the survivor runs that a size or height of 0, a scale other than 1 and a negative coordinate are answers a surface can give; it left negative, NaN and infinite sizes, heights and scales to D4.
+- **Bears on it.**
+  - In Ferrum these numbers are a surface's answers, computed by its text system (GPUI's, `cosmic-text`), not a browser's layout. cm6's code compares them, and every comparison with NaN is false, so a NaN height takes the branch a comparison's false side gives (deduction from the lines above).
+  - A browser's layout gives finite numbers and boxes of non-negative size (deduction; not verified against CSSOM for every reader cm6 calls).
+  - Observable where such a value is given: which lines the height map measures, the scale the view applies, whether a measure is skipped.
+- **Blocks.** The `equivalent` of any survivor row of `heights` or of `input`'s later parts that rests on it (the card's "Survivors: every run" names Q171); row 97 of `raw/view-mutants.jsonl` if NaN or an infinite side is admitted; D4's types at S5.
+- **Raised by.** The consultant, at the method review after `input` part 2, 2026-12-27.

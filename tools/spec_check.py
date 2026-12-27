@@ -88,9 +88,11 @@ nothing there, since runs of several chunks overlap and the file is every chunk'
 the chunks it does not run, and its own from its run, for the count below.
 
 With or without a run it reads the consultant's raw/decisions.jsonl and raw/replay.jsonl (specification.md §4):
-  ops not only api or harness without a row of raw/replay.jsonl   a count, not a failure: an op added after the
-                                           consultant wrote the file waits for the consultant; the specification is
-                                           approved at zero
+  ops not only api, nor only harness in a Node chunk, without a row of raw/replay.jsonl
+                                           a count, not a failure: an op added after the consultant wrote the file
+                                           waits for the consultant; the specification is approved at zero. An op only
+                                           harness of a browser chunk (order.json `engines`) is counted: it can set
+                                           what cm6 reads or read what cm6 drew (M127)
   a fixture a row of raw/decisions.jsonl lists that does not exist, a fixture listed twice in a row, a row of
   raw/replay.jsonl with an unknown `how`   failures
 
@@ -831,9 +833,12 @@ def main():
         how = {(r["chunk"], r["op"]): r.get("how") for r in rows(rp)}
         unknown = sorted(f"{c}/{o}" for (c, o), h in how.items() if h not in ("run", "test", "part", "identity", "none", "skip"))
         if unknown: bad.append(f"raw/replay.jsonl: unknown `how` for {unknown[:10]}")
-        plain = lambda k: set(k) <= {"api"} or set(k) <= {"harness"}
-        waiting = sorted(f"{o['chunk']}/{o['op']}" for o in ops_now if not plain(o["kinds"]) and (o["chunk"], o["op"]) not in how)
-        print(f"ops not only api or harness without a row of raw/replay.jsonl: {len(waiting)}" + (f" {waiting}" if waiting else ""))
+        # an op only `harness` of a Node chunk is a computation of the program (ferrum-state's `let`, `slice`), which
+        # the replayer's evaluator runs; in a browser chunk it can set what cm6 reads (a scroll, the focus, the visual
+        # viewport) or read what cm6 drew, and the design decides it (M127)
+        plain = lambda o: set(o["kinds"]) <= {"api"} or (set(o["kinds"]) <= {"harness"} and engines.get(o["chunk"]) != "browser")
+        waiting = sorted(f"{o['chunk']}/{o['op']}" for o in ops_now if not plain(o) and (o["chunk"], o["op"]) not in how)
+        print(f"ops not only api, nor only harness in a Node chunk, without a row of raw/replay.jsonl: {len(waiting)}" + (f" {waiting}" if waiting else ""))
 
         # the language's own cases (tools/cm6/lang-cases.ts): the reference of a replayer's evaluator
         lc = subprocess.run(["npx", "--yes", "tsx", "--tsconfig", os.path.join(".harness", pkg, "tsconfig.json"),
