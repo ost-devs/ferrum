@@ -2,7 +2,7 @@
   "package": "view",
   "chunks": {
     "decoration": ["gen.ts", "gen-s4.ts", "gen-fix.ts", "gen-mut.ts"],
-    "heights": ["gen-1.ts", "gen-2.ts", "gen-s4.ts", "gen-s4-2.ts", "gen-fix.ts"],
+    "heights": ["gen-1.ts", "gen-2.ts", "gen-s4.ts", "gen-s4-2.ts", "gen-fix.ts", "gen-mut.ts"],
     "layer": ["gen.ts", "gen-s4.ts", "gen-fix.ts", "gen-mut.ts"],
     "tooltip": ["gen.ts", "gen-s4.ts", "gen-s4-2.ts", "gen-fix.ts", "gen-mut.ts", "gen-mut-2.ts", "gen-mut-3.ts", "gen-mut-4.ts", "gen-mut-5.ts", "gen-mut-6.ts"],
     "view": ["gen.ts", "gen-2.ts", "gen-s4.ts", "gen-fix.ts", "gen-mut.ts", "gen-mut-2.ts", "gen-mut-3.ts", "gen-mut-4.ts", "gen-mut-5.ts", "gen-mut-6.ts"],
