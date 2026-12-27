@@ -1691,3 +1691,18 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Row 328's forced side differs from cm6 only for NaN: if NaN is input Ferrum's types can express, the row needs a case instead of its equivalent.
 - **Blocks.** The equivalent of T8 row 328 (S4 survivors, input part 1) rests on the answer; the S5 signature of setTabFocusMode (view.cm6.051) and its conformance fixtures.
 - **Raised by.** The spec-auditor of the S4 survivor run of `input`, part 1 (its `input-q31`), 2026-12-27; moved here by the orchestrator.
+
+## Q170. A press on an editor that cannot take the focus removes another element's focus when the editor's root is the document, and leaves it when the root is a shadow root and the focused element is outside it
+- **Found.** (item `view.cm6.064`)
+  - mirrors/cm6/view/src/input.ts:629-633 (handlers.mousedown): after focusPreventScroll(view.contentDOM), `let active = view.root.activeElement; if (active && !active.contains(view.contentDOM)) (active as HTMLElement).blur()`.
+  - F0904 and F0922 (C.focusFails, behavior view.handlers.mousedown.B7): root the document, editable false, an <input> focused: after the press the active element is the body, the view unfocused, a select.pointer transaction at the press.
+  - F1093 and F1094 (M.shadowNullActive, behavior view.handlers.mousedown.B7): the same editor mounted with view.createShadow (parent and root an open shadow root), an <input> of the page focused: after the press the shadow root's activeElement is null, the page's active element is still the <input>, a select.pointer transaction at the press, no error.
+  - mirrors/cm6/view/CHANGELOG.md:815 (6.26.4): 'Make sure that clicking an unfocusable editor still remove focus from any other focused elements.'
+- **Open because.** cm6's code gives both results as recorded; the CHANGELOG entry that introduced the blur states the intent for every unfocusable editor, and a shadow root's activeElement is null whenever the focused element is outside that root (the DOM's retargeting), so the `active &&` guard skips the blur in exactly the case the entry names. The unit's reason (raw/units.jsonl handlers.mousedown: 'blurring another focused DOM element is not ported') and the skeleton note of input.ts:632 leave the blur out of Ferrum, but say nothing about whether the surface contract of D8 carries the intent (another element loses the focus) or cm6's result, which differs by root kind.
+- **Bears on it.**
+  - The difference exists because of the browser's focus model (a shadow root reports no active element for focus outside it), not because of an editor need: the CHANGELOG entry describes one intent for both cases (deduction from the entry and the code).
+  - Observable to a page: which element has the keyboard focus after a click on a read-only or non-editable editor (editable false), and so where the next keys go.
+  - Who meets it: editors embedded in web components (EditorView's `root` option, getRoot in mirrors/cm6/view/src/dom.ts); a native surface has no shadow roots, so for Ferrum the question is only which of the two results the D8 surface contract states, if any.
+  - Not verified: browsers other than Chromium 156 (the runner's); Firefox's ShadowRoot has no getSelection but has activeElement with the same retargeting (not run).
+- **Blocks.** The D8 surface contract of handlers.mousedown's focus handling (what a surface does with another element's focus when the editor cannot take it), at S3's design of the input contract.
+- **Raised by.** The spec-auditor of the S4 survivor run of `input`, part 2 (its `input-q32`), 2026-12-27; moved here by the orchestrator.

@@ -475,6 +475,20 @@
 //                                   iOS; the runner's page.visualViewport divides height and scale alike, so the
 //                                   ratio iosVirtualKeyboardOpen computes (mirrors/cm6/view/src/input.ts:280-283)
 //                                   stays 1 under it (F0878); page.viewportRead reads the value set here
+//
+// S4 survivors, input part 2 (docs/parity/ferrum-view/oracle/cm6/input/gen-mut-2.ts; the card's section "input part 2,
+// survivors"): the window's horizontal scroll, a focus handler that dispatches, and a view inside a shadow root.
+//   page.windowScroll {}            [{scrollX, scrollY} of the window] {harness}
+//   ext.dispatchOn {type, userEvent}   [EditorView.domEventHandlers({[type]: f})] {api, callbacks}: f(event, view)
+//                                   calls view.dispatch({userEvent}) (a transaction with no change, selection or
+//                                   effect) and returns false
+//   view.createShadow {doc?: arg, extensions?: [arg]}   [new EditorView({state: EditorState.create(c), parent: r,
+//                                   root: r}), r the open shadow root of a new <div class="shadow-host"> appended to
+//                                   <div id="editor">] {api}: c holding the keys given, as in view.create; the page's
+//                                   stylesheet does not reach inside r (the view's own themes do), and focus inside r
+//                                   leaves r.activeElement null while an element outside r is focused
+//   page.shadowActive {view: expr}  ["content" when view.root.activeElement is the view's contentDOM, null when it is
+//                                   null, else its tag name] {harness}
 import {EditorView, ViewPlugin, Decoration, WidgetType, keymap, dropCursor, rectangularSelection, crosshairCursor, lineNumbers,
   gutter, placeholder, highlightSpecialChars} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, Transaction, RangeSet, ChangeSet, Text} from "@codemirror/state"
@@ -1115,4 +1129,26 @@ o("page.keyboard", ["harness"], a => {
   if (!(typeof a.height == "number" && a.height > 0)) throw new Error("page.keyboard: height must be a number > 0")
   Object.defineProperty(window.visualViewport!, "height", {get: () => a.height, configurable: true})
   return undefined
+})
+
+// S4 survivors, input part 2 (gen-mut-2.ts)
+o("page.windowScroll", ["harness"], () => ({scrollX: window.scrollX, scrollY: window.scrollY}))
+o("ext.dispatchOn", ["api", "callbacks"], a => {
+  const userEvent = a.userEvent
+  if (typeof userEvent != "string") throw new Error("ext.dispatchOn: userEvent must be a string")
+  return EditorView.domEventHandlers({[a.type]: (_e: Event, view: EditorView) => { view.dispatch({userEvent}); return false }})
+})
+o("view.createShadow", ["api"], (a, p) => {
+  const c: any = {}
+  if ("doc" in a) c.doc = A(p, a.doc)
+  if ("extensions" in a) c.extensions = a.extensions.map((x: any) => A(p, x))
+  const host = document.createElement("div")
+  host.className = "shadow-host"
+  editorParent().appendChild(host)
+  const root = host.attachShadow({mode: "open"})
+  return new EditorView({state: EditorState.create(c), parent: root, root})
+})
+o("page.shadowActive", ["harness"], (a, p) => {
+  const v = p.ev(a.view) as EditorView, act = v.root.activeElement
+  return act == v.contentDOM ? "content" : act ? act.tagName : null
 })
