@@ -24,8 +24,10 @@ What. On every compaction it allows, its stdout becomes instructions for the sum
 output"): keep the assignment and each item's state, carry facts from reads and runs as places to read again, and
 keep the run's checkpoint lines word for word, which it reads from the transcript.
 
-Log. Each decision is one line of `.scratch/compact-log.jsonl` (agent, trigger, context, safe, decision), read for
-M110's measurement (the share of compactions at a safe point) and M109's count.
+Log. Each decision is one line of `.scratch/compact-log.jsonl` (agent, trigger, context, safe, why, decision), read
+for M110's measurement (the share of compactions at a safe point) and M109's count; `why` names what made the point
+safe (`checkpoint`, `commit`, `end of turn`), so that a reading of the log never infers it (M128: a compaction at a
+checkpoint was read as one at the end of a turn).
 
 Input: the PreCompact JSON on stdin; a subagent's transcript is found from `transcript_path` and `agent_id`
 (`docs/workflow/README.md` §8). Exit 0 always. For a trial, FERRUM_COMPACT_SOFT, FERRUM_COMPACT_HARD and
@@ -61,9 +63,9 @@ def transcript(data):
 
 
 def state(path):
-    """(context, safe, checkpoints): the last request's input, whether the agent's last message ended at a safe point,
-    and the text of every checkpoint call, in order."""
-    context, safe, checkpoints, current, calls = None, False, [], None, []
+    """(context, why, checkpoints): the last request's input, what made the agent's last message a safe point
+    (`checkpoint`, `commit`, `end of turn`, or None), and the text of every checkpoint call, in order."""
+    context, why, checkpoints, current, calls = None, None, [], None, []
     with open(path, encoding="utf-8") as f:
         for line in f:
             if '"assistant"' not in line:
@@ -88,8 +90,9 @@ def state(path):
                     c = CHECKPOINT.search(cmd)
                     if c:
                         checkpoints.append(" ".join(c.group(1).split())[:600])
-            safe = not calls or any(SAFE.search(c) for c in calls)
-    return context, safe, checkpoints
+            why = ("end of turn" if not calls else "checkpoint" if any(CHECKPOINT.search(c) for c in calls)
+                   else "commit" if any(SAFE.search(c) for c in calls) else None)
+    return context, why, checkpoints
 
 
 def main() -> int:
@@ -97,17 +100,17 @@ def main() -> int:
         data = json.load(sys.stdin)
     except ValueError:
         data = {}
-    context, safe, checkpoints, decision = None, None, [], "allow: transcript not read"
+    context, why, checkpoints, decision = None, None, [], "allow: transcript not read"
     if data.get("trigger") == "manual":
         decision = "allow: manual"
     else:
         try:
-            context, safe, checkpoints = state(transcript(data))
+            context, why, checkpoints = state(transcript(data))
             if context is None:
                 decision = "allow: no size in the transcript"
             elif context >= HARD:
                 decision = "allow: ceiling"
-            elif context >= SOFT and safe:
+            elif context >= SOFT and why:
                 decision = "allow: safe point"
             else:
                 decision = "block"
@@ -119,7 +122,8 @@ def main() -> int:
             f.write(json.dumps({"time": datetime.datetime.now().isoformat(timespec="seconds"),
                                 "agent_id": data.get("agent_id"), "agent_type": data.get("agent_type"),
                                 "trigger": data.get("trigger"), "session_id": data.get("session_id"),
-                                "context": context, "safe": safe, "decision": decision}) + "\n")
+                                "context": context, "safe": why is not None if context is not None else None,
+                                "why": why, "decision": decision}) + "\n")
     except OSError:
         pass
     if decision == "block":

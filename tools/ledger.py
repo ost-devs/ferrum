@@ -18,9 +18,12 @@
                                                          the largest results that arrived alone between two requests;
                                                          --timeline prints one line per request instead: its number,
                                                          the context it sent, its own output, and what its tool calls
-                                                         touched (a path, or a command's first words), so that a pilot's
-                                                         size is split by part of its card from the transcript, never
-                                                         from the worker's own count (M39)
+                                                         touched (a path, or a command's first words; the text of a
+                                                         `ledger.py checkpoint` anywhere in a command, and `[git commit]`),
+                                                         and a line for each compaction and each message the run
+                                                         received, so that a pilot's size is split by part of its card
+                                                         from the transcript, never from the worker's own count (M39),
+                                                         and where a run checkpointed is read, not guessed (M128)
     python3 tools/ledger.py watch <agent id | transcript.jsonl> --estimate <tokens> (--report <tokens> --stop <tokens> | --resume) [--poll <s>] [--find <s>]
                                                          waits, printing nothing, while a running worker's context (the
                                                          `tokens` of `usage`) grows; at --report (1.5 times the estimate;
@@ -345,12 +348,34 @@ def sizes(path):
     return len(seen), (last + fallen if last is not None else None), total
 
 
+def compact_patterns():
+    """The patterns `.claude/hooks/compact_brief.py` reads a safe point by: one home for what a checkpoint call is."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("compact_brief", os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".claude", "hooks", "compact_brief.py"))
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    return mod.CHECKPOINT, re.compile(r"\bgit\s+commit\b")
+
+
 def timeline(path):
-    """One line per request: number, context sent, own output, what its tool calls touched (M39)."""
-    seen, rows = {}, []
+    """One line per request: number, context sent, own output, what its tool calls touched (M39). A call that runs
+    `ledger.py checkpoint` anywhere in its command shows the checkpoint's text, and one that runs `git commit` says so,
+    because a command's first words hide a checkpoint chained after a heredoc; a compaction and a message the run
+    received (a resume) are lines of their own (M128: two runs read as writing no checkpoint had written them)."""
+    checkpoint, commit = compact_patterns()
+    seen, rows, events = {}, [], {}
     for line in open(path, encoding="utf-8"):
-        try: m = json.loads(line).get("message")
+        try: o = json.loads(line)
         except ValueError: continue
+        if o.get("type") == "system" and o.get("subtype") == "compact_boundary":
+            events.setdefault(len(rows), []).append(f"compacted (preTokens {(o.get('compactMetadata') or {}).get('preTokens')})")
+            continue
+        m = o.get("message")
+        if o.get("type") == "user" and isinstance(m, dict) and isinstance(m.get("content"), str) and rows:
+            t = " ".join(m["content"].split())
+            if not t.startswith("<system-reminder>"):
+                events.setdefault(len(rows), []).append("message: " + t[:100])
+            continue
         if not isinstance(m, dict) or m.get("role") != "assistant": continue
         k = m.get("id")
         if k not in seen:
@@ -360,14 +385,20 @@ def timeline(path):
         for b_ in m.get("content") if isinstance(m.get("content"), list) else []:
             if b_.get("type") != "tool_use": continue
             i = b_.get("input") or {}
-            what = i.get("file_path") or " ".join(str(i.get("command") or i.get("pattern") or "").split())
-            what = re.sub(r"^cd \S+ && ", "", what)[:100]
+            cmd = str(i.get("command") or "")
+            c = checkpoint.search(cmd)
+            if c: what = "CHECKPOINT " + " ".join(c.group(1).split())[:100]
+            else:
+                what = i.get("file_path") or " ".join(str(i.get("command") or i.get("pattern") or "").split())
+                what = re.sub(r"^cd \S+ && ", "", what)[:100]
+            if commit.search(cmd): what += " [git commit]"
             if (b_["name"], what) not in [tuple(x) for x in rows[seen[k]][2]]: rows[seen[k]][2].append((b_["name"], what))
     prev = 0
     for n, (ctx, out, calls) in enumerate(rows, 1):
-        if not ctx: continue
-        print(f"{n:4} {ctx:8,} +{ctx - prev:7,} out {out:6,}  " + " | ".join(f"{t}: {w}" for t, w in calls))
-        prev = ctx
+        if ctx:
+            print(f"{n:4} {ctx:8,} +{ctx - prev:7,} out {out:6,}  " + " | ".join(f"{t}: {w}" for t, w in calls))
+            prev = ctx
+        for e in events.get(n, []): print(f"     ---- {e}")
 
 
 def efforts(path):
@@ -415,7 +446,8 @@ Then end your run with your report, and begin it with your account:
 4. where your tokens went beyond what your card priced, and what in your card was missing, unclear or wrong for this work (a file or tool it did not name, an item whose scope it did not bound, an instruction you had to interpret), each with the item it concerns;
 5. what in your output you are least sure of: a line number, quote, output or count you wrote from memory or from a summary rather than from a fresh read;
 6. what each item left needs to read or run.
-Above {stop:,} tokens your run is stopped without a report."""
+Above {stop:,} tokens your run is stopped without a report.
+If you are resumed, both lines move on with your run: you are told again when you reach the next one, and until then this message no longer applies, so you finish what the resume asks without stopping for your size (a resumed run of `ferrum-view`'s S4 stopped short of its next line, believing it had reached a ceiling)."""
 
 
 def checkpoint(text):

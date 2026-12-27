@@ -3,6 +3,7 @@
 docs/parity/ferrum-view/plan.md, the row "Join").
 
     python3 tools/spec_join.py <crate> [--dry-run]
+    python3 tools/spec_join.py <crate> --questions [--dry-run]
 
 Reads the chunks of oracle/cm6/order.json and, for each chunk c, docs/parity/<crate>/raw/c-behaviors.jsonl,
 c-throws.jsonl, c-contracts.jsonl, c-tests.jsonl, c-positions.jsonl and c-questions.jsonl, and writes:
@@ -23,6 +24,9 @@ It fails, writing nothing, on a generator or interpreter under oracle/cm6/ (prob
 files outside a comment (its regeneration would fail once the file is gone), on a behavior or test id two chunks hold, on a joined file that already holds rows
 with a `chunk`, and on a chunk question without one of the fields of the shape. --dry-run prints the counts and writes
 nothing.
+--questions, after the join: each raw/<c>-questions.jsonl a later run wrote becomes questions.md entries as above (the
+same numbering, shape and Raised by line), and the files are removed only after questions.md reads back with every new
+entry; a question missing a field fails it, writing nothing. The merge of a run that raised questions uses it.
 """
 import glob, json, os, re, sys
 
@@ -59,6 +63,57 @@ def with_chunk(r, c):
     out = dict(r); out["chunk"] = c; return out
 
 
+def question_entries(crate, base, chunks, per_questions, bad):
+    """(qpath, qtext, entries, n): the questions.md entries for the chunk questions in `per_questions` (chunk -> rows),
+    numbered after the highest Q id the crate has used; a question missing a field of the shape goes to `bad`."""
+    qpath = os.path.join(base, "questions.md")
+    qtext = open(qpath, encoding="utf-8").read() if os.path.exists(qpath) else f"# {crate}: questions for the consultant\n"
+    # the ids the crate has used: the entries of its questions.md, and every Q id its decisions and plan name, but an id
+    # followed within 40 characters by another crate's name ("Q128 of `ferrum-state`") is that crate's
+    other = r"\bQ(\d+)\b(?![^.;\n]{0,40}`ferrum-(?!" + re.escape(crate[len("ferrum-"):]) + r"`))"
+    used = [int(x) for x in re.findall(r"^## Q(\d+)\.", qtext, re.M)]
+    for p in (os.path.join(ROOT, "docs", "decisions", f"{crate}.md"), os.path.join(base, "plan.md")):
+        if os.path.exists(p): used += [int(x) for x in re.findall(other, open(p, encoding="utf-8").read())]
+    n = max(used or [0])
+    entries = []
+    for c in per_questions:
+        for q in per_questions[c]:
+            miss = [f for f in FIELDS if not q.get(f)]
+            if miss: bad.append(f"{q.get('id')}: no {', '.join(miss)}"); continue
+            n += 1
+            entries.append(repoint(f"## Q{n}. {q['problem']}\n"
+                           f"- **Found.**{bullets(q['found'])}\n"
+                           f"- **Open because.**{bullets(q['open_because'])}\n"
+                           f"- **Bears on it.**{bullets(q['bears_on'])}\n"
+                           f"- **Blocks.**{bullets(q['blocks'])}\n"
+                           f"- **Raised by.** {q['raised_by']} (chunk question {q['id']}, item {q.get('item_id') or 'none'}).\n", chunks))
+    return qpath, qtext, entries, n
+
+
+def move_questions(crate, base, raw, chunks, dry):
+    """--questions: after the join, a run that raises questions still writes raw/<c>-questions.jsonl (its card's
+    form); each such file becomes questions.md entries, and is removed only once questions.md is written. The merge did
+    this by a script typed each time, and one such script deleted the file after its own check had failed (M128's
+    review, 2026-12-27)."""
+    per = {c: jl(os.path.join(raw, f"{c}-questions.jsonl")) for c in chunks
+           if os.path.exists(os.path.join(raw, f"{c}-questions.jsonl"))}
+    bad = []
+    qpath, qtext, entries, n = question_entries(crate, base, chunks, per, bad)
+    print(f"{crate}: questions files {', '.join(f'raw/{c}-questions.jsonl ({len(v)})' for c, v in per.items()) or 'none'}; "
+          f"entries {len(entries)}" + (f" (Q{n - len(entries) + 1}..Q{n})" if entries else ""))
+    if bad:
+        for b in bad[:20]: print("FAIL", b)
+        print(f"{len(bad)} failures: nothing written"); return 1
+    if dry or not entries: print("nothing written" if entries or not per else "empty files: nothing written"); return 0
+    new = qtext.rstrip("\n") + "\n\n" + "\n".join(entries)
+    with open(qpath, "w", encoding="utf-8") as f: f.write(new)
+    if open(qpath, encoding="utf-8").read() != new or any(f"## Q{i}." not in new for i in range(n - len(entries) + 1, n + 1)):
+        print("FAIL questions.md does not read back as written: no file removed"); return 1
+    for c in per: os.remove(os.path.join(raw, f"{c}-questions.jsonl"))
+    print(f"written to questions.md; removed {len(per)} questions file(s)")
+    return 0
+
+
 def main():
     if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
         print(__doc__)
@@ -70,6 +125,7 @@ def main():
     base = os.path.join(ROOT, "docs", "parity", crate)
     raw = os.path.join(base, "raw")
     chunks = list(json.load(open(os.path.join(base, "oracle", "cm6", "order.json"), encoding="utf-8"))["chunks"])
+    if "--questions" in sys.argv: return move_questions(crate, base, raw, chunks, dry)
     per = {k: {c: jl(os.path.join(raw, f"{c}-{k}.jsonl")) for c in chunks} for k in KINDS}
     bad = []
 
@@ -103,27 +159,7 @@ def main():
 
     positions = jl(os.path.join(raw, "positions.jsonl")) + [r if r.get("chunk") == c else with_chunk(r, c) for c in chunks for r in per["positions"][c]]
 
-    qpath = os.path.join(base, "questions.md")
-    qtext = open(qpath, encoding="utf-8").read() if os.path.exists(qpath) else f"# {crate}: questions for the consultant\n"
-    # the ids the crate has used: the entries of its questions.md, and every Q id its decisions and plan name, but an id
-    # followed within 40 characters by another crate's name ("Q128 of `ferrum-state`") is that crate's
-    other = r"\bQ(\d+)\b(?![^.;\n]{0,40}`ferrum-(?!" + re.escape(crate[len("ferrum-"):]) + r"`))"
-    used = [int(x) for x in re.findall(r"^## Q(\d+)\.", qtext, re.M)]
-    for p in (os.path.join(ROOT, "docs", "decisions", f"{crate}.md"), os.path.join(base, "plan.md")):
-        if os.path.exists(p): used += [int(x) for x in re.findall(other, open(p, encoding="utf-8").read())]
-    n = max(used or [0])
-    entries = []
-    for c in chunks:
-        for q in per["questions"][c]:
-            miss = [f for f in FIELDS if not q.get(f)]
-            if miss: bad.append(f"{q.get('id')}: no {', '.join(miss)}"); continue
-            n += 1
-            entries.append(repoint(f"## Q{n}. {q['problem']}\n"
-                           f"- **Found.**{bullets(q['found'])}\n"
-                           f"- **Open because.**{bullets(q['open_because'])}\n"
-                           f"- **Bears on it.**{bullets(q['bears_on'])}\n"
-                           f"- **Blocks.**{bullets(q['blocks'])}\n"
-                           f"- **Raised by.** {q['raised_by']} (chunk question {q['id']}, item {q.get('item_id') or 'none'}).\n", chunks))
+    qpath, qtext, entries, n = question_entries(crate, base, chunks, {c: per["questions"][c] for c in chunks}, bad)
 
     print(f"{crate}: chunks {len(chunks)}; behaviors {len(joined['behaviors'])}, throws {len(joined['throws'])}, contracts "
           f"{len(joined['contracts'])}, tests {len(tests)} ({sum(len(v) for v in per['tests'].values())} chunk rows), positions "
