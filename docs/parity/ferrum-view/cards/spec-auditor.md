@@ -200,31 +200,25 @@ row, see "Another chunk's row" in the section "Rows".
 - your questions' ids;
 - then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## render part 2, survivors: buildtile.ts lines 58 to 414
+## render part 3, survivors: buildtile.ts lines 415 to 631
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-mut.ts docs/parity/ferrum-view/raw/render-questions.jsonl -->
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-mut-2.ts docs/parity/ferrum-view/raw/render-questions.jsonl -->
 
 **Redoes:** none
 
 The `survived` rows of `docs/parity/ferrum-view/raw/render-mutants.jsonl` in `mirrors/cm6/view/src/buildtile.ts`
-whose `line` is 414 or less and that carry neither `equivalent` nor `golden_note`: 22 rows at 18 entries (units
-`TileBuilder`'s `addText`, `addInlineWidget`, `addBlockWidget`, `ensureMarks`, `endLine` and
-`updateBlockWrappers`, `TextStream.skip`, and the start of `TileUpdate.run`), eleven of them at entries
-`docs/parity/ferrum-view/raw/render-skeleton.jsonl` notes. Part 1 settled the rows of the four small files; the rows of
-`buildtile.ts` from line 415 on, of `docview.ts` and of `tile.ts` are parts 3 to 7's: leave them as they are. In a
-`&&` or `||` chain over several lines, T8 puts each operator's row on its token's line
+whose `line` is 415 or more and that carry neither `equivalent` nor `golden_note`: 25 rows at 19 entries (units
+`TileUpdate`'s `run` from line 415, `preserve` and `emit`, and `addLineDeco`), seven of them at entries
+`docs/parity/ferrum-view/raw/render-skeleton.jsonl` notes. Parts 1 and 2 settled the rows of the four small files and
+of `buildtile.ts` below line 415; the rows of `docview.ts` and `tile.ts` are parts 4 to 7's: leave them as they are.
+In a `&&` or `||` chain over several lines, T8 puts each operator's row on its token's line
 (`tools/cm6/mutate.cjs:89-91`).
 
-Two skeleton notes of your file say no kept path or no input reaches their entry, and
-`python3 tools/spec_mutants.py ferrum-view render --report` shows a mutant there killed ("killed or cut off at a
-noted entry whose note says no input reaches it"): `buildtile.ts:363` `for` (killed by F0864) and `buildtile.ts:407`
-`&&` (killed by F0041). Correct each note to what reaches its entry, as the section "Survivors: every run" says of a
-note a run shows wrong.
-
-New fixtures go in `docs/parity/ferrum-view/oracle/cm6/render/gen-mut.ts` (ids from F0979). Write it only if you
-write a fixture, and then add `"gen-mut.ts"` last to the list of `render` in
-`docs/parity/ferrum-view/oracle/cm6/order.json`: a generator that writes none is not added. Questions go in `docs/parity/ferrum-view/raw/render-questions.jsonl` (ids from `render-q29`).
+New fixtures go in `docs/parity/ferrum-view/oracle/cm6/render/gen-mut-2.ts` (ids from F0995). Write it only if you
+write a fixture, and then add `"gen-mut-2.ts"` last to the list of `render` in
+`docs/parity/ferrum-view/oracle/cm6/order.json`: a generator that writes none is not added. Questions go in
+`docs/parity/ferrum-view/raw/render-questions.jsonl` (ids from `render-q29`).
 
 **Write:** (the section "Survivors: every run" says which fields) `docs/parity/ferrum-view/raw/behaviors.jsonl`; `docs/parity/ferrum-view/raw/positions.jsonl`; `docs/parity/ferrum-view/raw/contracts.jsonl`; `docs/parity/ferrum-view/raw/inventory.jsonl`; `docs/parity/ferrum-view/raw/tests.jsonl`; `docs/parity/ferrum-view/raw/render-mutants.jsonl`; `docs/parity/ferrum-view/raw/render-skeleton.jsonl`; `docs/parity/ferrum-view/fixtures/render.jsonl`; `docs/parity/ferrum-view/oracle/cm6/render/`; `docs/parity/ferrum-view/oracle/cm6/order.json` (the line of `render` only); `docs/parity/ferrum-view/raw/render-questions.jsonl`.
 
-**Checks:** `python3 tools/spec_mutants.py ferrum-view render --check` (its count of rows not settled is parts 3 to 7's 100 rows, and no other); `python3 tools/spec_check.py ferrum-view --chunk render`.
+**Checks:** `python3 tools/spec_mutants.py ferrum-view render --check` (its count of rows not settled is parts 4 to 7's 75 rows, and no other); `python3 tools/spec_check.py ferrum-view --chunk render`.
