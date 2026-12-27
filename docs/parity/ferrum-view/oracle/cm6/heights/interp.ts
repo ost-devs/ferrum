@@ -272,6 +272,13 @@
 //                                     replace decorations, which compares their LineGapWidgets with LineGapWidget.eq
 //                                     (decoration.ts:346-351, :375-377, :127-129)] a[0], a[1], b[0], b[1] (pos) (part 4's
 //                                     survivor run)
+//   ext.gapLog {log: expr}           [a ViewPlugin whose update, at each update the view hands its plugins (a
+//                                     dispatch, and each pass of EditorView.measure's loop whose update is not empty,
+//                                     editorview.ts:469-475), pushes to log the list of [from, to, size, displaySize]
+//                                     of view.viewState.lineGaps at that moment] {internal, callbacks} callback: from
+//                                     (pos) and to (pos) of each gap, handed to Program.passed (M114) (part 7's
+//                                     survivor run: the gaps a pass of the measure loop computed, which a later pass
+//                                     replaces)
 //
 // Browser ops (tools/cm6/page.ts, registered by browserOps): clock.advance (part 2's programs), input.key, input.text,
 // input.compose, input.mouse (no program uses them).
@@ -472,6 +479,12 @@ o("ext.readProbe", ["api", "callbacks"], (a, p) => {
   }}))
 })
 o("ext.drawSelection", ["api"], () => drawSelection())
+o("ext.gapLog", ["internal", "callbacks"], (a, p) => {
+  const log = p.ev(a.log)
+  return ViewPlugin.define(view => ({update() {
+    log.push((view as any).viewState.lineGaps.map((g: any) => [...p.passed("ext.gapLog", [g.from, g.to]), g.size, g.displaySize]))
+  }}))
+})
 o("effect.appendConfig", ["api"], (a, p) => StateEffect.appendConfig.of(p.ev(a.ext)))
 o("effect.scrollIntoView", ["api"], (a, p) => EditorView.scrollIntoView(val(p, a.pos), "y" in a ? {y: a.y} : {}))
 o("selection.cursor", ["api"], (a, p) => EditorSelection.cursor(val(p, a.pos), "assoc" in a ? a.assoc : 0))
