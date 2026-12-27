@@ -612,6 +612,21 @@ def main():
         missing = [f for f in files if f not in on_disk.get(c, [])]
         if missing: bad.append(f"order.json names generators that do not exist in {c}: {missing} (a generator a run is to write"
                                f" fails here until that run writes it)")
+    # M129: every run writes order.json, and an edit meant for one chunk's line can land on another's, which the check
+    # above skips under --chunk. Of every chunk: no generator named twice; and of another chunk than the run's, each
+    # name a file of its directory (a run writes a generator before it names it) and the list at HEAD kept as its start
+    # (runs only append). A run's own chunk is checked by regenerating its fixtures.
+    head = subprocess.run(["git", "show", f"HEAD:docs/parity/{crate}/oracle/cm6/order.json"], cwd=ROOT, capture_output=True, text=True)
+    at_head = json.loads(head.stdout).get("chunks", {}) if head.returncode == 0 else {}
+    for c, files in chunks.items():
+        twice = sorted(f for f, k in collections.Counter(files).items() if k > 1)
+        if twice: bad.append(f"order.json names generators of {c} more than once: {twice}")
+        if mine_c(c): continue
+        absent = [f for f in files if f not in on_disk.get(c, [])]
+        was = at_head.get(c, [])
+        if absent or files[:len(was)] != was:
+            bad.append(f"order.json's list of {c}, a chunk this run does not check, changed: {f'names no file {absent}; ' if absent else ''}"
+                       f"at HEAD {was}, now {files} (a run writes only its own chunk's line and appends to it, M129)")
     seeds = seed_sources(os.path.join(base, "oracle", "cm6"), chunks)
     n = collections.Counter(k for k, _ in seeds.values())
     print(f"seeds (Q156): {len(seeds)} generators; {n['harness']} draw from rng of @harness/lib, {n['own-salted']} from a "
@@ -709,7 +724,8 @@ def main():
                   + f"; ops without kinds {len(r['opsWithoutKinds'])}, not named in the header {len(r['opsNotInHeader'])}; "
                   + f"files with eval or Function {len(r['evalUse'])}")
             for k, t in counts:
-                if n[k]: bad.append(f"replay of {c}: {n[k]} fixtures {t}: {dict(sorted(r['unread'].items())[:20]) if k == 'unreadFixtures' else r[k][:10]}")
+                if n[k]: bad.append(f"replay of {c}: {n[k]} fixtures {t}: {dict(sorted(r['unread'].items())[:20]) if k == 'unreadFixtures' else r[k][:10]}"
+                                    + (f" (both outputs of each: .scratch/replay-differ/{crate}-{c}.jsonl, M130)" if k == "differ" else ""))
             # Where each uncaught throw came from, against the throw facts: the site is not in the output (Q59).
             # the site's line is the harness copy's: map it to the mirror's, which the rows cite (an adopted patch
             # loaded by setup_harness --patches shifts the lines after its hunks)

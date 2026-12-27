@@ -13,7 +13,8 @@
 // process (`runIsolated`), and must be cut off again. It prints one JSON line per chunk:
 //   {chunk, error?}            error: the chunk has no interpreter in the language yet
 //   fixtures                   the number replayed
-//   differ: [ids]              the replayed output is not the recorded one
+//   differ: [ids]              the replayed output is not the recorded one; each such fixture's recorded and replayed
+//                              outputs are appended to .scratch/replay-differ/<crate>-<chunk>.jsonl (M130)
 //   unread: {path: fixtures}   input keys nothing read, outside the descriptive keys the interpreter names; array
 //                              indexes are written []; unreadFixtures: the fixtures that have one
 //   descriptiveText: [ids]     a descriptive key that holds a call as text (a string under expr, call or code; a
@@ -28,7 +29,7 @@
 //                              browser op may be named in the header of page.ts instead)
 //   evalUse: [files]           eval or Function in a file of the chunk
 //   ops: [{op, kinds, fixtures, behaviors}]   per op that ran: what tools/spec_check.py writes to raw/fixture-ops.jsonl
-import {readFileSync, readdirSync, existsSync, writeFileSync} from "node:fs"
+import {readFileSync, readdirSync, existsSync, writeFileSync, appendFileSync, mkdirSync} from "node:fs"
 import {resolve, join} from "node:path"
 import {pathToFileURL, fileURLToPath} from "node:url"
 import {decode, encode, runIsolated, isolatedMain} from "@harness/lib"
@@ -119,7 +120,14 @@ async function chunkReport(crate: string, chunk: string) {
       const r = runIsolated(fileURLToPath(import.meta.url), JSON.stringify({crate, chunk, id: fx.id}), limit)
       one = "timeout" in r ? {output: r, unread: [], ran: [], thrownAt: null} : r
     }
-    if (JSON.stringify(one.output) != JSON.stringify(fx.output)) rep.differ.push(fx.id)
+    if (JSON.stringify(one.output) != JSON.stringify(fx.output)) {
+      rep.differ.push(fx.id)
+      // M130: a difference seen in one run only can be read after it: the output this run gave, beside the
+      // fixture's recorded one, appended to .scratch/replay-differ/<crate>-<chunk>.jsonl
+      mkdirSync(resolve(".scratch", "replay-differ"), {recursive: true})
+      appendFileSync(resolve(".scratch", "replay-differ", `${crate}-${chunk}.jsonl`),
+        JSON.stringify({id: fx.id, at: new Date().toISOString(), recorded: fx.output, replayed: one.output}) + "\n")
+    }
     if (process.env.REPLAY_WRITE) written.push(JSON.stringify({...fx, output: one.output}))
     if (one.thrownAt != null) rep.thrown[fx.id] = one.thrownAt
     for (const p of one.unread) rep.unread[p] = (rep.unread[p] ?? 0) + 1
