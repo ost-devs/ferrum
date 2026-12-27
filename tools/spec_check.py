@@ -11,7 +11,9 @@ tools/chunk_checks.py on each chunk named (with --no-run, the join alone).
 
 Without --no-run it also re-runs every generator, in a scratch copy under .scratch/spec-check/ so that no
 tracked file changes, compares each regenerated fixtures/<chunk>.jsonl with the committed one byte for byte, and
-measures which lines and branches of the cm6 package's source the generators reach (V8 coverage, reported by c8).
+measures which lines and branches of the cm6 package's source the generators reach (V8 coverage, reported by c8;
+one c8 run per page bundle of a browser chunk, merged with Node's by merge_coverage, M126). A line counts as reached
+when any part of it ran, so a never-run part of a line (an unbraced `if` body, the right side of `&&`) is a branch site.
 Per file it prints the lines unreached of the file's lines and the branches unreached; it prints no total of branches,
 which is V8's count of block ranges after it merges a nested range into an enclosing one of the same count, and so
 varies with how the programs fall across pages and realms while every unreached site stays the same (M122).
@@ -289,43 +291,107 @@ def rows(path):
 
 
 def browser_coverage(work, cov, files, pkg):
-    """The coverage of the browser chunks (tools/cm6/browser.ts writes it as coverage-browser-*.json): its script is
-    the page's bundle, so c8 filters it after the source map (--exclude-after-remap), in a run of its own."""
-    bdir, bout = cov + "-browser", os.path.join(work, "cov-report-browser")
-    shutil.rmtree(bdir, ignore_errors=True); os.makedirs(bdir)
-    for f in files: shutil.move(os.path.join(cov, f), os.path.join(bdir, f))
-    subprocess.run(["npx", "--yes", "c8@10", "report", "--temp-directory", bdir, "--reporter=json", "--report-dir", bout,
-                    "--exclude-after-remap", "--allowExternal", "--include", f"**/cm6/{pkg}/src/**"],
-                   cwd=work, capture_output=True, text=True, timeout=900)
-    rep = json.load(open(os.path.join(bout, "coverage-final.json"), encoding="utf-8"))
-    if rep and not any(d["f"] for d in rep.values()):
-        # what c8 gives when the source map's sources do not pass its filter: every line reached, no function
-        sys.exit("browser coverage: no function in any file; are the bundle's source-map sources absolute?")
-    return rep
+    """The coverage of the browser chunks (tools/cm6/browser.ts writes it as coverage-browser-*.json), one istanbul
+    report per page bundle: its script is the bundle, so c8 filters it after the source map (--exclude-after-remap).
+    c8 merges the V8 data of one script exactly (@bcoe/v8-coverage, by offsets), but it merges the reports of several
+    scripts through istanbul-lib-coverage, whose mergeProp gives a range one script lists and another does not the hits
+    of the other's nearest container: over the eight bundles of `input`'s generators other than gen-mut.ts it gave the
+    never-run `mods.shiftKey = false` (mirrors/cm6/view/src/input.ts:179) 77 where the raw counts sum to 0 (M126). So
+    each bundle gets a c8 run of its own, and merge_coverage joins them."""
+    groups = collections.defaultdict(list)
+    for f in files:
+        d = json.load(open(os.path.join(cov, f), encoding="utf-8"))
+        groups[tuple(sorted({r["url"] for r in d["result"]}))].append(f)
+    def one(i, fs):
+        bdir, bout = f"{cov}-browser-{i}", os.path.join(work, f"cov-report-browser-{i}")
+        shutil.rmtree(bdir, ignore_errors=True); os.makedirs(bdir)
+        for f in fs: shutil.move(os.path.join(cov, f), os.path.join(bdir, f))
+        subprocess.run(["npx", "--yes", "c8@10", "report", "--temp-directory", bdir, "--reporter=json", "--report-dir", bout,
+                        "--exclude-after-remap", "--allowExternal", "--include", f"**/cm6/{pkg}/src/**"],
+                       cwd=work, capture_output=True, text=True, timeout=900)
+        rep = json.load(open(os.path.join(bout, "coverage-final.json"), encoding="utf-8"))
+        if rep and not any(d["f"] for d in rep.values()):
+            # what c8 gives when the source map's sources do not pass its filter: every line reached, no function
+            sys.exit("browser coverage: no function in any file; are the bundle's source-map sources absolute?")
+        return rep
+    import concurrent.futures
+    with concurrent.futures.ThreadPoolExecutor(4) as ex:
+        return list(ex.map(lambda a: one(*a), enumerate(groups[k] for k in sorted(groups))))
 
 
-def merge_coverage(a, b):
-    """One istanbul report from two whose statement and branch ids differ (Node's tsx and the page's esbuild map the
-    same file apart): a statement is its line and a branch its start, reached when either report reaches it."""
-    out = {}
-    for path in sorted(set(a) | set(b)):
-        lines, branches = {}, {}
-        for d in (a.get(path), b.get(path)):
-            if not d: continue
+def merge_coverage(reports):
+    """One istanbul report from several, each exact for its scripts (Node's, one c8 run whose processes load each file
+    at one URL; a page bundle's, browser_coverage), whose statement and branch ids differ (M126). A statement is its
+    line, reached when any report reaches it; c8 counts a line from a range that spans it whole, so a line that holds a
+    never-run part (an unbraced `if` body, the right side of `&&`) still counts as run, and only the branch shows it. A
+    branch is a range of the source, its start and its end (an `if` body and the code after it can start at one place).
+    Its count in a report that lists it is that report's. A report that does not list it runs it where that report's
+    innermost range holding it ran, unless that range's ranges of count 0 cover it whole: V8 omits a nested range whose
+    count is its enclosing range's, and every range inside one never run. A function's ranges count, its own among them
+    (c8 lists it as a branch when V8 gave the function block counts, and only as a function when V8 never compiled it,
+    as in a bundle that holds the class but never calls the method); no range holding it counts 0. A range is reached
+    when any report reaches it. Only whether a count is 0 is read later; a reached range's count is not a count of runs.
+    c8 maps a range's ends to the last source mapping at or before them, so the two arms of a conditional can map to
+    ranges that cross (mirrors/cm6/view/src/domchange.ts:94 in `input`'s bundles): a part of a range that such a
+    crossing range of count 0 leaves uncovered counts as run, which was right at each such range read against the raw
+    counts (the arm ran there). Returns the report and the number of ranges reached only so: a reader of coverage
+    samples those against the raw counts."""
+    out, overlap = {}, 0
+    for path in sorted(set().union(*reports)):
+        ds = [r[path] for r in reports if path in r]
+        lines, per, fns = {}, [], []
+        for d in ds:
             for k, n in d["s"].items():
                 line = d["statementMap"][k]["start"]["line"]
                 lines[line] = lines.get(line, 0) + n
+            rr = {}
             for k, counts in d["b"].items():
                 for i, n in enumerate(counts):
-                    loc = d["branchMap"][k]["locations"][i]["start"]
-                    key = (loc.get("line"), loc.get("column"))
-                    branches[key] = branches.get(key, 0) + n
-        sl = sorted(lines); bl = sorted(branches, key=lambda t: (t[0] or 0, t[1] or 0))
+                    loc = d["branchMap"][k]["locations"][i]
+                    a, b = loc["start"], loc.get("end") or loc["start"]
+                    key = ((a.get("line") or 0, a.get("column") or 0), (b.get("line") or 0, b.get("column") or 0))
+                    rr[key] = rr.get(key, 0) + n
+            per.append(rr)
+            fr = {}
+            for k, n in d.get("f", {}).items():
+                loc = d["fnMap"][k]["loc"]
+                key = ((loc["start"]["line"], loc["start"]["column"]), (loc["end"]["line"], loc["end"]["column"]))
+                if key not in rr: fr[key] = fr.get(key, 0) + n
+            fns.append(fr)
+        keys = sorted(set().union(*per))
+        total = {k: sum(rr.get(k, 0) for rr in per) for k in keys}
+        for k in keys:
+            if total[k]: continue
+            for rr, fr in zip(per, fns):
+                if k in rr: continue
+                within = {**fr, **rr}
+                held = [r for r in within if r[0] <= k[0] and k[1] <= r[1]]
+                if not held: continue
+                h = max(held, key=lambda r: (r[0], [-x for x in r[1]]))
+                if not within[h]: continue
+                # the ranges inside h that meet k, outermost first (V8's ranges nest): k runs in this report unless
+                # ranges of count 0 among them cover it whole
+                inside = sorted((r for r in within if r != h and h[0] <= r[0] and r[1] <= h[1] and r[0] < k[1] and k[0] < r[1]),
+                                key=lambda r: (r[0], [-x for x in r[1]]))
+                top = []
+                for r in inside:
+                    if not (top and top[-1][0] <= r[0] and r[1] <= top[-1][1]): top.append(r)
+                if any(within[r] for r in top): total[k] += 1; break
+                at = k[0]
+                for r in top:
+                    if r[0] > at: break
+                    at = max(at, r[1])
+                if at < k[1]:
+                    overlap += any(r[0] < k[0] < r[1] < k[1] or k[0] < r[0] < k[1] < r[1] for r in top)
+                    total[k] += within[h]; break
+        sl = sorted(lines)
         out[path] = {"s": {str(i): lines[l] for i, l in enumerate(sl)},
                      "statementMap": {str(i): {"start": {"line": l}} for i, l in enumerate(sl)},
-                     "b": {str(i): [branches[t]] for i, t in enumerate(bl)},
-                     "branchMap": {str(i): {"locations": [{"start": {"line": t[0], "column": t[1]}}]} for i, t in enumerate(bl)}}
-    return out
+                     "b": {str(i): [total[k]] for i, k in enumerate(keys)},
+                     "branchMap": {str(i): {"locations": [{"start": {"line": k[0][0], "column": k[0][1]},
+                                                          "end": {"line": k[1][0], "column": k[1][1]}}]}
+                                   for i, k in enumerate(keys)}}
+    return out, overlap
 
 
 def cited_sites(beh):
@@ -711,7 +777,9 @@ def main():
         report = json.load(open(os.path.join(out, "coverage-final.json"), encoding="utf-8"))
         browser = [f for f in os.listdir(cov) if f.startswith("coverage-browser-")] if os.path.isdir(cov) else []
         if browser:
-            report = merge_coverage(report, browser_coverage(work, cov, browser, pkg))
+            report, overlap = merge_coverage([report] + browser_coverage(work, cov, browser, pkg))
+            print(f"coverage merged from Node's report and one per page bundle; ranges counted run beside a crossing"
+                  f" range of count 0: {overlap}")
         sites, dropped = [], 0
         artifacts = module_end_artifacts(cov, f"/cm6/{pkg}/src/")
         for path, d in sorted(report.items()):
