@@ -29,7 +29,7 @@
 // `copy` (tools/cm6/program.ts) takes a snapshot of a log; `array.push` with a `label` marks a point in it.
 // Positions. (pos) marks an argument or result that is a position, an offset or a length in UTF-16 code units passing
 // between the program and cm6, callback arguments and recorded values included; each has its row in
-// docs/parity/ferrum-view/raw/view-positions.jsonl, which names the text it is measured on. Pixels (coordinates,
+// docs/parity/ferrum-view/raw/positions.jsonl, which names the text it is measured on. Pixels (coordinates,
 // heights, scroll offsets, margins), counts, line numbers, levels, flags, sides and directions are not positions.
 // A position cm6 passes to a function an op makes (ext.updateListener's "head", plugin.define's docViewUpdate length,
 // measure.make's "viewport", ext.scrollHandler's range, ext.decoSet's dynamic viewport) is handed to `Program.passed`
@@ -346,6 +346,23 @@
 //                                   holds the plugin's value: true after the plugin was deactivated) and returns false;
 //                                   cm6 calls it bound to the plugin value it held when it computed its handler table
 //                                   (input.ts bindHandler) {callbacks}
+// Added by the S4 survivors run of view part 4 (gen-mut-4.ts)
+//   view.scrollTo also takes fromBottom: n (data, a number of px): scrollTop is set to scrollHeight - clientHeight - n
+//                                   of view.scrollDOM (before top and left, which are not given with it)
+//   ext.decoSet's blocks also take a third member, [pos (pos), height, estimate]: the widget's estimatedHeight in px (its
+//                                   height when absent), the height cm6's height map gives the widget until it is drawn
+//                                   and measured
+//   ext.decoSet's dynamic also takes toggle: true, with which the function returns the set on its odd-numbered calls
+//                                   (the first, the third, ...) and Decoration.none on the others: a decoration source
+//                                   that changes at every call
+//   page.domSelection {view: expr}  [null when the document's selection has no anchor node or its anchor node is not
+//                                   inside view.contentDOM; else [view.posAtDOM(anchorNode, anchorOffset),
+//                                   view.posAtDOM(focusNode, focusOffset)] (pos, both) of document.getSelection()]
+//                                   {api}
+//   page.setDomSelection {view: expr, index, offset}   [undefined] collapses document.getSelection() into the first
+//                                   text node of the index-th .cm-line element of view.contentDOM at offset (pos: a
+//                                   DOM offset in UTF-16 code units of that node's text), without telling cm6: the
+//                                   page's own selection moved, as a click the editor has not yet seen {harness}
 import {EditorView, ViewPlugin, ViewUpdate, Decoration, WidgetType, logException, __test} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, ChangeSet, Facet, Transaction, Text} from "@codemirror/state"
 import {flattenRect, scrollRectIntoView} from "../../../../../../.harness/view/cm6/view/src/dom"
@@ -362,10 +379,10 @@ const target = (t: any) => t == null ? null : {from: t.range.from, to: t.range.t
 const show = (x: any) => x instanceof Error ? String(x) : String(x)
 
 class BlockW extends WidgetType {
-  constructor(readonly h: number) { super() }
-  eq(o: BlockW) { return o.h == this.h }
+  constructor(readonly h: number, readonly est: number = h) { super() }
+  eq(o: BlockW) { return o.h == this.h && o.est == this.est }
   toDOM() { const d = document.createElement("div"); d.style.height = this.h + "px"; return d }
-  get estimatedHeight() { return this.h }
+  get estimatedHeight() { return this.est }
 }
 
 export const lang = browserOps(new Language("view", ["engine", "case", "variant", "seed", "note"]))
@@ -562,17 +579,20 @@ o("ext.lineDirection", ["api"], a => EditorView.decorations.of(Decoration.set(a.
 o("ext.decoSet", ["api", "callbacks"], (a, p) => {
   const ranges: any[] = []
   for (const [from, to, cls] of a.marks ?? []) ranges.push(Decoration.mark({class: cls}).range(from, to))
-  for (const [pos, h] of a.blocks ?? []) ranges.push(Decoration.widget({widget: new BlockW(h), block: true, side: -1}).range(pos))
+  for (const [pos, h, est] of a.blocks ?? []) ranges.push(Decoration.widget({widget: new BlockW(h, est ?? h), block: true, side: -1}).range(pos))
   for (const [from, to] of a.replaces ?? []) ranges.push(Decoration.replace({}).range(from, to))
   const set = Decoration.set(ranges, true)
   const facet = a.facet == "decorations" ? EditorView.decorations : a.facet == "outerDecorations" ? EditorView.outerDecorations : null
   if (!facet) throw new Error("ext.decoSet: facet " + a.facet)
   if (!("dynamic" in a)) return facet.of(set)
   const log = p.ev(a.dynamic.log), name = a.dynamic.name, when: string | undefined = a.dynamic.throwWhen
+  const toggle = a.dynamic.toggle === true
+  let calls = 0
   return facet.of((view: EditorView) => {
     log.push([name, ...p.passed("ext.decoSet", [view.viewport.from, view.viewport.to])])
     if (when != null && view.state.doc.toString().includes(when)) throw new Error("deco " + name)
-    return set
+    calls++
+    return toggle && calls % 2 == 0 ? Decoration.none : set
   })
 })
 o("compartment.make", ["api"], () => new Compartment)
@@ -680,6 +700,7 @@ o("view.lineBlockAt", ["api"], (a, p) => { const b = p.ev(a.view).lineBlockAt(A(
 o("view.lineBlockAtHeight", ["api"], (a, p) => { const b = p.ev(a.view).lineBlockAtHeight(A(p, a.height)); return {from: b.from, top: b.top} })
 o("view.scrollTo", ["api"], (a, p) => {
   const v = p.ev(a.view)
+  if ("fromBottom" in a) v.scrollDOM.scrollTop = v.scrollDOM.scrollHeight - v.scrollDOM.clientHeight - a.fromBottom
   if ("top" in a) v.scrollDOM.scrollTop = A(p, a.top)
   if ("left" in a) v.scrollDOM.scrollLeft = A(p, a.left)
   return undefined
@@ -865,6 +886,19 @@ o("logException", ["api"], (a, p) => {
 o("view.bidiSpansOf", ["api"], (a, p) => {
   const v = p.ev(a.view), text = String(A(p, a.text))
   return v.bidiSpans(Text.of(text.split("\n")).line(a.line)).map((s: any) => [s.from, s.to, s.level])
+})
+
+// Added by the S4 survivors run of view part 4 (gen-mut-4.ts)
+o("page.domSelection", ["api"], (a, p) => {
+  const v = p.ev(a.view), sel = document.getSelection()
+  if (!sel || !sel.anchorNode || !v.contentDOM.contains(sel.anchorNode)) return null
+  return [v.posAtDOM(sel.anchorNode, sel.anchorOffset), v.posAtDOM(sel.focusNode!, sel.focusOffset)]
+})
+o("page.setDomSelection", ["harness"], (a, p) => {
+  const line = p.ev(a.view).contentDOM.querySelectorAll(".cm-line")[a.index]
+  const t = document.createTreeWalker(line, NodeFilter.SHOW_TEXT).nextNode() as Text
+  document.getSelection()!.collapse(t, a.offset)
+  return undefined
 })
 
 export const run = lang.run
