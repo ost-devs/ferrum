@@ -200,24 +200,31 @@ row, see "Another chunk's row" in the section "Rows".
 - your questions' ids;
 - then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## render part 1, survivors: attributes.ts, decoration.ts, draw-selection.ts, editorview.ts
+## render part 2, survivors: buildtile.ts lines 58 to 414
 
 <!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-mut.ts docs/parity/ferrum-view/raw/render-questions.jsonl -->
 
 **Redoes:** none
 
-The `survived` rows of `docs/parity/ferrum-view/raw/render-mutants.jsonl` that carry neither `equivalent` nor
-`golden_note`, in four files of `mirrors/cm6/view/src/`: 12 rows at 12 entries (`attributes.ts`'s `attrsEq` and
-`updateAttrs`, `decoration.ts`'s `BlockWrapper.eq`, `draw-selection.ts`'s `selectionBg`, `editorview.ts`'s
-`EditorView.mountStyles` and `attrsFromFacet`), none at an entry `docs/parity/ferrum-view/raw/render-skeleton.jsonl`
-notes. The rows of `buildtile.ts`, `docview.ts` and `tile.ts` are later runs' (parts 2 to 7): leave them as they are.
-In a `&&` or `||` chain over several lines, T8 puts each operator's row on its token's line
+The `survived` rows of `docs/parity/ferrum-view/raw/render-mutants.jsonl` in `mirrors/cm6/view/src/buildtile.ts`
+whose `line` is 414 or less and that carry neither `equivalent` nor `golden_note`: 22 rows at 18 entries (units
+`TileBuilder`'s `addText`, `addInlineWidget`, `addBlockWidget`, `ensureMarks`, `endLine` and
+`updateBlockWrappers`, `TextStream.skip`, and the start of `TileUpdate.run`), eleven of them at entries
+`docs/parity/ferrum-view/raw/render-skeleton.jsonl` notes. Part 1 settled the rows of the four small files; the rows of
+`buildtile.ts` from line 415 on, of `docview.ts` and of `tile.ts` are parts 3 to 7's: leave them as they are. In a
+`&&` or `||` chain over several lines, T8 puts each operator's row on its token's line
 (`tools/cm6/mutate.cjs:89-91`).
 
-New fixtures go in `docs/parity/ferrum-view/oracle/cm6/render/gen-mut.ts` (ids from F0979), which this section's
-commit names last for `render` in `order.json`. Questions go in `docs/parity/ferrum-view/raw/render-questions.jsonl`
-(ids from `render-q29`).
+Two skeleton notes of your file say no kept path or no input reaches their entry, and
+`python3 tools/spec_mutants.py ferrum-view render --report` shows a mutant there killed ("killed or cut off at a
+noted entry whose note says no input reaches it"): `buildtile.ts:363` `for` (killed by F0864) and `buildtile.ts:407`
+`&&` (killed by F0041). Correct each note to what reaches its entry, as the section "Survivors: every run" says of a
+note a run shows wrong.
 
-**Write:** (the section "Survivors: every run" says which fields) `docs/parity/ferrum-view/raw/behaviors.jsonl`; `docs/parity/ferrum-view/raw/positions.jsonl`; `docs/parity/ferrum-view/raw/contracts.jsonl`; `docs/parity/ferrum-view/raw/inventory.jsonl`; `docs/parity/ferrum-view/raw/tests.jsonl`; `docs/parity/ferrum-view/raw/render-mutants.jsonl`; `docs/parity/ferrum-view/raw/render-skeleton.jsonl`; `docs/parity/ferrum-view/fixtures/render.jsonl`; `docs/parity/ferrum-view/oracle/cm6/render/`; `docs/parity/ferrum-view/raw/render-questions.jsonl`.
+New fixtures go in `docs/parity/ferrum-view/oracle/cm6/render/gen-mut.ts` (ids from F0979). Write it only if you
+write a fixture, and then add `"gen-mut.ts"` last to the list of `render` in
+`docs/parity/ferrum-view/oracle/cm6/order.json`: a generator that writes none is not added. Questions go in `docs/parity/ferrum-view/raw/render-questions.jsonl` (ids from `render-q29`).
 
-**Checks:** `python3 tools/spec_mutants.py ferrum-view render --check` (its count of rows not settled is parts 2 to 7's 122 rows, and no other); `python3 tools/spec_check.py ferrum-view --chunk render`.
+**Write:** (the section "Survivors: every run" says which fields) `docs/parity/ferrum-view/raw/behaviors.jsonl`; `docs/parity/ferrum-view/raw/positions.jsonl`; `docs/parity/ferrum-view/raw/contracts.jsonl`; `docs/parity/ferrum-view/raw/inventory.jsonl`; `docs/parity/ferrum-view/raw/tests.jsonl`; `docs/parity/ferrum-view/raw/render-mutants.jsonl`; `docs/parity/ferrum-view/raw/render-skeleton.jsonl`; `docs/parity/ferrum-view/fixtures/render.jsonl`; `docs/parity/ferrum-view/oracle/cm6/render/`; `docs/parity/ferrum-view/oracle/cm6/order.json` (the line of `render` only); `docs/parity/ferrum-view/raw/render-questions.jsonl`.
+
+**Checks:** `python3 tools/spec_mutants.py ferrum-view render --check` (its count of rows not settled is parts 3 to 7's 100 rows, and no other); `python3 tools/spec_check.py ferrum-view --chunk render`.
