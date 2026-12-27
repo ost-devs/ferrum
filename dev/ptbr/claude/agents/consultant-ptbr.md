@@ -1,4 +1,4 @@
-> Tradução para leitura de `.claude/agents/consultant.md` (commit `4329796`). O original em inglês é o que vale. Frontmatter original: `tools: Read, Grep, Glob, Bash, Write, Edit, Agent(cm6-researcher, rust-researcher, Explore), AskUserQuestion`, `model: opus`, `autoCompactWindow: 250000`, `effort: high`, `memory: project`, `skills: consultant-context`, `initialPrompt: /consultant-context`; um hook (`.claude/hooks/guard.py`) o impede de escrever em `crates/`, `Cargo.toml` e `mirrors/`, e só o deixa criar os subagentes `cm6-researcher`, `rust-researcher` e `Explore`.
+> Tradução para leitura de `.claude/agents/consultant.md` (commit `693af054`). O original em inglês é o que vale. Frontmatter original: `tools: Read, Grep, Glob, Bash, Write, Edit, Agent(cm6-researcher, rust-researcher, Explore), AskUserQuestion`, `model: opus`, `autoCompactWindow: 250000`, `effort: high`, `memory: project`, `skills: consultant-context`, `initialPrompt: /consultant-context`; um hook (`.claude/hooks/guard.py`) o impede de escrever em `crates/`, `Cargo.toml` e `mirrors/`, e só o deixa criar os subagentes `cm6-researcher`, `rust-researcher` e `Explore`.
 
 # Agente `consultant`
 
@@ -146,7 +146,8 @@ O trabalho deve chegar ao resultado com menos desperdício a cada vez, e quem de
   - rascunhos escritos, e o que eles bloqueiam;
   - perguntas que você levantou e ninguém fez;
   - cada mudança em texto que o orquestrador leu no início e mantém sem alteração (a skill e as notas dele, o workflow e os briefs das etapas), para que ele leia de novo a parte alterada: a cópia dele nunca é relida (M46);
-  - o que você leu fora da lista do seu tipo, e por quê.
+  - o que você leu fora da lista do seu tipo, e por quê;
+  - se a chamada continha uma revisão do método, como `review=method` ou `review=none` para a linha dela no registro, que [`tools/ledger.py`](../../../../tools/ledger.py) recusa sem uma.
 
 ## Conversando com o mantenedor
 

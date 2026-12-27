@@ -1,4 +1,4 @@
-> Tradução para leitura de `tools/cm6/used_by-trial/README.md` (commit `28c3675`). O original em inglês é o que vale.
+> Tradução para leitura de `tools/cm6/used_by-trial/README.md` (commit `693af054`). O original em inglês é o que vale.
 
 # Os ensaios de [`tools/cm6/used_by.cjs`](../../../../../tools/cm6/used_by.cjs)
 
@@ -6,9 +6,9 @@ Os ensaios dos passos T1 e T1b ([`docs/parity/ferrum-view/plan.md`](../../../../
 2026-12-19. As listas ao lado deste arquivo são escritas por `python3 tools/cm6/used_by_trial.py --out tools/cm6/used_by-trial`
 ([`tools/cm6/used_by_trial.py`](../../../../../tools/cm6/used_by_trial.py); [`tools/cm6/used_by-trial`](../../../../../tools/cm6/used_by-trial)) (ensaios 1 e 3), exceto `unreached-view.jsonl` ([`unreached-view.jsonl`](../../../../../tools/cm6/used_by-trial/unreached-view.jsonl); seção 4, uma leitura); o ensaio 2 é uma leitura, registrada aqui. As
 saídas que a ferramenta escreve para `ferrum-view`, a partir de [`mirrors/cm6/view`](../../../../../mirrors/cm6/view) na 6.44.3, são
-[`docs/parity/ferrum-view/raw/used_by.jsonl`](../../../../../docs/parity/ferrum-view/raw/used_by.jsonl) (as referências das 333 linhas do inventário, `found: false` para nenhuma),
-[`docs/parity/ferrum-view/raw/functions.jsonl`](../../../../../docs/parity/ferrum-view/raw/functions.jsonl) (1214 unidades em 34 arquivos: 260 com leitura direta do DOM, 441 que chegam a uma,
-3827 entradas de esqueleto, 14 alcançadas por nenhuma linha) e [`docs/parity/ferrum-view/raw/untyped.jsonl`](../../../../../docs/parity/ferrum-view/raw/untyped.jsonl) (1054 leituras de membro
+[`docs/parity/ferrum-view/raw/used_by.jsonl`](../../../../../docs/parity/ferrum-view/raw/used_by.jsonl) (as referências das 329 linhas do inventário, `found: false` para nenhuma),
+[`docs/parity/ferrum-view/raw/functions.jsonl`](../../../../../docs/parity/ferrum-view/raw/functions.jsonl) (1214 unidades em 34 arquivos: 261 com leitura direta do DOM, 443 que chegam a uma,
+3827 entradas de esqueleto, 13 alcançadas por nenhuma linha) e [`docs/parity/ferrum-view/raw/untyped.jsonl`](../../../../../docs/parity/ferrum-view/raw/untyped.jsonl) (1054 leituras de membro
 por um receptor tipado any, em todos os pacotes); `python3 tools/cm6/unit_facts.py ferrum-view --files <file,...>`
 ([`tools/cm6/unit_facts.py`](../../../../../tools/cm6/unit_facts.py)) imprime a parte delas que cabe a uma execução.
 
@@ -19,7 +19,8 @@ o que o verificador resolve o nome daquela linha), [`used_by-summaries.jsonl`](.
 a contagem da ferramenta). A ferramenta leu o cm6 como estava quando a lista à mão foi alterada pela última vez (commit 98c254b, 2026-11-09,
 [`old-cm6-pins.json`](../../../../../tools/cm6/used_by-trial/old-cm6-pins.json)): contra os mirrors atuais, `view` (6.43.15 então, 6.44.3 agora) e os pacotes que seguem um
 branch mudaram, e uma primeira comparação contra eles mostrou 1357 entradas só à mão em outros pacotes, quase todas
-deriva de linhas. Contra as fontes antigas: 2896 entradas iguais, 126 só à mão, 320 só da ferramenta, 121 resumos.
+deriva de linhas. Contra as fontes antigas, com a ferramenta como está no T8a: 2903 entradas
+iguais, 119 só à mão, 547 só da ferramenta, 121 resumos.
 
 O que são as diferenças, a partir da leitura delas (as classes em `used_by-diffs.jsonl` são dadas por regra; estas notas dizem
 o que há por trás de cada uma):
@@ -31,10 +32,10 @@ o que há por trás de cada uma):
   pelos locais desestruturados (`.260` a `.264`); o resto são homônimos que a lista à mão tomou pelo item
   (`ViewState.update` e `InputState.update` em [`mirrors/cm6/view/src/editorview.ts`](../../../../../mirrors/cm6/view/src/editorview.ts)`:317`, `:321`, `:469` para
   `EditorState.update`; `ResolvedSpec.selection` em [`mirrors/cm6/state/src/transaction.ts`](../../../../../mirrors/cm6/state/src/transaction.ts)`:351`).
-- **Só à mão, uma propriedade tipada por outro tipo (37).** 23 são os `changes` de objetos devolvidos por
-  callbacks de `changeByRange`, cujo tipo é o retorno desse callback, não `TransactionSpec` (linha `state.cm6.110`); os
-  métodos `RangeComparator` de `DecorationComparator` e `WrapperComparator` ([`mirrors/cm6/view/src/docview.ts`](../../../../../mirrors/cm6/view/src/docview.ts)`:633`,
-  `:646`, sem `implements`); as chamadas `define` cuja spec a lista à mão cita pela linha da chamada (`.259`).
+- **Só à mão, uma propriedade tipada por outro tipo (30).** 22 são os `changes` de objetos devolvidos por
+  callbacks de `changeByRange`, cujo tipo é o retorno desse callback, não `TransactionSpec` (linha `state.cm6.110`; o que está
+  em [`mirrors/cm6/commands/src/comment.ts`](../../../../../mirrors/cm6/commands/src/comment.ts)`:136` e os seis métodos `RangeComparator` de `DecorationComparator` e
+  `WrapperComparator`, [`mirrors/cm6/view/src/docview.ts`](../../../../../mirrors/cm6/view/src/docview.ts)`:635` a `:650`, estão ligados desde o T1b, marcados `, implementation`); as chamadas `define` cuja spec a lista à mão cita pela linha da chamada (`.259`).
 - **Só à mão, não nomeado na linha (26).** Um valor que passa adiante: `config` entregue inteiro a `EditorState.create`
   (`mirrors/cm6/view/src/editorview.ts:204`), `cmpVal` chamando `eq` (`mirrors/cm6/state/src/rangeset.ts:403`), um
   `RangeSet` construído e devolvido (`RangeSetBuilder.finish`), literais de objeto passados a `RangeSet.spans` (linha
@@ -43,11 +44,14 @@ o que há por trás de cada uma):
 - **Só à mão, receptor sem tipo (7).** `(ext as any).extension`, `styles.tabSize` sobre uma declaração CSS tipada any,
   `changes` declarado `let changes = null` em [`mirrors/cm6/collab/src/collab.ts`](../../../../../mirrors/cm6/collab/src/collab.ts)`:97`. São os membros que o worker do S1
   procura com grep (o campo `untyped` da ferramenta lista tais leituras para as unidades do próprio pacote).
-- **Só da ferramenta (320).** Referências que o verificador resolve para o item e que a lista à mão deixou de fora (240: `this.doc`
+- **Só da ferramenta (547).** Referências que o verificador resolve para o item e que a lista à mão deixou de fora (467, das quais 227
+  são do T1b, marcadas `structural` (206) ou `implementation` (21) em `used_by-diffs.jsonl` e não lidas uma a uma; das
+  outras 240: `this.doc`
   dentro da classe, chamadas estáticas como `EditorSelection.cursor`, atribuições de protótipo em
   `mirrors/cm6/state/src/rangeset.ts:34`; 30 lidas ao acaso, todas reais), 44 referências dentro de um tipo, e 36 nomes de
   uma sobrescrita ou de uma implementação (`TextLeaf.replace` para `Text.replace`), marcados `, declaration` pela ferramenta.
-- **Resumos (121).** Comparados só pela contagem: 19 diferem, 15 deles por 1 a 4; as diferenças maiores (linhas
+- **Resumos (121).** Comparados só pela contagem: 25 diferem, 15 deles por 1 a 4 no T1 (os 6 a mais desde o T1b, linhas `state.cm6.078`, `.079`,
+  `.094`, `.219` duas vezes e `.220`, pelas referências estruturais do T1b); as diferenças maiores (linhas
   `state.cm6.061`, `.110`, `.112`) vêm das mesmas classes (literais devolvidos de `changeByRange`,
   referências em tipos que a contagem à mão deixou de fora).
 
