@@ -598,3 +598,17 @@ mechanical conversion settles anyway) or misses cases implementers hit.
 **Confidence.** As the drafts: D7 high on classes and on the look applied by the surface, medium-high on the typed format; D8 high on ownership and on dropping the DOM path, medium-high on the protocol's shape, medium on accessibility. High that the remarks change neither text.
 
 **Reopens.** As "S1 dispositions (2)". For the CSS possibility: an application that needs stylesheets written as CSS, or a theme of a mirrored package that the typed format cannot express (found at S5), which brings it back to the maintainer.
+
+## 2026-12-27 · D15: an internal's domain is what cm6's own code gives it (Q173 of `ferrum-view`)
+
+*Decided by the consultant, in a call on `ferrum-view`'s survivor questions. Binding text: `.claude/rules/decisions.md` D15.*
+
+**Question.** `HeightMap.applyChanges` (`mirrors/cm6/view/src/heightmap.ts:192`) skips two lookups that give the same line for every list of changed ranges cm6's callers build (in order, disjoint). On a list out of order, a Rust test through `__test` could make the skip change the result. Is such a list a case Ferrum must give?
+
+**Decision.** D15 gains a clause: a member exposed only through `__test` takes the values cm6's own code gives it (its package, a mirrored package that calls it, cm6's tests). A fixture that passes another value is listed and not replayed, a difference only there is no case, and the Rust form may assume the domain.
+
+**Why.** No application can call an internal, and `__test` exists only so that cm6's own tests run outside the crate. A value only a forged call builds is no input a caller meets. D12 does not reach it, since its reason is JavaScript's types; this is the same kind of rule with its own reason, and it holds in every crate.
+
+**Lost.** A domain stated in one item's row, which would leave each crate to ask again. Specifying cm6's result on every value, which would make Ferrum match cm6 outside cm6's own invariants.
+
+**Confidence.** High. **Reopens** if a mirrored package calls an internal with values its own package never gives it: those values join the domain.
