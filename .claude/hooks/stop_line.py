@@ -12,6 +12,9 @@ Claude"), and the worker ends its run with its account. The orchestrator then re
 context kept, gives the rest to a fresh run, or stops it as looping (`docs/workflow/README.md` §5 "Stop-loss"). The
 next watcher of the same agent removes the flag, so a resumed worker is not told again.
 
+It also adds `.scratch/stop-line/<agent id>.compact`, which `.claude/hooks/compact_brief.py` writes while it blocks a
+compaction of that agent at 250,000 or above for want of a safe point: write what you hold, then checkpoint.
+
 The flag is read in the main checkout, also when the worker runs in a worktree. Nothing happens for the main session
 (no `agent_id`) or for an agent with no such file. Exit status is always 0.
 Trial: `mkdir -p .scratch/stop-line && echo hi > .scratch/stop-line/a1 && printf '{"agent_id":"a1"}' | python3 .claude/hooks/stop_line.py`.
@@ -42,10 +45,11 @@ def main():
     agent = data.get("agent_id")
     if not agent or "/" in agent or agent.startswith("."):
         return
-    flag = main_checkout() / ".scratch" / "stop-line" / agent
-    if not flag.is_file():
+    base = main_checkout() / ".scratch" / "stop-line"
+    flags = [f for f in (base / agent, base / f"{agent}.compact") if f.is_file()]
+    if not flags:
         return
-    text = flag.read_text(encoding="utf-8")[:9500]
+    text = "\n\n".join(f.read_text(encoding="utf-8") for f in flags)[:9500]
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": text}}))
 
 

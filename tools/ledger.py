@@ -38,7 +38,9 @@
                                                          TaskStop when the worker returns (the flag is removed then, and
                                                          by the next watcher of the same agent). An agent id is looked
                                                          up as its subagents/agent-<id>.jsonl under Claude Code's
-                                                         projects directory (docs/workflow/README.md §8); when
+                                                         projects directory (docs/workflow/README.md §8), the most
+                                                         recently written when several match (a worker resumed from
+                                                         another session writes a second one); when
                                                          nothing matches after --find seconds (300), it prints one line
                                                          and exits 2, which wakes the session (M80)
     python3 tools/ledger.py checkpoint <text>            marks a safe point of the running agent: what it has written and
@@ -227,6 +229,24 @@ def brief(crate=None):
         print(f"- {r['id']}: {r['check_at']}" + (" (partial)" if res else ""))
     print()
     review_due()
+    version_due()
+
+
+def version_due():
+    """Claude Code installed past the newest version docs/workflow/README.md §8 was verified at: the facts the method
+    rests on (hooks, compaction, resumes) may have changed under it. The stage-start comparison of §8 missed a change of
+    2.1.339 to 2.1.358 in the middle of ferrum-view's S4 (a profile switch, 2026-12-29), seen only in transcripts."""
+    import subprocess
+    try: out = subprocess.run(["claude", "--version"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError): return
+    have = re.search(r"(\d+)\.(\d+)\.(\d+)", out or "")
+    sec = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "workflow", "README.md"), encoding="utf-8").read().split("## 8.", 1)[-1]
+    seen = [tuple(map(int, m)) for m in re.findall(r"(?:Verified|Read again|Read|Tried) (?:against|at) Claude Code (\d+)\.(\d+)\.(\d+)", sec)]
+    if not have or not seen: return
+    have = tuple(map(int, have.groups()))
+    if have > max(seen):
+        print(f"CLAUDE CODE {'.'.join(map(str, have))} is past {'.'.join(map(str, max(seen)))}, the newest version docs/workflow/README.md §8 was verified at: "
+              "before the next step, re-verify §8 against the mirror's changelog and the tried facts the hooks rest on, and record the version there (§8 first paragraph)")
 
 
 def report(crate=None, settled=False):
@@ -456,6 +476,17 @@ def checkpoint(text):
     print(f"checkpoint: {text.strip()}")
 
 
+def newest(found, quiet=False):
+    """The transcript a worker writes now, of those that match its id. A worker resumed from another session (a new
+    profile after a usage limit) writes a second transcript, under that session's directory, which repeats its history
+    before the resume, so its sizes are the run's: the most recently written one is the run's (2026-12-29, the four
+    resumed drawn runs of ferrum-view's second sample, each watched by hand with a path)."""
+    if not found: return None
+    pick = max(found, key=os.path.getmtime)
+    if len(found) > 1 and not quiet: print(f"{len(found)} transcripts match; reading the most recently written: {pick}", flush=True)
+    return pick
+
+
 def watch(target, args):
     """Wait for a worker's context to reach its lines (M111). --report <tokens>: write the worker's flag file, which
     .claude/hooks/stop_line.py turns into a message in its context, and keep watching, printing nothing: the worker's
@@ -473,9 +504,9 @@ def watch(target, args):
     if resume:
         # M116: a resumed worker's lines start from the watcher's own size of it, which counts what a compaction
         # dropped; the context --timeline shows is smaller for a run that compacted, and lines from it flag at once
-        found = glob.glob(target if target.endswith(".jsonl") else os.path.expanduser(f"~/.claude/projects/*/*/subagents/agent-{target}.jsonl"))  # refs:ignore: Claude Code's location, outside the repository
-        if len(found) != 1: sys.exit(f"--resume: {len(found)} transcripts match {target}: give the path of the resumed worker's")
-        size = sizes(found[0])[1]
+        found = newest(glob.glob(target if target.endswith(".jsonl") else os.path.expanduser(f"~/.claude/projects/*/*/subagents/agent-{target}.jsonl")))  # refs:ignore: Claude Code's location, outside the repository
+        if not found: sys.exit(f"--resume: no transcript matches {target}: give the path of the resumed worker's")
+        size = sizes(found)[1]
         if size is None or not estimate.isdigit(): sys.exit("--resume needs a transcript with a request and a numeric --estimate")
         report, stop = size + int(estimate) // 2, size + int(estimate)
         print(f"resumed at {size:,}: --report {report:,} --stop {stop:,}", flush=True)
@@ -492,11 +523,11 @@ def watch(target, args):
     agent = re.sub(r"^agent-|\.jsonl$", "", os.path.basename(target))
     flag = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".scratch", "stop-line", agent)
     if os.path.exists(flag): os.remove(flag)  # a resumed worker: its last line's message is spent
-    first = True
+    first, many = True, resume
     try:
         while True:
             found = glob.glob(pattern)
-            if len(found) > 1: sys.exit(f"{len(found)} transcripts match {pattern}: give the path")
+            if len(found) > 1: found, many = [newest(found, quiet=many)], True
             if not found and time.monotonic() - started > find:
                 print(f"NO TRANSCRIPT after {find:.0f} s: nothing matches {pattern}; the agent id is not one a spawn returned, or the worker never started: restart the watcher with the id the spawn gave")
                 sys.exit(2)

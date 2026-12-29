@@ -24,6 +24,13 @@ What. On every compaction it allows, its stdout becomes instructions for the sum
 output"): keep the assignment and each item's state, carry facts from reads and runs as places to read again, and
 keep the run's checkpoint lines word for word, which it reads from the transcript.
 
+Write first. A block at SOFT or above means the run holds reads it has not written and is past the size where the next
+safe point compacts it; the run cannot see either. The hook writes `.scratch/stop-line/<agent id>.compact` in the main
+checkout, which `.claude/hooks/stop_line.py` adds to the agent's context after each of its tool calls, telling it to
+write everything it holds before its next checkpoint; the first compaction allowed removes the file. A run that probed
+every item before writing any lost its findings to the compaction at its first checkpoint (`ferrum-view`'s S4
+`drawn-5`, 2026-12-29, `docs/decisions/method.md` "The interval review at the second sample's `drawn-2` merge").
+
 Log. Each decision is one line of `.scratch/compact-log.jsonl` (agent, trigger, context, safe, why, decision), read
 for M110's measurement (the share of compactions at a safe point) and M109's count; `why` names what made the point
 safe (`checkpoint`, `commit`, `end of turn`), so that a reading of the log never infers it (M128: a compaction at a
@@ -46,6 +53,25 @@ HARD = int(os.environ.get("FERRUM_COMPACT_HARD") or 400_000)
 LOG = os.environ.get("FERRUM_COMPACT_LOG") or os.path.join(ROOT, ".scratch", "compact-log.jsonl")
 SAFE = re.compile(r"ledger\.py\s+checkpoint\b|\bgit\s+commit\b")
 CHECKPOINT = re.compile(r"ledger\.py\s+checkpoint\s+(.*)", re.S)
+WRITE_FIRST = """Your context is past {soft:,} tokens: it is compacted at your next `ledger.py checkpoint`, commit or end of turn, and at {hard:,} wherever you are. A compaction keeps what your output files hold, not what you have read; a finding kept in a note or a scratch file is checked again before it is written. Before you read or run anything new, write the output of everything you have read and run so far: each item whose checks are done, in full, and each finding you hold, as its row or edit. Then run `python3 tools/ledger.py checkpoint '<what is written and where; what comes next>'`. A checkpoint before what you hold is written compacts it away."""
+
+
+def write_first(agent, on):
+    """Write or remove the agent's write-first flag, which `.claude/hooks/stop_line.py` reads from the main checkout."""
+    if not agent or not re.fullmatch(r"[A-Za-z0-9_-]+", agent):
+        return
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("stop_line", os.path.join(os.path.dirname(os.path.abspath(__file__)), "stop_line.py"))
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    flag = mod.main_checkout() / ".scratch" / "stop-line" / f"{agent}.compact"
+    try:
+        if on and not flag.exists():
+            flag.parent.mkdir(parents=True, exist_ok=True)
+            flag.write_text(WRITE_FIRST.format(soft=SOFT, hard=HARD), encoding="utf-8")
+        elif not on and flag.exists():
+            flag.unlink()
+    except OSError:
+        pass
 
 BRIEF = """Instructions for this summary (Ferrum, .claude/hooks/compact_brief.py). The run goes on after it, and what it writes from now on is read by checks and by later stages as fact. It was compacted at a point where it had written what it had read (a checkpoint, a commit or the end of a turn), unless the last line below says otherwise.
 1. Keep word for word: the card path and the section or assignment this run was given (or the kind and question ids of a consultant call), its working directory, and the instruction it was given about `python3 tools/ledger.py checkpoint`.
@@ -126,6 +152,8 @@ def main() -> int:
                                 "why": why, "decision": decision}) + "\n")
     except OSError:
         pass
+    if data.get("trigger") != "manual" and context is not None:
+        write_first(data.get("agent_id"), decision == "block" and context >= SOFT)
     if decision == "block":
         print(json.dumps({"decision": "block", "reason": f"not at a safe point ({context:,} tokens; a checkpoint, a commit or the end of a turn compacts, and {HARD:,} does)"}))
         return 0

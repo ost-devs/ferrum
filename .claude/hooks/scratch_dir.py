@@ -55,8 +55,10 @@ def main() -> int:
                      f"them; the session scratchpad is also outside your write rules. Paths your card or prompt names stay as "
                      f"named. When you stop before finishing, name this directory in your report, so that a continuation can "
                      f"read what you left in it.")
-    texts.append("Each time everything your output needs from what you have read or run so far is written into its files "
-                 "(an item of your card done, or a batch of its rows written), run "
+    texts.append("Write each item's output (its rows, its edit) once its reads and runs are done, before you read or run "
+                 "for the next item: a finding kept in a note or a scratch file is not written, and after a compaction it "
+                 "is checked again. Each time everything your output needs from what you have read or run so far is "
+                 "written into its files (an item of your card done, or a batch of its rows written), run "
                  "`python3 tools/ledger.py checkpoint '<what is written and where; what comes next>'` before you read for "
                  "the next part. Once your context is large it is compacted only at such a point, a commit or the end of "
                  "your turn (or at its ceiling), and the summary keeps every checkpoint line word for word; what you read "
