@@ -76,16 +76,6 @@ that domain gives a different result under the mutant: write the program, show i
 under your `.scratch/` directory; the tool's docstring gives its form), and the mismatch is high. It does not hold but
 no such input is found: low, the note saying what the reason misses.
 
-## drawn-2: gutter, motion
-
-<!-- refs:planned docs/parity/ferrum-view/raw/verify-drawn-2.jsonl -->
-
-**Redoes:** none
-
-Part `drawn-2`. Chunk `gutter`: the items `view.cm6.260`, `view.cm6.267`, `view.cm6.316`, `view.cm6.317`, `view.cm6.330`, with every behavior of each; the mutant rows 163 of `docs/parity/ferrum-view/raw/gutter-mutants.jsonl`. Chunk `motion`: the items `view.cm6.030`, `view.cm6.165`, `view.cm6.166`, with every behavior of each; the mutant rows 290, 640 of `docs/parity/ferrum-view/raw/motion-mutants.jsonl`. Each is read as the section "Drawn runs: the checks" says.
-
-**Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind drawn --chunk gutter --chunk motion` passes (98 subjects owed).
-
 ## drawn-5: heights, view
 
 <!-- refs:planned docs/parity/ferrum-view/raw/verify-drawn-5.jsonl -->
