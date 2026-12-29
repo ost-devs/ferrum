@@ -86,26 +86,6 @@ Part `drawn-2`. Chunk `gutter`: the items `view.cm6.260`, `view.cm6.267`, `view.
 
 **Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind drawn --chunk gutter --chunk motion` passes (98 subjects owed).
 
-## drawn-3: render, layer
-
-<!-- refs:planned docs/parity/ferrum-view/raw/verify-drawn-3.jsonl -->
-
-**Redoes:** none
-
-Part `drawn-3`. Chunk `render`: the items `view.cm6.075`, `view.cm6.140`, `view.cm6.264`, with every behavior of each; the mutant rows 34, 58, 144, 207, 230, 269, 379, 403, 590 of `docs/parity/ferrum-view/raw/render-mutants.jsonl`. Chunk `layer`: the items `view.cm6.198`, `view.cm6.205`, `view.cm6.209`, with every behavior of each; the mutant rows 54, 203 of `docs/parity/ferrum-view/raw/layer-mutants.jsonl`. Each is read as the section "Drawn runs: the checks" says.
-
-**Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind drawn --chunk render --chunk layer` passes (72 subjects owed).
-
-## drawn-4: decoration, extension
-
-<!-- refs:planned docs/parity/ferrum-view/raw/verify-drawn-4.jsonl -->
-
-**Redoes:** none
-
-Part `drawn-4`. Chunk `decoration`: the items `view.cm6.126`, `view.cm6.130`, `view.cm6.213`, `view.cm6.289`, with every behavior of each; the mutant rows 46, 136 of `docs/parity/ferrum-view/raw/decoration-mutants.jsonl`. Chunk `extension`: the items `view.cm6.100`, `view.cm6.112`, `view.cm6.113`, `view.cm6.115`, `view.cm6.174`, with every behavior of each; the mutant rows 15, 25, 299 of `docs/parity/ferrum-view/raw/extension-mutants.jsonl`. Each is read as the section "Drawn runs: the checks" says.
-
-**Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind drawn --chunk decoration --chunk extension` passes (89 subjects owed).
-
 ## drawn-5: heights, view
 
 <!-- refs:planned docs/parity/ferrum-view/raw/verify-drawn-5.jsonl -->
