@@ -1,0 +1,104 @@
+# node specs.cjs specs.json; the runs below on 2026-12-30, Chromium of the sandbox: Chromium 156.0.8078.159 built on Debian GNU/Linux 13 (trixie)
+## cascade.mjs, 1500 trees, seed 1
+rules 236, selectors not accepted: []
+elements 3016, values with a declaration 14794 (two or more rules: 1475), differing from Chromium: 0 []
+order alone differs: 85
+   14 .LL .cm-button.__active BEATS .LL .cm-button on background-image
+   11 .DD .cm-button.__active BEATS .DD .cm-button on background-image
+   11 .BB .cm-searchMatch .cm-selectionMatch BEATS .TT .cm-selectionMatch on background-color
+   10 .BB .cm-tooltip.cm-completionInfo BEATS .BB .cm-tooltip on box-sizing
+   10 .BB .cm-panel.cm-panel-lint ul [aria-selected] u BEATS .BB .cm-panel.cm-panel-lint ul u on text-decoration
+   8 .BB .cm-panel.cm-panel-lint ul.__focus [aria-selected] BEATS .DD .cm-panel.cm-panel-lint ul [aria-selected] on background-color
+   4 .BB .cm-panel.cm-search BEATS .BB .cm-tooltip-arrow on position
+   2 .BB .cm-gutters BEATS .cm-merge-revert on flex-shrink
+   1 .TT.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .TT .cm-selectionBackground, .TT .cm-content ::selection BEATS .TT .cm-tooltip on background-color
+   1 .DD.cm-merge-b .cm-changedText BEATS .DD .cm-collapsedLines on background
+   1 .BB .cm-gutters BEATS .cm-mergeViewEditors on display
+   1 .BB .cm-panel.cm-panel-lint BEATS .cm-merge-revert on position
+random selectors: 600 rules, 800 elements, 7758 values with a declaration (5582 with two or more), differing from Chromium: 0 []; order alone differs: 3073
+sheet kept: @media all { } | @media all { .q1 { left: 1px; } } | .q4 & { left: 3px; } | .q7:is(.q7) { left: 5px; }
+body color rgb(0, 0, 0)
+strong: weight 700 style normal deco none family "Times New Roman" size 100px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+b: weight 700 style normal deco none family "Times New Roman" size 100px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+em: weight 400 style italic deco none family "Times New Roman" size 100px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+i: weight 400 style italic deco none family "Times New Roman" size 100px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+u: weight 400 style normal deco underline family "Times New Roman" size 100px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+ins: weight 400 style normal deco underline family "Times New Roman" size 100px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+s: weight 400 style normal deco line-through family "Times New Roman" size 100px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+del: weight 400 style normal deco line-through family "Times New Roman" size 100px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+strike: weight 400 style normal deco line-through family "Times New Roman" size 100px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+code: weight 400 style normal deco none family monospace size 100px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+kbd: weight 400 style normal deco none family monospace size 100px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+samp: weight 400 style normal deco none family monospace size 100px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+tt: weight 400 style normal deco none family monospace size 100px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+small: weight 400 style normal deco none family "Times New Roman" size 83.3333px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+big: weight 400 style normal deco none family "Times New Roman" size 120px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+sub: weight 400 style normal deco none family "Times New Roman" size 83.3333px valign sub color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+sup: weight 400 style normal deco none family "Times New Roman" size 83.3333px valign super color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+mark: weight 400 style normal deco none family "Times New Roman" size 100px valign baseline color rgb(0, 0, 0) bg rgb(255, 255, 0)
+a: weight 400 style normal deco none family "Times New Roman" size 100px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+cite: weight 400 style italic deco none family "Times New Roman" size 100px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+var: weight 400 style italic deco none family "Times New Roman" size 100px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+dfn: weight 400 style italic deco none family "Times New Roman" size 100px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+q: weight 400 style normal deco none family "Times New Roman" size 100px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+abbr: weight 400 style normal deco none family "Times New Roman" size 100px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+span: weight 400 style normal deco none family "Times New Roman" size 100px valign baseline color rgb(0, 0, 0) bg rgba(0, 0, 0, 0)
+div: display block margin 0px padding 0px
+section: display block margin 0px padding 0px
+article: display block margin 0px padding 0px
+aside: display block margin 0px padding 0px
+header: display block margin 0px padding 0px
+footer: display block margin 0px padding 0px
+nav: display block margin 0px padding 0px
+main: display block margin 0px padding 0px
+x: display inline margin 0px padding 0px
+b b 900
+code code 13px
+dir=rtl direction rtl unicode-bidi isolate
+dir=ltr direction ltr unicode-bidi isolate
+dir=auto direction rtl unicode-bidi isolate
+dir=RTL direction rtl unicode-bidi isolate
+dir=x direction ltr unicode-bidi normal
+## cascade.mjs, 1500 trees, seed 2
+rules 236, selectors not accepted: []
+elements 3087, values with a declaration 15598 (two or more rules: 1391), differing from Chromium: 0 []
+order alone differs: 77
+random selectors: 600 rules, 798 elements, 8502 values with a declaration (6740 with two or more), differing from Chromium: 0 []; order alone differs: 3652
+## cascade.mjs, 1500 trees, seed 3
+rules 236, selectors not accepted: []
+elements 3062, values with a declaration 15039 (two or more rules: 1400), differing from Chromium: 0 []
+order alone differs: 91
+random selectors: 600 rules, 866 elements, 9590 values with a declaration (7954 with two or more), differing from Chromium: 0 []; order alone differs: 4015
+## coverage.py
+88 properties in the set; 19 sites in cm6, 2478 rules in 35 selectors of fixtures
+written by the evidence and left out: --* (view/theme.ts), -webkit-user-modify (view/theme.ts), animation (view/theme.ts), contain (view/theme.ts), list-style (autocomplete/theme.ts), overflow-anchor (view/theme.ts), word-wrap (view/theme.ts)
+in the set, written by no evidence: caret-animation, visibility
+declarations view's own themes lose: 
+  view/theme.ts: .cm-scroller {overflowAnchor} 
+  view/theme.ts: .cm-scroller {--scroll-offset} 
+  view/theme.ts: .cm-content &[contenteditable=true] {WebkitUserModify} 
+  view/theme.ts: .cm-layer {contain} 
+  view/theme.ts: &.cm-focused > .cm-scroller > .cm-cursorLayer {animation}
+fixtures' selectors: & | & .cm-line:nth-child(2) | &dark .cm-line | &dark .x | &dark .z | &foo | &light .cm-line | &light .x | .big | .cm-activeLine | .cm-big | .cm-content | .cm-line | .cm-line:first-child | .cm-line:nth-child(1) | .cm-line:nth-child(2) | .cm-line:nth-child(3) | .cm-line:nth-child(4) | .cm-line:nth-child(odd) | .cm-scroller | .cm-wide | .fz | .gh | .gh .cm-gutterElement span | .gone-k | .order-A | .order-B | .order-C | .order-D | .other-k | .shadow-k | .widget | .x | .y | .z
+style attributes that hold no declaration: a, b, lines, prefix, x, y z, é
+in neither table: none
+## facts.html
+userSelect none
+caretColor rgb(255, 0, 0)
+tabSize 7
+visibility hidden
+cursor crosshair
+pointerEvents none
+paddingTop 4px
+width 5px
+opacity 1
+fontWeight 400
+flexGrow 0
+borderLeftWidth 0px
+borderTopColor rgb(1, 2, 3)
+lineHeight 40px
+w 20px 10px
+y rgb(0, 128, 0)
+v 9px 3px
+sel rgb(9, 9, 9)
+st color: red; border: 1px solid; text-decoration: underline 2px wavy; top: 0px;

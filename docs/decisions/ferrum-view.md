@@ -2027,3 +2027,47 @@ Decided by the consultant, at S5 call 8. Settles Q105, Q107, Q108, Q110, Q112, Q
 **Binding text.** `design.md` §3.2 (question 11) and §4.10. `.claude/rules/decisions.md` D6. `raw/decisions.jsonl` `view.cm6.054.d1`, `view.cm6.055.d5`, `view.cm6.055.d6`, `view.cm6.057.d1`, `view.cm6.215.d2`. `raw/improvements.jsonl` `view.imp.055` to `view.imp.061`. `plan.md` "Runs ordered" (*Input lengths*). `questions.md`: the twelve removed.
 
 **Checked against.** `docs/parity/ferrum-view/oracle/cm6/input/probe-call8.ts`, run on 2026-12-30: "teh" replaced by "the best" with cursors 3 and 6 gives 8 and 6; "tehh" by "the" with a cursor at the end gives `RangeError: Selection points outside of document` and an unchanged document; "e" by "é" leaves the second cursor at 7; the atomic insert leaves one cursor of two; the drag between two wrapped line ends gives columns 26. The outputs of F0424, F0436, F0606, F0916 in `docs/parity/ferrum-view/fixtures/input.jsonl`. `crates/ferrum-state/src/selection.rs` `SelectionSpec`. `mirrors/cm6/view/src/domchange.ts:217-287`, `mirrors/cm6/view/src/input.ts:197-230`, `:540-575`, `:737-757`, `:817-870`, `mirrors/cm6/view/src/rectangular-selection.ts:8-50`. The run's items use the chunk's generators under `docs/parity/ferrum-view/oracle/cm6/input/` and pass `python3 tools/spec_check.py ferrum-view --chunk input`.
+
+## 2026-12-30 · S5 call 9 (1): D7's Rust form: what a theme can say, which rule wins, who works out a look
+
+Decided by the consultant, at S5 call 9. Carries out D7, confirmed by the maintainer on 2026-12-19.
+
+**Question.** D7 makes a theme a list of rules from selectors to properties in a typed form, applied by every surface. Which properties, which selectors, which rule wins when two set the same property, and does each surface work that out or does `ferrum-view`?
+
+**Decision.** `design.md` §5.
+- *A theme* keeps cm6's shape: selectors with `&`, `&light` and `&dark`, nested rules, `!important`. A theme written for cm6 is copied rule by rule.
+- *The properties* are 88, one per single property of CSS under its CSS name, with typed values. The shorthands (`padding`, `border`) are functions that expand to them.
+- *The selectors* are classes, element names, attributes, the pointer and focus states, the place among siblings, `:not` and `:is`, `::before`, `::after` and `::selection`, joined by a space or `>`.
+- *Which rule wins* is CSS's order: `!important`, then the more specific selector, then the later rule.
+- *One function of `ferrum-view`* works out a piece's look from the rules, and every surface calls it. The core's own logic never does.
+- *A `style` attribute* stays a string, and one public reader turns it into the same typed declarations.
+- *Element names* (`strong`, `del`, `code` as a mark's `tagName`) have the look HTML gives them, below every theme.
+- *What a theme cannot say*: its own animations, CSS variables, `:has`, style sheets as text.
+
+**Why.**
+- *The set comes from use.* A command lists the 19 places where cm6's packages define styles, and a check compares them, the fixtures' themes and the `style` attributes with the tables of §5.2: nothing they write is outside both. The few things left out arrange a browser (a hint for its layout, a scroll it must not move).
+- *Order alone would be wrong for cm6's own themes.* style-mod emits a nested rule before its parent, so a pressed button's rule comes before the plain button's and wins only because it is more specific. On random trees built from the selectors of cm6's themes, "the later rule wins" gave a wrong result for 77 to 91 values of about 15,000 (three seeds): the pressed button, a selection match inside a search match, the selected line of the lint panel. With the three keys, none differed from Chromium, and none did on 7,758 to 9,590 values of random selectors.
+- *One function.* If each surface resolved rules, two surfaces would show one theme differently, and each would be written and tested again. In the crate it has one implementation and one reference, and the replayer's fake uses it, which the fixtures need: hundreds of them give a line a larger font through a theme.
+- *Singles, not shorthands.* `border` and `border-left-color` overlap; expanded, a rule is resolved property by property, as CSS defines it.
+- *The reader.* Themes are typed, but cm6's API gives `style` attributes as text, and cm6's own code writes them: the crosshair's cursor, the space after the last line, the wavy underline an input method asks for. Without one reader each surface would write its own.
+- *Element names.* `Decoration.mark({tagName: "strong"})` is bold in cm6 because the browser makes it so. Without the default look, an extension that relies on it would show nothing.
+
+**Where this departs from what the maintainer confirmed.** The draft of D7 rejected "a CSS engine in the core" and named three things in it: which rule wins, how specific a selector is, and the computed style. Its point 4 left to this call where the function that applies the rules lives, and said that the winner would be recorded from cm6 in the browser. That recording is the run above, and it shows that the first two are needed: without them cm6's own themes come out wrong. So `ferrum-view` now has a small part of what the draft rejected: the order of rules, the inheritance of text properties, and sizes in pixels. The draft's three reasons do not hold against this part. It is not large (three keys and one selector language, not a style sheet reader, a layout or animations); its behavior is the browser's and not an invention of Ferrum's, since each result is compared with Chromium; and the surface still measures. It stays out of the core's logic, as D7 requires. The draft's condition for going back to the maintainer (themes that need selectors no simple format expresses) did not occur, so this is decided here, and the maintainer is told. The draft also expected every rule that only arranges boxes to be dropped, `display: flex` of the scroller among them. Those rules stay as data, because §3.4 rests on them (the stacking of layers under the gutters) and because themes change them; only what no surface can use is dropped. A CSS reader for theme files stays possible later (`docs/foundation/ferrum-foundation.md` §7), built on these parts.
+
+**Alternatives.**
+- *Each surface interprets the rules.* Lost: the same theme would look different on each, and nothing would check any of them.
+- *Order alone, or themes flattened to one level.* Lost: wrong for cm6's own themes, by the run above, and every ported theme would need its rules rewritten.
+- *Named slots (`selection`, `gutter`, `keyword`) in place of selectors.* Simpler to write. Lost: extensions style their own classes, and one places a rule by context (`&.cm-focused > …`); D7 keeps classes open.
+- *Properties as strings, as in cm6.* Lost: D7 chose a typed form, and a misspelled property would be found by eye.
+- *Panic on a selector outside the language.* Lost: a browser never fails on one. The module lists what it dropped, which the author can see and a browser does not show.
+- *A property set of what a text editor strictly needs.* Lost: panels, tooltips and gutters are styled by the same themes, and `theme-one-dark` could not be ported whole.
+
+**Confidence.** High on which rule wins and on the selectors: measured against Chromium. High on the set for cm6's packages. Medium-high on the computed values (inheritance, `em`, the reader), which rest on CSS's rules and on the facts read by `facts.html`, until *Theme resolution* gives them fixtures. Medium on `caret-animation` as the name for the blink: CSS has it, no theme of cm6 writes it.
+
+**Reopens.** A question of the *Theme resolution* run. The first consumer needing a property or selector left out (added without breaking a caller). A measurement showing that resolving a look costs a frame its time (call 14 decides what is kept).
+
+**Not asked by the question.** In a browser a selector that is no CSS drops its whole rule; Ferrum drops the selector and lists it, since it cannot tell such a selector from one it does not support. The winner for `::selection` was read for one case only; the run's first item covers it.
+
+**Binding text.** `design.md` §5 and its opening paragraph. `docs/foundation/ferrum-foundation.md` §6 (D7) and §7, which named cascade and specificity as part of what is not adopted. `plan.md` "Runs ordered" (*Theme resolution*), and rows 10 and 14 of "S5: the calls". Evidence: `docs/parity/ferrum-view/oracle/d7/`.
+
+**Checked against.** `docs/parity/ferrum-view/oracle/d7/runs.txt`, the outputs of `cascade.mjs` (seeds 1 to 3), `coverage.py` and `facts.html` on 2026-12-30: "differing from Chromium: 0" on 14,794, 15,598 and 15,039 values of the themes and on 7,758, 8,502 and 9,590 of random selectors; "order alone differs" 85, 77 and 91; "in neither table: none". The op the run extends is `view.computed` of `docs/parity/ferrum-view/oracle/cm6/render/interp.ts`; `python3 .claude/hooks/guard.py paths spec-auditor` found none of the paths it writes outside; its item is `view.cm6.052`, which owns `view.EditorView.mountStyles.B1` to `B6`; `rng` is `tools/cm6/oracle-lib.ts`'s, which `spec_check --chunk render` regenerates.

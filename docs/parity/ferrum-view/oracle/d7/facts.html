@@ -1,0 +1,10 @@
+<!doctype html><!-- browser facts design.md 5.1, 5.2 and 5.4 rest on; opened with chromium --headless --dump-dom, output in runs.txt --><body><style>.n{user-select:none;caret-color:red;tab-size:7;visibility:hidden;cursor:crosshair;pointer-events:none}
+.a{color:red} .a.b{color:blue} #zz, .l1{left:1px} .p{padding:4px;padding:-3px;width:5px;width:-1px;opacity:4;font-weight:1001;flex-grow:-1;border-left:3px none red;line-height:2;font-size:20px;color:rgb(1,2,3);border-top:1px solid}
+.m::selection{background-color:rgb(9,9,9)}</style>
+<div class=n><b id=x>x</b></div><div class="a b" style="color:green" id=y></div><div class=p id=z><i id=w style="font-size:50%">q</i></div>
+<div dir=rtl><div id=v style="margin-inline-start:3px;margin-right:9px"></div><div id=v2 style="margin-right:9px;margin-inline-start:3px"></div></div><div class=m><u id=s>x</u></div>
+<div id=st style="color: red; x; colr: 1; color: blah; border: 1px solid; text-decoration: underline wavy 2px; /* c */ top: 0"></div><pre id=o></pre>
+<script>addEventListener('load',()=>{const g=(i,p,e)=>getComputedStyle(document.getElementById(i),e)[p],o=[];
+for(const p of ['userSelect','caretColor','tabSize','visibility','cursor','pointerEvents'])o.push(p+' '+g('x',p));
+for(const p of ['paddingTop','width','opacity','fontWeight','flexGrow','borderLeftWidth','borderTopColor','lineHeight'])o.push(p+' '+g('z',p));
+o.push('w '+g('w','lineHeight')+' '+g('w','fontSize'),'y '+g('y','color'),'v '+g('v','marginRight')+' '+g('v2','marginRight'),'sel '+g('s','backgroundColor','::selection'),'st '+document.getElementById('st').style.cssText);document.getElementById('o').textContent=o.join('\n')})</script>
