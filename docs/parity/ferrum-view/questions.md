@@ -2,27 +2,6 @@
 
 Open questions only (`docs/workflow/README.md` §3). Ids are stable and never reused. Entries raised before the crate's specification starts are read at its S0.
 
-## Q2. cm6 comparison methods that users override on view types have no decided Rust form
-- **Found.** `WidgetType.eq` defaults to `false` and is compared through the `@internal` `WidgetType.compare`, which checks identity and the constructor first (`mirrors/cm6/view/src/decoration.ts:117`, `:127`); `GutterMarker.eq` defaults to `false` (`mirrors/cm6/view/src/gutter.ts:19`); `LayerMarker.eq` is a required interface member (`mirrors/cm6/view/src/layer.ts:21`); `Decoration.eq` is abstract (`decoration.ts:222`).
-- **Open because.** `.claude/rules/rust-naming-decisions.md` N10 covers an overridable `eq` on a value type used as a generic parameter (`RangeValue`), not one on a type used as a trait object, where `PartialEq` cannot be a supertrait.
-- **Bears on it.** `Decoration` is the `RangeValue` of the view's range sets, so its equality is what `RangeSet::compare` calls. Separately, the built-in facets of this crate need ids in cm6's definition order after `ferrum-state`'s (`docs/parity/ferrum-state/raw/decisions.jsonl`, `state.cm6.036.d2`).
-- **Blocks.** The design of `ferrum-view` (S5).
-- **Raised by.** The consultant, from Q6 of `ferrum-state`, 2026-11-13.
-
-## Q3. Contracts of `ferrum-state` that its design left to `ferrum-view`
-- **Found.** Points where `ferrum-state`'s design stops at the boundary and names `ferrum-view` (or the facade) as where they are settled:
-  - field values, facet inputs and facet outputs are `PartialEq`, and `RangeSet<T>` is not, so a field or facet that holds a decoration set has no form yet (`docs/parity/ferrum-state/design.md` §3);
-  - a function given as a facet input is a `ByAddress<T>`; whether the view's function-valued facets (about fifteen) are written often enough to want a shorter constructor (`docs/decisions/ferrum-state.md`, "The skeleton approved with changes", Q63, "Reopens");
-  - an effect's or annotation's value is read only through the type that made it (`effect.value(&ty)`); ported view code that must read one without its type reopens Q64 (same entry);
-  - through a base reference (`Deref` of a subclass) Rust calls the base's `map_desc` and `to_json`, cm6 the override (Q65, same entry; `docs/parity/ferrum-state/design.md` §3);
-  - the view-receiving `Command` of D5 (`.claude/rules/decisions.md` D5; `ferrum-foundation.md` §6 D5);
-  - modules are public beside the flat exports, two paths per item, decided with the facade (same entry, "Raised by me");
-  - the candidates `state.imp.009` (calls that take a position from outside the program, without a panic) and `state.imp.011` (short forms of calls whose cm6 defaults are the common case), whose `when` is this crate's specification or later (`docs/parity/ferrum-state/raw/improvements.jsonl`);
-- **Open because.** Each was left to the crate whose callers decide it; none is decided. D13 for the view and the failures that end the process were decided at S5 call 2 (`docs/decisions/ferrum-view.md` "2026-12-30 · S5 call 2 (1)"); the rest is call 13's.
-- **Bears on it.** Each is read against how `@codemirror/view`'s code calls `@codemirror/state` (`docs/parity/ferrum-state/raw/xc.jsonl`, 184 rows for this crate). A change to `ferrum-state`'s API that one of them needs follows `docs/workflow/README.md` §4 "The public API during the foundation".
-- **Blocks.** The design of `ferrum-view` (S5); the skeleton approval of `ferrum-view`.
-- **Raised by.** The consultant, from Q121 and Q128 of `ferrum-state`, 2026-11-24; the failures that end the process, the consultant at the maintainer's question, 2026-12-16.
-
 ## Q198. Under EditorState.lineSeparator, the document reads the view and extension fixtures record cannot tell a line break from a lone "\n" inside a line
 - **Found.**
   - The extension combination programs with ext.lineSeparator "\r\n" (docs/parity/ferrum-view/oracle/cm6/extension/gen-combo.ts, P5; fixtures/extension.jsonl F0255, F0267, F0302, F0310, F0344, F0417, F0425 at the committed seed) record the update listener Ls's fields changes, changedRanges and doc. Its doc field is u.state.doc.toString() (docs/parity/ferrum-view/oracle/cm6/extension/interp.ts, fields "doc"), which is Text.sliceString(0) with lineSep "\n" (mirrors/cm6/state/src/text.ts:132, :211), whatever the state's separator: an inserted "p\nq", which the separator keeps as one line holding a "\n" character (mirrors/cm6/state/src/state.ts:185 toText; ChangeSet.of with the separator, :178), and an inserted "p\r\nq", which it splits into two lines, give the same doc string.
@@ -45,11 +24,3 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Also** (the consultant, the method review before S5 call 8, 2026-12-30). `raw/view-mutants.jsonl` row 226 (`mirrors/cm6/view/src/editorview.ts:388`, `EditorView.updatePlugins`, T) is killed by the program F0434 that `oracle/cm6/view/gen-combo.ts` writes at `ORACLE_SEED_SALT` 1: a change dispatched after `destroy`, which leaves `this.plugins` empty, so that the forced side reads `this.plugins[found]` of a missing instance. The row's `equivalent` follows a live view. The run *Standing equivalents* of `docs/parity/ferrum-view/plan.md` "Runs ordered" adds the rows it kills here.
 - **Blocks.** The approval (S5 call 18), which needs the cases merged; decided by the first call after *Standing equivalents*, call 16 at the latest.
 - **Raised by.** The orchestrator, from the trial's two runs, 2026-12-30.
-
-## Q202. The events an extension listens for are wider than those the core's own handlers name, and the entry points of `design.md` §4.8 carry only the latter
-- **Found.** `design.md` §4.8 gives one entry point per event type of the handlers and observers `raw/units.jsonl` keeps in `mirrors/cm6/view/src/input.ts`, and an event carries "the fields kept code reads of it". In cm6 an extension may name any DOM event type (`computeHandlers`, `input.ts:300-322`) and reads any field of the event. Mirrored packages do: `beforeinput` with `inputType` `historyUndo` and `historyRedo` (`mirrors/cm6/commands/src/history.ts:99-107`, by which a platform's own Undo and Redo reach the editor's history), and a `blur`'s `relatedTarget` (`mirrors/cm6/autocomplete/src/view.ts:207-213`, which keeps the completion list open when the focus moves into its dialog). `handlers.beforeinput` of `input.ts:956` is `DROP`.
-- **Open because.** `design.md` §4.8 decides the form of an event from kept code of `@codemirror/view` alone. `raw/decisions.jsonl` `view.cm6.053.d2` settles the three composition types only.
-- **Bears on it.** `ferrum-commands` ports `history` with that handler. An application may listen for a type no package names (`auxclick`, `pointerenter`). The core already tells the surface, per type, whether a handler exists (`design.md` §4.8), so a surface can know which types to deliver. Not verified: the full list of fields the handlers of the mirrored packages read, of which the gutters' (`mirrors/cm6/view/src/gutter.ts:343-354`, `mirrors/cm6/language/src/fold.ts:439-445`) and `mirrors/cm6/lang-markdown/src/index.ts:125` are others.
-- **Blocks.** The Rust form of an event (S5 call 13).
-- **Raised by.** The consultant, S5 call 8, 2026-12-30.
-

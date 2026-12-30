@@ -190,7 +190,7 @@ These decisions shape the whole foundation; implementing before taking them risk
 
 **D4. Layout contract. Decided 2026-12-30 (consultant, confirmed by the maintainer): the core computes everything cm6 computes from geometry, bidi order included; a surface answers, synchronously and in logical pixels, what cm6 asks the browser, and orders the text it displays.** `.claude/rules/decisions.md` D4; the contract: `docs/parity/ferrum-view/design.md` §3; record: `docs/decisions/ferrum-view.md` "2026-12-30 · D4 confirmed".
 
-**D5. Command type. Decided in part, 2026-11-13 (consultant, confirmed by the maintainer): `StateCommand`.** `.claude/rules/decisions.md` D5; record: `docs/decisions/foundation.md`. Open: the Rust signature of cm6's `Command = (view) => boolean`, and how view-dependent commands run in headless tests; it is decided with `ferrum-view`.
+**D5. Command type. Decided: `StateCommand`, 2026-11-13 (consultant, confirmed by the maintainer); the view-receiving `Command`, 2026-12-30 (consultant).** `.claude/rules/decisions.md` D5; records: `docs/decisions/foundation.md`.
 
 **D6. Ownership and threading. Decided 2026-11-13 (consultant, confirmed by the maintainer): immutable values, `Send + Sync`.** `.claude/rules/decisions.md` D6; record: `docs/decisions/foundation.md`. Whether parsing or indexing runs on other threads is decided with the crate that would do it (D3 for parsing).
 

@@ -660,3 +660,35 @@ Decided by the consultant, at S5 call 11 of `ferrum-view`'s specification.
 **Reopens.** An amount whose text is long and must be counted at each key press; the height estimates are the one such case found (`ferrum-view` Q50).
 
 **Binding text.** `.claude/rules/decisions.md` D1; the amounts of `ferrum-view`: `docs/parity/ferrum-view/design.md` §7.2.
+
+## 2026-12-30 · D5, second part: the command that receives a view (`ferrum-view` S5 call 13)
+**Question.** cm6 has two kinds of command: one works on a state and a dispatch function, the other receives the view. The first was decided and confirmed on 2026-11-13. What is the second in Rust, and how is such a command tested without a window?
+
+**Decision.** `Command` is `dyn Fn(&EditorView) -> bool + Send + Sync`. A key binding holds one shared. `command_from_state` turns a `StateCommand` into a `Command`. A command that needs a view is tested on a real view over the fake surface.
+
+**Why.** It is cm6's signature. `&EditorView` is enough, since a view changes through `&self` (`docs/decisions/ferrum-view.md` "2026-12-30 · S5 call 13 (1)"). In cm6 a view happens to have the two fields a `StateCommand` asks for, so one passes for the other; Rust needs that step written, once. A key binding lives in a state, and so the command is `Send + Sync` (D6).
+
+**Lost.**
+- *A trait `Command` that both kinds implement.* The compiler rejects it for plain functions of two signatures without a marker type, which would show in every error message.
+- *`StateCommandTarget` for both, with an optional view.* A command that needs the view would have to handle its absence.
+
+**Confidence.** High: compiled and run (`docs/parity/ferrum-view/oracle/design/forms.rs`, `insert_x`).
+
+**Reopens.** `ferrum-commands`, if `command_from_state` around each entry of a keymap proves noisy (`state.imp.011`).
+
+**Binding text.** `.claude/rules/decisions.md` D5; `docs/parity/ferrum-view/design.md` §9.7. Decided by the consultant: the maintainer's confirmation of D5 left this part to this crate.
+
+## 2026-12-30 · D14: functions only a view holds, and sets compared by identity (`ferrum-view` S5 call 13)
+**Question.** D14 asks `Send + Sync` of every function the crates keep. A view, its elements and its panels stay on one thread (D6). Do the functions they hold need it? And how does Rust's `==` compare two range sets, which cm6 compares with `===`?
+
+**Decision.** A function that only a view or what it draws holds is `'static` alone, and `FnOnce` when it is called once. A range set is among the types that compare by pointer.
+
+**Why.** `Send + Sync` exists so that a state can be read from another thread. A button's listener or a request to measure is never in a state, and the bound would forbid what such a function does: hold an element. For sets, cm6's fields and facets ask "is it the same set", and D14 already answers that question by pointer for every type cm6 compares so.
+
+**Lost.** *One bound for all*: simpler to say, and it would shut elements out of their own listeners. *Comparing sets by content*: `docs/decisions/ferrum-view.md` "2026-12-30 · S5 call 13 (2)".
+
+**Confidence.** High.
+
+**Reopens.** A function that both a state and a view hold: it takes the state's bound.
+
+**Binding text.** `.claude/rules/decisions.md` D14; `docs/parity/ferrum-view/design.md` §9.4. Decided by the consultant.

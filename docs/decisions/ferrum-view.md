@@ -2437,3 +2437,126 @@ Decided by the consultant, at S5 call 12. Settles Q203, Q204 and Q205. Replaces 
 **Binding text.** `design.md` §4.5, §4.7 (two items). `raw/decisions.jsonl` `view.cm6.064.d4`. `raw/improvements.jsonl` `view.imp.091`, `.092`. `plan.md` "Runs ordered", *Input lengths* (vii), (viii) and its price. `questions.md`: the three removed.
 
 **Checked against.** `probe-press-shown.mts` and `probe-press-rest.mts` of `docs/parity/ferrum-view/oracle/cm6/input/`, run 2026-12-30 on Chrome (linux): on the selection, press then release give nothing then a cursor (primary, middle), nothing then nothing (secondary); after a touch, 5..6 at the second click, 0..12 at the third, 5..7 and 5..10 while moving; in a widget of text from 30 to 78 px, a cursor at x 31, 33, 75 and 77 and nothing at 35, 36, 70 and 73. Chromium's `selection_controller.cc` (`HandleSingleClick`, `HandleDoubleClick`, `HandleMouseReleaseEvent`, `UpdateSelectionForContextMenuEvent`) and `editing_behavior.h`, read at its main branch the same day. F0319, F0320 and F0371, printed. For the plan step: `spec_check.py --chunk input` (the run's gate) and the mousedown rows of `raw/behaviors.jsonl`, read. Not run: any of it on macOS or Windows.
+
+## 2026-12-30 · S5 call 13 (1): the view, who holds it, and what happens when it closes from inside
+**Question.** cm6's view is one object that everything reaches: a key handler dispatches a transaction, which updates the plugin whose handler is running, which reads the view again. Rust forbids two parts of a program from changing one thing at once. What is a Ferrum view, so that an extension can do what it does in cm6?
+
+**Decision.** `design.md` §9.2, §9.5.
+- *Every method takes `&self`*, and what changes is kept in cells inside the view. A callback receives `&EditorView` and calls anything.
+- *No cell is borrowed while an application's code or the surface runs.* That rule keeps such a call from failing for a reason cm6 does not have.
+- *One owner.* The view is not `Clone`. Later work (a timer, a server's answer) holds a `WeakEditorView`, which finds nothing once the view is gone.
+- *`destroy(self)` returns the last state*, so closing and saving is one step.
+- *A view closed by its own command.* The call still running ends quietly: it can read the last state, and nothing it does reaches the surface.
+- *A plugin that asks for itself while it is made* gets nothing (`view.cm6.018.d1`).
+
+**Why.**
+- The pattern is not rare: a handler that dispatches is how most extensions act, and the update it causes calls the plugin whose handler is running. cm6 states the inner case itself: `view.plugin(self)` inside `update` returns the value (`view.PluginInstance.update.B3`).
+- A weak handle keeps call 2's rule for a destroyed view. It also means that no extension can keep a closed editor's memory by storing the view.
+- Call 2 left one case open: the owner destroys the view while one of its calls is on the stack. The type cannot prevent it, and an application meets it (a shortcut that closes the tab). cm6 stores the state and returns at that point, so Ferrum does too.
+- A plugin asking for itself makes cm6 call its `create` over a thousand times, until the engine's stack ends and one error is logged (`oracle/design/plugin-self.mts`). The same in Rust ends the process, and the person editing loses the session.
+
+**Alternatives.**
+- *`&mut EditorView` in every callback*, with a plugin's value taken out while it runs. Rust's usual form, and the compiler would check it. Lost: a handler that dispatches could not have its own plugin updated, and a plugin asked for during its own update would be missing. Both work in cm6.
+- *Changes queued until the callback ends*, as some Rust toolkits do. Lost: after `dispatch`, a cm6 handler reads the new state on the next line.
+- *A `Clone` view.* Lost: any copy would keep the editor alive, and `destroy` would mean nothing.
+
+**Confidence.** High on `&self` and on the weak handle: the probe runs a handler that dispatches, a plugin that reads itself in `update`, a plugin that asks for itself, and a view destroyed by its own callback (`oracle/design/forms.rs`). Medium-high on what a running call sees after `destroy`, which no fixture shows.
+
+**Reopens.** A method of the view that cannot be written without holding a borrow over foreign code. A measurement showing that cloning the state at each `state()` costs a keystroke its time.
+
+**Checked against.** `oracle/design/forms.rs` prints `ok` under rustc 1.97.0; `oracle/design/plugin-self.mts` prints `createsOver1000: true`, one `RangeError: Maximum call stack size exceeded`; `mirrors/cm6/view/src/extension.ts:234-256`, `editorview.ts:264-267`, `:360-363`, `:617-620`, `:904-915`. No plan step is written.
+
+Decided by the consultant, at S5 call 13.
+
+## 2026-12-30 · S5 call 13 (2): what an application implements, how things are compared, and names; Q2, Q3
+**Question.** cm6's extension authors subclass `WidgetType` and `GutterMarker`, override `eq`, and fill in objects with optional methods. What do they write in Rust (Q2)? And what did `ferrum-state`'s design leave to this crate (Q3)?
+
+**Decision.** `design.md` §9.1, §9.3, §9.4, §9.6; N3, N6, N7, N10 and N13 extended, N19 to N22 new.
+- *Widgets and markers* are traits. Their equality is Rust's own, `PartialEq`, which an author usually derives. Values of different kinds travel in one handle (`AnyWidget`), which compares two of them only when they are of one type.
+- *cm6's default, "never equal"*, is not given. An author who wants it writes it.
+- *Plugins, panels and tooltips* are traits whose methods take `&self`. A field that changes is a `Cell` or a `RefCell`. Shorter forms are `view.imp.093`, a candidate.
+- *`Decoration`* is closed to cm6's three kinds, and carries an application's own data in a field.
+- *Modules* follow cm6's files, with six more for what the browser gave cm6.
+- *Q3, point by point:*
+  - A set of decorations compares by identity, as cm6's `===` does, so a field holds one directly. `ferrum-state`'s next delta adds it.
+  - A function given to a facet needs no shorter constructor: `UpdateListener::new(Arc::new(|update| …))`, with the types inferred.
+  - No code of `@codemirror/view` reads an effect without its type, other than the slip `view.imp.006` mends, so Q64 of `ferrum-state` stands.
+  - None calls `mapDesc`, `composeDesc` or `toJSON`, so Q65 has no case here.
+  - Two paths per item stay until the facade, as in `ferrum-state`.
+  - `state.imp.009` is call 14's. `state.imp.011` stays with `ferrum-commands`: no call form reaches a hundred sites in this package.
+- *Ids* of the built-in facets follow the order cm6's modules define them.
+
+**Why.**
+- *Equality.* A widget that is never equal is drawn again at every update, and an embed then loses its state. In cm6 forgetting `eq` is an easy mistake that nothing reports. If Ferrum had an `eq` of its own beside `PartialEq`, a widget that derives `PartialEq` would still be redrawn each time, in silence. With one equality, the short way to write it is the right one.
+- *`&self`.* It follows from entry (1): a handler of a plugin may cause that plugin's update.
+- *A set by identity.* cm6 asks whether a field holds the same set, not whether two sets look alike. Comparing contents would keep an old set whose widgets merely claim to be equal, and would walk both sets at each update.
+- *`fromClass`* calls `new`, which a Rust constructor does not need.
+
+**Alternatives.**
+- *`eq` as a method with cm6's default.* Nearer to cm6's text; lost for the silent redraw above.
+- *`&mut self` for `update`.* What a Rust author expects; it would panic in code that works in cm6. It can be offered beside, where no re-entry happens (`view.imp.093`).
+- *Panels as structs of closures.* Shorter for a small panel; lost because the caller could not get its own type back from `get_panel`, as cm6's callers do.
+- *A wrapper around each set in a field.* No change to `ferrum-state`; lost because every extension with decorations would write it.
+
+**Confidence.** High on the handles, on identity for sets and on the order of ids, each run. Medium on the comfort of `&self` with cells, which the first extensions written outside this crate will show.
+
+**Reopens.** The plugins of `ferrum-language`, if cells make them hard to write. An application that compares two range sets with `==` and expects their contents.
+
+**Checked against.** `oracle/design/forms.rs` (the handle's equality, the inferred closures, `define(C::new)`); the pointer `PartialEq` beside the associated function `RangeSet::eq` compiles and answers for equal, different and empty sets (a scratch test under rustc 1.97.0); `oracle/design/definition-order.mts` prints 47 definitions; `grep -rnP 'mapDesc|toJSON|composeDesc' mirrors/cm6/view/src` finds nothing. `tools/ferrum_pub.py` collects a `cm6 impl:` line from any item's documentation, so N22's line on `define` counts. No plan step is written; the row "After S6" names the change to `RangeSet`.
+
+Decided by the consultant, at S5 call 13.
+
+## 2026-12-30 · S5 call 13 (3): commands and events; Q202, D5
+**Question.** An extension of cm6 may listen for any event a browser has and read any field of it. A native surface has no such list. Which events exist in Ferrum, what do they carry, and who produces them (Q202)? D5's part about commands is recorded in `docs/decisions/foundation.md`.
+
+**Decision.** `design.md` §9.7.
+- *An event type is an open value*: a name and the type of its data. The core names the 37 that its own code and the mirrored packages use. An application or a surface adds others.
+- *An event carries what cm6's packages read*, with the browser's names and values. The structs can grow without breaking anyone.
+- *A platform's Undo and Redo* reach the history as they do in a browser, through `beforeinput`.
+- *The core derives* the entering, leaving and focus events from two simple reports: where the pointer is, and what holds the focus.
+
+**Why.**
+- The person editing needs the menu's Undo to act on the editor's history, and a completion list that stays open when the focus moves into it. Both rest on events the core's own code never reads.
+- A closed list would make every new event a release of `ferrum-view`. An open one costs nothing at run time.
+- If each surface worked out which element the pointer left and entered, each would do it a little differently. The order is a rule, so it is written once. It was read from Chromium.
+
+**Alternatives.**
+- *An enum of events.* The compiler would show a surface every case. Lost: a handler would match on all of them, and an application could add none.
+- *Events by name with untyped fields*, as in JavaScript. Lost: a wrong field would show only when it runs.
+- *The core's events alone.* Lost for the two cases above.
+
+**Confidence.** High on the open type and on the list. Medium-high on what the core derives: it was run in Chromium, and no surface has used it yet.
+
+**Reopens.** An event whose data differs between platforms under one name. A surface whose toolkit gives entering and leaving but no moves.
+
+**Checked against.** `oracle/design/event-order.mjs` prints the order of entering, leaving, focus and click; `oracle/design/forms.rs` runs two typed events through one entry point. The list comes from a search of `mirrors/cm6/*/src` for `addEventListener`, `on…` properties and the keys of each handler object. No plan step is written.
+
+Decided by the consultant, at S5 call 13.
+
+## 2026-12-30 · S5 call 13 (4): the surface in Rust
+**Question.** Calls 3 to 12 decided what the core asks of a surface, in words. What does the author of a surface implement and call?
+
+**Decision.** `design.md` §10.
+- *One trait*, `Surface`: 24 questions and 20 orders, each tied to what it answers in §3.
+- *One object of entry points*, `view.input()`, through which the surface reports what happens. Each returns an `Outcome`: whether the platform's default is prevented, whether the event stops there, and a panic if one escaped.
+- *One mechanism for later work*: the core wakes the surface, and the surface polls.
+- *`EditorView` has no type parameter*. Every extension works with every surface.
+
+**Why.**
+- Extensions receive `&EditorView`. If the surface's type were part of it, each extension would have to be written for any surface, and the compiler's messages would name it.
+- Two gaps showed when the methods were set beside cm6's code. §3 never named the layout size of the scroller and of the containers, which cm6 divides by to find the scale and uses to limit a scroll's margins. And a key binding's `stopPropagation` had no way back to the application. Both are now in the types.
+- The clock is a count, not Rust's `Instant`, because a web surface cannot make one. A clock that starts at zero makes cm6's "never happened" value, 0, look recent: a new editor would take its first press for one that follows a touch. So those times are `None` until they happen.
+
+**Alternatives.**
+- *One method per event.* Clearer in a list; lost because an application's own events would have none.
+- *A set of small traits* (layout, focus, text input). A test could implement one alone; lost because every surface needs all of them, and one fake already serves the tests.
+- *`EditorView<S>`.* It saves an indirect call per question; lost for the reason above. A question costs the text system far more than that call.
+- *Answers given in advance by the surface.* Lost in call 3: they would be a frame late.
+
+**Confidence.** High on the shape. Medium on single methods until a surface exists: the fake is the first implementer, and the first crate of a surface the second. Changing one costs little before the release and breaks surfaces after it.
+
+**Reopens.** A toolkit that cannot answer while the core asks. A question of §3 that the skeleton finds no method for.
+
+**Checked against.** The `question` of each kept row of `raw/contracts.jsonl` (its opening sentences, not its `logic`) and §3's questions 1 to 31, read beside the methods; every number of §3 appears in a table of §10 or, for 7, 11 and 23, in an entry point, an order and the event's target; `mirrors/cm6/view/src/dom.ts:126-132`, `docview.ts:546-551`, `keymap.ts:272`, `input.ts:108-114`, `:619`; `oracle/design/forms.rs` runs the trait as an object, an event delivered from inside `focus`, and an answer that another thread wakes. No plan step is written.
+
+Decided by the consultant, at S5 call 13.

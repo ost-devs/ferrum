@@ -71,7 +71,7 @@ A property the runner cannot have is a method question before S2, never a weaker
 
 S1's and S4's figures are priced by `docs/workflow/README.md` §5 "Budgets" from what each run reads (its source, the printer's output, lookups), the S2 and S5 figures are a guess from `ferrum-state`'s runs (`python3 tools/ledger.py report ferrum-state`) scaled by lines read; the dispositions call writes S2's and S4's figures from the chunks it lists, and the pilot review refits them from the pilot's runs (`tools/ledger.py usage --timeline`). S2's (b) runs edit one `interp.ts` each and stay whole within the largest fixtures run of `ferrum-state` that finished whole, as `docs/workflow/README.md` §5 "Budgets" allows for a run whose item groups edit one module.
 
-After S6, before ferrum-view's implementation: a code delta of `ferrum-state` (`state.imp.006`, `.026`, `.028`, the candidate `.029`, the rows S5 adopts, and the changes to its API that S5's design asks for (a count of UTF-16 units kept by `Text`, `design.md` §7.3), `docs/workflow/README.md` §4 "The public API during the foundation"), planned in `docs/parity/ferrum-state/plan.md` at its own plan call.
+After S6, before ferrum-view's implementation: a code delta of `ferrum-state` (`state.imp.006`, `.026`, `.028`, the candidate `.029`, the rows S5 adopts, and the changes to its API that S5's design asks for (a count of UTF-16 units kept by `Text`, `design.md` §7.3; `PartialEq` by allocation for `RangeSet`, §9.4), `docs/workflow/README.md` §4 "The public API during the foundation"), planned in `docs/parity/ferrum-state/plan.md` at its own plan call.
 
 ### S1 facts: the groups
 
