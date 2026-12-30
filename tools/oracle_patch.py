@@ -9,6 +9,7 @@
     python3 tools/oracle_patch.py <crate> improve <improvement row id> [--patch <file> --out <file>]
     python3 tools/oracle_patch.py <crate> scripts <improvement row id> [--patch <file>] [--tests-rev <rev>]
     python3 tools/oracle_patch.py <crate> throws <improvement row id> ...
+    python3 tools/oracle_patch.py <crate> differ --patch <file> [<chunk> ...] [--write <dir>]
     python3 tools/oracle_patch.py <crate> join <patched.out> <plain.out>
     python3 tools/oracle_patch.py <crate> clauses <join.tsv> <clauses file>
 
@@ -59,6 +60,11 @@ of the committed file (--notes: the replayer's notes of a first fresh replay, th
 With --notes it prints each mismatch of the notes that nothing took, with the deviation rows of its case's item
 (`item_id`) that have no patch (Q179). Patches are written for the rows G5 meets: such a row is written as a patch,
 passes `check` and `against`, and attribute runs again, before the case is raised as a question.
+
+`differ`: the committed fixtures of the chunks named (every chunk when none is) whose output is not their recorded
+one under a patch that belongs to no row (a trial, or a list a decision asks of a run such as Q182's "what has no
+counterpart"), one `<chunk>:<id>` per line; --write <dir> keeps the outputs cm6 gives under the patch (REPLAY_WRITE),
+which are those fixtures' reference. The copy is .scratch/patches/<crate>/differ-<patch name>/.
 
 `join` and `clauses` (M95): what a `cm6 deviation:` line of an improvement may say, checked against runs. A script
 run with `run` and `run --plain` prints one JSON line per case, `{"n": <name>, "obs": [[<label>, <outcome>], ...]}`,
@@ -696,6 +702,19 @@ def main():
     if cmd == "clauses" and len(a) == 4:
         f = clauses(a[2], a[3])
         print("\nchecks passed" if not f else f"\n{len(f)} check(s) failed"); return 1 if f else 0
+    if cmd == "differ" and "--patch" in a:
+        opt = lambda k: a[a.index(k) + 1] if k in a else None
+        patch = os.path.abspath(opt("--patch"))
+        chunks = [x for i, x in enumerate(a[2:], 2) if not x.startswith("--") and a[i - 1] not in ("--patch", "--write")]
+        order = json.load(open(os.path.join(ROOT, "docs", "parity", crate, "oracle", "cm6", "order.json")))
+        bad = [c for c in chunks if c not in order["chunks"]]
+        if bad: sys.exit(f"no such chunk of {crate}: {bad}")
+        name = "differ-" + os.path.splitext(os.path.basename(patch))[0]
+        got = differ(crate, patched(crate, name, patch=patch, name=name), chunks or list(order["chunks"]),
+                     write_dir=opt("--write") and os.path.abspath(opt("--write")))
+        print(f"{len(got)} committed fixtures change under {os.path.relpath(patch, ROOT)}:")
+        for f in sorted(got): print(f)
+        return 0
     if cmd == "attribute":
         attribute(crate, os.path.abspath(a[a.index("--fresh") + 1]), a[a.index("--notes") + 1] if "--notes" in a else None); return 0
     print(__doc__); return 2
