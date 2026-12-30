@@ -489,9 +489,39 @@
 // widget.make also takes coordsSeq: arg (a list of rectangles or nulls, in place of coords): coordsAt returns its
 //   members in turn, one per call, and its last member at every call after that, as a client's coordsAt whose answer
 //   depends on what it saw before may; each call is logged as with coords.
+// S4 second sample, render (docs/parity/ferrum-view/cards/spec-auditor.md "render, second sample"; generator
+// docs/parity/ferrum-view/oracle/cm6/render/gen-fix-s2.ts):
+// ext.gutter also takes markers: [[cls, from]] (config.markers returns RangeSet.of the markers of class M with that
+//   elementClass at each from (pos), in the order given; the set is built once, at the op).
+//   ext.gutterLineClass {markers: [[cls, from]]}   [gutterLineClass.of(RangeSet.of the markers of class M with that
+//                                   elementClass at each from (pos))] {api}
+// widgetTile.make also takes other: a list of names among "Synced", "AttrsDirty" and "Composition" (TileFlag 2, 4 and
+//   8, the flags the letters leave out), set in the new tile's flags beside flags.
+//   tile.otherFlags {of: expr}      [the names among "Synced", "AttrsDirty" and "Composition" whose TileFlag of.flags
+//                                   holds, in that order] {internal}
+//   tile.hiddenWalk {of: expr}      [for the tile and each of its descendants, depth first in document order, widget
+//                                   buffers and <br> widgets included: [kind (as tile.kind), the widget's name (as in
+//                                   the tile tree) for a widget tile, the text for a text tile, else null, isHidden]]
+//                                   {internal}
+// Row 364 of raw/render-mutants.jsonl (docview.ts:79), the program of input's F1164 (docs/parity/ferrum-view/
+// oracle/cm6/input/interp.ts, its ops input.set and internal.applyChange):
+//   ext.allowMultiple {}            [EditorState.allowMultipleSelections.of(true)] {api}
+//   selection.create {ranges: [[anchor, head]], main?}   [EditorSelection.create(each range, main (0 when absent))];
+//                                   anchor, head (pos) {api}
+//   view.selectionRanges {view: expr}   [{main: the main index, ranges: [anchor (pos), head (pos)] of each range}]
+//                                   {api}
+//   input.set {view: expr, field, value}   [view.inputState[field] = value; undefined]: field "composing" only, the
+//                                   state a composition sets (-1 none, 0 started) {internal}
+//   internal.applyChange {view: expr, from, to, text, sel?}   [applyDOMChangeInner(view, {from, to, insert:
+//                                   Text.of(text.split("\n"))}, sel as EditorSelection.single(sel[0], sel[1]) or
+//                                   null when absent): the change a DOM change reads, applied as cm6 applies it];
+//                                   from, to, sel (pos), on the view's document; text's length {internal}
+//   view.domSelection {view: expr}  [view.observer.selectionRange's focus as [the focus node's text (a text node's
+//                                   value, an element's textContent), focusOffset (pos), an offset in that node], or
+//                                   null without a focus node] {internal}
 import {EditorView, Decoration, WidgetType, BlockWrapper, GutterMarker, gutter, layer, showDialog, getDialog,
-  drawSelection, tooltips, showTooltip, ViewPlugin, BlockType} from "@codemirror/view"
-import {EditorState, StateEffect, StateField, Compartment, Prec, RangeSet, EditorSelection} from "@codemirror/state"
+  drawSelection, tooltips, showTooltip, ViewPlugin, BlockType, gutterLineClass} from "@codemirror/view"
+import {EditorState, StateEffect, StateField, Compartment, Prec, RangeSet, EditorSelection, Text} from "@codemirror/state"
 import {combineAttrs, attrsEq, noAttrs, updateAttrs as updateAttrsFn} from "../../../../../../.harness/view/cm6/view/src/attributes"
 import {theme, darkTheme, buildTheme, baseThemeID, baseLightID, baseDarkID, lightDarkIDs, baseTheme}
   from "../../../../../../.harness/view/cm6/view/src/theme"
@@ -503,6 +533,7 @@ import browser from "../../../../../../.harness/view/cm6/view/src/browser"
 import {BlockGapWidget, TileUpdate} from "../../../../../../.harness/view/cm6/view/src/buildtile"
 import {ChangedRange, ScrollTarget, setEditContextFormatting} from "../../../../../../.harness/view/cm6/view/src/extension"
 import {StyleModule} from "../../../../../../.harness/view/node_modules/style-mod/src/style-mod.js"
+import {applyDOMChangeInner} from "../../../../../../.harness/view/cm6/view/src/domchange"
 import {Language, Program, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
 
@@ -772,8 +803,11 @@ o("ext.gutter", ["api"], (a, p) => {
     config.lineMarker = (v: any, line: any) => { const c = p.passed("ext.gutter", line.from) == 0 ? first : others; return new C(a.byLines ? c + "-" + v.state.doc.lines : c) }
   }
   if ("renderEmpty" in a) config.renderEmptyElements = a.renderEmpty
+  if ("markers" in a) { const set = gutterSet(a.markers); config.markers = () => set }
   return gutter(config)
 })
+function gutterSet(ms: [string, number][]) { return RangeSet.of(ms.map(([c, from]) => new M(c).range(from))) }
+o("ext.gutterLineClass", ["api"], a => gutterLineClass.of(gutterSet(a.markers)))
 o("ext.layer", ["api"], (a, p) => layer({above: false, class: A(p, a.class), markers: () => [], update: () => false}))
 o("dialog.show", ["api"], (a, p) => {
   const c: any = {label: a.label}
@@ -894,7 +928,10 @@ o("textStream.run", ["internal"], (a, p) => {
 })
 o("cache.make", ["internal"], (a, p) => { const v = p.ev(a.view); return new (newUpdate(v).cache.constructor)(v) })
 o("cache.textTiles", ["internal"], a => Array.from({length: a.count}, (_, i) => new TextTile(document.createTextNode("t" + (i + 1)), "t" + (i + 1))))
-o("widgetTile.make", ["internal"], (a, p) => new WidgetTile(document.createElement("b"), a.length, p.ev(a.widget), flagNum(a.flags)))
+const OTHER_FLAGS: [number, string][] = [[2, "Synced"], [4, "AttrsDirty"], [8, "Composition"]]
+const otherNum = (xs: string[] | undefined) => (xs ?? []).reduce((f, x) => { const e = OTHER_FLAGS.find(([, n]) => n == x); if (!e) throw new Error("render: flag name " + x); return f | e[0] }, 0)
+o("widgetTile.make", ["internal"], (a, p) => new WidgetTile(document.createElement("b"), a.length, p.ev(a.widget), flagNum(a.flags) | otherNum(a.other)))
+o("tile.otherFlags", ["internal"], (a, p) => { const f = p.ev(a.of).flags; return OTHER_FLAGS.filter(([b]) => f & b).map(([, n]) => n) })
 o("cache.add", ["internal"], (a, p) => { const c = p.ev(a.cache); for (const t of p.ev(a.tiles)) c.add(t); return undefined })
 o("cache.state", ["internal"], (a, p) => {
   const c = p.ev(a.cache)
@@ -964,6 +1001,16 @@ const rectOf = (r: any) => r ? Object.fromEntries(["left", "right", "top", "bott
 o("tile.at", ["internal"], (a, p) => { let t = rootOf(p.ev(a.view)); for (const i of a.path) t = writtenChild(t, i); return t })
 o("tile.show", ["internal"], (a, p) => showTile(p.ev(a.of)))
 o("tile.kind", ["internal"], (a, p) => tileKind(p.ev(a.of)))
+o("tile.hiddenWalk", ["internal"], (a, p) => {
+  const out: any[] = []
+  const walk = (t: any) => {
+    const k = tileKind(t)
+    out.push([k, k == "widget" ? widgetName(t.widget) : k == "text" ? t.text : null, t.isHidden])
+    if (t.children) for (const c of t.children) walk(c)
+  }
+  walk(p.ev(a.of))
+  return out
+})
 o("tile.list", ["internal"], (a, p) => {
   const out: any[] = []
   const walk = (t: any) => {
@@ -1252,3 +1299,19 @@ o("obj.freeze", ["harness"], (a, p) => Object.freeze(p.ev(a.of)))
 const blockOf = (b: any): any => ({from: b.from, to: b.to, top: b.top, height: b.height,
   type: Array.isArray(b.type) ? b.type.map(blockOf) : (BlockType as any)[b.type]})
 o("view.lineBlocks", ["api"], (a, p) => p.ev(a.view).viewportLineBlocks.map(blockOf))
+// ---- S4 second sample: row 364's case
+o("ext.allowMultiple", ["api"], () => EditorState.allowMultipleSelections.of(true))
+o("selection.create", ["api"], a => EditorSelection.create(a.ranges.map(([x, y]: number[]) => EditorSelection.range(x, y)), a.main ?? 0))
+o("view.selectionRanges", ["api"], (a, p) => { const s = p.ev(a.view).state.selection; return {main: s.mainIndex, ranges: s.ranges.map((r: any) => [r.anchor, r.head])} })
+o("input.set", ["internal"], (a, p) => {
+  if (a.field != "composing") throw new Error("input.set: field " + a.field)
+  ;(p.ev(a.view) as any).inputState.composing = a.value; return undefined
+})
+o("internal.applyChange", ["internal"], (a, p) => {
+  const v = p.ev(a.view), s = a.sel
+  return applyDOMChangeInner(v, {from: a.from, to: a.to, insert: Text.of(a.text.split("\n"))}, s ? EditorSelection.single(s[0], s[1]) : null)
+})
+o("view.domSelection", ["internal"], (a, p) => {
+  const r = (p.ev(a.view) as any).observer.selectionRange, n = r.focusNode
+  return n ? [n.nodeType == 3 ? n.nodeValue : n.textContent, r.focusOffset] : null
+})

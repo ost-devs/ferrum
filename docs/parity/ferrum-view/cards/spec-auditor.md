@@ -282,29 +282,11 @@ tools/spec_verify.py ferrum-view check` (its first line: the outcome rows still 
 mutant's new outcome, or the run that shows the note wrong); the behaviors and fixtures you added; your questions' ids;
 then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## render, second sample
-
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-fix-s2.ts docs/parity/ferrum-view/raw/render-questions.jsonl -->
-
-**Redoes:** none
-
-- Chunks `render`: 22 mismatches priced: the 13 `mismatches` lists and 9 items of the plan row.
-- Generator: `docs/parity/ferrum-view/oracle/cm6/render/gen-fix-s2.ts`, ids from F1056.
-- Questions: ids from `render-q30`.
-- Beside the mismatches:
-  - Row 364 of `docs/parity/ferrum-view/raw/render-mutants.jsonl`: a case built from F1164's program
-    (`docs/decisions/ferrum-view.md` "2026-12-27 · Q172, Q174, Q177, Q178 and Q179", `sed -n '921,965p'`).
-  - `view.TileUpdate.preserve.render.B11` corrected by the form of the section "Rows" for a branch no input reaches
-    (Q181: "2026-12-27 · Q181 and Q182", `sed -n '966,1003p'`).
-  - The 7 behaviors of `render` whose `golden_note` names a site in backticks, read and corrected as the item before.
-- Row 403 of `raw/render-mutants.jsonl`, a drawn mismatch in your list, rests on `DROP` at lines Q143's Found names: settle it by the rule
-  the section "render `DROP` rows, second sample" gives. That section's other rows are its own run's.
-
 ## render `DROP` rows, second sample
 
 **Redoes:** none
 
-A second `render` run, spawned after `render, second sample` merges; the two were cut apart at 200,000
+A second `render` run, after the first; the two were cut apart at 200,000
 (`docs/workflow/README.md` §5 "Budgets").
 
 - Read only the `equivalent` rows of `docs/parity/ferrum-view/raw/render-mutants.jsonl` that rest on `DROP` at lines an open
