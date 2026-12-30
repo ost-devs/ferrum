@@ -157,8 +157,6 @@ your questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
 
 ## decoration combination generator
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/decoration/gen-combo.ts docs/parity/ferrum-view/raw/decoration-questions.jsonl -->
-
 **Redoes:** none
 
 Chunk `decoration`. Scope: the units of `mirrors/cm6/view/src/active-line.ts`, `decoration.ts`, `highlight-space.ts`,
@@ -167,8 +165,6 @@ alone in its chunk of the set, and a deletion covering that chunk, as `view.Deco
 `docs/parity/ferrum-view/raw/behaviors.jsonl` states it.
 
 ## heights combination generator
-
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/heights/gen-combo.ts docs/parity/ferrum-view/raw/heights-questions.jsonl -->
 
 **Redoes:** none
 
@@ -179,10 +175,17 @@ replaced range with a height map, as `view.WidgetType.estimatedHeight.B1` in
 
 ## view combination generator
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/view/gen-combo.ts docs/parity/ferrum-view/raw/view-questions.jsonl -->
-
 **Redoes:** none
 
 Chunk `view`. Scope: the units of `mirrors/cm6/view/src/dom.ts`, `editorview.ts` and `index.ts` your chunk's ops call.
 Fixtures from F0414; questions from `view-q16`. Known pair: a destroyed view, and a plugin looked up before it, as `view.EditorView.plugin.B2` in
 `docs/parity/ferrum-view/raw/behaviors.jsonl` states it.
+
+## extension combination generator
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/extension/gen-combo.ts docs/parity/ferrum-view/raw/extension-questions.jsonl -->
+
+**Redoes:** none
+
+Chunk `extension`. Scope: the units of `mirrors/cm6/view/src/browser.ts`, `extension.ts` and `keymap.ts`. Fixtures
+from F0252; questions from `extension-q5`. No known pair is named for this chunk: the report gives its other items.
