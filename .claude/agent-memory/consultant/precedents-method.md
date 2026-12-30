@@ -135,3 +135,5 @@ One line per class of question: the answer, the reason that generalizes, the ent
 - A check that prints "0 files" or was run from a place it does not resolve is not a clean check: read what it looked at before resting on it (same entry, the commit check)
 - A cost given as the reason to reject an option ("no committed fixture varies", "it would slow every run") is measured before it rejects; the browser settle was refused once unmeasured and reopened (same entry, point 12)
 - A trial in a copy (tree, harness, patched cm6) first plants a break in the copy and sees it fail: absolute paths made three of mine read the main tree and print 0 differ (same entry, point 15)
+- A trial of a rule for a writer has two halves: whether the tool can tell right from wrong (cheap, run it in the deciding call) and whether someone who does not know the defect reaches it by the rule (a blind run, on a copy with the text and its history removed). The first alone proves only the tool (method.md "2026-12-30 · M96's trial")
+- An edit and its commit go in separate calls: the commit hook reads the tree before the edits of the same command
