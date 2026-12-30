@@ -1930,3 +1930,27 @@ The consultant, at the interval review of the method before S5 call 8.
 **Reopens.** A program that varies with the wait in place.
 
 **Binding text.** `tools/cm6/browser.ts` (`Page.perform`).
+
+## 2026-12-30 · D4 confirmed
+
+*Decided by the consultant, confirmed by the maintainer without remarks (their words, as the orchestrator recorded them: `dev/maintainer/instructions/2026-12-30-d4-confirmacao.md`, 683d9cdf). Written at S5 call 8.*
+
+**Question.** The first iteration of D4: who computes what the editor derives from geometry, what a surface must answer, and where bidi order is computed. It was drafted at S5 calls 5 and 6 for the maintainer (`dev/maintainer/drafts/d4-layout-contract.md`, in git at 3a7bf87e).
+
+**Decision.** `docs/parity/ferrum-view/design.md` §3.1 to §3.6, as the draft presented them, now bind the implementation.
+- The core keeps all of cm6's logic that reads geometry. A surface answers the 31 questions, synchronously, in `f64` logical pixels in window coordinates, and carries out the orders §3 lists.
+- The core computes the bidi order its logic reads, with cm6's analysis until `view.imp.013`. The surface orders the text it displays with its text system's UAX #9.
+
+**Why.** The reasoning is in the entries of the calls that wrote each part: "S5 call 3", "S5 call 4 (1)", "S5 call 5 (1)" and "S5 call 6 (1)". The draft gave it to the maintainer in terms of their goals: parity shown once and equal on every surface, an API that surfaces can rely on, and a frame that converges before it is shown.
+
+**What the approval covers.** The text of §3 at 3a7bf87e. A comparison of that section at 3a7bf87e and at this commit's parent finds no difference in its text. a71afbaf (call 7 (5)), whose subject names §3.6, checked §3.6 against the first surfaces' text systems and changed no line of it: what GPUI lacks is `design.md` §4.9. Its run also settled the one point the draft left to call 7, the unit an input method counts character bounds in: UTF-16 on macOS, TSF, IMM32, Android and iOS, bytes only on Wayland and in winit (call 7 (5)). So the answer the maintainer read holds.
+
+**Alternatives.** As the draft gave them, none asked for by the maintainer: each surface computing the logic itself; asynchronous answers; `f32`; the surface computing the cursor's bidi order; the display following the core's order; a CSS engine in the core (kept as a later possibility, `ferrum-foundation.md` §7).
+
+**Confidence.** As the draft: high on the division, on synchronous answers in `f64` and on the split of bidi; high now on the input method's unit. Medium-high that every native text system takes isolates as the core gives them: cosmic-text does by a run, CoreText and DirectWrite are not verified.
+
+**Reopens.** A real surface that cannot answer synchronously without missing a frame. A platform that does not report its scroll containers. The **Reopens** of the four entries named above, except the maintainer's answer, which this is.
+
+**Binding text.** `design.md` §3, its opening sentence as the draft wrote it. `.claude/rules/decisions.md` D4, which the draft did not announce: a short row that names the contract and points to §3, since the rows D7 and D8 and later annotations cite the id there. `ferrum-foundation.md` §6 D4. `plan.md` "Decisions this stage takes, and when". The draft is deleted.
+
+**Checked against.** `docs/parity/ferrum-view/design.md` at 3a7bf87e and at ee99d71d, the text from "## 3." to "## 4." extracted and compared with `diff`: one trailing blank line differs. `git show a71afbaf -- docs/parity/ferrum-view/design.md`: hunks in the header, §4.8 and §4.9 only. The plan's paragraph changed here records the decision and writes no step.

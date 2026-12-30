@@ -188,7 +188,7 @@ These decisions shape the whole foundation; implementing before taking them risk
 
 **D3. Syntax backend and tree abstraction.** Which backend parses, and which Ferrum types replace `Tree`, `SyntaxNode`, `NodeType`, `NodeProp`? How are cm6's node-prop-based strategies (indentation, folding, bracket matching, language data) expressed? What replaces `@lezer/highlight` tags? What becomes of `StreamLanguage` (cm6's `legacy-modes` use it heavily)? When does a syntax tree become available after an edit (cm6 parses in time slices on its one thread)? Preliminary facts: tree-sitter, the backend considered so far, is written in C, which complicates `wasm32-unknown-unknown`, and ships its own query files (`indents.scm`, `folds.scm`, `highlights.scm`).
 
-**D4. Layout contract.** The exact trait `ferrum-view` uses to ask a surface about geometry, and its unit. Where is bidi order computed (cm6 computes it itself, in `bidi.ts`, while a shaper also computes it)?
+**D4. Layout contract. Decided 2026-12-30 (consultant, confirmed by the maintainer): the core computes everything cm6 computes from geometry, bidi order included; a surface answers, synchronously and in logical pixels, what cm6 asks the browser, and orders the text it displays.** `.claude/rules/decisions.md` D4; the contract: `docs/parity/ferrum-view/design.md` §3; record: `docs/decisions/ferrum-view.md` "2026-12-30 · D4 confirmed".
 
 **D5. Command type. Decided in part, 2026-11-13 (consultant, confirmed by the maintainer): `StateCommand`.** `.claude/rules/decisions.md` D5; record: `docs/decisions/foundation.md`. Open: the Rust signature of cm6's `Command = (view) => boolean`, and how view-dependent commands run in headless tests; it is decided with `ferrum-view`.
 
