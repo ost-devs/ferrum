@@ -288,32 +288,6 @@ tools/spec_verify.py ferrum-view check` (its first line: the outcome rows still 
 mutant's new outcome, or the run that shows the note wrong); the behaviors and fixtures you added; your questions' ids;
 then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## tooltip, second sample
-
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/tooltip/gen-fix-s2.ts docs/parity/ferrum-view/raw/tooltip-questions.jsonl -->
-
-**Redoes:** none
-
-- Chunks `tooltip`: 9 mismatches (1 high).
-- Generator: `docs/parity/ferrum-view/oracle/cm6/tooltip/gen-fix-s2.ts`, ids from F0493.
-- Beside the mismatches: the `equivalent` rows of `raw/tooltip-mutants.jsonl` that rest on `DROP` at lines an open
-  question's Found names: 113, 114 (Q29, Q76), 115, 116, 117, 122, 128 (Q29; `tooltip.ts:272-289` is Q76's Safari
-  test, so read Q76 for each). Row 116 is the drawn mismatch already in your list.
-  The rule is the one of "Survivors: every run" (b): the `DROP` reason does not hold where an open question puts that
-  code's disposition in question or the open layout contract (section "Rows", "Open") holds it open. For each row: read the questions named and say whether one
-  holds the disposition of the lines the forced side changes open, and follow the difference the forced side makes
-  to where it is read. A row that fails is settled by a case (`spec_mutants --write`) or by another reason; a row that
-  holds gets one sentence in its `equivalent` naming the questions read and why they leave its `DROP` in force
-  (`docs/decisions/ferrum-view.md` "2026-12-30 · The second sample's `DROP` equivalents").
-- Beside the mismatches: rows 85, 86 (`tooltip.ts:232`) and 158 (`tooltip.ts:338`) of `raw/tooltip-mutants.jsonl`, whose
-  `equivalent` rests on a step its text calls a deduction not run.
-  The rule: an `equivalent` claims that no input of the chunk's domain tells the two sides apart, and these rows say that
-  a step of that claim was deduced, not run. For each row, run cm6 (original and mutant) at the point the deduction
-  names, through a probe or `spec_mutants --fixtures`: a case that tells the sides apart becomes a fixture of your
-  generator and the row is shown `killed` (`spec_mutants --ids <id> --write`); otherwise the `equivalent` cites the case
-  run in place of the deduction. A probe cannot show that no other input differs: say what was run, and keep the rest
-  of the reasoning (`docs/decisions/ferrum-view.md` "2026-12-30 · Equivalents resting on a step not run").
-
 ## view and extension, second sample
 
 <!-- refs:planned docs/parity/ferrum-view/oracle/cm6/view/gen-fix-s2.ts docs/parity/ferrum-view/raw/view-questions.jsonl docs/parity/ferrum-view/oracle/cm6/extension/gen-fix-s2.ts docs/parity/ferrum-view/raw/extension-questions.jsonl -->

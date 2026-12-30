@@ -210,9 +210,20 @@
 //                                   exception thrown by an event listener, such as HoverPlugin's mousemove, which the
 //                                   browser calls with no caller to receive it), the window's "error" event appends
 //                                   the error's constructor name, or null when the event carries no error] {harness}
+// Ops of the second sample's fix run (docs/parity/ferrum-view/oracle/cm6/tooltip/gen-fix-s2.ts)
+//   page.bodyStyle {css}            [document.body.style.cssText = css (a transform or containment on the body, which
+//                                   makes it a fixed node's offsetParent, tooltip.ts:283); undefined] {harness}
+//   ext.prec {level, ext: arg}      [Prec[level](ext), level one of "highest", "high", "default", "low", "lowest"]
+//                                   {api}
+//   view.className {view: expr}     [view.dom.className: the editor element's class attribute] {api}
+//   ext.editorAttributes {attrs}    [EditorView.editorAttributes.of(attrs)] {api}
+//   effect.value {of: expr}         [the effect's value, the object itself] {api, identity}
+//   tooltip.inherited {pos: arg, create: expr, options?}   [a Tooltip whose own members are pos and the options (data,
+//                                   as in tooltip.make) and whose create is inherited from its prototype, {create}, as
+//                                   a tooltip built by a class with a create method has it] {api} pos (pos)
 import {EditorView, showTooltip, tooltips, getTooltip, repositionTooltips, hoverTooltip, activateHover,
   closeHoverTooltips, closeHoverTooltip, hasHoverTooltips, Decoration, WidgetType} from "@codemirror/view"
-import {StateField, StateEffect, Compartment} from "@codemirror/state"
+import {StateField, StateEffect, Compartment, Prec} from "@codemirror/state"
 import {clipMargins} from "../../../../../../.harness/view/cm6/view/src/dom"
 import {Language, Program, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
@@ -237,6 +248,7 @@ o("page.container", ["harness"], a => { const d = document.createElement("div");
 o("page.removeGlobal", ["harness"], a => { (window as any)[a.name] = undefined; return undefined })
 o("page.rootStyle", ["harness"], a => { document.documentElement.style.cssText = a.css; return undefined })
 o("page.scrollX", ["harness"], a => { window.scrollTo(a.x, window.scrollY); return undefined })
+o("page.bodyStyle", ["harness"], a => { document.body.style.cssText = a.css; return undefined })
 o("page.spacer", ["harness"], a => { const d = document.createElement("div"); d.style.height = a.height + "px"; document.body.appendChild(d); return undefined })
 o("page.children", ["harness"], (a, p) => p.ev(a.of).childElementCount)
 o("page.containerClass", ["harness"], (a, p) => { const c = p.ev(a.of).lastElementChild; return c ? c.className : null })
@@ -302,6 +314,12 @@ const makeTip = (p: Program, spec: any, pos: number) => {
   return t
 }
 o("tooltip.make", ["api"], (a, p) => makeTip(p, a, A(p, a.pos)))
+o("tooltip.inherited", ["api"], (a, p) => {
+  const t: any = Object.create({create: p.ev(a.create)})
+  t.pos = A(p, a.pos)
+  if (a.options) { markRead(a.options); Object.assign(t, a.options) }
+  return t
+})
 o("create.throwing", ["api", "callbacks"], a => { const m = a.message; return () => { throw new Error(m) } })
 
 // extensions
@@ -331,6 +349,10 @@ o("ext.replaceWidget", ["api"], a => EditorView.decorations.of(Decoration.set(
 o("ext.markAttributes", ["api"], a => { markRead(a.attrs); return EditorView.decorations.of(Decoration.set(Decoration.mark({attributes: a.attrs}).range(a.from, a.to))) })
 o("ext.lineWrapping", ["api"], () => EditorView.lineWrapping)
 o("ext.scrollMargins", ["api"], a => { markRead(a.margins); const m = a.margins; return EditorView.scrollMargins.of(() => m) })
+o("ext.prec", ["api"], (a, p) => {
+  if (!["highest", "high", "default", "low", "lowest"].includes(a.level)) throw new Error("ext.prec: unknown level " + a.level)
+  return (Prec as any)[a.level](A(p, a.ext))
+})
 o("ext.list", ["harness"], (a, p) => a.of.map((x: any) => p.ev(x)))
 
 // hover tooltips
@@ -385,6 +407,7 @@ o("activateHover", ["api"], (a, p) => {
 o("effect.closeHoverTooltips", ["api"], () => closeHoverTooltips)
 o("effect.closeHoverTooltip", ["api"], (a, p) => closeHoverTooltip(p.ev(a.ext)))
 o("effect.carrying", ["api"], (a, p) => StateEffect.define<any>().of(p.ev(a.value)))
+o("effect.value", ["api", "identity"], (a, p) => p.ev(a.of).value)
 o("effect.scrollIntoView", ["api"], a => EditorView.scrollIntoView(a.pos))
 o("effect.appendConfig", ["api"], (a, p) => StateEffect.appendConfig.of(A(p, a.ext)))
 o("hover.field", ["api"], (a, p) => p.ev(a.ext).active)
@@ -469,6 +492,8 @@ o("view.scrollTop", ["api"], (a, p) => { p.ev(a.view).scrollDOM.scrollTop = a.to
 o("ext.perLineTextDirection", ["api"], () => EditorView.perLineTextDirection.of(true))
 o("ext.lineAttributes", ["api"], a => { markRead(a.attrs); return EditorView.decorations.of(Decoration.set([Decoration.line({attributes: a.attrs}).range(a.at)])) })
 o("view.textDirectionAt", ["api"], (a, p) => p.ev(a.view).textDirectionAt(a.pos))
+o("view.className", ["api"], (a, p) => p.ev(a.view).dom.className)
+o("ext.editorAttributes", ["api"], a => { markRead(a.attrs); return EditorView.editorAttributes.of(a.attrs) })
 o("view.docGeometry", ["api"], (a, p) => {
   const v = p.ev(a.view)
   return {documentTop: v.documentTop, paddingTop: v.documentPadding.top, paddingBottom: v.documentPadding.bottom, contentHeight: v.contentHeight}

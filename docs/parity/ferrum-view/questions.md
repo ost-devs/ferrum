@@ -1754,3 +1754,16 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Whether Ferrum's gutter surface removes and reinserts anything at all is the surface's (D4 open); if it does not, the difference has no reader.
 - **Blocks.** The hazard of view.gutterView.update.B1 and the replay of F0254-F0257 at S5.
 - **Raised by.** spec-auditor, second sample fix run of gutter, 2026-12-30 (chunk question gutter-q6, item view.cm6.260).
+
+## Q186. A custom tooltip container built during a theme change keeps the theme classes of that moment when the theme later returns to the classes the plugin recorded before.
+- **Found.**
+  - mirrors/cm6/view/src/tooltip.ts:226-233 (tooltipPlugin.update): a changed parent rebuilds the container through createContainer, which writes view.themeClasses on it (tooltip.ts:193), and takes the `if` branch, so the `else if` that records the classes (this.classes, :232-233) does not run in that update.
+  - Fixture F0499 (K.containerStale, docs/parity/ferrum-view/oracle/cm6/tooltip/gen-fix-s2.ts): one transaction moves the tooltips to a second parent and turns the theme dark; a second brings back the same light theme extension: the editor's class is "cm-editor ͼ1 ͼ2 ͼ5" and the second container's "ͼ1 ͼ3 ͼ6" (the dark classes), while the tooltip node sits in that container.
+  - Behavior view.tooltipPlugin.update.B5 states it; row 85 of docs/parity/ferrum-view/raw/tooltip-mutants.jsonl is killed by F0499.
+- **Open because.** cm6's code has no comment on the record; mirrors/cm6/view/CHANGELOG.md has no entry on the container's classes after a parent change; nothing in cm6's tests (mirrors/cm6/view/test/) changes the parent and the theme together. The `parent` configuration is DROP (docs/decisions/ferrum-view.md, S1 dispositions (3) point 3; inventory view.cm6.236), which settles Ferrum's port, but not whether the stale classes are cm6's intent.
+- **Bears on it.**
+  - The mechanism exists because of the browser: the container sits outside the editor element and carries the theme classes so that the theme's CSS rules (scoped by those classes) reach the tooltips (deduction from tooltip.ts:193 and :232-233 and the scoped rules of mirrors/cm6/view/src/theme.ts).
+  - Observable in cm6 only with tooltips({parent}) and a parent and a theme changed in one transaction, then the theme returned to the classes recorded before: the tooltips in that container are styled by the theme that is no longer active (a dark background on a light editor), until another theme change differs from the record.
+  - No mirrored package calls tooltips() (row view.cm6.236 used_by_note), so no consumer reaches it; with `parent` DROP no Ferrum output depends on it (deduction from the disposition).
+- **Blocks.** Nothing in S4; the consultant's reading of whether the record is a cm6 defect to note for the `parent` configuration's DROP.
+- **Raised by.** spec-auditor, tooltip second sample fix run (S4), 2026-12-30 (chunk question tooltip-q14, item view.cm6.217).
