@@ -75,13 +75,3 @@ that domain gives a different result under the mutant: write the program, show i
 `python3 tools/spec_mutants.py ferrum-view <chunk> --ids <id> --fixtures <your file>` (the program as a fixtures file
 under your `.scratch/` directory; the tool's docstring gives its form), and the mismatch is high. It does not hold but
 no such input is found: low, the note saying what the reason misses.
-
-## drawn-6: tooltip
-
-<!-- refs:planned docs/parity/ferrum-view/raw/verify-drawn-6.jsonl -->
-
-**Redoes:** none
-
-Part `drawn-6`. Chunk `tooltip`: the items `view.cm6.218`, `view.cm6.236`, `view.cm6.242`, with every behavior of each; the mutant rows 116, 402, 407 of `docs/parity/ferrum-view/raw/tooltip-mutants.jsonl`. Each is read as the section "Drawn runs: the checks" says.
-
-**Before you report:** `python3 tools/spec_verify.py ferrum-view check --kind drawn --chunk tooltip` passes (28 subjects owed).
