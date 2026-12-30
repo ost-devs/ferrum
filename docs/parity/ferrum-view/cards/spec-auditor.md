@@ -282,25 +282,6 @@ tools/spec_verify.py ferrum-view check` (its first line: the outcome rows still 
 mutant's new outcome, or the run that shows the note wrong); the behaviors and fixtures you added; your questions' ids;
 then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## heights, second sample
-
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/heights/gen-fix-s2.ts docs/parity/ferrum-view/raw/heights-questions.jsonl -->
-
-**Redoes:** none
-
-- Chunks `heights`: 18 mismatches priced: the 5 `mismatches` lists and 13 items of the plan row.
-- Generator: `docs/parity/ferrum-view/oracle/cm6/heights/gen-fix-s2.ts`, ids from F0701.
-- Questions: ids from `heights-q18`.
-- Beside the mismatches:
-  - Rows 323 (two reads of a widget's getter that disagree), 571 and 742 of
-    `docs/parity/ferrum-view/raw/heights-mutants.jsonl`: a case each, or each written unrecorded with the run that tried
-    (`docs/decisions/ferrum-view.md` "2026-12-27 · Q173, Q175, Q176 and Q180", `sed -n '889,920p'`).
-  - Q174's case, in a height map and in a view before its first measure, its cause traced, and
-    `view.HeightMapText.replace.B1` and `view.ViewState.constructor.B1` corrected; F0638's throwing site stated in
-    `view.ViewState.measure.B15` ("2026-12-27 · Q172, Q174, Q177, Q178 and Q179", `sed -n '921,965p'`).
-  - The 6 behaviors of `heights` whose `golden_note` names a site in backticks: read each against cm6's code and the
-    fixtures that now reach its site, and correct any by the form of the section "Rows" (Q181).
-
 ## tooltip, second sample
 
 <!-- refs:planned docs/parity/ferrum-view/oracle/cm6/tooltip/gen-fix-s2.ts docs/parity/ferrum-view/raw/tooltip-questions.jsonl -->
