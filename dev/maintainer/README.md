@@ -22,7 +22,7 @@ Ele abre dizendo o que espera por você. Use essa sessão para entender ou quest
 | A sua intenção, que vale para todos | `docs/foundation/maintainer-intent.md` |
 | Onde o trabalho está | `docs/progress/<crate>.md` |
 | Quanto custou e o que escapou em cada etapa | `python3 tools/ledger.py report` |
-| Todas as decisões, com a pergunta, as razões, as alternativas e a confiança | `docs/decisions/` em inglês; a tradução em `dev/ptbr/` |
+| Todas as decisões, com a pergunta, as razões, as alternativas e a confiança | `docs/decisions/`, só em inglês. **Aviso:** a tradução parou em 2026-12-30, a seu pedido; as cópias em `dev/ptbr/docs/decisions/` ficaram, mas não são mais atualizadas |
 | Rascunhos esperando você confirmar | `dev/maintainer/drafts/` |
 | Onde o Ferrum pode ser melhor que o cm6, e o que foi decidido sobre cada ponto (feito, agendado com data, em avaliação, recusado com o motivo) | `docs/parity/<crate>/raw/improvements.jsonl`; resumido em cada relatório |
 | As suas diretrizes, com as suas palavras | `dev/maintainer/instructions/` |
