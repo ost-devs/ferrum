@@ -282,24 +282,6 @@ tools/spec_verify.py ferrum-view check` (its first line: the outcome rows still 
 mutant's new outcome, or the run that shows the note wrong); the behaviors and fixtures you added; your questions' ids;
 then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## input, second sample: `DROP` rows
-
-**Redoes:** none
-
-A second `input` run, spawned after `input, second sample` merges (that run started before this section).
-
-- Read only the `equivalent` rows of `docs/parity/ferrum-view/raw/input-mutants.jsonl` that rest on `DROP` at lines an open question's Found
-  names: 2, 3, 4, 5, 345, 371, 373, 374 (Q128), 226, 227, 228, 751, 752, 753, 754, 768, 769 (Q103), 776 (Q103, Q128),
-  580 (Q170). No mismatch list: `spec_verify mismatches` is not run.
-- The rule is the one of "Survivors: every run" (b): the `DROP` reason does not hold where an open question puts that
-  code's disposition in question or the open layout contract (section "Rows", "Open") holds it open. For each row: read the questions named and say whether one
-  holds the disposition of the lines the forced side changes open, and follow the difference the forced side makes
-  to where it is read. A row that fails is settled by a case (`spec_mutants --write`, generator
-  `docs/parity/ferrum-view/oracle/cm6/input/gen-fix-s2.ts`, ids after the first run's last) or by another reason; a row
-  that holds gets one sentence in its `equivalent` naming the questions read and why they leave its `DROP` in force
-  (`docs/decisions/ferrum-view.md` "2026-12-30 · The second sample's `DROP` equivalents").
-- Before it reports, `spec_check --chunk input` passes.
-
 ## gutter, second sample
 
 <!-- refs:planned docs/parity/ferrum-view/oracle/cm6/gutter/gen-fix-s2.ts docs/parity/ferrum-view/raw/gutter-questions.jsonl -->
