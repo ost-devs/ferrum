@@ -144,6 +144,7 @@ def patched(crate, row, patch=None, name=None):
     if targets:
         r = subprocess.run(["patch", "-p0", "-s", "-i", os.path.abspath(patch)], cwd=d, capture_output=True, text=True)
         if r.returncode: sys.exit(f"{row}: the patch does not apply: {r.stdout}{r.stderr}")
+    oracle_imports(crate, pkg, d)
     ts = json.load(open(os.path.join(harness, "tsconfig.json")))
     # the harness's paths are absolute, written where setup_harness ran: match them by real path, so that a harness
     # reached through a link (a worktree's .harness) is rewritten too; the package's own path must be, or the copy
@@ -157,6 +158,27 @@ def patched(crate, row, patch=None, name=None):
         sys.exit(f"{row}: the copy's tsconfig does not point @codemirror/{pkg} at the patched copy: {own}")
     json.dump(ts, open(os.path.join(d, "tsconfig.json"), "w"), indent=1)
     return os.path.join(d, "tsconfig.json")
+
+
+def oracle_imports(crate, pkg, d):
+    """In a copy `d` that holds oracle/cm6/, each relative import that leaves the oracle is written again for the copy's
+    depth: a module of the harness becomes the copy's own (so that the interpreter and the package share one instance,
+    patched), any other file its absolute path. The committed text counts its `../` from docs/parity/<crate>/oracle/cm6/
+    and names nothing from the copy (`render`'s imports of cm6's internals, 2026-12-30). A line keeps its number."""
+    top, src = os.path.join(d, "oracle", "cm6"), os.path.join(ROOT, "docs", "parity", crate, "oracle", "cm6")
+    harness = os.path.join(ROOT, ".harness", pkg) + os.sep
+    for here, _, files in os.walk(top):
+        for f in files:
+            if not f.endswith((".ts", ".mts")): continue
+            path = os.path.join(here, f)
+            def to(m):
+                q = os.path.normpath(os.path.join(src, os.path.relpath(here, top), m.group(2)))
+                if q.startswith(src + os.sep): return m.group(0)
+                return m.group(1) + (os.path.relpath(os.path.join(d, q[len(harness):]), here) if q.startswith(harness) else q) + m.group(3)
+            with open(path, encoding="utf-8", newline="") as h: text = h.read()
+            new = re.sub(r"""((?:\bfrom|\bimport)\s*\(?\s*["'])(\.\.?/[^"'\n]*)(["'])""", to, text)
+            if new != text:
+                with open(path, "w", encoding="utf-8", newline="") as h: h.write(new)
 
 
 def replay_env(tsconfig, env=None):

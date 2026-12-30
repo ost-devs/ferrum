@@ -1,0 +1,10 @@
+--- oracle/cm6/render/interp.ts
++++ oracle/cm6/render/interp.ts
+@@ -1093,7 +1093,6 @@
+ o("pointer.root", ["internal", "identity"], (a, p) => p.ev(a.of).root)
+ o("browser.set", ["internal"], a => {
+   for (const k of Object.keys(a)) if (k != "op" && k != "as" && k != "if" && !BROWSER_FLAGS.includes(k)) throw new Error("render: browser.set " + k)
+-  for (const k of BROWSER_FLAGS) if (k in a) (browser as any)[k] = a[k]
+   return undefined
+ })
+ o("view.contentDOM", ["api"], (a, p) => p.ev(a.view).contentDOM)
