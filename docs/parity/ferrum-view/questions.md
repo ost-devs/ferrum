@@ -506,21 +506,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** The (b) run's fixture of moveVertically past the viewport (the card's decision line) records this case as cm6 behaves; the implementation of the vertical scan waits on whether to reproduce it.
 - **Raised by.** spec-auditor, motion (a) part 2, 2026-12-20 (chunk question motion-q5, item view.cm6.032).
 
-## Q103. The DOM composition path and the EditContext composition path set the composition state differently at start and at end, and D8's protocol is shaped on the EditContext path while the units of this chunk hold the DOM path's behaviors.
-- **Found.**
-  - mirrors/cm6/view/src/input.ts:908-924 (observers.compositionstart, observers.compositionupdate): on the DOM path a start with a multi-line main selection deletes every non-empty range (view.observers.compositionstart.B4; probe docs/parity/ferrum-view/oracle/cm6/input/probe-page-focus.ts, case C.start), sets compositionFirstChange (view.observers.compositionstart.B2) and composing 0 (B3).
-  - mirrors/cm6/view/src/input.ts:926-949 (compositionEnd): sets compositionEndedAt, compositionPendingKey (cleared only by Safari's branch, input.ts:239-241) and compositionPendingChange, and schedules the 50 ms DocView check (view.compositionEnd.B2-B3).
-  - mirrors/cm6/view/src/domobserver.ts:655-668 (EditContextManager): with an EditContext, compositionstart and compositionend handlers set composing and the end flags themselves, and the observers of input.ts return at once (input.ts:910, :928; view.observers.compositionstart.B1, view.compositionEnd.B1). The cross-line deletion of input.ts:915-919 is not in the EditContext handlers (read of domobserver.ts:655-668).
-  - mirrors/cm6/view/src/domobserver.ts:87-92 (DOMObserver.constructor): an EditContext is used only with window.EditContext on Android, unless the view class sets EDIT_CONTEXT false, and not on Chrome before 126.
-- **Open because.** D8 (docs/foundation/ferrum-foundation.md §6) shapes the input protocol on EditContext; docs/decisions/ferrum-view.md "S1 dispositions (5)" keeps the composition units of input.ts. Neither says which path's start and end behaviors (the cross-line deletion, compositionFirstChange, compositionEndedAt, compositionPendingKey, compositionPendingChange) Ferrum reproduces.
-- **Bears on it.**
-  - The cross-line deletion exists because the browser composes inside one DOM text node (mirrors/cm6/view/CHANGELOG.md:1912); on the EditContext path the editor receives the text update with its range instead (deduction from domobserver.ts EditContextManager, not probed: the page has no EditContext).
-  - Observable: on desktop browsers a composition started over a selection that spans lines deletes the selection's non-empty ranges in a transaction with userEvent "input" before any composed text arrives; editable false does not prevent it; readOnly does.
-  - compositionPendingKey stays true outside Safari after a composition (probe-page-focus.ts case C.end), so the field has no observable effect on the pages Ferrum's oracle runs.
-  - The crates above: no package of mirrors/cm6 other than view reads compositionPendingKey, compositionFirstChange or compositionEndedAt (search of mirrors/cm6/*/src); they read view.composing and view.compositionStarted (view.cm6.006, view.cm6.007).
-- **Blocks.** The (b) run's fixtures for view.observers.compositionstart.B4 and view.compositionEnd.B2-B3, and the protocol's composition events at the design (S3).
-- **Raised by.** spec-auditor, input (a) part 1, 2026-12-20 (chunk question input-q2, item view.cm6.006).
-
 ## Q105. A rectangle started left of the text on an empty line, or at a line end, gets its column from the distance to the viewport's first position, as an absolute value, so a point left of the text gives a positive column.
 - **Found.**
   - mirrors/cm6/view/src/rectangular-selection.ts:39-40 (absoluteColumn): ref = view.coordsAtPos(view.viewport.from); Math.round(Math.abs((ref.left - x) / view.defaultCharacterWidth)); used by mirrors/cm6/view/src/rectangular-selection.ts:46 (getPos) when off == line.length.
@@ -561,20 +546,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** S3's port of handlers.copy and doPaste (where the value lives); the (b) run's fixtures that copy in one view and paste in another.
 - **Raised by.** spec-auditor, input (a) part 2, 2026-12-21 (chunk question input-q7, item view.cm6.057).
 
-## Q109. The range that keeps a composition from being copied onto other cursors comes from the DOM text node holding the composition, which no surface has under D8.
-- **Found.**
-  - mirrors/cm6/view/src/domchange.ts:244-249 (applyDefaultInsert): in the branch that copies a composition change to the other selection ranges, compositionRange is the range of findCompositionNode(view, newSel.main.head) corrected by the change's length difference, else view.state.doc.lineAt(sel.head) (behavior view.applyDefaultInsert.B6).
-  - findCompositionNode (mirrors/cm6/view/src/docview.ts:595) reads the DOM selection's text node; raw/units.jsonl disposes it DROP ("The browser's composition node kept in the DOM; under D8 composition enters through the text-input protocol and no surface has such a node").
-  - A secondary range is left as it is when it lies inside compositionRange or the text before it differs (view.applyDefaultInsert.B8). With the line as the range, a secondary cursor on the main cursor's line is never given the composition: docs/parity/ferrum-view/oracle/cm6/input/probe-page-webtests.ts case C28 singleNode (cursors 3 and 6 in "onetwo": doc "oneXYtwo", the cursor at 6 untouched), focused and unfocused alike.
-  - mirrors/cm6/view/test/webtest-composition.ts:348-375 (#26, #27, #28) run the DOM path (EDIT_CONTEXT = false, :6), where the node is the composed text node; the protocol replays (C26, C27) give the tests' documents with the line as the range.
-- **Open because.** D8 (docs/foundation/ferrum-foundation.md §6) keeps the protocol and drops the DOM path; docs/decisions/ferrum-view.md "2026-12-19 · S1 dispositions (5)" keeps findDiff (Q28) but does not name the composition range; applyDefaultInsert is CORE, its helper findCompositionNode DROP, so what the copy branch uses as the range under the protocol is not settled by the rows.
-- **Bears on it.**
-  - The copy branch exists for the editor (multi-cursor IME input; comment at mirrors/cm6/view/src/domchange.ts:240, "Try to apply a composition change to all cursors"). The exclusion of cursors inside the composition range exists because of the browser: mirrors/cm6/view/CHANGELOG.md:1836, "Make composition input properly appear at secondary cursors (except when those are in the DOM node with the composition, in which case the browser won't allow us to intervene without aborting the composition)"; later fixes at CHANGELOG.md:433 and :445.
-  - Observable with several cursors on one line during a composition: with the line as the range, cursors on the main cursor's line do not get the composed text; with the node, they do when outside the node. Probe runs used unfocused and focused views; in neither did findCompositionNode return a node under EditContext (deduction: the composed text is not in the DOM under EditContext, so the DOM path's node does not exist there either).
-  - The protocol's composition range (the replaced range of a text update during a composition) is known to the editor without the DOM; whether it is the same span as the DOM node's was not verified.
-- **Blocks.** The (b) run's fixtures of view.applyDefaultInsert.B6 and B8, and the design of the copy branch at S3.
-- **Raised by.** spec-auditor, input (a) part 3, 2026-12-21 (chunk question input-q8, item view.cm6.055).
-
 ## Q110. Outside the composition-copy conditions, a text change with several selection ranges keeps the other ranges at their old offsets, not mapped through the change.
 - **Found.**
   - mirrors/cm6/view/src/domchange.ts:271-273 (applyDefaultInsert): tr = {changes, selection: mainSel && startState.selection.replaceRange(mainSel)}; the start selection's other ranges are in start-document coordinates (behavior view.applyDefaultInsert.B10).
@@ -587,20 +558,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - No CHANGELOG entry or comment found that gives a reason (none found).
 - **Blocks.** The (b) run's fixtures of view.applyDefaultInsert.B10.
 - **Raised by.** spec-auditor, input (a) part 3, 2026-12-21 (chunk question input-q9, item view.cm6.055).
-
-## Q111. A protocol text update can put a carriage return inside a line, where the DOM path gives a line break.
-- **Found.**
-  - mirrors/cm6/view/src/domobserver.ts:604-605 (EditContextManager.constructor): insert: Text.of(e.text.slice(diff.from, diff.toB).split("\n")): split at "\n" only (behavior view.EditContextManager.constructor.B3).
-  - The selection-replacement branch (mirrors/cm6/view/src/domchange.ts:230-236) re-splits through view.state.toText(... sliceString(0, undefined, lineBreak) ...): with the default line separator "\r\n" becomes one break; with lineSeparator "\r\n" the text "\r" + "\r\n" splits to ["\r", ""].
-  - docs/parity/ferrum-view/oracle/cm6/input/probe-page-webtests.ts: D23 crlf cursorAt2 ("ab\r\nc" at the cursor): doc "ab\nc", head 3, as webtest-domchange#23 (mirrors/cm6/view/test/webtest-domchange.ts:205); D23 crlf cursorAt0 (tempView's default cursor 0): doc lines ["ab\r", "c"], head 4; D24 crlfSeparator cursorAt0 and cursorAt2: sliceDoc "ab\r\r\nc", head 4, where webtest-domchange#24 (:215) expects "ab\r\nc" and head 3.
-  - docs/parity/ferrum-view/oracle/cm6/input/probe-page-protocol.ts cases T.crlf: crlfElsewhere (lines ['abc\r', '']), loneCRElsewhere (['abcx\ry']), u2028AtCursor (['abcx\u2028y']).
-- **Open because.** D8 keeps the protocol; webtest-domchange#23 and #24 test the DOM path, where the DOM reader normalizes breaks when it reads the text (domreader.ts, DROP, Q27); no decision says which normalization the protocol path must give, and the tests' results are what a user sees after typing a CRLF.
-- **Bears on it.**
-  - The DOM path normalizes because the browser can put "\r\n" in a text node (the tests' scenarios); an IME or a paste through the protocol can send "\r" or "\r\n".
-  - Observable: a document line holding "\r" (Text lines are split at "\n" only here), its length and the cursor's position after it (head 4 instead of 3); under D1 the offsets are bytes, the same for these ASCII cases.
-  - The two tests are recorded as protocol cases whose results the protocol gives only with the cursor at the insertion and the default separator.
-- **Blocks.** The (b) run's fixtures of view.EditContextManager.constructor.B3, and whether webtest-domchange#23 and #24 are ported as protocol cases with the tests' expected values.
-- **Raised by.** spec-auditor, input (a) part 3, 2026-12-21 (chunk question input-q10, item view.cm6.055).
 
 ## Q112. While a content offset is active, a second offsetContentBy writes the CSS offset from its own argument, not from the accumulated offset that the clear later scrolls by.
 - **Found.**
@@ -690,29 +647,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - In the page runner each program runs in a fresh realm (property 9): a fixture sees the value only within its program
 - **Blocks.** D8's design of the clipboard state at S5; whether the matcher needs a fixture with two views.
 - **Raised by.** spec-auditor (input lister part 2, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question input-q21, item view.cm6.057).
-
-## Q121. With several cursors during a composition, the range whose cursors are left out comes from the DOM
-- **Found.**
-  - mirrors/cm6/view/src/domchange.ts:244-250 (applyDefaultInsert) takes the composition range from findCompositionNode (docview.ts:595-616), which reads view.observer.selectionRange and the DOM text node at the selection's focus, falling back to the line at the main head only when there is no such node
-  - cursors whose span touches this range get no change (domchange.ts:256-262)
-  - the textupdate path always passes newSel, so it reaches this call too
-- **Open because.** D8 keeps applyDefaultInsert and drops reading the DOM; findCompositionNode reads only the DOM selection and tile links, which no kept unit provides.
-- **Bears on it.**
-  - The code comment at domchange.ts:257-260 gives the reason, a limit of the browser stack: "no way to make multiple changes in the same node work without aborting composition"
-  - Which other cursors receive the composed text depends on this range: the fallback (the whole line) leaves out every cursor on the main cursor's line; the text node, when there is one, is usually narrower (deduction)
-- **Blocks.** The behaviors and fixtures of multi-cursor composition in the input chunk (S4 matcher).
-- **Raised by.** spec-auditor (input lister part 3, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question input-q22, item view.cm6.055).
-
-## Q122. Nothing in the kept text path stops input when editable is false
-- **Found.**
-  - In cm6, editable false sets contenteditable="false" (mirrors/cm6/view/src/editorview.ts:544) and detaches the EditContext (domobserver.ts:480-481), which is how input stops
-  - applyDOMChangeInner, applyDefaultInsert and the textupdate handler never read editable; textupdate checks only state.readOnly (domobserver.ts:611)
-- **Open because.** D8 has the surface deliver events through entry points the core defines, and does not say whether the core or the surface drops text input while editable is false.
-- **Bears on it.**
-  - A surface that keeps delivering text updates would let typing change the document with editable false; cm6 never shows the case, because the browser stops delivering input
-  - readOnly blocks text updates only (domobserver.ts:611), not the Android key mapping, which runs inside applyDOMChangeInner
-- **Blocks.** The text-input entry point's behavior when editable is false (S4 matcher; S5 design).
-- **Raised by.** spec-auditor (input lister part 3, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question input-q23, item view.cm6.063).
 
 ## Q125. The content attributes hold the crosshair declaration once per crosshairCursor extension, where the browser's style attribute shows it once
 - **Found.**
@@ -1015,28 +949,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Why it exists: none found (no comment at `tile.ts:561-562`; the condition reads as a guard so that a refused leaf is still passed).
 - **Blocks.** Nothing in the specification stage; the implementer's reading of `TilePointer.advance` (S5 and the code step of `tile.ts`).
 - **Raised by.** The spec-auditor of the S4 survivor run of `render`, part 3 (its `render-q29`), 2026-12-27; moved here by the orchestrator.
-
-## Q170. A press on an editor that cannot take the focus removes another element's focus when the editor's root is the document, and leaves it when the root is a shadow root and the focused element is outside it
-- **Found.** (item `view.cm6.064`)
-  - mirrors/cm6/view/src/input.ts:629-633 (handlers.mousedown): after focusPreventScroll(view.contentDOM), `let active = view.root.activeElement; if (active && !active.contains(view.contentDOM)) (active as HTMLElement).blur()`.
-  - F0904 and F0922 (C.focusFails, behavior view.handlers.mousedown.B7): root the document, editable false, an <input> focused: after the press the active element is the body, the view unfocused, a select.pointer transaction at the press.
-  - F1093 and F1094 (M.shadowNullActive, behavior view.handlers.mousedown.B7): the same editor mounted with view.createShadow (parent and root an open shadow root), an <input> of the page focused: after the press the shadow root's activeElement is null, the page's active element is still the <input>, a select.pointer transaction at the press, no error.
-  - mirrors/cm6/view/CHANGELOG.md:815 (6.26.4): 'Make sure that clicking an unfocusable editor still remove focus from any other focused elements.'
-- **Open because.** cm6's code gives both results as recorded; the CHANGELOG entry that introduced the blur states the intent for every unfocusable editor, and a shadow root's activeElement is null whenever the focused element is outside that root (the DOM's retargeting), so the `active &&` guard skips the blur in exactly the case the entry names. The unit's reason (raw/units.jsonl handlers.mousedown: 'blurring another focused DOM element is not ported') and the skeleton note of input.ts:632 leave the blur out of Ferrum, but say nothing about whether the surface contract of D8 carries the intent (another element loses the focus) or cm6's result, which differs by root kind.
-- **Bears on it.**
-  - The difference exists because of the browser's focus model (a shadow root reports no active element for focus outside it), not because of an editor need: the CHANGELOG entry describes one intent for both cases (deduction from the entry and the code).
-  - Observable to a page: which element has the keyboard focus after a click on a read-only or non-editable editor (editable false), and so where the next keys go.
-  - Who meets it: editors embedded in web components (EditorView's `root` option, getRoot in mirrors/cm6/view/src/dom.ts); a native surface has no shadow roots, so for Ferrum the question is only which of the two results the D8 surface contract states, if any.
-  - Not verified: browsers other than Chromium 156 (the runner's); Firefox's ShadowRoot has no getSelection but has activeElement with the same retargeting (not run).
-- **Blocks.** The D8 surface contract of handlers.mousedown's focus handling (what a surface does with another element's focus when the editor cannot take it), at S3's design of the input contract.
-- **Raised by.** The spec-auditor of the S4 survivor run of `input`, part 2 (its `input-q32`), 2026-12-27; moved here by the orchestrator.
-
-## Q183. Which branch of the composition end Ferrum's `android` platform takes on the DOM path is pinned only for Chrome
-- **Found.** `compositionEnd.observers.compositionend` (`mirrors/cm6/view/src/input.ts:926`, disposed CORE) branches at `input.ts:934` on `browser.chrome && browser.android` (a delayed flush, "Android ... will often fire a bunch of contradictory changes in a row at end of composition"); `browser.chrome` is disposed `DROP`. The runner's `android` page is Chrome (`tools/cm6/browser.ts:67`), so the fixtures pin only the Chrome-on-Android branch. Found by the S4 second sample's `DROP`-rows run on `input` (agent-a995e0d4c93d80a71), at its settling of `raw/input-mutants.jsonl` row 776.
-- **Open because.** Row 776's `equivalent` holds today because `input-skeleton.jsonl` places this branch on the DOM composition path, which is not ported, and Ferrum's platform answer names five system flags, none of them a browser engine (`browser.ts:14`, CONTRACT). Q103 holds open whether the DOM path's end behaviors come into Ferrum; its text names the Chrome version only where an EditContext is used (`domobserver.ts:87-92`). Neither says which branch an Android surface that is not Chrome takes.
-- **Bears on it.** If Q103 brings the DOM path's end into Ferrum, its `android` platform reaches a branch whose condition reads an engine Ferrum does not model: the delayed flush is cm6's answer to Chrome on Android's event bursts (the code comment), and a surface on Android with another text system may send other bursts or none. Observable: when the document change of a finished composition is applied (at once, or after the delay). Not verified: what a non-Chrome Android browser does under cm6.
-- **Blocks.** Nothing now; the answer to Q103, if it ports the DOM path's end.
-- **Raised by.** The orchestrator, 2026-12-30, from the `DROP`-rows run's report (Q103's open text, `raw/input-mutants.jsonl` row 776).
 
 ## Q185. Whether a gutter sync detaches turns on the unit positions are counted in
 - **Found.**

@@ -1775,3 +1775,39 @@ Decided by the consultant, at S5 call 7.
 **Binding text.** `raw/decisions.jsonl` `view.cm6.064.d2`, `view.cm6.070.d1`, `view.cm6.182.d2`, `view.cm6.051.d1`. `raw/improvements.jsonl` `view.imp.049`, `view.imp.050`, `view.imp.051`. `questions.md`: Q1, Q106, Q118, Q160 and Q169 removed.
 
 **Checked against.** `mirrors/cm6/view/src/input.ts:640-700` (`rangeForClick`, `getClickType`, `basicMouseSelection`); `mirrors/cm6/state/src/selection.ts:195-220`; `mirrors/cm6/view/src/cursor.ts:140-175`. The behaviors named, from `raw/behaviors.jsonl`. `tools/spec_check.py:864-870`: a decision row's `fixtures` are `<chunk>:<id>` that exist; these rows list none (reproduce and form).
+
+## 2026-12-30 · S5 call 7 (2): composition, the text of an update, `editable`, the focus at a press; Q103, Q109, Q111, Q121, Q122, Q170, Q183
+Decided by the consultant, at S5 call 7.
+
+**Question.** Which of cm6's two composition paths Ferrum reproduces, the DOM path's observers or the `EditContext` handlers D8 shapes the protocol on (Q103), and with it the Chrome-on-Android branch of the DOM path's end (Q183); which range keeps a composition from being copied onto other cursors without a DOM composition node (Q109, Q121); whether a carriage return a text update sends stays inside a line (Q111); who stops text input while `editable` is false (Q122); what the surface does with another element's focus at a press on an editor that cannot take it (Q170).
+
+**Decision.** `design.md` §4.1 to §4.4.
+- *Q103, Q183.* The composition state follows the protocol's start and end as `EditContextManager`'s handlers set it. The DOM path's composition observers and the end by a key are `DROP` (`raw/units.jsonl`, five units; `raw/decisions.jsonl` `view.cm6.006.d1`). Q183's branch is in a `DROP` unit, so mutant row 776's `equivalent` holds.
+- *Q109, Q121.* The line of the main head, cm6's EditContext result (`view.cm6.055.d3`). Narrowing to the marked text is `view.imp.052`, a candidate at the first surface crate's plan.
+- *Q111.* Reproduced (`view.cm6.055.d4`). Splitting by the state's rule is `view.imp.053`, scheduled. webtest-domchange #23 is ported with the cursor at the insertion; #24 at the delta with the improvement's values.
+- *Q122.* The core ignores the protocol while `editable` is false and tells the surface text input is off (`view.cm6.063.d1`).
+- *Q170.* The core asks the surface to take the focus from what holds it outside the editor; the shadow-root case has no Ferrum form (`view.cm6.064.d3`).
+- Runs ordered: *DOM composition*, *Input fix* and *Focus order* (`plan.md` "Runs ordered").
+
+**Why.**
+- *Q103.* D8 chose the `EditContext` shape because native input methods deliver replacements, and on that path cm6 itself skips the DOM observers (`input.ts:910`, `:928`). Each piece of the DOM path serves the browser's DOM: the cross-line deletion keeps a browser composing inside one text node from being interrupted (`CHANGELOG.md` at :1910-1912); the end time, pending flags, flushes and 50 ms check serve the DOM observer. Nothing is lost for the person editing: a native input method replaces the selection with its marked text itself, in one transaction. Keeping the DOM path's units `CORE` would have specified behaviors no surface can trigger. The fixtures that ran the DOM path get their list from a run, as Q182's did: reading found 1 fixture where a replay found 170 in `ferrum-state`.
+- *Q109, Q121.* The line is what cm6's EditContext path gives (probe C28, focused and unfocused). The exclusion exists for the browser (the comment at `domchange.ts:257-260`), so a narrower range may be better on a native surface, but whether changes in the line keep a native composition alive is unknown until a surface runs, hence a candidate.
+- *Q111.* D11: the protocol path's result is cm6's for an input Ferrum expresses. cm6's own DOM-path tests state the intended result for typed CRLF, which is the improvement's evidence; the change replaces a behavior, so it waits for the delta (D16).
+- *Q122.* In cm6 the browser stops input, so the core never needed to. Under D8 the core owns semantics, and a surface that kept delivering would let typing change a non-editable document. Telling the surface keeps the platform's input method off, as detaching the `EditContext` does.
+- *Q170.* The CHANGELOG entry states one intent for every editor that cannot take the focus; the shadow-root result is the DOM's retargeting. A native surface has no shadow roots, and `view.createShadow` has no Ferrum form.
+
+**Alternatives.**
+- *Q103: the DOM path's start and end, through the protocol.* Lost: a deletion transaction before every composition over lines that no native input method asks for, and timers for an observer that does not exist.
+- *Q109: the marked range now.* Lost: a guess about native input methods' tolerance before any surface shows it.
+- *Q122: the surface alone stops input.* Lost: one behavior on every surface, shown headlessly (D8's reason).
+- *Q170: the surface decides.* Lost: an observable order cm6's code gives, specified nowhere.
+
+**Confidence.** High on Q103, Q122 and Q170. High on reproducing Q109 and Q111; medium that `view.imp.052` will hold on native input methods.
+
+**Reopens.** A cm6 composition test whose result depends on the DOM path rather than on what the change does (D8's reopen). The *DOM composition* run listing a fixture whose output a kept behavior alone explains. A native input method that changes text outside its marked range during a composition.
+
+**Expectations.** None new.
+
+**Binding text.** `design.md` §4.1 to §4.4. `raw/units.jsonl`: `input.ts:908`, `:926`, `:68`, `:72`, `:75` `DROP`; the reasons of `input.ts:143` and `:617`. `raw/decisions.jsonl` `view.cm6.006.d1`, `view.cm6.055.d3`, `view.cm6.055.d4`, `view.cm6.063.d1`, `view.cm6.064.d3`. `raw/improvements.jsonl` `view.imp.052`, `view.imp.053`. `plan.md` "Runs ordered": *DOM composition*, *Input fix*, *Focus order*. `questions.md`: Q103, Q109, Q111, Q121, Q122, Q170 and Q183 removed.
+
+**Checked against.** `mirrors/cm6/view/src/input.ts:140-160`, `:905-990`; `mirrors/cm6/view/src/domobserver.ts:550-760`; `mirrors/cm6/view/src/domchange.ts:179-290`; `mirrors/cm6/view/src/docview.ts:590-616`. `tools/chunk_checks.py` docstring (lines 12-60): a unit disposed `DROP` leaves the chunk's scope, and a behavior that then names no entry is printed, not failed, which is why *Input fix* removes those behaviors. `tools/oracle_patch.py` `differ` (its `tools/README.md` row): a patch of `cm6/<package>/src/…`, the fixtures whose output changes printed and written with `--write`. The `contracts:input:19` index computed by a script over `raw/contracts.jsonl` in file order. Fixtures F1093, F1094 named from Q170's text; the test rows of webtest-domchange #23 and #24 read from `raw/tests.jsonl`.
