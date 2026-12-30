@@ -554,3 +554,45 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Bears on it.** `ferrum-commands` ports `history` with that handler. An application may listen for a type no package names (`auxclick`, `pointerenter`). The core already tells the surface, per type, whether a handler exists (`design.md` §4.8), so a surface can know which types to deliver. Not verified: the full list of fields the handlers of the mirrored packages read, of which the gutters' (`mirrors/cm6/view/src/gutter.ts:343-354`, `mirrors/cm6/language/src/fold.ts:439-445`) and `mirrors/cm6/lang-markdown/src/index.ts:125` are others.
 - **Blocks.** The Rust form of an event (S5 call 13).
 - **Raised by.** The consultant, S5 call 8, 2026-12-30.
+
+## Q203. design.md §4.5 counts three cases in which cm6 leaves a press's default to the browser, and the fixtures show three more.
+- **Found.**
+  - A mouse selection style whose selection throws: the exception leaves the handler, the press is not prevented, and the browser's default gives a cursor at the point with user event select (F0253: cursor 2, F0313: cursor 3). C.predicateThrow, a clickAddsSelectionRange function that throws, does the same (F0319: cursor 6).
+  - A focus handler whose transaction ends the gesture (view.MouseSelection.update.B1): handlers.mousedown finds no gesture and returns false (mirrors/cm6/view/src/input.ts:634-642); the press then gives a cursor with user event select (F1095: 2, F1096: 3).
+  - A press on a widget whose events the editor ignores: cm6's handlers never receive it (view.eventBelongsToEditor.B4), it is not prevented, and the editor's selection moves (F0371: cursor 1, user event select).
+  - In each of them the rule of `design.md` §4.5 gives the recorded selection and user event (docs/parity/ferrum-view/oracle/cm6/input/probe-press-default.mts, its trusted presses: 34 unprevented, 34 as the rule gives).
+- **Open because.** `design.md` §4.5 says 'After a press whose default the handlers leave unprevented', which covers the first two by its words but not by its list of three cases. For a press the handlers never receive, neither `design.md` §4.5 nor view.eventBelongsToEditor.B4 says whether the core sets the selection.
+- **Bears on it.**
+  - view.handlers.mousedown.B8 names F0253, F0313, F1095 and F1096; it does not name F0319 (its record also holds transactions of the browser's drag that no rule gives) nor F0371.
+  - F0371's output holds a transaction, so the replay of that fixture fails if the core does nothing at such a press.
+  - Deduction: a widget that keeps its events (a button, an input) would then move the editor's selection when pressed, as in cm6 on Chrome; not run for a widget with its own focusable element.
+- **Blocks.** The replay of F0371 and F0319, from the implementation of input's mouse unit.
+- **Raised by.** spec-auditor (input fix: input, tooltip), 2026-12-30 (chunk question input-q35, item view.cm6.064).
+
+## Q204. Fixtures whose press is made by event.fire record no transaction at the press where the rule of design.md §4.5 gives one, and nothing in their input tells the core the press is of another kind.
+- **Found.**
+  - event.fire dispatches an untrusted event, which has no browser default; input.mouse sends a trusted one. docs/parity/ferrum-view/oracle/cm6/input/probe-press-default.mts runs both: of the 51 unprevented untrusted presses, 16 lines differ from the rule.
+  - Rule's result against the record (none in every case): F0320 6..6 select; F1091 23..23 select; F1092 24..24 select; F1232 (click count 3) 2..2 select; F1252 (Shift, click count 2) from the shown anchor to 5, select; F1301 2..2 select; F1307 (count 3) 1..1 select; F1309 (Shift) from the shown anchor to 0, select; F1315 3..3 select; F1359 3..3 select; F1362 (Shift, count 3) from the shown anchor to 0, select; F1370 (count 3) 0..0 select; F1394 9..9 select; F1398 (count 3) 0..0 select; F1421 0..0 select; F1424 (count 3) 3..3 select.
+- **Open because.** `design.md` §4.5 is about the browser's default and gives no word on a press that has none; docs/parity/ferrum-view/design.md §4.7 lists what the replay does not take from cm6's record, and I found no entry there for it.
+- **Bears on it.**
+  - In these fixtures the steps after the press start from a selection the rule would have changed, so a core that applies the rule gives other values in the rest of the output too.
+  - F1091 and F1092 are named by view.handlers.mousedown.B7 (the focus after the press), the others by combination cases; none is named by view.handlers.mousedown.B8.
+  - The input itself holds the difference: the op is event.fire with type mousedown, not input.mouse.
+- **Blocks.** The replay of the 16 fixtures, from the tests of input's mouse unit.
+- **Raised by.** spec-auditor (input fix: input, tooltip), 2026-12-30 (chunk question input-q36, item view.cm6.064).
+
+## Q205. On a selection the platform shows, Chrome's default for the middle and the secondary button, and for Shift with the primary button, is not what design.md §4.5 gives.
+- **Found.**
+  - Probe docs/parity/ferrum-view/oracle/cm6/input/probe-press-shown.mts (Chrome on linux, trusted presses at position 5 on a focused view with the selection 2..9 or 9..2 shown; every press unprevented).
+  - Secondary button, single or double, and middle button: the rule gives a cursor 5 with user event select.pointer; the record has no transaction.
+  - Shift and the primary button, a single click: `design.md` §4.5's exception ('a single click of the primary button on it') gives no transaction; the record has 2..5 (from 2..9) and 9..5 (from 9..2), user event select.
+  - Shift and the secondary button: the rule and the record agree (2..5 and 9..5, select.pointer).
+  - The primary button without Shift: the rule and the record agree (no transaction).
+- **Open because.** `design.md` §4.5's exception names the primary button only and does not mention Shift; its evidence is case C.inSelection of docs/parity/ferrum-view/oracle/cm6/input/probe-page-mouse.ts, a primary press without Shift, and the fixtures of the other buttons (F0315 to F0318) show no selection at the press. No fixture holds the cases found here.
+- **Bears on it.**
+  - A press of the secondary button on a selection opens a context menu: in cm6 on Chrome the selection stays, so Cut and Copy act on it; under the rule as written it becomes a cursor.
+  - A press of the middle button on linux pastes the primary selection: in cm6 the shown selection stays as it was at the press.
+  - Not verified: other platforms and browsers; the text of the paste after a middle press on the selection.
+  - No fixture was written for these cases, since view.handlers.mousedown.B8 states the rule as decided.
+- **Blocks.** The text and the fixtures of view.handlers.mousedown.B8 for a press on a shown selection, from the tests of input's mouse unit.
+- **Raised by.** spec-auditor (input fix: input, tooltip), 2026-12-30 (chunk question input-q37, item view.cm6.064).

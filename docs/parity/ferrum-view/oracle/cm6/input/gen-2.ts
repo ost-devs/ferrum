@@ -189,7 +189,7 @@ async function main() {
       ["invertedRange focused", [[6, 3]], 0, 9, SHIFT, 1]] as [string, number[][], number, number, number, number][]) {
       const [pt] = await measure(doc, [], [{pos: p(pos)}])
       const unfocusedRange = !name.includes("focused") && ranges[0][0] != ranges[0][1]
-      F(B("basicMouseSelection.B4", "MouseSelection.constructor.B1", ...(unfocusedRange ? ["isInPrimarySelection.B2", "MouseSelection.up.B1"] : [])), "C.extend",
+      F(B("basicMouseSelection.B4", "MouseSelection.constructor.B1", ...(unfocusedRange ? ["isInPrimarySelection.B2", "MouseSelection.up.B1", "handlers.mousedown.B8"] : [])), "C.extend",
         [...mount(doc, [multi()], sel(ranges.map(r => r.map(p)), main)), ...(name.includes("focused") ? focus() : []), st("dd", watch("mousedown")), press(pt, {modifiers: mods, clickCount: cc}),
          st("g", gesture(["extend", "multiple"])), release(pt, {modifiers: mods, clickCount: cc})],
         {log: $("log"), gesture: $("g"), prevented: $("dd")}, {...extra, note: name})
@@ -213,7 +213,7 @@ async function main() {
         ["removeMain", ["basicMouseSelection.B5", "removeRangeAround.B1"], three, 1, 5, mod, [], 1, true],
         ["removeAfterMain", ["basicMouseSelection.B5", "removeRangeAround.B1"], three, 1, 13, mod, [], 1, true],
         ["removeAtRangeEdge", ["basicMouseSelection.B5", "removeRangeAround.B1"], three, 1, 2, mod, [], 1, true],
-        ["insideOnlyRange", ["basicMouseSelection.B6", "isInPrimarySelection.B2"], [[1, 4].map(p)], 0, 2, mod, [], 1, true],
+        ["insideOnlyRange", ["basicMouseSelection.B6", "isInPrimarySelection.B2", "handlers.mousedown.B8"], [[1, 4].map(p)], 0, 2, mod, [], 1, true],
         ["doubleInsideRange", ["basicMouseSelection.B6", "rangeForClick.B2"], three, 1, 13, mod, [], 2, true],
       ]
       if (platform == "linux") cases.push(
@@ -239,7 +239,7 @@ async function main() {
       const [c9] = await measure(doc, [], [{coords: p(9), side: -1}])
       const edge = {x: c9.right + 30, y: (c9.top + c9.bottom) / 2}
       const s29 = sel([[p(2), p(9)]])
-      F(B("MouseSelection.constructor.B2", "isInPrimarySelection.B3", "handlers.mousedown.B6", "MouseSelection.up.B1", "MouseSelection.start.B1"), "C.inSelection.press",
+      F(B("MouseSelection.constructor.B2", "isInPrimarySelection.B3", "handlers.mousedown.B6", "MouseSelection.up.B1", "MouseSelection.start.B1", "handlers.mousedown.B8"), "C.inSelection.press",
         [...mount(doc, [], s29), ...focus(), st("ranges", op("page.domRanges")), st("dd", watch("mousedown")), st("du", watch("mouseup")),
          press(a5), st("g", gesture()), st("t1", copy()), release(a5), st("g2", gesture())],
         {domRanges: $("ranges"), gesture: $("g"), atPress: $("t1"), log: $("log"), gestureAfterUp: $("g2"), mousedownPrevented: $("dd"), mouseupPrevented: $("du")}, extra)
@@ -247,7 +247,7 @@ async function main() {
         [...mount(doc, [], s29), ...focus(), press(a5, {clickCount: 2}), st("g", gesture()), release(a5, {clickCount: 2})], {gesture: $("g"), log: $("log")}, extra)
       F(B("isInPrimarySelection.B3", "MouseSelection.constructor.B2"), "C.inSelection.edgeOutside",
         [...mount(doc, [], s29), ...focus(), press(edge), st("g", gesture()), release(edge)], {gesture: $("g"), log: $("log")}, extra)
-      F(B("isInPrimarySelection.B2", "MouseSelection.constructor.B2"), "C.inSelection.noDomRange",
+      F(B("isInPrimarySelection.B2", "MouseSelection.constructor.B2", "handlers.mousedown.B8"), "C.inSelection.noDomRange",
         [...mount(doc, [], s29), st("ranges", op("page.clearDomSelection")), st("dd", watch("mousedown")), press(a20), st("g", gesture()), st("t1", copy()), release(a20)],
         {domRanges: $("ranges"), gesture: $("g"), atPress: $("t1"), log: $("log"), mousedownPrevented: $("dd")}, extra)
       F(B("isInPrimarySelection.B1", "MouseSelection.constructor.B2"), "C.inSelection.emptyMain",
@@ -317,7 +317,7 @@ async function main() {
          ...mount(doc, [op("ext.style", {log: $("slog"), name: "s", give: true, sels: [[p(1), p(1)], [p(2), p(2)], [p(3), p(3)]], again: $("again")})]),
          press(a), st("t0", copy()), release(a), st("g", gesture()), adv(20), st("t20", copy()), adv(40), st("t60", copy())],
         {atPress: $("t0"), gestureAfterUp: $("g"), at20: $("t20"), at60: $("t60"), calls: $("slog")}, extra)
-      F(B("MouseSelection.select.B1", "handlers.mousedown.B6"), "C.styleThrow",
+      F(B("MouseSelection.select.B1", "handlers.mousedown.B6", "handlers.mousedown.B8"), "C.styleThrow",
         [L("slog"), L("sink"), st("errs", op("page.errors")), ...mount(doc, [op("ext.exceptionSink", {log: $("sink")}),
           op("ext.style", {log: $("slog"), name: "past", give: true, sels: [[1000, 1000]]})]), st("dd", watch("mousedown")), press(a),
          st("g", gesture()), st("s", selFull()), st("e", copy("errs")), release(a)],
@@ -337,7 +337,7 @@ async function main() {
     const [a, a10] = await measure(D, [], [{pos: 6}, {pos: 10}])
     for (const vr of VARIANTS) for (const button of ["right", "middle"]) {
       const [ab] = vr === ASCII ? [a] : await measure(vr.doc(D), [], [{pos: vr.p(6)}])
-      F(B("handlers.mousedown.B4"), "C.buttons",
+      F(B("handlers.mousedown.B4", "handlers.mousedown.B8"), "C.buttons",
         [...mountDoc(vr.doc(D)), ...(button == "middle" ? [op("page.preventCapture", {type: "paste"})] : []), st("pp", watch("paste")),
          set("lastSelectionOrigin", null), st("dd", watch("mousedown")), press(ab, {button}), st("g", gesture()), st("o", read(["lastSelectionOrigin", "lastSelectionTime"])),
          st("now", op("clock.now")), release(ab, {button})], {gesture: $("g"), origin: $("o"), now: $("now"), mousedownPrevented: $("dd"), log: $("log"), pastes: $("pp")},
@@ -373,7 +373,7 @@ async function main() {
     for (const vr of VARIANTS) {
      const [a] = await measure(vr.doc(D), [], [{pos: vr.p(6)}])
      for (const ago of [0, 1999, 2000, 2001])
-      F(B("handlers.mousedown.B1", "observers.touchstart.B1"), "C.touch",
+      F(B("handlers.mousedown.B1", "observers.touchstart.B1", ...(ago < 2000 ? ["handlers.mousedown.B8"] : [])), "C.touch",
         [...mount(vr.doc(D)), op("input.touch", {type: "start", points: [{x: 300, y: 60}]}), op("input.touch", {type: "end"}), st("t", read(["lastTouchTime"])),
          set("lastSelectionOrigin", null), adv(ago), st("dd", watch("mousedown")), press(a), st("g", gesture()), st("o", read(["lastSelectionOrigin"])), release(a)],
         {touch: $("t"), gesture: $("g"), origin: $("o"), mousedownPrevented: $("dd"), log: $("log")}, {variant: vr.name, note: ago + " ms after the touch"})

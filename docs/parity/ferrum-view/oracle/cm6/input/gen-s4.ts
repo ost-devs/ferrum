@@ -11,12 +11,12 @@
 // document and realm. The points of the trusted gesture (section R.trustedEdit) come from a run that is not recorded
 // (`measure`): they are pixels of the input, not expected values.
 //
-// Seed: 20261228 (rng of @harness/lib; section RS draws its documents and points from it). Count: 79 fixtures,
-// F0825 to F0903: DC (drop cursor) 12, R (rectangle) 15, RS (seeded rectangles over wrapped lines) 6, X (crosshair) 10,
-// K (keydown under android, ios and the IME key) 13, S (constructor under safari and gecko) 2, C (composition under
-// safari and android) 7, U (InputState.update with an EditContext) 1, O (iOS momentum scroll) 2, F (focus) 4, K2 (a held
-// Android key with modifiers) 1, A (variant astral of C.editContext, X.pendingKeys android and ios,
-// C.safariPendingKey, C.androidFlush and F.scrollRestore) 6.
+// Seed: 20261228 (rng of @harness/lib; section RS draws its documents and points from it). Count: 79 ids,
+// F0825 to F0903 (74 fixtures: F0887 to F0889, F0898 and F0902 were removed with their behaviors, section C): DC (drop cursor) 12, R (rectangle) 15, RS (seeded rectangles over wrapped lines) 6, X (crosshair) 10,
+// K (keydown under android, ios and the IME key) 13, S (constructor under safari and gecko) 2, C (the pending key
+// after a composition under safari, linux and ios) 4 and 3 unused ids, U (InputState.update with an EditContext) 1, O (iOS momentum scroll) 2, F (focus) 4, K2 (a held
+// Android key with modifiers) 1, A (variant astral of X.pendingKeys android and ios, C.safariPendingKey
+// and F.scrollRestore) 4 and 2 unused ids.
 // Variants: a case whose output holds positions runs in an ASCII document and in variant "astral", where U+1D400
 // (two UTF-16 units) replaces a character of the text before the positions the case names, each position at or after
 // it moved one unit right, so that it names the same character.
@@ -311,7 +311,7 @@ async function main() {
       [L(), ...mount("abc", [handlers({input: {name: "input"}}, "observers")]), fire("input"), st("log2", copy()), st("state", read(["notifiedFocused", "handlerTypes"]))],
       undefined, {platform})
 
-  // ======== C. composition under safari and android (input.ts:239-241, :910, :928, :934-937)
+  // ======== C. the key after a composition's end (input.ts:239-241)
   const kdu = {keydown: {name: "kd", show: ["keyCode", "synthetic"]}, keyup: {name: "ku", show: ["keyCode"]}}
   for (const [platform, gap, code] of [["safari", 99, 13], ["safari", 100, 13], ["linux", 99, 13], ["ios", 99, 65]] as [string, number, number][])
     F(B("InputState.ignoreDuringComposition.B3"), "C.safariPendingKey",
@@ -319,19 +319,11 @@ async function main() {
        adv(gap), key("keydown", code, {key: code == 13 ? "Enter" : "a"}), st("afterKey", read(["compositionPendingKey", "lastKeyCode"])),
        key("keyup", code, {key: code == 13 ? "Enter" : "a"}), st("events", copy())],
       undefined, {platform, note: gap + " ms after compositionend, keyCode " + code})
-  F(B("observers.compositionstart.B1", "compositionEnd.B1"), "C.editContext",
-    [...mount("ab\ncd", [], {anchor: 1, head: 4}), st("ec", read(["editContext"])), comp("compositionstart"),
-     st("afterStart", read(["composing", "compositionFirstChange"])), st("docAfterStart", op("view.doc", {view: V})), comp("compositionupdate"),
-     st("afterUpdate", read(["composing", "compositionFirstChange"])), comp("compositionend"),
-     st("afterEnd", read(["composing", "compositionEndedAt", "compositionPendingKey", "compositionFirstChange"]))],
-    undefined, {platform: "android"})
-  for (const platform of ["android", "linux"])
-    F(B("compositionEnd.B4", "compositionEnd.B2"), "C.androidFlush",
-      [op("page.editContextOff"), ...mount("abc"), op("view.focus", {view: V}), st("ec", read(["editContext"])),
-       op("input.compose", {text: "xy", start: 2, end: 2}), op("input.text", {text: "xy"}),
-       st("afterCommit", read(["composing", "compositionPendingChange", "delayedFlush"])), st("doc", op("view.doc", {view: V})), adv(20),
-       st("afterFrame", read(["delayedFlush"]))],
-      undefined, {platform, note: "EditorView.EDIT_CONTEXT false, so that the DOM path runs under android"})
+  // C.editContext (F0887) and C.androidFlush under android and linux (F0888, F0889) removed with their behaviors:
+  // the DOM path's composition observers have no counterpart (docs/parity/ferrum-view/design.md §4.1,
+  // docs/parity/ferrum-view/raw/decisions.jsonl view.cm6.006.d1); the ids stay unused so that every later fixture
+  // keeps its id
+  n += 3
 
   // ======== U. InputState.update passes each update to the DOM observer (input.ts:252, domobserver.ts:477-483)
   F(B("InputState.update.B1"), "U.editContext",
@@ -377,12 +369,7 @@ async function main() {
     undefined, {platform: "android", note: "Ctrl-Shift-Enter held, then dispatched at the next frame"})
 
   // ======== A. variant "astral" of cases whose outputs hold numbers the text-classes check counts as positions
-  F(B("observers.compositionstart.B1", "compositionEnd.B1"), "C.editContext",
-    [...mount(ASTRAL + "b\ncd", [], {anchor: 2, head: 5}), st("ec", read(["editContext"])), comp("compositionstart"),
-     st("afterStart", read(["composing", "compositionFirstChange"])), st("docAfterStart", op("view.doc", {view: V})), comp("compositionupdate"),
-     st("afterUpdate", read(["composing", "compositionFirstChange"])), comp("compositionend"),
-     st("afterEnd", read(["composing", "compositionEndedAt", "compositionPendingKey", "compositionFirstChange"]))],
-    undefined, {platform: "android", variant: "astral"})
+  n++  // F0898, the astral C.editContext, removed (section C above)
   for (const platform of ["android", "ios"])
     F(B("crosshairCursor.B6", platform == "android" ? "InputState.keydown.B5" : "InputState.keydown.B6"), "X.pendingKeys",
       [L(), ...mount(ASTRAL + "b", [xc("Control"), handlers({keydown: {name: "kd", show: ["keyCode", "mods", "synthetic", "at"]}}, "observers")]),
@@ -394,18 +381,13 @@ async function main() {
      adv(99), key("keydown", 13, {key: "Enter"}), st("afterKey", read(["compositionPendingKey", "lastKeyCode"])),
      key("keyup", 13, {key: "Enter"}), st("events", copy())],
     undefined, {platform: "safari", variant: "astral", note: "99 ms after compositionend, keyCode 13"})
-  F(B("compositionEnd.B4", "compositionEnd.B2"), "C.androidFlush",
-    [op("page.editContextOff"), ...mount(ASTRAL + "bc"), op("view.focus", {view: V}), st("ec", read(["editContext"])),
-     op("input.compose", {text: "xy", start: 2, end: 2}), op("input.text", {text: "xy"}),
-     st("afterCommit", read(["composing", "compositionPendingChange", "delayedFlush"])), st("doc", op("view.doc", {view: V})), adv(20),
-     st("afterFrame", read(["delayedFlush"]))],
-    undefined, {platform: "android", variant: "astral", note: "EditorView.EDIT_CONTEXT false, so that the DOM path runs under android"})
+  n++  // F0902, the astral C.androidFlush, removed (section C above)
   F(B("observers.focus.B2"), "F.scrollRestore",
     [...mount(lines(2000, "line " + ASTRAL), [tall()]), scrollTo(8000), adv(50), idle(), st("recorded", read(["lastScrollTop", "lastScrollLeft"])),
      op("view.setScroll", {view: V, top: 0}), st("beforeFocus", op("view.scrollerBox", {view: V})), fire("focus", {class: "FocusEvent"}),
      st("afterFocus", op("view.scrollerBox", {view: V}))], undefined, {variant: "astral", note: "line 1001 starts at 8000 (8 units a line)"})
 
   await b.close()
-  if (n != 79) throw new Error("gen-s4: wrote " + n + " fixtures, the header says 79")
+  if (n != 79) throw new Error("gen-s4: " + n + " ids, the header says 79")
 }
 main().catch(e => { console.error(e); process.exit(1) })

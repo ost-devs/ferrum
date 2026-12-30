@@ -88,7 +88,8 @@
 //                                   view.updateState (internal); "keyState" [inputState.lastKeyCode,
 //                                   inputState.lastKeyTime] (internal); "defaultPrevented" event.defaultPrevented;
 //                                   "target" (part 3) the className of event.target, or "text in " + its parent's
-//                                   className for a text node
+//                                   className for a text node; "composition" (gen-fix-3.ts) [view.compositionStarted,
+//                                   view.composing] when the function runs
 //   plugin.handlers {log: expr, name, types: [type], crash?: expr}   [ViewPlugin.define(create, {eventHandlers})]
 //                                   {api, callbacks, identity}: create gives a value {id: name + the count of values
 //                                   created, destroyed: false} whose destroy sets destroyed true; its update throws
@@ -643,6 +644,7 @@ o("ext.handlers", ["api", "callbacks", "internal"], (a, p) => {
         else if (f == "mods") entry.push([!!e.ctrlKey, !!e.altKey, !!e.metaKey, !!e.shiftKey])
         else if (f == "synthetic") entry.push(!!e.synthetic)
         else if (f == "at") entry.push(Date.now())
+        else if (f == "composition") entry.push([view.compositionStarted, view.composing])
         else throw new Error("ext.handlers: show " + f)
       }
       log.push(entry)

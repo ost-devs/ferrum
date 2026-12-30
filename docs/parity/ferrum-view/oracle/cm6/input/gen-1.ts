@@ -13,7 +13,7 @@
 // A trusted mouse point is data of the input: this generator takes it from cm6's own coordinates (view.pointInLine) in
 // a run of the same document that it does not record (`measure`).
 //
-// Seed: 20261221 (rng of @harness/lib). Cases: the fixed cases below (sections E, K, M, D, S, F, C, DC, R, X, Z) and 20
+// Seed: 20261221 (rng of @harness/lib). Cases: the fixed cases below (sections E, K, M, D, S, F, DC, R, X, Z) and 20
 // seeded rectangle cases (section RR): 12 column-mode drags over random documents (tabs, astral and CJK characters,
 // combining marks, empty lines, tab sizes 2, 4 and 8) and 8 offset-mode drags over lines of random length around the
 // 2000-unit limit (view.imp.011: lines shorter and longer than the far offset).
@@ -21,25 +21,24 @@
 //   empty input: the empty document, a handler table with no entry for a type, focusChangeEffect with no entry and
 //     with every entry null, a drop position null, a rectangle with no range (the start selection returned);
 //   single element: one handler, one observer, one rectangle line; many: three handlers and two observers of one type
-//     in precedence order, four ranges deleted at a composition start, rectangles over five lines, 20 seeded drags;
+//     in precedence order, rectangles over five lines, 20 seeded drags;
 //   equal and duplicate elements, the same object reused: dropCursor() twice in one configuration, the same drop
 //     position set twice (no dispatch), the same crosshair state set twice (no update), a drag of zero width;
 //   adjacent, overlapping, nested: a dragleave between two lines of the content, rectangle ranges merged by
 //     EditorSelection.create, a multiple-selection rectangle overlapping the start selection; unsorted input: drags
-//     upward and right to left, a backward selection range at a composition start;
+//     upward and right to left;
 //   boundaries: the timed tab-focus mode 1999, 2000 and 2001 ms after it was set, a point below the last line, a point
 //     at and past a line's end, an empty line, offsets 2000 and 2001 of a line (MaxOff), a drop position outside the
 //     viewport, a drop position cleared between the measure request and its frame, the editor hidden so that the
-//     viewport's first position has no rectangle, the 50 ms composition check and the 10 ms focus check before and after their time;
+//     viewport's first position has no rectangle, the 10 ms focus check before and after its time;
 //   consumer and extreme values: basic-setup's dropCursor(), rectangularSelection() and crosshairCursor() with no
 //     options (mirrors/cm6/basic-setup/src/codemirror.ts:57, :64, :65), keymap's handler at default precedence, every
 //     modifier code (16, 17, 18, 20, 91, 92, 224, 225) and 93, tab sizes 2, 4, 8, a CSS scale of 2;
-//   ASCII, BMP non-ASCII, astral, CRLF, lone CR, U+2028: the routing, keydown, focus and composition cases run again
+//   ASCII, BMP non-ASCII, astral, CRLF, lone CR, U+2028: the routing, keydown and focus cases run again
 //     with an astral character, a CRLF break and a combining mark appended (section Z, variant "mixed"); every case
 //     whose output holds a position runs in an ASCII
 //     document and in variants with astral characters, CRLF line breaks and combining marks (the rectangle cases), CJK
-//     (16 px) characters in the rectangle and drop-cursor cases; lone CR (a line break of cm6's default separator) and U+2028
-//     (not one: the line stays whole) in the composition start;
+//     (16 px) characters in the rectangle and drop-cursor cases; lone CR and U+2028: gen-s4.ts's rectangle lines;
 //   100 times the typical size: 2000-line documents for the drop cursor far outside the viewport, lines of 2050 and
 //     2100 units for the offset mode.
 import {openBrowser} from "@harness/browser"
@@ -90,8 +89,14 @@ async function main() {
     for (const x of behaviors) if (!ITEM[x]) throw new Error("unknown behavior " + x)
     const input = {steps, out, case: name, ...extra, engine: extra.platform == "mac" ? engineMac : engine}
     made.push({behaviors, name, steps, out, extra})
-    write(ITEM[behaviors[0]], behaviors, input, b.run(input))
+    write(ITEM[behaviors[0]], behaviors, input, b.run(input), "F" + String(++n).padStart(4, "0"))
   }
+  /** The number of the last id given. The behaviors of the composition observers were removed (the DOM path's
+   * compositionstart, compositionupdate, compositionend and the key that ends a composition have no counterpart:
+   * docs/parity/ferrum-view/design.md §4.1, docs/parity/ferrum-view/raw/decisions.jsonl view.cm6.006.d1); the ids of
+   * their fixtures (F0041 to F0044, F0058 to F0079, F0182, F0191 to F0194) stay unused, so that every later fixture
+   * keeps its id: `n += <count>` where they were written. */
+  let n = 0
   /** Every program F wrote, for section Z's mixed-text runs. */
   const made: {behaviors: string[], name: string, steps: any[], out: any, extra: any}[] = []
   /** Run a program that is not recorded (the coordinates a trusted point aims at). */
@@ -197,12 +202,8 @@ async function main() {
     F(B("modifierCodes.B1", "InputState.keydown.B4"), "K.modifier",
       [...mount("", []), op("view.setTabFocusMode", {view: V, to: 2000}), st("before", read(["tabFocusMode"])), key("keydown", code),
        st("after", read(["tabFocusMode"]))], {before: $("before"), after: $("after")}, {note: "keyCode " + code})
-  for (const [name, composing, isComposing] of [["started-false", 0, false], ["counted-false", 2, false], ["started-true", 0, true], ["none-false", -1, false]] as [string, number, boolean][])
-    F(B("InputState.keydown.B2", "compositionEnd.B2"), "K.compose",
-      [L(), ...mount("", [handlers({keydown: {name: "h"}})]), set("composing", composing), set("compositionFirstChange", composing >= 0 ? true : null),
-       adv(20), st("t", op("clock.now")), key("keydown", 65, {isComposing}),
-       st("after", read(["composing", "compositionFirstChange", "compositionEndedAt", "compositionPendingKey", "compositionPendingChange"]))],
-      {log: $("log"), now: $("t"), after: $("after")}, {note: name})
+  // K.compose, the end of a composition by a key, removed (`n` above): F0041 to F0044
+  n += 4
 
   // ===== M, D, S. mouse gestures, dragged content, the initial state (input.ts:14-101, :246-262)
   F(B("InputState.startMouseSelection.B1", "InputState.update.B2", "InputState.destroy.B1"), "M.start",
@@ -264,68 +265,9 @@ async function main() {
      ...phases("focus", [op("view.focus", {view: V}), dispatch({selection: {anchor: 1}})])],
     {log: $("log"), focusAt: $("focusT"), focusSync: $("focusSync"), focusState: $("focusS")})
 
-  // ===== C. composition start, update and end on the DOM path (input.ts:908-948)
-  const comp = (type: string) => fire(type, {class: "CompositionEvent", init: {bubbles: true, data: ""}})
-  const cstate = () => op("block", {steps: [st("i", read(["composing", "compositionFirstChange", "compositionEndedAt", "compositionPendingKey",
-    "compositionPendingChange", "editContext"])), st("d", op("view.doc", {view: V})), st("s", op("view.selection", {view: V})), st("c", op("view.composing", {view: V})),
-    st("r", op("record", {of: {input: $("i"), doc: $("d"), selection: $("s"), view: $("c")}}))], result: "r"})
+  // ===== C. composition start, update and end on the DOM path (input.ts:908-948), removed (`n` above): F0058 to F0079
   const SEL = (ranges: number[][], main = 0) => op("selection.make", {ranges, main})
-  const allMulti = op("ext.allowMultiple")
-  const C_START: [string, string, any, any[], string[]][] = [
-    ["empty", "ab\ncd", SEL([[1, 1]]), [], ["observers.compositionstart.B3", "observers.compositionstart.B4"]],
-    ["oneLine", "ab\ncd", SEL([[0, 2]]), [], ["observers.compositionstart.B4"]],
-    ["twoLines", "ab\ncd", SEL([[1, 4]]), [], ["observers.compositionstart.B4", "observers.compositionstart.B3", "observers.compositionstart.B2"]],
-    ["toNextLineStart", "ab\ncd", SEL([[0, 3]]), [], ["observers.compositionstart.B4"]],
-    ["backward", "ab\ncd", SEL([[4, 1]]), [], ["observers.compositionstart.B4"]],
-    ["multi", "ab\ncd\nef\ngh", SEL([[1, 4], [7, 7], [7, 8], [9, 11]]), [], ["observers.compositionstart.B4"]],
-    ["mainOneLineOtherMulti", "ab\ncd\nef", SEL([[0, 1], [3, 7]]), [], ["observers.compositionstart.B4"]],
-    ["readOnly", "ab\ncd", SEL([[1, 4]]), [op("ext.readOnly")], ["observers.compositionstart.B4"]],
-    ["notEditable", "ab\ncd", SEL([[1, 4]]), [op("ext.editable", {value: false})], ["observers.compositionstart.B4"]],
-    ["foldedBreak", "ab\ncd", SEL([[0, 5]]), [op("ext.replace", {from: 1, to: 4})], ["observers.compositionstart.B4"]],
-    ["astral", "\u{1D400}\n\u{1D401}x", SEL([[0, 5]]), [], ["observers.compositionstart.B4"]],
-    ["astralOneLine", "\u{1D400}\n\u{1D401}x", SEL([[3, 6]]), [], ["observers.compositionstart.B4"]],
-    ["crlf", "ab\r\ncd", SEL([[1, 4]]), [], ["observers.compositionstart.B4"]],
-    ["loneCR", "ab\rcd", SEL([[1, 4]]), [], ["observers.compositionstart.B4"]],
-    ["u2028", "ab\u2028cd", SEL([[1, 4]]), [], ["observers.compositionstart.B4"]],
-    ["cluster", "e\u0301b\ncd", SEL([[1, 5]]), [], ["observers.compositionstart.B4"]],
-  ]
-  for (const [name, doc, sel, ext, bs] of C_START)
-    F(B(...bs), "C.start",
-      [L(), ...mount(doc, [...ext, allMulti, listener(["userEvent", "changes"])], sel), st("before", cstate()), comp("compositionstart"),
-       st("afterStart", cstate()), comp("compositionupdate"), st("afterUpdate", cstate())],
-      {log: $("log"), before: $("before"), afterStart: $("afterStart"), afterUpdate: $("afterUpdate")}, {note: name})
-  F(B("observers.compositionstart.B2", "observers.compositionstart.B3"), "C.update",
-    [...mount("ab\ncd", [allMulti], SEL([[1, 4]])), comp("compositionupdate"), st("first", cstate()), set("compositionFirstChange", false),
-     comp("compositionupdate"), st("second", cstate()), comp("compositionstart"), st("afterStart", cstate())],
-    {first: $("first"), second: $("second"), afterStart: $("afterStart")})
-  F(B("compositionEnd.B2", "compositionEnd.B3"), "C.end",
-    [L(), ...mount("ab", [listener(["at", "tr"])]), st("cell", op("view.countUpdates", {view: V})), comp("compositionstart"), set("composing", 2), adv(30), st("t1", op("clock.now")),
-     comp("compositionend"), st("end", cstate()), adv(60), st("t2", op("clock.now")), comp("compositionend"), st("again", cstate()), adv(60),
-     st("n", item($("cell"), "n"))],
-    {log: $("log"), endAt: $("t1"), end: $("end"), againAt: $("t2"), again: $("again"), emptyUpdates: $("n")})
-  // trusted compositions: the DOM change of the composition, its commit, and the 50 ms check that redraws without it
-  F(B("compositionEnd.B3", "compositionEnd.B2", "observers.compositionstart.B4", "observers.compositionstart.B3"), "C.trusted",
-    [L(), ...mount("ab\ncd", [listener(["at", "tr", "userEvent", "changes", "doc"])], {anchor: 1, head: 4}), st("cell", op("view.countUpdates", {view: V})), op("view.focus", {view: V}),
-     st("t0", op("clock.now")), op("input.compose", {text: "x", start: 1, end: 1}), st("during", cstate()), op("input.text", {text: "xy"}),
-     st("t1", op("clock.now")), st("end", cstate()), st("n0", item($("cell"), "n")), mark("-- 49 ms"), adv(49), st("n49", item($("cell"), "n")), mark("-- 50 ms"), adv(1),
-     st("n50", item($("cell"), "n")), mark("-- 100 ms"), adv(50)],
-    {log: $("log"), composeAt: $("t0"), during: $("during"), commitAt: $("t1"), end: $("end"), emptyUpdates: [$("n0"), $("n49"), $("n50")]})
-  F(B("compositionEnd.B3"), "C.restart",
-    [L(), ...mount("ab", [listener(["at", "tr", "doc"])], {anchor: 1}), st("cell", op("view.countUpdates", {view: V})), op("view.focus", {view: V}),
-     op("input.compose", {text: "x", start: 1, end: 1}), op("input.text", {text: "x"}), st("end", cstate()), adv(20),
-     op("input.compose", {text: "y", start: 1, end: 1}), st("again", cstate()), st("n0", item($("cell"), "n")), mark("-- 60 ms after the commit"), adv(40),
-     st("n1", item($("cell"), "n"))],
-    {log: $("log"), end: $("end"), again: $("again"), emptyUpdates: [$("n0"), $("n1")]})
-  // an untrusted compositionend while the browser's composition is still drawn: the 50 ms check redraws without it
-  F(B("compositionEnd.B3", "compositionEnd.B2"), "C.endWhileShown",
-    [L(), ...mount("ab", [listener(["at", "tr", "doc"])], {anchor: 1}), st("cell", op("view.countUpdates", {view: V})), op("view.focus", {view: V}),
-     op("input.compose", {text: "x", start: 1, end: 1}), st("t0", op("clock.now")), comp("compositionend"), st("end", cstate()), st("n0", item($("cell"), "n")),
-     mark("-- 49 ms"), adv(49), st("n49", item($("cell"), "n")), mark("-- 50 ms"), adv(1), st("n50", item($("cell"), "n")), st("after", cstate())],
-    {log: $("log"), endAt: $("t0"), end: $("end"), emptyUpdates: [$("n0"), $("n49"), $("n50")], after: $("after")})
-  F(B("observers.compositionstart.B4", "observers.compositionstart.B3"), "C.trustedAstral",
-    [L(), ...mount("\u{1D400}\n\u{1D401}x", [listener(["userEvent", "changes", "doc"])], {anchor: 0, head: 5}), op("view.focus", {view: V}),
-     op("input.compose", {text: "\u4e2d", start: 1, end: 1}), st("during", cstate()), op("input.text", {text: "\u4e2d"}), st("end", cstate())],
-    {log: $("log"), during: $("during"), end: $("end")})
+  n += 22
 
   // ===== DC. dropCursor (dropcursor.ts)
   const dpos = () => op("dropcursor.pos", {view: V})
@@ -616,27 +558,27 @@ async function main() {
       {set: $("set"), destroyed: $("destroyed"), later: $("later")})
   }
 
-  // the cases of the routing, keydown, focus and composition behaviors run again in a document that also holds an
+  // the cases of the routing, keydown and focus behaviors run again in a document that also holds an
   // astral character, a CRLF break and a combining mark, appended after the case's own text so that the positions
   // the program names stay where they were (chunk_checks.py check 2: these behaviors' outputs hold numbers equal to
   // positions the ops returned; the text does not enter these behaviors)
   {
     const MIXED = "\r\n\u{1F600}e\u0301"
-    const AGAIN = ["S.initial", "M.start", "E.composing", "E.order", "E.stop", "K.tab", "K.bookkeeping", "K.escapeHandledByKeymap", "K.compose",
-      "K.builtin", "K.modifier", "K.update", "F.effects", "F.allNull", "F.synthetic", "F.updateFirst", "F.none", "C.update", "C.end",
-      "C.endWhileShown", "C.restart"]
+    const AGAIN = ["S.initial", "M.start", "E.composing", "E.order", "E.stop", "K.tab", "K.bookkeeping", "K.escapeHandledByKeymap", null,
+      "K.builtin", "K.modifier", "K.update", "F.effects", "F.allNull", "F.synthetic", "F.updateFirst", "F.none", null, null, null, null]
     for (const name of AGAIN) {
+      if (name == null) { n++; continue }  // K.compose (F0182) and four cases of section C (F0191 to F0194), removed (`n` above)
       const m = made.find(x => x.name == name)
       if (!m) throw new Error("no case " + name)
-      let n = 0
+      let views = 0
       const steps = JSON.parse(JSON.stringify(m.steps)).map((s: any) => {
         if (s.op != "view.create") return s
-        n++
+        views++
         if (typeof s.doc == "string") return {...s, doc: s.doc + MIXED}
         if (s.doc === undefined) return {...s, doc: MIXED}
         throw new Error("mixed: doc of " + name)
       })
-      if (n != 1) throw new Error("mixed: " + n + " views in " + name)
+      if (views != 1) throw new Error("mixed: " + views + " views in " + name)
       F(m.behaviors, name, steps, m.out, {...m.extra, variant: "mixed", note: [m.extra.note, "astral, CRLF and a combining mark appended"].filter(Boolean).join("; ")})
     }
   }

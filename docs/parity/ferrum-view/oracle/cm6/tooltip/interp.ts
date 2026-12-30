@@ -58,7 +58,7 @@
 //                                   the space rectangle]. offset, overlap, resize and getCoords are set on the view only
 //                                   when given (as data or evaluated)]
 //   fn.coords {cell: expr, calls?: expr}   [a getCoords function: each call (pos) appends pos to `calls` and returns
-//                                   cell.value at that moment] calls: pos (pos)
+//                                   cell.value at that moment; recorded through p.passed] calls: pos (pos)
 //   fn.space {cell: expr, calls?: expr}    [a tooltipSpace function: each call appends 1 to `calls` and returns
 //                                   cell.value]
 //   tooltip.make {pos: arg, create: expr, end?: arg, options?}   [a Tooltip, a plain object {pos, end (when given),
@@ -102,7 +102,7 @@
 //                                   undefined]
 //   fn.hideOn {calls: expr, pos?}   [a hideOn function (tr, tooltip): appends [tooltip.pos, tr.docChanged] to calls and
 //                                   returns tr.docChanged && tooltip.pos == pos, or tr.docChanged when pos is absent
-//                                   (lsp-client's, mirrors/cm6/lsp-client/src/hover.ts:15)] pos, calls[*][0] (pos)
+//                                   (lsp-client's, mirrors/cm6/lsp-client/src/hover.ts:15); recorded through p.passed] pos, calls[*][0] (pos)
 //   ext.hoverTooltip {source: expr, options?, hideOn?: expr}   [hoverTooltip(source, {...options, hideOn}) (options
 //                                   data: hideOnChange, hoverTime; hideOn passed only when given; with neither, the
 //                                   second argument is left out)]
@@ -319,7 +319,7 @@ o("create.box", ["api", "callbacks"], (a, p) => {
 })
 o("fn.coords", ["api", "callbacks"], (a, p) => {
   const cell = p.ev(a.cell), calls = "calls" in a ? p.ev(a.calls) : null
-  return (pos: number) => { if (calls) calls.push(pos); return cell.value }
+  return (pos: number) => { if (calls) calls.push(p.passed("fn.coords", pos)); return cell.value }
 })
 o("fn.space", ["api", "callbacks"], (a, p) => {
   const cell = p.ev(a.cell), calls = "calls" in a ? p.ev(a.calls) : null
@@ -402,7 +402,7 @@ o("deferred.resolve", ["api", "callbacks"], (a, p) => { const d = p.ev(a.source)
 o("deferred.reject", ["api", "callbacks"], (a, p) => { const d = p.ev(a.source).deferred[a.index]; d[1](new Error(a.message)); return undefined })
 o("fn.hideOn", ["api", "callbacks"], (a, p) => {
   const calls = p.ev(a.calls), any = !("pos" in a), pos = a.pos
-  return (tr: any, t: any) => { calls.push([t.pos, tr.docChanged]); return tr.docChanged && (any || t.pos == pos) }
+  return (tr: any, t: any) => { calls.push([p.passed("fn.hideOn", t.pos), tr.docChanged]); return tr.docChanged && (any || t.pos == pos) }
 })
 o("ext.hoverTooltip", ["api"], (a, p) => {
   const source = p.ev(a.source)

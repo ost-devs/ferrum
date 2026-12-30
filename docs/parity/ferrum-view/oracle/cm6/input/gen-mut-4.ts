@@ -1,7 +1,7 @@
 // Generator of chunk `input` (ferrum-view), S4 survivors, part 4 (docs/parity/ferrum-view/cards/spec-auditor.md "input
 // part 4, survivors: input.ts lines 852 to 945"): the cases that tell apart the forced outcomes of T8's mutants that
-// no earlier fixture killed in handlers.copy/handlers.cut, observers.focus, observers.compositionstart/
-// compositionupdate and compositionEnd (rows of docs/parity/ferrum-view/raw/input-mutants.jsonl named beside each
+// no earlier fixture killed in handlers.copy/handlers.cut and observers.focus (rows of
+// docs/parity/ferrum-view/raw/input-mutants.jsonl named beside each
 // section). It appends to docs/parity/ferrum-view/fixtures/input.jsonl after gen-mut-3.ts's F1114
 // (fixtureWriter(path, false), ids from F1115); oracle/cm6/order.json runs it after gen-mut-3.ts. Run from the
 // repository root:
@@ -9,33 +9,28 @@
 // With DRY=1 it prints each case's output and writes nothing.
 // Each fixture is a program of interp.ts (its header documents every op; this part adds none), run in the linux page
 // of tools/cm6/browser.ts, each program in a fresh document and realm. Case names start with "K." (handlers.copy and
-// handlers.cut), "F." (observers.focus), "C." (observers.compositionstart and compositionupdate) and "E."
-// (compositionEnd).
+// handlers.cut) and "F." (observers.focus). The cases of the DOM path's composition observers were removed with their
+// behaviors, and their ids stay unused (the end of this file).
 //
-// Seed: none: every case is fixed (no draw from rng). Count: in the `COUNT` constant below, checked at the end.
+// Seed: none: every case is fixed (no draw from rng). Count of ids: in the `COUNT` constant below, checked at the end.
 // Cases: K.rangeThenPaste (a copy of a non-empty range, then a paste of the same text at a cursor), K.noClipboardCopy
 // and K.noClipboardCut (a copy and a cut carrying no clipboard data, with the page's error report), F.leftNotRecorded
-// (scrollLeft set with no scroll event before a focus event, nothing recorded), C.updateWhileComposing (a
-// compositionupdate while a composition runs, over a selection spanning two lines, then with composing above 0),
-// E.pendingRecords (a compositionend while the DOM observer holds a mutation record cm6 has not read),
-// E.restartBeforeCheck (a composition started again before compositionend's 50 ms check runs, over a DOM composition).
+// (scrollLeft set with no scroll event before a focus event, nothing recorded).
 // Variants: "ascii" and "astral" (the first letter of the document is U+1D400, two UTF-16 units drawn 8 px wide like an
 // ASCII letter, so every later position is one more) for every case but F.leftNotRecorded, whose output holds pixels
-// only. The outputs of K.rangeThenPaste and C.updateWhileComposing hold positions (selections); those of
-// K.noClipboardCopy, K.noClipboardCut, E.pendingRecords and E.restartBeforeCheck hold none (flags, texts, counts, the
-// error report), and their astral variant shows the same result on a document with a surrogate pair.
+// only. The output of K.rangeThenPaste holds positions (selections); those of K.noClipboardCopy and K.noClipboardCut
+// hold none (flags, texts, the error report), and their astral variant shows the same result on a document with a
+// surrogate pair.
 // Checklist (docs/workflow/specification.md §5 item 5):
 //   empty input: a copy and a cut with no clipboard data; recorded scroll positions both 0 (F.leftNotRecorded);
-//   single element / many: one range copied, one mutation record pending, one selection range;
+//   single element / many: one range copied, one selection range;
 //   equal and duplicate elements: the pasted text equal to the text of the last (non-line-wise) copy;
-//   adjacent, overlapping, nested: a compositionupdate inside a running composition;
+//   adjacent, overlapping, nested: not applicable (one range each);
 //   unsorted input: not applicable (events are sequential);
-//   boundaries: composing at 0 and at 2 (C.updateWhileComposing); a composition started again 0 ms after compositionend,
-//     inside the 50 ms of its check (E.restartBeforeCheck); scrollTop 0 at the focus with nothing recorded;
-//   consumer and extreme values: a selection spanning a line break, the case where a composition start deletes;
+//   boundaries: scrollTop 0 at the focus with nothing recorded;
+//   consumer and extreme values: clipboard events with no clipboard data;
 //   ASCII, BMP non-ASCII, astral, CRLF, lone CR, U+2028: ASCII and astral variants; the others not applicable (the
-//     copied range, the selection and the pending record are set by positions and nodes, which no line break kind
-//     changes);
+//     copied range is set by positions, which no line break kind changes);
 //   100 times the typical size: not applicable (no case depends on the document's size).
 import {openBrowser} from "@harness/browser"
 import {fixtureWriter, encode} from "@harness/lib"
@@ -124,72 +119,14 @@ async function main() {
      st("afterFocus", op("view.scrollerBox", {view: V}))],
     {recorded: $("recorded"), beforeFocus: $("beforeFocus"), afterFocus: $("afterFocus")})
 
-  // ===== C. observers.compositionstart / compositionupdate (input.ts:913; row 760)
-  // compositionstart on "ab\ncd" with the cursor at 1 (composing 0); the selection set to 1..4 (across the line break);
-  // a compositionupdate: a composition runs (composing >= 0), so nothing is deleted and composing stays 0
-  // (view.observers.compositionstart.B3); then composing set to 2 (as DOM changes during a composition count it up,
-  // domchange.ts:208) and another compositionupdate: composing stays 2, view.composing true
-  const compRead = () => op("block", {steps: [st("i", op("input.read", {view: V, fields: ["composing", "compositionFirstChange"]})),
-    st("d", op("view.doc", {view: V})), st("s", op("view.selection", {view: V})), st("c", op("view.composing", {view: V})),
-    st("r", rec({input: $("i"), doc: $("d"), selection: $("s"), view: $("c")}))], result: "r"})
-  for (const [variant, a, d] of VARIANTS)
-    F(B("observers.compositionstart.B3", "observers.compositionstart.B4"), "C.updateWhileComposing",
-      [L(), st("v", op("view.create", {doc: first("ab\ncd", a), selection: selMake([[1 + d, 1 + d]]),
-         extensions: [op("ext.updateListener", {log: $("log"), name: "L", show: ["userEvent", "changes"]})]})), adv(100),
-       fire("compositionstart", {class: "CompositionEvent", init: {bubbles: true, data: ""}}),
-       op("view.dispatch", {view: V, specs: [rec({selection: {anchor: 1 + d, head: 4 + d}})]}),
-       st("afterSelect", compRead()),
-       fire("compositionupdate", {class: "CompositionEvent", init: {bubbles: true, data: ""}}),
-       st("afterUpdate", compRead()),
-       op("input.set", {view: V, field: "composing", value: 2}),
-       fire("compositionupdate", {class: "CompositionEvent", init: {bubbles: true, data: ""}}),
-       st("afterUpdate2", compRead())],
-      {log: $("log"), afterSelect: $("afterSelect"), afterUpdate: $("afterUpdate"), afterUpdate2: $("afterUpdate2")}, {variant})
-
-  // ===== E. compositionEnd (input.ts:938; row 778)
-  // A node cm6 did not draw appended to the first line (a DOM mutation the observer records), then, in the same task
-  // (no microtask between the two steps), a compositionend: the observer's record is pending, so compositionPendingChange
-  // is true and a microtask flushes the observer (input.ts:938-940), which reads the record and redraws the line
-  for (const [variant, a] of VARIANTS)
-    F(B("compositionEnd.B2", "compositionEnd.B5"), "E.pendingRecords",
-      [L(), st("v", op("view.create", {doc: first("abc\ndef", a), extensions: [op("ext.updateListener", {log: $("log"), name: "L", show: ["tr", "doc"]})]})),
-       adv(100), st("updates", op("view.countUpdates", {view: V})),
-       op("page.appendMarker", {view: V, line: 0}),
-       fire("compositionend", {class: "CompositionEvent", init: {bubbles: true, data: ""}}),
-       st("atEnd", op("input.read", {view: V, fields: ["composing", "compositionPendingChange"]})),
-       st("markersAtEnd", op("page.countIn", {selector: ".probe-marker"})),
-       idle(),
-       st("markersAfterIdle", op("page.countIn", {selector: ".probe-marker"})),
-       adv(100),
-       st("markersLater", op("page.countIn", {selector: ".probe-marker"})),
-       st("doc", op("view.doc", {view: V}))],
-      {log: $("log"), updates: $("updates"), atEnd: $("atEnd"), markersAtEnd: $("markersAtEnd"), markersAfterIdle: $("markersAfterIdle"),
-       markersLater: $("markersLater"), doc: $("doc")}, {variant})
-
-  // ===== E. compositionEnd's 50 ms check (input.ts:945; row 782)
-  // A trusted composition of "xy" at the cursor 0 of "abc" (the DocView then shows a DOM composition, docView.hasComposition),
-  // then an untrusted compositionend (no record pending: the 50 ms check is set, input.ts:944) and, before the check
-  // runs, an untrusted compositionstart (composing 0 again): when the check runs, a composition is running, so it does
-  // not call view.update([]) (view.compositionEnd.B3)
-  for (const [variant, a] of VARIANTS)
-    F(B("compositionEnd.B3"), "E.restartBeforeCheck",
-      [L(), st("v", op("view.create", {doc: first("abc", a), extensions: [op("ext.updateListener", {log: $("log"), name: "L", show: ["tr", "doc"]})]})),
-       adv(100), op("view.focus", {view: V}), adv(20), idle(),
-       op("input.compose", {text: "xy", start: 2, end: 2}),
-       st("composed", op("input.read", {view: V, fields: ["composing"]})),
-       st("cell", op("view.countUpdates", {view: V})),
-       op("array.push", {of: $("log"), value: op("label", {text: "-- end, start"})}),
-       fire("compositionend", {class: "CompositionEvent", init: {bubbles: true, data: ""}}),
-       st("atEnd", op("input.read", {view: V, fields: ["composing", "compositionPendingChange"]})),
-       fire("compositionstart", {class: "CompositionEvent", init: {bubbles: true, data: ""}}),
-       st("atStart", op("input.read", {view: V, fields: ["composing"]})),
-       adv(60),
-       st("emptyUpdates", op("item", {of: $("cell"), index: "n"})),
-       st("doc", op("view.doc", {view: V}))],
-      {composed: $("composed"), atEnd: $("atEnd"), atStart: $("atStart"), emptyUpdates: $("emptyUpdates"), log: $("log"), doc: $("doc")}, {variant})
+  // ===== C.updateWhileComposing, E.pendingRecords and E.restartBeforeCheck (F1122 to F1127) removed with their
+  // behaviors: the DOM path's composition observers have no counterpart (docs/parity/ferrum-view/design.md §4.1,
+  // docs/parity/ferrum-view/raw/decisions.jsonl view.cm6.006.d1); the ids stay unused so that every later fixture
+  // keeps its id
+  n += 6
 
   await Promise.all(dry)
   await b.close()
-  if (n != COUNT) throw new Error(`gen-mut-4: ${n} fixtures, COUNT says ${COUNT}`)
+  if (n != COUNT) throw new Error(`gen-mut-4: ${n} ids, COUNT says ${COUNT}`)
 }
 main().catch(e => { console.error(e); process.exit(1) })

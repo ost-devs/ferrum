@@ -1,7 +1,6 @@
 # spec-auditor card: ferrum-view, S5's runs ordered (@codemirror/view 6.44.3, mirror commit a257380)
 
-Your assignment names your section: *Input fix* with *Callback positions*, ordered by S5 calls 7 and 8 and by the
-method review before call 8 (`docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
+Your assignment names your section: *Theme resolution*, ordered by S5 calls 9 and 10 (`docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
 and the section "Rows" hold what you write. Everything you need is here; `docs/workflow/specification.md` §5, §6 and §8
 is the method behind it, for when this card is not enough.
 
@@ -108,77 +107,70 @@ that reach it. Generators draw from `rng` of `"@harness/lib"` (reseeded by `ORAC
 header the seed, the count and the checklist of `docs/workflow/specification.md` §5 item 5.
 
 
-## input fix: input, tooltip
+## theme resolution: render, layer
 
 **Redoes:** none
 
-Your chunks: `input`, then `tooltip`. Write every item of `input` before you read for `tooltip`. Read first
-`docs/parity/ferrum-view/design.md` §4.1, §4.2, §4.4 and §4.5: they are the decisions items 1 to 5 write into the rows,
-and they bind. Whoever writes Ferrum's `input` module and its tests reads these rows and never cm6's DOM path, so a row
-that still states what the DOM or the browser does reaches Ferrum as behavior.
+Your chunks: `render`, then `layer` (items 6 and 7, text only). Read first `docs/parity/ferrum-view/design.md` §5.1 to §5.6:
+the typed style, its selectors, which rule wins, the `style` attribute's reader. They are decided and bind. What they lack is a
+reference: Ferrum's resolver will be compared with the fixtures you write, so what matters in each program is that a resolver wrong
+in the one property named gives another output. A result `design.md` §5 does not give is a question of yours, with the output and what `design.md` §5
+gives side by side; never a change of either.
 
-1. **The composition observers go** (`design.md` §4.1; `raw/decisions.jsonl` `view.cm6.006.d1`). Remove
-   `view.observers.compositionstart.B1` to `B4`, `view.compositionEnd.B1` to `B5` and `view.InputState.keydown.B2` from
-   `raw/behaviors.jsonl`, and from `fixtures/input.jsonl` the fixtures that name only them; one that also names a kept
-   behavior stays without the removed id. A script on the committed files gives 42 such fixtures and none of the second
-   kind; derive the list again from the fixtures' `behaviors`. The generators that write them stop writing them and leave their ids unused, so that every
-   later fixture keeps its id, as `docs/parity/ferrum-view/oracle/cm6/render/gen-4.ts:464-467` does (`n += 2`), with a
-   comment naming the decision. Three kept behaviors of your chunk cite a removed one in their text,
-   `view.InputState.B1`, `view.EditorView.editable.B1` and `view.EditContextManager.constructor.B10`, and so does the
-   note of `input.ts:934` in `raw/input-skeleton.jsonl`: each gets the fact itself, or the reference to `design.md` §4.1, in
-   place of the id.
-2. **The test rows** (`design.md` §4.2). `webtest-domchange#24`: its `class_reason` says it is ported at the improvement delta
-   with the reference values of `view.imp.053` (`raw/improvements.jsonl`). `webtest-domchange#23`: its `class_reason` says
-   it is ported with the cursor at the insertion.
-3. **`view.handlers.mousedown.B7`** states the order of `design.md` §4.4, with its `corrected` entry.
-4. **What a press cm6 leaves unprevented does** (`design.md` §4.5; `raw/decisions.jsonl` `view.cm6.064.d4`). A new behavior of
-   `handlers.mousedown` (`mirrors/cm6/view/src/input.ts:617`), its id the one after the item's last, states what the core does to
-   the selection after a press whose default it leaves unprevented. It names the fixtures that record it: read the output
-   of each fixture you name against the rule before you name it. The sentences of `view.isInPrimarySelection.B2`,
-   `view.handlers.mousedown.B1` and `view.handlers.mousedown.B4` that describe the browser's default become a reference
-   to the new behavior, each with its `corrected` entry. A fixture whose output the rule does not give is a question of
-   yours, with the rule's result and the output side by side; never a change of the rule.
-5. **Extensions hear a composition** (`design.md` §4.1, its item of that name; `raw/decisions.jsonl` `view.cm6.053.d2`). A new
-   behavior of `computeHandlers` (`mirrors/cm6/view/src/input.ts:300`, inventory item `view.cm6.053`), its id the one after the
-   item's last, states what the decision says, and names a new fixture: on `linux` (no `EditContext`), a trusted composition of
-   two updates and its end over a view whose extension gives an observer and a handler for each of the three types, the record
-   showing their order against the update listener's. The program of
-   `docs/parity/ferrum-view/oracle/cm6/input/probe-composition-handlers.mts` is this case; the ops exist.
-6. **The mutant rows that rested on what item 1 removes** (Q201), after items 1 and 5 are written and their fixtures
-   regenerated. `python3 tools/spec_mutants.py ferrum-view input --rescope` removes the rows of the two dropped units (32 at
-   the card's writing) and renumbers nothing. `--check` then lists the ids whose fixture is gone (18, in `domchange.ts`,
-   `editorview.ts` and `input.ts`), and `--ids <those> --cut 30 --min-ms 60000 --write` runs them on every fixture left. A row that comes back
-   `killed` is settled. Each that comes back `survived` you settle one of two ways, as `docs/parity/ferrum-view/plan.md`'s row "S4,
-   survivors" says in (a) and (b):
-   - *a case*: a program whose output differs under the mutant, written as a fixture and shown `killed` by the same command;
-     the behavior that names the entry names the fixture, with its `corrected` entry where its text changes;
-   - *an `equivalent`* on the row: why no input Ferrum's types can express gives another result Ferrum reproduces. Both
-     sides give one result (name the lines where they meet), or the difference stays in code not ported (name the
-     disposition: `input.ts:149` is such code, `design.md` §4.1). A step your lines do not show by themselves is run before the
-     row is written, and the `equivalent` cites the case. A composition the protocol can deliver (a start, updates with any
-     text and selection, an end) is an input of Ferrum: a row whose defect changes one takes a case.
-   An outcome is written only through the tool's `--write`; by hand you write only `equivalent`.
+**The op.** `view.computed` of `docs/parity/ferrum-view/oracle/cm6/render/interp.ts` (its line in the header, and `:764`) takes two
+optional keys: the pseudo-element (`"::before"`, `"::after"`, `"::selection"`) and the index among the elements that match the
+selector (the first when absent). Every fixture already in `docs/parity/ferrum-view/fixtures/render.jsonl` regenerates identical.
 
-New fixtures of `input` go in one new generator, `gen-fix-3.ts` beside the others in `docs/parity/ferrum-view/oracle/cm6/input/`,
-named last in `input`'s list of `docs/parity/ferrum-view/oracle/cm6/order.json`, ids from F1631; those of `tooltip` in
-`gen-fix-2.ts` in its directory, the same way, ids from F0724. Shape: `gen-fix-s2.ts` of the same chunk. A generator that would write no fixture is not
-written.
+**The programs.** One new generator, `gen-fix-3.ts` beside the others in `docs/parity/ferrum-view/oracle/cm6/render/`, named
+last in `render`'s list of `docs/parity/ferrum-view/oracle/cm6/order.json`, ids from F1270; its shape is `gen-fix-s2.ts`'s of the
+same directory, but its inputs are drawn from `rng`. Themes come from `ext.theme`, `ext.baseTheme` and `ext.prec`, pieces from
+`deco.mark`, `deco.line`, `deco.widget`, `wrapper.create` and the attribute facets through `ext.facet`. Focus is given by
+`view.focus`, hover and active by a trusted pointer (`input.mouse`, header of `tools/cm6/page.ts`). Record beside the computed values what Ferrum's resolver is asked with, the tile tree (`view.tiles`) and the
+attributes of the editor and the content (`view.attrs`), so that a difference can be placed. Draw only what `design.md` §5.2 and §5.3 hold: a program with a
+property or a selector outside them shows nothing about Ferrum, unless the item asks for one.
 
-7. **Positions `tooltip`'s functions receive** (the review's point 14, `docs/decisions/method.md` "2026-12-30 · The interval
-   review before S5 call 8"). In `docs/parity/ferrum-view/oracle/cm6/tooltip/interp.ts`, `fn.coords` records
-   `p.passed("fn.coords", pos)` in place of `pos`, and `fn.hideOn` records `p.passed("fn.hideOn", t.pos)` in place of
-   `t.pos`; their two rows of `raw/positions.jsonl` whose `field` begins `calls[*]` take `where` `callback`. The text
-   classes check then sees these positions, which it never did.
-8. to 10. With that, `spec_check` fails on **`view.Tooltip.clip.B1`**, **`view.TooltipView.getCoords.B1`** and
-   **`view.Outside.B1`**: each has a fixture with a position and none with an astral input. Each gets a fixture whose
-   tooltip stands after an astral character of its line, through the chunk's per-behavior generator, or an `astral_note`
-   where its text says nothing a position enters. No recorded output changes.
+Facts read in the page on 2026-12-30, so that you need not probe them: `getComputedStyle` with `"::selection"`,
+`"::before"` and `"::after"` gives those pseudo-elements' own values; `content` is `none` for a pseudo-element no rule gives
+content. For the size and place properties of a drawn element it gives the value layout used, not the cascade's: `top` of a positioned mark no
+applying rule places reads `0px`, where the cascade gives `auto`. `design.md` §5.4 leaves `auto` and percentages to the
+surface's layout, so a behavior states no such reading as the resolver's result. A shorthand can be read too, but `design.md` §5.2 resolves
+longhands: read those.
 
-**Before you report**, `python3 tools/spec_check.py ferrum-view --chunk input` and `python3 tools/spec_check.py
-ferrum-view --chunk tooltip` pass (give the last ten lines of each), and `python3 tools/spec_mutants.py ferrum-view input
---check`. The two whole checks take several minutes: run each once at the end of its chunk, and `--no-run` while you
-work.
-**Final report:** per item, the ids written, removed or corrected; the fixtures of item 4 with the rule's case each
-records; the ids of new fixtures; the questions raised; then the two lines `CLAUDE.md` "Reporting from a card" asks for.
+The behaviors go to inventory item `view.cm6.052`, ids after `view.EditorView.mountStyles.B6`. Each cites the line whose rules it
+resolves, in `mirrors/cm6/view/src/theme.ts`, `mirrors/cm6/view/src/editorview.ts` or
+`mirrors/marijn/style-mod/src/style-mod.js`, and says that the browser computes the value. One behavior per item 1 to 5, or more where one text would hold
+two rules a test must tell apart. A behavior whose fixtures hold document positions needs one with an astral character before
+them, or an `astral_note`.
 
-Question ids: from `input-q35` and from `tooltip-q15`.
+1. **The winner.** Several themes and base themes at several precedences, whose rules set one property of the same piece. Among the
+   programs, some where importance decides; where the more specific selector decides against the order, a nested `&` rule against
+   its parent's among them; where a list, `:is()` or `:not()` gives the specificity; where only the order decides. Pseudo-elements
+   included. The generator prints, and its header states, how many programs each of these decides, counted from the rules drawn and the output: a kind
+   with none is a kind not shown.
+2. **Computed values.** `em` and percentages of nested font sizes; a line-height factor inherited by a piece of another font size;
+   `bolder` nested; `currentColor`; `inherit` and `initial`; a border width under style `none`; a number a property does not
+   allow after one it does (`design.md` §5.1 names which); the `inline` margins and insets in both directions beside their physical sides.
+3. **`style` attributes** of a mark, a line, the content and the editor against rules, important and not: shorthands, each color
+   notation of `design.md` §5.5, repeated properties, and declarations a browser rejects.
+4. **Elements.** Each `tagName` of `design.md` §5.4's default look: plain, nested in itself, and under a theme's class; and the attribute
+   `dir` with each value, and in capitals. `docs/parity/ferrum-view/oracle/d7/runs.txt` holds the browser's looks `design.md` §5.4 was written from.
+5. **At-rules and lists.** Rules under `@media` `print`, `screen` and `all`; an `&` directly under one (cm6 gives declarations
+   the browser drops: `design.md` §5.1); and a comma list one of whose selectors uses `:has()`, which is outside `design.md` §5.3 and which a browser that knows it applies:
+   the behavior says which part of the output is Ferrum's.
+6. **`view.LayerView.update.B1`** (`layer`). Its last sentence, which leaves the container to Q63, says what is decided: a client reads and writes
+   the container's classes, attributes and inline style except `z-index`, and reaches no children (`design.md` §6.4;
+   `docs/parity/ferrum-view/raw/decisions.jsonl` `view.cm6.196.d1`, `view.cm6.311.d1`).
+7. **`view.LayerView.draw.B2`**, **`view.LayerMarker.update.B1`** and **`view.RectangleMarker.update.B1`** (`layer`) say which
+   part of their text is cm6's alone: in Ferrum a marker's `update` receives only a marker of its own type
+   (`view.cm6.200.d1`, `view.imp.012`), and the outputs that differ are those of
+   `docs/parity/ferrum-view/oracle/marker-kind/fixtures.jsonl`.
+
+Items 6 and 7 change text only, each with its `corrected` entry, and no fixture.
+
+**Before you report**, `python3 tools/spec_check.py ferrum-view --chunk render` and `python3 tools/spec_check.py ferrum-view --chunk
+layer` pass (give the last ten lines of each). Each regenerates its whole chunk and takes many minutes: run each once, when its
+rows are final, and `--no-run` while you work.
+**Final report:** per item, the ids written or corrected; the counts of item 1; the questions raised; then the two
+lines `CLAUDE.md` "Reporting from a card" asks for.
+
+Question ids: from `render-q31` and from `layer-q8`.

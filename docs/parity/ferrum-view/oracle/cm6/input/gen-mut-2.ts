@@ -112,7 +112,7 @@ async function main() {
   // since the gesture is not `dragging === false` (input.ts:464); the release selects with the last event.
   const lines = Array.from({length: 40}, (_, i) => "line " + i + " " + "x".repeat(i % 7)).join("\n")
   for (const [variant, a, d] of VARIANTS)
-    F(B("MouseSelection.scroll.B2"), "S.possibleDrag",
+    F(B("MouseSelection.scroll.B2", "handlers.mousedown.B8"), "S.possibleDrag",
       [L(), st("v", op("view.create", {doc: first(lines, a), selection: selMake([[2 + d, 9 + d]]),
          extensions: [trLog(), op("ext.theme", {spec: {"&": {height: "200px"}, ".cm-scroller": {overflow: "auto"}}})]})), adv(100),
        press(48, 15), st("atPress", gesture(["dragging"])),
@@ -176,7 +176,7 @@ async function main() {
   // (view.MouseSelection.update.B1); the press's handler then finds no gesture (input.ts:634-635) and returns false:
   // nothing is selected at the press, the press's default is not prevented, nothing is thrown
   for (const [variant, a] of VARIANTS)
-    F(B("handlers.mousedown.B6"), "M.focusEndsGesture",
+    F(B("handlers.mousedown.B6", "handlers.mousedown.B8"), "M.focusEndsGesture",
       [L(), st("errors", op("page.errors")),
        st("v", op("view.create", {doc: first("hello world\nsecond line", a), extensions: [trLog(), op("ext.dispatchOn", {type: "focus", userEvent: "input.type"})]})),
        adv(100), st("dd", op("page.watchDefault", {type: "mousedown"})), press(24, 15), st("g", gesture(["dragging"])), st("atPress", copy()),
