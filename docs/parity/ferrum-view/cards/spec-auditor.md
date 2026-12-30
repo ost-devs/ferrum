@@ -139,9 +139,18 @@ property ids printed at its end) and write yours the same way for your chunk.
   line and its `raw/positions.jsonl` rows; append those rows to the file in one append (Python `open(path, "a")`), never
   by rewriting the file: runs on other chunks append beside you.
 - **The interpreter**: fix a defect of an existing op only where every earlier fixture regenerates identical
-  (`spec_check --chunk` prints `regenerated <c>: identical`), and name the fix in your report. Any other op the
-  interpreter lacks is a question in `docs/parity/ferrum-view/raw/<c>-questions.jsonl` (the form in "Rows"; ids from
-  the one your section gives), not a new op.
+  (`spec_check --chunk` prints `regenerated <c>: identical`), and name the fix in your report. An op that hands cm6 a
+  spec or data cm6 reads only on demand (a phrases object, a callback's characters) and does not `markRead` it when it
+  builds it is such a defect (`tools/cm6/program.ts`, "Reading every part of an input"): `spec_check` reports its key
+  unread in a program that leaves the trigger out. A feature the list above names whose op your interpreter lacks (a
+  selection of several ranges with its main index, a line separator, an inline widget, a facet's value) gets its op when
+  the op is one call of a cm6 public constructor, facet or method: write it with its kinds, its header line and its
+  `raw/positions.jsonl` rows (one append, as for the mapped op), every earlier fixture regenerating identical; otherwise your
+  generator would leave the feature out, and the pairs it forms with your units stay uncrossed. A set a program records
+  from the mapped op is read from the field that op installs (`state.field`), never from a set mapped beside it:
+  a replayer that maps a copy shows nothing of how the view maps its field. An op whose output needs a choice of what
+  to record is a question in `docs/parity/ferrum-view/raw/<c>-questions.jsonl` (the form in "Rows"; ids from the one
+  your section gives).
 - **Read** your chunk's `interp.ts` (its header lists every op) and its generators for their patterns; not the behaviors'
   texts, except the one your section names for its known pair.
 - **Checkpoints**: `python3 tools/ledger.py checkpoint '<what is written; the part next>'` after each part (the draws,

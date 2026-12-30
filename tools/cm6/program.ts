@@ -95,7 +95,11 @@
 // Reading every part of an input. Replay records each key that is read and fails on a key nothing read: such a key
 // says something about the run that the run does not do. So the evaluator reads what it skips, with `markRead`: a
 // step whose `if` is false, the steps and `out` after an uncaught throw, the steps and `result` of a `try` that
-// threw. An op that builds a callback from a spec calls `markRead(spec)` when it builds it: cm6 may never call it.
+// threw. An op reads every key of its input before it returns: one that hands cm6 a callback built from a spec, or data
+// cm6 keeps and reads only on demand (a phrases object, the characters of a word-chars callback), calls `markRead` on
+// it when it builds it, since cm6 may never call or read it (`ext.wordChars` of ferrum-view's input and `ext.phrases` of
+// its decoration read lazily and failed only when a combination program left the trigger out: the method review of
+// 2026-12-30).
 import {encode, decode} from "@harness/lib"
 
 export type Kind = "api" | "internal" | "identity" | "callbacks" | "harness"
