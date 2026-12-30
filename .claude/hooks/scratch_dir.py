@@ -10,6 +10,9 @@ scratchpad, which its write rules refuse (ledger escapes of 2026-12-17 and 2026-
 "2026-12-19 · The method review at S1 dispositions"). This hook creates `.scratch/<agent type>/<agent id>/` and
 tells the run to keep its working files there. It names nothing for an agent whose write rules refuse that path
 (`.claude/agents/<type>.md`, read by `guard.py`'s own functions) or that has no definition in `.claude/agents/`.
+The directory gets a `Cargo.toml` that holds an empty workspace: `cargo new` adds a crate to the nearest workspace above
+it, and a `rust-researcher`'s probe crate was added so to the root `Cargo.toml` and `Cargo.lock` (2026-12-30); an
+`exclude` in the root does not stop it (tried with cargo 1.97.0).
 
 Every agent with a definition is also told to run `python3 tools/ledger.py checkpoint` where what it read is written:
 `.claude/hooks/compact_brief.py` compacts a large context only at such a point, a commit or the end of a turn, or at
@@ -49,6 +52,9 @@ def main() -> int:
     path = f".scratch/{agent}/{run}"
     if not write_blocked(path + "/x", agent_rules(agent, ROOT)):
         os.makedirs(os.path.join(ROOT, path), exist_ok=True)
+        if not os.path.exists(os.path.join(ROOT, path, "Cargo.toml")):
+            with open(os.path.join(ROOT, path, "Cargo.toml"), "w", encoding="utf-8") as f:
+                f.write('[workspace]\nresolver = "3"\n')
         texts.append(f"Your working directory for files only this run reads (drafts, a command's saved output, probes) is "
                      f"`{path}/`, created for you. Other runs work in this tree at the same time, and a working file at any "
                      f"other name under `.scratch/` or in the session scratchpad the environment names can be overwritten by "
@@ -63,8 +69,8 @@ def main() -> int:
                  "the next part. Once your context is large it is compacted only at such a point, a commit or the end of "
                  "your turn (or at its ceiling), and the summary keeps every checkpoint line word for word; what you read "
                  "after the last one is read again after a compaction.")
-    texts.append("Before you report, end every command you started in the background that still runs (`TaskStop` with "
-                 "its id, or `kill`), or wait for it: a command left running goes on writing into the tree and using the "
+    texts.append("Before you report, end every command you started in the background that still runs (`kill` "
+                 "with its process id; a subagent has no `TaskStop`), or wait for it: a command left running goes on writing into the tree and using the "
                  "machine under the run that comes after yours.")
     text = "\n\n".join(texts)
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": text}}))

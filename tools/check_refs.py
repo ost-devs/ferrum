@@ -2,7 +2,7 @@
 of the living files every session loads or a stage acts on (COUNTER, PROGRESS, RECORD, MEMORY, PLAN,
 CARD).
 
-    python3 tools/check_refs.py <file-or-dir>... [--quiet]
+    python3 tools/check_refs.py [<file-or-dir>...] [--quiet]     with none: docs .claude tools README.md CLAUDE.md
 
 Findings:
   SCRATCH  a path under /tmp, a scratchpad or a home directory
@@ -467,7 +467,8 @@ def main():
     if sys.argv[1:2] in (['-h'], ['--help']):
         print(__doc__)
         return 0
-    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    # with no path it read nothing and printed "files 0 findings 0", which a consultant call read as clean four times (2026-12-30)
+    args = [a for a in sys.argv[1:] if not a.startswith('--')] or [str(ROOT / a) for a in ('docs', '.claude', 'tools', 'README.md', 'CLAUDE.md')]
     files = []
     for a in args:
         p = pathlib.Path(a)

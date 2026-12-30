@@ -190,6 +190,13 @@ def add(kind, pairs):
             if not prev: sys.exit(f"continues={row['continues']!r} is no step of {row['crate']} in the ledger")
             if prev[-1].get("redoes") and prev[-1]["redoes"] != row["redoes"]:
                 sys.exit(f"continues={row['continues']!r}, whose redoes is {prev[-1]['redoes']!r}: a run that does the items a stopped run left gives the same redoes")
+    if kind == "step":
+        # the row of S5 call 3 stood twice, byte for byte, and its tokens were counted twice until 683d9cdf (2026-12-30);
+        # a run is one row, a resumed one included (docs/workflow/README.md §5), and an orchestrator step has no agent id
+        for r in load():
+            if r["kind"] != "step": continue
+            if row.get("agent") and r.get("agent") == row["agent"]: sys.exit(f"agent {row['agent']} has its step row ({r['step']!r}, {r['date']}): a run is one row; correct that row in docs/progress/ledger.jsonl if it changed")
+            if all(r.get(k) == row.get(k) for k in ("crate", "step", "role", "agent", "note")): sys.exit(f"the row {row['step']!r} is in the ledger already, with this note")
     if kind == "step" and "review" in row and row["review"] not in ("method", "none"):
         sys.exit("review is method or none")
     if kind == "step" and row.get("review") == "method" and row["role"] != "consultant":
