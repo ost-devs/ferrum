@@ -190,3 +190,44 @@ Chunk `tooltip`. Scope: the units of `mirrors/cm6/view/src/tooltip.ts`. Fixtures
 Chunk `gutter`. Scope: the units of `mirrors/cm6/view/src/dialog.ts`, `gutter.ts` and `panel.ts`. Fixtures from F0273;
 questions from `gutter-q7`. Known pair: a block widget of side -1 at a line start, and a gutter marker there, as
 `view.advanceCursor.B1` in `docs/parity/ferrum-view/raw/behaviors.jsonl` states it.
+
+## input combination generators
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-combo-2.ts -->
+
+**Redoes:** none
+
+Chunk `input`; your generator is `docs/parity/ferrum-view/oracle/cm6/input/gen-combo-2.ts` (where the section "Combination
+generators: every run" says `gen-combo.ts`). Scope: the units of `mirrors/cm6/view/src/input.ts` outside lines 336 to
+870 (keys, focus, composition, touch) and of `domchange.ts`, `domobserver.ts` and `domreader.ts` (text input, the
+`EditContext` path included); lines 336 to 870 are the pilot's, `oracle/cm6/input/gen-combo.ts`. Fixtures from F1431;
+questions from `input-q35`. No known pair is named for this chunk: the report gives its other items.
+
+Before your generator, change the pilot's `gen-combo.ts`: its decoration and atomic-range draws take their sets from the
+mapped op (the section's bullet "Decorations that follow the document"), and its exclusion of document-changing actions
+in a program with a block widget is dropped (Q188), its header saying so. Then regenerate its fixtures in place: cut
+`fixtures/input.jsonl` back to F1230 and run `gen-combo.ts`, which writes F1231 to F1430 again under the same ids;
+`gen-combo-2.ts` follows it in `order.json`. Your report gives, for `gen-combo.ts` after the change, the count at the
+committed seed of the pilot's three properties it prints, and its errors as for your generator.
+
+## render combination generator
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-combo.ts docs/parity/ferrum-view/raw/render-questions.jsonl -->
+
+**Redoes:** none
+
+Chunk `render`. Scope: the units of `mirrors/cm6/view/src/buildtile.ts`, `docview.ts` and `tile.ts` (the tile
+pipeline), with the attributes and classes of `attributes.ts` and `theme.ts` among the drawn features. Fixtures from
+F1070; questions from `render-q30`. Known pair: a destroyed view, and an update after it, as
+`view.EditorView.updateAttrs.B5` in `docs/parity/ferrum-view/raw/behaviors.jsonl` states it.
+
+Two more items, before the generator:
+- `docs/parity/ferrum-view/oracle/cm6/render/probe-page-mut-5.ts` line 116 copies `onSameLine` with a condition
+  (`posB.bottom > posA.top`) that `mirrors/cm6/view/src/tile.ts:371-374` lacks: bring it to cm6's code and run the probe
+  again; rows 661 and 745 of `docs/parity/ferrum-view/raw/render-mutants.jsonl` keep or correct their sentence on that
+  probe by the new output (`equivalent` only).
+- the `hazards` of `view.LineTile.resolveInline.render.B4` in `docs/parity/ferrum-view/raw/behaviors.jsonl` cite
+  `oracle/cm6/render/probe-step-319.ts` (cm6's `onSameLine`, 1,504 leaves examined with a candidate set, 0 violations) in
+  place of `probe-page-mut-5.ts`; its text stays.
+Your report gives each item's outcome. **Write**, beyond the section "Combination generators: every run": those two
+rows' fields and the probe.
