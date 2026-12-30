@@ -1138,3 +1138,55 @@ The consultant, at the pilot review of the plan row "S4, combinations" (iii) of 
 **Binding text.** `docs/parity/ferrum-view/plan.md`: the rows "S4, combinations", "S4, combinations rollout" and S5, and "Expectations settled in this stage". `docs/workflow/specification.md` §5 item 5. `docs/parity/ferrum-view/raw/improvements.jsonl` `view.imp.025`. Q188 removed from `docs/parity/ferrum-view/questions.md`.
 
 **Checked against.** The pilot's step row (`docs/progress/ledger.jsonl`, 'S4 combinations (ii): the pilot on input') and its card section at 6688e239. The header of `gen-combo.ts` lines 1 to 80. F1246 and F1384 in `fixtures/input.jsonl`, read for what each action records. `python3 tools/ledger.py usage` of agent a032fa1bddb9d311d (`--breakdown`: 80 requests, 61,571 own output). The sizes of every chunk's `interp.ts`, generators and fixtures (a `wc` run), for the figures. `tools/cm6/mutants.mts` lines 21 to 61 and `tools/spec_mutants.py` `pairs` and `reach_report`: the count is per fixture, from `__fh` read after the whole program (`tools/cm6/browser.ts:300`). `docs/workflow/conformance.md` §2 G5. Q188's text and `oracle/cm6/input/probe-combo-static-decorations.mts` (committed). `mirrors/cm6/language/src/fold.ts:102-128` and a grep of `EditorView.decorations.from` over `mirrors/cm6/*/src`. `mirrors/cm6/view/src/tile.ts:319-320` and `:371-374`; `oracle/cm6/render/probe-page-mut-5.ts` lines 114 to 117 and 160 to 178; the header of `probe-step-319.ts`; rows 661 and 745 of `raw/render-mutants.jsonl`; `view.LineTile.resolveInline.render.B4` whole. The five known pairs' behaviors and their `chunk` in `raw/behaviors.jsonl`. `python3 .claude/hooks/guard.py paths spec-auditor` on the rollout's write paths (`oracle/cm6/<c>/gen-combo.ts`, `oracle/cm6/input/gen-combo-2.ts`, `interp.ts`, `fixtures/<c>.jsonl`, `order.json`, `raw/positions.jsonl`, `raw/<c>-questions.jsonl`, `raw/behaviors.jsonl`, `raw/render-mutants.jsonl`, `oracle/cm6/render/probe-page-mut-5.ts`): none outside. The same with `consultant` on each path I write.
+
+## 2026-12-30 · S5 (1): how S5 is split into calls
+
+The consultant, at S5's first call (`question ferrum-view`), asked by the orchestrator to settle how S5 is split into calls of one subject each, in which order, what each reads and its figure.
+
+**Question.** The plan's row S5 held one list of what the step must decide and one figure, 2,300,000 "in calls of one subject each". What are the calls?
+
+**What the step must decide, listed** (2026-12-30, at f9fb2fbb):
+- 143 open questions in `questions.md` (335,344 bytes).
+- D4, a first iteration of a foundational decision, so a draft for the maintainer (`docs/foundation/ferrum-foundation.md` §6). Its inputs are the 196 rows of `raw/contracts.jsonl` (314,097 bytes) and the contract outcome rows of the first sample (151,601 bytes in `raw/verify-1/verify-contracts-*.jsonl`).
+- The Rust forms of D7, D8, D5's rest and D13 for this crate.
+- `design.md`, which draws on 54 rows of `raw/names.jsonl` and 57 of `raw/throws.jsonl`. Of the 182 needs of `raw/xc.jsonl`, the one marked not offered.
+- `raw/replay.jsonl`: 699 ops whose kinds are not only `api`. By chunk: `render` 163, `input` 103, `heights` 81, `view` 65, `gutter` 59, `extension` 58, `motion` 50, `tooltip` 47, `decoration` 42, `layer` 31. The count is a script's, over `raw/fixture-ops.jsonl`.
+- The "Implementation" section of the plan, and the approval.
+
+**Decision.** S5 is the 18 calls of the plan's subsection "S5: the calls", in its order, one at a time. Two calls at once would both write this file, `questions.md` and `design.md`.
+
+The order puts first what binds the later calls:
+- the runs S4 still owes (call 1), so that they run beside the rest;
+- D13 for the view (call 2), which binds every question about a throw;
+- D4 in four calls (3 to 6), which bind the questions about geometry and bidi;
+- D8's form (7) before `input`'s questions (8), and D7's form (9) before the render model (10);
+- the chunk questions no form binds (11, 12);
+- the design (13, 14) before the replay rows (15, 16), whose `how` values the design defines;
+- the "Implementation" section (17), then the approval (18).
+
+Every question is assigned to exactly one call; a script compared the table's lists with the 143 ids.
+
+Each call reads the subsection's common list and its row's reads. For these calls, that replaces the plan's whole specification section (93,696 bytes, mostly S2 and S4 procedure that no S5 decision acts on) and the stage brief. `.claude/agents/consultant.md` "What to read for the call" now says so for any plan that splits a step this way.
+
+Each call's figure is the median size of this crate's consultant calls (about 210,000 over 47 calls, `docs/progress/ledger.jsonl`), adjusted for its reading. The D4 calls are sized by the contract rows each reads: about 47,000, 40,000 and 49,000 tokens at 2.3 bytes a token. The total is 3,940,000, plus 150,000 for the `rust-researcher` run of call 7. The runs a call orders are priced in "Runs ordered".
+
+**Why.**
+- *One subject a call, sized to stay below the compaction point.* A call that decides a batch records it before it takes up the next ("Record as you decide"), so a compaction would lose little. But a call past 250,000 is compacted, and it then reads again what its summary dropped. `ferrum-state`'s S5 ran in three calls of 315,062, 343,886 and 228,928 tokens, for fewer questions and no contract layer.
+- *Why the figure rises from 2,300,000.* That figure was written at the plan call of 2026-12-17, before S1 to S4 listed the input. The step's questions then were Q1 to Q3 and the decisions D4, D7, D8, D13. S2 to S4's runs raised the other 140. A figure written before its input could be listed was a guess, and the plan is corrected from the listed input (`docs/workflow/README.md` §5 "Budgets").
+- *Why D4 takes four calls.* Its first iteration goes to the maintainer as a draft. Its evidence is the contract rows with their verification, which no tool reads against cm6. Those rows and the questions on geometry and bidi do not fit one call below 250,000.
+- *The common reading list.* A call deciding a theme property set acts on nothing in the S2 and S4 procedure. What it acts on is the stage's decisions list, the S5 decisions taken before it and `design.md`. Reading the procedure whole in 18 calls would cost about 40,000 tokens each, about 720,000 in all, for no decision it informs.
+
+**Alternatives.**
+- *Six to eight larger calls,* as `ferrum-state` ran three. Each would pass 250,000 and compact, and so read again what its summary dropped. The base each call saves would be spent on re-reading.
+- *Calls by chunk alone.* D4, D7, D8 and D13 each bind questions of several chunks. A chunk call taken before them would decide under a form not yet written, and the form's call would reopen it.
+- *Two consultant calls side by side.* Both would write this file and `questions.md`. One-at-a-time ordering is the cheap guard.
+
+**Confidence.** High on the order and on the assignment of each question. Medium on each figure: they rest on the crate's median call size, not on a pilot of S5 calls. The first three calls' sizes are the refit's data.
+
+**Reopens.** A call that passes 1.5 times its figure. Its subject is then cut for the calls of the same kind still to come.
+
+**Expectations.** E319.
+
+**Binding text.** `docs/parity/ferrum-view/plan.md`: the row S5 and the subsection "S5: the calls". `.claude/agents/consultant.md` "What to read for the call", the `question` kind.
+
+**Checked against.** The headings of `questions.md` and the size of each question (a script over the file, 2026-12-30). `raw/fixture-ops.jsonl` read for kinds by a script: the 699 ops and the counts by chunk above. The sizes of `raw/contracts.jsonl` by chunk (a script): `decoration` 9,864, `heights` 28,869, `layer` 29,116, `tooltip` 20,176, `view` 32,842, `extension` 23,375, `gutter` 43,731, `motion` 13,410, `input` 64,968, `render` 47,730 bytes. `raw/xc.jsonl` read by a script: 182 needs, 181 offered. `python3 tools/ledger.py report ferrum-state`: its three S5 calls. The consultant rows of `ferrum-view` in `docs/progress/ledger.jsonl`, by a script. `python3 .claude/hooks/guard.py paths spec-auditor` on the paths the combination runs write: none outside.
