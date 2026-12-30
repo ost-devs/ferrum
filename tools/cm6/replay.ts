@@ -86,6 +86,10 @@ async function engineOf(crate: string, chunk: string) {
   // harness's own cm6 under a patched copy's tsconfig, and a patch changed no browser chunk's output (T8, 2026-12-25)
   const {openBrowser} = await import("@harness/browser")
   const harness = process.env.REPLAY_HARNESS
+  // tsx puts its --tsconfig here: another harness's with no REPLAY_HARNESS would replay the crate's own and look clean
+  const own = resolve(".harness", order.package, "tsconfig.json"), given = process.env.TSX_TSCONFIG_PATH
+  if (!harness && given && resolve(given) != own)
+    throw new Error(`replay: chunk ${chunk} runs in the page, whose cm6 is REPLAY_HARNESS's, not the tsconfig's: set REPLAY_HARNESS to the harness of ${given}`)
   return openBrowser({crate, chunk, ...(harness ? {harness, deep: true} : {})})
 }
 

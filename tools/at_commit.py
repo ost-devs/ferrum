@@ -10,7 +10,8 @@ existing one current, and prints its path on the last line:
   - `git worktree add --detach <dir> <commit>`, when <dir> is not already a worktree of <commit>;
   - HEAD's `tools/`, copied over the commit's;
   - each gitignored input of `.worktreeinclude` (the list Claude Code copies into the worktrees it creates, M59: the
-    harness and the mirrors), linked to the main tree's copy, read-only by convention;
+    harness and the mirrors), linked to the main tree's copy, read-only by convention,
+    but for each harness's tsconfig.json, written with the tree's own `tools/` and `docs/` (`harnesses`);
   - each `--carry` path (a file or a directory, from the repository root): the working tree's copy, over the commit's
     (a record the old commit lacks and a current tool reads, such as a shown list or a conformance README row).
 It fails, before printing the path, when a `.worktreeinclude` entry matches nothing in the main tree (the session
@@ -37,6 +38,26 @@ def includes():
         p = l.split("*", 1)[0].rstrip("/")
         if p and p not in out: out.append(p)
     return out
+
+
+def harnesses(src, dst):
+    """The harness of a tree: each entry of the main tree's packages linked, but the package's tsconfig.json written
+    with this tree's tools/ and docs/. Its paths are absolute, and `@harness/browser` finds the interpreters from its
+    own place: under a linked tsconfig.json a browser chunk replayed in the tree ran the main tree's interpreters and
+    page code, and a break planted in the tree's passed (2026-12-30)."""
+    if os.path.islink(dst): os.unlink(dst)
+    tree = os.path.dirname(dst)
+    for pkg in sorted(os.listdir(src)):
+        s, d = os.path.join(src, pkg), os.path.join(dst, pkg)
+        if not os.path.isfile(os.path.join(s, "tsconfig.json")):
+            if not os.path.lexists(d): os.makedirs(dst, exist_ok=True); os.symlink(s, d)
+            continue
+        os.makedirs(d, exist_ok=True)
+        for e in os.listdir(s):
+            if e != "tsconfig.json" and not os.path.lexists(os.path.join(d, e)): os.symlink(os.path.join(s, e), os.path.join(d, e))
+        text = open(os.path.join(s, "tsconfig.json"), encoding="utf-8").read()
+        for top in ("tools", "docs"): text = text.replace(f'"{ROOT}/{top}/', f'"{tree}/{top}/')
+        with open(os.path.join(d, "tsconfig.json"), "w", encoding="utf-8") as f: f.write(text)
 
 
 def main():
@@ -69,6 +90,8 @@ def main():
     for p in inc:
         for src in glob.glob(os.path.join(ROOT, p)):
             rel = os.path.relpath(src, ROOT); dst = os.path.join(d, rel)
+            if rel == ".harness":
+                harnesses(src, dst); linked.append(rel); continue
             if os.path.lexists(dst): continue
             os.makedirs(os.path.dirname(dst), exist_ok=True); os.symlink(src, dst); linked.append(rel)
     for p in carry:

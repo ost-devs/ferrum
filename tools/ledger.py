@@ -2,8 +2,8 @@
 """The measurement ledger of Ferrum's work (docs/workflow/README.md §5 "State" and §7).
 
     python3 tools/ledger.py add <kind> key=value ...     append one row to docs/progress/ledger.jsonl
-    python3 tools/ledger.py report [<crate>] [--brief]    --brief: tokens per stage and per role, escapes by class, each open
-                                                         expectation as its id and checking point (the consultant's skill)
+    python3 tools/ledger.py report [<crate>] [--brief]    --brief: tokens per stage and per role, escapes by class, the open
+                                                         expectations by checking point (the consultant's skill)
     python3 tools/ledger.py report [<crate>] [--all]     cost per stage and step, escapes, the open expectations in full
                                                          and the settled ones as a count (--all prints them too: they are
                                                          history, read at a review, not at every session start)
@@ -251,12 +251,16 @@ def brief(crate=None):
         single = [k for (c, k, s), n in counts if n == 1 and s == "low"]  # M67: E146's replacement, the first request
         if single: print(f"{len(single)} classes with a single low escape each (report: each)")
     done = {r["id"]: r for r in data if r["kind"] == "result"}
-    print("\n## Open expectations: id, checking point (report: the change and what it expects)")
+    # by checking point, so that a point the work has passed shows every expectation it left unread: in id order, twelve
+    # of "ferrum-view specification, end of S4" stood apart among 120 lines and were read by nobody until 2026-12-30
+    print("\n## Open expectations by checking point (* a partial result; report: the change and what it expects)")
+    at = collections.defaultdict(list)
     for r in load():
         if r["kind"] != "expect": continue
         res = done.get(r["id"])
         if res and res["outcome"] != "partial": continue
-        print(f"- {r['id']}: {r['check_at']}" + (" (partial)" if res else ""))
+        at[r["check_at"]].append(r["id"] + ("*" if res else ""))
+    for point in sorted(at): print(f"- {point}: {', '.join(at[point])}")
     print()
     review_due()
     version_due()
