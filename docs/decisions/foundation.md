@@ -612,3 +612,17 @@ mechanical conversion settles anyway) or misses cases implementers hit.
 **Lost.** A domain stated in one item's row, which would leave each crate to ask again. Specifying cm6's result on every value, which would make Ferrum match cm6 outside cm6's own invariants.
 
 **Confidence.** High. **Reopens** if a mirrored package calls an internal with values its own package never gives it: those values join the domain.
+
+## 2026-12-30 · D13: what a place that catches may hand on, and destructors (Q3 of `ferrum-view`)
+
+*Decided by the consultant at S5 call 2 of `ferrum-view`. Binding text: `.claude/rules/decisions.md` D13, its last two sentences and its reason; `docs/foundation/ferrum-foundation.md` §7, the row "Facade". The crate's entry, `docs/decisions/ferrum-view.md` "2026-12-30 · S5 call 2 (1)", holds the view's design.*
+
+**Question.** D13's rule of 2026-12-15 says a place that catches uses again no value the panicking call was mutating. `ferrum-view` must port cm6's catches, and two of them do exactly that: a crashed plugin's value is handed to its own `destroy` (`mirrors/cm6/view/src/extension.ts:250`), and the view itself, mid-update, goes on being used. Q3 also found that two failures end the process even where Ferrum catches: a panic in a destructor while another unwinds, and a failed allocation.
+
+**Decision.** Two values are outside the rule: one whose state after a panic its own crate's design specifies (the view: `docs/parity/ferrum-view/design.md` §1.3), and a value of an application's type that cm6 hands to the application's own cleanup. No `Drop` implementation of a foundation crate has a panic site of its own or calls code an application supplies beyond dropping what it holds. The facade's documentation names what ends the process.
+
+**Why.** The rule's reason is that Rust gives a value left mid-mutation no specified state. Where the crate's own code specifies the state (the view's fields follow cm6's statement order, its `finally` blocks become guards, and a rebuild that application code can interrupt is stored only when whole), the reason does not hold. A plugin value is the application's: what state its own panic left it in is the application's to know, and cm6 calls its `destroy` to let it clean up, which is observable (the plugin's log). A panic inside a destructor while unwinding aborts (the 2026-12-16 probe), so a `Drop` that ran an application's code, or could panic, would turn a caught panic into a lost session.
+
+**Lost.** *A `Drop` of the view that calls the plugins' `destroy`*, the idiomatic Rust cleanup: it would run application code during unwinding. cm6 itself never calls `destroy` on a view that is dropped without `destroy` (garbage collection), so nothing of cm6's is missing.
+
+**Confidence.** High. **Reopens.** A design that needs an application's code at a value's drop; a panic in a destructor that a later Rust release no longer turns into an abort.

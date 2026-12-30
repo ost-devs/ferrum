@@ -29,13 +29,11 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - field values, facet inputs and facet outputs are `PartialEq`, and `RangeSet<T>` is not, so a field or facet that holds a decoration set has no form yet (`docs/parity/ferrum-state/design.md` §3);
   - a function given as a facet input is a `ByAddress<T>`; whether the view's function-valued facets (about fifteen) are written often enough to want a shorter constructor (`docs/decisions/ferrum-state.md`, "The skeleton approved with changes", Q63, "Reopens");
   - an effect's or annotation's value is read only through the type that made it (`effect.value(&ty)`); ported view code that must read one without its type reopens Q64 (same entry);
-  - through a base reference (`Deref` of a subclass) Rust calls the base's `map_desc` and `to_json`, cm6 the override (Q65, same entry; `design.md` §3);
+  - through a base reference (`Deref` of a subclass) Rust calls the base's `map_desc` and `to_json`, cm6 the override (Q65, same entry; `docs/parity/ferrum-state/design.md` §3);
   - the view-receiving `Command` of D5 (`.claude/rules/decisions.md` D5; `ferrum-foundation.md` §6 D5);
   - modules are public beside the flat exports, two paths per item, decided with the facade (same entry, "Raised by me");
   - the candidates `state.imp.009` (calls that take a position from outside the program, without a panic) and `state.imp.011` (short forms of calls whose cm6 defaults are the common case), whose `when` is this crate's specification or later (`docs/parity/ferrum-state/raw/improvements.jsonl`);
-  - D13 as amended on 2026-11-24 (Q128 of `ferrum-state`): where `@codemirror/view` catches exceptions of extension code (`logException`, `mirrors/cm6/view/src/extension.ts:91`; its callers at `extension.ts:238`, `:249`, `:261`, `input.ts:235`, `editorview.ts:336`, `:408`, `:460`, `:478`, `docview.ts:527`, `tooltip.ts:712`) Ferrum catches the panic, and what state the view keeps when a panic escapes an entry point of an event; an application built with `panic = "abort"` gets neither, which the facade's documentation must say.
-  - Two failures end the process even where Ferrum catches, as shown by runs under rustc 1.100.1 on 2026-12-16 (each probe wrapped its failure in `catch_unwind`): a destructor that panics while an earlier panic unwinds ("panic in a destructor during cleanup … aborting", exit 134), and an allocation that fails ("memory allocation of 2147483648 bytes failed", exit 134, under `ulimit -v 300000`). No rule in `.claude/rules/` says a destructor must not panic; `ferrum-state` has three `Drop` impls in its sources (`rangeset.rs:545`, `:1251`, `transaction.rs:728`, the last a guard that runs while a panic unwinds), not checked for a path that panics. With these and a stack overflow (D11 (a), `docs/decisions/foundation.md` "D11 (a) widened to an exhausted stack"), the person editing is protected only by what the application saves on its own, which the facade's documentation must say beside the sentence on `panic = "abort"`.
-- **Open because.** Each was left to the crate whose callers decide it; none is decided.
+- **Open because.** Each was left to the crate whose callers decide it; none is decided. D13 for the view and the failures that end the process were decided at S5 call 2 (`docs/decisions/ferrum-view.md` "2026-12-30 · S5 call 2 (1)"); the rest is call 13's.
 - **Bears on it.** Each is read against how `@codemirror/view`'s code calls `@codemirror/state` (`docs/parity/ferrum-state/raw/xc.jsonl`, 184 rows for this crate). A change to `ferrum-state`'s API that one of them needs follows `docs/workflow/README.md` §4 "The public API during the foundation".
 - **Blocks.** The design of `ferrum-view` (S5); the skeleton approval of `ferrum-view`.
 - **Raised by.** The consultant, from Q121 and Q128 of `ferrum-state`, 2026-11-24; the failures that end the process, the consultant at the maintainer's question, 2026-12-16.
@@ -564,17 +562,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** The design of the measure cycle (S5, D4); the (b) run records cm6's values for view.EditorView.measure.B9.
 - **Raised by.** spec-auditor (view (a) run), 2026-12-20 (chunk question view-q3, item view.cm6.017).
 
-## Q80. A step of EditorView.update that throws leaves the drawn document behind the stored state, and later changes are drawn onto the stale DOM
-- **Found.**
-  - Fixture F0040 (view.EditorView.update.B16): a decoration function that throws during dispatch propagates the error; the view returns to Idle with the new state "!abc" stored while the line still shows "abc".
-  - A later dispatch deleting "!" is applied to the stale DOM: the state is "abc" and the line shows <span class="m">a</span>c.
-- **Open because.** The row's text holds and records cm6's result; no row, decision (view.cm6.062.d1 covers an update listener that panics) or comment says what the view keeps when another step of update throws, and Q3 leaves D13 for this crate to S5.
-- **Bears on it.**
-  - The person editing sees a line that differs from the document after any extension error during an update, and every later edit is drawn against it. Deduction: cm6 defect, not verified against cm6's issue tracker.
-  - Bears on D13 for this crate at S5 (what the view keeps when a panic escapes an entry point).
-- **Blocks.** S5's D13 for this crate; the matcher of view.EditorView.update.B16 at S4.
-- **Raised by.** The spec-auditor of the view chunk, S2 (b), 2026-12-20, as a candidate in its report (the (b) card names no questions file); written into this file by the orchestrator. (chunk question view-q5, item view.cm6.062).
-
 ## Q81. A scroll request in a transaction is resolved against the state before the transaction
 - **Found.**
   - mirrors/cm6/view/src/editorview.ts:319 (EditorView.update) runs e.value.clip(this.state) while this.state is still the old state; viewState.update runs at :321
@@ -599,18 +586,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - The value is read for every transaction with scrollIntoView (editorview.ts:313-316)
 - **Blocks.** The behaviors of view.cm6.072 at S4's matcher.
 - **Raised by.** spec-auditor (view lister, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question view-q8, item view.cm6.072).
-
-## Q83. An update listener that throws during measure is not caught, while one that throws during update is
-- **Found.**
-  - mirrors/cm6/view/src/editorview.ts:523-524 (EditorView.measure) calls each updateListener with no try block
-  - mirrors/cm6/view/src/editorview.ts:338-341 (EditorView.update) catches each and logs it with the context "update listener"
-  - blind entry of view.cm6.062: listener throws during measure
-- **Open because.** No comment, doc or CHANGELOG entry found says why the two call sites differ.
-- **Bears on it.**
-  - From reading: after a throw in measure the remaining listeners are skipped and the exception leaves the animation-frame callback; the update state is already Idle (editorview.ts:518-521), so the view stays usable
-  - exceptionSink sees listener errors only through update's catch
-- **Blocks.** The behaviors of view.cm6.062 and view.cm6.017 (error contract) at S4's matcher.
-- **Raised by.** spec-auditor (view lister, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question view-q9, item view.cm6.062).
 
 ## Q84. A transaction that changes the phrases skips update listeners and the transaction's scroll and announce effects
 - **Found.**
@@ -1636,20 +1611,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - If a level below 0 is outside the domain, the forced side of row 311 gives the same result for every input; if inside, a fixture with a level -1 span kills it, and the replayer must build such a span.
 - **Blocks.** The settlement of mutant row 311; the type of `BidiSpan`'s level and of `find`'s level parameter in the design.
 - **Raised by.** The spec-auditor of the S4 survivor run of `motion`, part 1 (its `motion-q11`), 2026-12-26; moved here by the orchestrator.
-
-## Q166. An exception thrown by `HoverPlugin`'s pointer handlers reaches no cm6 caller, and one fixture records it through a harness op with no defined counterpart in Ferrum's replayer
-- **Found.**
-  - Mutant row 324 of `raw/tooltip-mutants.jsonl` (`R` at `mirrors/cm6/view/src/tooltip.ts:728`, the `&&` of `active.length && !this.locked.has(active)`) differs from cm6 only by an exception. With this plugin's field empty, no pending request and another `hoverTooltip`'s tooltip in the shared host, a move outside the host makes the forced side destructure `active[0] || this.pending`, null, at `:729` (a `TypeError`), after every effect of the handler (`lastMove` and the timer, `:725-726`).
-  - `HoverPlugin` registers `mousemove` and `mouseleave` with `view.dom.addEventListener` (`:644-645`) and `watchTooltipLeave`'s listener on the tooltip node (`:759`). A throw there reaches the browser's report of uncaught errors (the window's `error` event), not `logException` or `EditorView.exceptionSink`, which the handlers never call (the hover code's only `logException` is the promise rejection at `:712`).
-  - The run added the harness op `page.errors` to `oracle/cm6/tooltip/interp.ts` (header, "Ops of the S4 survivor run, part 3"): the constructor name of each error the page reports as uncaught. F0463 (case `P.otherHost`, behavior `view.HoverPlugin.mousemove.B2`) records `pageErrors: []` for cm6; the forced side gives `["TypeError"]`, and `tools/spec_mutants.py --write` reported row 324 killed by F0463, nothing else in that fixture's output differing.
-- **Open because.** D13 (`.claude/rules/decisions.md`) makes errors panics, and D8 leaves the entry point of pointer events open; neither says what Ferrum's replayer compares for an error cm6 raises inside an event listener with no caller, nor what replaces the page's uncaught-error report when no browser runs. What the replayer does with an op that is not only `api` is the design's (`docs/workflow/specification.md` §5, op kinds), and `design.md` does not exist yet. The card's survivor rules list no form for a difference only the browser's error report shows.
-- **Bears on it.**
-  - What F0463 pins for cm6: the handler of a plugin whose field is empty and that has no pending request does nothing on a move, also while another extension's tooltip is shown (`view.HoverPlugin.mousemove.B2`).
-  - Under the forced side the handler fails after its effects; in a Rust port the same slip would be a panic inside the pointer handler (D13), which a replayer catching panics could record as the page records the `TypeError` (deduction; no Ferrum code exists).
-  - No other fixture of the chunk reads `page.errors`; every other row the run settled is killed by a difference in the field, the calls, the update listener or a thrown API call.
-  - No reason for the throw found in cm6: the destructuring relies on the condition at `:728`, which only the mutant breaks.
-- **Blocks.** The replay row of `page.errors` (S5, or the implementation stage when the replayer is written) and the comparison of F0463 and F0464; row 324's settlement stands on F0463 meanwhile. How the survivor runs settle such a difference is decided (`docs/decisions/ferrum-view.md` "2026-12-26 · Q166, for the survivor runs"); what stays open is what the replayer compares.
-- **Raised by.** The spec-auditor of the S4 survivor run of `tooltip`, part 3 (its `tooltip-q13`), 2026-12-26; moved here by the orchestrator.
 
 ## Q167. An update that moves the scroll anchor's line is compensated by the next measure only when that measure sees a change of its own, so the visible text shifts after some edits above the viewport and not after others
 - **Found.**

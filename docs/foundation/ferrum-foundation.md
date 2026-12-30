@@ -219,7 +219,7 @@ Not started before the four foundation crates are complete and stable (section 5
 | Merge/diff | `ferrum-merge` | `@codemirror/merge` | Diff algorithm is portable; side-by-side view is mostly surface. |
 | LSP | `ferrum-lsp-client` | `@codemirror/lsp-client` | Completion, hover, diagnostics, formatting through LSP; converts between Ferrum's byte positions and the LSP position encoding (D1). |
 | PKM | outside the engine | none | Vault indexing, wikilinks, backlinks, tags, frontmatter. It does not need the editor engine and should not depend on it: a sibling library or part of the application. `markdown-oxide` (Apache-2.0) is a reference; whether Ferrum depends on it or ports it the way it ports cm6 is undecided (a port would be an Apache-2.0 crate, D9). |
-| Facade | `ferrum` | `codemirror` | Re-exports and presets (a `basic_setup` equivalent) behind feature flags. |
+| Facade | `ferrum` | `codemirror` | Re-exports and presets (a `basic_setup` equivalent) behind feature flags. Its documentation says what ends the process though the engine catches panics (D13; `docs/parity/ferrum-view/design.md` §1.4): an application built with `panic = "abort"`, a panic in a destructor while another unwinds, a failed allocation, an exhausted stack; against these the person editing keeps only what the application saves on its own. |
 
 Other possibilities, none of them short-term goals:
 
