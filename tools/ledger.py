@@ -251,8 +251,8 @@ def brief(crate=None):
         single = [k for (c, k, s), n in counts if n == 1 and s == "low"]  # M67: E146's replacement, the first request
         if single: print(f"{len(single)} classes with a single low escape each (report: each)")
     done = {r["id"]: r for r in data if r["kind"] == "result"}
-    # by checking point, so that a point the work has passed shows every expectation it left unread: in id order, twelve
-    # of "ferrum-view specification, end of S4" stood apart among 120 lines and were read by nobody until 2026-12-30
+    # by checking point, so that a point the work has passed shows every expectation it left unread: in id order, fifteen
+    # of ferrum-view's "end of S4" stood apart among 120 lines, and most were unsettled in the middle of S5
     print("\n## Open expectations by checking point (* a partial result; report: the change and what it expects)")
     at = collections.defaultdict(list)
     for r in load():
