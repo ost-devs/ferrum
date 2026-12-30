@@ -16,6 +16,12 @@ throw-fixtures.jsonl      one line per row of raw/throws.jsonl: {cm6, kind, unca
     the package's source), not_listed_by_row: those of them the row's `fixtures` lack, listed_not_uncaught: the
     row's fixtures that are not among them (the throw is caught inside the program, or the fixture shows the
     condition not met)}; then one line per site with no row (kind "no row").
+error-sites.jsonl         one line per error record a fixture's output holds, caught or not (an object whose key
+    `error` is a name or {name, message}), of each chunk that runs in the browser: {chunk, id, path, name, message,
+    site, frames}: `site` is the first frame of the exception the run threw for it (tools/cm6/replay.ts --sites): a
+    line of an interpreter or of tools/cm6/, or cm6's line in the mirror as tools/spec_check.py maps an uncaught
+    throw's; `frames` the first six. It prints the records per kind of site, and fails (exit 1) on a record whose site
+    it cannot give or a fixture whose run did not give its recorded output.
 """
 import collections, json, os, subprocess, sys
 
@@ -84,7 +90,34 @@ def main():
         for site, ends in sorted(at.items()):
             f.write(json.dumps({"cm6": site, "kind": "no row", "uncaught": ends}) + "\n")
     print(f"throw-fixtures.jsonl: {n} rows, {m} fixtures end in an uncaught throw at one of them, {sum(map(len, at.values()))} at no row")
-    return 0
+
+    # where each error record was thrown: the browser chunks run again with every exception reported
+    browser = [c for c in order["chunks"] if (order.get("engines") or {}).get(c) == "browser"]
+    if not browser:
+        print("error-sites.jsonl: no chunk runs in the browser"); return 0
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from spec_check import mirror_site
+    p = subprocess.run(["npx", "--yes", "tsx", "--tsconfig", os.path.join(".harness", order["package"], "tsconfig.json"),
+                        os.path.join("tools", "cm6", "replay.ts"), crate, "--sites", *browser],
+                       cwd=ROOT, capture_output=True, text=True, timeout=7200)
+    kinds, failed = collections.Counter(), []
+    with open(os.path.join(out, "error-sites.jsonl"), "w", encoding="utf-8") as f:
+        got = {}
+        for l in p.stdout.split("\n"):
+            if l.startswith("{"): r = json.loads(l); got[r["chunk"]] = r
+        for c in browser:
+            r = got.get(c) or {"error": "not reported: " + p.stderr[-300:]}
+            if "error" in r: failed.append(f"{c}: {r['error'][:300]}"); continue
+            for x in r["sites"]:
+                x = {"chunk": c, **x, "site": mirror_site(x["site"], order["package"]), "frames": [mirror_site(y, order["package"]) for y in x["frames"]]}
+                kinds["cm6" if x["site"].startswith(("mirrors/", ".harness/")) else "interpreter" if "/oracle/cm6/" in x["site"]
+                      else "tools/cm6" if x["site"].startswith("tools/cm6/") else "other"] += 1
+                f.write(json.dumps(x) + "\n")
+            failed += [f"{c}:{u['id']} {u['path']} {u['name']}: no exception matches" for u in r["unmatched"]]
+            failed += [f"{c}:{i}: the run did not give its recorded output" for i in r["differ"]]
+    print(f"error-sites.jsonl: {sum(kinds.values())} records; " + ", ".join(f"{k} {v}" for k, v in sorted(kinds.items())))
+    for x in failed: print("FAIL", x)
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

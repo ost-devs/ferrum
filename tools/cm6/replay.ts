@@ -1,6 +1,9 @@
 // Replay of recorded fixture inputs (docs/workflow/specification.md §8 item 1), run by tools/spec_check.py:
 //   npx tsx --tsconfig .harness/<package>/tsconfig.json tools/cm6/replay.ts <crate> [--ran] <chunk> [<chunk> ...]
 // (--ran: only which ops each fixture ran, for tools/spec_facts.py)
+//   npx tsx --tsconfig .harness/<package>/tsconfig.json tools/cm6/replay.ts <crate> --sites <chunk> [<chunk> ...]
+// (--sites: where each error record of a fixture's output was thrown, for tools/spec_facts.py; a browser chunk only,
+// described at `sitesReport`)
 //   npx tsx --tsconfig .harness/<package>/tsconfig.json tools/cm6/replay.ts <crate> --trace <chunk> <fixture id>
 // (--trace: what every op of one fixture evaluated to on cm6, for finding where a crate's replayer first differs; the
 // lines are described at `traceOne`; the chunk `lang` names the cases of tools/cm6/lang-cases.jsonl)
@@ -181,6 +184,56 @@ async function ranReport(crate: string, chunk: string) {
   return {chunk, kinds: Object.fromEntries([...lang.ops].map(([n, d]) => [n, d.kinds])), ran, thrown, ...(watch.length ? {numbers} : {})}
 }
 
+/** The error records of an output: each object holding a key `error` whose value is a string (the error's name, as
+ * some ops record it) or an object with a `name`; with its JSON path, its name and its message ("" when none). */
+function errorRecords(v: any, path = "", into: {path: string, name: string, message: string}[] = []) {
+  if (Array.isArray(v)) v.forEach((x, i) => errorRecords(x, `${path}/${i}`, into))
+  else if (v && typeof v == "object") {
+    const e = v.error
+    if (typeof e == "string") into.push({path: path + "/error", name: e, message: ""})
+    else if (e && typeof e == "object" && typeof e.name == "string") into.push({path: path + "/error", name: e.name, message: typeof e.message == "string" ? e.message : ""})
+    for (const [k, x] of Object.entries(v)) if (k != "error") errorRecords(x, `${path}/${k}`, into)
+  }
+  return into
+}
+
+/** With --sites: for each fixture whose recorded output holds an error record (`errorRecords`), the program is run
+ * again in the page with every exception reported (tools/cm6/browser.ts `Page.one`'s `throws`), and each record is
+ * matched, in the output's order, to the first exception not yet matched whose class is its name (or DOMException, whose
+ * records carry the exception's own name) and whose description ends with its message (by class alone for a record
+ * with no message). One JSON line per chunk:
+ *   {chunk, records, sites: [{id, path, name, message, site, frames}], unmatched: [{id, path, name, message}],
+ *    differ: [ids]}
+ * `site` is the exception's first frame as the bundle's source map gives it: a file of the repository (an
+ * interpreter, tools/cm6/) or cm6's copy as "mirrors/cm6/<p>/src/<file>:<line>" (the harness copy's line, which
+ * tools/spec_facts.py maps to the mirror's); `frames` the first six. `differ`: the fixtures whose run did not give
+ * their recorded output (their records are not matched). A Node chunk is reported with an error. */
+async function sitesReport(crate: string, chunk: string) {
+  const page = await engineOf(crate, chunk)
+  if (!page) return {chunk, error: "--sites runs a browser chunk only"}
+  const limitOf = (fx: any) => fx.output && typeof fx.output == "object" && Object.keys(fx.output).length == 1 && typeof fx.output.timeout == "number" ? fx.output.timeout : null
+  const all = fixtures(crate, chunk).map(fx => ({fx, recs: limitOf(fx) == null ? errorRecords(fx.output) : []})).filter(x => x.recs.length)
+  const started = all.map(({fx}) => page.runWith(fx.input, {throws: true}))
+  for (const p of started) p.then(undefined, () => {})
+  const rep = {chunk, records: 0, sites: [] as any[], unmatched: [] as any[], differ: [] as string[]}
+  try {
+    for (const [i, {fx, recs}] of all.entries()) {
+      rep.records += recs.length
+      const one = await started[i]
+      if (JSON.stringify(one.output) != JSON.stringify(fx.output)) { rep.differ.push(fx.id); continue }
+      const used = new Set<number>(), throws = one.throws ?? []
+      for (const r of recs) {
+        // a DOMException's class is DOMException and its record's name the exception's name (InvalidCharacterError)
+        const k = throws.findIndex((t, j) => !used.has(j) && (t.name == r.name || t.name == "DOMException") && (r.message == "" ? t.name == r.name : t.description.endsWith(r.message)))
+        if (k < 0) { rep.unmatched.push({id: fx.id, ...r}); continue }
+        used.add(k)
+        rep.sites.push({id: fx.id, ...r, site: throws[k].frames.find(f => f != "?") ?? "?", frames: throws[k].frames})
+      }
+    }
+  } finally { await page.close() }
+  return rep
+}
+
 /** A value as a trace line shows it: a primitive, an array or a plain object as `encode` writes it (members shown
  * the same way); an instance of a class as {"cm6": "<constructor name>"}, since the two sides hold different objects
  * there and only the program-visible values can be compared; below 8 levels, "...". */
@@ -234,10 +287,10 @@ if (arg.startsWith("{")) {
   traceOne(arg, process.argv[4], process.argv[5]).catch(e => { console.error(String(e?.stack ?? e)); process.exit(1) })
 } else {
   (async () => {
-    const perFixture = process.argv[3] == "--ran"
-    for (const chunk of process.argv.slice(perFixture ? 4 : 3)) {
+    const perFixture = process.argv[3] == "--ran", sites = process.argv[3] == "--sites"
+    for (const chunk of process.argv.slice(perFixture || sites ? 4 : 3)) {
       let rep: any
-      try { rep = perFixture ? await ranReport(arg, chunk) : await chunkReport(arg, chunk) } catch (e: any) { rep = {chunk, error: String(e?.stack ?? e).slice(0, 600)} }
+      try { rep = sites ? await sitesReport(arg, chunk) : perFixture ? await ranReport(arg, chunk) : await chunkReport(arg, chunk) } catch (e: any) { rep = {chunk, error: String(e?.stack ?? e).slice(0, 600)} }
       process.stdout.write(JSON.stringify(rep) + "\n")
     }
   })()

@@ -160,6 +160,8 @@ class Cdp {
   private id = 0
   private pending = new Map<number, {ok: (v: any) => void, fail: (e: Error) => void, method: string, sessionId?: string}>()
   private buf = ""
+  /** Listeners of protocol events, by "<sessionId> <method>" (Debugger.paused, for `Page.one`'s `throws`). */
+  readonly events = new Map<string, (params: any) => void>()
   constructor(private out: NodeJS.WritableStream, input: NodeJS.ReadableStream, private stderr: () => string) {
     input.setEncoding?.("utf8")
     input.on("data", (d: string) => {
@@ -173,6 +175,7 @@ class Cdp {
           for (const [k, q] of this.pending) if (q.sessionId == m.sessionId) { this.pending.delete(k); q.fail(new Crashed(`${q.method}: the page crashed`)) }
           continue
         }
+        if (m.id == null && m.method) { this.events.get(`${m.sessionId} ${m.method}`)?.(m.params); continue }
         const p = m.id != null && this.pending.get(m.id)
         if (!p) continue
         this.pending.delete(m.id)
@@ -210,7 +213,11 @@ class Page {
   coverage: any = null
   constructor(readonly cdp: Cdp, readonly session: string, readonly platform: Platform, readonly bundleUrl: string,
               readonly load: (page: Page, pre?: string, limit?: number) => Promise<void>, readonly merge: (covs: any[]) => any,
-              readonly site: (stack: string) => string) {}
+              readonly site: (stack: string) => string, readonly frame: (line: number, column: number) => string = () => "") {}
+  /** Whether the Debugger domain is on for `one`'s `throws`, and the bundle's scripts it reported (by script id):
+   * a call frame's own `url` is empty for a script run by Runtime.evaluate, whose sourceURL comment names the bundle. */
+  private debugging = false
+  private bundleScripts = new Set<string>()
   send(method: string, params: any = {}) { return this.cdp.send(method, params, this.session) }
   /** Evaluate an expression in the page; its value (by value), or a thrown Error with the page's message. */
   async eval(expression: string, awaitPromise = false, timeout?: number): Promise<any> {
@@ -269,7 +276,7 @@ class Page {
    * writes both: a mutant's id in `__fm`, the branch entries a program reached in `__fh`), with `ms` the program's time
    * on this page, its load included and the wait for a free page not (tools/cm6/mutants.mts sets each mutant's limit
    * from it). */
-  async one(input: any, replay: boolean, watch: string[] = [], limit?: number, o: {pre?: string, hits?: boolean} = {}): Promise<One & {hits?: number[], ms?: number}> {
+  async one(input: any, replay: boolean, watch: string[] = [], limit?: number, o: {pre?: string, hits?: boolean, throws?: boolean} = {}): Promise<One & {hits?: number[], ms?: number, throws?: Thrown[]}> {
     const start = Date.now()
     // property 9: each program in a realm no earlier program ran in, so that cm6's module state starts as a page load
     // leaves it (the bidi analysis' arrays, keymap's pending prefix, module-level facets and plugins)
@@ -282,6 +289,23 @@ class Page {
       }
     }
     this.used = true
+    // `o.throws`: every exception thrown while the program runs, caught or not, with its first frames mapped through
+    // the bundle's source map (the page pauses at each and is resumed at once: tools/spec_facts.py's error sites)
+    const throws: Thrown[] = []
+    if (o.throws) {
+      if (!this.debugging) {
+        this.cdp.events.set(`${this.session} Debugger.scriptParsed`, (q: any) => { if (q.url == this.bundleUrl) this.bundleScripts.add(q.scriptId) })
+        await this.send("Debugger.enable"); this.debugging = true
+      }
+      this.cdp.events.set(`${this.session} Debugger.paused`, (q: any) => {
+        if (q.reason == "exception" || q.reason == "promiseRejection")
+          throws.push({name: q.data?.className ?? "", description: String(q.data?.description ?? "").split("\n")[0],
+            frames: (q.callFrames ?? []).slice(0, 6).map((f: any) => this.bundleScripts.has(f.location.scriptId) ? this.frame(f.location.lineNumber, f.location.columnNumber) : "?")})
+        this.send("Debugger.resume").catch(() => {})
+      })
+      await this.send("Debugger.setPauseOnExceptions", {state: "all"})
+    }
+    try {
     const deadline = Date.now() + (limit ?? NO_LIMIT)
     const ev = (expression: string) => this.eval(expression, false, Math.max(1, deadline - Date.now()))
     let r
@@ -298,7 +322,28 @@ class Page {
     const {stack, ...done} = r.done
     if (done.thrownAt === "" && stack) done.thrownAt = this.site(stack)
     if (o.hits) { done.hits = JSON.parse(await this.eval("JSON.stringify([...(globalThis.__fh ?? [])])")); done.ms = Date.now() - start }
+    if (o.throws) done.throws = throws
     return done
+    } finally {
+      if (o.throws) { await this.send("Debugger.setPauseOnExceptions", {state: "none"}).catch(() => {}); this.cdp.events.delete(`${this.session} Debugger.paused`) }
+    }
+  }
+}
+
+/** An exception the page threw while a program ran (`Page.one`'s `throws`): its class name, its description's first
+ * line ("<name>: <message>") and its first frames, each "<file>:<line>" of the source the bundle's map gives, the
+ * repository's path for a file under it ("?" where the map has none). */
+export type Thrown = {name: string, description: string, frames: string[]}
+
+/** "<file>:<line>" of a position of the bundle (0-based line and column), the file relative to the repository root
+ * when it is under it, cm6's copy in the harness written as `throwSite` writes it ("mirrors/cm6/<p>/src/<file>"). */
+const frameOf = (map: any) => {
+  const sm = new SourceMap(map)
+  return (line: number, column: number): string => {
+    const e: any = sm.findEntry(line, column)
+    if (!e?.originalSource) return "?"
+    const src = String(e.originalSource).replace(/^file:\/\//, ""), at = `${src}:${e.originalLine + 1}`
+    return throwSite({stack: at}) || (src.startsWith(REPO + "/") ? src.slice(REPO.length + 1) : src) + `:${e.originalLine + 1}`
   }
 }
 
@@ -322,7 +367,7 @@ export class Runner {
   /** The pages programs run on, per platform: the first is `page(platform)`'s; a free page or a waiting run. */
   private pools = new Map<Platform, {all: Promise<Page>[], free: Page[], waiting: ((p: Page) => void)[]}>()
   private size = Math.max(1, Number(process.env.FERRUM_PAGES) || Math.min(4, cpus().length))
-  private constructor(private child: ChildProcess, readonly cdp: Cdp, private bundle: {code: string, url: string}, readonly version: string, readonly patches: string[], private harness: string, private site: (stack: string) => string) {}
+  private constructor(private child: ChildProcess, readonly cdp: Cdp, private bundle: {code: string, url: string}, readonly version: string, readonly patches: string[], private harness: string, private site: (stack: string) => string, private frame: (line: number, column: number) => string) {}
 
   static async open(o: {crate: string, chunk: string | null, tests?: {dir: string, files: string[]}, harness?: string, deep?: boolean}): Promise<Runner> {
     const base = join(REPO, "docs", "parity", o.crate)
@@ -396,7 +441,7 @@ export class Runner {
     const cdp = new Cdp(child.stdio[3] as any, child.stdio[4] as any, () => err)
     const v = await cdp.send("Browser.getVersion")
     const patches = existsSync(join(harness, "harness.json")) ? JSON.parse(readFileSync(join(harness, "harness.json"), "utf8")).patches ?? [] : []
-    return new Runner(child, cdp, {code, url}, v.product, patches, harness, siteOf(map))
+    return new Runner(child, cdp, {code, url}, v.product, patches, harness, siteOf(map), frameOf(map))
   }
 
   /** The page of a platform, opened at its first use. */
@@ -409,7 +454,7 @@ export class Runner {
   private async newPage(platform: Platform): Promise<Page> {
     const {targetId} = await this.cdp.send("Target.createTarget", {url: "about:blank"})
     const {sessionId} = await this.cdp.send("Target.attachToTarget", {targetId, flatten: true})
-    const page = new Page(this.cdp, sessionId, platform, this.bundle.url, (p, pre, limit) => this.loadDocument(p, pre, limit), merger(this.harness), this.site)
+    const page = new Page(this.cdp, sessionId, platform, this.bundle.url, (p, pre, limit) => this.loadDocument(p, pre, limit), merger(this.harness), this.site, this.frame)
     const major = /\/(\d+)\./.exec(this.version)?.[1] ?? "0"
     await page.send("Page.enable")
     await page.send("Inspector.enable")  // Inspector.targetCrashed
@@ -467,7 +512,7 @@ export class Runner {
   /** One fixture input replayed with every key read recorded (tools/cm6/replay.ts); `limit` as in `run`. */
   async replayOne(input: any, watch: string[] = [], limit?: number): Promise<One> { return this.withPage(platformOf(input), p => p.one(input, true, watch, limit)) }
   /** One input run as `run` runs it, with `pre` and `hits` as Page.one takes them (tools/cm6/mutants.mts). */
-  async runWith(input: any, o: {limit?: number, pre?: string, hits?: boolean}): Promise<One & {hits?: number[], ms?: number}> { return this.withPage(platformOf(input), p => p.one(input, false, [], o.limit, o)) }
+  async runWith(input: any, o: {limit?: number, pre?: string, hits?: boolean, throws?: boolean}): Promise<One & {hits?: number[], ms?: number, throws?: Thrown[]}> { return this.withPage(platformOf(input), p => p.one(input, false, [], o.limit, o)) }
 
   /** The descriptive key `engine` of a fixture's input (property 3): the browser build, the font file's hash, the
    * platform cm6 detected in that page, the page's Unicode fingerprint (page.ts `assignedCount`) and the patches of
