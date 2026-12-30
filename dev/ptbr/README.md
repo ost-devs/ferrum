@@ -37,6 +37,7 @@ Regras:
 | [`claude/agents/spec-auditor-ptbr.md`](claude/agents/spec-auditor-ptbr.md) | [`.claude/agents/spec-auditor.md`](../../.claude/agents/spec-auditor.md) |
 | [`claude/agents/test-writer-ptbr.md`](claude/agents/test-writer-ptbr.md) | [`.claude/agents/test-writer.md`](../../.claude/agents/test-writer.md) |
 | [`claude/agents/translator-ptbr.md`](claude/agents/translator-ptbr.md) | [`.claude/agents/translator.md`](../../.claude/agents/translator.md) |
+| [`claude/agents/verifier-opus-5-5-ptbr.md`](claude/agents/verifier-opus-5-5-ptbr.md) | [`.claude/agents/verifier-opus-5-5.md`](../../.claude/agents/verifier-opus-5-5.md) |
 | [`claude/agents/verifier-ptbr.md`](claude/agents/verifier-ptbr.md) | [`.claude/agents/verifier.md`](../../.claude/agents/verifier.md) |
 | [`claude/rules/decisions-ptbr.md`](claude/rules/decisions-ptbr.md) | [`.claude/rules/decisions.md`](../../.claude/rules/decisions.md) |
 | [`claude/rules/mirrors-ptbr.md`](claude/rules/mirrors-ptbr.md) | [`.claude/rules/mirrors.md`](../../.claude/rules/mirrors.md) |

@@ -1,7 +1,8 @@
-> Explicação de `.claude/settings.json` (commit `4329796`). O arquivo é JSON, não texto; aqui está o que cada entrada faz. O original é o que vale.
+> Explicação de `.claude/settings.json` (commit `2dc997d0`). O arquivo é JSON, não texto; aqui está o que cada entrada faz. O original é o que vale.
 
 ```json
 {
+  "maxEffortLevel": "high",
   "permissions": {
     "deny": [
       "Edit(/mirrors/*/**)",
@@ -107,6 +108,9 @@
 ```
 
 ## O que cada entrada faz
+
+### `maxEffortLevel`
+`"high"`: o nível máximo de esforço no projeto; nenhum nível acima de `high`.
 
 ### `permissions.deny`
 Três regras de negação:
