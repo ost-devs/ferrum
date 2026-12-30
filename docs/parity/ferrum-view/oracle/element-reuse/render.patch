@@ -1,0 +1,20 @@
+--- cm6/view/src/buildtile.ts
++++ cm6/view/src/buildtile.ts
+@@ -306,6 +306,7 @@
+   }
+ 
+   find<Cls extends Tile>(cls: new (...args: any) => Cls, test?: (a: Cls) => boolean, type: Reused = Reused.DOM): Cls | null {
++    if ((cls as any) != WidgetBufferTile) return null
+     let i: number = (cls as any).bucket
+     let bucket = this.buckets[i], off = this.index[i]
+     // When running through a preserved section, use last-in,
+@@ -495,7 +496,8 @@
+       },
+       enter: (tile) => {
+         if (tile.isLine()) {
+-          this.builder.addLineStart(tile.attrs, this.cache.maybeReuse(tile))
++          this.cache.maybeReuse(tile)
++          this.builder.addLineStart(tile.attrs)
+         } else {
+           this.cache.add(tile)
+           if (tile instanceof MarkTile) activeMarks.unshift(tile.mark)

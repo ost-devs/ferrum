@@ -2152,3 +2152,54 @@ Decided by the consultant, at S5 call 10 of `docs/parity/ferrum-view/plan.md`.
 **Binding text.** `design.md` §6; its §3.2, §3.4, §3.5 and §5.4 where they waited for this call. `.claude/rules/decisions.md` D6. `raw/decisions.jsonl` `view.cm6.320.d1`. `questions.md`: Q29 removed.
 
 **Checked against.** `mirrors/cm6/view/src/tile.ts`, `buildtile.ts` and `decoration.ts` read whole; `docview.ts:50-140`, `:481-524`, `:581-587`; the constructor of `editorview.ts` and the lines of `gutter.ts`, `panel.ts`, `layer.ts`, `tooltip.ts` that create or insert an element, for §6.6. A search of the `src` of `autocomplete`, `language`, `lint`, `search`, `merge`, `lsp-client`, `view` and `commands` for `createElement`, `elt` and `crelt` with a name (14 names), and of the first six for listeners and DOM members. The behaviors §6 names, read at HEAD. Not run: no surface has drawn an element yet.
+
+## 2026-12-30 · S5 call 10 (2): widgets that are kept or rebuilt, lines and wrappers that lose their look, and what a client may put in a layer
+
+Decided by the consultant, at S5 call 10, on the form of "· S5 call 10 (1)". Settles Q63, Q131 to Q134, Q138 to Q140, Q143, Q144, Q147, Q150, Q151, Q155, Q156 and Q168. Settles `view.imp.012`, `.014`, `.015` and `.016`, which waited for the form.
+
+**Question.** cm6 redraws a changed part of the document from old pieces. In several places the result surprises: an unchanged embed is rebuilt, a heading loses its style, a nested callout keeps its old nesting. In others the code has a branch that never runs or a comment that says something else. Which of these does Ferrum reproduce, and which does it improve, and when?
+
+**Decision.**
+- *Reproduced now, improved at the delta.* Each has a row in `raw/improvements.jsonl`:
+
+| Question | What a person sees in cm6 | Row |
+|---|---|---|
+| Q132 | an embed in the middle of a newly highlighted passage is rebuilt and loses its state | `view.imp.063` |
+| Q133, Q134 | a line loses its class, or an empty line takes it, when a block widget stands at the line's start | `view.imp.064` |
+| Q138, Q139, Q147 | two nested wrappers whose ranks change keep the old nesting until another edit | `view.imp.065` |
+
+- *Q156, a tooltip's own arrow.* The core runs cm6's two queries on the element tree. One arrow in every case is `view.imp.068`, a candidate until something builds its own arrow.
+- *Q63, a layer's container.* A client reads and writes its classes, attributes and style, and reaches no children (`view.cm6.311.d1`). The element an application gives answers no parent, so the same holds for panels and lines.
+- *Q140, a wrapper and the block that starts at its end.* The block is wrapped, as cm6's code does. Ferrum's documentation says so; cm6's says the opposite.
+- *Q131, the branch that never runs.* Not written in Ferrum. No result depends on it.
+- *Q143, the length of a line or a wrapper.* Computed when the node is complete (`design.md` §6.2).
+- *Q144, Q168, the function that is not called.* Ferrum enters every piece a walker refuses, as cm6's code does when it runs.
+- *Q150, the cut of text at 512 units.* Not ported: it serves the browser's text nodes.
+- *Q151, a line break after a wrapper.* Cannot be expressed (`view.cm6.037.d1`).
+- *Q155, a gap's estimated height.* The replayer answers with the gap's height.
+- *The four rows that waited.* `view.imp.012` (a marker is updated only from a marker of its own type) is adopted in the design. `view.imp.014`, `.015` and `.016` are scheduled for the delta: a panel mounted once, a gutter's spacer destroyed, a caller's container given back clean.
+- *Two improvements nobody asked for.* `view.imp.066`, scheduled: a widget that changes its size is measured without the application asking. `view.imp.067`, a candidate: an embed the person scrolls past keeps its state.
+
+**Why.**
+- *Why reproduce first.* The four results of the table are in cm6's logic, which is ported and compared fixture by fixture. D16 improves such a result after the floor is proven, unless waiting would break callers. None of the four changes a signature.
+- *Why `view.imp.012` does not wait.* In cm6 a marker's `update` may receive a marker of another kind. In Rust the parameter then has to be any marker, and each author must test it. Narrowing it later would break every marker written by then. The run also shows what the author who forgets the test gets: in F0409 a marker is left with the class and the place of a rectangle.
+- *Why the wrapper covers the block at its end.* Two of cm6's own tests need it: `section.range(2)` wraps the line that starts at 2, and `section.range(0, 2)` wraps the lines at 0 and at 2 ("can wrap a line" and "can wrap multiple lines"). Under the comment's rule the first would wrap nothing. When code and tests agree against a comment, the comment is wrong.
+- *Which old element is reused.* For lines, marks and texts the choice changes nothing a person or an extension sees, and in Ferrum it is the surface's (D7). For widgets it is not: the element holds the person's state, so the core keeps cm6's order of candidates exactly.
+- *Why replays and not lists read by eye.* The rule is `design.md` §4.7's. For the cut of text, reading named two fixtures, and the replay found three others.
+
+**Alternatives.**
+- *Fix the table's three now, in the design.* They would be right sooner. Lost: the widget calls, the classes and the nesting would differ from cm6 in the same fixtures that prove the port, and a mistake of ours would look like the improvement.
+- *Follow the comment on wrappers.* Lost to cm6's tests, and an empty last line could not be wrapped.
+- *Give a layer's client the children too.* Lost: the next redraw removes them or fails. A client that wants more on a layer returns markers.
+- *Drop the behaviors of `TileCache.find`.* It would shorten the specification. Lost: the same fixtures hold the widget calls, and comparing them with the patched outputs keeps these at no cost.
+- *Keep the 512 cut, in characters.* Lost: a surface would have to join the pieces before shaping them, for no one's gain.
+
+**Confidence.** High on Q63, Q131, Q140, Q143, Q144, Q150, Q151, Q155, Q156 and Q168. High that the table's three are worth improving, medium on the exact reference of `view.imp.064`, whose row says what is left to settle. Medium on `view.imp.066`: its cost, a measure at each change of a widget, is not measured. The adoption of `view.imp.012` is hard to undo, and its confidence is high.
+
+**Reopens.** A client that needs an element of its own in a layer without a marker. A first consumer whose embeds are rebuilt often enough by `view.imp.063`'s case to need it before the delta. A walker, in the port, that refuses a text or a widget with a length (Q144).
+
+**Not asked by the question.** A replay with the reuse of elements removed changes 101 fixtures of `render`. Fifteen of them compose text in the DOM, and four more read or write what Ferrum does not have. Call 16 sorts those nineteen; the other eighty-two are settled.
+
+**Binding text.** `design.md` §4.7 (four items), §6.2 to §6.4. `raw/decisions.jsonl` `view.cm6.311.d1`, `view.cm6.037.d1`, `view.cm6.200.d1`, `view.cm6.196.d1`, `view.cm6.245.d1`, `view.cm6.251.d1`, `view.cm6.265.d1`. `raw/improvements.jsonl` `view.imp.012`, `.014` to `.016`, `.063` to `.068`. `oracle/element-reuse/`, `oracle/text-cut/`, `oracle/marker-kind/`. `plan.md` "S5: the calls": rows 11, 12, 15 and 16; "Runs ordered": *Theme resolution* items (vi) and (vii), *Pointers to Q29 and Q63*. `questions.md`: the sixteen removed.
+
+**Checked against.** `python3 tools/oracle_patch.py ferrum-view differ` (its function `differ`), run on 2026-12-30 with each patch: `oracle/element-reuse/render.patch`, 101 fixtures; `oracle/text-cut/render.patch`, F0979 to F0981; `oracle/marker-kind/layer.patch`, seven fixtures of `layer`. The differences of the 101 were grouped by a script: outside the nineteen named, only `kept` values that go from an old element to a new node, `same` reads of an element, the results of `cache.findText` with the states of the cache read after it, and the class of a wrapper drawn on an old element, where the patched output is what `view.cm6.297.d1` gives. The fixtures of the improvement rows, read in their outputs: F0151 and F0152, F0261, F0263 and F0265, F0298, F0965 and F0967 of `render`; F0403 and F0407 of `tooltip`. `mirrors/cm6/view/test/webtest-draw-decoration.ts:917-925`. The texts of items (vi) and (vii), read in `raw/behaviors.jsonl`; `tools/spec_check.py` runs on `layer` with them. `mount` of `"stray"`: three fixtures of `layer`, by a search. Not run: the references of the rows scheduled for the delta.

@@ -1,0 +1,11 @@
+--- cm6/view/src/buildtile.ts
++++ cm6/view/src/buildtile.ts
+@@ -16,7 +16,7 @@
+ // destroy on the proper widgets after an update.
+ export const enum Reused { Full = 1, DOM = 2 }
+ 
+-const enum C { Chunk = 512, Bucket = 6, WrapperReset = 10000 }
++const enum C { Chunk = 1e9, Bucket = 6, WrapperReset = 10000 }
+ 
+ // Used to track open block wrappers
+ class OpenWrapper {
