@@ -164,14 +164,6 @@ Chunk `decoration`. Scope: the units of `mirrors/cm6/view/src/active-line.ts`, `
 alone in its chunk of the set, and a deletion covering that chunk, as `view.Decoration^replace.B3` in
 `docs/parity/ferrum-view/raw/behaviors.jsonl` states it.
 
-## view combination generator
-
-**Redoes:** none
-
-Chunk `view`. Scope: the units of `mirrors/cm6/view/src/dom.ts`, `editorview.ts` and `index.ts` your chunk's ops call.
-Fixtures from F0414; questions from `view-q16`. Known pair: a destroyed view, and a plugin looked up before it, as `view.EditorView.plugin.B2` in
-`docs/parity/ferrum-view/raw/behaviors.jsonl` states it.
-
 ## extension combination generator
 
 **Redoes:** none

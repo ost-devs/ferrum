@@ -371,8 +371,15 @@
 //   dom.scrollRectIntoView also takes transform (without nested): a CSS transform set on the test scroller with origin
 //                                   0 0, as "scale(1, 0)", before start is applied; rect is then given in client
 //                                   coordinates plus the start offsets, as before (the start offsets are subtracted)
+// Added by the combinations run of view (gen-combo.ts; Q188: decorations that follow the document)
+//   ext.decoField {facet, marks?, blocks?, replaces?, lines?}   [a StateField whose first value is the set ext.decoSet
+//                                   builds from marks, blocks and replaces (the same members, no dynamic) plus, for each
+//                                   [pos (pos), spec] of lines, Decoration.line({attributes: {dir: spec.dir} when dir is
+//                                   given, class: spec.class when given}).range(pos); each transaction maps the value
+//                                   through its changes (value.map(tr.changes)); provided to EditorView[facet], facet
+//                                   "decorations" or "outerDecorations"] {api}
 import {EditorView, ViewPlugin, ViewUpdate, Decoration, WidgetType, logException, __test} from "@codemirror/view"
-import {EditorState, EditorSelection, Compartment, Prec, StateEffect, ChangeSet, Facet, Transaction, Text} from "@codemirror/state"
+import {EditorState, EditorSelection, Compartment, Prec, StateEffect, StateField, ChangeSet, Facet, Transaction, Text} from "@codemirror/state"
 import {flattenRect, scrollRectIntoView} from "../../../../../../.harness/view/cm6/view/src/dom"
 import {Language, Program, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
@@ -912,6 +919,25 @@ o("page.setDomSelection", ["harness"], (a, p) => {
   const t = document.createTreeWalker(line, NodeFilter.SHOW_TEXT).nextNode() as Text
   document.getSelection()!.collapse(t, a.offset)
   return undefined
+})
+
+// Added by the combinations run of view (gen-combo.ts)
+o("ext.decoField", ["api"], a => {
+  const ranges: any[] = []
+  for (const [from, to, cls] of a.marks ?? []) ranges.push(Decoration.mark({class: cls}).range(from, to))
+  for (const [pos, h, est] of a.blocks ?? []) ranges.push(Decoration.widget({widget: new BlockW(h, est ?? h), block: true, side: -1}).range(pos))
+  for (const [from, to] of a.replaces ?? []) ranges.push(Decoration.replace({}).range(from, to))
+  for (const [pos, spec] of a.lines ?? []) {
+    markRead(spec)
+    const d: any = {}
+    if ("dir" in spec) d.attributes = {dir: spec.dir}
+    if ("class" in spec) d.class = spec.class
+    ranges.push(Decoration.line(d).range(pos))
+  }
+  const set = Decoration.set(ranges, true)
+  const facet = a.facet == "decorations" ? EditorView.decorations : a.facet == "outerDecorations" ? EditorView.outerDecorations : null
+  if (!facet) throw new Error("ext.decoField: facet " + a.facet)
+  return StateField.define<any>({create: () => set, update: (v, tr) => v.map(tr.changes), provide: f => facet.from(f)})
 })
 
 export const run = lang.run
