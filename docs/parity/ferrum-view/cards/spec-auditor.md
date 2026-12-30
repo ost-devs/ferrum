@@ -1,6 +1,6 @@
 # spec-auditor card: ferrum-view, S5's runs ordered (@codemirror/view 6.44.3, mirror commit a257380)
 
-Your assignment names your section: *Input lengths*, ordered by S5 calls 8, 12 and 14, or *Theme resolution*, by calls 9 and 10 (`docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
+Your assignment names your section: *Input lengths*, ordered by S5 calls 8, 12 and 14, *Theme resolution*, by calls 9 and 10, or *Beside the fixtures*, by call 14 (`docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
 and the section "Rows" hold what you write. Everything you need is here; `docs/workflow/specification.md` §5, §6 and §8
 is the method behind it, for when this card is not enough.
 
@@ -240,3 +240,46 @@ rows are final, and `--no-run` while you work.
 lines `CLAUDE.md` "Reporting from a card" asks for.
 
 Question ids: from `render-q31` and from `layer-q8`.
+
+## beside the fixtures: the page's answers, re-entry
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/surface docs/parity/ferrum-view/oracle/reentry -->
+
+**Redoes:** none
+
+You write two directories alone, `docs/parity/ferrum-view/oracle/surface/` and `docs/parity/ferrum-view/oracle/reentry/`: no row under `raw/`, no
+fixture, no question file, no line of a chunk's `interp.ts`, of `tools/` or of `order.json`. Of the sections above, only the header and what "Fixtures" says of the runner
+hold for you. Read first `docs/parity/ferrum-view/design.md` §11.1, §11.2 (its first two rows), §3.1, §9.3, §9.4 and §10.1.
+
+**What they are for.** Ferrum's tests lay text out with a fake surface in place of a browser. File 1 is what the fake is compared with, apart from the
+core; file 2 is what cm6 does when an application's function calls back into the view, which the fixtures show for few pairs. A Rust
+test reads both, so each value is data with its unit and its element, never a sentence.
+
+**The runner.** `openBrowser({crate, chunk})` of `tools/cm6/browser.ts` bundles `docs/parity/ferrum-view/oracle/cm6/<chunk>/interp.ts`, or the
+one in the directory `REPLAY_ORACLE` names. A program that needs an op its chunk lacks runs on a copy of the chunk's directory under `.scratch/`, made by the generator when it
+runs, with the op added: `docs/parity/ferrum-view/oracle/cm6/input/probe-press-rest.mts` does it (its first lines), and fails when the text it
+adds to has changed. A new program of your own may instead be a page probe (`tools/cm6/page_probe.ts`, header).
+
+1. **The page's answers**: `docs/parity/ferrum-view/oracle/surface/gen.ts` writes `answers.jsonl` beside it. Programs of the committed fixtures of every chunk that mounts a view (all
+   but `heights`), run through their interpreters, and after the last step the page's own answers for what is drawn: the rectangle of
+   each drawn line, wrapper, gap and block widget; the rectangles of each cluster of each drawn text; each line's paddings; the content's box and
+   paddings; the scroller's metrics. A row names its fixture (chunk and id), and each answer names what it is of by its place in the document, so that a reader finds
+   the same piece in Ferrum's drawn tree. They come from the browser (`getBoundingClientRect`, `getClientRects`, `getComputedStyle`), never from cm6's own
+   measures. The last step may leave a measure pending: say in the header what state is read, and keep it the same for all.
+   Choose the programs so that each row of the first table of `design.md` §11.1 but the platform's has at least 30, and so that lines that wrap,
+   that hold right-to-left text, wide characters, combining characters, tabs, another font size, block wrappers and a set width are each among them. The generator prints,
+   and the header states, the count of each. The file stays under 5 MB. Run twice, it gives the same bytes.
+2. **Re-entry**: `docs/parity/ferrum-view/oracle/reentry/gen.ts` writes `matrix.jsonl` beside it.
+   - *Part one*: one row for each pair of a kind of function an application gives and a public method or getter of `EditorView` in scope. The kinds are those of `design.md` §9.3 and §9.4,
+     listed in the file's header with cm6's name. The members are the rows of `raw/inventory.jsonl` whose `item` begins `EditorView.` and whose `disposition` is
+     not `DROP`. The arguments are valid at rest. The row says what the call gives inside the function (its value, or its error with class and message), and what the view
+     gives after a frame: the document, the selection, the drawn text. A call that is made again by its own effect (a `dispatch` from an update listener) is made once.
+   - *Part two*: one row for each kind: the function throws once. The row says who received the error (the caller, the exception sink, the console, the page), and what a
+     change, a frame and a read of the drawn text give after.
+   - A kind whose function a program cannot reach is a question of your report, with what you tried.
+   The header says what a row holds, and the generator prints the number of kinds and members and of the pairs with no row, which is 0. Run twice, it gives the same bytes.
+
+**Before you report**: both generators run twice with the same bytes (give the `sha256sum` of each file, both times), and `git status --short` shows
+nothing outside the two directories.
+**Final report:** the counts of item 1; the kinds and members of item 2; every pair whose call gives an error, by message; the questions; then the two lines
+`CLAUDE.md` "Reporting from a card" asks for.
