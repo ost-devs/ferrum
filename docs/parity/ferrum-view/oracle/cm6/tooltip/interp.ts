@@ -3,7 +3,8 @@
 // activateHover, hasHoverTooltips, closeHoverTooltip(s)) and dom.ts clipMargins. Every fixture of
 // docs/parity/ferrum-view/fixtures/tooltip.jsonl stores the `input` this module ran; `run(input)` returns the output
 // written beside it. The chunk runs in the page of tools/cm6/browser.ts (oracle/cm6/order.json `engines`): the
-// generator is docs/parity/ferrum-view/oracle/cm6/tooltip/gen.ts.
+// generators are the ones under docs/parity/ferrum-view/oracle/cm6/tooltip/ that oracle/cm6/order.json names, in its
+// order (gen.ts first, gen-combo.ts last).
 //
 // An input is a program or a bare expression of the language of tools/cm6/program.ts (its header: steps, variables,
 // `if`, `out`, the language's ops, kinds, ops between steps). The chunk has no setup keys: a program mounts its views
@@ -221,9 +222,27 @@
 //   tooltip.inherited {pos: arg, create: expr, options?}   [a Tooltip whose own members are pos and the options (data,
 //                                   as in tooltip.make) and whose create is inherited from its prototype, {create}, as
 //                                   a tooltip built by a class with a create method has it] {api} pos (pos)
+// Ops of the combinations run (docs/parity/ferrum-view/oracle/cm6/tooltip/gen-combo.ts; Q188: decorations that follow
+// the document)
+//   ext.lineSeparator {sep}         [EditorState.lineSeparator.of(sep)] {api}
+//   ext.allowMultiple {}            [EditorState.allowMultipleSelections.of(true)] {api}
+//   selection.make {ranges, main?}  [EditorSelection.create(ranges as EditorSelection.range(anchor, head), main, 0 when
+//                                   absent)] {api} ranges [[anchor (pos), head (pos)]]
+//   ext.decoField {ranges: [[kind, ...]]}   [a StateField whose first value is Decoration.set of the ranges (sorted by
+//                                   cm6) and which maps its value through each transaction's changes (value.map(
+//                                   tr.changes), as mirrors/cm6/language/src/fold.ts:105 and :128 keep their sets),
+//                                   provided to EditorView.decorations. Ranges: ["mark", from, to, cls]
+//                                   Decoration.mark({class: cls}); ["widget", at, side, text] Decoration.widget of an
+//                                   inline widget whose toDOM is a <span> holding text, with that side; ["block", at,
+//                                   side, text] Decoration.widget({block: true, side}) of a widget whose toDOM is a
+//                                   <div> holding text; ["replace", from, to, text, block] Decoration.replace({block})
+//                                   with the widget of ext.replaceWidget holding text (a <div> when block, else a
+//                                   <span>), or with no widget when text is null; ["line", at, cls]
+//                                   Decoration.line({class: cls})] {api} from, to, at (pos)
 import {EditorView, showTooltip, tooltips, getTooltip, repositionTooltips, hoverTooltip, activateHover,
   closeHoverTooltips, closeHoverTooltip, hasHoverTooltips, Decoration, WidgetType} from "@codemirror/view"
-import {StateField, StateEffect, Compartment, Prec} from "@codemirror/state"
+import type {DecorationSet} from "@codemirror/view"
+import {StateField, StateEffect, Compartment, Prec, EditorState, EditorSelection} from "@codemirror/state"
 import {clipMargins} from "../../../../../../.harness/view/cm6/view/src/dom"
 import {Language, Program, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
@@ -497,6 +516,25 @@ o("ext.editorAttributes", ["api"], a => { markRead(a.attrs); return EditorView.e
 o("view.docGeometry", ["api"], (a, p) => {
   const v = p.ev(a.view)
   return {documentTop: v.documentTop, paddingTop: v.documentPadding.top, paddingBottom: v.documentPadding.bottom, contentHeight: v.contentHeight}
+})
+
+// ops of the combinations run (gen-combo.ts)
+o("ext.lineSeparator", ["api"], a => EditorState.lineSeparator.of(a.sep))
+o("ext.allowMultiple", ["api"], () => EditorState.allowMultipleSelections.of(true))
+o("selection.make", ["api"], a => EditorSelection.create(a.ranges.map(([x, y]: number[]) => EditorSelection.range(x, y)), a.main ?? 0))
+const fieldRange = (r: any[]) => {
+  const [kind] = r
+  if (kind == "mark") return Decoration.mark({class: r[3]}).range(r[1], r[2])
+  if (kind == "widget") return Decoration.widget({widget: new TextWidget(r[3]), side: r[2]}).range(r[1])
+  if (kind == "block") return Decoration.widget({widget: new TextWidget(r[3], true), block: true, side: r[2]}).range(r[1])
+  if (kind == "replace") return Decoration.replace({...(r[3] == null ? {} : {widget: new TextWidget(r[3], !!r[4])}), block: !!r[4]}).range(r[1], r[2])
+  if (kind == "line") return Decoration.line({class: r[2]}).range(r[1])
+  throw new Error("ext.decoField: unknown kind " + kind)
+}
+o("ext.decoField", ["api"], a => {
+  markRead(a.ranges)
+  const set = Decoration.set(a.ranges.map(fieldRange), true)
+  return StateField.define<DecorationSet>({create: () => set, update: (v, tr) => v.map(tr.changes), provide: f => EditorView.decorations.from(f)})
 })
 
 export const run = lang.run

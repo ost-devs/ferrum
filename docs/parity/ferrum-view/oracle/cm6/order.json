@@ -4,7 +4,7 @@
     "decoration": ["gen.ts", "gen-s4.ts", "gen-fix.ts", "gen-mut.ts", "gen-fix-s2.ts", "gen-combo.ts"],
     "heights": ["gen-1.ts", "gen-2.ts", "gen-s4.ts", "gen-s4-2.ts", "gen-fix.ts", "gen-mut.ts", "gen-mut-2.ts", "gen-mut-3.ts", "gen-mut-4.ts", "gen-mut-5.ts", "gen-mut-6.ts", "gen-mut-7.ts", "gen-mut-8.ts", "gen-fix-s2.ts", "gen-combo.ts"],
     "layer": ["gen.ts", "gen-s4.ts", "gen-fix.ts", "gen-mut.ts", "gen-fix-s2.ts", "gen-combo.ts"],
-    "tooltip": ["gen.ts", "gen-s4.ts", "gen-s4-2.ts", "gen-fix.ts", "gen-mut.ts", "gen-mut-2.ts", "gen-mut-3.ts", "gen-fix-s2.ts"],
+    "tooltip": ["gen.ts", "gen-s4.ts", "gen-s4-2.ts", "gen-fix.ts", "gen-mut.ts", "gen-mut-2.ts", "gen-mut-3.ts", "gen-fix-s2.ts", "gen-combo.ts"],
     "view": ["gen.ts", "gen-2.ts", "gen-s4.ts", "gen-fix.ts", "gen-mut.ts", "gen-mut-2.ts", "gen-mut-3.ts", "gen-mut-4.ts", "gen-fix-s2.ts", "gen-combo.ts"],
     "extension": ["gen.ts", "gen-s4.ts", "gen-s4-2.ts", "gen-mut.ts", "gen-fix-s2.ts", "gen-combo.ts"],
     "gutter": ["gen.ts", "gen-s4.ts", "gen-fix.ts", "gen-mut.ts", "gen-fix-s2.ts", "gen-combo.ts"],

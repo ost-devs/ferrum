@@ -164,15 +164,6 @@ generator prints them at its end, read from each program's input and output) and
 recorded as an error and of programs an error ended; the machine time of one generator run; any op you added or fixed;
 your questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## tooltip combination generator
-
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/tooltip/gen-combo.ts docs/parity/ferrum-view/raw/tooltip-questions.jsonl -->
-
-**Redoes:** none
-
-Chunk `tooltip`. Scope: the units of `mirrors/cm6/view/src/tooltip.ts`. Fixtures from F0524; questions from
-`tooltip-q15`. No known pair is named for this chunk: the report gives its other items.
-
 ## input combination generators
 
 <!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-combo-2.ts -->
