@@ -1241,3 +1241,52 @@ Each call's figure is the median size of this crate's consultant calls (about 21
 - The input rollout row: 364,603 tokens against 200,000.
 - `python3 tools/spec_verify.py ferrum-view check`: 428 rows, high 9, low 60.
 - `docs/parity/ferrum-view/verification.md:69`.
+
+## 2026-12-30 · S5 call 2 (2): the throws D13 for the view settles; Q85, Q104, Q113, Q124, Q129, Q135, Q184, `view.imp.025`
+
+**Question.** Seven questions about a throw, each asking whether Ferrum reproduces it once D13 for the view is written (entry "S5 call 2 (1)"), and the candidate `view.imp.025`, evaluated with that design. They fall in three groups: throws that come from cm6's own code (Q104, Q113, Q124, Q135); throws that come from the DOM or from JavaScript's argument conventions on a value the core only passes through (Q129, Q184); and a throw on a path D8 does not port (Q85).
+
+**Decision.**
+- *cm6's own throws are reproduced, and the better behavior is recorded.*
+  - Q104: a crashed plugin's handlers keep running until the handler table is computed again (`view.cm6.053.d1`). Stopping them at the crash is `view.imp.027`, scheduled.
+  - Q113: a gesture whose `clickAddsSelectionRange` panics keeps listening to the pointer (`view.cm6.064.d1`). The core keeps a gesture's pointer listeners apart from `InputState.mouseSelection`, as the document keeps cm6's. Registering them only after the predicate is `view.imp.028`, scheduled.
+  - Q124: formats out of order panic in the format update, the entry point catches it, and nothing is dispatched (`view.cm6.055.d2`). Sorting them is `view.imp.029`, scheduled.
+  - Q135: a block decoration from a plugin is rejected where it is drawn, as cm6. Rejecting it where it is provided is `view.imp.030`, declined for its cost.
+- *What the DOM or `crelt` rejects is not the core's.*
+  - Q129: the attribute maps accept every name, and the view never fails on one (`view.cm6.079.d1`, four fixtures of `render` left out). A layer's class is the same (`view.cm6.307.d1`, F0138 of `render`).
+  - Q184: a dialog's input attributes are a string map in which `nodeType` is an attribute like any other (`view.cm6.317.d1`, F0186 and F0272 of `gutter`).
+  - The dialog's focus selector, which the DOM's `querySelector` also rejects (F0179, F0185), depends on where the dialog's form puts the lookup. It is raised as Q197 for call 4.
+- *Q85.* The delayed-flush arm of `update` and its `TypeError` belong to the DOM observer, which D8 does not port (`view.cm6.014.d1`, F0298 and F0299 of `view` left out). The arm of a delayed Android key is D8's form, call 7.
+- *`view.imp.025`* stays a candidate. Its point of evaluation moves to the improvement delta, once the behaviors that read a provided set's positions are named and cm6's result past the end is recorded for each kind.
+
+**Why.**
+- *Reproduce, then improve, for cm6's own code.* D11 makes cm6's result the floor for every input Ferrum's types can express, and each of these inputs is expressible: a predicate that panics, formats in another order, a plugin's block widget. Each result is worse for the person editing or the application than it could be: a ghost drag, no underline, a handler running on a destroyed value. So each is an improvement row and not a silent fix. D16 makes a replacing improvement as a delta on code shown equal to cm6. None of the four changes the API, so all wait for the delta.
+- *Why Q113 is reproducible at all.* cm6's leftover gesture lives in the document's listener list, which a browser owns. In Ferrum, the core receives the pointer through D8's entry points and must route each move somewhere. Routing it to the gestures that registered, as a list of the core's own, is the port of that registry. It costs one list, and it is what makes F0320's moves give `select.pointer` 6..10 as cm6 does.
+- *Why `view.imp.030` is declined.* An earlier check reads every range of every plugin-provided set at each update. cm6 reads only the drawn ranges, so the check is whole-document work on every keystroke, which the performance goal rules out. The present error already fails at a definite place with a message that names its cause.
+- *Why the DOM's rejections are not the core's.* D7 makes attribute names and classes strings the core combines and never interprets, and the surface applies them. A native platform has no rule of its own for a name: an accessibility tree or a GPUI element takes any string. To reproduce the DOM's rule, the core would have to validate names against XML's Name production for no platform that asks it, and an application that passes such a name would get a view that fails to construct, which no native surface would cause.
+- *Why `crelt`'s case is not the core's.* `crelt`'s test for `nodeType` tells a DOM node from a map of attributes in a language with no types. Rust's types make that distinction, so a map with that key is a map.
+- *Q85* is on the DOM path by its own code. Both arms call `observer.readChange()`, which reads the DOM; the `TypeError` needs the delayed flush, which only mutation records and two iOS and Android work-arounds schedule.
+- *`view.imp.025` waits.* What it would change is not yet known per kind. Q188's probe shows a throw for a block widget and silence for the other kinds, but not what an inline mark or a replaced range draws past the end. An improvement defined before that is known could change a result cm6 gives correctly.
+
+**Alternatives.**
+- *Fix Q104, Q113 and Q124 in the floor.* Lost: the floor shown equal to cm6 that D16's delta builds on. The fixtures of the floor (F0319, F0320, the probe of Q104) would no longer be reproduced.
+- *For Q129, have the core validate names with the DOM's rule and panic.* Lost: a view that fails to construct for a name no native platform rejects. It would also be a second copy of a browser's rule inside the core.
+- *For `view.imp.030`, check only in debug builds.* Lost: the same program would behave differently in the build an application tests and the build it ships, which no fixture or test could compare.
+
+**Confidence.** High on the groups and on Q85. Medium-high on Q113's registry: it reproduces F0320, but what follows the release in F0319 depends on the pointer defaults, which call 7 decides. High on declining `view.imp.030`.
+
+**Reopens.** A native platform that rejects attribute names or class tokens: the surface's rule would then become a question of D7. A set builder that can record the kinds it holds at no cost per read, for `view.imp.030`.
+
+**Expectations.** None new. The scheduled rows are measured by their patches at the improvement delta.
+
+**Binding text.** `docs/parity/ferrum-view/raw/decisions.jsonl`: `view.cm6.014.d1`, `.053.d1`, `.064.d1`, `.055.d2`, `.079.d1`, `.307.d1`, `.317.d1`. `raw/improvements.jsonl`: `view.imp.025` (its `when`), `.027`, `.028`, `.029`, `.030`. `questions.md`: Q85, Q104, Q113, Q124, Q129, Q135 and Q184 removed, Q197 added.
+
+**Checked against.**
+- `mirrors/cm6/view/src/input.ts:385-398`, read: the listeners at `:393-394`, the predicate at `:397`. `input.ts:628` and `editorview.ts:212`, `:375`, `:407`.
+- `domobserver.ts:640-654`; `buildtile.ts:528-531`; `decoration.ts:269`; `attributes.ts:49`; `editorview.ts:285-290`, `:346-347`, `:612-615`.
+- The fixtures, by a script over `docs/parity/ferrum-view/fixtures/*.jsonl` for `InvalidCharacterError` and `DOMException`:
+  - `render` F0040, F0041, F0042 and F0970 (`view.cm6.079`), and F0138 (`view.cm6.307`).
+  - `gutter` F0179 (`view.cm6.320`), F0185 and F0186 (`view.cm6.255`).
+  - `gutter` F0272 (`view.cm6.317`) and `view` F0298, F0299 (`view.cm6.014`), by id.
+- Each fixture's id and item were read from its file. Fixture ids are per chunk.
+- `tools/spec_check.py:844-850` checks that every fixture a row of `raw/decisions.jsonl` lists exists and is listed once. Its logic was run by a script over the rows and the fixture files, 2026-12-30: no finding.

@@ -600,22 +600,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** The behaviors of view.cm6.014 and view.cm6.062 at S4's matcher.
 - **Raised by.** spec-auditor (view lister, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question view-q10, item view.cm6.014).
 
-## Q85. A DOM change read from a delayed flush that applies nothing makes update's microtask throw a TypeError
-- **Found.**
-  - mirrors/cm6/view/src/editorview.ts:284-290 (EditorView.update): pendingKey is observer.delayedAndroidKey; when it is null and observer.delayedFlush > -1, the DOM change is read with pendingKey still null
-  - mirrors/cm6/view/src/editorview.ts:346-347: `if (!applyDOMChange(this, domChange) && pendingKey!.force)` reads `force` of null when applyDOMChange returns false
-  - fixture F0299 (ios, case s4.ios.delayedFlushNothing): a block element added to a line and removed again schedules a delayed flush (domobserver.ts:80-82); a dispatch reads the change, applyDOMChange applies nothing, and the page records the unhandled rejection "TypeError: Cannot read properties of null (reading 'force')"; the document stays "abc\ndef"
-  - fixture F0298 (ios, case s4.ios.delayedFlush): the same path with a change that applies ("abc\nzz\ndef") throws nothing, because `&&` stops at a true applyDOMChange result
-  - behavior view.EditorView.update.B8 (corrected) states the TypeError
-- **Open because.** The `!` asserts that pendingKey is set whenever domChange is, which the delayed-flush arm at editorview.ts:288-290 does not ensure; no code comment or CHANGELOG entry found says whether the delayed-flush case was meant to reach the synthetic key. cm6's code throws, and the specification records that; whether Ferrum reproduces an exception inside a deferred task is not settled by D8 (the DOM path is not ported) or by any decision found.
-- **Bears on it.**
-  - Observable on iOS, on Chrome for Android and on IE 11, the platforms whose mutation paths call flushSoon (mirrors/cm6/view/src/domobserver.ts:76-82, :100, :200; mirrors/cm6/view/src/input.ts:937, :1004)
-  - The throw happens after the update has completed: the state, listeners and drawing of the dispatch are unaffected (F0299 log: the listener call of the dispatch, then the rejection); the throw ends the microtask, which has nothing after the synthetic-key check, so nothing else is skipped (deduction from editorview.ts:343-348)
-  - The exception is not routed through logException or the exceptionSink facet: it reaches the page as an unhandled promise rejection (F0299)
-  - Deduction, not run: an application that treats unhandled rejections as fatal sees an error on these platforms whenever a dispatch meets a pending DOM change that changes nothing
-- **Blocks.** The Rust form of view.EditorView.update.B8 at S5 (D8's input path, whether the delayed-flush arm is kept).
-- **Raised by.** spec-auditor (view matcher, S4 item 2), 2026-12-25 (chunk question view-q11, item view.cm6.014).
-
 ## Q86. A row with kept false says no kept code reads what EditorView.updatePlugins asks of the platform, while the handler table that call stores is read by kept code.
 - **Found.**
   - Line 14 of the rows of chunk view in raw/contracts.jsonl (1-based) has kept: false for mirrors/cm6/view/src/editorview.ts:386 EditorView.updatePlugins, and its question says updatePlugins asks nothing of the surface that kept code reads; it reaches the platform only through InputState.ensureHandlers (input.ts:127, disposed DROP in raw/units.jsonl).
@@ -871,18 +855,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** The (b) run's fixtures for view.observers.compositionstart.B4 and view.compositionEnd.B2-B3, and the protocol's composition events at the design (S3).
 - **Raised by.** spec-auditor, input (a) part 1, 2026-12-20 (chunk question input-q2, item view.cm6.006).
 
-## Q104. After a view plugin crashes, its DOM event handlers keep running, bound to the plugin value that was destroyed, until the set of view plugins changes.
-- **Found.**
-  - mirrors/cm6/view/src/input.ts:291-296 (bindHandler) captures the plugin value when the table is computed; mirrors/cm6/view/src/input.ts:309 (computeHandlers) skips a plugin whose spec is null only when the table is recomputed; mirrors/cm6/view/src/extension.ts:265-267 (PluginInstance.deactivate) destroys the value and sets spec and value to null at a crash; the table is recomputed at construction and setState only (editorview.ts:212, :375, :407).
-  - Probe docs/parity/ferrum-view/oracle/cm6/input/probe-page-events.ts, case E.this: after the plugin's update throws, view.plugin(P) is null and the handler still runs with this.destroyed true (["P1", true, "x", true]); after a reconfiguration it no longer runs. Behaviors view.bindHandler.B3, view.computeHandlers.B2.
-- **Open because.** No comment, CHANGELOG.md entry or test in mirrors/cm6/view states whether running handlers of a deactivated plugin is intended; CHANGELOG.md entries on crash handling (logException) do not mention event handlers. The decisions in force (D13 errors as panics) say how a panic is caught, not whether a deactivated plugin's handlers run.
-- **Bears on it.**
-  - Observable: a handler of a crashed plugin can still handle (and preventDefault) events, using a value whose destroy has run.
-  - cm6's stack: the closure keeps the object alive through garbage collection; in Rust a handler holding the value (an Arc) behaves the same, one that looks the plugin up through the view would not run (deduction).
-  - No cm6 test covers it (webtest-events.ts has 7 tests, none with a crash).
-- **Blocks.** The (b) run's fixture of view.bindHandler.B3 (it reproduces cm6) and the handler design at S3.
-- **Raised by.** spec-auditor, input (a) part 1, 2026-12-20 (chunk question input-q3, item view.cm6.053).
-
 ## Q105. A rectangle started left of the text on an empty line, or at a line end, gets its column from the distance to the viewport's first position, as an absolute value, so a point left of the text gives a positive column.
 - **Found.**
   - mirrors/cm6/view/src/rectangular-selection.ts:39-40 (absoluteColumn): ref = view.coordsAtPos(view.viewport.from); Math.round(Math.abs((ref.left - x) / view.defaultCharacterWidth)); used by mirrors/cm6/view/src/rectangular-selection.ts:46 (getPos) when off == line.length.
@@ -992,21 +964,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Not verified: how iOS Safari draws the content in this window; no iOS page was run.
 - **Blocks.** Nothing in part 1's fixtures (F0171 records what cm6 does); the behavior's disposition with input-q1 at S3.
 - **Raised by.** spec-auditor, input (b) part 1, 2026-12-24 (chunk question input-q12, item view.cm6.017).
-
-## Q113. A clickAddsSelectionRange function that throws leaves the mouse gesture's document listeners attached to a gesture InputState never registered, which then selects on the next moves and release.
-- **Found.**
-  - mirrors/cm6/view/src/input.ts:393-398 (MouseSelection constructor): `doc.addEventListener("mousemove", ...)` and `doc.addEventListener("mouseup", ...)` run before `this.multiple = ... && addsSelectionRange(view, startEvent)` and before `this.dragging` is assigned; mirrors/cm6/view/src/input.ts:628 registers the gesture only after the constructor returns. move (input.ts:409) and up (input.ts:430) test `this.dragging == null`, which holds for the unassigned value.
-  - Fixture F0320 (C.predicateThrow, untrusted events, unfocused view): the mousedown's listener throws Error "boom boom" (window error, exceptionSink empty), no gesture is registered; a move 32 px right gives select.pointer anchor 6 head 10; the release is prevented; a later move does nothing (the up removed the listeners).
-  - Fixture F0319 (the same with trusted input): the move gives the same select.pointer 6..10, then the browser starts a drag and no mouseup is delivered, so the listeners are not removed by a release.
-  - Behavior view.MouseSelection.constructor.B1 (text corrected in this run).
-- **Open because.** cm6's code does this; no comment or CHANGELOG.md entry mentions an exception inside the constructor, and built-in handlers are not wrapped by bindHandler (computeHandlers, input.ts:319-320), so nothing catches it. Whether Ferrum reproduces the leftover gesture, which no caller can see or end, is not settled by the specification rows or the decisions in force.
-- **Bears on it.**
-  - Observable: after the throw, the editor still follows the pointer and changes the selection, and prevents the release's default, though InputState.mouseSelection is null, so a new press, setState or the view's destroy do not end it (destroy at input.ts:435-441 is reached only through the leftover listeners' own move with no button or up).
-  - Who reaches it: an extension whose clickAddsSelectionRange throws, with allowMultipleSelections on (the predicate is not called otherwise, F0225 C.multiple predicateNotCalled).
-  - Stack: the listeners are DOM listeners on the content's document; a native core receives pointer events through D8's entry points, so the leftover state would be one the core keeps itself (deduction).
-  - Not verified: how long the leftover listeners stay in the trusted case after the browser's drag; F0319 records the state up to one move after the release.
-- **Blocks.** The error contract of the mouse gesture's construction (crate design) and view.cm6.064's disposition at S3.
-- **Raised by.** spec-auditor, input (b) part 2, 2026-12-24 (chunk question input-q14, item view.cm6.064).
 
 ## Q114. The cursor that the default text insert places at an atomic range's edge is built with assoc -1, and the transaction drops the assoc, so the editor's cursor has assoc 0.
 - **Found.**
@@ -1131,17 +1088,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** The shape of the character-bounds answer in the protocol (S5 design) and its fixtures (S4 matcher).
 - **Raised by.** spec-auditor (input lister part 3, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question input-q24, item view.cm6.055).
 
-## Q124. Text formats that are not sorted make the format handler throw
-- **Found.**
-  - mirrors/cm6/view/src/domobserver.ts:650-654 passes the formats to Decoration.set(deco) without sorting (sort false, decoration.ts:269)
-  - RangeSetBuilder.add throws "Ranges must be added sorted by `from` position and `startSide`" (mirrors/cm6/state/src/rangeset.ts:527) when getTextFormats() returns ranges out of order
-- **Open because.** cm6 does not sort the formats; whether the EditContext specification promises ordered formats could not be checked from the mirrors; under D13 this would be a panic caused by platform input.
-- **Bears on it.**
-  - In cm6 the exception escapes from a DOM event listener and nothing is dispatched
-  - Under D8 format ranges arrive through Ferrum's protocol from any input method
-- **Blocks.** The format-update entry point and its throws row (S4 matcher; S5).
-- **Raised by.** spec-auditor (input lister part 3, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question input-q25, item view.cm6.055).
-
 ## Q125. The content attributes hold the crosshair declaration once per crosshairCursor extension, where the browser's style attribute shows it once
 - **Found.**
   - Each crosshairCursor call builds its own ViewPlugin and contentAttributes provider (mirrors/cm6/view/src/rectangular-selection.ts:107-132, view.crosshairCursor.B7)
@@ -1196,19 +1142,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - The three rows' questions, as written, ask a fake for calls Ferrum does not make, which the test-writer would read.
 - **Blocks.** S5's contracts and design of input (the shape of the platform protocol under D8); the join is not blocked.
 - **Raised by.** orchestrator, from the S4 contracts via run of input, 2026-12-25 (chunk question input-q29, item view.cm6.051).
-
-## Q129. An attribute name the platform rejects, once in editorAttributes or contentAttributes, makes the view's construction and every later update throw, with the state already updated.
-- **Found.**
-  - mirrors/cm6/view/src/attributes.ts:49 (updateAttrs): setAttribute with the source's names, unchecked.
-  - mirrors/cm6/view/src/editorview.ts:553-559 (EditorView.updateAttrs): editorAttrs and contentAttrs are stored only after both writes; a throw leaves the old maps, so the next update diffs against them and writes the bad name again.
-  - Probe docs/parity/ferrum-view/oracle/cm6/render/probe-page-render.ts, case A.invalidName: name "a b": the constructor throws DOMException; a reconfiguration adding it throws, then a selection-only dispatch throws the same; afterwards the state holds the facet value (facetAfter 1), editorAttrs is unchanged ({class: "cm-editor ͼ5 ͼ6 "}) and updateState is 0 (Idle). "1x" is accepted by the page's Chromium.
-- **Open because.** cm6 passes names through and the throw is the DOM's; D7 (.claude/rules/decisions.md) fixes the attribute model, not which names are valid; the surface that applies the maps is not decided (D4 open).
-- **Bears on it.**
-  - Callers: consumers pass fixed ASCII names (aria-*, data-language, class, role; mirrors/cm6/autocomplete/src/state.ts:186-200, mirrors/cm6/language/src/language.ts:666-669); no code between the facet and the write checks a name (mirrors/cm6/view/src/editorview.ts:534-551, attributes.ts:46-49).
-  - In EditorView.update the throw comes after viewState.update, the plugins' update and docView.update (editorview.ts:321-327) and skips showAnnouncements, updateSelection (:330-331), the measure request (:335-336), docViewUpdate (:337) and the update listeners (:338-341); the finally resets updateState to Idle (:332). So the drawn document is updated while the selection drawing, listeners and measure of that update do not run (deduction from the code order; the probe checked updateState and the stored maps only).
-  - Which names fail depends on the platform's name rule (the message is Chromium's); a native surface has no such rule of its own.
-- **Blocks.** The contracts row of view.cm6.079 (the rows of chunk render in raw/contracts.jsonl) and the error contract of the attribute model in the crate's design.
-- **Raised by.** spec-auditor (render (a), part 1), 2026-12-20 (chunk question render-q2, item view.cm6.079).
 
 ## Q130. A theme spec with an `&` key nested inside an at-rule produces declarations placed directly in the at-rule, which is not a valid CSS rule.
 - **Found.**
@@ -1268,17 +1201,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - A block widget with startSide > 0 is BlockType.WidgetAfter, "A block widget associated with the position before it" (mirrors/cm6/view/src/decoration.ts:193-194, :339); at a line start the position before it is the end of the previous line (deduction).
 - **Blocks.** The (b) run's fixtures of view.TileUpdate.emit.render.B6 and the render model's line list.
 - **Raised by.** spec-auditor, 2026-12-21 (chunk question render-q7, item view.cm6.126).
-
-## Q135. A block decoration from a plugin or function value is rejected only when it is drawn, which can be long after the plugin returned it.
-- **Found.**
-  - mirrors/cm6/view/src/buildtile.ts:528-530 (TileUpdate.emit).
-  - Probe docs/parity/ferrum-view/oracle/cm6/render/probe-page-buildtile.ts, case T.pluginBlockOutsideViewport: mounted without throw; throws RangeError "Block decorations may not be specified via plugins" when scrolled to it, from the measure. Behavior view.TileUpdate.emit.render.B2.
-- **Open because.** D13 makes errors panics; the decisions do not say when Ferrum's check runs relative to the update that introduced the decoration.
-- **Bears on it.**
-  - The throw leaves a scroll or measure, not the update that introduced the decoration; the state was already set.
-  - Callers can check it first (the decoration is theirs).
-- **Blocks.** The design of the error contract for emit (S3).
-- **Raised by.** spec-auditor, 2026-12-21 (chunk question render-q8, item view.cm6.067).
 
 ## Q136. For an inline widget whose drawn element spans several visual lines, the coordinates cm6 gives at an offset after the widget's start are on the first visual line, at its right edge.
 - **Found.**
@@ -1688,21 +1610,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** Nothing now; the answer to Q103, if it ports the DOM path's end.
 - **Raised by.** The orchestrator, 2026-12-30, from the `DROP`-rows run's report (Q103's open text, `raw/input-mutants.jsonl` row 776).
 
-## Q184. A dialog input whose attribute map has the key nodeType draws no dialog and leaves its result pending
-- **Found.**
-  - mirrors/marijn/crelt/index.js:5 (crelt) takes its second argument as attributes only when `next.nodeType == null`; otherwise :13 and :21-22 (add) append it as a child, and appendChild rejects a plain object with `TypeError: Failed to execute 'appendChild' on 'Node': parameter 1 is not of type 'Node'.`
-  - mirrors/cm6/view/src/dialog.ts:97 (createDialog) passes config.input to crelt as is: `elt("input", config.input)`
-  - Fixture F0272 (docs/parity/ferrum-view/fixtures/gutter.jsonl, case D.input.nodeType): showDialog(view, {label: "N", input: {nodeType: "x", value: "v"}}) throws nothing to its caller, the exception sink receives the TypeError, no panel is drawn and the result is still pending after the page is idle; behaviors view.createDialog.B2, view.createDialog.B9; throws row of raw/throws.jsonl for crelt/index.js:5
-  - Verifier note raw/verify-drawn-2.jsonl:67
-- **Open because.** cm6's code gives this result for any attribute map with that key, and nothing in dialog.ts or crelt names the case; DialogConfig.input is typed `{[attr: string]: string}` (mirrors/cm6/view/src/dialog.ts:17-19), so Ferrum's string-to-string map expresses the input (D12). D13 has Ferrum fail where cm6 fails, and D16 covers a result cm6's own types or documentation show to be a limitation; neither says whether a failure that comes from a dependency's duck test rather than from the view's own code is one Ferrum reproduces. No decision in docs/decisions/ferrum-view.md names crelt.
-- **Bears on it.**
-  - Why cm6 does it: crelt's argument convention (an object that is not a node is attributes) is a JavaScript duck test, a limit of the stack, not an editor need; no comment or CHANGELOG entry of view or crelt mentions nodeType (searched mirrors/cm6/view/CHANGELOG.md, mirrors/marijn/crelt).
-  - Observable: no dialog where an attribute map without that key draws one; the exception sink receives a TypeError; the result promise never resolves, so a caller awaiting it (goto-line.ts:28, rename.ts:39) waits forever.
-  - For whom: no mirrored caller passes nodeType (goto-line.ts:24 passes type, name, value; rename.ts:34 passes name, value), so the case reaches only a client that names an attribute nodeType; `nodeType` is no HTML attribute of <input>, so setting it as an attribute would add an unknown attribute.
-  - Any value other than null or undefined triggers it, the empty string included (deduction from index.js:5: `"" == null` is false); not run.
-- **Blocks.** The text of view.createDialog.B2 and the throws row's place in Ferrum's error contract at S5 (the replay of F0272).
-- **Raised by.** spec-auditor, second sample fix run of gutter, 2026-12-30 (chunk question gutter-q5, item view.cm6.317).
-
 ## Q185. Whether a gutter sync detaches turns on the unit positions are counted in
 - **Found.**
   - mirrors/cm6/view/src/gutter.ts:171-173 (gutterView.update): detach = overlap of the previous and the new viewport < 0.8 x the new viewport's length, both in document positions (UTF-16 code units in cm6)
@@ -1776,3 +1683,10 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Text classes: the RangeError depends on the cached order's span lengths, so it turns on line lengths in UTF-16 units; the run had RTL and astral lines among F1079's (a Hebrew and U+1F600 document).
 - **Blocks.** The replay of gen-combo.ts's coordsAtPos reads after destroy (the fixtures named in found) at the fixture replayer's step; the Rust form of EditorView::destroy at S5 (Q152).
 - **Raised by.** spec-auditor (render combination generator, S4 combinations rollout), 2026-12-30 (chunk question render-q30, item view.cm6.037).
+
+## Q197. A dialog's focus target is a CSS selector that cm6 evaluates with the DOM's `querySelector`, whose rejection of a selector crashes the panel plugin
+- **Found.** `mirrors/cm6/view/src/dialog.ts` (`createDialog`) looks up a string `config.focus` with `querySelector` over the dialog's content (behavior `view.createDialog.B7`); an empty selector (F0179 of `docs/parity/ferrum-view/fixtures/gutter.jsonl`, `SyntaxError: ... The provided selector is empty.`) or an invalid one (F0185, `'[[bad' is not a valid selector.`) throws inside the panel plugin's constructor, which the view reports as a plugin crash, and no dialog shows (`view.createDialog.B9`).
+- **Open because.** S5 call 2 decided that a failure the DOM gives on a value the core passes through to the surface (an attribute name, a class token) is the surface's, and left those fixtures out (`raw/decisions.jsonl` `view.cm6.079.d1`, `view.cm6.307.d1`, `view.cm6.317.d1`). Whether the focus selector is such a value depends on where the dialog's form puts the lookup: in the core, which would then need a selector matcher over the dialog's model (D7's selectors are call 9's), or in the surface, which draws the dialog.
+- **Bears on it.** No mirrored caller passes `focus` as a string: of the files of `mirrors/cm6/*/src` that call `showDialog`, `search/src/goto-line.ts:25` and `lsp-client/src/rename.ts:35` pass `focus: true`, and `lsp-client/src/client.ts` and `plugin.ts` pass no `focus` (a `grep -rln showDialog` over `mirrors/cm6/*/src`, 2026-12-30). The selector's matches are observable as which element takes focus when the dialog opens.
+- **Blocks.** The replay of F0179 and F0185, and the dialog's form; S5 call 4 (D4 (2): layers, tooltips, gutters, the chunk that holds the dialog).
+- **Raised by.** The consultant, S5 call 2, 2026-12-30.
