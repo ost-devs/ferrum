@@ -68,6 +68,10 @@ One line per chunk; each count but the first must be zero:
   have keys nothing read                   a key of the input, outside the descriptive keys the interpreter names,
                                            that neither the interpreter nor cm6 read: it says something the run
                                            does not do (the FAIL line lists the paths, array indexes as [])
+  have keys read after their op returned   a key of an op's input first read after that op returned, while it does
+                                           not run again: the op handed cm6 data it reads on demand without
+                                           markRead, and a program without the trigger leaves the key unread
+                                           (the FAIL line lists "<op> <path>"; tools/cm6/program.ts `tracked`)
   hold call text under a descriptive key   a descriptive key named expr, call, code, op, ops or calls with text
   have a literal in out                    a leaf of the `out` template that is not {"$": name}: an expected value
                                            written in the input
@@ -717,14 +721,14 @@ def main():
             r = reps.get(c) or {"error": "replay did not report: " + (out.stderr or out.stdout)[-300:]}
             if "error" in r:
                 print(f"replay of {c}: not run: {r['error']}"); bad.append(f"replay of {c}: {r['error']}"); continue
-            counts = [("differ", "outputs differ"), ("unreadFixtures", "have keys nothing read"), ("descriptiveText", "hold call text under a descriptive key"),
+            counts = [("differ", "outputs differ"), ("unreadFixtures", "have keys nothing read"), ("lateFixtures", "have keys read after their op returned"), ("descriptiveText", "hold call text under a descriptive key"),
                       ("literalOut", "have a literal in out"), ("noCm6Op", "run no op of kind api or internal")]
             n = {k: r[k] if isinstance(r[k], int) else len(r[k]) for k, _ in counts}
             print(f"replay of {c}: {r['fixtures']} fixtures; " + "; ".join(f"{n[k]} {t}" for k, t in counts)
                   + f"; ops without kinds {len(r['opsWithoutKinds'])}, not named in the header {len(r['opsNotInHeader'])}; "
                   + f"files with eval or Function {len(r['evalUse'])}")
             for k, t in counts:
-                if n[k]: bad.append(f"replay of {c}: {n[k]} fixtures {t}: {dict(sorted(r['unread'].items())[:20]) if k == 'unreadFixtures' else r[k][:10]}"
+                if n[k]: bad.append(f"replay of {c}: {n[k]} fixtures {t}: {dict(sorted(r['unread'].items())[:20]) if k == 'unreadFixtures' else dict(sorted(r['late'].items())[:20]) if k == 'lateFixtures' else r[k][:10]}"
                                     + (f" (both outputs of each: .scratch/replay-differ/{crate}-{c}.jsonl, M130)" if k == "differ" else ""))
             # Where each uncaught throw came from, against the throw facts: the site is not in the output (Q59).
             # the site's line is the harness copy's: map it to the mirror's, which the rows cite (an adopted patch

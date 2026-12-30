@@ -1,166 +1,59 @@
-# spec-auditor card: ferrum-view, S4 (@codemirror/view 6.44.3, mirror commit a257380)
+# spec-auditor card: S4, the lazy-read check, its fixes (ferrum-view and ferrum-state)
 
-Your assignment names your section: a combination generator for one chunk (`docs/parity/ferrum-view/plan.md`, the row
-"S4, combinations rollout"); the section "Combination generators: every run", the section "Fixtures" and, of the section
-"Rows", its questions and `raw/positions.jsonl` forms hold what you write.
-Everything you need is here; `docs/workflow/specification.md` §5, §6 and §8 is the method behind it and
-`docs/parity/ferrum-view/plan.md` "S4: what changes for this crate" the procedure, for when this card is not enough.
+Your run is (ii) of the row "S4, the lazy-read check" of `docs/parity/ferrum-view/plan.md`. A chunk's interpreter op
+reads every key of its input before it returns (`tools/cm6/program.ts`, its header "Reading every part of an input"):
+an op that hands cm6 a spec or data that cm6 reads only on demand calls `markRead` on it when it builds it, since a
+program may never trigger the read. Replay now reports each key of an op's input first read after that op returned
+(`tracked` in `tools/cm6/program.ts`), and `tools/spec_check.py` fails on one ("have keys read after their op
+returned"). Your run makes every listed op read its keys before it returns. No output changes.
 
-Run probes from the repository root: `npx tsx --tsconfig .harness/view/tsconfig.json <file>.ts` (a `.mts` file for top-level
-`await`). Import cm6 as `"@codemirror/view"` and `"@codemirror/state"`, helpers as `"@harness/lib"` (`rng`, `capture`,
-`encode`, `fixtureWriter`: `tools/cm6/oracle-lib.ts`), the language as `"@harness/program"`, the browser runner as
-`"@harness/browser"` (`tools/cm6/browser.ts`, its header) and the page's ops as `"@harness/page"` (`tools/cm6/page.ts`).
-A probe that needs a document runs in the page with `npx tsx --tsconfig .harness/view/tsconfig.json
-tools/cm6/page_probe.ts <probe file> [linux|mac|windows]` (its header says what a page probe is); write no runner of your own.
-Consumer packages to grep for values: every `mirrors/cm6/*/src/` that uses the item (`language`, `commands`, `search`,
-`autocomplete`, `lint`, `merge` first).
-Your working files go in the directory the session names to you at your start (`.scratch/spec-auditor/<your id>/`).
-Every probe behind a value you record is committed under `docs/parity/ferrum-view/oracle/cm6/<chunk>/`, never only in
-that directory. No commit: the orchestrator merges.
+## lazy-read fixes
 
-## Rows: the forms every run writes
+**Redoes:** none
 
-**Another chunk's row.** You write only your section's chunks' files. Where a run of cm6 shows a row of another chunk wrong, write nothing about it in any row, yours included (a hazard restating it goes stale when that row is corrected): settle your own work with your fixture and name in your report the row, the fixture or probe case, and what it shows; the orchestrator gives the correction to a run of its own (`docs/workflow/specification.md` §8 item 2).
+### The list
 
-**Decisions in force**: `.claude/rules/decisions.md` (D1 positions in UTF-8 bytes, D2 the line tree, D6 immutable
-`Send + Sync` values, D11 cm6 as the floor, D12 input excluded by type, D13 errors as panics, D14 Rust forms of
-JavaScript shapes, D15 `@internal` members, D16 improvements, D17 the integer domain, D7 style, D8 input: confirmed by
-the maintainer, what they release in `docs/decisions/ferrum-view.md` "S1 dispositions (5)");
-`.claude/rules/rust-naming-decisions.md` for names; `docs/parity/ferrum-state/design.md` for the values the view passes
-to the state. Open: D4 (how the core asks a surface for geometry, where bidi order is computed): write facts it rests on,
-never a design.
+From `npx tsx --tsconfig .harness/state/tsconfig.json tools/cm6/replay.ts ferrum-state text change facet state rangeset`
+and `npx tsx --tsconfig .harness/view/tsconfig.json tools/cm6/replay.ts ferrum-view decoration heights layer tooltip view
+extension gutter motion input render` at the commit of this card: `late`, as "<op> <path>": fixtures (array indexes
+written []). The chunks not named have none.
 
-**Schemas.** The chunk files are joined: every chunk's rows are in one file under `docs/parity/ferrum-view/raw/`, each
-with its `chunk`, and every run of this card edits these files in place, its own chunks' rows only (one run at a time).
-One JSON object per line; ids stable once written; a row keeps its place in its file.
-- `raw/behaviors.jsonl`: `id, item_id, text, cm6, hazards[], stack[], consumer_values[], cost, fixtures[],
-  golden_note, chunk` (no `cm6_tests`: the test rows hold the relation). `id` `view.<item>.B<n>` (the inventory `item`,
-  `n` after the item's last), and `view.<item>.<c>.B<n>` for an item whose inventory `chunk` is not `<c>` (a unit of
-  your scope that another chunk's item reaches; the check fails an id without it, Q34); `item_id` the inventory id;
-  `cm6` `mirrors/cm6/view/src/<file>:<line>[-<line>] (<symbol>)`, several separated by `; `, the line or narrow range
-  the join reads; `fixtures` and `golden_note`, one of them filled. A behavior missing here is missing from Ferrum; a
-  `cm6` citing too wide a range fails the join. A row whose `text` a run shows wrong or narrower than its input class
-  gets that field corrected and `corrected: [{"was": <the old text>, "fixtures": [<ids that show it>], "why": <one
-  line>}]` appended to (a row that has one keeps its entries). A text that states, as if it happened, the effect of a
-  branch its `golden_note` says no input reaches is corrected to the code's condition, with `fixtures: []` and a `why`
-  that names the note's site (Q181).
-- `raw/tests.jsonl`: `id, file, line, describe, name, generated, scenario, expected, behaviors[], class, class_reason,
-  port_notes, chunk`.
-- `raw/throws.jsonl`: `cm6, kind, error, condition, protects, checkable, public_entry, behaviors[], fixtures[],
-  tests[], positions, chunk`; a corrected `error` or `condition` takes `corrected` as a behavior does, `was` an object
-  of each field changed with its old value.
-- `raw/contracts.jsonl`: `item_id` (an inventory id, or null when no single row owns the question), `units`
-  (`<file>:<line> <symbol>` as `tools/cm6/unit_facts.py` prints them, for example
-  `mirrors/cm6/view/src/dropcursor.ts:42 drawDropCursor.readPos`), `question`, `logic`, `fake`, `chunk`, and on some
-  rows `via` (each unit the row's reach passes through in code Ferrum does not port, `<file>:<line> <symbol>`), `kept`
-  and `corrected` (as a throws row's). A row's key `contracts:<chunk>:<n>` is its place among its chunk's rows in this
-  file, and S4 item 3's outcome rows name rows by it: never add, remove or move a row.
-- `raw/positions.jsonl`: `chunk, op, where, field, text, source, evidence, note` (the "Fixtures" section).
-- `raw/inventory.jsonl`, your chunks' rows: only `does`, `platform`, `used_by` (S1's additions to the checker's list
-  `raw/used_by.jsonl`, each `"<package>: <file>:<line> (<enclosing item>), <how found>"`) and `used_by_note`; never
-  `disposition` or `reason`, the consultant's.
-- `raw/units.jsonl`: `logic` only, of the units your section names.
+| crate | chunk | op (where it is registered) | paths read late: fixtures |
+|---|---|---|---|
+| ferrum-state | facet | `combineConfig.entries` (`docs/parity/ferrum-state/oracle/cm6/facet/interp.ts:516`) | `/defaults/b/[]`: 1 |
+| ferrum-state | facet | `ext` (`docs/parity/ferrum-state/oracle/cm6/facet/interp.ts:520`, `Scope.build`) | `/steps/[]/node/computeN/[]/const/length`: 1; `/steps/[]/node/computeN/[]/const/[]`: 1 |
+| ferrum-state | facet | `define` (`docs/parity/ferrum-state/oracle/cm6/facet/interp.ts:519`, `Scope.define`) | `/steps/[]/def/[]/create/fresh`: 4; `/steps/[]/def/[]/create/fresh/v`: 3 |
+| ferrum-state | state | `define` (`docs/parity/ferrum-state/oracle/cm6/state/interp.ts:368`, the facet chunk's `Scope`) | `/steps/[]/def/[]/create/throw`: 2; `/steps/[]/def/[]/update/throwOnce`: 1 |
+| ferrum-view | decoration | `ext.contentAttributes` (`docs/parity/ferrum-view/oracle/cm6/decoration/interp.ts:343`) | `/steps/[]/extensions/[]/attrs/dir`: 2 |
+| ferrum-view | view | `ext.editorAttributes` (`docs/parity/ferrum-view/oracle/cm6/view/interp.ts:594`) | `/steps/[]/config/extensions/[]/attrs/style`: 83; `/steps/[]/attrs/style`: 77; `/steps/[]/attrs/dir`: 24; `/steps/[]/args/[]/of/effects/ext/attrs/data-x`: 1 |
+| ferrum-view | view | `ext.contentAttributes` (`docs/parity/ferrum-view/oracle/cm6/view/interp.ts:777`) | `/steps/[]/config/extensions/[]/attrs/class`: 1; `/steps/[]/state/extensions/[]/attrs/class`: 1 |
+| ferrum-view | input | `event.fireDuringUpdate` (`docs/parity/ferrum-view/oracle/cm6/input/interp.ts:612`) | `/steps/[]/extensions/[]/target/selector`: 2 |
+| ferrum-view | render | `ext.gutter` (`docs/parity/ferrum-view/oracle/cm6/render/interp.ts:805`) | `/steps/[]/extensions/[]/byLines`: 4 |
 
-**Questions**: each question cm6's code does not settle goes in `raw/<c>-questions.jsonl`, a new file of your chunk,
-in the shape of `CLAUDE.md` "Raising a question": `{id, item_id, problem, found[], open_because, bears_on[], blocks,
-raised_by}`, `id` `<c>-q<n>` after the chunk's last id (your section gives it); no options, no recommendation. The
-crate's open questions are in `docs/parity/ferrum-view/questions.md`: add new facts to one only as a new question citing
-it. A disposition or a reason you doubt is a question, not a reading of your own.
+To find the fixtures behind a path, run `npx tsx --tsconfig .harness/<state|view>/tsconfig.json
+tools/cm6/replay.ts <crate> <chunk>` and read its `late`; for one fixture's ops, `--trace <chunk> <fixture id>` (the
+header of `tools/cm6/replay.ts`).
 
-## Fixtures: what every fixture and positions row follows
+### The fix
 
-**Read first**, in this order: the headers of `tools/cm6/program.ts` (the one language: steps, expressions, `out`,
-the language's ops, kinds, ops between steps), `tools/cm6/page.ts` (the browser ops your `interp.ts` registers with
-`browserOps(lang)` and names in its header: `clock.advance`, `input.*`) and `tools/cm6/browser.ts` (the page, the clock,
-platforms). A chunk of
-ferrum-state written the same way, for the shape of an `interp.ts` and a generator: `docs/parity/ferrum-state/oracle/cm6/text/`.
+- In each listed op, read the listed keys before the op returns: `markRead(<the value>)` where the op hands cm6 the
+  value itself (`ext.phrases`, `docs/parity/ferrum-view/oracle/cm6/decoration/interp.ts:341`, and `ext.contentAttributes`
+  of the gutter chunk, `docs/parity/ferrum-view/oracle/cm6/gutter/interp.ts:482`, are the form), or a read into a local
+  that a callback closes over where the op builds a callback (`ext.wordChars`,
+  `docs/parity/ferrum-view/oracle/cm6/input/interp.ts:1014`). A `Scope` method shared by the two `ferrum-state` chunks
+  is fixed once, in `docs/parity/ferrum-state/oracle/cm6/facet/interp.ts`.
+- Change nothing else in an op: what it gives cm6 and what cm6 does with it stay the same.
+- A listed read that no op of an interpreter makes (the evaluator's, or a tool's under `tools/`) is no fix of yours:
+  name it in your report with its fixture and path, and change nothing under `tools/`.
+- Write only the interpreters named in the list; no fixture, row or generator changes.
 
-**The runner.** Your chunk runs in the page (`order.json` `engines`): a generator opens
-`const b = await openBrowser({crate: "ferrum-view", chunk: "<c>"})`, puts `engine: await b.stamp(<platform>)` in
-each input, writes `fixtureWriter(...)(item_id, behaviors, input, b.run(input))` without `await`, so that its programs
-run on several pages at once (the writer keeps the order), and ends with `await b.close()`, which waits for them. A
-program that may not end runs as `b.run(input, ms)` and records `{"timeout": ms}` when the page stops it (property 10).
-Every program runs in a fresh document and JavaScript realm (property 9): module state (the bidi arrays, plugins
-and facets defined at module level) starts as a page load leaves it, so an output depends on its own program
-alone; a state that needs several steps is built by the steps of one program. `spec_check` also imports your `interp.ts` in Node, outside any page (`tools/cm6/replay.ts`): a browser global such as `KeyboardEvent` or `document` is read inside an op when it runs, never at module level. Time moves only by `clock.advance`;
-input only by the `input.*` ops; the platform by the input's top-level `platform` (`linux` when absent). Geometry is a
-function of the text: `tools/cm6/browser/ferrum-test.ttf` gives advances 0, 8 or 16 px by code point
-(`tools/cm6/browser/font-classes.json`), and `docs/parity/ferrum-view/oracle/cm6/metrics.json` the line height and
-character width the page measures.
+### Before you report
 
-**For every behavior** you add or whose fixtures you add, as `docs/workflow/specification.md` §5 item 3 says:
-fixtures that a generator writes by running the program through your `interp.ts`, never by hand; an op per cm6
-entry point with its kinds (`api`, `internal`, `identity`, `callbacks`, `harness`) and its arguments as data; every
-number that is a position, offset or length passing between the program and cm6, results and callback arguments
-included, marked in the op's header line and given its row of `raw/positions.jsonl` (`chunk, op, where, field,
-text, source, evidence, note`: the schema of `docs/workflow/specification.md` §4) when you write the op. A number cm6
-passes to a function your op makes (or that the function reads from what cm6 passes it) is `where` "callback", with
-that op as `op`; the function records it through `p.passed(op, value)` (`tools/cm6/program.ts`), as
-`log?.push(["lineMarker", ...p.passed("fn.lineMarker", [line.from, line.to]), line.top])`, so that the text classes
-check sees it (M114). A position reaches the output as a number, never inside a string you build from it. The text
-classes of `docs/workflow/specification.md` §5 item 3 for each behavior whose result is measured on text (a behavior
-whose every position is 0, as in an empty document, gets an `astral_note` on its row saying why, never a fixture shaped to
-carry an astral character; `spec_check` accepts the note only where every position its fixtures return is 0); the dimensions this package turns on (left
-to right, right to left and mixed lines; wrapping on and off; replaced ranges, inline and block widgets; tabs; the
-viewport's edges in a document taller than the editor; the platform where a branch reads it) where the behavior's
-result turns on them; the consumer values the behavior lists. A behavior no program can reach in the page gets
-`golden_note` with the reason, and stays without fixtures; one whose fixtures reach some of its branches keeps them, and its
-`golden_note` names each branch they leave unreached as `` `<file>:<line>` `` and why no run reaches it. A platform or
-a page state cm6 reads is set by the runner, not a reason (`docs/workflow/specification.md` §5 item 3). Each throw of your chunk in `raw/throws.jsonl` gets the fixtures
-that reach it. Generators draw from `rng` of `"@harness/lib"` (reseeded by `ORACLE_SEED_SALT`) and state in their
-header the seed, the count and the checklist of `docs/workflow/specification.md` §5 item 5.
+For each chunk of the list, `python3 tools/spec_check.py <crate> --chunk <chunk>` passes: "0 have keys read after their
+op returned", "regenerated <chunk>: identical", "checks passed". Run them one at a time. Run `python3 tools/ledger.py
+checkpoint '<ops fixed; the chunk next>'` after each chunk passes. Your working files go in `.scratch/spec-auditor/<your
+id>/`, none under `docs/`. No commit: the orchestrator merges.
 
-## Combination generators: every run
-
-The chunk's fixtures cross each input its units read, but mostly one at a time: pairs of inputs a unit reads are each
-crossed alone and never together (M131, `docs/decisions/method.md` "2026-12-30 · M131"). You write one generator whose
-programs draw many of those inputs at once. The pilot is `docs/parity/ferrum-view/oracle/cm6/input/gen-combo.ts`: read
-its header and the shape of a program (the draws, the focal position, the actions each in a `try`, `COMBO_OUT`, the
-property ids printed at its end) and write yours the same way for your chunk.
-
-- **The generator**, `docs/parity/ferrum-view/oracle/cm6/<c>/gen-combo.ts`: about 200 programs, each drawing from
-  `rng(SEED + its index)` of `"@harness/lib"` (a new seed constant of yours), independently and at a chance each that
-  its header lists, several of the features the units of your section's scope read: the extensions and facets your
-  chunk's ops install, with values its fixtures use; the line separators and text classes; the platform flags those
-  units read; selections of one and of several ranges; decorations and widgets; and, where those units read them, line
-  wrapping, text direction, a theme giving a line class a larger font size. Documents short enough that the drawn
-  features meet at one position; then 2 to 6 of your chunk's actions (dispatches of changes, selections and effects;
-  measures, scrolls and resizes; the events its ops fire), each in a `try` as the pilot's, with a read of their results
-  after each. A draw is conditioned on another only to keep a program valid, and the header names each such condition.
-  With `COMBO_OUT=<file>` it writes there instead of `fixtures/<c>.jsonl`.
-- **Fixtures**: `item_id` null and `behaviors` empty, appended after your chunk's last (`fixtureWriter(path, false)`,
-  ids from the one after the file's last). Write no behavior, test, throws, contract, inventory or mutants row. Once the
-  generator writes its fixtures, name it last in your chunk's list of `docs/parity/ferrum-view/oracle/cm6/order.json`,
-  with one read and write of that file at that moment: runs on other chunks name their own generators beside you.
-- **Decorations that follow the document** (Q188): a program that draws decorations or atomic ranges and an action that
-  changes the document takes them from an op that holds the set in a `StateField` mapped through each transaction's
-  changes (as `mirrors/cm6/language/src/fold.ts:105` and `:128` do) and provides it to `EditorView.decorations` or
-  `EditorView.atomicRanges`. Add that op to your chunk's `interp.ts` where it is missing, with its kinds, its header
-  line and its `raw/positions.jsonl` rows; append those rows to the file in one append (Python `open(path, "a")`), never
-  by rewriting the file: runs on other chunks append beside you.
-- **The interpreter**: fix a defect of an existing op only where every earlier fixture regenerates identical
-  (`spec_check --chunk` prints `regenerated <c>: identical`), and name the fix in your report. An op that hands cm6 a
-  spec or data cm6 reads only on demand (a phrases object, a callback's characters) and does not `markRead` it when it
-  builds it is such a defect (`tools/cm6/program.ts`, "Reading every part of an input"): `spec_check` reports its key
-  unread in a program that leaves the trigger out. A feature the list above names whose op your interpreter lacks (a
-  selection of several ranges with its main index, a line separator, an inline widget, a facet's value) gets its op when
-  the op is one call of a cm6 public constructor, facet or method: write it with its kinds, its header line and its
-  `raw/positions.jsonl` rows (one append, as for the mapped op), every earlier fixture regenerating identical; otherwise your
-  generator would leave the feature out, and the pairs it forms with your units stay uncrossed. A set a program records
-  from the mapped op is read from the field that op installs (`state.field`), never from a set mapped beside it:
-  a replayer that maps a copy shows nothing of how the view maps its field. An op whose output needs a choice of what
-  to record is a question in `docs/parity/ferrum-view/raw/<c>-questions.jsonl` (the form in "Rows"; ids from the one
-  your section gives).
-- **Read** your chunk's `interp.ts` (its header lists every op) and its generators for their patterns; not the behaviors'
-  texts, except the one your section names for its known pair.
-- **Checkpoints**: `python3 tools/ledger.py checkpoint '<what is written; the part next>'` after each part (the draws,
-  the actions, the generator's run, the check, the seed counts).
-
-**Before you report**, `python3 tools/spec_check.py ferrum-view --chunk <c>` passes (give its last ten lines).
-
-**Final report:** for your section's known pair, the fixture ids at the committed seed whose program has it (the
-generator prints them at its end, read from each program's input and output) and the count at each of five fresh seeds
-(`ORACLE_SEED_SALT` 1 to 5, with `COMBO_OUT` in your `.scratch/` directory, never `fixtures/`); the count of actions
-recorded as an error and of programs an error ended; the machine time of one generator run; any op you added or fixed;
-your questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
-
+**Final report:** per op, the change (file and line) and the count of late keys before and after; per chunk, the three
+lines above of its `spec_check`; any listed read you did not fix and why; then the two lines `CLAUDE.md` "Reporting from
+a card" asks for.

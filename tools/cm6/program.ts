@@ -99,7 +99,10 @@
 // cm6 keeps and reads only on demand (a phrases object, the characters of a word-chars callback), calls `markRead` on
 // it when it builds it, since cm6 may never call or read it (`ext.wordChars` of ferrum-view's input and `ext.phrases` of
 // its decoration read lazily and failed only when a combination program left the trigger out: the method review of
-// 2026-12-30).
+// 2026-12-30). Replay checks this rule: `tracked` reports each key of an op's input first read after that op returned
+// and while it is not running again (`late`, by op and path), which tools/spec_check.py fails on as on a key nothing
+// read (the row "S4, the lazy-read check" of docs/parity/ferrum-view/plan.md). The evaluator reads a step's `as` and
+// `op` before the step runs, so that its own reads are never late.
 import {encode, decode} from "@harness/lib"
 
 export type Kind = "api" | "internal" | "identity" | "callbacks" | "harness"
@@ -149,15 +152,16 @@ export class Program {
     if (!def) throw new Error("interp: unknown op " + a.op)
     if (def.between) throw new Error(`interp: op ${a.op} runs only as a step of the program, not inside another op`)
     this.lang.ran.add(a.op)
-    const v = def.run(a, this)
+    const v = this.lang.tracker ? this.lang.tracker.running(a, () => def.run(a, this)) : def.run(a, this)
     if (this.lang.watched.has(a.op)) collectNumbers(v, this.lang.numbers)
     return v
   }
   steps(steps: any[]): void {
     for (const s of steps) {
       if ("if" in s && !this.ev(s.if)) { markRead(s); continue }
+      const as = s.as, name = s.op
       const r = this.op(s)
-      if (s.as !== undefined && s.op != "map") this.vars[s.as] = r
+      if (as !== undefined && name != "map") this.vars[as] = r
     }
   }
   fill(t: any): any {
@@ -179,21 +183,53 @@ export function throwSite(e: any): string {
   return m ? `mirrors/cm6/${m[1]}/src/${m[2]}:${m[3]}` : ""
 }
 
-/** A view of `root` that records the path of every own key read, at any depth (replay, in Node or in the page). */
+/** A view of `root` that records the path of every own key read, at any depth (replay, in Node or in the page).
+ * `running(a, f)` runs `f`, the op whose input is `a`, as `Program.op` and the evaluator do when a language holds the
+ * tracker; `late` maps each key first read after the op whose input holds it returned, and while no run of that op
+ * is going on (a `map` body runs again: not late), to "<op> <path>", array indexes written []. */
 export function tracked(root: any) {
-  const read = new Set<string>(), cache = new WeakMap<object, any>()
-  const wrap = (o: any, path: string): any => {
+  const read = new Set<string>(), cache = new WeakMap<object, any>(), where = new WeakMap<object, [any, string, string]>()
+  const done = new Map<string, string>(), live = new Map<string, number>(), late = new Map<string, string>()
+  // the input's own keys: a key a program adds at run time (array.push on a value bound by let) is no key of an op's input
+  const own = new Set<string>()
+  const walk = (o: any, path: string) => { if (o && typeof o == "object") for (const k of Object.keys(o)) { own.add(path + "/" + k); walk(o[k], path + "/" + k) } }
+  walk(root, "")
+  const wrap = (o: any, path: string, shown: string): any => {
     if (!o || typeof o != "object") return o
     let px = cache.get(o)
-    if (!px) cache.set(o, px = new Proxy(o, {get(t, k, r) {
-      const v = Reflect.get(t, k, r)
-      if (typeof k != "string" || !Object.prototype.hasOwnProperty.call(t, k) || (Array.isArray(t) && k == "length")) return v
-      read.add(path + "/" + k)
-      return wrap(v, path + "/" + k)
-    }}))
+    if (!px) {
+      cache.set(o, px = new Proxy(o, {get(t, k, r) {
+        const v = Reflect.get(t, k, r)
+        if (typeof k != "string" || !Object.prototype.hasOwnProperty.call(t, k) || (Array.isArray(t) && k == "length")) return v
+        const at = path + "/" + k, name = shown + "/" + (Array.isArray(t) ? "[]" : k)
+        if (!read.has(at)) {
+          read.add(at)
+          // the nearest op input above the key: late if that op returned and does not run now
+          if (done.size && own.has(at)) for (let up = at.lastIndexOf("/"); up >= 0; up = at.lastIndexOf("/", up - 1)) {
+            const base = at.slice(0, up), op = done.get(base)
+            if (op !== undefined) { if (!live.get(base)) late.set(at, op + " " + name); break }
+            if (live.get(base)) break
+            if (up == 0) break
+          }
+        }
+        return wrap(v, at, name)
+      }}))
+      where.set(px, [o, path, shown])
+    }
     return px
   }
-  return {view: wrap(root, ""), read}
+  const running = <T>(a: any, f: () => T): T => {
+    const w = where.get(a)
+    if (!w) return f()
+    const [t, path] = w
+    live.set(path, (live.get(path) ?? 0) + 1)
+    let v: T
+    try { v = f() } finally { live.set(path, live.get(path)! - 1) }
+    // an op that threw left the rest of its input to the evaluator's markRead: only a return makes later reads late
+    if (typeof t.op == "string") done.set(path, t.op)
+    return v
+  }
+  return {view: wrap(root, "", ""), read, running, late: () => [...new Set(late.values())]}
 }
 
 /** The keys of `inp` that `read` (of `tracked`) does not hold, outside the descriptive top-level keys; array indexes
@@ -238,6 +274,8 @@ export class Language {
   /** The stack of the uncaught throw whose `thrownAt` is "": in the page every frame names the bundle, and
    * tools/cm6/browser.ts maps them to cm6's sources with the bundle's source map. */
   thrownStack: string | null = null
+  /** Set by replay to the input's `tracked`: each op runs through its `running`, which finds keys read late. */
+  tracker: ReturnType<typeof tracked> | null = null
   /** `descriptive`: the top-level input keys no op reads. `setup`: builds, from the decoded input, what the chunk's
    * ops need before the steps run (it becomes `p.chunk`); it runs inside the capture, so a throw in it is an output. */
   constructor(readonly chunk: string, readonly descriptive: readonly string[], readonly setup?: (input: any, p: Program) => any) {
@@ -319,11 +357,15 @@ export class Language {
       if (!program) return {ok: encode(p.ev(inp))}
       for (const s of inp.steps) {
         if ("if" in s && !p.ev(s.if)) { markRead(s); continue }
-        const def = this.ops.get(s.op)
+        const as = s.as, name = s.op, def = this.ops.get(name)
         let r
-        if (def?.between) { yield s; this.ran.add(s.op); r = def.run(s, p); if (this.watched.has(s.op)) collectNumbers(r, this.numbers) }
+        if (def?.between) {
+          yield s; this.ran.add(name)
+          r = this.tracker ? this.tracker.running(s, () => def.run(s, p)) : def.run(s, p)
+          if (this.watched.has(name)) collectNumbers(r, this.numbers)
+        }
         else r = p.op(s)
-        if (s.as !== undefined && s.op != "map") p.vars[s.as] = r
+        if (as !== undefined && name != "map") p.vars[as] = r
       }
       return {ok: encode(p.fill(inp.out))}
     } catch (e: any) {

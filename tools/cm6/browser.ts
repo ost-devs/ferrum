@@ -191,7 +191,7 @@ class Cdp {
 }
 
 /** What one input gave in the page: as tools/cm6/replay.ts's `replayOne` gives it in Node. */
-export type One = {output: any, unread: string[], ran: string[], numbers?: number[], thrownAt: string | null}
+export type One = {output: any, unread: string[], late?: string[], ran: string[], numbers?: number[], thrownAt: string | null}
 
 /** The page terminated an evaluation at its time limit (Runtime.evaluate `timeout`). */
 class Terminated extends Error {}

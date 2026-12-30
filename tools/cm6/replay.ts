@@ -17,6 +17,9 @@
 //                              outputs are appended to .scratch/replay-differ/<crate>-<chunk>.jsonl (M130)
 //   unread: {path: fixtures}   input keys nothing read, outside the descriptive keys the interpreter names; array
 //                              indexes are written []; unreadFixtures: the fixtures that have one
+//   late: {"op path": fixtures}   keys of an op's input first read after that op returned (`tracked` of
+//                              tools/cm6/program.ts: an op that hands cm6 data it reads on demand without markRead);
+//                              lateFixtures: the fixtures that have one
 //   descriptiveText: [ids]     a descriptive key that holds a call as text (a string under expr, call or code; a
 //                              string with a parenthesis, a space or = under op, ops or calls)
 //   literalOut: [ids]          an `out` template with a leaf that is not {"$": name}: an expected value in the input
@@ -47,11 +50,13 @@ function literalLeaf(t: any): boolean {
   return true
 }
 
-type One = {output: any, unread: string[], ran: string[], numbers?: number[], thrownAt: string | null}
+type One = {output: any, unread: string[], late?: string[], ran: string[], numbers?: number[], thrownAt: string | null}
 function replayOne(lang: Language, input: any): One {
   const inp = decode(input), t = tracked(inp)
-  const output = lang.evaluate(t.view)
-  return {output, unread: unreadPaths(inp, t.read, lang.descriptive), ran: [...lang.ran], numbers: [...lang.numbers], thrownAt: lang.thrownAt}
+  lang.tracker = t
+  let output
+  try { output = lang.evaluate(t.view) } finally { lang.tracker = null }
+  return {output, unread: unreadPaths(inp, t.read, lang.descriptive), late: t.late(), ran: [...lang.ran], numbers: [...lang.numbers], thrownAt: lang.thrownAt}
 }
 
 // REPLAY_ORACLE=<dir>: the interpreters are <dir>/<chunk>/interp.ts, a copy of the crate's oracle/cm6/ that a reference
@@ -95,6 +100,7 @@ async function chunkReport(crate: string, chunk: string) {
   const language = new Set(new Language("", []).ops.keys())
   const named = (text: string, op: string) => new RegExp("(^|[^\\w.])" + op.replace(/[.$]/g, "\\$&") + "([^\\w.]|$)", "m").test(text)
   const rep = {chunk, fixtures: 0, differ: [] as string[], unread: {} as Record<string, number>, unreadFixtures: 0,
+    late: {} as Record<string, number>, lateFixtures: 0,
     descriptiveText: [] as string[], literalOut: [] as string[], noCm6Op: [] as string[],
     opsWithoutKinds: [...lang.ops].filter(([, d]) => !d.kinds.length).map(([n]) => n),
     opsNotInHeader: [...lang.ops.keys()].filter(n => !(language.has(n) ? named(shared, n) : named(own, n) || named(pageDoc, n))),
@@ -132,6 +138,8 @@ async function chunkReport(crate: string, chunk: string) {
     if (one.thrownAt != null) rep.thrown[fx.id] = one.thrownAt
     for (const p of one.unread) rep.unread[p] = (rep.unread[p] ?? 0) + 1
     if (one.unread.length) rep.unreadFixtures++
+    for (const p of one.late ?? []) rep.late[p] = (rep.late[p] ?? 0) + 1
+    if (one.late?.length) rep.lateFixtures++
     const inp = fx.input && typeof fx.input == "object" ? fx.input : {}
     if (lang.descriptive.some(k => k in inp && jsText(k, inp[k]))) rep.descriptiveText.push(fx.id)
     if (Array.isArray(inp.steps) && literalLeaf(inp.out)) rep.literalOut.push(fx.id)
