@@ -1290,3 +1290,49 @@ Each call's figure is the median size of this crate's consultant calls (about 21
   - `gutter` F0272 (`view.cm6.317`) and `view` F0298, F0299 (`view.cm6.014`), by id.
 - Each fixture's id and item were read from its file. Fixture ids are per chunk.
 - `tools/spec_check.py:844-850` checks that every fixture a row of `raw/decisions.jsonl` lists exists and is listed once. Its logic was run by a script over the rows and the fixture files, 2026-12-30: no finding.
+
+## 2026-12-30 · S5 call 2 (3): a view after `destroy`; Q152, Q196, Q88
+
+**Question.** cm6's `destroy` leaves the view callable. Calls after it give results that no editor needs:
+- `update` and `setState` store the state and return, and `measure` returns at once.
+- `plugin()` gives a destroyed plugin's value (Q152).
+- `coordsAtPos` reads the tile tree `destroy` left. It gives null, a JavaScript `TypeError`, a `RangeError` or "No tile at position", depending on block wrappers and on the state stored afterwards (Q196).
+- The print handler's timer calls `requestMeasure` on the view after `destroy` (Q88).
+
+What does a Ferrum view give after `destroy`?
+
+**Decision.** `EditorView::destroy` takes the view by value, so no call reaches a destroyed view (`design.md` §2; `raw/decisions.jsonl` `view.cm6.048.d1`).
+- `destroy` does what cm6's does, in cm6's order.
+- Deferred work finds no view and does nothing, whatever handle call 13 gives it.
+- A view dropped without `destroy` runs no application code.
+- The replayer leaves out an op whose receiver is a destroyed view, with the reason `type`, found from the program, so the row lists no fixture. An op that reads what `destroy` did to the platform is compared through what `destroy` asked the fake surface.
+- Whether `destroy` returns the last state is call 13's form.
+
+**Why.**
+- *The reason cm6 keeps a destroyed view callable does not hold in Rust.* cm6's own doc comment says the view "can no longer be used after calling this" (`mirrors/cm6/view/src/editorview.ts:899-902`). Its guards exist because JavaScript cannot stop a pending timeout or a stored reference from reaching the object: "Make interacting with a destroyed editor view do nothing, rather than crash, to avoid tripping people up with pending timeouts and such" (`mirrors/cm6/view/CHANGELOG.md:2154`, 0.19.8). That is garbage collection and object identity, a limit of cm6's stack. In Rust, the owner of a value that `destroy` consumes cannot call it again, and deferred work reaches the view only through what the view or the surface holds, which goes with it.
+- *Nothing the person editing or the application can use is lost.*
+  - A state stored after `destroy` is drawn by nobody, and the application can read the state only from the destroyed view itself.
+  - A destroyed plugin's value is one whose `destroy` has run.
+  - `coordsAtPos` gives crashes that cm6's own 0.19.8 entry calls the thing to avoid.
+  - The single read an application may want from a destroyed view, its last state, it takes before `destroy`, or from `destroy`'s return if call 13 gives it one.
+- *Why not reproduce cm6 with a `&mut self` destroy.* A faithful port would give Q196's crashes: a missing parent is a panic, and `BidiSpan.find` and `resolveBlock` throw explicitly. But every application would then carry a view that compiles for every call and panics for some, with no reason an editor needs. D11's floor is what cm6 gives for every input Ferrum's types can express. The form of `destroy` is a decision about which inputs are expressible, and this one is taken for the person editing and the application, not to dodge a fixture.
+- *The form must be decided now.* D16 delays a replacing change to the delta only when making it later breaks no API. Changing `&mut self` to `self` later would break every caller of `destroy`.
+
+**Alternatives.**
+- *`destroy(&mut self)` with cm6's results.* Lost: an API that lets a dead view be called, to reproduce crashes. Kept by it: about 211 fixtures compared after their `destroy` (a script over the committed fixtures, below), which record nothing an editor needs.
+- *`destroy(&mut self)` with every call after it doing nothing and every query giving `None`.* This is an improvement over Q196's crashes. Lost: the guarantee comes from code rather than from the type. It also still needs a decision per query of what "nothing" returns, for calls nobody should make.
+- *A `Drop` that runs `destroy`.* Lost: application code runs while a panic unwinds (D13, entry "S5 call 2 (1)").
+
+**Confidence.** High on the observable decision. Medium-high on the form "by value". Call 13's ownership model could give deferred work handles that outlive the view, and then `destroy` consumes the owner while the handles find nothing. The rule "no call reaches a destroyed view, and deferred work does nothing" holds either way.
+
+**Reopens.** An application that needs a destroyed view's state or plugins after `destroy` and cannot take them before. An ownership model in call 13 in which the view cannot be consumed: the observable rule above then binds the form that model gives.
+
+**Expectations.** None.
+
+**Binding text.** `docs/parity/ferrum-view/design.md` §2. `raw/decisions.jsonl` `view.cm6.048.d1`. Q88, Q152 and Q196 removed from `questions.md`.
+
+**Checked against.**
+- `mirrors/cm6/view/src/editorview.ts`, read: `:163` (`destroyed` is private: no mirrored package reads it, by a grep of `mirrors/cm6/*/src`), `:264-267`, `:360-363`, `:422`, `:617-620`, `:899-915`.
+- `mirrors/cm6/view/CHANGELOG.md:2154`.
+- The behaviors of the row, each found in `raw/behaviors.jsonl`.
+- The count of fixtures with an op on a view after its `destroy`, by a script over the committed `fixtures/*.jsonl` (2026-12-30, before the *Combination ops* runs merged): 211, of which `render` 97, `view` 51, `tooltip` 25, `layer` 16, `extension` 13, `gutter` 5, `input` 4. Among those ops, `view.dispatch` occurs 118 times, `view.connected` 48 and `view.plugin` 11.
