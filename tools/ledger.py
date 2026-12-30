@@ -550,7 +550,9 @@ def watch(target, args):
     .claude/hooks/stop_line.py turns into a message in its context, and keep watching, printing nothing: the worker's
     own report brings its account and wakes the session. --stop <tokens>: print one line and exit, which wakes the
     session to stop a worker that did not report. The flag file is removed when the watcher exits, and a stale one of
-    the same agent when a watcher starts (a resumed worker)."""
+    the same agent when a watcher starts (a resumed worker). A watcher that starts takes over: an earlier one of the
+    same agent ends at its next poll, or its old lines would flag the resumed worker again (Input fix stopped twice
+    before its line that way, 2026-12-30)."""
     import glob, signal, time
     for s in (signal.SIGTERM, signal.SIGHUP): signal.signal(s, lambda *_: sys.exit(0))  # TaskStop: still remove the flag
     resume = "--resume" in args
@@ -586,9 +588,16 @@ def watch(target, args):
     agent = re.sub(r"^agent-|\.jsonl$", "", os.path.basename(target))
     flag = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".scratch", "stop-line", agent)
     if os.path.exists(flag): os.remove(flag)  # a resumed worker: its last line's message is spent
+    owner = os.path.join(os.path.dirname(flag), "watchers", agent)  # the pid of the agent's latest watcher
+    os.makedirs(os.path.dirname(owner), exist_ok=True)
+    with open(owner, "w") as f: f.write(str(os.getpid()))
+    def mine():
+        try: return open(owner).read() == str(os.getpid())
+        except FileNotFoundError: return False
     first, many = True, resume
     try:
         while True:
+            if not mine(): return print("another watcher of this worker took over: this one ends")
             found = glob.glob(pattern)
             if len(found) > 1: found, many = [newest(found, quiet=many)], True
             if not found and time.monotonic() - started > find:
@@ -611,7 +620,9 @@ def watch(target, args):
                     return
             time.sleep(poll)
     finally:
-        if os.path.exists(flag): os.remove(flag)
+        if mine():
+            os.remove(owner)
+            if os.path.exists(flag): os.remove(flag)
 
 
 if __name__ == "__main__":
