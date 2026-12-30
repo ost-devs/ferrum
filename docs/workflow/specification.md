@@ -178,7 +178,7 @@ For every item in scope (`CORE`, `CONTRACT`, the core-owned part of `SURFACE`, a
 - scenario, action and expected result;
 - the behaviors it covers, of whichever chunk: those whose result its assertions check (§4). A behavior written after the row is added to the row's `behaviors` by the run that writes the behavior;
 - a class:
-  - `LOGIC-ONLY`: depends only on state;
+  - `LOGIC-ONLY`: its asserted values come from the state and the test's actions through logic the crate ports (a view's model and the calls it makes to client code included), and none depends on a layout parameter or asserts DOM structure;
   - `NEEDS LAYOUT`: needs the layout fake; name its parameters;
   - `NEEDS GRAMMAR`: needs a grammar; name it and list which values depend on it;
   - `DOM-ONLY`: asserts DOM structure only. Give the reason and the semantic the case pins down, which may be portable even when the assertion is not.
