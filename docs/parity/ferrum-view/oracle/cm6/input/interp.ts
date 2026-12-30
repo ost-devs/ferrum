@@ -517,6 +517,17 @@
 //                                   gets an own getSelection returning null, which cm6's getSelection then calls
 //                                   (mirrors/cm6/view/src/dom.ts:11-12): a root whose selection is unavailable, as the
 //                                   Selection API gives null for a document without a browsing context
+//
+// S4 second sample, input fix (docs/parity/ferrum-view/oracle/cm6/input/gen-fix-s2.ts; the card's section "input,
+// second sample"): a dropped file whose read fails.
+//   page.failingReader {prefix}     [undefined] {harness}: window.FileReader is replaced, for the rest of the program,
+//                                   by a subclass whose readAsText(file), for a File whose name starts with prefix,
+//                                   reads nothing and dispatches an Event "error" on the reader in a microtask (cm6's
+//                                   reader.onerror runs, reader.onload never; reader.result stays null), and reads
+//                                   every other file as FileReader does: a file the browser fails to read, which
+//                                   handlers.drop counts as finished (mirrors/cm6/view/src/input.ts:763-767)
+// Addition to an op above: clip.files takes data ({type: text}): before the files are added, setData(type, text) for
+//   each key of data, in its order (a drop that carries files and text together); without data it is as before.
 import {EditorView, ViewPlugin, Decoration, WidgetType, keymap, dropCursor, rectangularSelection, crosshairCursor, lineNumbers,
   gutter, placeholder, highlightSpecialChars} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, Transaction, RangeSet, ChangeSet, Text} from "@codemirror/state"
@@ -900,6 +911,7 @@ o("page.size", ["harness"], () => ({innerWidth: window.innerWidth, innerHeight: 
 o("clip.data", ["harness"], a => { const d = new DataTransfer(); markRead(a.data); for (const k in a.data) d.setData(k, a.data[k]); return d })
 o("clip.files", ["harness"], a => {
   const d = new DataTransfer(); markRead(a.files)
+  if (a.data) { markRead(a.data); for (const k in a.data) d.setData(k, a.data[k]) }
   for (const f of a.files) d.items.add(new File([f.text], f.name))
   return d
 })
@@ -1207,5 +1219,18 @@ o("page.rootSelectionNull", ["harness"], (a, p) => {
   const root: any = (p.ev(a.view) as EditorView).root
   if (root.nodeType != 11) throw new Error("page.rootSelectionNull: the view's root is not a shadow root")
   Object.defineProperty(root, "getSelection", {value: () => null, configurable: true})
+  return undefined
+})
+
+// S4 second sample, input fix (gen-fix-s2.ts)
+o("page.failingReader", ["harness"], a => {
+  const prefix = String(a.prefix), Real = (window as any).FileReader
+  class FailingReader extends Real {
+    readAsText(file: File, enc?: string) {
+      if (file.name.startsWith(prefix)) queueMicrotask(() => (this as any).dispatchEvent(new Event("error")))
+      else super.readAsText(file, enc)
+    }
+  }
+  ;(window as any).FileReader = FailingReader
   return undefined
 })

@@ -282,22 +282,6 @@ tools/spec_verify.py ferrum-view check` (its first line: the outcome rows still 
 mutant's new outcome, or the run that shows the note wrong); the behaviors and fixtures you added; your questions' ids;
 then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## input, second sample
-
-<!-- refs:planned docs/parity/ferrum-view/raw/input-questions.jsonl -->
-
-**Redoes:** none
-
-- Chunks `input`: 16 mismatches priced: the 7 `mismatches` lists (3 high) and 9 items of the plan row.
-- Generator: `docs/parity/ferrum-view/oracle/cm6/input/gen-fix-s2.ts`, ids from F1219.
-- Questions: ids from `input-q34`.
-- Beside the mismatches:
-  - `view.EditContextManager.constructor.B13`'s text marked not ported, as its unit's reason has it
-    (`docs/decisions/ferrum-view.md` "2026-12-27 · Q181 and Q182", `sed -n '966,1010p'`).
-  - The 8 behaviors of `input` whose `golden_note` names a site in backticks: read each against cm6's code and the
-    fixtures that now reach its site, and correct any whose text states the effect of a branch the note says no input
-    reaches by the form of the section "Rows" (Q181).
-
 ## input, second sample: `DROP` rows
 
 **Redoes:** none
