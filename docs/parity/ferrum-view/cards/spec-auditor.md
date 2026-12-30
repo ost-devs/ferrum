@@ -1,6 +1,6 @@
 # spec-auditor card: ferrum-view, S5's runs ordered (@codemirror/view 6.44.3, mirror commit a257380)
 
-Your assignment names your section: *Theme resolution*, ordered by S5 calls 9 and 10 (`docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
+Your assignment names your section: *Input lengths*, ordered by S5 calls 8 and 12, or *Theme resolution*, by calls 9 and 10 (`docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
 and the section "Rows" hold what you write. Everything you need is here; `docs/workflow/specification.md` §5, §6 and §8
 is the method behind it, for when this card is not enough.
 
@@ -106,6 +106,62 @@ a page state cm6 reads is set by the runner, not a reason (`docs/workflow/specif
 that reach it. Generators draw from `rng` of `"@harness/lib"` (reseeded by `ORACLE_SEED_SALT`) and state in their
 header the seed, the count and the checklist of `docs/workflow/specification.md` §5 item 5.
 
+
+## input lengths: input, tooltip
+
+**Redoes:** none
+
+Your chunks: `input`, then `tooltip` (item 6 alone). Write every item of `input` before you read for `tooltip`. In items 1 to 5
+cm6 counts an amount in UTF-16 units, or places a second cursor by an offset: Ferrum counts bytes for positions and UTF-16 units for amounts (D1), so an
+implementation that mixes the two passes every fixture written so far. Each item is a fixture that such an implementation fails. Choose
+the input yourself, and show the property by the output: a program whose output is the same with the amount counted in bytes
+shows nothing. The behavior's text is corrected, with its `corrected` entry, where it does not say what the fixture shows.
+
+1. **`view.applyDefaultInsert.B10`**: outside the copy conditions, with a second cursor after the change, (a) a replacement that changes
+   the text's length; (b) one that keeps its UTF-16 length and changes its UTF-8 length; (c) one that shortens the document so that
+   the second cursor's old offset lies past its end, which throws. `docs/parity/ferrum-view/oracle/cm6/input/probe-call8.ts`,
+   cases `multi`, shows the three on cm6. The throw is a row of `raw/throws.jsonl` if none covers it (the rows of
+   `checkSelection` there have other conditions).
+2. **`view.applyDefaultInsert.B1`**: the atomic branch taken with a second cursor, which the transaction drops (the same probe, "atomic
+   with a second cursor").
+3. **`view.applyDefaultInsert.B5`**: a composition change whose end lies at most 10 UTF-16 units and more than 10 UTF-8 bytes
+   before the main selection's end, with a second cursor that receives the copy.
+4. **`view.rectangleFor.B1`**: a rectangle with an end at most 2000 UTF-16 units and more than 2000 UTF-8 bytes into its line, which
+   stays in column mode.
+5. **`view.absoluteColumn.B1`**: a rectangle that starts and ends at the ends of wrapped lines (the same probe, `rect`).
+6. **`view.HoverPlugin.activateHover.B2`** (`tooltip`) says that a rejected request stays pending, so that the next update asks the
+   source again 20 ms later (`view.HoverPlugin.update.B1`), with a fixture that shows it:
+   `docs/parity/ferrum-view/oracle/cm6/tooltip/probe-call12.mts`, case "rejected", is the program.
+7. and 8. **`view.handlers.mousedown.B8`** says what `docs/parity/ferrum-view/design.md` §4.5 says, its table included; read that
+   section first: it is decided and binds, and the text written before the table is wrong where they differ. A fixture of each of these, every
+   press trusted (`input.mouse`):
+   - on a selection the platform shows, a press and a release in place of the middle button, of the secondary button, and of the
+     primary button with Shift (`docs/parity/ferrum-view/oracle/cm6/input/probe-press-shown.mts` and `probe-press-rest.mts` beside it);
+   - within 2000 ms of a touch: a press and a release in place on a shown selection; a double and a triple click; and a move
+     before the release (`probe-press-rest.mts`, its cases "after a touch");
+   - a press during which `clickAddsSelectionRange` throws, released in place.
+
+   The behavior names the fixtures with the table's case each records; read each output against the table before you name it.
+   A result the table does not give is a question of yours, with the table's result and the output side by side; never a
+   change of the table. `probe-press-rest.mts` copies this chunk's directory under `.scratch/` when it runs; no item needs its addition to the interpreter.
+9. **References to that behavior**, text only. The sentences of `view.MouseSelection.constructor.B1` and
+   `view.MouseSelection.select.B1` on what the browser does after a trusted press that was not prevented become a reference
+   to `view.handlers.mousedown.B8`. `view.eventBelongsToEditor.B4` says that such a press in a widget changes no selection in Ferrum
+   (`design.md` §4.5), and that F0371's transaction is Chrome's hit test on the widget's text. Each with its `corrected` entry.
+
+New fixtures of `input` go in one new generator, `gen-fix-4.ts` beside the others in `docs/parity/ferrum-view/oracle/cm6/input/`,
+named last in `input`'s list of `docs/parity/ferrum-view/oracle/cm6/order.json`, ids from F1659. That of `tooltip` goes in
+`gen-fix-3.ts` in `docs/parity/ferrum-view/oracle/cm6/tooltip/`, named the same way, ids from F0727. Shape: `gen-fix-3.ts` of `input`
+and `gen-fix-2.ts` of `tooltip`, the last ones written. Every fixture already recorded regenerates identical.
+
+**Before you report**, `python3 tools/spec_check.py ferrum-view --chunk input` and `python3 tools/spec_check.py ferrum-view
+--chunk tooltip` pass (give the last ten lines of each), and `python3 tools/spec_mutants.py ferrum-view input --check` and the
+same with `tooltip` list nothing unsettled. The two whole checks take several minutes each: run each once, when its chunk's rows are final,
+and `--no-run` while you work.
+**Final report:** per item, the ids written or corrected and the property its output shows; the fixtures of items 7 and 8 with the
+table's case each records; the questions raised; then the two lines `CLAUDE.md` "Reporting from a card" asks for.
+
+Question ids: from `input-q38` and from `tooltip-q15`.
 
 ## theme resolution: render, layer
 
