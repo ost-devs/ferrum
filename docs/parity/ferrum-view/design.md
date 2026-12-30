@@ -2,7 +2,7 @@
 
 The Rust design of `ferrum-view`, the port of the platform-independent part of `@codemirror/view` (`docs/workflow/specification.md` §7). Written by the consultant at S5, one section per call of `docs/parity/ferrum-view/plan.md` "S5: the calls"; the record of each choice is in `docs/decisions/ferrum-view.md` under the call's entry. What binds beside this file: `.claude/rules/decisions.md` (every row), `.claude/rules/rust-naming-decisions.md`, the decisions about single items in `docs/parity/ferrum-view/raw/decisions.jsonl`, which this file does not repeat, and `docs/parity/ferrum-state/design.md` where this file names it. Where Ferrum can be better than cm6: `raw/improvements.jsonl`.
 
-Sections still to be written by later calls: the error contract per precondition, the checks a fixture cannot give, the native opportunities (call 14); the replayer's rows (calls 15, 16).
+Sections still to be written by later calls: the replayer's rows (calls 15, 16).
 
 ## 1. Errors and panics (D13)
 
@@ -50,6 +50,49 @@ What ends the process even so: an application built with `panic = "abort"`; a pa
 ### 1.5 The replayer
 
 An error a fixture records in the exception sink's log is compared as `docs/parity/ferrum-state/design.md` §10 "Engine errors" compares a thrown one: an engine `TypeError` by its name, any other by its name and its message. The harness op `page.errors` of `oracle/cm6/tooltip/interp.ts` (the names of the errors the page reports as uncaught) has as counterpart the panics the entry points of 1.4 returned during the program, each named by the same rule; F0463 and F0464 of `fixtures/tooltip.jsonl` compare it (Q166). Its replay row is call 15's.
+
+### 1.6 The error contract per precondition
+
+Record: `docs/decisions/ferrum-view.md` "2026-12-30 · S5 call 14 (1)". `raw/throws.jsonl` holds 57 rows. Each falls in one of the groups below; the behaviors a row names say when it fires, and §1.1, §1.3 and §1.4 say what happens after it.
+
+**A panic with cm6's message, a variant of this crate's `Error`** (`#[non_exhaustive]`, `Display` cm6's message; the form is `docs/parity/ferrum-state/design.md` §5's):
+
+| Variant | Message | Fires in |
+|---|---|---|
+| `EmptyMark` | `Mark decorations may not be empty` | `range` of a mark |
+| `LineRangeNotEmpty` | `Line decoration ranges must be zero-length` | `range` of a line decoration |
+| `InvalidReplaceRange` | `Invalid range for replacement decoration` | `range` of a replacement |
+| `WidgetRangeNotEmpty` | `Widget decorations can only have zero-length ranges` | `range` of a widget |
+| `UnknownModifier { modifier }` | `Unrecognized modifier name: <modifier>` | the first key after the keymap changed: `run_scope_handlers`, and the entry point of a key |
+| `KeyBindingConflict { name }` | `Key binding <name> is used both as a regular binding and as a multi-stroke prefix` | the same |
+| `UpdateInProgress` | `Calls to EditorView.update are not allowed while an update is in progress` | `update`, `dispatch` |
+| `SetStateInProgress` | `Calls to EditorView.setState are not allowed while an update is in progress` | `set_state` |
+| `StaleTransaction` | `Trying to update state with a transaction that doesn't start from the previous state.` | `update`, `dispatch` |
+| `LayoutReadInUpdate` | `Reading the editor layout isn't allowed during an update` | every method that reads geometry (`readMeasured`'s callers) |
+| `BlockDecorationFromPlugin` | `Block decorations may not be specified via plugins` | `EditorView::new`, `update`, `dispatch`, `set_state`, a frame |
+| `LineBreakReplacedFromPlugin` | `Decorations that replace line breaks may not be specified via plugins` | the same |
+| `NoTileAtPosition { pos }` | `No tile at position <pos>` | `coords_for_char` past the document's end; a frame, and each method that measures, while a scroll target lies past the end. `update` clips the target of an effect to the document before the transaction, so a transaction that shortens the document leaves one there when it scrolls to a place past its own end; until the target goes, a transaction that changes the document fails too, as `ferrum-state`'s position past the end (`docs/parity/ferrum-view/oracle/cm6/view/probe-editorview-shrink.ts`). `view.imp.085` removes the case |
+| `UnsupportedSelector { selector }` | `Unsupported selector: <selector>` | `EditorView::theme`, `base_theme` |
+| `NestedRuleWithoutParent { selector }` | `The value of a property (<selector>) should be a primitive value.` | `EditorView::theme`, `base_theme`, a `StyleModule` |
+
+**A panic of `ferrum-state`, which passes through unchanged**: a position past the end (`Text::line_at`, `ChangeDesc::map_pos`), two configurations that differ (`combine_config`), ranges out of order (`RangeSetBuilder`, `RangeSet::of`), a selection outside the document, an invalid spec given to `dispatch`, and the dialog field a reconfiguration removed while the dialog's result was pending (`EditorState::field`, in the queue of §4.8, so §1.4 catches it). `Error` has no variant for them; the public function that reaches one links the callee's `# Panics` or states the condition on its own inputs.
+
+**A panic with a message of Ferrum's own**, whole here and compared by a written test. A new one is added here by a decision, not by the code.
+
+| Panic | Message | Where |
+|---|---|---|
+| a position that is not on a `char` boundary (D1) | `ferrum-state`'s: `Position <pos> is not on a character boundary of the document` | every method of the view that takes a position, before anything else it does with the document; a position the view received with no document (a decoration's range, a tooltip's `pos`, a scroll target) where it is first used with one: where the line is built, or in `coords_at_pos` |
+| a surface's number outside §3.1's domain | `The surface answered <method> with <value>, which is not <domain>`; `<method>` is §10.1's name, `<domain>` one of `finite`, `a size`, `a rectangle` | where the core first reads the answer |
+| a pattern's range outside its text or inside a character (§9.4) | `A pattern matched <start>..<end>, which is not a range of characters of its text` | `MatchDecorator::create_deco`, `update_deco`, before the client's function runs |
+| an element inserted into itself or into one it holds (§6.3) | `An element cannot be inserted into itself or into an element it holds` | the calls of `Element` that insert |
+| one panel constructor given twice, at the next update that takes the changed branch (`view.panelPlugin.update.B7`, an engine `TypeError`), until `view.imp.094` | `A panel constructor is given twice` | the panel plugin's update: §1.1 reports it and closes every panel, as in cm6 |
+| no line in the viewport (`view.ViewState.measure.B15`, an engine `TypeError`), until `view.imp.022` | `The viewport holds no line` | `line_block_at_height`, a frame |
+
+**An `Err`, never a panic**: an offset of the text-input protocol inside a surrogate pair (§10.3), `Error::OffsetInsideSurrogatePair { offset }`, `Offset <offset> is inside a surrogate pair of the input window`.
+
+**No counterpart.** By type or form, each with its decision: the `g` flag and a `MatchDecorator` with nothing to make (`view.cm6.212.d2`, §7.1), the joined expression V8 refuses (§7.1), a modifier name `crosshair_cursor` does not know (an enum, D12), an attribute name or a class the DOM refuses (`view.cm6.079.d1`, `view.cm6.307.d1`, `view.cm6.317.d1`), a dialog's selector (`view.cm6.320.d1`), a child a client put in a layer (`view.cm6.311.d1`), `window` missing (§1.2), a negative scroll target (D12). Reached by no public call, and so stated by no `# Panics` text: `BidiSpan.find`'s `Index out of range`, `TextStream.next`'s `Ran out of text content when drawing inline views`, `Tile.posBefore`'s `Invalid child in posBefore`, `TilePointer.advance` past the tree, and `ViewUpdate`'s composition of a transaction from another document. The private code keeps cm6's message as a literal where cm6 has one, since fixtures read these members through `__test`.
+
+**What a caller cannot test first.** D13 rests on a caller that can. Three conditions have no public test, in cm6 or here: whether an update is running (`UpdateInProgress`, `SetStateInProgress`, `LayoutReadInUpdate`). The documentation of each names what to do in its place: a measure request to read the layout, `weak()` with a timer or §4.8's queue to dispatch. A public test is `view.imp.095`. Whether a position can be given to the document at all is one test, `Text::is_char_boundary`, which `ferrum-state` has and which answers false past the end.
 
 ## 2. A destroyed view
 

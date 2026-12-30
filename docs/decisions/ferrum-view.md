@@ -2560,3 +2560,28 @@ Decided by the consultant, at S5 call 13.
 **Checked against.** The `question` of each kept row of `raw/contracts.jsonl` (its opening sentences, not its `logic`) and §3's questions 1 to 31, read beside the methods; every number of §3 appears in a table of §10 or, for 7, 11 and 23, in an entry point, an order and the event's target; `mirrors/cm6/view/src/dom.ts:126-132`, `docview.ts:546-551`, `keymap.ts:272`, `input.ts:108-114`, `:619`; `oracle/design/forms.rs` runs the trait as an object, an event delivered from inside `focus`, and an answer that another thread wakes. No plan step is written.
 
 Decided by the consultant, at S5 call 13.
+
+## 2026-12-30 · S5 call 14 (1): what fails, how, and with which message
+**Question.** cm6 throws in 57 recorded places. What does the caller of a Rust method see in each, and which can a caller avoid by testing first?
+
+**Decision.** `design.md` §1.6. Fifteen conditions panic with cm6's message and are variants of this crate's `Error`; those `ferrum-state` raises pass through as they are; six are Ferrum's own, with their messages written there; one is an `Err` (an input method's offset inside a surrogate pair); the rest have no Rust input or are reached by no public call. `view.imp.094` and `view.imp.095` are new rows. The need `raw/xc.jsonl` marks as not offered is `MapMode`, and nothing is missing: `ferrum-state` has the type with cm6's four modes (`crates/ferrum-state/src/change.rs`, `MapMode`), and its own list offers three of them to this crate one by one.
+
+**Why.**
+- D13 settles the form. What was left was which condition reaches a caller, from which method, and what Ferrum says where cm6 gives an engine error.
+- `ferrum-state`'s failures get no variant here: a second name for one failure would make a caller match two.
+- The messages of Ferrum's own are fixed in one table because no comparison with cm6 can catch a bad one.
+- Three conditions cannot be tested first, in cm6 or here: whether an update is running. Their documentation says what to do in place of the call. A public test is a candidate and not made now: code that skips its work when the answer is no fails in silence, where the panic shows the mistake.
+
+**Found on the way.** `raw/throws.jsonl` says that only a negative scroll target reaches `No tile at position`. A run shows an ordinary way: one transaction that deletes text and scrolls to a place past the new end. Every frame then fails, and so does the next edit, until a transaction that leaves the document alone scrolls somewhere else (read in `ScrollTarget.map` and `update`, not run). The caller's position was wrong, so the failure stays, as in cm6; that it goes on failing is cm6's clip to the old document, which `view.imp.085` already replaces. *Input lengths* records it.
+
+**Alternatives.**
+- *`Result` from the methods that take a position.* Lost in D13: every caller would handle a failure that is its own mistake.
+- *Clearing the scroll target when its frame fails.* It stops the repeated failure, and shows the application nothing after the first; lost because `view.imp.085` removes the cause.
+
+**Confidence.** High on the groups. Medium on the list of what no public call reaches: it rests on the audits' reading, and a caller found later adds a row to the first table.
+
+**Reopens.** A public call that reaches one of the internal throws. A consumer that needs to know whether an update runs.
+
+**Checked against.** Every row of `raw/throws.jsonl`; `BidiSpan.find` is `@internal` (`mirrors/cm6/view/src/bidi.ts:97`); `Text::is_char_boundary` exists and is false past the end (`crates/ferrum-state/src/text.rs:495`); `oracle/cm6/view/probe-editorview-shrink.ts`, run on 2026-12-30: targets 8, 10 and 99 on a document cut from 10 to 5 give `No tile at position 8`, `10` and `10` in two frames and a query, then `Position 8 is out of range for changeset of length 5` (10 for the others) at the next edit; targets 3 and 5 work. The step it writes, item (ix) of *Input lengths*, goes through `tools/spec_check.py --chunk view`.
+
+Decided by the consultant, at S5 call 14.
