@@ -21,8 +21,9 @@
 // coordinates in pixels and counts are not positions.
 //
 // Ops of the chunk (result in brackets; kinds in braces).
-// The language's browser ops (tools/cm6/page.ts, registered by browserOps): clock.advance {ms} {harness}; input.key,
-//   input.text, input.compose, input.mouse (between) {harness}: registered, not used by this chunk's fixtures.
+// The language's browser ops (tools/cm6/page.ts, registered by browserOps): clock.advance {ms} {harness}; page.resize
+//   {width, height} (between) {harness}, used by gen-combo.ts; input.key, input.text, input.compose, input.mouse and the
+//   other between ops of page.ts {harness}: registered, not used by this chunk's fixtures.
 // Values the program builds
 //   regexp {source, flags}          [new RegExp(source, flags)] {harness}
 //   repeat {text, count}            [text.repeat(count)] {harness}
@@ -111,7 +112,8 @@
 //   ext.lineSeparator {sep}         [EditorState.lineSeparator.of(sep)]
 //   ext.tabSize {size}              [EditorState.tabSize.of(size)]
 //   ext.multipleSelections {}       [EditorState.allowMultipleSelections.of(true)]
-//   ext.phrases {phrases}           [EditorState.phrases.of(phrases)]
+//   ext.phrases {phrases}           [EditorState.phrases.of(phrases)]: phrases is read whole when the op runs (cm6
+//                                   reads a phrase only when a widget asks for it); the combination run added the read
 //   ext.theme {spec}                [EditorView.theme(spec)]
 //   ext.contentAttributes {attrs}   [EditorView.contentAttributes.of(attrs)]
 //   ext.exceptionSink {log: expr}   [EditorView.exceptionSink.of(e => log.push(String(e.message)))]
@@ -336,7 +338,7 @@ o("ext.decorationsField", ["api"], (a, p) => { const set = p.ev(a.set)
 o("ext.lineSeparator", ["api"], a => EditorState.lineSeparator.of(a.sep))
 o("ext.tabSize", ["api"], a => EditorState.tabSize.of(a.size))
 o("ext.multipleSelections", ["api"], () => EditorState.allowMultipleSelections.of(true))
-o("ext.phrases", ["api"], a => EditorState.phrases.of(a.phrases))
+o("ext.phrases", ["api"], a => { markRead(a.phrases); return EditorState.phrases.of(a.phrases) })
 o("ext.theme", ["api"], a => EditorView.theme(a.spec))
 o("ext.contentAttributes", ["api"], a => EditorView.contentAttributes.of(a.attrs))
 o("ext.exceptionSink", ["api"], (a, p) => { const log = p.ev(a.log); return EditorView.exceptionSink.of((e: any) => { log.push(String(e && e.message)) }) })

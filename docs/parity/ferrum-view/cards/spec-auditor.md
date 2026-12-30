@@ -155,15 +155,6 @@ generator prints them at its end, read from each program's input and output) and
 recorded as an error and of programs an error ended; the machine time of one generator run; any op you added or fixed;
 your questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## decoration combination generator
-
-**Redoes:** none
-
-Chunk `decoration`. Scope: the units of `mirrors/cm6/view/src/active-line.ts`, `decoration.ts`, `highlight-space.ts`,
-`matchdecorator.ts`, `placeholder.ts` and `special-chars.ts`. Fixtures from F0409; questions from `decoration-q11`. Known pair: a replace decoration
-alone in its chunk of the set, and a deletion covering that chunk, as `view.Decoration^replace.B3` in
-`docs/parity/ferrum-view/raw/behaviors.jsonl` states it.
-
 ## extension combination generator
 
 **Redoes:** none
@@ -172,8 +163,6 @@ Chunk `extension`. Scope: the units of `mirrors/cm6/view/src/browser.ts`, `exten
 from F0252; questions from `extension-q5`. No known pair is named for this chunk: the report gives its other items.
 
 ## motion combination generator
-
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/motion/gen-combo.ts docs/parity/ferrum-view/raw/motion-questions.jsonl -->
 
 **Redoes:** none
 
