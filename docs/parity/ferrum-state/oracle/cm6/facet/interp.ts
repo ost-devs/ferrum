@@ -232,8 +232,8 @@ export class Scope {
       if (g == "mainHead") return (s: EditorState) => s.selection.main.head
     } else if (g && typeof g == "object") {
       const c = this.counters
-      if ("const" in g) { const v = g.const; return () => v }
-      if ("fresh" in g) return () => copyData(g.fresh)
+      if ("const" in g) { const v = g.const; markRead(v); return () => v }
+      if ("fresh" in g) { const v = g.fresh; markRead(v); return () => copyData(v) }
       if ("count" in g) return () => { const v = c[g.count] ?? 0; c[g.count] = v + 1; return v }
       if ("seq" in g) { markRead(g); const [first, later] = g.seq, name = g.counter; let n = 0
         return () => { if (name !== undefined) c[name] = (c[name] ?? 0) + 1; return n++ ? later : first } }
@@ -256,7 +256,7 @@ export class Scope {
       if ("docParity" in g) markRead(g)
       if ("docParity" in g) return (s: EditorState) => copyData(s.doc.length % 2 ? g.docParity[0] : g.docParity[1])
       if ("objV" in g) { const inner = this.getter(g.objV); return (s: EditorState) => ({v: inner(s)}) }
-      if ("throw" in g) return () => { throw new Error(g.throw) }
+      if ("throw" in g) { const m = g.throw; return () => { throw new Error(m) } }
     }
     throw new Error("bad getter " + JSON.stringify(g))
   }
@@ -273,7 +273,7 @@ export class Scope {
     else if (u && "trField" in u) f = (_, tr) => tr.state.field(L[u.trField[0]]) * u.trField[1]
     else if (u && "trFacet" in u) f = (_, tr) => tr.state.facet(F[u.trFacet])
     else if (u && "startFacet" in u) f = (_, tr) => tr.startState.facet(F[u.startFacet])
-    else if (u && "throwOnce" in u) f = v => { if (!c[u.throwOnce]) { c[u.throwOnce] = 1; throw new Error("update failed") } return v }
+    else if (u && "throwOnce" in u) { const k = u.throwOnce; f = v => { if (!c[k]) { c[k] = 1; throw new Error("update failed") } return v } }
     else throw new Error("bad updater " + JSON.stringify(u))
     return (v: any, tr: Transaction) => { this.log.push(`update ${fname} ${show(v)}`); return f(v, tr) }
   }
@@ -486,6 +486,7 @@ function scenario(sc: Scope, input: any) {
 }
 
 function combineConfigEntries(input: any) {
+  markRead(input)
   const fns: any = {max: Math.max, min: Math.min, sum: (a: number, b: number) => a + b,
     concat: (a: any, b: any) => [].concat(a, b), undef: () => undefined, second: (_a: any, b: any) => b}
   const objs: any[] = []

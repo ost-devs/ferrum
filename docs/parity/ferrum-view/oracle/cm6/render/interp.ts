@@ -806,8 +806,8 @@ o("ext.gutter", ["api"], (a, p) => {
   const config: any = {}
   if ("class" in a) config.class = A(p, a.class)
   if ("first" in a || "others" in a) {
-    const first = a.first ?? "", others = a.others ?? "", C = a.eq ? ME : M
-    config.lineMarker = (v: any, line: any) => { const c = p.passed("ext.gutter", line.from) == 0 ? first : others; return new C(a.byLines ? c + "-" + v.state.doc.lines : c) }
+    const first = a.first ?? "", others = a.others ?? "", C = a.eq ? ME : M, byLines = a.byLines
+    config.lineMarker = (v: any, line: any) => { const c = p.passed("ext.gutter", line.from) == 0 ? first : others; return new C(byLines ? c + "-" + v.state.doc.lines : c) }
   }
   if ("renderEmpty" in a) config.renderEmptyElements = a.renderEmpty
   if ("markers" in a) { const set = gutterSet(a.markers); config.markers = () => set }

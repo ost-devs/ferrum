@@ -613,6 +613,7 @@ o("event.fireDuringUpdate", ["api", "callbacks"], (a, p) => {
   const when = p.ev(a.when), log = p.ev(a.log), type = a.type
   // part 3 survivors: target, class and init as in event.fire
   const cls = a.class ?? "Event", init = "init" in a ? {...A(p, a.init)} : null, target = a.target
+  markRead(target)
   return ViewPlugin.define(view => ({update(u: any) {
     if (u.transactions.some((t: any) => t.effects.some((e: any) => e.is(when)))) {
       const ev = init ? new (EVENT_CLASSES()[cls])(type, init) : new (EVENT_CLASSES()[cls])(type)
