@@ -1015,3 +1015,41 @@ Decided by the consultant, at the second sample's last merge (call `question fer
 **Binding text.** `docs/parity/ferrum-view/raw/inventory.jsonl` (the seven `reason` fields); `docs/parity/ferrum-view/cards/spec-auditor.md`, section "view and extension, second sample".
 
 **Checked against.** The three outcome rows whole; every inventory row whose `reason` holds "Q29", "compared as cm6" or "as view.cm6.114", listed by a run over `raw/inventory.jsonl`; `decoration.ts:283-296`, `:415`, `buildtile.ts:626-632`, `tile.ts:270`, `dialog.ts:23-24`, `:66-72`, `:131-132` read; the card's rule for `reason` mismatches ("a mismatch on a `disposition` or a `reason`: the consultant's (the list leaves them out)"), which is why the `does` needed a line of its own. `python3 .claude/hooks/guard.py paths consultant` on each path written: none outside.
+
+## 2026-12-30 · The second sample's `DROP` equivalents
+
+The consultant, kind `question ferrum-view`, at the second sample's last merge.
+
+**Question.** Three high mismatches of the second sample are `equivalent` rows that rest on "the difference is only in code disposed `DROP`": `mutant:view:24` and `:28` (`raw/verify-drawn-5.jsonl` lines 76 and 77) and `mutant:tooltip:116` (`raw/verify-drawn-6.jsonl` line 26). Each verifier killed its mutant with a program of its own through `spec_mutants --fixtures`. The fix runs of `view` and `tooltip` have them in their lists. What remains open is how many other rows rest on the same ground.
+
+**Facts.** The `view` rows (`dom.ts:153`, `:154`, in container finding) were written at 5db82a27 and the `tooltip` row (`tooltip.ts:278`) at de03f49e. Both commits came before M124 (eb571a30, `docs/decisions/method.md` "2026-12-26 · The interval review after `view` part 3; M124"). That review swept the merged `DROP` equivalents and judged rows 7, 10, 20, 24 and 28 to qualify, because container finding's `DROP` is in force. It also judged `tooltip`'s rows to lie in the CSS position modes, with their `DROP` in force. Both judgments were wrong:
+- In `view`, the forced side changes which containers the walk visits. What the walk computes between containers (`dom.ts:221-232`) is what D4 holds open, so the difference reaches it. The mutated line was judged, not the place its difference is read.
+- In `tooltip`, lines 272 to 289 are Q76's Safari test. The sweep searched the `## Q` headings for a `DROP` in question, and Q76's heading names no `DROP`.
+
+A script over every `raw/*-mutants.jsonl` row whose `equivalent` cites `DROP` lists the rows at a line that an open question's Found cites, a range included:
+- `input`: 19 rows (Q103, Q128, Q170).
+- `render`: 6 rows (Q143, Q144, Q150, Q168).
+- `tooltip`: 7 rows (Q29, Q76).
+- `view`: 2 rows (Q85, Q152).
+
+It also lists the eight `view` rows in `scrollRectIntoView`. A citation of a line in a Found does not by itself put the code's disposition in question, so the list holds candidates, not findings.
+
+**Decision.** Each candidate row is read again by M124's rule. A row that fails becomes a case or takes another reason. A row that holds gets one sentence naming the questions read and why they leave its `DROP` in force. The work is assigned as follows:
+- The rows of `render`, `tooltip` and `view` go to their fix runs, through bullets in the card's sections, since those runs read those row files now.
+- `input`'s 19 rows go to a second `input` run after the one now running, the card's "input, second sample: `DROP` rows", priced at 60,000. That run started before this section existed.
+
+E285 is refuted for `view`: two of its three drawn equivalents were shown wrong. The reopening that E285 provided for is this re-read, narrowed to the shared ground. `view`'s other equivalents do not rest on `DROP`, and the one drawn among them held.
+
+**Why.** An `equivalent` that is wrong hides a behavior no fixture pins. Conformance then passes against the hidden gap, which is the worst kind of error this stage can leave. Three of the 41 drawn equivalents fell on one ground, and the sweep that should have caught them was mine. A re-read of the 42 candidates costs far less than leaving the class to be found at conformance.
+
+**Alternatives.**
+- Reopen every equivalent of `view` and `tooltip` (E285's letter). That re-reads rows whose ground was never in doubt.
+- Fix only the three drawn rows. That leaves a ground shown wrong three times in a sample of 41.
+
+**Confidence.** High that the three are wrong, since a program kills each. Medium on how many of the 42 candidates fail, which the runs will show.
+
+**Reopens.** A candidate judged to hold that a later program kills.
+
+**Binding text.** `docs/parity/ferrum-view/cards/spec-auditor.md`: the bullets in the sections for `render`, `tooltip`, and `view` and `extension`, and the section "input, second sample: `DROP` rows". `docs/parity/ferrum-view/plan.md`: the row "S4, second sample".
+
+**Checked against.** `raw/verify-drawn-5.jsonl` lines 76 and 77 and `raw/verify-drawn-6.jsonl` lines 26 and 27, read. `raw/view-mutants.jsonl` rows 24 and 28 and `raw/tooltip-mutants.jsonl` row 116, read. `git log -S` on their texts for their commits. M124's entry in `docs/decisions/method.md`, read for rows 7 to 28 and for how it searched the questions. The headings of Q76, Q29 and Q91 in `questions.md`. The candidate list comes from a script run on 2026-12-30 over `raw/*-mutants.jsonl` (`equivalent` containing `DROP`) and the `<file>:<a>(-<b>)` citations of each `## Q` block. Its output is the list above. `.claude/hooks/guard.py paths spec-auditor` does not apply, since the runs write the files their sections already name.
