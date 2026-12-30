@@ -262,6 +262,23 @@
 //                                   of an inline replace with an inclusive start at the mark's end (side -2,
 //                                   decoration.ts:178, :254), so the replace is drawn inside the mark] {api} from, to
 //                                   (pos)
+// Added by the combinations run of motion (docs/parity/ferrum-view/oracle/cm6/motion/gen-combo.ts; Q188: decorations
+// that follow the document).
+//   ext.decoField {ranges: [[kind, ...]], provide: [facet]}   [a StateField whose first value is Decoration.set of the
+//                                   ranges (sorted), and which maps its value through each transaction's changes
+//                                   (value.map(tr.changes), as mirrors/cm6/language/src/fold.ts:105, :128 keep their
+//                                   sets); provided to each facet named in provide: "decorations"
+//                                   (EditorView.decorations.from(field)), "atomicRanges" (EditorView.atomicRanges
+//                                   given a function of the view returning the field's value) and
+//                                   "bidiIsolatedRanges" (EditorView.bidiIsolatedRanges.from(field)). Ranges:
+//                                   ["mark", from, to, cls] Decoration.mark({class: cls}), or Decoration.mark({}) when
+//                                   cls is null; ["isolate", from, to, kind] the mark ext.isolates makes for kind
+//                                   ("ltr", "rtl", "auto", "dirAttr"); ["widget", at, side] the inline widget of
+//                                   deco.inlineWidget; ["block", at, side, height] the block widget of
+//                                   deco.blockWidget; ["replace", from, to, widget, block] Decoration.replace with the
+//                                   widget of deco.replace (widget null: none) and block (true or false); ["line", at,
+//                                   cls, dir] Decoration.line with class cls when not null and attributes {dir} when
+//                                   dir is not null] {api} from, to, at (pos)
 import {EditorView, Decoration, Direction, BidiSpan, __test, WidgetType, ViewPlugin} from "@codemirror/view"
 import type {DecorationSet} from "@codemirror/view"
 import {EditorState, EditorSelection, StateField, Text, Compartment, RangeSet, SelectionRange} from "@codemirror/state"
@@ -472,7 +489,9 @@ o("join", ["harness"], (a, p) => p.ev(a.of).join(a.sep))
 o("ext.lineWrapping", ["api"], () => EditorView.lineWrapping)
 o("ext.perLine", ["api"], a => EditorView.perLineTextDirection.of(a.value))
 o("ext.contentAttributes", ["api"], a => { markRead(a.attrs); return EditorView.contentAttributes.of(a.attrs) })
-o("ext.wordChars", ["api"], a => EditorState.languageData.of(() => [{wordChars: a.chars}]))
+// chars is read when the extension is built: cm6 calls the languageData function only when a categorizer is asked for
+// (a program that installs wordChars and moves by no group read nothing, the combinations run of motion found)
+o("ext.wordChars", ["api"], a => { const chars = a.chars; return EditorState.languageData.of(() => [{wordChars: chars}]) })
 o("ext.decorations", ["api"], (a, p) => EditorView.decorations.of(Decoration.set(p.evs(a.of), true)))
 o("deco.line", ["api"], a => Decoration.line({attributes: {style: a.style}}).range(a.at))
 o("deco.mark", ["api"], a => Decoration.mark("style" in a ? {attributes: {style: a.style}} : {class: a.class}).range(a.from, a.to))
@@ -590,5 +609,30 @@ o("deco.replaceSpec", ["api"], a => Decoration.replace({...("widget" in a ? {wid
 o("deco.markSpec", ["api"], a => Decoration.mark({attributes: {style: a.style},
   ...("inclusiveStart" in a ? {inclusiveStart: a.inclusiveStart} : {}),
   ...("inclusiveEnd" in a ? {inclusiveEnd: a.inclusiveEnd} : {})}).range(a.from, a.to))
+
+// ---- added by the combinations run of motion (gen-combo.ts)
+const fieldRange = (r: any[]) => {
+  const [kind] = r
+  if (kind == "mark") return (r[3] == null ? Decoration.mark({}) : Decoration.mark({class: r[3]})).range(r[1], r[2])
+  if (kind == "isolate") return isoMark(r[3]).range(r[1], r[2])
+  if (kind == "widget") return Decoration.widget({widget: new InlineW, side: r[2]}).range(r[1])
+  if (kind == "block") return Decoration.widget({widget: new BlockW(r[3]), block: true, side: r[2]}).range(r[1])
+  if (kind == "replace") return Decoration.replace({...(r[3] == null ? {} : {widget: widgetOf(r[3], undefined)}), block: !!r[4]}).range(r[1], r[2])
+  if (kind == "line") return Decoration.line({...(r[2] == null ? {} : {class: r[2]}), ...(r[3] == null ? {} : {attributes: {dir: r[3]}})}).range(r[1])
+  throw new Error("ext.decoField: unknown kind " + kind)
+}
+o("ext.decoField", ["api"], a => {
+  markRead(a.ranges)
+  const set = Decoration.set(a.ranges.map(fieldRange), true)
+  return StateField.define<DecorationSet>({
+    create: () => set,
+    update: (v, tr) => v.map(tr.changes),
+    provide: f => a.provide.map((name: string) =>
+      name == "decorations" ? EditorView.decorations.from(f)
+      : name == "atomicRanges" ? EditorView.atomicRanges.from(f, v => () => v)
+      : name == "bidiIsolatedRanges" ? EditorView.bidiIsolatedRanges.from(f)
+      : (() => { throw new Error("ext.decoField: unknown facet " + name) })())
+  })
+})
 
 export const run = lang.run

@@ -6,7 +6,8 @@ rollout's `heights` merge", item 5):
 
 - docs/parity/<crate>/oracle/cm6/order.json: the committed file with only <chunk>'s line taken from the work tree;
 - docs/parity/<crate>/raw/positions.jsonl: the committed rows, then the work tree's rows of <chunk> the commit lacks
-  (it stops if a committed row changed in the work tree: rows are only appended).
+  (it stops if a committed row changed or is gone in the work tree; a row written between committed ones, as a run
+  that rewrote the file leaves it, is staged after them).
 The other chunks' lines stay in the work tree, unstaged. Then stage the run's own files with `git add` and commit with
 no paths, so that the commit takes the index. Printed: what it staged.
 """
@@ -38,8 +39,8 @@ def main():
     else: print(f"order.json: {c}'s line unchanged")
     p = base + "raw/positions.jsonl"
     head, work = git("show", "HEAD:" + p), open(os.path.join(ROOT, p), encoding="utf-8").read()
-    if not work.startswith(head.rstrip("\n")): sys.exit("positions.jsonl: a committed row changed in the work tree")
-    have = set(head.split("\n"))
+    have, rows = set(head.split("\n")), set(work.split("\n"))
+    if have - rows - {""}: sys.exit("positions.jsonl: a committed row changed or is gone in the work tree")
     new = [l for l in work.split("\n") if l.strip() and l not in have and json.loads(l)["chunk"] == c]
     if new: stage(p, head.rstrip("\n") + "\n" + "\n".join(new) + "\n")
     print(f"positions.jsonl: {len(new)} rows of {c} staged")

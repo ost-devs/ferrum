@@ -164,14 +164,6 @@ generator prints them at its end, read from each program's input and output) and
 recorded as an error and of programs an error ended; the machine time of one generator run; any op you added or fixed;
 your questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## motion combination generator
-
-**Redoes:** none
-
-Chunk `motion`. Scope: the units of `mirrors/cm6/view/src/bidi.ts` and `cursor.ts`, and the `EditorView` members of
-motion, coordinates and direction your chunk's ops call. Fixtures from F0320; questions from `motion-q12`. No known
-pair is named for this chunk: the report gives its other items.
-
 ## tooltip combination generator
 
 <!-- refs:planned docs/parity/ferrum-view/oracle/cm6/tooltip/gen-combo.ts docs/parity/ferrum-view/raw/tooltip-questions.jsonl -->
