@@ -1,0 +1,18 @@
+--- cm6/view/src/editorview.ts
++++ cm6/view/src/editorview.ts
+@@ -310,13 +310,13 @@
+         if (scrollTarget) scrollTarget = scrollTarget.map(tr.changes)
+         if (tr.scrollIntoView) {
+           let {main} = tr.state.selection
+-          let {x, y} = this.state.facet(EditorView.cursorScrollMargin)
++          let {x, y} = tr.state.facet(EditorView.cursorScrollMargin)
+           scrollTarget = new ScrollTarget(
+             main.empty ? main : EditorSelection.cursor(main.head, main.head > main.anchor ? -1 : 1),
+             "nearest", "nearest", y, x)
+         }
+         for (let e of tr.effects)
+-          if (e.is(scrollIntoView)) scrollTarget = e.value.clip(this.state)
++          if (e.is(scrollIntoView)) scrollTarget = e.value.clip(tr.state)
+       }
+       this.viewState.update(update, scrollTarget)
+       this.bidiCache = CachedOrder.update(this.bidiCache, update.changes)

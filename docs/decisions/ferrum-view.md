@@ -2320,3 +2320,120 @@ Decided by the consultant, at S5 call 11. Settles Q64, Q92, Q93, Q162 and Q185.
 **Binding text.** `design.md` §4.7 (one item), §7.4. `raw/decisions.jsonl` `view.cm6.251.d1`. `raw/improvements.jsonl` `view.imp.014`, `view.imp.078`; `docs/parity/ferrum-state/raw/improvements.jsonl` `state.imp.006`. `raw/inventory.jsonl` `view.cm6.188`. `oracle/gutter-detach/`. `plan.md`: "After S6"; "Runs ordered": *Pointers to decided questions*. `questions.md`: the five removed.
 
 **Checked against.** `python3 tools/oracle_patch.py ferrum-view differ` on `gutter` with `oracle/gutter-detach/gutter.patch`, 2026-12-30: five fixtures, whose differences were printed field by field and are the three that `design.md` §4.7 names. The probes Q92, Q93 and Q162 cite, read as the questions give them and not run again; `mirrors/cm6/view/src/panel.ts`, `dialog.ts` and `gutter.ts`, read. For the item *Pointers to decided questions*, the count of 76 by a search; its script is the orchestrator's to write, and whether each number is found in the history is not tried. Not run: the references of `view.imp.014` and `view.imp.078`.
+
+## 2026-12-30 · S5 call 12 (1): tooltips: arrows, boxes that are shared, stacking, and a hover source that answers later
+
+Decided by the consultant, at S5 call 12. Settles Q67, Q68, Q69, Q71, Q72, Q73, Q74 and Q75, and the form of an asynchronous hover source, which call 2 left to this one.
+
+**Question.** Eight places in cm6's tooltip code where the result looks unintended, or where a number, a clock or an option has no plain Rust form. Which are kept, and how does a source that asks a server answer?
+
+**Decision.**
+- *Reproduced now, improved at the delta:*
+
+| Question | What a person sees in cm6 | Row |
+|---|---|---|
+| Q69 | a hover tooltip that asks for an arrow gets none when another extension answered first | `view.imp.079` |
+| Q74 | two tooltips made by one function show as one box | `view.imp.080` |
+| Q75 | after a reorder, the less important of two overlapping tooltips may be on top | `view.imp.081` |
+| (asked by nobody) | a hover source that failed is asked again at every keystroke | `view.imp.083` |
+
+- *Q72, an effect that closes a tooltip by accident.* Mended now, in the design: only the two closing effects close it (`view.cm6.238.d2`, `view.imp.006`).
+- *Q67, the character before the pointer.* Measured from its start (`view.cm6.238.d1`). The result is cm6's.
+- *Q68, the test of the time.* Left out (`view.cm6.217.d2`): it is always true on a clock that does not go back.
+- *Q71, the band under the last line.* Reproduced. Closing the tooltip a few pixels sooner is `view.imp.082`, declined: it serves no one.
+- *Q73, `"touch"`.* The option is a `bool`.
+- *A source that answers later* gives a future. The core keeps it, and the surface polls it from its event loop (`design.md` §8.2). `view.imp.084`, a candidate, cancels a request nobody waits for.
+
+**Why.**
+- *Q72 now and not at the delta.* To show cm6's result first, `ferrum-state` would have to publish the value of an effect without its type. That function would lose its only use at the delta and stay in the public API. The reference has run: two fixtures change, both in the step that sends an effect of the program's own type.
+- *Q67.* D1 would send `pos - 1` to the character's start. A cluster of several characters asked for more: the probe shows that cm6 gives the whole cluster's box from any unit in it. Asking from the cluster's start gives that box without asking a surface for part of a drawn cluster.
+- *Q74, Q75, Q69.* Each has a basis in cm6 itself: what the same list gives at construction, a line of its changelog, its documentation. None breaks a caller by coming later, so the port is proved on cm6's results first (D16).
+- *The future.* cm6's source returns a promise, which JavaScript's event loop runs. Rust has no loop of its own: GPUI has an executor, winit has none. A future with an entry point to poll it works with both, and completion and code lens sources will need the same thing. The alternative that serves the core's tests best is also this one: the replayer completes a future at the step the fixture says.
+
+**Alternatives.**
+- *A handle through which the source answers, in place of a future.* A source written with `async` would need glue to use it, and a source that drops the handle would leave the request open. Lost.
+- *The surface runs the future on its executor and returns the result.* Each surface would then hold the rule for what is pending. Lost.
+- *Keep one owned box per tooltip and call it a deviation (Q74).* It is the improvement, without its reference. Lost to the order of D16.
+
+**Confidence.** High on every result, which cm6's code and fixtures give. High on the future's form, medium that no surface needs a second way in.
+
+**Reopens.** A surface whose loop cannot be woken by a `Waker`. A reference run of `view.imp.079` to `.081` or `.083` that changes a fixture outside its row's behaviors.
+
+**Binding text.** `design.md` §8, §1.1, §3.4 (*Tooltips*), §4.7 (one item). `raw/decisions.jsonl` `view.cm6.217.d2`, `view.cm6.238.d1`, `.d2`. `raw/improvements.jsonl` `view.imp.006`, `view.imp.079` to `.084`. `oracle/close-effect/`. `plan.md` "Runs ordered", *Input lengths* (vi). `questions.md`: the eight removed.
+
+**Checked against.** `python3 tools/oracle_patch.py ferrum-view differ` on `tooltip` with `oracle/close-effect/tooltip.patch`, 2026-12-30: F0273 and F0279 change, each only in the step named above, printed field by field. `docs/parity/ferrum-view/oracle/cm6/tooltip/probe-call12.mts`, run 2026-12-30: after a rejection the request is still pending and the next selection asks the source again; `coordsForChar` at 1 and at 8 of `a`, three joined emoji, `b` gives 14 to 62. F0099 and F0310, printed. `mirrors/cm6/view/src/tooltip.ts`, read whole. For the plan step: `spec_check.py --chunk tooltip`, which the run ends with, checks each behavior's fixtures both ways and runs each generator again. Not run: the references of `view.imp.079` to `.081` and `.083`; a surface polling a future.
+
+## 2026-12-30 · S5 call 12 (2): scrolling to new text, a cursor off screen, text that jumps while it is read, and updates that reach no one
+
+Decided by the consultant, at S5 call 12. Settles Q77, Q78, Q79, Q81, Q82, Q84, Q98 and Q167.
+
+**Question.** Seven places where the view does less than its documentation says, for the person editing or for the application. Which does Ferrum take over, and when does it do better?
+
+**Decision.** The floor is cm6's result in each. What a person or an application gets later:
+
+| Question | What happens in cm6 | Row |
+|---|---|---|
+| Q77, Q81 | text is added at the end with a scroll to it, and the editor stops where the old text ended | `view.imp.085`, at the delta |
+| Q78 | a change of focus followed at once by another update is never told to the state | `view.imp.086`, at the delta |
+| Q79 | a measure that does not settle in six rounds waits for the next edit | `view.imp.087`, a candidate |
+| Q82 | of two scroll margins, the less important wins | `view.imp.005`, from candidate to the delta |
+| Q84 | an edit made together with a change of language reaches no listener | `view.imp.088`, at the delta |
+| Q98 | after scrolling away, the Up key jumps from line 500 to line 36 | `view.imp.089`, at the delta |
+| Q167 | a widget added above pushes the text down while it is read | `view.imp.090`, at the delta |
+
+Two forms go with them:
+- *The clip of a scroll target* is counted in cm6's unit until the delta (`view.cm6.014.d2`).
+- *What cm6 leaves to a microtask* is a queue the view empties at the end of an entry point (`design.md` §4.8).
+
+**Why.**
+- *Not now.* Each changes a result that fixtures record, none breaks a caller by coming later, and the port is proved on those fixtures (D16).
+- *Which matter most.* Q98 and Q167 meet anyone who reads a long note: scroll, then press an arrow; or an embed that loads above. Q84 is rare and costs an application an edit it never saw. Their patches were run where they are short: Q77's changes five fixtures, Q98's six, Q167's one, each only in what the row says.
+- *Q79 waits.* No extension of the mirrored packages reaches the limit. Asking for a frame each time would keep an extension that never settles running at every frame, so the change needs a real case to be shaped on.
+- *The clip's unit.* The old length and the target belong to two texts. In bytes, a scroll to the second of eight Chinese characters added to `ab` would be past the old length of 2 and be cut to a place inside a character. In UTF-16 units it is cm6's result.
+- *The queue.* The order matters: a focus transaction runs before the browser moves the selection at a press. A native surface has no microtasks, so the design says when.
+
+**Alternatives.**
+- *Adopt Q77's and Q98's improvements in the design.* They are small and their references ran. Lost: nothing public changes by waiting, and the fixtures of the row would leave the proof of the port.
+- *Clip in bytes and move to a boundary.* Shorter, and wrong on text that is not ASCII, silently, until the delta. Lost.
+
+**Confidence.** High.
+
+**Reopens.** A first consumer that appends text and scrolls before the delta is made. A reference run that changes a fixture outside its row's behaviors.
+
+**Binding text.** `design.md` §1.2, §4.8. `raw/decisions.jsonl` `view.cm6.014.d2`. `raw/improvements.jsonl` `view.imp.005`, `view.imp.085` to `.090`. `oracle/improvements/view.imp.085`, `.089` and `.090`. `questions.md`: the eight removed.
+
+**Checked against.** `python3 tools/oracle_patch.py ferrum-view differ`, 2026-12-30, with the three patches named: on `view` for `.085` and `.090`, on `motion` for `.089`; the changed values printed field by field. `mirrors/cm6/view/src/editorview.ts:195-525`, `cursor.ts:187-226`, `viewstate.ts:221-392`, read. Not run: the references of `view.imp.086`, `.087` and `.088`; `.085`, `.089` and `.090` on the other chunks, which `improve` runs at the delta.
+
+## 2026-12-30 · S5 call 12 (3): what a press does when cm6 leaves it to the browser: on the selection, on a widget, after a touch
+
+Decided by the consultant, at S5 call 12. Settles Q203, Q204 and Q205. Replaces a part of "2026-12-30 · S5 call 7 (3)", whose rule was incomplete.
+
+**Question.** Call 7 gave the core a rule for the selection after a press cm6 does not handle, from the cases the fixtures held. The run that wrote it as a behavior found presses the rule does not cover, or gets wrong. What is the whole rule?
+
+**Decision.** `design.md` §4.5, now a table.
+- *A right click on selected text keeps the selection* (Q205), so that Cut and Copy in its menu act on it. Call 7's rule would have replaced it by a cursor. A middle click on it also changes nothing until its release, which places the cursor where the paste then goes.
+- *With Shift*, a press always extends, on the selection too.
+- *The list of cases is open* (Q203): the rule holds for every press left unprevented, a failure of an application's code included.
+- *A press on a widget that keeps its events* changes no selection (Q203).
+- *Soon after a touch*, a double click selects the word, a triple click the line, and a drag selects, as after no touch.
+- *A press made by an untrusted event* (Q204) runs the handlers alone in the replay. No fixture is recorded again.
+- Two rows for later: the word a right click selects on a Mac (`view.imp.091`), and a Shift-click that takes a widget in (`view.imp.092`).
+
+**Why.**
+- *Q205.* The probe shows it for each button, and Chromium's source gives the reason: a press on a selection may start a drag of it, whichever button it is, unless Shift is held; the release then places the cursor, but not for the secondary button. My rule had named the primary button alone, from the only case I had read.
+- *The widget.* The question had one fixture, in which the selection moves. The new probe shows that fixture to be the exception. Over a picture, a button, a checkbox, a field or a link nothing moves; over text, only within half a character of the widget's end, where Chrome's hit test falls between two places. A rule taken from F0371 would have moved the cursor at every click on a checkbox of a task list.
+- *Q204.* The difference is in the fixture's op, so the replayer can follow it. Running the handlers alone is what an untrusted event does in cm6, and the handlers are the first half of what every press runs. The other half has more than fifty fixtures of its own.
+- *After a touch.* On a screen that sends both a touch and a press, this is the only path a tap takes in cm6, so its second and third click matter.
+
+**Alternatives.**
+- *Record the sixteen programs again with trusted presses.* F0320 exists to show the handlers without the browser, beside its trusted twin F0319, and the other fifteen compare whole once the replayer follows the op. Lost: a run for no better evidence.
+- *A press on a widget sets the cursor beside it.* Some editors do so. cm6 does not, and an application that wants it answers the press itself. Lost.
+- *Leave the presses after a touch to the surface.* Each would write its own selection by words and lines, untested. Lost.
+
+**Confidence.** High on the shown selection and the widget, which were run. High on the clicks after a touch. Medium on a double click with Shift after a touch, which was not run and follows the row "with Shift".
+
+**Reopens.** A fixture of *Input lengths* (vii) that the table does not give. A platform where a press on a widget must move the cursor.
+
+**Binding text.** `design.md` §4.5, §4.7 (two items). `raw/decisions.jsonl` `view.cm6.064.d4`. `raw/improvements.jsonl` `view.imp.091`, `.092`. `plan.md` "Runs ordered", *Input lengths* (vii), (viii) and its price. `questions.md`: the three removed.
+
+**Checked against.** `probe-press-shown.mts` and `probe-press-rest.mts` of `docs/parity/ferrum-view/oracle/cm6/input/`, run 2026-12-30 on Chrome (linux): on the selection, press then release give nothing then a cursor (primary, middle), nothing then nothing (secondary); after a touch, 5..6 at the second click, 0..12 at the third, 5..7 and 5..10 while moving; in a widget of text from 30 to 78 px, a cursor at x 31, 33, 75 and 77 and nothing at 35, 36, 70 and 73. Chromium's `selection_controller.cc` (`HandleSingleClick`, `HandleDoubleClick`, `HandleMouseReleaseEvent`, `UpdateSelectionForContextMenuEvent`) and `editing_behavior.h`, read at its main branch the same day. F0319, F0320 and F0371, printed. For the plan step: `spec_check.py --chunk input` (the run's gate) and the mousedown rows of `raw/behaviors.jsonl`, read. Not run: any of it on macOS or Windows.

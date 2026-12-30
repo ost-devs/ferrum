@@ -1,0 +1,13 @@
+--- cm6/view/src/editorview.ts
++++ cm6/view/src/editorview.ts
+@@ -451,7 +451,9 @@
+         }
+         this.updateState = UpdateState.Measuring
+         let changed = this.viewState.measure()
+-        if (!changed && !this.measureRequests.length && this.viewState.scrollTarget == null) break
++        let anchorNow = scrollAnchorPos < 0 ? this.viewState.heightMap.height : this.viewState.lineBlockAt(scrollAnchorPos).top
++        let drift = Math.abs(anchorNow / this.viewState.scaleY - scrollAnchorHeight / scrollScale)
++        if (!changed && !this.measureRequests.length && this.viewState.scrollTarget == null && drift <= 1) break
+         if (i > 5) {
+           console.warn(this.measureRequests.length
+             ? "Measure loop restarted more than 5 times"
