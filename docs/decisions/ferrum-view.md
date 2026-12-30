@@ -2110,3 +2110,45 @@ Decided by the consultant, at S5 call 9, on the form of "· S5 call 9 (1)". Sett
 **Binding text.** `raw/decisions.jsonl` `view.cm6.016.d1`, `view.cm6.077.d1`, `view.cm6.196.d1`, `view.cm6.216.d1`, `view.cm6.300.d1`, `view.cm6.307.d1`. `raw/improvements.jsonl` `view.imp.062`. `design.md` §3.4 (the blink period; the values a drawing property rejects) and §5.1 (declarations under an at-rule). `plan.md` "S5: the calls", row 10. `questions.md`: the eight removed.
 
 **Checked against.** The fixtures each row lists, found by reading the ops of every chunk's fixtures at 9ff0c1d5: a rate that is negative, NaN or below a nanosecond occurs in four of `layer`, a `mount` of `"zIndex"` in fifteen of `layer` (Q187 named one), `theme.counter` in four of `render`, and of the six fixtures of `render` that read the sheets or a computed style, F0055, F0056 and F0057 read what one view's configuration holds, the nonce and the mount calls. The outputs of F0836 (`afterRemoval` and `afterDestroy` `[0, 1]`) and F0850 (`otherView` `3px`). `docs/parity/ferrum-view/oracle/d7/runs.txt`, "sheet kept: @media all { }" for `@media all {color: red;}`. A Rust probe of `Duration::try_from_secs_f64`: 0.1 + 0.2 ms gives 300 µs, 1e-7 ms gives 0 ns, 1e21 ms is in range, -5 and NaN are errors. A grep of `baseTheme` in `mirrors/cm6/*/src`: each definition is in its own package's extension list. The rows are read by `tools/spec_check.py`, the block that reads `raw/decisions.jsonl` (a listed fixture exists, none twice); the conditions follow `docs/workflow/specification.md` §4.
+
+## 2026-12-30 · S5 call 10 (1): the render model, and what an application's own content is; Q29
+
+Decided by the consultant, at S5 call 10 of `docs/parity/ferrum-view/plan.md`.
+
+**Question.** In cm6 an extension draws by building DOM nodes: a widget, a tooltip, a panel, a gutter marker, a dialog. Ferrum has no DOM. What does an extension build (Q29)? And what does the core hand a surface for each line of text (D7's last clause)?
+
+**Decision.** `design.md` §6.
+- *Lines.* The core gives a tree of immutable nodes: lines with their marks nested, texts, widgets, gaps, block wrappers. A line that an update leaves alone is the same node, so a surface keeps its shaped text.
+- *Everything else is made of elements.* An element has a name, classes, attributes, a style, children and listeners, as an HTML element has. An extension builds them with a small set of calls that mirror the ones cm6's packages make. The editor's own panels, gutters, layers and tooltips are built the same way.
+- *Native content.* An element may carry something only one surface can draw (a picture, a table laid out by the toolkit, another editor), with ordinary children as the fallback for the others.
+- *Events.* The surface says which element was hit. The core runs the listeners, so a button behaves the same everywhere and is tested without a window.
+- *Widgets are kept as cm6 keeps them*, call for call: one whose comparison holds is not rebuilt.
+- *Q197's lookup* (a dialog's focus target) moves from the surface to the core, as call 4 foresaw (`view.cm6.320.d1`); its results do not change.
+
+**Why.**
+- *Who builds content.* Besides applications, the crates above do: the fold placeholder, the completion list, the lint and search panels, the collapsed part of a merge. If content were a type of the surface, each of them would be written once per surface, or would depend on one. The foundation may depend on none (`docs/foundation/ferrum-foundation.md` §4.1).
+- *What they build is small.* A search of the mirrored packages finds fourteen element names (`div`, `span`, `button`, `input`, `ul`, `label`, …), ten event types on them, and simple calls on nodes: append, text, attribute, class, focus, value, box. That is the size of the element type, not the size of the DOM.
+- *What the first consumer builds is not small.* Live preview shows pictures, tables and embeds. No neutral form covers them today, and waiting for one would block the application. Native content gives them now, and the fallback keeps the widget readable elsewhere.
+- *Why an element changes in place.* cm6 asks a widget to update the element already drawn, a panel changes its own list, a listener writes to a field. The order of these calls is recorded in the fixtures, and the focus and the scroll position live in the element that stays. A handle keeps all of that, and a cm6 developer recognizes it.
+- *Why the editor's own parts are elements too.* D7's rules match elements by class and place (`&.cm-focused > .cm-scroller > .cm-cursorLayer`), so every part needs a path of elements whether or not the design has one. With one kind, a surface has one thing to draw outside the lines, and the fixtures that record the structure of gutters, panels and tooltips are compared as they are.
+- *Why lines are not elements.* D7 already says the core gives the tile tree. A line is laid out as text, not as boxes; it has positions; and it must be immutable for a surface to know by its address that nothing changed.
+
+**Alternatives.**
+- *A type of the surface, opaque to the core.* Simplest, and full native power. Lost: every extension crate per surface, no headless test of any widget, and D7's themes would not reach the content. It survives as the native content of an element.
+- *An immutable description, returned again at each update and compared by the core* (the way of most Rust interface libraries). It avoids handles and shared mutation. Lost: cm6's update calls would have no counterpart, the fixtures that record them no comparison, and a field's focus and text would depend on matching old and new descriptions. An application can build this on top of elements; the reverse is not possible.
+- *Elements in an arena owned by the view, named by numbers.* No cycles to leak. Lost: content could not be built or changed without the view in hand, and a stale number names another element without anyone noticing.
+- *Lines as elements too, one tree for all.* Lost for the reasons above.
+- *HTML text as content.* Lost: it needs a parser and a sanitizer, and a string says nothing about listeners.
+
+**Confidence.** High that content must be neutral with a native escape: the crates above and the first consumer need one each. High on the lines. Medium-high on the handle that changes in place: it is the least idiomatic part in Rust, and its cost is a cycle an author can make with a listener. Medium on the list of element names a surface must give behavior to, which the first surface will test. This is hard to undo once extensions exist: it is the API every one of them draws with.
+
+**Reopens.** The first surface unable to draw a panel or a completion list from elements at a frame's cost. A mirrored package whose content needs a call §6.3 lacks and cannot be added without changing the type. A platform that must run a listener itself, before the core returns.
+
+**Not asked by the question.**
+- D6 is worded for shared values and did not say that a view and its drawn content are outside it. It does now (`docs/decisions/foundation.md`, same date).
+- A theme's `:first-child` in a line counts cm6's hidden widget buffers. §6.6 counts them, so a theme written for cm6 matches the same pieces.
+- An unchanged widget inside a range that gets a new mark is rebuilt in cm6, so an embed under a long highlight would lose its state. `view.imp.063` (entry (2)).
+
+**Binding text.** `design.md` §6; its §3.2, §3.4, §3.5 and §5.4 where they waited for this call. `.claude/rules/decisions.md` D6. `raw/decisions.jsonl` `view.cm6.320.d1`. `questions.md`: Q29 removed.
+
+**Checked against.** `mirrors/cm6/view/src/tile.ts`, `buildtile.ts` and `decoration.ts` read whole; `docview.ts:50-140`, `:481-524`, `:581-587`; the constructor of `editorview.ts` and the lines of `gutter.ts`, `panel.ts`, `layer.ts`, `tooltip.ts` that create or insert an element, for §6.6. A search of the `src` of `autocomplete`, `language`, `lint`, `search`, `merge`, `lsp-client`, `view` and `commands` for `createElement`, `elt` and `crelt` with a name (14 names), and of the first six for listeners and DOM members. The behaviors §6 names, read at HEAD. Not run: no surface has drawn an element yet.

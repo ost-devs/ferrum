@@ -626,3 +626,19 @@ mechanical conversion settles anyway) or misses cases implementers hit.
 **Lost.** *A `Drop` of the view that calls the plugins' `destroy`*, the idiomatic Rust cleanup: it would run application code during unwinding. cm6 itself never calls `destroy` on a view that is dropped without `destroy` (garbage collection), so nothing of cm6's is missing.
 
 **Confidence.** High. **Reopens.** A design that needs an application's code at a value's drop; a panic in a destructor that a later Rust release no longer turns into an abort.
+
+## 2026-12-30 · D6: a view and what it draws are not shared values
+
+Decided by the consultant, at S5 call 10 of `ferrum-view`'s specification.
+
+**Question.** D6 says that every public value of the foundation is immutable and usable from any thread. `ferrum-view`'s design now gives applications a handle to drawn content that changes in place (`docs/parity/ferrum-view/design.md` §6.3). Is that inside D6?
+
+**Decision.** No, and D6 says so: a view, the values its plugins, panels and tooltips hold, and the elements it draws change in place and stay on the thread that builds the view. Nothing that D6 protects (a state, a decoration, a widget, a marker) can hold one, since such an element is neither `Send` nor `Sync`.
+
+**Why.** D6 exists so that a background thread can read a snapshot of the editor while the person types: the document, the syntax, the decorations. Nobody reads the pixels' source from another thread. A window system draws on one thread, and `EditorView` already changes in place in cm6 and in this design (§1.3, §4.10). The rule's reason does not reach it.
+
+**Lost.** *Locks around drawn content*, so that it could be `Send`: every draw would take them, for a sharing no one asked for.
+
+**Confidence.** High. **Reopens.** A surface that lays out content on several threads and needs to read elements there: it can be given a copy.
+
+**Binding text.** `.claude/rules/decisions.md` D6.
