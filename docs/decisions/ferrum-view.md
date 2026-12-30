@@ -2071,3 +2071,42 @@ Decided by the consultant, at S5 call 9. Carries out D7, confirmed by the mainta
 **Binding text.** `design.md` §5 and its opening paragraph. `docs/foundation/ferrum-foundation.md` §6 (D7) and §7, which named cascade and specificity as part of what is not adopted. `plan.md` "Runs ordered" (*Theme resolution*), and rows 10 and 14 of "S5: the calls". Evidence: `docs/parity/ferrum-view/oracle/d7/`.
 
 **Checked against.** `docs/parity/ferrum-view/oracle/d7/runs.txt`, the outputs of `cascade.mjs` (seeds 1 to 3), `coverage.py` and `facts.html` on 2026-12-30: "differing from Chromium: 0" on 14,794, 15,598 and 15,039 values of the themes and on 7,758, 8,502 and 9,590 of random selectors; "order alone differs" 85, 77 and 91; "in neither table: none". The op the run extends is `view.computed` of `docs/parity/ferrum-view/oracle/cm6/render/interp.ts`; `python3 .claude/hooks/guard.py paths spec-auditor` found none of the paths it writes outside; its item is `view.cm6.052`, which owns `view.EditorView.mountStyles.B1` to `B6`; `rng` is `tools/cm6/oracle-lib.ts`'s, which `spec_check --chunk render` regenerates.
+
+## 2026-12-30 · S5 call 9 (2): the blink period, a layer's classes and stacking, theme names, and whose themes an editor shows
+
+Decided by the consultant, at S5 call 9, on the form of "· S5 call 9 (1)". Settles Q65, Q125, Q130, Q141, Q142, Q149, Q186 and Q187.
+
+**Question.** In eight places what cm6 does with styles is decided by the page around it: the browser's CSS parser, a style sheet the whole document shares, a counter the whole page shares, a DOM node a client can write to. Ferrum has none of these. What does it do in each?
+
+**Decision.**
+- *Q65, a negative or NaN blink period.* The period is a `Duration`, so neither can be written (`view.cm6.300.d1`). Zero stops the blinking, as in cm6.
+- *Q125, the crosshair's style given twice.* The attribute holds the combined string, repeats included, as in cm6. The reader of `style` text makes one declaration of the two (`view.cm6.216.d1`).
+- *Q130, `&` under `@media`.* The floor is cm6's result: the rule is kept and never applies. `StyleModule::unsupported()` lists it, so its author sees it. `view.imp.062`, scheduled, makes `&` mean the editor there too.
+- *Q141, several classes for a layer.* They work, as for a gutter or a dialog (`view.cm6.307.d1`, extended).
+- *Q142, theme class names.* cm6's form, unique in the process; the number is not promised (`view.cm6.016.d1`).
+- *Q149, a base theme that reaches other editors.* It does not. Each editor shows the themes of its own configuration, and one taken out stops applying (`view.cm6.077.d1`).
+- *Q186, a tooltip container with stale theme classes.* A slip of cm6 that only the `parent` option reaches. That option is `DROP`, so Ferrum has nothing to reproduce or improve.
+- *Q187, a client's z-index on a layer.* No client writes it. The core computes the stacking (`view.cm6.196.d1`). What a client may do with the container's children is Q63's, at call 10.
+
+**Why.**
+- *Who the rule serves.* In a window with two panes, one with a search extension and one without, a person expects each to look as it is configured. In cm6 the second pane takes the first one's default look, and keeps it after the extension is gone. No comment or changelog entry presents this as wanted: it follows from a sheet that style-mod only adds to. Every base theme of the mirrored packages is included by the extension that uses it, so none relies on reaching another editor.
+- *Why these are not improvement rows.* D16 schedules a change to cm6's logic after the floor is proven. Q149's effect is not in cm6's logic: the facet, its order and the classes are the editor's own, and the page's sheet, which is not ported, does the rest. Reproducing it would mean building a list shared by all editors for the sake of the defect. Q130 differs: the rule comes from `buildTheme`, which is ported, so it waits for its row.
+- *Types over checks.* A period that cannot be negative needs no rule for what happens when it is. Q169 decided the same for the tab focus mode.
+- *Stacking.* cm6 itself overwrites a client's value when the set of layers changes, without telling the client. An application would see its layer move for no reason it can find.
+
+**Alternatives.**
+- *A number of milliseconds, with a panic when negative.* Lost: a caller would find at run time what the type can say.
+- *Keep the last valid period, as the browser does.* Lost: the result would depend on the history of configurations.
+- *Remove repeated declarations in the core.* Lost: the core would have to read a string D7 says it does not read, for no visible difference.
+- *Make `&` under `@media` work now.* Lost by D16's order: no mirrored theme writes it, and making it work later breaks no caller.
+- *Reproduce cm6's exact theme names.* Lost: in cm6 they change with the order in which modules load.
+- *One list of rules for all the editors of a process.* It would match F0850. Lost: it keeps a defect a person sees, and themes would never be freed.
+- *Give clients a way to set a layer's stacking.* Lost: no mirrored package writes it, and `above` with precedence already orders layers. It can be added later without breaking a caller.
+
+**Confidence.** High on Q65, Q125, Q141, Q142, Q186 and Q187. High on Q149 for the packages mirrored; medium-high for applications, since one could rely on the leak without knowing it, and would then see an editor without a look it never configured. High on Q130's floor.
+
+**Reopens.** A consumer that needs one theme for several editors without configuring each. A client that must place a layer between two others where precedence cannot. For Q130, a first consumer that prints or exports through `@media print` before the delta.
+
+**Binding text.** `raw/decisions.jsonl` `view.cm6.016.d1`, `view.cm6.077.d1`, `view.cm6.196.d1`, `view.cm6.216.d1`, `view.cm6.300.d1`, `view.cm6.307.d1`. `raw/improvements.jsonl` `view.imp.062`. `design.md` §3.4 (the blink period; the values a drawing property rejects) and §5.1 (declarations under an at-rule). `plan.md` "S5: the calls", row 10. `questions.md`: the eight removed.
+
+**Checked against.** The fixtures each row lists, found by reading the ops of every chunk's fixtures at 9ff0c1d5: a rate that is negative, NaN or below a nanosecond occurs in four of `layer`, a `mount` of `"zIndex"` in fifteen of `layer` (Q187 named one), `theme.counter` in four of `render`, and of the six fixtures of `render` that read the sheets or a computed style, F0055, F0056 and F0057 read what one view's configuration holds, the nonce and the mount calls. The outputs of F0836 (`afterRemoval` and `afterDestroy` `[0, 1]`) and F0850 (`otherView` `3px`). `docs/parity/ferrum-view/oracle/d7/runs.txt`, "sheet kept: @media all { }" for `@media all {color: red;}`. A Rust probe of `Duration::try_from_secs_f64`: 0.1 + 0.2 ms gives 300 µs, 1e-7 ms gives 0 ns, 1e21 ms is in range, -5 and NaN are errors. A grep of `baseTheme` in `mirrors/cm6/*/src`: each definition is in its own package's extension list. The rows are read by `tools/spec_check.py`, the block that reads `raw/decisions.jsonl` (a listed fixture exists, none twice); the conditions follow `docs/workflow/specification.md` §4.

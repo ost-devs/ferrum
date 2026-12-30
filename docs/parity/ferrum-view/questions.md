@@ -250,21 +250,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** Nothing at S4's matcher (the behaviors cite the code); the reason text at S5.
 - **Raised by.** spec-auditor (layer lister, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question layer-q7, item view.cm6.188).
 
-## Q65. What a negative or NaN cursorBlinkRate does is decided by the browser's CSS parser, not by cm6's code.
-- **Found.**
-  - mirrors/cm6/view/src/draw-selection.ts:101 (setBlinkRate): `dom.style.animationDuration = state.facet(selectionConfig).cursorBlinkRate + "ms"`, with no check of the value
-  - mirrors/cm6/view/src/draw-selection.ts:29 (selectionConfig.combine): Math.min of the inputs, so one NaN input makes the combined rate NaN and one negative input makes it negative
-  - fixture F0267 (D.rateFormat, linux page): after 1e-7 the inline duration reads back `1e-07ms`; reconfigured to NaN it stays `1e-07ms`; F0199 (D.update): -5 after 700 leaves `700ms`; 1e9 reads back `1e+09ms`, 0.1 + 0.2 `0.3ms`
-  - behaviors view.setBlinkRate.B1, view.cursorLayer.update.B3 (corrected by this run to name NaN), view.selectionConfig.combine.B2
-- **Open because.** cm6 writes JavaScript's string of the number and leaves its validity to the CSS engine; the decisions in force (D12 input excluded by type, D17 the integer domain) do not say whether a blink period is a type that admits NaN or negative values, and no behavior row can state what a surface without a CSS parser keeps.
-- **Bears on it.**
-  - Observable result in the page: an invalid period keeps the previous period, which depends on the history of reconfigurations (700 then -5 blinks at 700 ms; a fresh editor created with -5 has no inline duration, so the base theme's 1.2s applies: deduction from theme.ts:126 and the rejected declaration, not run)
-  - The SelectionConfig documentation says only `Defaults to 1200. Can be set to 0 to disable blinking` (draw-selection.ts:10-11); no consumer package in mirrors/cm6/*/src passes a cursorBlinkRate
-  - Why cm6 does it: the period reaches the browser as an inline CSS animation-duration (a limit of its stack: the browser runs the animation); none found beyond the code structure
-  - Cases: NaN (a computed rate), negative values, values the browser accepts but serializes differently (1e9 as 1e+09ms)
-- **Blocks.** The contracts row of the cursor blink order (the rows of chunk layer in raw/contracts.jsonl, units cursorLayer.update, setBlinkRate) at S5: what the fake surface does with a rejected period.
-- **Raised by.** spec-auditor (layer matcher, S4 item 2), 2026-12-24 (chunk question layer-q8, item view.cm6.300).
-
 ## Q67. startHover measures 'the character before the position' as the position minus one, which under D1 is one byte back, inside any multi-byte character.
 - **Found.**
   - mirrors/cm6/view/src/tooltip.ts:687 (HoverPlugin.startHover): `side < 0 ? (pos ? view.coordsForChar(pos - 1) : null)`; the character's width (at least defaultCharacterWidth) bounds how far the pointer may be from the position (:689-690). Behavior view.HoverPlugin.startHover.B6.
@@ -491,30 +476,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** The (b) run's fixture of moveVertically past the viewport (the card's decision line) records this case as cm6 behaves; the implementation of the vertical scan waits on whether to reproduce it.
 - **Raised by.** spec-auditor, motion (a) part 2, 2026-12-20 (chunk question motion-q5, item view.cm6.032).
 
-## Q125. The content attributes hold the crosshair declaration once per crosshairCursor extension, where the browser's style attribute shows it once
-- **Found.**
-  - Each crosshairCursor call builds its own ViewPlugin and contentAttributes provider (mirrors/cm6/view/src/rectangular-selection.ts:107-132, view.crosshairCursor.B7)
-  - combineAttrs joins style values with ";" without removing repeats (mirrors/cm6/view/src/attributes.ts:6)
-  - Case X.twice F0858: two default calls with Alt held give view.contentAttrs.style "tab-size: 4;cursor: crosshair;cursor: crosshair" and the content element's style attribute "tab-size: 4; cursor: crosshair;"; X.altAndShift F0859: Alt and Shift held give the repeated string as well
-- **Open because.** cm6 has no rule here: the repeat disappears only because the browser parses and serializes the style attribute. The specification rows, the decisions in force and the crate's design do not say whether what Ferrum exposes as content attributes is the combined facet value or the value a style parser would give.
-- **Bears on it.**
-  - Observable in cm6 through view.contentAttrs (internal) and not through the DOM attribute, the only public reading (deduction from the two values of F0858)
-  - The same repeat arises for any two contentAttributes providers that give the same style declaration, not only crosshairCursor (deduction from combineAttrs)
-  - A fixture replayer comparing content attributes reads one value or the other: F0858 records both
-- **Blocks.** The expected value of the content style in Ferrum's replay of F0858 and F0859 (S5 for crosshairCursor's rows).
-- **Raised by.** spec-auditor (input matcher part 1, S4 item 2), 2026-12-25 (chunk question input-q26, item view.cm6.216).
-
-## Q130. A theme spec with an `&` key nested inside an at-rule produces declarations placed directly in the at-rule, which is not a valid CSS rule.
-- **Found.**
-  - mirrors/marijn/style-mod/src/style-mod.js:30-32 and :41-43 (StyleModule.constructor render): the `&` key is substituted with the parent selector, here the at-rule's text, and its declarations are emitted with that text as selector; finish is skipped for at-rule selectors.
-  - Probe docs/parity/ferrum-view/oracle/cm6/render/probe-render-node.ts, case buildTheme.media: {"@media print": {"&": {color: "red"}, ".x": {display: "none"}}} gives ["@media print {color: red;}", "@media print {.M .x {display: none;}}"].
-- **Open because.** cm6 does not check the shape; D7 keeps themes as typed rules from selectors over class names to properties, and no decision says what a rule whose selector is an at-rule with no inner selector is in that form; the only at-rule keys found in theme specs of mirrors/cm6/*/src (grep of "@media" and "@keyframes") are the core base theme's "@media print" holding the regular selector ".cm-announced" (mirrors/cm6/view/src/theme.ts:182-184, giving "@media print {.ͼ1 .cm-announced {display: none;}}", probe docs/parity/ferrum-view/oracle/cm6/render/probe-render-node.ts case baseTheme.rules) and its two @keyframes (theme.ts:132-133); none writes `&` under an at-rule.
-- **Bears on it.**
-  - The browser drops a declaration that is not inside a style rule (CSS syntax: declarations at the top of @media are invalid; not verified in the page here), so in cm6 the rule has no effect (deduction).
-  - Observable only in the style module's rule text (StyleModule.getRules) and in what styles apply; a typed representation that cannot hold this rule changes the first, not the second (deduction).
-- **Blocks.** The typed theme model's rule shape (D7) in the crate's design, for the at-rule case; the (b) run's fixtures for view.buildTheme.B6.
-- **Raised by.** spec-auditor (render (a), part 1), 2026-12-20 (chunk question render-q3, item view.cm6.075).
-
 ## Q131. The block-wrapper cursor's reset branch in TileBuilder.updateBlockWrappers is never taken.
 - **Found.**
   - mirrors/cm6/view/src/buildtile.ts:194-196 (TileBuilder.updateBlockWrappers): goto and clear when wrapperPos > pos + 10000.
@@ -605,31 +566,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** The fixtures of view.cm6.068 and view.cm6.146 at the range end, at S4's matcher.
 - **Raised by.** spec-auditor (render lister part 1, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question render-q16, item view.cm6.068).
 
-## Q141. Callers cannot give a layer several classes, though they can for a gutter or a dialog
-- **Found.**
-  - mirrors/cm6/view/src/layer.ts:231 uses classList.add(layer.class), which throws for a token with whitespace (DOM standard; not run)
-  - gutter.ts:342 concatenates into className and dialog.ts:131 assigns className: both accept a space-separated list
-  - blind entries: view.cm6.307, view.cm6.319, view.cm6.324
-- **Open because.** D7 says classes are strings the core combines and never interprets; it does not say whether a layer class holding several classes is an error.
-- **Bears on it.**
-  - In cm6 the throw happens when the layer view is built, inside plugin construction
-  - In-package layers (draw-selection.ts:124 and the cursor layer) pass single classes
-  - A limit of the browser's DOMTokenList, not a need of the editor
-- **Blocks.** The contract row and fixtures of view.cm6.307.
-- **Raised by.** spec-auditor (render lister part 1, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question render-q17, item view.cm6.307).
-
-## Q142. Generated theme class names depend on a process-wide counter
-- **Found.**
-  - mirrors/cm6/view/src/theme.ts:8 and editorview.ts:1186 use StyleModule.newName(): U+037C plus a base-36 counter on globalThis[Symbol.for("ͼ")] (mirrors/marijn/style-mod/src/style-mod.js:56-60)
-  - the names appear in themeClasses, the editor's class attribute and the tooltip and panel containers (tooltip.ts:193, panel.ts:186)
-  - blind entries: view.cm6.016, view.cm6.075
-- **Open because.** D7 leaves selectors and their resolution to ferrum-view's design; whether the exact generated names are output Ferrum reproduces is not settled.
-- **Bears on it.**
-  - In cm6 the names depend on module load order and on any other style-mod user; two EditorView.theme calls with the same spec give different classes
-  - Fixtures recording class strings capture whatever the counter held when they ran
-- **Blocks.** Fixtures recording editor class strings (view.cm6.016, view.cm6.080).
-- **Raised by.** spec-auditor (render lister part 1, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question render-q18, item view.cm6.016).
-
 ## Q143. A composite tile's length is computed only by a unit disposed DROP
 - **Found.**
   - mirrors/cm6/view/src/tile.ts:142-143 (CompositeTile.constructor) passes length 0, and tile.ts:152-155 (CompositeTile.append) does not update it
@@ -666,20 +602,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Deduction from reading; not run
 - **Blocks.** The matcher's fixture for view.cm6.068's rank dimension, and how Ferrum's wrapper comparison is specified (S5 design).
 - **Raised by.** spec-auditor (render lister part 4, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question render-q23, item view.cm6.068).
-
-## Q149. A base theme included by one editor styles every editor of the same document and keeps doing so after it is removed
-- **Found.**
-  - mirrors/cm6/view/src/editorview.ts:1204 (EditorView.baseTheme) scopes every base theme by the one module-level class baseThemeID (mirrors/cm6/view/src/theme.ts:8), which every editor carries (mirrors/cm6/view/src/editorview.ts:529-531, EditorView.themeClasses).
-  - mirrors/marijn/style-mod/src/style-mod.js:136-150 (StyleSet.mount) only adds or reorders modules in a root; nothing unmounts one (view.EditorView.mountStyles.B5, fixture F0836: a removed EditorView.theme stays in the document's style element, also after view.destroy).
-  - Fixture F0850 (behavior view.EditorView.mountStyles.B6): EditorView.baseTheme({".cm-content": {letterSpacing: "3px"}}) in one view's configuration gives letter-spacing 3px to that view's content and to a second view of the page that never included it, and both keep 3px after a reconfiguration removes it from the first view.
-- **Open because.** D7 (.claude/rules/decisions.md) makes a theme an extension value with cm6's & / &light / &dark scoping and leaves its typed form, selectors and resolution to ferrum-view's design, not yet written; it does not say whether the set of rules a surface applies is derived from each editor's configuration or accumulated per document as style-mod does. EditorView.baseTheme's doc comment (editorview.ts:1197-1201) and CHANGELOG.md say nothing on reach across editors or on removal. No specification row before this one stated it.
-- **Bears on it.**
-  - Why cm6 does it: styles are document-level CSS mounted by style-mod per root (style-mod.js:78-80) and base themes share one scope class so that extensions give default looks that any theme overrides; the persistence after removal follows from style-mod keeping an append-only module list per root (style-mod.js:128). No comment presents either effect as intended (deduction from structure).
-  - Observable: an application with two editors in one window, one of them configured with an extension that brings a base theme (autocomplete, lint, search, fold, matchbrackets, merge, lsp-client and the view's own tooltip base theme, consumer values of view.EditorView^baseTheme.B1), gets that extension's default look in the other editor too, and keeps it after reconfiguring the extension away; an EditorView.theme does not leak, being scoped by its own class (F0836 themeClassesAfter "ͼ1 ͼ2 ").
-  - In a shadow root the modules go into one constructed sheet shared by every shadow root of the document (view.EditorView.mountStyles.B4, F0835), so the same reach holds across shadow roots of one document.
-  - Not verified: whether any consumer package relies on a base theme reaching editors that do not include it; a grep of mirrors/cm6/*/src for such reliance was not made.
-- **Blocks.** ferrum-view's design of themes under D7 (how the rules a surface applies are gathered: per editor or per document) and the fixtures F0836 and F0850 a replayer checks against; from S3 (the crate's design).
-- **Raised by.** spec-auditor (render matcher, part 1), 2026-12-25 (chunk question render-q25, item view.cm6.077).
 
 ## Q150. Fixtures assert TextStream's 512-unit cut, including a cut inside a surrogate pair, while the unit's disposition says the cut is not ported
 - **Found.**
@@ -790,34 +712,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Whether Ferrum's gutter surface removes and reinserts anything at all is the surface's (D4 open); if it does not, the difference has no reader.
 - **Blocks.** The hazard of view.gutterView.update.B1 and the replay of F0254-F0257 at S5.
 - **Raised by.** spec-auditor, second sample fix run of gutter, 2026-12-30 (chunk question gutter-q6, item view.cm6.260).
-
-## Q186. A custom tooltip container built during a theme change keeps the theme classes of that moment when the theme later returns to the classes the plugin recorded before.
-- **Found.**
-  - mirrors/cm6/view/src/tooltip.ts:226-233 (tooltipPlugin.update): a changed parent rebuilds the container through createContainer, which writes view.themeClasses on it (tooltip.ts:193), and takes the `if` branch, so the `else if` that records the classes (this.classes, :232-233) does not run in that update.
-  - Fixture F0499 (K.containerStale, docs/parity/ferrum-view/oracle/cm6/tooltip/gen-fix-s2.ts): one transaction moves the tooltips to a second parent and turns the theme dark; a second brings back the same light theme extension: the editor's class is "cm-editor ͼ1 ͼ2 ͼ5" and the second container's "ͼ1 ͼ3 ͼ6" (the dark classes), while the tooltip node sits in that container.
-  - Behavior view.tooltipPlugin.update.B5 states it; row 85 of docs/parity/ferrum-view/raw/tooltip-mutants.jsonl is killed by F0499.
-- **Open because.** cm6's code has no comment on the record; mirrors/cm6/view/CHANGELOG.md has no entry on the container's classes after a parent change; nothing in cm6's tests (mirrors/cm6/view/test/) changes the parent and the theme together. The `parent` configuration is DROP (docs/decisions/ferrum-view.md, S1 dispositions (3) point 3; inventory view.cm6.236), which settles Ferrum's port, but not whether the stale classes are cm6's intent.
-- **Bears on it.**
-  - The mechanism exists because of the browser: the container sits outside the editor element and carries the theme classes so that the theme's CSS rules (scoped by those classes) reach the tooltips (deduction from tooltip.ts:193 and :232-233 and the scoped rules of mirrors/cm6/view/src/theme.ts).
-  - Observable in cm6 only with tooltips({parent}) and a parent and a theme changed in one transaction, then the theme returned to the classes recorded before: the tooltips in that container are styled by the theme that is no longer active (a dark background on a light editor), until another theme change differs from the record.
-  - No mirrored package calls tooltips() (row view.cm6.236 used_by_note), so no consumer reaches it; with `parent` DROP no Ferrum output depends on it (deduction from the disposition).
-- **Blocks.** Nothing in S4; the consultant's reading of whether the record is a cm6 defect to note for the `parent` configuration's DROP.
-- **Raised by.** spec-auditor, tooltip second sample fix run (S4), 2026-12-30 (chunk question tooltip-q14, item view.cm6.217).
-
-## Q187. A z-index a client writes on a layer's container lasts until the next change of layerOrder, which cm6 then overwrites (new facts for Q63).
-- **Found.**
-  - mirrors/cm6/view/src/layer.ts:234, :236 (LayerView.constructor): setOrder writes the container's z-index before mount receives the container.
-  - mirrors/cm6/view/src/layer.ts:240-241 (LayerView.update): setOrder runs again only when update.startState.facet(layerOrder) != update.state.facet(layerOrder); layerOrder keeps its identity while its configs compare equal (mirrors/cm6/state/src/facet.ts:73, sameArray).
-  - Fixture F0319 (docs/parity/ferrum-view/oracle/cm6/layer/gen-fix-s2.ts, case fix2.order.clientZIndex): a mount that writes z-index 7 keeps 7 through a document change, a selection change and an empty transaction; a reconfiguration adding two layers before it writes 148, removing them 150. Behavior view.LayerView.update.B1; mutant row 203 of raw/layer-mutants.jsonl (layer.ts:240 forced true) killed by F0319.
-  - Q63 (docs/parity/ferrum-view/questions.md) covers children a client adds to the container; cursorLayer writes the container's animation style (mirrors/cm6/view/src/draw-selection.ts:89, :94-96, :101), not its z-index.
-- **Open because.** Q63 and Q29 leave open what a client may do with a layer's container in Ferrum and name its children, not its style; no decision in .claude/rules/decisions.md or docs/decisions/ferrum-view.md says whether the container's stacking order is a client-writable value.
-- **Bears on it.**
-  - What is observable in cm6: the client's z-index decides the layer's stacking until some later reconfiguration changes the set or order of layers, at which point cm6's (above ? 150 : -1) - index replaces it without telling the client.
-  - Why cm6 does it: none found (no comment or CHANGELOG.md entry); that the skip saves a style write per update, and that the client's value surviving is a consequence rather than a stated feature, are deductions from the structure of LayerView.update.
-  - No package in mirrors/cm6 writes a layer container's z-index (grep of zIndex in mirrors/cm6/*/src finds only layer.ts:255 for layers).
-  - If Ferrum gives clients no handle on the container, F0319's mount has no Ferrum form and the mutant's difference is not reachable; if it does, the replayer must reproduce the client's value surviving until layerOrder changes.
-- **Blocks.** The Rust form of LayerConfig.mount and update at S5 (with Q63, Q29), and how S5 replays F0319.
-- **Raised by.** spec-auditor, second sample fix run of decoration, layer and motion, 2026-12-30 (chunk question layer-q11, item view.cm6.196).
 
 ## Q198. Under EditorState.lineSeparator, the document reads the view and extension fixtures record cannot tell a line break from a lone "\n" inside a line
 - **Found.**
