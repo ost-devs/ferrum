@@ -164,22 +164,3 @@ generator prints them at its end, read from each program's input and output) and
 recorded as an error and of programs an error ended; the machine time of one generator run; any op you added or fixed;
 your questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## input combination generators
-
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-combo-2.ts -->
-
-**Redoes:** none
-
-Chunk `input`; your generator is `docs/parity/ferrum-view/oracle/cm6/input/gen-combo-2.ts` (where the section "Combination
-generators: every run" says `gen-combo.ts`). Scope: the units of `mirrors/cm6/view/src/input.ts` outside lines 336 to
-870 (keys, focus, composition, touch) and of `domchange.ts`, `domobserver.ts` and `domreader.ts` (text input, the
-`EditContext` path included); lines 336 to 870 are the pilot's, `oracle/cm6/input/gen-combo.ts`. Fixtures from F1431;
-questions from `input-q35`. No known pair is named for this chunk: the report gives its other items.
-
-Before your generator, change the pilot's `gen-combo.ts`: its decoration and atomic-range draws take their sets from the
-mapped op (the section's bullet "Decorations that follow the document"), and its exclusion of document-changing actions
-in a program with a block widget is dropped (Q188), its header saying so. Then regenerate its fixtures in place: cut
-`fixtures/input.jsonl` back to F1230 and run `gen-combo.ts`, which writes F1231 to F1430 again under the same ids;
-`gen-combo-2.ts` follows it in `order.json`. Your report gives, for `gen-combo.ts` after the change, the count at the
-committed seed of the pilot's three properties it prints, and its errors as for your generator.
-

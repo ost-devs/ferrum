@@ -47,14 +47,16 @@
 //     clipboardOutputFilter (0.35), each one transform of upper, bang, wrap, empty, double; readOnly (0.12); atomic
 //     ranges, one range over the focal position (0.2); inline widgets (0.3), one or two, each a point widget or a
 //     replaced range, ignoreEvent "all", "none", "notX" or "inherit", hidden (0.2), draggable (0.4); a replace
-//     decoration without widget (0.12); a block widget at the focal line's start or end (0.12); rectangularSelection
+//     decoration without widget (0.12); a block widget at the focal line's start or end (0.12); the atomic ranges,
+//     the inline widgets, the replace decoration and the block widget each come from their own ext.decoField (a
+//     StateField mapped through each transaction's changes, Q188), its set read with field.read after the view's
+//     creation and after each action; rectangularSelection
 //     (0.15; its eventFilter shiftKey with chance 0.3); a mouseSelectionStyle (0.15) giving null or a style whose get
 //     returns drawn selections; clickAddsSelectionRange (0.15) and dragMovesSelection (0.15) with rule altKey, ctrlKey,
 //     true or false; languageData wordChars (0.1); lineWrapping (0.2); lineNumbers (0.1); the failing FileReader for
 //     files named BAD* (0.15);
 //   the selection: 1 to 3 ranges (cursors with chance 0.5 each), its main index drawn; focus (0.85);
-//   the actions: 2 to 6 (in a program with a block widget, none that changes the document: the op's set is static,
-//     and a change that leaves its position past the document's end makes cm6 throw, input-q34), each one of click
+//   the actions: 2 to 6, each one of click
 //     (detail 1, 2 or 3, modifiers shift, ctrl, meta, alt drawn), drag (press, a move to another drawn position,
 //     release), select (a dispatched selection of 1 to 3 ranges, cursors with chance
 //     0.6), copy, cut, paste (the last copy's or drag's DataTransfer when there is one, with chance 0.5; else drawn text,
@@ -63,7 +65,13 @@
 //     3 files, each binary, text, empty or named BAD), dragend.
 // Each action's record: its kind (a label), the event's defaultPrevented, the selection (view.selectionFull) and the
 // document after it, and for copy and cut the selection and document before it and the DataTransfer after it
-// (clip.read), for paste the DataTransfer pasted, for dragstart inputState.draggedRange and the DataTransfer.
+// (clip.read), for paste the DataTransfer pasted, for dragstart inputState.draggedRange and the DataTransfer; with
+// mapped decorations drawn, the ranges each field holds (field.read).
+// Change of 2026-12-30 (docs/parity/ferrum-view/cards/spec-auditor.md "input combination generators"; Q188 decided in
+// docs/decisions/ferrum-view.md "2026-12-30 · The combinations pilot review; Q188"): the decoration and atomic-range
+// draws, which took static sets from ext.atomic, ext.widgets, ext.replace and ext.blockWidget, take them from
+// ext.decoField, and a program with a block widget draws every action (it drew none that changes the document, since
+// a static set left past the document's end makes cm6 throw, input-q34). F1231 to F1430 were written again.
 // Checklist (docs/workflow/specification.md §5 item 5):
 //   empty input: empty lines, an empty paste, an empty drop text, empty and binary files, an empty copy (an output
 //     filter "empty"), an empty document (every line empty);
@@ -169,14 +177,19 @@ function program(index: number) {
   if (R.chance(0.35)) { ext.push(op("ext.clipFilter", {log: $("log"), facet: "output", name: "out", transform: R.pick(TRANSFORMS)})); feats.push("outputFilter") }
   const readOnly = R.chance(0.12)
   if (readOnly) { ext.push(op("ext.readOnly")); feats.push("readOnly") }
-  if (R.chance(0.2) && nonEmpty) { ext.push(op("ext.atomic", {ranges: [sorted(pair())]})); feats.push("atomic") }
+  const fieldNames: string[] = []
+  // a decoration set held in a StateField mapped through the changes (Q188); the program reads it with field.read
+  const mapped = (name: string, ranges: any[], provide: string) => {
+    pre.push(st(name, op("ext.decoField", {ranges, provide}))); ext.push($(name)); fieldNames.push(name)
+  }
+  if (R.chance(0.2) && nonEmpty) { const [f, t] = sorted(pair()); mapped("fAtomic", [{kind: "mark", from: f, to: t}], "atomicRanges"); feats.push("atomic") }
   const draggableWidgets: string[] = []
   if (R.chance(0.3)) {
     const specs: any[] = []
     const n = 1 + R.int(2)
     for (let i = 0; i < n; i++) {
       const name = "w" + i, ignore = R.pick(["all", "none", "notX", "inherit"])
-      const spec: any = {from: 0, name, ignore}
+      const spec: any = {kind: "widget", from: 0, name, ignore}
       if (R.chance(0.5) && nonEmpty) { const [f, t] = sorted(pair()); spec.from = f; spec.to = t } else spec.from = near()
       if (ignore != "inherit") { if (R.chance(0.2)) spec.hidden = true; if (R.chance(0.4)) { spec.draggable = true; draggableWidgets.push(name) } }
       specs.push(spec)
@@ -184,11 +197,11 @@ function program(index: number) {
     // RangeSet.of takes them sorted: by position, a point widget (startSide 1e8 + 1) before a replaced range starting
     // there (5e8 - 1, mirrors/cm6/view/src/decoration.ts:241, 254)
     specs.sort((a, b) => a.from - b.from || ("to" in a ? 1 : 0) - ("to" in b ? 1 : 0))
-    ext.push(op("ext.widgets", {specs})); feats.push("widgets")
+    mapped("fWidgets", specs, "decorations"); feats.push("widgets")
   }
-  if (R.chance(0.12) && nonEmpty) { const [f, t] = sorted(pair()); ext.push(op("ext.replace", {from: f, to: t})); feats.push("replace") }
+  if (R.chance(0.12) && nonEmpty) { const [f, t] = sorted(pair()); mapped("fReplace", [{kind: "replace", from: f, to: t}], "decorations"); feats.push("replace") }
   if (R.chance(0.12)) {
-    ext.push(R.chance(0.5) ? op("ext.blockWidget", {at: lineStart, name: "blk", side: -1}) : op("ext.blockWidget", {at: lineEnd, name: "blk", side: 1}))
+    mapped("fBlock", [R.chance(0.5) ? {kind: "block", at: lineStart, name: "blk", side: -1} : {kind: "block", at: lineEnd, name: "blk", side: 1}], "decorations")
     feats.push("blockWidget")
   }
   if (R.chance(0.15)) { ext.push(R.chance(0.3) ? op("ext.rectangularSelection", {filter: "shift"}) : op("ext.rectangularSelection")); feats.push("rectangularSelection") }
@@ -211,11 +224,12 @@ function program(index: number) {
   }
   const focused = R.chance(0.85)
   if (focused) feats.push("focused")
+  const decos = () => Object.fromEntries(fieldNames.map(f => [f, op("field.read", {view: V, field: $(f)})]))
   const steps: any[] = [
     st("log", op("list", {of: []})), st("errs", op("page.errors")), ...pre,
     st("v", op("view.create", {doc, extensions: ext, selection: ranges(0.5)})), adv(100),
     ...(focused ? [op("view.focus", {view: V}), adv(20), idle(), op("view.observerFlush", {view: V})] : []),
-    st("init", rec({sel: selFull(), doc: docOf()})),
+    st("init", rec({sel: selFull(), doc: docOf(), ...decos()})),
   ]
   const outActions: any[] = [], outLate: any[] = []
   const acts: any[] = []
@@ -223,10 +237,7 @@ function program(index: number) {
   const nActs = 2 + R.int(5)
   const mods = () => { const m: any = {}; for (const k of ["shiftKey", "ctrlKey", "metaKey", "altKey"]) if (R.chance(0.15)) m[k] = true; return m }
   for (let i = 0; i < nActs; i++) {
-    // a block widget's set is static: a change that leaves its position past the document's end makes cm6 throw
-    // (probe-combo-static-decorations.mts, input-q34), so a program with one draws no action that changes the document
-    const kind = R.pick(feats.includes("blockWidget") ? ["click", "click", "drag", "select", "copy", "copy", "dragstart", "dragend"]
-      : ["click", "click", "drag", "select", "copy", "copy", "cut", "paste", "paste", "dragstart", "dropText", "dropFiles", "dragend"])
+    const kind = R.pick(["click", "click", "drag", "select", "copy", "copy", "cut", "paste", "paste", "dragstart", "dropText", "dropFiles", "dragend"])
     const r = (x: string) => x + i
     const inner: any[] = []
     let fields: any = {kind: label(kind)}
@@ -270,11 +281,11 @@ function program(index: number) {
       inner.push(st(r("e"), dragEv("dragend", null)))
       fields = {...fields, prevented: $(r("e"))}
     }
-    inner.push(st(r("r"), rec({...fields, sel: selFull(), doc: docOf()})))
+    inner.push(st(r("r"), rec({...fields, sel: selFull(), doc: docOf(), ...decos()})))
     steps.push(st(r("a"), op("try", {steps: inner, mode: "okValueOrError", result: r("r")})))
     outActions.push($(r("a")))
     if (kind == "dropFiles") {
-      steps.push(idle(), idle(), idle(), st(r("late"), rec({after: label(kind + i), sel: selFull(), doc: docOf()})))
+      steps.push(idle(), idle(), idle(), st(r("late"), rec({after: label(kind + i), sel: selFull(), doc: docOf(), ...decos()})))
       outLate.push($(r("late")))
     }
     acts.push(meta)

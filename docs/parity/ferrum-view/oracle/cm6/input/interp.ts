@@ -528,9 +528,26 @@
 //                                   handlers.drop counts as finished (mirrors/cm6/view/src/input.ts:763-767)
 // Addition to an op above: clip.files takes data ({type: text}): before the files are added, setData(type, text) for
 //   each key of data, in its order (a drop that carries files and text together); without data it is as before.
+//
+// Combinations (docs/parity/ferrum-view/oracle/cm6/input/gen-combo.ts and gen-combo-2.ts; Q188: decorations that
+// follow the document).
+//   ext.decoField {ranges: [range], provide}   [a StateField whose first value is Decoration.set of the ranges (sorted:
+//                                   Decoration.set(ranges, true)), and which maps its value through each transaction's
+//                                   changes (value.map(tr.changes), as mirrors/cm6/language/src/fold.ts:105, :128 keep
+//                                   their sets); provided to EditorView.decorations (provide "decorations",
+//                                   EditorView.decorations.from(field)) or EditorView.atomicRanges (provide
+//                                   "atomicRanges", the function of the view returning the field's value)] {api}.
+//                                   A range: {kind "mark", from, to} Decoration.mark({}) (as ext.atomic builds);
+//                                   {kind "widget", from, to?, name, ignore, hidden?, draggable?} the widget of
+//                                   ext.widgets, a Decoration.replace({widget}) over from..to or without to a
+//                                   Decoration.widget({widget, side: 1}) at from; {kind "replace", from, to}
+//                                   Decoration.replace({}) (as ext.replace); {kind "block", at, name, side, height?}
+//                                   the block widget of ext.blockWidget at at. from, to, at (pos)
+//   field.read {view: expr, field: expr}   [[from, to] of each range of view.state.field(field), in the set's order]
+//                                   from, to (pos) {api}
 import {EditorView, ViewPlugin, Decoration, WidgetType, keymap, dropCursor, rectangularSelection, crosshairCursor, lineNumbers,
   gutter, placeholder, highlightSpecialChars} from "@codemirror/view"
-import {EditorState, EditorSelection, Compartment, Prec, StateEffect, Transaction, RangeSet, ChangeSet, Text} from "@codemirror/state"
+import {EditorState, EditorSelection, Compartment, Prec, StateEffect, StateField, Transaction, RangeSet, ChangeSet, Text} from "@codemirror/state"
 import {Language, Program, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
 import {findDiff, sameSelPos, applyDOMChangeInner} from "../../../../../../.harness/view/cm6/view/src/domchange"
@@ -1235,4 +1252,32 @@ o("page.failingReader", ["harness"], a => {
   }
   ;(window as any).FileReader = FailingReader
   return undefined
+})
+
+// Combinations (gen-combo.ts, gen-combo-2.ts; Q188)
+const fieldRange = (r: any) => {
+  if (r.kind == "mark") return Decoration.mark({}).range(r.from, r.to)
+  if (r.kind == "widget") {
+    const widget = r.ignore == "inherit" ? new PlainWidget(r.name) : new ProbeWidget(r.name, r.ignore, !!r.hidden, !!r.draggable)
+    return "to" in r ? Decoration.replace({widget}).range(r.from, r.to) : Decoration.widget({widget, side: 1}).range(r.from)
+  }
+  if (r.kind == "replace") return Decoration.replace({}).range(r.from, r.to)
+  if (r.kind == "block") return Decoration.widget({widget: new BlockProbe(r.name, r.height ?? 30), block: true, side: r.side}).range(r.at)
+  throw new Error("ext.decoField: unknown kind " + r.kind)
+}
+o("ext.decoField", ["api"], a => {
+  markRead(a.ranges)
+  const set = Decoration.set(a.ranges.map(fieldRange), true)
+  return StateField.define<any>({
+    create: () => set,
+    update: (v, tr) => v.map(tr.changes),
+    provide: f => a.provide == "decorations" ? EditorView.decorations.from(f)
+      : a.provide == "atomicRanges" ? EditorView.atomicRanges.from(f, v => () => v)
+      : (() => { throw new Error("ext.decoField: unknown facet " + a.provide) })(),
+  })
+})
+o("field.read", ["api"], (a, p) => {
+  const out: number[][] = []
+  for (let c = (p.ev(a.view) as EditorView).state.field(p.ev(a.field)).iter(); c.value; c.next()) out.push([c.from, c.to])
+  return out
 })
