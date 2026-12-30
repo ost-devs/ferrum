@@ -1,6 +1,6 @@
 # spec-auditor card: ferrum-view, S5's runs ordered (@codemirror/view 6.44.3, mirror commit a257380)
 
-Your assignment names your section: *Input lengths*, ordered by S5 calls 8 and 12, or *Theme resolution*, by calls 9 and 10 (`docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
+Your assignment names your section: *Input lengths*, ordered by S5 calls 8, 12 and 14, or *Theme resolution*, by calls 9 and 10 (`docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
 and the section "Rows" hold what you write. Everything you need is here; `docs/workflow/specification.md` §5, §6 and §8
 is the method behind it, for when this card is not enough.
 
@@ -107,11 +107,11 @@ that reach it. Generators draw from `rng` of `"@harness/lib"` (reseeded by `ORAC
 header the seed, the count and the checklist of `docs/workflow/specification.md` §5 item 5.
 
 
-## input lengths: input, tooltip
+## input lengths: input, tooltip, view
 
 **Redoes:** none
 
-Your chunks: `input`, then `tooltip` (item 6 alone). Write every item of `input` before you read for `tooltip`. In items 1 to 5
+Your chunks: `input`, then `tooltip` (item 6 alone), then `view` (item 10 alone). Write every item of `input` before you read for the other two. In items 1 to 5
 cm6 counts an amount in UTF-16 units, or places a second cursor by an offset: Ferrum counts bytes for positions and UTF-16 units for amounts (D1), so an
 implementation that mixes the two passes every fixture written so far. Each item is a fixture that such an implementation fails. Choose
 the input yourself, and show the property by the output: a program whose output is the same with the amount counted in bytes
@@ -148,20 +148,30 @@ shows nothing. The behavior's text is corrected, with its `corrected` entry, whe
    `view.MouseSelection.select.B1` on what the browser does after a trusted press that was not prevented become a reference
    to `view.handlers.mousedown.B8`. `view.eventBelongsToEditor.B4` says that such a press in a widget changes no selection in Ferrum
    (`design.md` §4.5), and that F0371's transaction is Chrome's hit test on the widget's text. Each with its `corrected` entry.
+10. **`view.EditorView.update.B13`** (`view`) says what happens when one transaction shortens the document and scrolls to a position
+    past its new end and at most at its old one: the target is kept there; every frame and every geometry query fails with
+    `No tile at position <pos>`; the next transaction that changes the document fails while the target is mapped, and the
+    document stays as it was. `docs/parity/ferrum-view/oracle/cm6/view/probe-editorview-shrink.ts`, cases pastNewEnd, atOldEnd and
+    pastOldEnd, shows it. A fixture shows each of these, with the `corrected` entry. In `raw/throws.jsonl`, the row of chunk `view` whose `error` is
+    `No tile at position ${pos}` names this condition beside the negative position, and a row on `ChangeDesc.mapPos`'s error names this
+    way to it, if none does.
 
 New fixtures of `input` go in one new generator, `gen-fix-4.ts` beside the others in `docs/parity/ferrum-view/oracle/cm6/input/`,
 named last in `input`'s list of `docs/parity/ferrum-view/oracle/cm6/order.json`, ids from F1659. That of `tooltip` goes in
-`gen-fix-3.ts` in `docs/parity/ferrum-view/oracle/cm6/tooltip/`, named the same way, ids from F0727. Shape: `gen-fix-3.ts` of `input`
-and `gen-fix-2.ts` of `tooltip`, the last ones written. Every fixture already recorded regenerates identical.
+`gen-fix-3.ts` in `docs/parity/ferrum-view/oracle/cm6/tooltip/`, named the same way, ids from F0727.
 
-**Before you report**, `python3 tools/spec_check.py ferrum-view --chunk input` and `python3 tools/spec_check.py ferrum-view
---chunk tooltip` pass (give the last ten lines of each), and `python3 tools/spec_mutants.py ferrum-view input --check` and the
-same with `tooltip` list nothing unsettled. The two whole checks take several minutes each: run each once, when its chunk's rows are final,
+Those of `view` go in `gen-fix-2.ts` in `docs/parity/ferrum-view/oracle/cm6/view/`, named the same way, ids from F0614.
+
+Shape: `gen-fix-3.ts` of `input`, `gen-fix-2.ts` of `tooltip` and `gen-fix-s2.ts` of `view`, the last ones written. Every fixture already recorded regenerates identical.
+
+**Before you report**, `python3 tools/spec_check.py ferrum-view --chunk input`, the same with `tooltip` and the same with `view`
+pass (give the last ten lines of each), and `python3 tools/spec_mutants.py ferrum-view input --check`, the same with `tooltip`
+and the same with `view` list nothing unsettled. The three whole checks take several minutes each: run each once, when its chunk's rows are final,
 and `--no-run` while you work.
 **Final report:** per item, the ids written or corrected and the property its output shows; the fixtures of items 7 and 8 with the
 table's case each records; the questions raised; then the two lines `CLAUDE.md` "Reporting from a card" asks for.
 
-Question ids: from `input-q38` and from `tooltip-q15`.
+Question ids: from `input-q38`, from `tooltip-q15` and from `view-q12`.
 
 ## theme resolution: render, layer
 
