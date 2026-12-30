@@ -104,10 +104,11 @@
 //                                   update.docChanged, update.selectionSet]; returns update.selectionSet when answer is
 //                                   "selectionSet", else answer (true or false)]
 //   fn.initialSpacer {marker: expr}   [view => marker]
-//   fn.updateSpacer {log: expr, prefix, markerLog?: expr}   [an updateSpacer function (spacer, update): pushes
+//   fn.updateSpacer {log: expr, prefix, markerLog?: expr, equal?}   [an updateSpacer function (spacer, update): pushes
 //                                   ["updateSpacer", the spacer marker's name, update.docChanged]; returns, on a document
-//                                   change, a new marker.dom with id prefix + k (k counting from 1), else the spacer
-//                                   marker it was given]
+//                                   change, a new marker.dom with id prefix + k (k counting from 1), or, when equal is
+//                                   true, a new marker.dom with the spacer's own id and class (a different object that
+//                                   eq calls equal), else the spacer marker it was given]
 //   fn.gutterHandler {log: expr, name, returns}   [a domEventHandlers entry (view, line, event): pushes [name,
 //                                   line.from (pos), line.to (pos), event.type]; returns `returns`] line.from, line.to
 //                                   (pos, callback)
@@ -143,6 +144,8 @@
 //   ext.prec {level, ext: arg}      [Prec[level](ext)]
 //   ext.exceptionSink {log: expr}   [EditorView.exceptionSink.of(e => log.push(["sink", e.constructor.name, e.name,
 //                                   String(e.message)]))] {api, callbacks}
+//   ext.updateFlags {log: expr}     [EditorView.updateListener.of(u => push ["update", u.docChanged, u.heightChanged,
+//                                   u.viewportChanged, u.geometryChanged])] {api, callbacks}
 //   ext.txLog {log: expr}           [EditorView.updateListener.of(u => for each transaction push ["tx", the kinds of
 //                                   its effects: "appendConfig", "reconfigure" or "effect", whether it sets the
 //                                   selection])] {api, callbacks}
@@ -168,6 +171,8 @@
 //   view.focus {view: expr}         [view.focus(); undefined]
 //   view.scrollTop {view: expr, top}   [view.scrollDOM.scrollTop = top; undefined]: the scroll event is delivered at
 //                                   the next between op
+//   view.requestMeasure {view: expr}   [view.requestMeasure(); undefined]: the measure runs when the clock moves
+//   view.element {view: expr}       [view.dom, the editor's outer element] {api, identity}
 //   view.viewport {view: expr}      [[from, to] of view.viewport] (pos, both)
 //   view.lineBlocks {view: expr}    [[from, to, top, height, type] of each of view.viewportLineBlocks; type a number, or
 //                                   for a composite block the list of [from, to, type, top, height] of its parts]
@@ -212,6 +217,11 @@
 //   page.input {}                   [a new <input> appended to document.body]
 //   dom.focus {of: expr}            [of.focus(); undefined]
 //   dom.setClass {of: expr, cls}    [of.className = cls; undefined]
+//   dom.style {of: expr, prop, value}   [of.style[prop] = value; undefined]
+//   scroll.observe {view: expr}     [an observer of the child list of view.scrollDOM (a MutationObserver): each child
+//                                   removed or added from then on is kept, in order]
+//   scroll.mutations {of: expr}     [the kept list, then emptied: ["removed" or "added", the child's className] per
+//                                   child, in the order the DOM changed]
 //   dom.stray {parent: expr, first?}   [a new <i class="stray"> inserted into parent, as its first child when first is
 //                                   true, else as its last; the element]
 //   page.active {}                  [{el: the focused element: "content" when it is a view's content element, else its
@@ -402,7 +412,11 @@ o("fn.initialSpacer", ["api", "callbacks"], (a, p) => { const m = p.ev(a.marker)
 o("fn.updateSpacer", ["api", "callbacks"], (a, p) => {
   const log = p.ev(a.log), mlog = E(p, a, "markerLog"), prefix = a.prefix
   let k = 0
-  return (s: any, u: any) => { log.push(["updateSpacer", nameOf(s), u.docChanged]); return u.docChanged ? new D(prefix + (++k), "", mlog) : s }
+  const equal = !!a.equal
+  return (s: any, u: any) => {
+    log.push(["updateSpacer", nameOf(s), u.docChanged])
+    return !u.docChanged ? s : equal ? new D(s.id, s.cls, mlog) : new D(prefix + (++k), "", mlog)
+  }
 })
 o("fn.gutterHandler", ["api", "callbacks"], (a, p) => {
   const log = p.ev(a.log), name = a.name, returns = a.returns
@@ -452,6 +466,10 @@ o("ext.txLog", ["api", "callbacks"], (a, p) => {
   const log = p.ev(a.log)
   return EditorView.updateListener.of(u => { for (const tr of u.transactions) log.push(["tx", tr.effects.map(e => e.is(StateEffect.appendConfig) ? "appendConfig" : e.is(StateEffect.reconfigure) ? "reconfigure" : "effect"), !!tr.selection]) })
 })
+o("ext.updateFlags", ["api", "callbacks"], (a, p) => {
+  const log = p.ev(a.log)
+  return EditorView.updateListener.of(u => { log.push(["update", u.docChanged, u.heightChanged, u.viewportChanged, u.geometryChanged]) })
+})
 o("compartment.make", ["api"], () => new Compartment)
 o("compartment.of", ["api"], (a, p) => p.ev(a.comp).of(A(p, a.ext)))
 o("effect.reconfigure", ["api"], (a, p) => p.ev(a.comp).reconfigure(A(p, a.ext)))
@@ -476,6 +494,8 @@ o("view.dispatch", ["api"], (a, p) => { p.ev(a.view).dispatch(A(p, a.spec)); ret
 o("view.destroy", ["api"], (a, p) => { p.ev(a.view).destroy(); return undefined })
 o("view.focus", ["api"], (a, p) => { p.ev(a.view).focus(); return undefined })
 o("view.scrollTop", ["api"], (a, p) => { p.ev(a.view).scrollDOM.scrollTop = a.top; return undefined })
+o("view.requestMeasure", ["api"], (a, p) => { p.ev(a.view).requestMeasure(); return undefined })
+o("view.element", ["api", "identity"], (a, p) => p.ev(a.view).dom)
 o("view.viewport", ["api"], (a, p) => { const v = p.ev(a.view).viewport; return [v.from, v.to] })
 o("view.lineBlocks", ["api"], (a, p) => p.ev(a.view).viewportLineBlocks.map((b: any) =>
   [b.from, b.to, b.top, b.height, Array.isArray(b.type) ? b.type.map((x: any) => [x.from, x.to, x.type, x.top, x.height]) : b.type]))
@@ -518,6 +538,18 @@ o("page.layout", ["harness"], (a, p) => Array.from((p.ev(a.of) as Element).child
 o("page.input", ["harness"], () => { const i = document.createElement("input"); document.body.appendChild(i); return i })
 o("dom.focus", ["harness"], (a, p) => { p.ev(a.of).focus(); return undefined })
 o("dom.setClass", ["harness"], (a, p) => { p.ev(a.of).className = a.cls; return undefined })
+o("dom.style", ["harness"], (a, p) => { p.ev(a.of).style[a.prop] = a.value; return undefined })
+o("scroll.observe", ["harness"], (a, p) => {
+  const kept: any[] = []
+  const keep = (rs: MutationRecord[]) => { for (const r of rs) {
+    for (const n of Array.from(r.removedNodes)) kept.push(["removed", (n as HTMLElement).className ?? null])
+    for (const n of Array.from(r.addedNodes)) kept.push(["added", (n as HTMLElement).className ?? null])
+  } }
+  const mo = new MutationObserver(keep)
+  mo.observe((p.ev(a.view) as EditorView).scrollDOM, {childList: true})
+  return {mo, kept, keep}
+})
+o("scroll.mutations", ["harness"], (a, p) => { const o = p.ev(a.of); o.keep(o.mo.takeRecords()); return o.kept.splice(0) })
 o("dom.stray", ["harness"], (a, p) => { const par = p.ev(a.parent), e = document.createElement("i"); e.className = "stray"; if (a.first) par.insertBefore(e, par.firstChild); else par.appendChild(e); return e })
 o("page.active", ["harness"], () => {
   const el = document.activeElement as HTMLElement | null

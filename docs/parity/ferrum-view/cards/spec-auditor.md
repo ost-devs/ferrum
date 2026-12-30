@@ -282,16 +282,6 @@ tools/spec_verify.py ferrum-view check` (its first line: the outcome rows still 
 mutant's new outcome, or the run that shows the note wrong); the behaviors and fixtures you added; your questions' ids;
 then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## gutter, second sample
-
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/gutter/gen-fix-s2.ts docs/parity/ferrum-view/raw/gutter-questions.jsonl -->
-
-**Redoes:** none
-
-- Chunks `gutter`: 16 mismatches (3 high).
-- Generator: `docs/parity/ferrum-view/oracle/cm6/gutter/gen-fix-s2.ts`, ids from F0251.
-- Questions: ids from `gutter-q5`.
-
 ## render, second sample
 
 <!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-fix-s2.ts docs/parity/ferrum-view/raw/render-questions.jsonl -->

@@ -1727,3 +1727,30 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** Nothing now; the answer to Q103, if it ports the DOM path's end.
 - **Raised by.** The orchestrator, 2026-12-30, from the `DROP`-rows run's report (Q103's open text, `raw/input-mutants.jsonl` row 776).
 
+## Q184. A dialog input whose attribute map has the key nodeType draws no dialog and leaves its result pending
+- **Found.**
+  - mirrors/marijn/crelt/index.js:5 (crelt) takes its second argument as attributes only when `next.nodeType == null`; otherwise :13 and :21-22 (add) append it as a child, and appendChild rejects a plain object with `TypeError: Failed to execute 'appendChild' on 'Node': parameter 1 is not of type 'Node'.`
+  - mirrors/cm6/view/src/dialog.ts:97 (createDialog) passes config.input to crelt as is: `elt("input", config.input)`
+  - Fixture F0272 (docs/parity/ferrum-view/fixtures/gutter.jsonl, case D.input.nodeType): showDialog(view, {label: "N", input: {nodeType: "x", value: "v"}}) throws nothing to its caller, the exception sink receives the TypeError, no panel is drawn and the result is still pending after the page is idle; behaviors view.createDialog.B2, view.createDialog.B9; throws row of raw/throws.jsonl for crelt/index.js:5
+  - Verifier note raw/verify-drawn-2.jsonl:67
+- **Open because.** cm6's code gives this result for any attribute map with that key, and nothing in dialog.ts or crelt names the case; DialogConfig.input is typed `{[attr: string]: string}` (mirrors/cm6/view/src/dialog.ts:17-19), so Ferrum's string-to-string map expresses the input (D12). D13 has Ferrum fail where cm6 fails, and D16 covers a result cm6's own types or documentation show to be a limitation; neither says whether a failure that comes from a dependency's duck test rather than from the view's own code is one Ferrum reproduces. No decision in docs/decisions/ferrum-view.md names crelt.
+- **Bears on it.**
+  - Why cm6 does it: crelt's argument convention (an object that is not a node is attributes) is a JavaScript duck test, a limit of the stack, not an editor need; no comment or CHANGELOG entry of view or crelt mentions nodeType (searched mirrors/cm6/view/CHANGELOG.md, mirrors/marijn/crelt).
+  - Observable: no dialog where an attribute map without that key draws one; the exception sink receives a TypeError; the result promise never resolves, so a caller awaiting it (goto-line.ts:28, rename.ts:39) waits forever.
+  - For whom: no mirrored caller passes nodeType (goto-line.ts:24 passes type, name, value; rename.ts:34 passes name, value), so the case reaches only a client that names an attribute nodeType; `nodeType` is no HTML attribute of <input>, so setting it as an attribute would add an unknown attribute.
+  - Any value other than null or undefined triggers it, the empty string included (deduction from index.js:5: `"" == null` is false); not run.
+- **Blocks.** The text of view.createDialog.B2 and the throws row's place in Ferrum's error contract at S5 (the replay of F0272).
+- **Raised by.** spec-auditor, second sample fix run of gutter, 2026-12-30 (chunk question gutter-q5, item view.cm6.317).
+
+## Q185. Whether a gutter sync detaches turns on the unit positions are counted in
+- **Found.**
+  - mirrors/cm6/view/src/gutter.ts:171-173 (gutterView.update): detach = overlap of the previous and the new viewport < 0.8 x the new viewport's length, both in document positions (UTF-16 code units in cm6)
+  - Fixtures F0254-F0257 (case G.detach.edge): ascii, an overlap of 252 of 315 does not detach and 251 of 314 does; astral, [0, 469] then [25, 580] (444 = 0.8 x 555) does not, [0, 469] then [25, 582] (444 of 557) does. In UTF-8 bytes (D1) the astral viewports are [0, 902] then [47, 1103] (855 of 1056, 0.8097) and [0, 902] then [47, 1107] (855 of 1060, 0.8066): F0257's scroll, which detaches in cm6, gives a ratio above 0.8 in bytes (computed from the fixtures' documents, not run)
+  - Detaching is observable: view.gutterView.syncGutters.B2 (a marker's toDOM that reads the editor's DOM finds neither container during a detaching sync, fixture F0250; the after-container moves after the elements other extensions appended to the scroller, fixture F0234); scroll.mutations of F0255 and F0257 list the removals and additions
+- **Open because.** D1 fixes positions in UTF-8 bytes; the ratio is a heuristic over positions and cm6's code gives no unit of its own for it. The hazard of view.gutterView.update.B1 used to say the detach changes no result, which syncGutters.B2's fixtures contradict. No decision in .claude/rules/decisions.md or docs/decisions/ferrum-view.md says whether a heuristic computed on positions keeps cm6's UTF-16 counts or takes D1's bytes, and view.cm6.260 is disposed CONTRACT with the drawn columns the surface's.
+- **Bears on it.**
+  - Why cm6 does it: the comment at gutter.ts:168-170 ("Detach during sync when the viewport changed significantly (such as during scrolling), since for large updates that is faster"): a cost of the browser DOM, not an editor need. The 0.8 and the unit are tuning, with no CHANGELOG entry (searched mirrors/cm6/view/CHANGELOG.md for detach and gutter).
+  - Observable to: a client GutterMarker whose toDOM reads the editor's DOM, and anything that reads the order of the scroller's children after a scroll (drawSelection's layers, F0234). For ASCII text bytes and UTF-16 units agree, so only documents with non-ASCII text in the viewports can differ, and only near the threshold.
+  - Whether Ferrum's gutter surface removes and reinserts anything at all is the surface's (D4 open); if it does not, the difference has no reader.
+- **Blocks.** The hazard of view.gutterView.update.B1 and the replay of F0254-F0257 at S5.
+- **Raised by.** spec-auditor, second sample fix run of gutter, 2026-12-30 (chunk question gutter-q6, item view.cm6.260).
