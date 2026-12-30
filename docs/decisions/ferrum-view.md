@@ -2427,7 +2427,7 @@ Decided by the consultant, at S5 call 12. Settles Q203, Q204 and Q205. Replaces 
 
 **Alternatives.**
 - *Record the sixteen programs again with trusted presses.* F0320 exists to show the handlers without the browser, beside its trusted twin F0319, and the other fifteen compare whole once the replayer follows the op. Lost: a run for no better evidence.
-- *A press on a widget sets the cursor beside it.* Some editors do so. cm6 does not, and an application that wants it answers the press itself. Lost.
+- *A press on a widget sets the cursor beside it.* cm6 does not, and an application that wants it answers the press itself. Lost.
 - *Leave the presses after a touch to the surface.* Each would write its own selection by words and lines, untested. Lost.
 
 **Confidence.** High on the shown selection and the widget, which were run. High on the clicks after a touch. Medium on a double click with Shift after a touch, which was not run and follows the row "with Shift".
