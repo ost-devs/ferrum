@@ -36,8 +36,10 @@
 //                               scale 2 gave visualViewport.height 300 under innerHeight 600, 2026-12-24); the
 //                               layout viewport and client rectangles stay as they were; 1 again at the next
 //                               program's document
-// After a between op the runner lets the page settle (two task turns of the real clock) before the next step, so
-// that the browser's own events (input, selectionchange, mutation records) have been delivered.
+// After a between op the runner lets the page settle (two of the browser's rendering frames, then two task turns of
+// the real clock) before the next step, so that the browser's own events (input, selectionchange, mutation records,
+// and the scroll and resize events a rendering step delivers) have been delivered. A key that leaves the page (a
+// browser accelerator) fails the program with an error that names it.
 //
 // The top-level input key `platform` ("linux", "mac", "windows", "android", "ios", "safari" or "gecko"; "linux"
 // when absent; tools/cm6/browser.ts `UA`) chooses the page the input

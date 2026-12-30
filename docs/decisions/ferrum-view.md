@@ -1914,3 +1914,19 @@ Decided by the consultant, at S5 call 7.
 **Binding text.** `design.md` §4.8, §4.9, and its header (D8's form no longer listed as to be written). `raw/improvements.jsonl` `view.imp.002`.
 
 **Checked against.** `mirrors/cm6/view/src/domobserver.ts:552-760` (`CxVp`, `EditContextManager`: the window, `textupdate`, `textformatupdate`, `compositionstart`, `compositionend`, `updateSelectionBounds` at :676; no `updateControlBounds` call exists); `mirrors/cm6/view/src/input.ts:128-139` (`ensureHandlers`), `:661-668` (`getClickType`), `:956-976` (`beforeinput`), the handler and observer names at :578-956. `.claude/rules/decisions.md` D1, D8, D13, as read. The `rust-researcher` report of this call (GPUI at rev `ae352876787d`: `platform.rs:2591`, `window.rs:3917-4031`, `events.rs:780-826`, `linux/wayland/client.rs:715-750`, `text_system/line_layout.rs:489-491`; cosmic-text probe output; AccessKit `lib.rs:2357`, `:3212-3233`; the wayland-protocols XML; the Apple, Microsoft and Android pages it cites).
+
+## 2026-12-30 · Q193 reopened: the browser runner waits for two rendering frames after each input
+
+The consultant, at the interval review of the method before S5 call 8.
+
+**Question.** S5 (1) decided for Q193 that the runner stays as it is, since no committed fixture had varied. Three programs of `tooltip`'s and `gutter`'s combination generators at a fresh seed do vary.
+
+**Decision.** The runner waits two of the browser's rendering frames after each input or resize before the program goes on. Every committed program with such an op (1,602) gives its recorded output, so no fixture changes. S5 (1)'s rule for a generator stands: a shape of program found varying is not drawn. The reasons, the runs and the cost are in `docs/decisions/method.md` "2026-12-30 · The interval review before S5 call 8", point 12.
+
+**Alternatives.** S5 (1)'s, to leave the runner alone: it lost to the evidence it named, and to conformance's fresh seeds, which would meet such programs by the tens.
+
+**Confidence.** High.
+
+**Reopens.** A program that varies with the wait in place.
+
+**Binding text.** `tools/cm6/browser.ts` (`Page.perform`).

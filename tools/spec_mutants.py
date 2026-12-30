@@ -6,6 +6,7 @@ the chunk's units no fixture pins.
     python3 tools/spec_mutants.py <crate> <chunk> --ids <id>,... --write [--cut <f>] [--min-ms <ms>] [--fixtures <file>]
     python3 tools/spec_mutants.py <crate> <chunk> --set-survived <id>,... --why <text>
     python3 tools/spec_mutants.py <crate> <chunk>|all --check
+    python3 tools/spec_mutants.py <crate> <chunk>|all --standing --salts <n>,...
     (each takes --raw <dir>, a copy of docs/parity/<crate>/raw/ read and written instead, for a trial)
 
 A copy of the harness (tools/oracle_patch.py `patched`, under .scratch/patches/<crate>/mutants-<chunk>/) gets every
@@ -30,6 +31,15 @@ of the chunk (or of every chunk with a mutants file, `all`) carries a non-empty 
 naming a behavior of raw/behaviors.jsonl whose own golden_note names the row's site in backticks
 (`<file>:<line>`, as tools/spec_check.py reads a coverage site's); printed per chunk: the survivors settled by
 `equivalent`, by `golden_note`, and those not, each listed; exit 1 when any is not.
+
+--standing --salts (M134, docs/decisions/method.md): the chunk's `survived` rows that carry an `equivalent`, run on
+programs no fixture holds: for each salt, the chunk's combination generators (the `gen-combo*.ts` of its line in
+oracle/cm6/order.json) write their programs with ORACLE_SEED_SALT=<salt> into .scratch/mutants/<crate>-<chunk>/standing/
+(ids `S<salt>.<id>`; COMBO_OUT keeps fixtures/ alone), and the rows run on them. A row killed there is run three times
+more on the program that killed it; killed each time, its `equivalent` is false, and the row and the program are
+printed (the program stays in standing/killed.jsonl); else it is listed as unsteady. No committed file is written.
+Exit 1 when a row is killed or a chunk could not run. A chunk that kills nothing has shown nothing about its rows'
+reasons beyond the inputs its generators draw.
 
 Printed after the run, and by --report from the committed rows (or the file given): the mutants per outcome, the
 survivors per unit (`line kind op`, and how many fixtures reached the entry: 0 is an entry no fixture reaches), then,
@@ -127,6 +137,46 @@ def check(raw, chunks):
     if failed: sys.exit(1)
 
 
+def standing(crate, chunk, raw, salts):
+    """The standing equivalents of a chunk on its combination generators' programs at fresh seeds (--standing)."""
+    base = os.path.join(ROOT, "docs", "parity", crate, "oracle", "cm6")
+    order = json.load(open(os.path.join(base, "order.json")))
+    gens = [g for g in order["chunks"][chunk] if g.startswith("gen-combo")]
+    ids = [r["id"] for r in rows(os.path.join(raw, f"{chunk}-mutants.jsonl")) if r["outcome"] == "survived" and (r.get("equivalent") or "").strip()]
+    if not gens or not ids: print(f"{chunk}: {len(gens)} combination generators, {len(ids)} standing equivalents: nothing to run"); return True
+    work = os.path.join(ROOT, ".scratch", "mutants", f"{crate}-{chunk}"); out = os.path.join(work, "standing")
+    os.makedirs(out, exist_ok=True)
+    fresh = []
+    for salt in salts:
+        for g in gens:
+            f = os.path.join(out, f"{salt}-{g}.jsonl")
+            r = subprocess.run(["npx", "tsx", "--tsconfig", os.path.join(ROOT, ".harness", order["package"], "tsconfig.json"), os.path.join(base, chunk, g)],
+                               cwd=ROOT, env={**os.environ, "ORACLE_SEED_SALT": str(salt), "COMBO_OUT": f}, capture_output=True, text=True)
+            if r.returncode: print(f"{chunk}: {g} at salt {salt} failed: {(r.stderr or r.stdout)[-600:]}"); return False
+            fresh += [{**x, "id": f"S{salt}.{x['id']}"} for x in rows(f)]
+    write_rows(os.path.join(out, "fresh.jsonl"), fresh)
+
+    def run(ids, fixtures):
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), crate, chunk, "--ids", ",".join(map(str, ids)), "--fixtures", fixtures], cwd=ROOT, capture_output=True, text=True)
+        if r.returncode: print(f"{chunk}: the mutants did not run: {(r.stderr or r.stdout)[:600]}"); return None
+        return rows(os.path.join(work, "rows.jsonl"))
+    got = run(ids, os.path.join(out, "fresh.jsonl"))
+    if got is None: return False
+    by, killed, unsteady = {f["id"]: f for f in fresh}, [], []
+    for m in (m for m in got if m["outcome"] != "survived"):
+        write_rows(os.path.join(out, "one.jsonl"), [by[m["fixture"]]])
+        again = [run([m["id"]], os.path.join(out, "one.jsonl")) for _ in range(3)] if m["outcome"] == "killed" else []
+        (killed if again and all(a and a[0]["outcome"] == "killed" for a in again) else unsteady).append(m)
+    write_rows(os.path.join(out, "killed.jsonl"), [by[f] for f in sorted({m["fixture"] for m in killed})])
+    line = lambda m: f"  {m['id']} {m['file'].replace('mirrors/cm6/', '')}:{m['line']} {m['symbol']} {m['kind']} {m['op']}: {m['outcome']} by {m['fixture']}"
+    print(f"{chunk}: {len(ids)} standing equivalents on {len(fresh)} fresh programs (salts {','.join(map(str, salts))}): killed {len(killed)}, unsteady or cut off {len(unsteady)}, reached by none {sum(1 for m in got if not m['reached'])}")
+    for m in killed: print(line(m))
+    if unsteady: print(" unsteady or cut off (no finding by themselves):")
+    for m in unsteady: print(line(m))
+    sys.stdout.flush()
+    return not killed
+
+
 def main():
     a = sys.argv[1:]
     if len(a) < 2 or a[0] in ("-h", "--help"): print(__doc__); sys.exit(0 if a and a[0] in ("-h", "--help") else 2)
@@ -136,7 +186,12 @@ def main():
     if "--check" in a:
         chunks = sorted(f[:-len("-mutants.jsonl")] for f in os.listdir(raw) if f.endswith("-mutants.jsonl")) if chunk == "all" else [chunk]
         return check(raw, chunks)
-    if chunk == "all": sys.exit("all goes only with --check")
+    if "--standing" in a:
+        if not opt("--salts"): sys.exit("--standing needs --salts <n>,...")
+        chunks = sorted(f[:-len("-mutants.jsonl")] for f in os.listdir(raw) if f.endswith("-mutants.jsonl")) if chunk == "all" else [chunk]
+        ok = [standing(crate, c, raw, [int(x) for x in opt("--salts").split(",")]) for c in chunks]
+        sys.exit(0 if all(ok) else 1)
+    if chunk == "all": sys.exit("all goes only with --check or --standing")
     if "--set-survived" in a:
         if not opt("--why"): sys.exit("--set-survived needs --why <text>")
         return set_survived(os.path.join(raw, f"{chunk}-mutants.jsonl"), {int(x) for x in opt("--set-survived").split(",")}, opt("--why"))

@@ -85,6 +85,8 @@ const CLOCK = `(() => {
   window.setTimeout = (fn, ms, ...args) => { const id = ++seq; timers.set(id, {at: now + Math.max(0, +ms || 0), fn, args}); return id }
   window.setInterval = (fn, ms, ...args) => { const id = ++seq, every = Math.max(1, +ms || 0); timers.set(id, {at: now + every, fn, args, every}); return id }
   window.clearTimeout = window.clearInterval = id => { timers.delete(id) }
+  // two frames of the browser's own, for the runner's settling after a between op (Page.perform)
+  window.__ferrumFrames = () => new Promise(r => real.requestAnimationFrame.call(window, () => real.requestAnimationFrame.call(window, r)))
   window.requestAnimationFrame = fn => { const id = ++seq; frames.set(id, fn); return id }
   window.cancelAnimationFrame = id => { frames.delete(id) }
   performance.now = () => 1000 + now
@@ -200,6 +202,8 @@ export type One = {output: any, unread: string[], late?: string[], ran: string[]
 class Terminated extends Error {}
 /** The page's renderer crashed: the page is dropped from its pool. */
 class Crashed extends Error {}
+/** The page left the document the runner loaded: the page is dropped from its pool. */
+class Left extends Error {}
 /** The limit of a program run with none given: past it the run fails, it is not recorded. */
 const NO_LIMIT = 60000
 
@@ -209,6 +213,9 @@ class Page {
   /** Whether a program changed the window or the visual viewport (page.resize, page.visualViewport): the next
    * document sets them back first. */
   resized = false
+  /** The URL the page went to while a program ran or after it, and the last trusted input sent to it (M133). */
+  left: string | null = null
+  lastInput = "no trusted input"
   /** The V8 coverage of the bundle in the realms this page has left, merged (with NODE_V8_COVERAGE set). */
   coverage: any = null
   constructor(readonly cdp: Cdp, readonly session: string, readonly platform: Platform, readonly bundleUrl: string,
@@ -227,6 +234,7 @@ class Page {
     return r.result.value
   }
   async perform(s: any) {
+    this.lastInput = JSON.stringify(s)
     const m = s.modifiers ?? 0
     switch (s.op) {
       case "input.key": {
@@ -261,7 +269,9 @@ class Page {
       }
       default: throw new Error(`browser: no runner action for the between op ${s.op}`)
     }
-    // two task turns of the real clock, so that the browser's own events are delivered before the next step
+    // two rendering frames, then two task turns of the real clock, so that the browser's own events (a resize comes in
+    // a rendering step) are delivered before the next step
+    await this.eval(`__ferrumFrames()`, true)
     await this.eval(`new Promise(r => { const c = new MessageChannel(); let n = 0; c.port1.onmessage = () => ++n < 2 ? c.port2.postMessage(0) : r(0); c.port2.postMessage(0) })`, true)
   }
   /** The coverage taken since the last take, merged into `coverage` (takePreciseCoverage resets V8's counters). */
@@ -277,6 +287,17 @@ class Page {
    * on this page, its load included and the wait for a free page not (tools/cm6/mutants.mts sets each mutant's limit
    * from it). */
   async one(input: any, replay: boolean, watch: string[] = [], limit?: number, o: {pre?: string, hits?: boolean, throws?: boolean} = {}): Promise<One & {hits?: number[], ms?: number, throws?: Thrown[]}> {
+    // a trusted key can be a browser accelerator (Alt+Home, Ctrl+Shift+Delete) that takes the page away: the program
+    // fails with the input named, not as an error of its script (M133)
+    const gone = () => new Left(`browser: the page left the runner's document for ${this.left}; the last input sent to it: ${this.lastInput}`)
+    if (this.left != null) throw gone()
+    try {
+      const r = await this.program(input, replay, watch, limit, o)
+      if (this.left != null) throw gone()
+      return r
+    } catch (e) { throw this.left != null && !(e instanceof Crashed) ? gone() : e }
+  }
+  private async program(input: any, replay: boolean, watch: string[], limit: number | undefined, o: {pre?: string, hits?: boolean, throws?: boolean}): Promise<One & {hits?: number[], ms?: number, throws?: Thrown[]}> {
     const start = Date.now()
     // property 9: each program in a realm no earlier program ran in, so that cm6's module state starts as a page load
     // leaves it (the bidi analysis' arrays, keymap's pending prefix, module-level facets and plugins)
@@ -456,6 +477,7 @@ export class Runner {
     const {sessionId} = await this.cdp.send("Target.attachToTarget", {targetId, flatten: true})
     const page = new Page(this.cdp, sessionId, platform, this.bundle.url, (p, pre, limit) => this.loadDocument(p, pre, limit), merger(this.harness), this.site, this.frame)
     const major = /\/(\d+)\./.exec(this.version)?.[1] ?? "0"
+    this.cdp.events.set(`${sessionId} Page.frameNavigated`, ({frame}: any) => { if (!frame.parentId && frame.url != "about:blank") page.left = frame.url })
     await page.send("Page.enable")
     await page.send("Inspector.enable")  // Inspector.targetCrashed
     await page.send("Runtime.enable")
@@ -496,7 +518,8 @@ export class Runner {
     else if (pool.all.length < this.size) { const p = pool.all.length ? this.newPage(platform) : this.page(platform); pool.all.push(p); page = await p }
     else page = await new Promise<Page>(r => pool!.waiting.push(r))
     try { return await f(page) } catch (e) {
-      if (e instanceof Crashed) {  // a crashed page is replaced: the next run that needs one opens a new page
+      if (e instanceof Crashed || e instanceof Left) {  // such a page is replaced: the next run that needs one opens a new page
+        if (e instanceof Left) page.send("Page.close").catch(() => {})  // else a second press of the key goes to that tab, unseen
         const i = (await Promise.all(pool.all)).indexOf(page); if (i >= 0) pool.all.splice(i, 1)
         if (this.pages.get(platform) && await this.pages.get(platform) === page) this.pages.delete(platform)
         const w = pool.waiting.shift()
