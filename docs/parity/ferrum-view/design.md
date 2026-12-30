@@ -143,7 +143,7 @@ The widest drawn line, which `measureVisibleLineHeights` records for the content
 
 ### 3.3 The fake
 
-Tests and the replayer answer through a deterministic fake built from `docs/parity/ferrum-view/oracle/cm6/metrics.json`: line height 22.390625, advances of 0, 8 or 16 px by Unicode class, text height 18; the base theme's content padding of 4 px and line padding of 6 px left and 2 px right; the runner's slot of 600 by 400 px (`#editor`, `tools/cm6/browser.ts:73`), in which the editor is 600 px wide and as tall as its panels, content and padding unless a program sets its height (a theme, or a style in `editorAttributes`), in a window of 800 by 600 (`raw/contracts.jsonl`, the rows of `view.cm6.003` and of `getCoveredMargins`; the slot does not size the editor: F0218 and F0219 of `fixtures/gutter.jsonl`, Q153); a scroller that reads back a written offset as the page rounds it; the visible rectangle of question 6. A line that holds text of a larger font (a class a theme sizes larger: `layer`'s combination fixtures; `webtest-coords.ts:248`, `:255`) gets a box and rectangles the fake derives from that font size; the test-writer derives that rule and checks it against the fixtures that record such lines. The fake's full description is call 14's (the checks a fixture cannot give).
+Tests and the replayer answer through a deterministic fake built from `docs/parity/ferrum-view/oracle/cm6/metrics.json`: line height 22.390625, advances of 0, 8 or 16 px by Unicode class, text height 18; the base theme's content padding of 4 px and line padding of 6 px left and 2 px right; the runner's slot of 600 by 400 px (`#editor`, `tools/cm6/browser.ts:73`), in which the editor is 600 px wide and as tall as its panels, content and padding unless a program sets its height (a theme, or a style in `editorAttributes`), in a window of 800 by 600 (`raw/contracts.jsonl`, the rows of `view.cm6.003` and of `getCoveredMargins`; the slot does not size the editor: F0218 and F0219 of `fixtures/gutter.jsonl`, Q153); a scroller that reads back a written offset as the page rounds it; the visible rectangle of question 6. A line that holds text of a larger font (a class a theme sizes larger: `layer`'s combination fixtures; `webtest-coords.ts:248`, `:255`) gets a box and rectangles the fake derives from that font size; the test-writer derives that rule and checks it against the fixtures that record such lines. What the fake is, where it lives and how it is kept honest: §11.1.
 
 ### 3.4 Part 2: layers, tooltips, panels, dialogs and gutters
 
@@ -223,7 +223,7 @@ Record: `docs/decisions/ferrum-view.md` "2026-12-30 · S5 call 6 (1)" for the sp
 - **The surface computes the order it displays.** It lays out each drawn line with its text system's implementation of UAX #9 and reorders each visual row after wrapping (rules L1 and L2), as the browser does for cm6. Its inputs: the line's text; the base direction it answers for the content and for a line (question 3 of §3.2); and the isolates of the drawn content as HTML and CSS make them: a mark whose attributes hold `dir` (`ltr`, `rtl`, `auto`) and a mark whose class a theme rule gives `unicode-bidi: isolate` (the base theme's `.cm-iso`, `mirrors/cm6/view/src/theme.ts:175-177`), with the direction its rule gives, nested as the render model nests the marks (D7). An isolate's `auto` direction is resolved by HTML's rule for `dir=auto`: the first strong character of the mark's text, skipping the text of nested marks that carry a `dir` attribute. A text system that takes only a string marks an isolate with U+2066 to U+2069 around its range, by which UAX #9 defines an isolate. D7's form (call 9) carries what this needs: the `dir` attribute read by surfaces, and `direction` and `unicode-bidi` (with the values `normal` and `isolate`, the ones cm6 supports, `mirrors/cm6/view/src/editorview.ts:1125-1131`) among a theme's properties.
 - **Where the two meet.** The display enters the core's logic only through the surface's answers about drawn text (questions 14, 26, 27 and 31: rectangles of a range, caret boxes), as in cm6, where the browser's rectangles are of what it displayed. The two orders agree wherever cm6's analysis and the browser agree; where they differ (an isolate splitting a left-to-right run inside right-to-left text, Q95; the rules and classes of Q96; an `auto` isolate holding one marked by CSS alone, Q100), the cursor and the selection disagree with the text displayed, as in cm6, until `view.imp.013`. That an application gives the same isolates to the `bidiIsolatedRanges` facet and to its drawn marks is its part, as cm6 documents it (`editorview.ts:1125-1131`); `@codemirror/language`'s isolates carry both (`mirrors/cm6/language/src/isolate.ts:125-127`). One source for both is `view.imp.048`.
 - **A span's level** is an unsigned integer: every span the analysis builds has a level of 0 or more (`bidi.ts:397`, `:401`, `:407`, the levels of `emitSpans`), one more for each nested isolate with no bound in cm6, so its width holds any depth (`usize`, §9.4). The level `find` and `moveVisually` take from a cursor is an `Option`: cm6's `-1` (`bidi.ts:438`) is no level (Q165). `BidiSpan`'s constructor is internal (D15), so a negative level is no input.
-- **The fake** displays as Chromium displayed the fixtures: a UAX #9 implementation (a dev-dependency, chosen at call 14) applied with the base direction, the isolates and the `auto` rule above, and per visual row; the fixtures' `view.visualOrder` reads (23, `fixtures/motion.jsonl`) are its check, F0103, F0104 and F0107 among them.
+- **The fake** displays as Chromium displayed the fixtures: a UAX #9 implementation (`unicode-bidi`, §11.1) applied with the base direction, the isolates and the `auto` rule above, and per visual row; the fixtures' `view.visualOrder` reads (23, `fixtures/motion.jsonl`) are its check, F0103, F0104 and F0107 among them.
 
 ## 4. Input (D8)
 
@@ -586,12 +586,12 @@ One module per cm6 source file that has something in scope; each public item is 
 
 `browser.ts`, `domreader.ts` and the rest of `domobserver.ts` have no module: what is kept of them is `Platform` (§4.6) and the reports of §10.3. The public items that cm6 does not export (`style`, `element`, `drawn`, `event`, `surface`, `pattern`) are `/// ferrum-only`, citing D4, D7 or D8, or `/// cm6 contract:` where each stands for one DOM API.
 
-Dependencies: `ferrum-state`, `regex` 1 (§7.1). No other.
+Dependencies: `ferrum-state`, `regex` 1 (§7.1). No other. Of the tests alone: the fake of §11.1, whose own are this crate, `ferrum-state` and `unicode-bidi` 0.3 (MIT or Apache-2.0).
 
 ### 9.2 The view, and who holds it
 
 - **`EditorView` is one owner's.** It is not `Clone`. Every method takes `&self`, and what changes is held in cells inside: `dispatch`, `update`, `set_state`, `request_measure`, `focus` among them. A callback receives `&EditorView` and may call any of them, as in cm6, where a key handler dispatches and goes on reading the view it changed. A getter returns a value (`state()` a clone of the handle), never a guard.
-- **No cell is borrowed while foreign code runs.** The view holds no borrow of any of its cells while it calls application code or a method of the surface. So no call an application makes from a callback fails for a reason cm6 does not have. Each re-entry cm6 refuses panics with cm6's message (`Calls to EditorView.update are not allowed while an update is in progress`). Call 14's written tests call every public method from every kind of callback.
+- **No cell is borrowed while foreign code runs.** The view holds no borrow of any of its cells while it calls application code or a method of the surface. So no call an application makes from a callback fails for a reason cm6 does not have. Each re-entry cm6 refuses panics with cm6's message (`Calls to EditorView.update are not allowed while an update is in progress`). The table of §11.2 holds what each public method gives when each kind of callback calls it.
 - **Later work goes through a weak handle.** `view.weak()` gives a `WeakEditorView` (`Clone`, of the view's thread). `weak.with(|view| …)` runs its function with the view and returns `Some`, or returns `None` once the view was destroyed or dropped. It is what a timer, an answer from a server or a surface's late event holds, and the only way to keep a view beyond a call: a plugin cannot keep the view alive by storing it.
 - **`destroy(self)` returns the view's last `EditorState`**, which a cm6 application still reads from the destroyed view. An application that saves on close needs no call before it.
 - **A view destroyed by its own callback** (a command that closes the tab). The owner takes the view and destroys it while one of its calls is still running, and that call's `&EditorView` stays valid until it returns. `destroy` does its work at once, as in cm6. After it, that reference gives: the last state; no plugin; from `update`, `dispatch` and `set_state` the state stored and nothing else (`mirrors/cm6/view/src/editorview.ts:264-267`, `:360-363`); from `request_measure` nothing; from a question about what is drawn, the answer for a view with nothing drawn (`None`, or the numbers the view last held). It asks the surface nothing more, and no such call panics.
@@ -751,3 +751,71 @@ The rest of §3's requests to draw are changes to `DrawnEditor`, the content's m
 ### 10.4 Later work
 
 One mechanism serves an answer that comes later (§8.2) and the queue of work an application asked for outside an entry point (§4.8). The core wakes the surface's `waker()`; the surface, on its own event loop, calls `input().poll()`, which does the queued work and polls each future with that same waker. A `Waker` is `Send + Sync`, so a server's thread may wake it. A `poll()` that finds nothing to do does nothing. In a test the fake counts the wakes and calls `poll()`.
+
+## 11. The checks a fixture cannot give
+
+Record: `docs/decisions/ferrum-view.md` "2026-12-30 · S5 call 14 (3)".
+
+### 11.1 The fake surface
+
+<!-- refs:planned crates/ferrum-view/tests/fake docs/parity/ferrum-view/oracle/surface docs/parity/ferrum-view/oracle/reentry -->
+
+**What it is.** One implementation of `Surface` (§10) that lays out the drawn editor (§6.2) with fixed measures, in a window of 800 by 600, and keeps a list of what it was asked and told. The replayer, the tests of this crate, and those of the crates above (D5: a command is tested on a view over it) use the same one.
+
+**Where it lives.** A crate of its own, `ferrum-view-fake`, in `crates/ferrum-view/tests/fake/`: a member of the workspace, `publish = false`, a dev-dependency of `ferrum-view` and of each crate above that tests with a view. It uses the public API of `ferrum-view` alone, never `__test`: it is the first surface, and what it cannot do from outside no surface can. The test-writer writes it, and the implementer cannot (`.claude/hooks/guard.py`). `oracle/design/nested-fake.sh` runs the arrangement on small crates: a crate may be a dev-dependency of the one it depends on, a crate above uses it, and `cargo package` leaves it out.
+
+**What it answers.** A rule per kind of content; the numbers are in the sections named, and come from `oracle/cm6/metrics.json` and `raw/contracts.jsonl`.
+
+| Rule | Gives | Numbers |
+|---|---|---|
+| Looks | what §5.4 resolves for each piece, before any box is computed | §5.6 |
+| Blocks stack | `block_rect`, `content_box`, `line_insets`: lines, block widgets at the size they state, gaps at theirs, a wrapper around its blocks with its own padding | §3.3; `contracts:render:17` |
+| Text in a line | `text_rects`, `sample_line`, `line_height`, `line_end`: an advance for each cluster, tab stops, rows cut at the width where lines wrap, one rectangle per row and direction | `contracts:render:10`, `:16`, `:19`; `oracle/cm6/metrics.json` |
+| Order in a row | `unicode-bidi` 0.3 over the row, each isolate written as U+2066 or U+2067 and U+2069 | §3.6 |
+| A line of another size | the same with the font size the look gives; the test-writer derives the rule and shows it with the fixtures that record such lines | §3.3 |
+| Empty lines and widget edges | `empty_line_rect`, `widget_edge_rect` | §3.5 |
+| Scrolling | `scroll_metrics`, `scroll_parent`, `scroll_containers`, `visible_rect`, `scroll_to`, `scroll_by`: a written offset is held to the content and rounded as the page rounds it | §3.3, §3.5 |
+| Around the content | `element_rect`, `element_rects`, `tooltip_space`: gutters, panels, tooltips, an application's elements at the size their look or their attributes give | §3.4 |
+| The platform | `window`, `focus_state`, `selection_rects`, `platform`, `now`, timers, frames, the waker: values the program sets, and a clock it moves | §3.5, §10.2 |
+
+**What keeps it honest.** A fault of the fake and a fault of the core look the same in a replay, and the easy cure for both is to bend the fake. So:
+1. A rule or a number of the fake changes only with a run of the page beside it (a fixture's own reading of the page, or a probe under `docs/parity/ferrum-view/oracle/`), named in the commit. It is never changed because a replay fails.
+2. It is compared with Chromium directly: `docs/parity/ferrum-view/oracle/surface/answers.jsonl` (*Beside the fixtures*, `plan.md` "Runs ordered") holds, for programs of the fixtures, the page's boxes of every drawn line, cluster, widget and wrapper after the last step, and the scroller's metrics. A test replays each program and compares the fake's answers with them. A difference there with the drawn tree equal is the fake's.
+3. `unicode-bidi` 0.3.18 gives Chromium's order in the 23 reads of `view.visualOrder` (`oracle/design/bidi-order.rs`, run at call 14). Its tables are of Unicode 16.0, the browser's later; a difference on a character newer than those tables is that, and is shown with the character.
+
+**What it checks of the core at every call**, in every replay and test, and panics on:
+- each range it is asked for lies in its text, on character boundaries;
+- the lengths of the drawn blocks and breaks sum to the document's, and each drawn text is the document's there;
+- an element has one parent, and none it was not given;
+- no method is called after `unmount`;
+- while the core asks, no cell of the view is borrowed: once mounted, the fake reads the state, the viewport and a plugin through its `WeakEditorView` inside each method.
+
+### 11.2 Written tests
+
+"From" says where the expected value comes from; none is written from the Rust code.
+
+| What is shown | Why no fixture shows it | From |
+|---|---|---|
+| **Re-entry.** Every public method of `EditorView` called from every kind of function an application gives (§9.3, §9.4): the result, or cm6's message | a program of the generators calls from few of them, and §9.2's rule on borrowed cells has to hold for all | cm6: `docs/parity/ferrum-view/oracle/reentry/matrix.jsonl` (*Beside the fixtures*), one row per pair |
+| **A panic in each of those functions**: who receives it (§1.1, §1.4), and after it a change, a frame and a read of the drawn text work | the fixtures hold some of the places | the same file, whose second part throws in each |
+| **A view closed from inside** each of them | cm6's destroyed view differs by design (§2, §9.2) | §9.2's list |
+| **Nothing keeps a dropped view alive.** Plugins, widgets, elements, tooltips, panels and a queued dialog handler are dropped with the view, each having used every handle it is given; `weak()` then gives `None` | JavaScript collects cycles; Rust leaks them | §9.2, §9.5 |
+| **The messages of Ferrum's own** | cm6 has none | §1.6's third table and its `Err` |
+| **Depth.** 100,000 marks nested on one character, elements nested, wrappers nested: made, drawn, compared, updated and dropped | at such a depth cm6's result, if it has one, is its engine's | D11 (a): what a depth of 100 gives |
+| **Later work.** A waker used from another thread, a `poll()` with nothing to do, an answer that arrives after its request was replaced or the view dropped | cm6 has promises | §8.2, §10.4 |
+| **Work bounded by what is drawn.** In documents of 1,000, 10,000 and 100,000 lines, a typed character, a cursor motion and a scroll by one line ask the surface the same number of questions and draw the same pieces | a fixture holds results, not work | equality among the three |
+| **The deviation rows with no fixture**, and the behaviors with a `golden_note` that Ferrum can express | that is what the mark says | the row's text |
+
+G1 compiles the checks of §9.5 (`Send`, `Sync`, and what is neither).
+
+### 11.3 Drivers of the oracle
+
+- Every generator under fresh seeds (`tools/oracle_fresh.py`), as for `ferrum-state`.
+- *Beside the fixtures*: the two files of §11.1 and §11.2, with their generators.
+- `docs/parity/ferrum-view/oracle/design/`: the runs this design rests on. None is replayed.
+
+### 11.4 Benchmarks
+
+What a person waits for, on the whole path: the state's update, the view's, the frame's measure and the drawn tree. The scenarios: a typed character in the middle of a document; the same with 200 cursors; the same with 10,000 decorations, and with a `MatchDecorator` over the viewport; a scroll by a line and by a page; a jump to the end; opening the document; pasting 1 MB. Each in documents of three sizes a factor of 10 apart, with short lines, and with one line of 1 MB. The time spent inside the surface is added up by the fake and reported apart, since a real surface has its own.
+
+Two things are claimed from them: the time of a keystroke against the target `state.imp.010` waits for, and how it grows with the document. cm6's time for the same program in Chromium holds the browser's style and layout, which Ferrum leaves to a surface: it is printed beside, with those words, and no ratio is made of the two.

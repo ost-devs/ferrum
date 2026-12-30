@@ -2621,3 +2621,34 @@ Decided by the consultant, at S5 call 14.
 **Checked against.** `oracle/design/enclosed-selection.ts` and `oracle/design/state-rows.mts`, run on 2026-12-30, whose outputs the rows quote; a search of `mirrors/cm6/view/src` for what it maps, composes and filters (it gives no change filter); `F0090`'s `engine.patches`, which lists `ferrum-state`'s adopted rows. For `.020`: cm6 stores the state before it computes its slots (`mirrors/cm6/state/src/state.ts:58`) and a second read gives `Cyclic dependency` (run); Ferrum's `Transaction::state` builds again (its documentation in `crates/ferrum-state/src/transaction.rs`, `state.cm6.036.d1`).
 
 Decided by the consultant, at S5 call 14.
+
+## 2026-12-30 · S5 call 14 (3): what stands in for a screen in the tests, and what the fixtures cannot show
+**Question.** The core is shown equal to cm6 by 7,728 recorded programs, but Ferrum has no browser to lay out text. What answers the core in the tests, how do we know its answers are right, and what is still not shown?
+
+**Decision.** `design.md` §11.
+- *One fake surface*, in a crate of its own inside `ferrum-view`'s tests, used by the replay, by this crate's tests and by the crates above. It uses the public API alone.
+- *The fake is compared with Chromium directly*, apart from the core: a run records the page's own boxes for programs of the fixtures. A rule of the fake changes only with a run of the page beside it.
+- *It watches the core while it answers*: ranges on character boundaries, drawn lengths that sum to the document's, one parent for each element, no question after the view closed, no cell left borrowed.
+- *`unicode-bidi`* gives the displayed order of mixed text. It is a dependency of the fake alone.
+- *Nine groups of written tests* (§11.2). For calls from inside a callback and for panics there, cm6 gives the expected values, one row per pair, from one run.
+- *Benchmarks* of the whole path (§11.4), with no ratio against cm6's time, which holds the browser's layout.
+
+**Why.**
+- When a replay fails, the fault is in the core or in the fake. Without a check of the fake alone, whoever repairs it can bend either, and bending the fake hides a fault of the core for good. No fixture and no mutant would show it.
+- The rule that no cell is borrowed during a callback protects every extension author, and one missed place is a crash in somebody's application. A test of a few calls would not show it. The pairs are computable, so a program writes them.
+- `unicode-bidi` gave Chromium's order in all 23 recorded lines, isolates included.
+
+**Alternatives.**
+- *The fake as a feature of `ferrum-view`.* One crate fewer; lost because the library would carry test code and `unicode-bidi` in its manifest.
+- *A module that each crate's tests include by path.* No manifest; lost because each crate compiles its own copy, and nothing says it uses the public API alone.
+- *Publishing the fake*, so that authors of extensions test without a window. A real gain over cm6, where they need a browser: `view.imp.096`, evaluated once its rules have settled.
+- *A real text system in the tests.* Lost: its numbers are not the recorded ones, and vary by machine.
+- *The order of mixed text from the core's own analysis.* No dependency; lost because that analysis differs from the browser's in known cases (Q95, Q96, Q100), which the fake exists to show.
+
+**Confidence.** High on the crate, on the comparison with Chromium and on `unicode-bidi`. Medium on the price of the run, the first that records a page's answers apart from an op.
+
+**Reopens.** A box the page gives that no rule of §11.1's table produces. A public API that the fake cannot be written on: that is a gap of §10, not of the fake.
+
+**Checked against.** `oracle/design/bidi-order.rs` (23 of 23) and `oracle/design/nested-fake.sh` (tests pass, the package leaves the fake out), run on 2026-12-30; `python3 .claude/hooks/guard.py paths` for the `test-writer` and the `implementer` on `crates/ferrum-view/tests/fake/` and for the `spec-auditor` on `oracle/surface/` and `oracle/reentry/`; the `fake` of the rows of `render`, `heights` and `motion` in `raw/contracts.jsonl` beside §10.1's methods. The run it orders writes under `docs/parity/ferrum-view/oracle/` files no gate reads; `answers.jsonl` and `matrix.jsonl` are read first by the tests.
+
+Decided by the consultant, at S5 call 14.
