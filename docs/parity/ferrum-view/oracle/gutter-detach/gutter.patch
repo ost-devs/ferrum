@@ -1,0 +1,11 @@
+--- cm6/view/src/gutter.ts
++++ cm6/view/src/gutter.ts
+@@ -170,7 +170,7 @@
+       // faster.
+       let vpA = this.prevViewport, vpB = update.view.viewport
+       let vpOverlap = Math.min(vpA.to, vpB.to) - Math.max(vpA.from, vpB.from)
+-      this.syncGutters(vpOverlap < (vpB.to - vpB.from) * 0.8)
++      this.syncGutters(false)
+     }
+     if (update.geometryChanged) {
+       let min = (this.view.contentHeight / this.view.scaleY) + "px"

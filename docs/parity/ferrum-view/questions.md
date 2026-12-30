@@ -23,18 +23,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** The design of `ferrum-view` (S5); the skeleton approval of `ferrum-view`.
 - **Raised by.** The consultant, from Q121 and Q128 of `ferrum-state`, 2026-11-24; the failures that end the process, the consultant at the maintainer's question, 2026-12-16.
 
-## Q64. The reason recorded for scrollPastEnd names a height its code does not use
-- **Found.**
-  - docs/parity/ferrum-view/raw/inventory.jsonl, row view.cm6.188, reason: "Pads the content's bottom so its last line can scroll to the top, from the editor's measured height and the last line's (scrollpastend.ts:4-28, D4)"
-  - mirrors/cm6/view/src/scrollpastend.ts:10-11 subtracts view.defaultLineHeight, not the last line's height
-  - F0268 (S4 layer matcher, oracle/cm6/layer/gen-s4.ts): a 100 px block widget on the last line leaves the scrollPastEnd padding at 273.109375, the same as without it
-- **Open because.** The reason is the consultant's field (S1 dispositions); a reading of the code does not settle what the disposition meant by it.
-- **Bears on it.**
-  - The verifier of S4 item 3 reads reason texts against the code; S5 and the design read the reason as the item's premise
-  - Where the last line is taller than the default (a block widget, wrapping), the two heights give different padding
-- **Blocks.** Nothing at S4's matcher (the behaviors cite the code); the reason text at S5.
-- **Raised by.** spec-auditor (layer lister, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question layer-q7, item view.cm6.188).
-
 ## Q67. startHover measures 'the character before the position' as the position minus one, which under D1 is one byte back, inside any multi-byte character.
 - **Found.**
   - mirrors/cm6/view/src/tooltip.ts:687 (HoverPlugin.startHover): `side < 0 ? (pos ? view.coordsForChar(pos - 1) : null)`; the character's width (at least defaultCharacterWidth) bounds how far the pointer may be from the position (:689-690). Behavior view.HoverPlugin.startHover.B6.
@@ -218,35 +206,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** The behaviors of view.cm6.014 and view.cm6.062 at S4's matcher.
 - **Raised by.** spec-auditor (view lister, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question view-q10, item view.cm6.014).
 
-## Q92. After the showPanel value changes once, the panel plugin treats every later update as a change of panels, which the lifecycle decided under Q21 does not describe.
-- **Found.**
-  - mirrors/cm6/view/src/panel.ts:64 (panelPlugin.constructor) is the only assignment of `this.input`; mirrors/cm6/view/src/panel.ts:91 (panelPlugin.update) compares `input != this.input` and assigns `this.specs` and `this.panels` (:106-107) but never `this.input`. Behavior view.panelPlugin.update.B4.
-  - docs/parity/ferrum-view/oracle/cm6/gutter/probe-page-panel.ts, case P.stale: after one change of the showPanel value, a selection-only update removes a stray child put in the bottom group (only PanelGroup.syncDOM removes it), and a later one again; with a static showPanel input the stray is kept (staticUpdate); after a reconfiguration adds a second panel and removes it, the value is again unequal to the stored one and updates keep re-syncing (afterBack).
-  - docs/parity/ferrum-view/oracle/cm6/gutter/probe-page-panel.ts, case P.top: a panel whose `top` changes moves to the other group, and gets destroy from the group it left, only in an update that takes the changed branch; with a showPanel value unchanged since the plugin's construction the change is never seen (view.panelPlugin.update.B6).
-  - docs/parity/ferrum-view/oracle/cm6/gutter/probe-page-panel.ts, case P.container.static (the run decision view.cm6.251.d1 asks for): with a static showPanel value, reconfiguring panels() with an open panel destroys it and hides it (no group shows it), it keeps receiving update with dom disconnected, getPanel still returns it, and the editor's destroy calls no destroy on it; case P.container (value changed before): the panels are placed again in the same update, after destroy and update, without mount (view.panelPlugin.update.B1).
-- **Open because.** Decision view.cm6.251.d1 (docs/parity/ferrum-view/raw/decisions.jsonl; docs/decisions/ferrum-view.md "S1 dispositions (4)" item 11) reproduces cm6's lifecycle as "a container change empties the group and destroys its panels, which keep receiving `update` until the next change of the `showPanel` value places them again without a new mount, and a panel whose `top` changes is destroyed by its old group while the new one shows it". That wording holds for a value never changed since construction; it does not say that after the first change every update (selection, focus, geometry) re-reads `top`, re-syncs both groups and calls update on every panel through the changed branch, so "the next change" is any update. cm6's code and CHANGELOG (mirrors/cm6/view/CHANGELOG.md has no entry on it) do not say whether the missing assignment is intended.
-- **Bears on it.**
-  - Observable: whether a panel's `top` change, a container change, or DOM put into a group by client code is acted on at the next update depends on the history of the showPanel value since the plugin was created, not on the update itself.
-  - Callers: search, lint and lsp-client provide showPanel.from(field, ...) (mirrors/cm6/search/src/search.ts:378, mirrors/cm6/lint/src/lint.ts:242, mirrors/cm6/lsp-client/src/references.ts:58) and dialogs showPanel.computeN (mirrors/cm6/view/src/dialog.ts:86); each opening of a search panel or a dialog changes the value, so in real editors the changed branch is the normal state after the first panel opens. Deduction: a Ferrum port that assigns the input would differ from cm6 only in histories where the value changed and then an update without a value change re-places panels.
-  - Cost: the changed branch runs indexOf over specs and syncs both groups at every update: O(panels^2) per update (view.panelPlugin.update.B3).
-  - Why cm6 does it: none found (no code comment; the structure compares identity to skip work, which the missing assignment defeats). Not verified whether later cm6 versions changed it: the pinned mirror is the only source read.
-- **Blocks.** The fixtures and the (b) run's golden notes for view.panelPlugin.update.B1, B4 and B6 (which history to record as the case), and the S5 evaluation of view.imp.014.
-- **Raised by.** spec-auditor (gutter, part a), 2026-12-20 (chunk question gutter-q1, item view.cm6.251).
-
-## Q93. A caller that includes the dialog's close effect in the transaction it dispatches from the result's handler, as showDialog's documentation asks, still gets showDialog's own close transaction first, unless the window lacks queueMicrotask.
-- **Found.**
-  - mirrors/cm6/view/src/dialog.ts:39-42 (showDialog doc comment): "You are encouraged, if your handling of the result of the promise dispatches a transaction, to include the `close` effect in it. If you don't, this function will automatically dispatch a separate transaction right after."
-  - mirrors/cm6/view/src/dialog.ts:56-62 (showDialog): `result` is `promise.then(form => { queue(check); return form })`; the check (:59-60) is queued with view.win.queueMicrotask before `result` resolves, so it runs before any handler the caller attached to `result`; with the setTimeout(f, 10) fallback (:57) it runs after. Behavior view.showDialog.B2.
-  - docs/parity/ferrum-view/oracle/cm6/gutter/probe-page-dialog.ts, case D.submit: callerCloses (queueMicrotask present) transactions with effects in order [auto, caller]; callerClosesFallback (queueMicrotask removed) [caller]. Case D.fallback: the automatic close at 10 ms of the runner's clock, not at 9.
-  - mirrors/cm6/view/CHANGELOG.md:77: "Fix an issue where the promise returned by `showDialog` might not resolve if you close the dialog programatically." (the only dialog entry found).
-- **Open because.** The code and its documentation disagree for the queueMicrotask path, which every current browser takes; no specification row or decision covers the order of the two transactions.
-- **Bears on it.**
-  - Observable: one extra transaction (with the close effect, which then changes nothing in the dialog field) on every dialog result whose handler closes the dialog itself; update listeners and history see two transactions where the documentation describes one.
-  - Callers: goto-line dispatches the close with its selection change in the result's handler (mirrors/cm6/search/src/goto-line.ts:28, :31, :48) and lsp rename likewise (mirrors/cm6/lsp-client/src/rename.ts:39-40); both get the automatic transaction first. Deduction from the code, not probed with those packages.
-  - Why cm6 does it: the deferral exists so the caller's promise code can add the effect itself (doc comment); microtasks and Promise ordering are cm6's stack (one JavaScript thread). The editor need: the dialog closes once its result is delivered.
-- **Blocks.** The fixture of view.showDialog.B2 (which order the replayer expects) and the form of Ferrum's result delivery at the design.
-- **Raised by.** spec-auditor (gutter, part a), 2026-12-20 (chunk question gutter-q2, item view.cm6.255).
-
 ## Q98. Moving up from a line below the viewport lands on the viewport's last line, not on the line above the start.
 - **Found.**
   - mirrors/cm6/view/src/cursor.ts:202 (posAtCoords): under a vertical scan a text block is used at once only when it lies beyond the viewport in the scan direction (moving up: block.to < viewport.from; moving down: block.from > viewport.to); :204-205 then need docView.coordsAt, which is null for a line not drawn; :207-208 step half a text height past the block and repeat.
@@ -260,22 +219,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - In a browser the selection is usually scrolled into view before such a motion; whether a head can sit below the viewport when the command runs depends on the caller (not verified).
 - **Blocks.** The (b) run's fixture of moveVertically past the viewport (the card's decision line) records this case as cm6 behaves; the implementation of the vertical scan waits on whether to reproduce it.
 - **Raised by.** spec-auditor, motion (a) part 2, 2026-12-20 (chunk question motion-q5, item view.cm6.032).
-
-## Q162. No cm6 run gives the view's result for a document of 1e9 or more UTF-16 units, so the gutters' walk of markers past position 1e9 has no reference value
-- **Found.**
-  - `HeightMap.build` (`mirrors/cm6/view/src/heightmap.ts:727-731`) calls `RangeSet.spans(decorations, from, to, builder, 0)` over the changed range, `[0, length]` when a view is created. `RangeSet.spans` (`mirrors/cm6/state/src/rangeset.ts:415-441`) leaves its loop only when `cursor.to > to` (`:437`), and past the last range the cursor's `to` is `C.Far` = 1e9 (`:817-818`, `:99`).
-  - `docs/parity/ferrum-view/oracle/cm6/gutter/probe-mut-far.mts` (Node): `RangeSet.spans([], 0, to)` returns for `to` = 999,999,999 and does not return within 20 s for 1e9 and 1,000,009,999.
-  - `oracle/cm6/gutter/probe-mut-unrecorded.ts` (page): a view over 100,000 lines of 9,999 characters (length 999,999,999) builds in about 300 ms and draws line 100,000's marker and number; over 100,001 such lines (1,000,009,999) it was stopped by its 600 s timeout.
-  - `advanceCursor` (`mirrors/cm6/view/src/gutter.ts:276`) tests `cursor.value` before `cursor.from <= pos`. Past its last range a cursor's `from` is 1e9 and its value null (probe-mut-unrecorded.ts case cursorEnd), so the order of the two tests decides whether the walk ends for a line block whose `from` is 1e9 or more. Row 158 of `raw/gutter-mutants.jsonl` (op R, the right side read also when value is null) survived: no fixture reaches such a line block. It is settled as an unrecorded difference on `view.advanceCursor.B1`'s `golden_note`, which names this question.
-- **Open because.** D17 (`.claude/rules/decisions.md`) holds positions up to `isize::MAX` and asks, where cm6 combines a held value with its ±1e9 sentinel, for cm6's result for every held value; here cm6 gives none. `ferrum-state` decided the state's side: `RangeSet::spans` and `RangeSet::eq` return where cm6 does not, with a patch of cm6 as the reference (`docs/parity/ferrum-state/raw/decisions.jsonl` `state.cm6.190.d2`, `state.cm6.189.d2`); an ended cursor reports from and to 1e9 (`state.cm6.187.d1`); improvement `state.imp.006` is scheduled for this crate's specification. No decision of `ferrum-view` says what the view gives for such a document or which reference its conformance uses, and the gutter rows (`view.advanceCursor.B1`, `view.cm6.260`) state results only below 1e9.
-- **Bears on it.**
-  - `C.Far` is commented "A large (fixnum) value to use for max/min values" (`mirrors/cm6/state/src/rangeset.ts:98-99`): a limit of cm6's stack (a small integer of the JavaScript engine), not of the editor's need. Neither `CHANGELOG.md` of state or view mentions `1e9` or `C.Far`.
-  - Under D1 positions are UTF-8 bytes, so the length at which Ferrum's own sentinel is met differs from cm6's for non-ASCII text (about 333 million CJK characters reach 1e9 bytes; `state.imp.006`'s note). Deduction.
-  - If Ferrum's view is built for such a document (as `state.cm6.190.d2` makes `spans` return), the walk ends only by testing the value first, as `gutter.ts:276` does; comparing the ended cursor's `from` (1e9) with the line block's would not end it. Deduction from the code; no run can show it.
-  - Observable for an application opening a text of about 1 GB (ASCII), or less in bytes for non-ASCII text. No mirrored consumer was searched for documents of that size.
-  - The gutter fixtures cannot carry such a case: the page cannot build the view, and a replayer would need a document of 1e9 or more units per fixture.
-- **Blocks.** The disposition of mutant row 158 and the reference of the gutters' conformance for documents of 1e9 or more UTF-16 units, from S5 (design) on.
-- **Raised by.** The spec-auditor of the S4 survivor run of `gutter` (its `gutter-q4`), 2026-12-26; moved here by the orchestrator.
 
 ## Q167. An update that moves the scroll anchor's line is compensated by the next measure only when that measure sees a change of its own, so the visible text shifts after some edits above the viewport and not after others
 - **Found.**
@@ -291,19 +234,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - The page's own scroll anchoring does not hide it: the scroller has `overflow-anchor: none` (`mirrors/cm6/view/src/theme.ts:52`).
 - **Blocks.** Nothing in S4; the design of the measure cycle at S5 (D4), and whether F0384 is a deviation row.
 - **Raised by.** The spec-auditor of the S4 survivor run of `view`, part 4 (its `view-q15`), 2026-12-26; moved here by the orchestrator.
-
-## Q185. Whether a gutter sync detaches turns on the unit positions are counted in
-- **Found.**
-  - mirrors/cm6/view/src/gutter.ts:171-173 (gutterView.update): detach = overlap of the previous and the new viewport < 0.8 x the new viewport's length, both in document positions (UTF-16 code units in cm6)
-  - Fixtures F0254-F0257 (case G.detach.edge): ascii, an overlap of 252 of 315 does not detach and 251 of 314 does; astral, [0, 469] then [25, 580] (444 = 0.8 x 555) does not, [0, 469] then [25, 582] (444 of 557) does. In UTF-8 bytes (D1) the astral viewports are [0, 902] then [47, 1103] (855 of 1056, 0.8097) and [0, 902] then [47, 1107] (855 of 1060, 0.8066): F0257's scroll, which detaches in cm6, gives a ratio above 0.8 in bytes (computed from the fixtures' documents, not run)
-  - Detaching is observable: view.gutterView.syncGutters.B2 (a marker's toDOM that reads the editor's DOM finds neither container during a detaching sync, fixture F0250; the after-container moves after the elements other extensions appended to the scroller, fixture F0234); scroll.mutations of F0255 and F0257 list the removals and additions
-- **Open because.** D1 fixes positions in UTF-8 bytes; the ratio is a heuristic over positions and cm6's code gives no unit of its own for it. The hazard of view.gutterView.update.B1 used to say the detach changes no result, which syncGutters.B2's fixtures contradict. No decision in .claude/rules/decisions.md or docs/decisions/ferrum-view.md says whether a heuristic computed on positions keeps cm6's UTF-16 counts or takes D1's bytes, and view.cm6.260 is disposed CONTRACT with the drawn columns the surface's.
-- **Bears on it.**
-  - Why cm6 does it: the comment at gutter.ts:168-170 ("Detach during sync when the viewport changed significantly (such as during scrolling), since for large updates that is faster"): a cost of the browser DOM, not an editor need. The 0.8 and the unit are tuning, with no CHANGELOG entry (searched mirrors/cm6/view/CHANGELOG.md for detach and gutter).
-  - Observable to: a client GutterMarker whose toDOM reads the editor's DOM, and anything that reads the order of the scroller's children after a scroll (drawSelection's layers, F0234). For ASCII text bytes and UTF-16 units agree, so only documents with non-ASCII text in the viewports can differ, and only near the threshold.
-  - Whether Ferrum's gutter surface removes and reinserts anything at all is the surface's (D4 open); if it does not, the difference has no reader.
-- **Blocks.** The hazard of view.gutterView.update.B1 and the replay of F0254-F0257 at S5.
-- **Raised by.** spec-auditor, second sample fix run of gutter, 2026-12-30 (chunk question gutter-q6, item view.cm6.260).
 
 ## Q198. Under EditorState.lineSeparator, the document reads the view and extension fixtures record cannot tell a line break from a lone "\n" inside a line
 - **Found.**

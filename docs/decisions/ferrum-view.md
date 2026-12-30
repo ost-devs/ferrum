@@ -2288,3 +2288,35 @@ Decided by the consultant, at S5 call 11. Settles Q50 to Q56 and Q199.
 **Binding text.** `design.md` §7.2 (one row) and §7.3. `raw/decisions.jsonl` `view.cm6.150.d1`. `raw/improvements.jsonl` `view.imp.008`, `.031`, `.073` to `.077`. `plan.md` "After S6". `questions.md`: the eight removed.
 
 **Checked against.** `mirrors/cm6/view/src/heightmap.ts:250-480` and `viewstate.ts:200-215`, `:279-370`, `:695-752`, read. The gap's count of characters, by hand from its definition: a gap of `lines` lines holds `lines - 1` breaks. The values of the *Hidden geometry* fixtures (F0928 to F0937), as Q199 gives them. Not run: the references of the new rows; the cost of the count in `Text`.
+
+## 2026-12-30 · S5 call 11 (3): panels that were shown before, a dialog's answer, gutters while scrolling, documents of a billion characters
+
+Decided by the consultant, at S5 call 11. Settles Q64, Q92, Q93, Q162 and Q185.
+
+**Question.** Four corners of panels and gutters where cm6's code does something its comments do not say, or something nobody can record. Which does Ferrum take over?
+
+**Decision.**
+- *Q92, panels.* cm6 forgets to store the value it compares with, so after the first panel opens, every update rebuilds the panel groups. Reproduced; the row that decided the lifecycle now says so (`view.cm6.251.d1`). `view.imp.014` mends it at the delta.
+- *Q93, a dialog's answer.* cm6 closes the dialog first and calls the application second. Reproduced. The order its documentation promises, one transaction for both, is `view.imp.078`, at the delta.
+- *Q185, gutters taken out of the page while scrolling.* Not ported (`design.md` §4.7).
+- *Q162, a document of 1,000,000,000 positions or more.* The view is built and the gutters are drawn (`design.md` §7.4). `state.imp.006`, which lifts the bound itself, goes to `ferrum-state`'s next delta.
+- *Q64.* The reason recorded for `scrollPastEnd` now names the default line height, which the code uses.
+
+**Why.**
+- *Q92.* What a person sees is almost the same in both cases; what an extension sees is when a panel is destroyed. The new lifecycle replaces it as a whole, so mending one line of the old one first would be proved twice.
+- *Q93.* Both orders leave the same document, cursor and closed dialog. The better one saves an update between them. It changes no signature, if call 13 gives the handler the view and the result.
+- *Q185.* cm6's comment gives the reason: for large updates detached elements are faster in a browser. A native surface draws from a list and has nothing to detach. With the mechanism gone, the question of its unit has no reader.
+- *Q162.* cm6 gives no result to reproduce, and D17 holds such positions. The result just below the bound is the natural one above it.
+
+**Alternatives.**
+- *Port the detaching for fidelity.* A marker that looks for its own gutter in the page would find nothing during some scrolls and find it during others. No one asked for that.
+- *Refuse documents of 1e9 bytes.* About 333 million Chinese characters would be refused where cm6 opens them. Lost (D17).
+- *Correct the order of Q93 now.* The result's delivery is designed in Rust anyway. Lost: the fixtures of the dialog record cm6's order, and they prove the port first.
+
+**Confidence.** High on Q64, Q92, Q162 and Q185; high on the order of Q93, medium that call 13 keeps the form the row assumes.
+
+**Reopens.** A surface that draws gutters with elements of its own and finds detaching faster: that is its choice, unseen by the core. An application that opens files near a gigabyte before `ferrum-state`'s delta.
+
+**Binding text.** `design.md` §4.7 (one item), §7.4. `raw/decisions.jsonl` `view.cm6.251.d1`. `raw/improvements.jsonl` `view.imp.014`, `view.imp.078`; `docs/parity/ferrum-state/raw/improvements.jsonl` `state.imp.006`. `raw/inventory.jsonl` `view.cm6.188`. `oracle/gutter-detach/`. `plan.md`: "After S6"; "Runs ordered": *Pointers to decided questions*. `questions.md`: the five removed.
+
+**Checked against.** `python3 tools/oracle_patch.py ferrum-view differ` on `gutter` with `oracle/gutter-detach/gutter.patch`, 2026-12-30: five fixtures, whose differences were printed field by field and are the three that `design.md` §4.7 names. The probes Q92, Q93 and Q162 cite, read as the questions give them and not run again; `mirrors/cm6/view/src/panel.ts`, `dialog.ts` and `gutter.ts`, read. For the item *Pointers to decided questions*, the count of 76 by a search; its script is the orchestrator's to write, and whether each number is found in the history is not tried. Not run: the references of `view.imp.014` and `view.imp.078`.
