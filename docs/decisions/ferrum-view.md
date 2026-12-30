@@ -1840,3 +1840,38 @@ Decided by the consultant, at S5 call 7.
 **Binding text.** `design.md` §4.5. `raw/decisions.jsonl` `view.cm6.064.d4`. `raw/improvements.jsonl` `view.imp.054`. `plan.md` "Runs ordered", *Input fix* item (iv).
 
 **Checked against.** `mirrors/cm6/view/src/input.ts:375-509` (`MouseSelection`, `isInPrimarySelection`), `:612-641` (`handlers.mousedown`). The outputs of F0204, F0205, F0221, F0234, F0240, F0264, F0265, F0281, F0294, F0300, F0315 to F0318 and F0322 printed from `fixtures/input.jsonl` by a script reading `case`, `note` and the log of each `C.extend`, `C.multiple`, `C.inSelection.noDomRange`, `C.buttons` and `C.touch` fixture. The behaviors `view.isInPrimarySelection.B2`, `view.handlers.mousedown.B1`, `B4`, `view.handlers.dragstart.B2` read from `raw/behaviors.jsonl`. `spec_check.py --chunk input` is the gate of *Input fix*, which runs it before it reports.
+
+## 2026-12-30 · S5 call 7 (4): the flags of `browser.ts`, the Mac rule of key names, the list from the `compositionend` replay; Q89, Q182
+Decided by the consultant, at S5 call 7.
+
+**Question.** How Ferrum's replayer gives the flags `browser.set` sets in `render` (engine flags, before the view exists) and in `input` (`mac` and `android`, after it exists), and which value kept code reads for a dropped engine flag. On iOS, which answer the core's `keyName` reads, since cm6's keymap counts iOS as `mac` and w3c-keyname's own test does not (Q89). Where the 14 fixtures of the `compositionend` replay go (Q182).
+
+**Decision.** `design.md` §4.6 and §4.7.
+- Kept code reads every dropped engine flag at Chrome's value; `TextTile.coordsIn` takes the empty-range branch.
+- The surface gives the operating system once, at the view's creation; the core derives cm6's flags and its module-load values from it.
+- *Q89.* The same answer says whether key names follow w3c-keyname's Mac rule: true on macOS and iPadOS, false on an iPhone and elsewhere (`raw/decisions.jsonl` `view.cm6.182.d3`).
+- The replay of `browser.set`: in `render`, the op is ignored and the fixtures it changes come from the *Engine flags* run (ordered, `plan.md` "Runs ordered"); in `input`, the platform is given at creation, which holds for F1171 to F1174.
+- *Q182.* `design.md` §4.7 opens the list of what the replay does not take from cm6's record, with the 14 fixtures replayed against `oracle/q182/fixtures.jsonl`.
+
+**Why.**
+- *Engine flags.* Question 14 of the contract is Chrome's `getClientRects`, and the oracle is Chrome, so Chrome's branch is the one whose answers the contract defines and the fixtures check. The other engines' branches exist because their DOM ranges gave no rectangle for an empty range (the comment at `tile.ts:414`); a native text system gives a caret position for one (the `rust-researcher` run of this call: Apple's documentation of `firstRectForCharacterRange:actualRange:`, `cosmic-text` 0.19.0's `cursor_position`, GPUI's `position_for_index`).
+- *Operating system at creation.* The flags in `input` are read at an event (`mirrors/cm6/view/src/domobserver.ts:606`), so giving them earlier changes nothing when no step reads one before the op; the four fixtures' programs were read for this. Allowing a change after creation would describe no platform.
+- *Q89.* w3c-keyname's rule compensates key values that ignore Shift while Cmd is held (its comment at `index.js:102`), and cm6 applies it exactly where `navigator.platform` holds `Mac`: macOS and iPadOS, not an iPhone. Giving it as part of the device's answer reproduces F0186, F0189 and F0190 and cm6 on iPads. Reading `mac` instead would apply the rule on iPhones; reading "macOS" alone would drop it on iPads, where hardware keyboards are common. What iOS really puts in `event.key` for Cmd+Shift+letter is not verified (Q89's text), so the floor is cm6's split.
+- *Q182.* The decision of 2026-12-27 (entry "Q181 and Q182") placed the list in `design.md` from a replay; the replay gives the outputs cm6 has without the work-around, so the fixtures stay in the replay against those outputs, which tests more than leaving them out.
+
+**Alternatives.**
+- *Engine flags: the surface says which branch.* Lost: a choice that changes geometry per surface, checked by no fixture.
+- *Engine flags: list every `browser.set` fixture as having no counterpart.* Lost: the fixtures with `gecko` true take Chrome's branch in `coordsIn` and may give Chrome's output; the run tells which.
+- *Q89: `keyName` reads `mac`.* Lost: F0189's result on iPhones.
+- *Q89: the surface declares whether its own key values ignore Shift.* Lost: cm6's result depends on the device, not on how the surface translates keys; a surface translating correctly would still get cm6's shift-table result on macOS.
+- *Q182: list the 14 as having no counterpart.* Lost: a check of what Ferrum gives on those inputs, whose reference already exists.
+
+**Confidence.** High on the engine flags and the replay rules. Medium-high on Q89: the split is cm6's, but which devices a surface counts as following the Mac rule is defined by Safari's platform string, which a later iPadOS could change.
+
+**Reopens.** A kept read of an engine flag whose Chrome branch needs an answer the contract lacks. The *Engine flags* run changing a fixture of `gecko` that names a behavior of `coordsIn`'s branch (the reasoning would then be wrong about where `gecko` is read). A real iOS or iPadOS run showing `event.key` values that make cm6's split give a binding the person editing did not press.
+
+**Expectations.** None new.
+
+**Binding text.** `design.md` §4.6, §4.7. `raw/decisions.jsonl` `view.cm6.182.d3`. `plan.md` "Runs ordered", *Engine flags*. `questions.md`: Q89 removed.
+
+**Checked against.** `mirrors/cm6/view/src/tile.ts:409-426`; `mirrors/cm6/view/src/browser.ts` units in `raw/units.jsonl` (lines 7 to 18 of the file: the engine flags `DROP`, `ios` and the top level `CONTRACT`); `mirrors/cm6/view/src/keymap.ts:79`; `mirrors/cm6/view/src/draw-selection.ts:7`; `mirrors/marijn/w3c-keyname/index.js:83`; `mirrors/cm6/view/src/domobserver.ts:600-612`. The `browser.set` ops of `fixtures/render.jsonl` and `fixtures/input.jsonl` counted by a script: in `render` 4 with `chrome` false, 24 with `safari` true, 22 with `gecko` true, all before `view.create`; in `input` 4, after it (F1171 to F1174), whose step lists were printed. `tools/oracle_patch.py` docstring (lines 12-17, 109-111, 127-128): `differ` patches `oracle/cm6/<chunk>/` files and writes outputs with `--write`. The handler of `browser.set` at `oracle/cm6/render/interp.ts:1094`. `oracle/q182/fixtures.jsonl` read for its 14 ids and their behaviors.
