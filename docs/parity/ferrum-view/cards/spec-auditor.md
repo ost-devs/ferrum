@@ -288,30 +288,6 @@ tools/spec_verify.py ferrum-view check` (its first line: the outcome rows still 
 mutant's new outcome, or the run that shows the note wrong); the behaviors and fixtures you added; your questions' ids;
 then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## view and extension, second sample
-
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/view/gen-fix-s2.ts docs/parity/ferrum-view/raw/view-questions.jsonl docs/parity/ferrum-view/oracle/cm6/extension/gen-fix-s2.ts docs/parity/ferrum-view/raw/extension-questions.jsonl -->
-
-**Redoes:** none
-
-- Chunks `view`, `extension`: 10 mismatches: view 7 (2 high), extension 3.
-- Generator: `docs/parity/ferrum-view/oracle/cm6/view/gen-fix-s2.ts`, ids from F0394; `docs/parity/ferrum-view/oracle/cm6/extension/gen-fix-s2.ts`, ids from F0247.
-- Questions: ids from `view-q16`, `extension-q5`.
-- Beside the mismatches: `view.cm6.115`'s `does` in `raw/inventory.jsonl` states only the viewport; the flag is also set
-  when the visible ranges change other than by mapping with the viewport unchanged (`raw/verify-drawn-4.jsonl` line 80,
-  a `reason` row your list leaves out; its probe in `drawn-4`'s directory). Correct the `does` as the note shows; the
-  `reason` is already corrected.
-- Beside the mismatches: the `equivalent` rows of `raw/view-mutants.jsonl` that rest on `DROP` in `scrollRectIntoView`:
-  7, 10, 20, 24, 28 (`dom.ts:141-154`, container finding), 77, 83, 85 (`dom.ts:206-216`), each read for whether the
-  forced side's difference reaches what the walk computes between containers (`dom.ts:221-232`, which the open layout contract holds open) or Q91's
-  viewport; and rows 157 (Q85) and 359 (Q152). Rows 24 and 28 are the drawn mismatches already in your list.
-  The rule is the one of "Survivors: every run" (b): the `DROP` reason does not hold where an open question puts that
-  code's disposition in question or the open layout contract (section "Rows", "Open") holds it open. For each row: read the questions named and say whether one
-  holds the disposition of the lines the forced side changes open, and follow the difference the forced side makes
-  to where it is read. A row that fails is settled by a case (`spec_mutants --write`) or by another reason; a row that
-  holds gets one sentence in its `equivalent` naming the questions read and why they leave its `DROP` in force
-  (`docs/decisions/ferrum-view.md` "2026-12-30 · The second sample's `DROP` equivalents").
-
 ## decoration, layer and motion, second sample
 
 <!-- refs:planned docs/parity/ferrum-view/oracle/cm6/decoration/gen-fix-s2.ts docs/parity/ferrum-view/raw/decoration-questions.jsonl docs/parity/ferrum-view/oracle/cm6/layer/gen-fix-s2.ts docs/parity/ferrum-view/raw/layer-questions.jsonl docs/parity/ferrum-view/oracle/cm6/motion/gen-fix-s2.ts docs/parity/ferrum-view/raw/motion-questions.jsonl -->

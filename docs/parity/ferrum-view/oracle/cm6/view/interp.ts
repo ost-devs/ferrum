@@ -363,6 +363,14 @@
 //                                   text node of the index-th .cm-line element of view.contentDOM at offset (pos: a
 //                                   DOM offset in UTF-16 code units of that node's text), without telling cm6: the
 //                                   page's own selection moved, as a click the editor has not yet seen {harness}
+// Added by the second sample's fix run of view (gen-fix-s2.ts)
+//   ext.coveredMargins also takes relativeTo "editor" (each side given is measured from <div id="editor">'s client
+//                                   rectangle in place of view.scrollDOM's, the same arithmetic) and elt "dom" (the
+//                                   margin's elt is view.dom in place of view.scrollDOM); "scroller" for either is the
+//                                   default
+//   dom.scrollRectIntoView also takes transform (without nested): a CSS transform set on the test scroller with origin
+//                                   0 0, as "scale(1, 0)", before start is applied; rect is then given in client
+//                                   coordinates plus the start offsets, as before (the start offsets are subtracted)
 import {EditorView, ViewPlugin, ViewUpdate, Decoration, WidgetType, logException, __test} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, ChangeSet, Facet, Transaction, Text} from "@codemirror/state"
 import {flattenRect, scrollRectIntoView} from "../../../../../../.harness/view/cm6/view/src/dom"
@@ -556,9 +564,13 @@ o("ext.scrollHandler", ["api", "callbacks"], (a, p) => {
 })
 o("ext.coveredMargins", ["api"], a => {
   const m = {top: a.top, bottom: a.bottom, left: a.left, right: a.right}, isNull = !!a.isNull
+  const from = a.relativeTo || "scroller", eltOf = a.elt || "scroller"
+  if (from != "scroller" && from != "editor") throw new Error("ext.coveredMargins: relativeTo " + from)
+  if (eltOf != "scroller" && eltOf != "dom") throw new Error("ext.coveredMargins: elt " + eltOf)
   return EditorView.coveredMargins.of(view => {
     if (isNull) return null
-    const r = view.scrollDOM.getBoundingClientRect(), out: any = {elt: view.scrollDOM}
+    const r = (from == "editor" ? editorParent() : view.scrollDOM).getBoundingClientRect()
+    const out: any = {elt: eltOf == "dom" ? view.dom : view.scrollDOM}
     if (m.top != null) out.top = r.top + m.top
     if (m.bottom != null) out.bottom = r.bottom - m.bottom
     if (m.left != null) out.left = r.left + m.left
@@ -856,6 +868,7 @@ o("dom.scrollRectIntoView", ["internal"], a => {
   const sc = document.createElement("div")
   sc.style.cssText = `position: ${nested || "absolute"}; left: 0; top: ${nested ? 500 : 0}px; width: 100px; height: 100px; overflow: auto`
   if ("overflow" in a) { sc.style.overflowX = a.overflow[0]; sc.style.overflowY = a.overflow[1] }
+  if ("transform" in a) { sc.style.transformOrigin = "0 0"; sc.style.transform = a.transform }
   const inner = document.createElement("div"); inner.style.cssText = "width: 1000px; height: 1000px"
   sc.appendChild(inner); into.appendChild(sc)
   const span = document.createElement("span"); inner.appendChild(span)
