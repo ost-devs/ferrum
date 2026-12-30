@@ -2585,3 +2585,39 @@ Decided by the consultant, at S5 call 13.
 **Checked against.** Every row of `raw/throws.jsonl`; `BidiSpan.find` is `@internal` (`mirrors/cm6/view/src/bidi.ts:97`); `Text::is_char_boundary` exists and is false past the end (`crates/ferrum-state/src/text.rs:495`); `oracle/cm6/view/probe-editorview-shrink.ts`, run on 2026-12-30: targets 8, 10 and 99 on a document cut from 10 to 5 give `No tile at position 8`, `10` and `10` in two frames and a query, then `Position 8 is out of range for changeset of length 5` (10 for the others) at the next edit; targets 3 and 5 work. The step it writes, item (ix) of *Input lengths*, goes through `tools/spec_check.py --chunk view`.
 
 Decided by the consultant, at S5 call 14.
+
+## 2026-12-30 · S5 call 14 (2): what the view shows about five open rows of `ferrum-state`
+**Question.** Five possible improvements of `ferrum-state` waited for the values the view passes. Which are worth making, and when?
+
+**Decision.** Rows of `docs/parity/ferrum-state/raw/improvements.jsonl`.
+
+| Row | Outcome |
+|---|---|
+| `state.imp.004`, inputs accepted unchecked | declined as one row; what shows a wrong result is now three |
+| `state.imp.030`, new: a selection whose surroundings are replaced | scheduled, `ferrum-state`'s code delta: it becomes a cursor |
+| `state.imp.031`, new: protected ranges out of order | scheduled, the same delta: ordered before use |
+| `state.imp.032`, new: change sets of different lengths | candidate, `ferrum-collab`'s specification |
+| `state.imp.005`, decorations in a replaced region | scheduled, the same delta: always removed |
+| `state.imp.006`, documents above 1,000,000,000 positions | unchanged: the same delta (call 11) |
+| `state.imp.009`, calls that fail without a panic | candidate, at `ferrum-collab` or `ferrum-lsp` |
+| `state.imp.020`, the message after a failed build | declined: nobody reads that state |
+
+**Why.** I asked of each case who meets it and what they see, and ran those that could show something.
+- *The selection is the one that matters.* Select a word, and let the file be read again from disk or a formatter run. In cm6 the selection turns inside out: nothing is drawn as selected, and the next key fails with `Invalid change range 12 to 0`. An editor of notes that sync meets this often.
+- *A block that hides text.* An embed inside a replaced paragraph is removed when it is the only decoration near it, and otherwise stretches over all the new text. Which one happens depends on how the set is stored.
+- *Protected text that is not protected.* Ranges given in another order leave all but the last ones open to edits, in silence.
+- The others fail loudly, or are reached by nobody the view serves.
+
+**Alternatives.**
+- *After the replacement, select all the new text.* cm6 gives that when the state is saved and loaded. Lost: one key would erase the document.
+- *Mapping the decorations of a covered chunk* (what `.005` first asked). Lost: it makes the wrong outcome the constant one, and gives up what keeps large sets cheap.
+- *A panic for ranges out of order.* Lost: the ranges mean the same in any order.
+- *Making the three after `ferrum-view` is shown equal to cm6.* The usual order, since a delta stands on a proven floor. Here the floor is `ferrum-state`'s, already proven; and later the view would be written and tested against selections that turn inside out, and corrected after.
+
+**Confidence.** High on the selection and the protected ranges. Medium on the time: each changes some of `ferrum-view`'s fixtures, and the number is not known. The delta's plan has it before it adopts them.
+
+**Reopens.** A count of changed fixtures that makes the step dearer than doing it after the view. A caller that relies on a decoration that survives the replacement of its surroundings.
+
+**Checked against.** `oracle/design/enclosed-selection.ts` and `oracle/design/state-rows.mts`, run on 2026-12-30, whose outputs the rows quote; a search of `mirrors/cm6/view/src` for what it maps, composes and filters (it gives no change filter); `F0090`'s `engine.patches`, which lists `ferrum-state`'s adopted rows. For `.020`: cm6 stores the state before it computes its slots (`mirrors/cm6/state/src/state.ts:58`) and a second read gives `Cyclic dependency` (run); Ferrum's `Transaction::state` builds again (its documentation in `crates/ferrum-state/src/transaction.rs`, `state.cm6.036.d1`).
+
+Decided by the consultant, at S5 call 14.
