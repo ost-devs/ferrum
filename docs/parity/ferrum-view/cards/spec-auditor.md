@@ -188,3 +188,22 @@ pair is named for this chunk: the report gives its other items.
 Chunk `layer`. Scope: the units of `mirrors/cm6/view/src/draw-selection.ts`, `layer.ts` and `scrollpastend.ts`.
 Fixtures from F0320; questions from `layer-q12`. No known pair is named for this chunk: the report gives its other
 items.
+
+## tooltip combination generator
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/tooltip/gen-combo.ts docs/parity/ferrum-view/raw/tooltip-questions.jsonl -->
+
+**Redoes:** none
+
+Chunk `tooltip`. Scope: the units of `mirrors/cm6/view/src/tooltip.ts`. Fixtures from F0524; questions from
+`tooltip-q15`. No known pair is named for this chunk: the report gives its other items.
+
+## gutter combination generator
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/gutter/gen-combo.ts docs/parity/ferrum-view/raw/gutter-questions.jsonl -->
+
+**Redoes:** none
+
+Chunk `gutter`. Scope: the units of `mirrors/cm6/view/src/dialog.ts`, `gutter.ts` and `panel.ts`. Fixtures from F0273;
+questions from `gutter-q7`. Known pair: a block widget of side -1 at a line start, and a gutter marker there, as
+`view.advanceCursor.B1` in `docs/parity/ferrum-view/raw/behaviors.jsonl` states it.
