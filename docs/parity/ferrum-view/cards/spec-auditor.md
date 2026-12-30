@@ -1,7 +1,8 @@
 # spec-auditor card: ferrum-view, S4 (@codemirror/view 6.44.3, mirror commit a257380)
 
-Your assignment names your section: an S4 survivor run of one or two chunks, written from T8's mutants that no fixture
-kills (`docs/parity/ferrum-view/plan.md`, the rows "T8b" and "S4, survivors").
+Your assignment names your section: a fix run of the second sample, for one or a few chunks, written from the
+mismatches the second sample's verifiers recorded (`docs/parity/ferrum-view/plan.md`, the row "S4, second sample"); its
+section "Second sample fixes: every run" and the sections "Rows", "Fixtures" and "Survivors" hold what you write.
 Everything you need is here; `docs/workflow/specification.md` §5, §6 and §8 is the method behind it and
 `docs/parity/ferrum-view/plan.md` "S4: what changes for this crate" the procedure, for when this card is not enough.
 
@@ -229,3 +230,145 @@ row, see "Another chunk's row" in the section "Rows".
 - the skeleton notes you changed;
 - your questions' ids;
 - then the two lines of `CLAUDE.md` "Reporting from a card".
+
+## Second sample fixes: every run
+
+The second sample's verifiers ran a drawn sample of the crate's rows and T8's `equivalent` rows against cm6
+(`docs/parity/ferrum-view/raw/verify-sample.json`, outcome rows `docs/parity/ferrum-view/raw/verify-drawn-<n>.jsonl`), and
+you fix in your chunks' rows each mismatch they recorded, as S4 item 4 fixed the first sample's.
+
+**Start** with `python3 tools/spec_verify.py ferrum-view mismatches --chunk <c>` for each chunk of your section: your
+list, each mismatch under its subject, with its outcome row, its check, its severity, `uncrossed` where the verifier's
+case crosses no fixture or probe of the row, and the verifier's whole note. A probe a note names is in its part's
+directory under `.scratch/verifier/`: `drawn-1` `a977f20b2520e47b4/`, `drawn-2` `a6190374ea9f5c523/`, `drawn-3` `a8a9f7aff459f6838/`, `drawn-4` `a955963583b2fea7a/`, `drawn-5` `a82736c457467a55c/`, `drawn-6` `a24386ae8460ad164/`.
+Then `python3 tools/spec_check.py ferrum-view --chunk <c> --no-run`: before your first edit its one failure is
+`order.json` naming your generator, until you write it.
+
+**For every mismatch** of your list, read the note against the row and cm6's code, and run cm6 where the note rests on
+a run:
+- fix it in the row it names, as the note shows: a behavior's `text` (with its `corrected` entry), `consumer_values`,
+  `stack`, `hazards`; a test row (`behaviors`, `class`, `class_reason`); a contract row's fields; an inventory row's
+  `does`, `platform`, `used_by` or `used_by_note`;
+- a `claims` mismatch marked `uncrossed`, and any other whose note names a result of a run that no fixture records:
+  a fixture of that case, built from the probe case the note names, through your generator, the behavior's `text`
+  stating what the fixture shows and the fixture in its `fixtures`;
+- an `equivalent` mismatch (subject `mutant:<c>:<id>`): high, the verifier's program kills the mutant, so the row is
+  settled by a case as the section "Survivors" (a) says, the program made a fixture of your generator and shown
+  `killed` with `python3 tools/spec_mutants.py ferrum-view <c> --ids <id> --cut 30 --min-ms 60000 --write`; low,
+  correct the row's `equivalent` as the note shows, by a reason the section "Survivors" (b) allows;
+- a mismatch on a `disposition` or a `reason`: the consultant's (the list leaves them out); you fix only the other
+  fields its note names;
+- a mismatch your run of cm6 shows wrong (cm6 does what the row says): no change, and your report gives the run;
+- a fix that falls in another chunk's row: "Another chunk's row" in the section "Rows".
+
+Write each mismatch's fix, or a few that one fixture settles, before you read for the next, and run `python3
+tools/ledger.py checkpoint '<subjects fixed; the subject next>'` after each.
+
+**New fixtures** go in the generator your section names, which `docs/parity/ferrum-view/oracle/cm6/order.json` already
+runs last for your chunk, as the section "Fixtures" says.
+
+**Write:** your chunks' rows of `docs/parity/ferrum-view/raw/behaviors.jsonl`, `docs/parity/ferrum-view/raw/tests.jsonl`,
+`docs/parity/ferrum-view/raw/throws.jsonl`, `docs/parity/ferrum-view/raw/contracts.jsonl`,
+`docs/parity/ferrum-view/raw/positions.jsonl` and `docs/parity/ferrum-view/raw/inventory.jsonl` (the fields the section
+"Rows" gives); `docs/parity/ferrum-view/raw/<c>-mutants.jsonl` (`equivalent`, `golden_note`, outcomes only through the
+tool); `docs/parity/ferrum-view/fixtures/<c>.jsonl`; `docs/parity/ferrum-view/oracle/cm6/<c>/`;
+`docs/parity/ferrum-view/raw/<c>-questions.jsonl`.
+
+**Before you report**, each passes: `python3 tools/spec_check.py ferrum-view --chunk <c>` for each chunk (give its last
+ten lines), `python3 tools/spec_mutants.py ferrum-view <c> --check` (its line per chunk), and `python3
+tools/spec_verify.py ferrum-view check` (its first line: the outcome rows still name every subject).
+
+**Final report:** for each mismatch, by its outcome row, what you did (the fields fixed, the fixtures added, the
+mutant's new outcome, or the run that shows the note wrong); the behaviors and fixtures you added; your questions' ids;
+then the two lines of `CLAUDE.md` "Reporting from a card".
+
+## input, second sample
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-fix-s2.ts docs/parity/ferrum-view/raw/input-questions.jsonl -->
+
+**Redoes:** none
+
+- Chunks `input`: 16 mismatches priced: the 7 `mismatches` lists (3 high) and 9 items of the plan row.
+- Generator: `docs/parity/ferrum-view/oracle/cm6/input/gen-fix-s2.ts`, ids from F1219.
+- Questions: ids from `input-q34`.
+- Beside the mismatches:
+  - `view.EditContextManager.constructor.B13`'s text marked not ported, as its unit's reason has it
+    (`docs/decisions/ferrum-view.md` "2026-12-27 · Q181 and Q182", `sed -n '966,1010p'`).
+  - The 8 behaviors of `input` whose `golden_note` names a site in backticks: read each against cm6's code and the
+    fixtures that now reach its site, and correct any whose text states the effect of a branch the note says no input
+    reaches by the form of the section "Rows" (Q181).
+
+## gutter, second sample
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/gutter/gen-fix-s2.ts docs/parity/ferrum-view/raw/gutter-questions.jsonl -->
+
+**Redoes:** none
+
+- Chunks `gutter`: 16 mismatches (3 high).
+- Generator: `docs/parity/ferrum-view/oracle/cm6/gutter/gen-fix-s2.ts`, ids from F0251.
+- Questions: ids from `gutter-q5`.
+
+## render, second sample
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-fix-s2.ts docs/parity/ferrum-view/raw/render-questions.jsonl -->
+
+**Redoes:** none
+
+- Chunks `render`: 22 mismatches priced: the 13 `mismatches` lists and 9 items of the plan row.
+- Generator: `docs/parity/ferrum-view/oracle/cm6/render/gen-fix-s2.ts`, ids from F1056.
+- Questions: ids from `render-q30`.
+- Beside the mismatches:
+  - Row 364 of `docs/parity/ferrum-view/raw/render-mutants.jsonl`: a case built from F1164's program
+    (`docs/decisions/ferrum-view.md` "2026-12-27 · Q172, Q174, Q177, Q178 and Q179", `sed -n '921,965p'`).
+  - `view.TileUpdate.preserve.render.B11` corrected by the form of the section "Rows" for a branch no input reaches
+    (Q181: "2026-12-27 · Q181 and Q182", `sed -n '966,1010p'`).
+  - The 7 behaviors of `render` whose `golden_note` names a site in backticks, read and corrected as the item before.
+
+## heights, second sample
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/heights/gen-fix-s2.ts docs/parity/ferrum-view/raw/heights-questions.jsonl -->
+
+**Redoes:** none
+
+- Chunks `heights`: 18 mismatches priced: the 5 `mismatches` lists and 13 items of the plan row.
+- Generator: `docs/parity/ferrum-view/oracle/cm6/heights/gen-fix-s2.ts`, ids from F0701.
+- Questions: ids from `heights-q18`.
+- Beside the mismatches:
+  - Rows 323 (two reads of a widget's getter that disagree), 571 and 742 of
+    `docs/parity/ferrum-view/raw/heights-mutants.jsonl`: a case each, or each written unrecorded with the run that tried
+    (`docs/decisions/ferrum-view.md` "2026-12-27 · Q173, Q175, Q176 and Q180", `sed -n '889,920p'`).
+  - Q174's case, in a height map and in a view before its first measure, its cause traced, and
+    `view.HeightMapText.replace.B1` and `view.ViewState.constructor.B1` corrected; F0638's throwing site stated in
+    `view.ViewState.measure.B15` ("2026-12-27 · Q172, Q174, Q177, Q178 and Q179", `sed -n '921,965p'`).
+  - The 6 behaviors of `heights` whose `golden_note` names a site in backticks: read each against cm6's code and the
+    fixtures that now reach its site, and correct any by the form of the section "Rows" (Q181).
+
+## tooltip, second sample
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/tooltip/gen-fix-s2.ts docs/parity/ferrum-view/raw/tooltip-questions.jsonl -->
+
+**Redoes:** none
+
+- Chunks `tooltip`: 9 mismatches (1 high).
+- Generator: `docs/parity/ferrum-view/oracle/cm6/tooltip/gen-fix-s2.ts`, ids from F0493.
+- Questions: ids from `tooltip-q14`.
+
+## view and extension, second sample
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/view/gen-fix-s2.ts docs/parity/ferrum-view/raw/view-questions.jsonl docs/parity/ferrum-view/oracle/cm6/extension/gen-fix-s2.ts docs/parity/ferrum-view/raw/extension-questions.jsonl -->
+
+**Redoes:** none
+
+- Chunks `view`, `extension`: 10 mismatches: view 7 (2 high), extension 3.
+- Generator: `docs/parity/ferrum-view/oracle/cm6/view/gen-fix-s2.ts`, ids from F0394; `docs/parity/ferrum-view/oracle/cm6/extension/gen-fix-s2.ts`, ids from F0247.
+- Questions: ids from `view-q16`, `extension-q5`.
+
+## decoration, layer and motion, second sample
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/decoration/gen-fix-s2.ts docs/parity/ferrum-view/raw/decoration-questions.jsonl docs/parity/ferrum-view/oracle/cm6/layer/gen-fix-s2.ts docs/parity/ferrum-view/raw/layer-questions.jsonl docs/parity/ferrum-view/oracle/cm6/motion/gen-fix-s2.ts docs/parity/ferrum-view/raw/motion-questions.jsonl -->
+
+**Redoes:** none
+
+- Chunks `decoration`, `layer`, `motion`: 6 mismatches: decoration 3, layer 1, motion 2, none high.
+- Generator: `docs/parity/ferrum-view/oracle/cm6/decoration/gen-fix-s2.ts`, ids from F0408; `docs/parity/ferrum-view/oracle/cm6/layer/gen-fix-s2.ts`, ids from F0319; `docs/parity/ferrum-view/oracle/cm6/motion/gen-fix-s2.ts`, ids from F0318.
+- Questions: ids from `decoration-q11`, `layer-q11`, `motion-q13`.
