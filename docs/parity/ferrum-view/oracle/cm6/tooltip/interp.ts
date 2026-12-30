@@ -20,7 +20,7 @@
 // Arguments. An argument written `arg` is an <expr> (evaluated) or data (used as it is, read whole); every other
 // argument is data, except those written `expr`, which are always expressions.
 // Positions. (pos) marks an argument, result or recorded callback argument that is a document position in UTF-16 code
-// units passing between the program and cm6; each has its row in docs/parity/ferrum-view/raw/tooltip-positions.jsonl,
+// units passing between the program and cm6; each has its row in docs/parity/ferrum-view/raw/positions.jsonl,
 // which names the text it is measured on. Coordinates and sizes in CSS pixels, sides (-1, 1), times in milliseconds,
 // counts and bidi directions are not positions.
 // Rectangles are written {left, right, top, bottom} (CSS pixels of the page) or null.

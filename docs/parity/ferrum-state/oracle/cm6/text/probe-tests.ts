@@ -1,4 +1,4 @@
-// Values behind the scenarios of mirrors/cm6/state/test/test-text.ts quoted in raw/text-tests.jsonl.
+// Values behind the scenarios of mirrors/cm6/state/test/test-text.ts quoted in raw/tests.jsonl.
 // Fixture ids F5000-F5199 (see writer.ts). Run from the repository root:
 //   npx tsx --tsconfig .harness/state/tsconfig.json docs/parity/ferrum-state/oracle/cm6/text/probe-tests.ts
 // Each fixture is a program of interp.ts. As in the test file: line = "1234567890".repeat(10),

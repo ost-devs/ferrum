@@ -26,7 +26,7 @@
 // the other members are what cm6 passed or what the callback read. `log.take` takes a snapshot and empties it.
 // Positions. (pos) marks an argument, result or recorded callback argument that is a position, an offset or a length
 // in UTF-16 code units passing between the program and cm6; each has its row in
-// docs/parity/ferrum-view/raw/render-positions.jsonl, which names the text it is measured on. Pixels (rectangles,
+// docs/parity/ferrum-view/raw/positions.jsonl, which names the text it is measured on. Pixels (rectangles,
 // scroll offsets), counts, ranks, line counts and the indexes of elements are not positions.
 // Widgets. A widget made by widget.make is named by its `name`; its element's text is that name (toDOM writes it, an
 // accepting updateDOM rewrites it), so a logged element is written as its text.

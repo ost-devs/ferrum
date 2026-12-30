@@ -6,7 +6,7 @@
 //  - case `isolates`: the 12 isolate tests of webtest-bidi.ts (:163-223), run as testIsolates runs them (a view, measure,
 //    bidiSpans of line 1 as "from-to:level"), and the browser's visual order of the line's characters (by the left of
 //    each character's client rectangle) against the order the spans give.
-//  - case `extra`: further isolate lines whose spans a behavior of raw/motion-behaviors.jsonl states.
+//  - case `extra`: further isolate lines whose spans a behavior of raw/behaviors.jsonl states.
 // The strings are those of webtest-bidi.ts, written here with \u escapes by a script that read the test file.
 //   npx tsx --tsconfig .harness/view/tsconfig.json tools/cm6/page_probe.ts docs/parity/ferrum-view/oracle/cm6/motion/probe-page-bidi.ts
 import {EditorView, Decoration, DecorationSet, Direction, BidiSpan, __test} from "@codemirror/view"

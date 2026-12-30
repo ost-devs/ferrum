@@ -6,6 +6,9 @@
 Run from the repository root. Reads docs/parity/<crate>/raw/*.jsonl, fixtures/*.jsonl and
 oracle/cm6/order.json ({"package": <cm6 package>, "chunks": {<chunk>: [generator files, in run order]}}).
 
+Every path a comment of a chunk's oracle files names (under docs/ from the repository root; a bare raw/, fixtures/
+or oracle/ path from the crate's directory) must exist: a header naming a file a join or a move removed fails.
+
 With --chunk, for a crate whose S1 wrote raw/functions.jsonl, it also runs the skeleton join and the text classes of
 tools/chunk_checks.py on each chunk named (with --no-run, the join alone).
 
@@ -631,6 +634,23 @@ def main():
         if absent or files[:len(was)] != was:
             bad.append(f"order.json's list of {c}, a chunk this run does not check, changed: {f'names no file {absent}; ' if absent else ''}"
                        f"at HEAD {was}, now {files} (a run writes only its own chunk's line and appends to it, M129)")
+    # The files of a chunk's oracle directory name in their comments the files they write and read: each such path
+    # exists (an interpreter's header kept naming raw/<c>-positions.jsonl after the S4 join made it raw/positions.jsonl).
+    # A path under docs/ is from the repository root; a bare raw/, fixtures/ or oracle/ path is from the crate's
+    # directory. A file a run is to write fails here until that run writes it, as order.json's generators do.
+    stale = []
+    for c in chunks:
+        if not mine_c(c): continue
+        for f in on_disk.get(c, []):
+            for i, l in enumerate(open(os.path.join(base, "oracle", "cm6", c, f), encoding="utf-8").read().split("\n"), 1):
+                if not l.lstrip().startswith("//"): continue
+                for m in re.finditer(r"(?<![\w/.-])(docs/[\w./-]+|(?:raw|fixtures|oracle)/[\w./-]+)", l):
+                    p = m.group(1).rstrip(".")
+                    if "." not in os.path.basename(p): continue   # a directory or a pattern, not a file
+                    if not os.path.exists(os.path.join(ROOT if p.startswith("docs/") else base, p)):
+                        stale.append(f"oracle/cm6/{c}/{f}:{i} {p}")
+    print(f"paths named in the comments of the chunks' oracle files that do not exist: {len(stale)}")
+    if stale: bad.append(f"{len(stale)} paths named in oracle comments do not exist: {stale[:12]}")
     seeds = seed_sources(os.path.join(base, "oracle", "cm6"), chunks)
     n = collections.Counter(k for k, _ in seeds.values())
     print(f"seeds (Q156): {len(seeds)} generators; {n['harness']} draw from rng of @harness/lib, {n['own-salted']} from a "

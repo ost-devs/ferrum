@@ -1,5 +1,5 @@
 // S4 M7 re-tag fixtures for chunk `change` (method question M7; docs/workflow/specification.md §5 items 2-3).
-// After a blind re-derivation of every decision tag of the chunk (raw/change-deps.jsonl), each behavior that gained
+// After a blind re-derivation of every decision tag of the chunk (the change file of that pass, removed once merged in commit 8bcbc527), each behavior that gained
 // D1 gets an ASCII fixture and one with an astral character before or inside the positions involved, and each
 // behavior that gained D2 gets one fixture per case its assertion turns on (CRLF, lone CR, U+2028 without and with
 // lineSeparator). The ASCII fixtures already exist. No behavior here steps grapheme clusters (change.ts never reaches

@@ -1,4 +1,4 @@
-// S1 facts probe for chunk `change`: runs cm6 to confirm the claims written in raw/change-facts.jsonl.
+// S1 facts probe for chunk `change`: runs cm6 to confirm the claims of the S1 facts of `change`, merged into raw/inventory.jsonl (commit 98c254b1).
 import {ChangeSet, ChangeDesc, EditorSelection, SelectionRange, Text, MapMode} from "@codemirror/state"
 import {capture} from "@harness/lib"
 

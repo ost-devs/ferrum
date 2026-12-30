@@ -23,7 +23,7 @@
 // inner?] (inner a list of the same form; absent: none), turned into {from, to, direction, inner} objects as the
 // isolates bidi.ts reads (bidi.ts:118, `Isolate`).
 // Positions. (pos) marks an argument, result or recorded value that is a position, offset or length in UTF-16 code
-// units passing between the program and cm6; each has its row in docs/parity/ferrum-view/raw/motion-positions.jsonl,
+// units passing between the program and cm6; each has its row in docs/parity/ferrum-view/raw/positions.jsonl,
 // which names the text it is measured on (a line's text for bidi.ts, whose offsets are relative to the line start;
 // the document for the view's positions). Levels, directions, assoc values, span indexes and pixels are not positions.
 //

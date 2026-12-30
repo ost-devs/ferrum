@@ -216,7 +216,7 @@ async function main() {
     single(["Tooltip.clip.B1", "tooltipPlugin.writeMeasure.B1", "tooltipPlugin.readMeasure.B1"], "belowScroller", doc, 42, 100, 20, null, {}, [fixed])
     single(["Tooltip.clip.B1"], "belowScrollerNoClip", doc, 42, 100, 20, {clip: false}, {}, [fixed])
   }
-  // a position past the document: coordsAtPos throws in the read phase, the measure cycle logs it (raw/tooltip-throws.jsonl)
+  // a position past the document: coordsAtPos throws in the read phase, the measure cycle logs it (raw/throws.jsonl)
   F(V("tooltipPlugin.readMeasure.B2", "Tooltip.pos.B1"), "place.pastEnd",
     [L("log"), L("errors"), st("t", tipOp(10, box("t", {width: 100, height: 20, log: $("log"), methods: LOGM}))),
      ...mount("abc", [show($("t")), op("ext.exceptionSink", {log: $("errors")})]), st("s", styles()), st("log2", take("log"))],
@@ -900,7 +900,7 @@ async function main() {
        move(...at(c2)), op("view.destroy", {view: $("v")}), adv(400)],
       {calls: $("calls"), errors: $("errors")})
   }
-  // a hover tooltip past the document's end: logged by the measure, then the field's mapping throws (raw/tooltip-throws.jsonl)
+  // a hover tooltip past the document's end: logged by the measure, then the field's mapping throws (raw/throws.jsonl)
   for (const d of docs) {
     const base = [L("errors"), ...hoverBase(d.doc, {answer: "one", tips: [{pos: 100 + d.sh, create: text("far")}]}, H, [op("ext.exceptionSink", {log: $("errors")})]),
       op("activateHover", {view: $("v"), pos: 2 + d.sh, side: 1}), adv(50), st("s0", styles()), st("e0", op("copy", {of: $("errors")}))]

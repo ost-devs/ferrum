@@ -1,5 +1,5 @@
 // S4 row-correction generator of chunk `extension` (ferrum-view): the fixtures behind the corrected text of
-// view.getIsolatedRanges.extension.B3 (docs/parity/ferrum-view/raw/extension-behaviors.jsonl), written by the run of
+// view.getIsolatedRanges.extension.B3 (docs/parity/ferrum-view/raw/behaviors.jsonl), written by the run of
 // docs/parity/ferrum-view/cards/spec-auditor.md "extension row correction". They show when a mark of
 // EditorView.bidiIsolatedRanges extends the isolate another mark opened (mirrors/cm6/view/src/extension.ts:313-315,
 // getIsolatedRanges; the open count of mirrors/cm6/state/src/rangeset.ts:435 and :861-864, the order of the active marks

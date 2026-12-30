@@ -1,7 +1,7 @@
 // Second generator of chunk `render` (ferrum-view), part 2 (docs/parity/ferrum-view/cards/spec-auditor.md "render (b),
 // part 2"): the fixtures of the tile builder of buildtile.ts, rows 87 to 171 of
-// docs/parity/ferrum-view/raw/render-behaviors.jsonl (view.TileBuilder.render.B1 to view.BlockGapWidget.render.B4), and of
-// rows 6 to 8 of raw/render-throws.jsonl. It appends to docs/parity/ferrum-view/fixtures/render.jsonl after gen-1.ts's
+// docs/parity/ferrum-view/raw/behaviors.jsonl (view.TileBuilder.render.B1 to view.BlockGapWidget.render.B4), and of
+// rows 6 to 8 of raw/throws.jsonl. It appends to docs/parity/ferrum-view/fixtures/render.jsonl after gen-1.ts's
 // F0158 (fixtureWriter(path, false), ids from F0159); oracle/cm6/order.json runs it after gen-1.ts. Run from the
 // repository root:
 //   npx tsx --tsconfig .harness/view/tsconfig.json docs/parity/ferrum-view/oracle/cm6/render/gen-2.ts

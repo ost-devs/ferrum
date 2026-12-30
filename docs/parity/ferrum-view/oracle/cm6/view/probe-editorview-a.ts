@@ -1,4 +1,4 @@
-// view (a): the values the behaviors of raw/view-behaviors.jsonl state for EditorView's dispatch, update, setState,
+// view (a): the values the behaviors of raw/behaviors.jsonl state for EditorView's dispatch, update, setState,
 // updatePlugins, docViewUpdate, plugin, destroy and the constructor (mirrors/cm6/view/src/editorview.ts:180-418,
 // :616-621, :904-915). A page probe (tools/cm6/page_probe.ts header): run from the repository root with
 //   npx tsx --tsconfig .harness/view/tsconfig.json tools/cm6/page_probe.ts docs/parity/ferrum-view/oracle/cm6/view/probe-editorview-a.ts

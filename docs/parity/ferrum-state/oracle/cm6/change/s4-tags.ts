@@ -1,5 +1,5 @@
 // S4 re-tag fixtures for chunk `change` (method question M3; docs/workflow/specification.md §5 items 2-3).
-// After the decision tags of every `change` behavior were re-derived (raw/change-deps.jsonl), each behavior tagged D1
+// After the decision tags of every `change` behavior were re-derived (the change file of that pass, removed once merged in commit b50805e0), each behavior tagged D1
 // gets an ASCII fixture and one with an astral character before or inside the positions involved, and each behavior
 // tagged D2 gets one fixture per case its assertion turns on (CRLF, lone CR, U+2028 without and with lineSeparator).
 // This file adds the ones that were missing; the ASCII fixtures already exist.

@@ -1,5 +1,5 @@
 // Generator of chunk `motion` (ferrum-view), part 2: the fixtures of docs/parity/ferrum-view/fixtures/motion.jsonl for
-// the behaviors of raw/motion-behaviors.jsonl that cite mirrors/cm6/view/src/cursor.ts, the chunk's EditorView members
+// the behaviors of raw/behaviors.jsonl that cite mirrors/cm6/view/src/cursor.ts, the chunk's EditorView members
 // (editorview.ts:697-870, :1043, :1123, :1132) and MarkDecorationSpec.bidiIsolate (decoration.ts:34), and for the
 // throws at editorview.ts:587, state/src/text.ts:40 and tile.ts:259. It appends after part 1's fixtures (gen-1.ts),
 // with ids from F0167 on (oracle/cm6/order.json runs gen-1.ts, then this file).

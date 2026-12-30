@@ -1,7 +1,7 @@
 // Third generator of chunk `render` (ferrum-view), part 3 (docs/parity/ferrum-view/cards/spec-auditor.md "render (b),
 // part 3"): the fixtures of the tile tree of tile.ts, rows 172 to 249 of
-// docs/parity/ferrum-view/raw/render-behaviors.jsonl (view.noChildren.render.B1 to view.Tile.coordsIn.render.B1), and of
-// rows 9 to 11 of raw/render-throws.jsonl (Tile.posBefore, DocTile.resolveBlock, TilePointer.advance). It appends to
+// docs/parity/ferrum-view/raw/behaviors.jsonl (view.noChildren.render.B1 to view.Tile.coordsIn.render.B1), and of
+// rows 9 to 11 of raw/throws.jsonl (Tile.posBefore, DocTile.resolveBlock, TilePointer.advance). It appends to
 // docs/parity/ferrum-view/fixtures/render.jsonl after gen-2.ts's F0408 (fixtureWriter(path, false), ids from F0409);
 // oracle/cm6/order.json runs it after gen-2.ts. Run from the repository root:
 //   npx tsx --tsconfig .harness/view/tsconfig.json docs/parity/ferrum-view/oracle/cm6/render/gen-3.ts

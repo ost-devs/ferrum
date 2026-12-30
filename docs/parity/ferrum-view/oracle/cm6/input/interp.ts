@@ -35,7 +35,7 @@
 // marks a point in it.
 // Positions. (pos) marks an argument or result that is a position, an offset or a length in UTF-16 code units passing
 // between the program and cm6, callback arguments and recorded values included; each has its row in
-// docs/parity/ferrum-view/raw/input-positions.jsonl, which names the text it is measured on. Pixels (coordinates,
+// docs/parity/ferrum-view/raw/positions.jsonl, which names the text it is measured on. Pixels (coordinates,
 // heights, scroll offsets), key codes, counts, line numbers, columns of the rectangle's points (they are inputs as
 // pixels), times, flags and levels are not positions.
 //

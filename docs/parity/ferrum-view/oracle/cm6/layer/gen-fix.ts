@@ -1,6 +1,6 @@
 // S4 item 4 generator of chunk `layer` (ferrum-view), the fixer's (docs/parity/ferrum-view/cards/spec-auditor.md
 // "layer, item 4"): the fixtures of the case S4 item 3's verifier ran and no fixture recorded
-// (docs/parity/ferrum-view/raw/verify-contracts-4.jsonl:1, contracts:layer:1): a cursor, and coordsAtPos, at every
+// (docs/parity/ferrum-view/raw/verify-1/verify-contracts-4.jsonl:1, contracts:layer:1): a cursor, and coordsAtPos, at every
 // position of lines holding a combining mark, two combining marks, a surrogate pair and a ZWJ emoji sequence, the
 // positions inside a grapheme cluster and inside a surrogate pair included, with assoc -1 and 1. It appends to
 // docs/parity/ferrum-view/fixtures/layer.jsonl after gen-s4.ts's F0293 (fixtureWriter(path, false), ids from F0294);

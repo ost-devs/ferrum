@@ -1,7 +1,7 @@
 // Golden fixtures for the rangeset chunk (ferrum-state S2), targeted cases: one or more per behavior.
 // Writes docs/parity/ferrum-state/fixtures/rangeset.jsonl from F0001 (fresh). random.ts appends from F5001.
 // Each input is a program for interp.ts (its header documents the ops); the output is run(input).
-// Behavior ids: docs/parity/ferrum-state/raw/rangeset-behaviors.jsonl.
+// Behavior ids: docs/parity/ferrum-state/raw/behaviors.jsonl.
 // Run: npx tsx --tsconfig .harness/state/tsconfig.json docs/parity/ferrum-state/oracle/cm6/rangeset/fixtures.ts
 import {Spec, R, MapMode, $, op, of, empty, chOf, chEmpty, map, list, dump, filter, spans, compare, prog, writer} from "./lib"
 

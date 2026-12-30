@@ -1,7 +1,7 @@
 // Fourth generator of chunk `render` (ferrum-view), part 4 (docs/parity/ferrum-view/cards/spec-auditor.md "render (b),
 // part 4"): the fixtures of the document view of docview.ts, rows 250 to 307 of
-// docs/parity/ferrum-view/raw/render-behaviors.jsonl (view.DocView.updateDeco.render.B1 to
-// view.DocView.scrollIntoView.render.B6), and of row 12 of raw/render-throws.jsonl (EditorView.coordsForChar outside
+// docs/parity/ferrum-view/raw/behaviors.jsonl (view.DocView.updateDeco.render.B1 to
+// view.DocView.scrollIntoView.render.B6), and of row 12 of raw/throws.jsonl (EditorView.coordsForChar outside
 // the document). It appends to docs/parity/ferrum-view/fixtures/render.jsonl after gen-3.ts's F0611
 // (fixtureWriter(path, false), ids from F0612); oracle/cm6/order.json runs it after gen-3.ts. Run from the repository
 // root:
@@ -412,7 +412,7 @@ async function main() {
       st("viewCoordsForCharPastEnd", cap(op("view.coordsForChar", {view: vw, pos: add(op("view.docLength", {view: vw}), 1)}))),
       st("viewCoordsForCharNegative", cap(op("view.coordsForChar", {view: vw, pos: -1})))], {variant: v.variant})
   }
-  // the throw of raw/render-throws.jsonl row 12, uncaught
+  // the throw of raw/throws.jsonl row 12, uncaught
   F(V("DocView.coordsForChar.B5"), "CA.viewCoordsForCharPastEnd", [L(), ...mount("ab\ncd"), op("view.coordsForChar", {view: vw, pos: 6})], {})
   F(V("DocView.coordsForChar.B5"), "CA.viewCoordsForCharPastEnd.astral", [L(), ...mount(ASTRAL + "\ncd"), op("view.coordsForChar", {view: vw, pos: 6})], {}, {variant: "astral"})
   F(V("DocView.coordsForChar.B5"), "CA.viewCoordsForCharNegative", [L(), ...mount("ab\ncd"), op("view.coordsForChar", {view: vw, pos: -1})], {})

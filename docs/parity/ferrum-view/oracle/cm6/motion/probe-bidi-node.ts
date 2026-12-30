@@ -1,4 +1,4 @@
-// motion (a), part 1: the values the behaviors of raw/motion-behaviors.jsonl state for mirrors/cm6/view/src/bidi.ts,
+// motion (a), part 1: the values the behaviors of raw/behaviors.jsonl state for mirrors/cm6/view/src/bidi.ts,
 // which runs without a DOM: the character type tables (charType, BidiRE), computeOrder and its passes, trivialOrder,
 // BidiSpan (dir, side, forward, find), isolatesEq, moveVisually with movedOver, and autoDirection.
 // Run from the repository root:

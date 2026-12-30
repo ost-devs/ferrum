@@ -1,8 +1,8 @@
 // First generator of chunk `render` (ferrum-view), part 1 (docs/parity/ferrum-view/cards/spec-auditor.md "render (b),
-// part 1"): the fixtures of the first 86 behaviors of docs/parity/ferrum-view/raw/render-behaviors.jsonl (theme.ts,
+// part 1"): the fixtures of the first 86 behaviors of docs/parity/ferrum-view/raw/behaviors.jsonl (theme.ts,
 // attributes.ts, BlockWrapper, the attribute, theme and style facets, the class fields of mark and line decorations,
 // gutters, layers and dialogs, block wrappers as drawn, the widget lifecycle calls, the base themes of draw-selection.ts
-// and tooltip.ts) and of the first five rows of raw/render-throws.jsonl. It starts docs/parity/ferrum-view/fixtures/render.jsonl;
+// and tooltip.ts) and of the first five rows of raw/throws.jsonl. It starts docs/parity/ferrum-view/fixtures/render.jsonl;
 // gen-2.ts to gen-4.ts append to it (oracle/cm6/order.json runs them in that order). Run from the repository root:
 //   npx tsx --tsconfig .harness/view/tsconfig.json docs/parity/ferrum-view/oracle/cm6/render/gen-1.ts
 // Each fixture is a program of interp.ts (its header documents every op), run in the page of tools/cm6/browser.ts

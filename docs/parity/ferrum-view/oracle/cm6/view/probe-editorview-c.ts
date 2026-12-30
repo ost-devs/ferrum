@@ -1,4 +1,4 @@
-// view (a): the values the behaviors of raw/view-behaviors.jsonl state for scrolling into view (scrollHandler,
+// view (a): the values the behaviors of raw/behaviors.jsonl state for scrolling into view (scrollHandler,
 // coveredMargins, scrollMargins, dom.ts scrollRectIntoView and flattenRect), the bidi cache (CachedOrder,
 // MaxBidiLine) and index.ts __test (mirrors/cm6/view/src/editorview.ts:1033-1167, :1256-1282; dom.ts:96-240).
 // A page probe (tools/cm6/page_probe.ts header): run from the repository root with

@@ -1,6 +1,6 @@
 // S4 item 4 generator of chunk `render` (ferrum-view), part 1's fixer (docs/parity/ferrum-view/cards/spec-auditor.md
 // "render part 1, item 4"): the fixtures of the cases S4 item 3's verifier ran and no fixture recorded.
-//   Fix.forwardBoundary (docs/parity/ferrum-view/raw/verify-contracts-render.jsonl:8, contracts:render:8): which side
+//   Fix.forwardBoundary (docs/parity/ferrum-view/raw/verify-1/verify-contracts-render.jsonl:8, contracts:render:8): which side
 //     of the 5-position windows of TileUpdate.forward (mirrors/cm6/view/src/buildtile.ts:578-585) a zero-length widget
 //     falls on: a mark added over [15, 15 + L) of 60 "a" with one eq widget A (side 1) at w; the widget keeps its tile
 //     when the old one was cached, and is drawn again (toDOM, then destroy of the old one) when it was not.

@@ -1,7 +1,7 @@
 // S4 re-tag pass for chunk `state` (method question M3; docs/workflow/specification.md §5 items 2-3).
 // Adds the fixtures that behaviors tagged D1 or D2 after the re-tag lack (card item 3): an astral fixture for D1,
 // and for D2 one per case the assertion turns on (CRLF, lone CR, U+2028 with and without `lineSeparator`,
-// a multi-code-point grapheme cluster). The tag changes themselves are in docs/parity/ferrum-state/raw/state-deps.jsonl
+// a multi-code-point grapheme cluster). The tag changes themselves were in the change file of that pass, removed once merged in commit b50805e0
 // (`fixtures_added` lists the ids written here per behavior).
 // Writes into fixtures/state.jsonl (fresh = false) with ids F2000-F2999 (F2000-F2094 written); rerunning first drops that range.
 // Run order for the chunk: s2-run.ts (truncates the file, F0001-F1399), s4-fix.ts (F1400-F1449), then this file.

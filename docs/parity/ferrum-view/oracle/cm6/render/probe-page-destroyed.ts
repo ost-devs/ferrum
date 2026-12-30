@@ -1,5 +1,5 @@
 // Page probe of the render combination generator (docs/parity/ferrum-view/cards/spec-auditor.md "render combination
-// generator"; question render-q30 of docs/parity/ferrum-view/raw/render-questions.jsonl), in the browser runner's page
+// generator"; question render-q30, Q196 of ferrum-view, decided in docs/decisions/ferrum-view.md "2026-12-30 · S5 call 2 (3)"), in the browser runner's page
 // (linux; the runner's clock):
 //   npx tsx --tsconfig .harness/view/tsconfig.json tools/cm6/page_probe.ts docs/parity/ferrum-view/oracle/cm6/render/probe-page-destroyed.ts
 // What EditorView.coordsAtPos (mirrors/cm6/view/src/editorview.ts:788) gives on a destroyed view, at every position

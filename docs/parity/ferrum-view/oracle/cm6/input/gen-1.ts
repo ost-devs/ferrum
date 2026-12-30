@@ -472,7 +472,7 @@ async function main() {
       {viewport: $("vp"), longToShortPoints: $("longToShortPts"), longToShort: $("longToShort"), dispatched: $("dispatched"), longToLast: $("longToLast"),
        sameLongLine: $("sameLongLine"), shortToLongOffAbove: $("shortToLongOffAbove"), at2000: $("at2000"), at2001: $("at2001")}, {variant})
   }
-  // the head past the document's end: the dispatch throws (raw/input-throws.jsonl, first row)
+  // the head past the document's end: the dispatch throws (raw/throws.jsonl, first row)
   for (const variant of ["ascii", "astral"])
     F(B("rectangleFor.B2"), "R.offsetThrow",
       [...mount(offDoc(variant), [op("ext.rectangularSelection"), op("ext.allowMultiple")]), st("r", dragRect(off(1, 2050), off(4, 1))),

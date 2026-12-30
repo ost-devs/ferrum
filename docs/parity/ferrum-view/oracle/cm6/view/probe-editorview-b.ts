@@ -1,4 +1,4 @@
-// view (a): the values the behaviors of raw/view-behaviors.jsonl state for EditorView's measure cycle, requestMeasure,
+// view (a): the values the behaviors of raw/behaviors.jsonl state for EditorView's measure cycle, requestMeasure,
 // readMeasured, hasFocus, focus, destroy and scrollSnapshot (mirrors/cm6/view/src/editorview.ts:421-610, :873-960).
 // A page probe (tools/cm6/page_probe.ts header): run from the repository root with
 //   npx tsx --tsconfig .harness/view/tsconfig.json tools/cm6/page_probe.ts docs/parity/ferrum-view/oracle/cm6/view/probe-editorview-b.ts

@@ -1,5 +1,5 @@
 // Generator of chunk `motion` (ferrum-view), part 1: the fixtures of docs/parity/ferrum-view/fixtures/motion.jsonl for
-// the behaviors of raw/motion-behaviors.jsonl that cite mirrors/cm6/view/src/bidi.ts, and for the throw at bidi.ts:111.
+// the behaviors of raw/behaviors.jsonl that cite mirrors/cm6/view/src/bidi.ts, and for the throw at bidi.ts:111.
 // Part 2's generator, gen-2.ts, appends after these (oracle/cm6/order.json runs gen-1.ts, then gen-2.ts).
 // Run from the repository root (tools/spec_check.py runs it in a scratch copy):
 //   npx tsx --tsconfig .harness/view/tsconfig.json docs/parity/ferrum-view/oracle/cm6/motion/gen-1.ts

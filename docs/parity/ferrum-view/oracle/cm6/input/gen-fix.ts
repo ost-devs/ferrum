@@ -1,5 +1,5 @@
 // Generator of chunk `input` (ferrum-view), S4 item 4, part 1 (docs/parity/ferrum-view/cards/spec-auditor.md "input
-// part 1, item 4"): the fixtures of the case S4 item 3's outcome row raw/verify-contracts-input.jsonl:38 ran (the
+// part 1, item 4"): the fixtures of the case S4 item 3's outcome row raw/verify-1/verify-contracts-input.jsonl:38 ran (the
 // verifier's page probe .scratch/verifier/af74e018708665cb6/probe-beforeinput.ts, which stubbed
 // view.observer.editContext): the built-in beforeinput handler returns true after applying an insertReplacementText
 // when the view has an EditContextManager (mirrors/cm6/view/src/input.ts:965-975), which the runner gives on its

@@ -20,7 +20,7 @@
 // Arguments. An argument written `arg` is an <expr> (evaluated) or data (used as it is, read whole); `of`, `view`,
 // `state` and the arguments written `expr` are always expressions; every other argument is data.
 // Positions. (pos) marks an argument or result that is a position, an offset or a length in UTF-16 code units passing
-// between the program and cm6; each has its row in docs/parity/ferrum-view/raw/layer-positions.jsonl, which names the
+// between the program and cm6; each has its row in docs/parity/ferrum-view/raw/positions.jsonl, which names the
 // text it is measured on (the document of the state or view the op works on: the doc string given to state.create,
 // split as cm6 splits it, \r\n, \r and \n by default, the lineSeparator string when one is set; every line break then
 // counts one position whatever its length in the string, and the changes dispatched since count as well). Pixels (left, top, width, height, coordinates, z-index, heights from the document top), sides,

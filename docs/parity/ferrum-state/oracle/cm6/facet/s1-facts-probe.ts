@@ -1,4 +1,4 @@
-// S1 facts probe for chunk `facet` (@codemirror/state 6.7.6). Prints observations used in raw/facet-facts.jsonl.
+// S1 facts probe for chunk `facet` (@codemirror/state 6.7.6). Prints observations used in the S1 facts of `facet`, merged into raw/inventory.jsonl (commit 98c254b1).
 import {Facet, StateField, Prec, Compartment, EditorState, combineConfig, StateEffect} from "@codemirror/state"
 import {capture} from "@harness/lib"
 const log = (k: string, ...v: any[]) => console.log(k, ...v.map(x => JSON.stringify(x)))

@@ -1,4 +1,4 @@
-// render (a), part 1: the values the behaviors of raw/render-behaviors.jsonl state for the logic of theme.ts,
+// render (a), part 1: the values the behaviors of raw/behaviors.jsonl state for the logic of theme.ts,
 // attributes.ts, BlockWrapper (decoration.ts), the attribute and theme facets (extension.ts, editorview.ts statics),
 // the class and attribute fields of mark and line decorations, and the base-theme data of draw-selection.ts and
 // tooltip.ts, all of which runs without a document. Run from the repository root:

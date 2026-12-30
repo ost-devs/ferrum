@@ -2,7 +2,7 @@
 // decided in commit 61463de). Adds the fixtures that behaviors gaining D2 in this pass lack (card item 3): besides the
 // ASCII fixture they already have, one per case the assertion turns on: CRLF, lone CR, U+2028 with and without
 // `lineSeparator`, a configured two-code-unit separator ("\r\n"), and a grapheme cluster of several code points.
-// The tag changes themselves are in docs/parity/ferrum-state/raw/state-deps.jsonl (`fixtures_added` lists the ids
+// The tag changes themselves were in the change file of that pass, removed once merged in commit 8bcbc527 (`fixtures_added` lists the ids
 // written here per behavior).
 // Writes into fixtures/state.jsonl (fresh = false) with ids F3000-F3999; rerunning first drops that range.
 // Run order for the chunk: s2-run.ts (truncates the file, F0001-F1399), s4-fix.ts (F1400-F1449),

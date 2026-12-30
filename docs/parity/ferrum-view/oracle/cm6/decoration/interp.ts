@@ -16,7 +16,7 @@
 // argument is data, except those written `expr`, which are always expressions. Objects given as data reach cm6 as they
 // are: a spec built with `record` (tools/cm6/program.ts) holds evaluated members (a widget, a regexp, a function).
 // Positions. (pos) marks an argument or result that is a position, an offset or a length in UTF-16 code units passing
-// between the program and cm6; each has its row in docs/parity/ferrum-view/raw/decoration-positions.jsonl, which names
+// between the program and cm6; each has its row in docs/parity/ferrum-view/raw/positions.jsonl, which names
 // the text it is measured on. Startsides, endsides, map modes, block types, code points, column widths in pixels,
 // coordinates in pixels and counts are not positions.
 //

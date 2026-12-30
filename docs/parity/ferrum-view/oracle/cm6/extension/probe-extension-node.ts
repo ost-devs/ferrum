@@ -1,4 +1,4 @@
-// extension (a): the values the behaviors of raw/extension-behaviors.jsonl state for the logic of extension.ts and
+// extension (a): the values the behaviors of raw/behaviors.jsonl state for the logic of extension.ts and
 // browser.ts that runs without a DOM: ChangedRange, ScrollTarget and the scrollIntoView effect, the viewPlugin facet's
 // combine, getIsolatedRanges and resolveIsolates, ViewUpdate's constructor and getters (with an object standing for
 // the view: the constructor reads only view.state), perLineTextDirection's combine, and the platform flags of

@@ -112,7 +112,7 @@ async function main() {
      st("same", op("same", {a: op("item", {of: op("update.transactions", {of: op("item", {of: $("kept"), index: 1})}), index: 0}), b: $("t")})),
      st("n", op("count", {of: $("kept")}))],
     {same: $("same"), updates: $("n")})
-  // an invalid spec throws from EditorState.update before the view runs (raw/view-throws.jsonl, editorview.ts:243)
+  // an invalid spec throws from EditorState.update before the view runs (raw/throws.jsonl, editorview.ts:243)
   for (const [variant, doc, spec] of [["ascii", "abc", {changes: {from: 10, insert: "x"}}], ["astral", "a\u{1F600}", {selection: {anchor: 4}}]] as const) {
     F("view.cm6.013", ["view.EditorView.dispatch.B3"], "dispatchInvalidSpec",
       [newLog(), ...mount(doc, [listener("L", ["tr"])]), st("r", cap(dispatch([spec]))), st("doc", op("view.doc", {view: V()})),

@@ -1,6 +1,6 @@
 // S4 item 4 generator of chunk `gutter` (ferrum-view), the fixer's (docs/parity/ferrum-view/cards/spec-auditor.md
 // "gutter, item 4"): the fixtures of the cases S4 item 3's verifiers ran and no fixture recorded
-// (docs/parity/ferrum-view/raw/verify-drawn-2.jsonl:55, :57, :60, :67 and raw/verify-contracts-4.jsonl:35, :56):
+// (docs/parity/ferrum-view/raw/verify-drawn-2.jsonl:55, :57, :60, :67 and raw/verify-1/verify-contracts-4.jsonl:35, :56):
 // a GutterMarker's sort before a side-0 range at the same position, the panel groups' rectangles and the editor root's
 // height, the margins of a top group alone, the panel plugin removed by a reconfiguration, a domEventHandlers object
 // whose handler is inherited, and lineMarkerChange across two gutters and across a change of the gutter set. It
@@ -92,7 +92,7 @@ async function main() {
     {markerProps: $("props"), iterated: $("it")}, {note: "markers.iter names the plain marker by its elementClass \"\" and the side-0 range by its id \"z\""})
 
   // F0218 P.struct.rects: case P.struct's panels (two top, one bottom) on "a\nb": the group rectangles and the editor
-  // root's rectangle, which its content sizes, not the page's 600 x 400 slot (raw/verify-contracts-4.jsonl:35)
+  // root's rectangle, which its content sizes, not the page's 600 x 400 slot (raw/verify-1/verify-contracts-4.jsonl:35)
   F(V("PanelGroup.syncDOM.B2", "panelPlugin.provide.B1"), "P.struct.rects",
     [L("log"), st("cT1", op("panel.ctor", {name: "T1", log: $("log"), top: true})), st("cB1", op("panel.ctor", {name: "B1", log: $("log")})),
      st("cT2", op("panel.ctor", {name: "T2", log: $("log"), top: true})),
@@ -122,7 +122,7 @@ async function main() {
 
   // F0221-F0222 G.handlers.inherited: domEventHandlers is an object with no own key whose prototype holds `mousedown`;
   // for...in (gutter.ts:343) still adds the listener: a press on line 2's element calls the handler and the event is
-  // default-prevented (raw/verify-contracts-4.jsonl:56)
+  // default-prevented (raw/verify-1/verify-contracts-4.jsonl:56)
   for (const vn of ["ascii", "astral"]) {
     const {doc, starts} = docOf(VARIANTS[vn], 3)
     const setup = [L("log"), L("hl"), L("ev"), op("page.listen", {log: $("ev"), type: "mousedown"}),
