@@ -288,11 +288,11 @@ then the two lines of `CLAUDE.md` "Reporting from a card".
 
 A second `input` run, spawned after `input, second sample` merges (that run started before this section).
 
-- Read only the `equivalent` rows of `raw/input-mutants.jsonl` that rest on `DROP` at lines an open question's Found
+- Read only the `equivalent` rows of `docs/parity/ferrum-view/raw/input-mutants.jsonl` that rest on `DROP` at lines an open question's Found
   names: 2, 3, 4, 5, 345, 371, 373, 374 (Q128), 226, 227, 228, 751, 752, 753, 754, 768, 769 (Q103), 776 (Q103, Q128),
   580 (Q170). No mismatch list: `spec_verify mismatches` is not run.
 - The rule is the one of "Survivors: every run" (b): the `DROP` reason does not hold where an open question puts that
-  code's disposition in question or D4 holds it open. For each row: read the questions named and say whether one
+  code's disposition in question or the open layout contract (section "Rows", "Open") holds it open. For each row: read the questions named and say whether one
   holds the disposition of the lines the forced side changes open, and follow the difference the forced side makes
   to where it is read. A row that fails is settled by a case (`spec_mutants --write`, generator
   `docs/parity/ferrum-view/oracle/cm6/input/gen-fix-s2.ts`, ids after the first run's last) or by another reason; a row
@@ -329,7 +329,7 @@ A second `input` run, spawned after `input, second sample` merges (that run star
   question's Found names: 58 (Q150), 253 (Q144), 260 (Q144, Q168), 398, 403, 404 (Q143). Row 403 is a drawn
   mismatch already in your list.
   The rule is the one of "Survivors: every run" (b): the `DROP` reason does not hold where an open question puts that
-  code's disposition in question or D4 holds it open. For each row: read the questions named and say whether one
+  code's disposition in question or the open layout contract (section "Rows", "Open") holds it open. For each row: read the questions named and say whether one
   holds the disposition of the lines the forced side changes open, and follow the difference the forced side makes
   to where it is read. A row that fails is settled by a case (`spec_mutants --write`) or by another reason; a row that
   holds gets one sentence in its `equivalent` naming the questions read and why they leave its `DROP` in force
@@ -366,7 +366,7 @@ A second `input` run, spawned after `input, second sample` merges (that run star
   question's Found names: 113, 114 (Q29, Q76), 115, 116, 117, 122, 128 (Q29; `tooltip.ts:272-289` is Q76's Safari
   test, so read Q76 for each). Row 116 is the drawn mismatch already in your list.
   The rule is the one of "Survivors: every run" (b): the `DROP` reason does not hold where an open question puts that
-  code's disposition in question or D4 holds it open. For each row: read the questions named and say whether one
+  code's disposition in question or the open layout contract (section "Rows", "Open") holds it open. For each row: read the questions named and say whether one
   holds the disposition of the lines the forced side changes open, and follow the difference the forced side makes
   to where it is read. A row that fails is settled by a case (`spec_mutants --write`) or by another reason; a row that
   holds gets one sentence in its `equivalent` naming the questions read and why they leave its `DROP` in force
@@ -387,10 +387,10 @@ A second `input` run, spawned after `input, second sample` merges (that run star
   `reason` is already corrected.
 - Beside the mismatches: the `equivalent` rows of `raw/view-mutants.jsonl` that rest on `DROP` in `scrollRectIntoView`:
   7, 10, 20, 24, 28 (`dom.ts:141-154`, container finding), 77, 83, 85 (`dom.ts:206-216`), each read for whether the
-  forced side's difference reaches what the walk computes between containers (`dom.ts:221-232`, D4) or Q91's
+  forced side's difference reaches what the walk computes between containers (`dom.ts:221-232`, which the open layout contract holds open) or Q91's
   viewport; and rows 157 (Q85) and 359 (Q152). Rows 24 and 28 are the drawn mismatches already in your list.
   The rule is the one of "Survivors: every run" (b): the `DROP` reason does not hold where an open question puts that
-  code's disposition in question or D4 holds it open. For each row: read the questions named and say whether one
+  code's disposition in question or the open layout contract (section "Rows", "Open") holds it open. For each row: read the questions named and say whether one
   holds the disposition of the lines the forced side changes open, and follow the difference the forced side makes
   to where it is read. A row that fails is settled by a case (`spec_mutants --write`) or by another reason; a row that
   holds gets one sentence in its `equivalent` naming the questions read and why they leave its `DROP` in force
