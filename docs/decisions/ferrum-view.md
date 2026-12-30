@@ -918,6 +918,8 @@ The consultant, kind `question ferrum-view`, on four questions raised by the S4 
 
 **Checked against.** Rows 49, 53, 323, 571 and 742 of `raw/heights-mutants.jsonl` at 8151bdf5. `heightmap.ts:153`, `:192-213`, `:644-651`. The callers of `applyChanges` by grep over `mirrors/cm6/*/src` and `mirrors/cm6/*/test`: `viewstate.ts:180`, `:232`, `:354`, and `test-heightmap.ts:21`, `:63`, `:70`, `:110`, `:118`, `:130`, `:146`, `:174`, `:179`, `:190`, each one range. The card's paragraph on measured values (`cards/spec-auditor.md`), read before the edit. `python3 .claude/hooks/guard.py paths consultant` on each path written.
 
+**Corrected 2026-12-30.** Row 571's difference is not confined to heights that move by `Epsilon` or less: F0709 kills it with a measure that moves heights without moving the viewport, which keeps a stale `BigScaler`. A D4 granularity therefore leaves row 571's case in force; only row 742's could become moot. See "2026-12-30 · Equivalents resting on a step not run".
+
 ## 2026-12-27 · Q172, Q174, Q177, Q178 and Q179: three cases owed, four improvements recorded
 
 The consultant, kind `question ferrum-view`, on five questions raised by the S4 survivor runs (`input` part 6 through the orchestrator; `heights` part 1 through the orchestrator; `heights` parts 6 and 7, the chunk's questions `heights-q14` to `-q16`). Each shows cm6 doing something no row pins, or doing something worse than it could.
@@ -1053,3 +1055,38 @@ E285 is refuted for `view`: two of its three drawn equivalents were shown wrong.
 **Binding text.** `docs/parity/ferrum-view/cards/spec-auditor.md`: the bullets in the sections for `render`, `tooltip`, and `view` and `extension`, and the section "input, second sample: `DROP` rows". `docs/parity/ferrum-view/plan.md`: the row "S4, second sample".
 
 **Checked against.** `raw/verify-drawn-5.jsonl` lines 76 and 77 and `raw/verify-drawn-6.jsonl` lines 26 and 27, read. `raw/view-mutants.jsonl` rows 24 and 28 and `raw/tooltip-mutants.jsonl` row 116, read. `git log -S` on their texts for their commits. M124's entry in `docs/decisions/method.md`, read for rows 7 to 28 and for how it searched the questions. The headings of Q76, Q29 and Q91 in `questions.md`. The candidate list comes from a script run on 2026-12-30 over `raw/*-mutants.jsonl` (`equivalent` containing `DROP`) and the `<file>:<a>(-<b>)` citations of each `## Q` block. Its output is the list above. `.claude/hooks/guard.py paths spec-auditor` does not apply, since the runs write the files their sections already name.
+
+## 2026-12-30 · Equivalents resting on a step not run
+
+The consultant, kind `method`, in the interval review after the second sample's `heights` fix run (`docs/decisions/method.md` "2026-12-30 · The interval review after the second sample's `heights` fix").
+
+**Question.** The `heights` fix run killed row 571 of `raw/heights-mutants.jsonl` (`mirrors/cm6/view/src/viewstate.ts:365`, `ViewState.measure`) with F0709: a measure that moves heights without moving the viewport keeps a stale `BigScaler`. Row 571's old `equivalent`, written by the S4 survivors' `heights` part 6 (19e0cf7c), said its difference needed heights that move by less than `Epsilon`, and named the step under a `BigScaler` "deduction from class BigScaler, viewstate.ts:698, fromDOM at :731; not probed". My entry "2026-12-27 · Q173, Q175, Q176 and Q180" took that domain as the row's and wrote, under **Reopens**, that a D4 granularity would make the row's case moot. Two things are open. The first is my record. The second is what other `equivalent` rows rest on a step their own text says was not run.
+
+**Facts.** I ran a script on 2026-12-30 over every `raw/*-mutants.jsonl` row with an `equivalent`, 367 rows. It searched for the words "not probed", "not run", "deduction", "deduced", "unprobed" and "not tried", and found 20. I read each match. Three are code words about cm6 (`heights` 245, 505, 507: "has not run", "cannot run"). Four were already read again: `view` 83 and 85 are in the `view` fix run's `DROP` rows, `render` 260 held at the `DROP` re-read, and `render` 403 was settled by the `render` fix run. The other 13 rest on a deduction their text names: `heights` 671 to 674 and 801, 802; `render` 737, 741, 743; `tooltip` 85, 86, 158; `motion` 589. The two such rows a later reader has examined both failed: 403's reason was false (a low mismatch of `drawn-3`), and 571 was killed.
+
+**Decision.**
+1. Each of the 13 rows is run at the step its deduction names, by its chunk's producer. A case that tells the sides apart becomes a fixture and the row is shown `killed`. Otherwise the `equivalent` cites the case run in place of the deduction, and says what was run.
+   - The rows of `tooltip` and `motion` go to those chunks' fix runs, which are still to come.
+   - The rows of `heights` and `render` go to one run after the last fix run, priced at 136,000.
+2. My 2026-12-27 entry gains a line, **Corrected 2026-12-30**: a D4 granularity leaves row 571's case in force.
+3. Row 571 is an escape of class `row`, high, made in the survivors' `heights` part 6. My use of its domain is an escape of class `fact under a decision`, low, made in my call of 2026-12-27.
+4. The card's reasons for an `equivalent` (section "Survivors: every run" (b)) now say that a step the cited lines do not show by themselves is run before the row is written. The fix runs still write `equivalent` rows, and this keeps the class from coming back in them. For the next crates, the rule goes with T8 into the brief at the end-of-stage review.
+
+**Why.** An `equivalent` is the claim that no input tells the two sides apart. When a step of that claim was deduced and not run, the claim is only as good as the deduction. A wrong `equivalent` hides a behavior no fixture pins, which conformance cannot see. Running at the deduction's point is a probe of one case per row. It costs about one mismatch's work each, and the runs read these chunks already. The filter is data: the producer's own words. It needs no reader to find the rows.
+
+My record's clause mattered because S5's D4 call reads the **Reopens** clauses of the decisions that cite D4. A granularity chosen there would have closed row 571's case on a domain that F0709 shows is wrong.
+
+**Alternatives.**
+- *Read every `equivalent` again.* The second sample drew 41 and found three high mismatches, all on the `DROP` ground, which is already being read again. Outside that ground, 0 of 34 drawn rows were high. A full re-read buys little for its cost.
+- *Leave the 13 rows to conformance.* The oracle compares Ferrum with cm6, not with a mutant. A behavior that no fixture pins and no generator draws stays unseen there.
+- *A check in `spec_mutants --check` that fails on those words.* It would teach a producer to drop the words, and the words are what found these rows. The card's rule asks for the run instead.
+- *Only the rows of chunks whose fix runs are still to come.* This would leave nine rows, in two core chunks, on the same ground that failed in row 571.
+
+**Confidence.** High that the 13 rows are the ones whose producer says a step was not run, since I read each match. The script's words can miss a row that deduces without saying so. Those rows are the population the second sample measured, and their rate is the one quoted above. I do not know how many of the 13 will fail. Their runs will show it.
+
+**Reopens.** A row of the 13 that holds by a run and is later killed. Or another `equivalent` killed whose text names an unrun step my script's words missed: that calls for a sweep of the words, not of the rows.
+
+**Binding text.** `docs/parity/ferrum-view/cards/spec-auditor.md`: the paragraph on steps not shown by the cited lines in "Survivors: every run" (b), the bullets in "tooltip, second sample" and "decoration, layer and motion, second sample", and the section "heights and render: equivalents resting on a step not run, second sample". `docs/parity/ferrum-view/plan.md`: the row "S4, second sample". The line **Corrected 2026-12-30** in the entry of 2026-12-27.
+
+**Checked against.** `tools/spec_mutants.py`: `check`, read whole. It counts a `survived` row with any `equivalent` text as settled, so the words of a deduction are invisible to it. Also its docstring for `--ids`, `--write` and `--fixtures`, the commands the card's sections name, which Survivors (a) already uses. `docs/parity/ferrum-view/raw/heights-mutants.jsonl` row 571 at af8749ce and its old `equivalent` at 19e0cf7c (`git log -S`). `view.ViewState.updateScaler.B2` in `raw/behaviors.jsonl`. The script's output of 20 rows, each matched sentence read: the list above. The card sections, run through `python3 tools/card_check.py docs/parity/ferrum-view/cards/spec-auditor.md --section` on each changed section, with every check passing. `python3 .claude/hooks/guard.py paths consultant` on each path written.
+

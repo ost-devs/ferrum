@@ -173,6 +173,12 @@ one of three ways:
   sizes, heights and coordinates are any finite numbers, so a move below a tolerance cm6 tests (the height map's
   `Epsilon`, `mirrors/cm6/view/src/heightmap.ts:153`) and sums that round are answers a surface can give (Q176, Q180).
 
+  A step of a reason that the lines you cite do not show by themselves (what a value becomes under a scaler, a rounding,
+  that a list is never empty) is run, by a probe or `spec_mutants --fixtures`, before the row is written, and the
+  `equivalent` cites the case. A row whose text calls such a step a deduction, or not run, is not settled (`heights`
+  row 571 rested on one and F0709 killed it; `docs/decisions/ferrum-view.md` "2026-12-30 · Equivalents resting on a
+  step not run").
+
   Where the domain of an input is unsettled (whether a class is closed, a number's range), raise a question and write
   the row's `equivalent` with the reason it would rest on and the question's id: `--check` then passes, and the
   consultant's answer settles the row (`decoration`'s rows 131 and 136 did so with Q158).
@@ -299,6 +305,14 @@ then the two lines of `CLAUDE.md` "Reporting from a card".
   to where it is read. A row that fails is settled by a case (`spec_mutants --write`) or by another reason; a row that
   holds gets one sentence in its `equivalent` naming the questions read and why they leave its `DROP` in force
   (`docs/decisions/ferrum-view.md` "2026-12-30 · The second sample's `DROP` equivalents").
+- Beside the mismatches: rows 85, 86 (`tooltip.ts:232`) and 158 (`tooltip.ts:338`) of `raw/tooltip-mutants.jsonl`, whose
+  `equivalent` rests on a step its text calls a deduction not run.
+  The rule: an `equivalent` claims that no input of the chunk's domain tells the two sides apart, and these rows say that
+  a step of that claim was deduced, not run. For each row, run cm6 (original and mutant) at the point the deduction
+  names, through a probe or `spec_mutants --fixtures`: a case that tells the sides apart becomes a fixture of your
+  generator and the row is shown `killed` (`spec_mutants --ids <id> --write`); otherwise the `equivalent` cites the case
+  run in place of the deduction. A probe cannot show that no other input differs: say what was run, and keep the rest
+  of the reasoning (`docs/decisions/ferrum-view.md` "2026-12-30 · Equivalents resting on a step not run").
 
 ## view and extension, second sample
 
@@ -333,3 +347,33 @@ then the two lines of `CLAUDE.md` "Reporting from a card".
 - Chunks `decoration`, `layer`, `motion`: 6 mismatches: decoration 3, layer 1, motion 2, none high.
 - Generator: `docs/parity/ferrum-view/oracle/cm6/decoration/gen-fix-s2.ts`, ids from F0408; `docs/parity/ferrum-view/oracle/cm6/layer/gen-fix-s2.ts`, ids from F0319; `docs/parity/ferrum-view/oracle/cm6/motion/gen-fix-s2.ts`, ids from F0318.
 - Questions: ids from `decoration-q11`, `layer-q11`, `motion-q13`.
+- Beside the mismatches: row 589 (`cursor.ts:257`) of `raw/motion-mutants.jsonl`, whose `equivalent` rests on a step
+  its text calls a deduction (that the spans are not empty).
+  The rule: an `equivalent` claims that no input of the chunk's domain tells the two sides apart, and these rows say that
+  a step of that claim was deduced, not run. For each row, run cm6 (original and mutant) at the point the deduction
+  names, through a probe or `spec_mutants --fixtures`: a case that tells the sides apart becomes a fixture of your
+  generator and the row is shown `killed` (`spec_mutants --ids <id> --write`); otherwise the `equivalent` cites the case
+  run in place of the deduction. A probe cannot show that no other input differs: say what was run, and keep the rest
+  of the reasoning (`docs/decisions/ferrum-view.md` "2026-12-30 · Equivalents resting on a step not run").
+
+## heights and render: equivalents resting on a step not run, second sample
+
+**Redoes:** none
+
+A run after the last fix run of the second sample merges.
+
+- Chunks `heights`, `render`. No mismatch list: `spec_verify mismatches` is not run.
+- Rows, by their `id`: `raw/heights-mutants.jsonl` 671, 672, 673, 674 (`viewstate.ts:492`, one deduction from a throw,
+  "not checked through the height map's builder"), 801, 802 (`viewstate.ts:741`, a deduction on floating-point
+  rounding); `raw/render-mutants.jsonl` 737 (`tile.ts:319`), 741, 743 (`tile.ts:320`), one deduction on when `after` is set.
+  The rule: an `equivalent` claims that no input of the chunk's domain tells the two sides apart, and these rows say that
+  a step of that claim was deduced, not run. For each row, run cm6 (original and mutant) at the point the deduction
+  names, through a probe or `spec_mutants --fixtures`: a case that tells the sides apart becomes a fixture of your
+  section's generator and the row is shown `killed` (`spec_mutants --ids <id> --write`); otherwise the `equivalent` cites the case
+  run in place of the deduction. A probe cannot show that no other input differs: say what was run, and keep the rest
+  of the reasoning (`docs/decisions/ferrum-view.md` "2026-12-30 · Equivalents resting on a step not run").
+- Generators: `docs/parity/ferrum-view/oracle/cm6/heights/gen-fix-s2.ts` and
+  `docs/parity/ferrum-view/oracle/cm6/render/gen-fix-s2.ts`, ids after each one's last; questions: ids after the last
+  `heights-q` and `render-q`.
+- Before it reports, `spec_check --chunk heights` and `--chunk render` pass and `spec_mutants <c> --check` leaves none not
+  settled in either.
