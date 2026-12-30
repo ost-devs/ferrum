@@ -133,18 +133,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** The implementation of view.MatchDecorator.updateDeco.B12.
 - **Raised by.** spec-auditor (S4 decoration matcher), 2026-12-24 (chunk question decoration-q8, item view.cm6.214).
 
-## Q49. Placeholder.coordsAt returns the whole first rectangle when the line's computed line-height is 'normal'.
-- **Found.**
-  - mirrors/cm6/view/src/placeholder.ts:27-29: lineHeight = parseInt(style.lineHeight); if (rect.bottom - rect.top > lineHeight * 1.5) it returns a rectangle one line high, else the flattened rectangle.
-  - parseInt('normal') is NaN, and any comparison with NaN is false, so the clipping never applies.
-  - view.Placeholder.coordsAt.B2 (the rows of chunk decoration in raw/behaviors.jsonl) records the case with a pixel line-height ('22.4px').
-- **Open because.** B2 records the pixel case; no row says what happens with 'normal', the CSS default, and nothing says whether the full rectangle is cm6's behavior to keep or a limitation.
-- **Bears on it.**
-  - Deduction, not probed: with a multi-line placeholder and the default line-height, the cursor drawn at the placeholder is as tall as the whole placeholder.
-  - Under D4 the line height comes from the surface's metrics, where 'normal' has no counterpart; deduction.
-- **Blocks.** S5's design of decoration; the join is not blocked.
-- **Raised by.** orchestrator, from the S4 contracts via run of view, heights, decoration and extension, 2026-12-25 (chunk question decoration-q9, item view.cm6.190).
-
 ## Q50. The height map's estimates count characters as positions, so under D1 the same non-ASCII text gets different estimated heights than in cm6.
 - **Found.**
   - mirrors/cm6/view/src/heightmap.ts:25 (HeightOracle.heightForGap): extra wrapped lines from (to - from), a length in positions, line breaks included.
@@ -249,44 +237,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Callers that compute with heights (motion by page, merge alignment at deco.ts:158-159, gutters) receive the negative height as is.
 - **Blocks.** The (b) run's fixture for view.BigScaler.get.B3 (it records cm6's value either way) and the conformance verdict on it at S3.
 - **Raised by.** spec-auditor, heights (a) part 2, 2026-12-19 (chunk question heights-q7, item view.cm6.150).
-
-## Q57. While printing, the pixel viewport's top is +paddingTop where the visible-range computation gives a top relative to the content's top plus padding.
-- **Found.**
-  - mirrors/cm6/view/src/viewstate.ts:45-49 (fullPixelRange) returns top: paddingTop, bottom: height - (rect.top + paddingTop) + rect.top; mirrors/cm6/view/src/viewstate.ts:35-36 (visiblePixelRange) returns top: visibleTop - (rect.top + paddingTop), which is -paddingTop at the content's top.
-  - Probe docs/parity/ferrum-view/oracle/cm6/heights/probe-viewstate-b.ts, case printing: 1000 lines in a 300 px editor with printing set give pixelViewport {0, 600, 4, 22394.625} and viewport {0, 1999}; case tall0 in docs/parity/ferrum-view/oracle/cm6/heights/probe-viewstate-a.ts gives top -4 at scrollTop 0 without printing.
-  - Behavior view.fullPixelRange.B1.
-- **Open because.** No comment explains the sign; the CHANGELOG entries on printing (mirrors/cm6/view/CHANGELOG.md:865 'Re-measure the document when print settings are changed on Chrome', :1760 'Make sure the view measures itself before the page is printed') concern when it measures, not the top's value; no decision covers it.
-- **Bears on it.**
-  - Observable: visibleTop under printing is 8 px (2 x paddingTop) lower than the content's actual top; the viewport is the whole document either way (a 1000 px margin covers the difference).
-  - Under wrapping, ensureLineGaps uses visibleTop in its fractions (viewstate.ts:506); the 8 px difference shifts the fraction by 8 / line.height (deduction; not probed under printing).
-  - printing is set only by DOMObserver around the browser's print (domobserver.ts:163-166), a browser event; a native surface's equivalent is a question of D4.
-- **Blocks.** Nothing in the (b) run beyond the printing fixture's expected values; the D4 design of the whole-content rectangle.
-- **Raised by.** spec-auditor, heights (a) part 2, 2026-12-19 (chunk question heights-q8, item view.cm6.005).
-
-## Q58. Under a horizontally overflowing scroller, cm6's visible rectangle extends below the content's bottom
-- **Found.**
-  - mirrors/cm6/view/src/viewstate.ts:25 (visiblePixelRange): for the content's direct parent the clipped bottom is min(window.innerHeight, parentRect.bottom), replacing the running bottom that already holds min(innerHeight, the content's bottom) (:15); for every other ancestor it is min(bottom, parentRect.bottom).
-  - docs/parity/ferrum-view/fixtures/heights.jsonl F0485 (ascii), F0486 (astral), behavior view.ViewState.measure.B20: with .cm-content min-height 0px and three short lines the content is 75.171875 px high; without horizontal overflow the pixel viewport is {0, 600, -4, 71.171875}; with a 200-character first line (scrollWidth 1608 > clientWidth 600) it is {0, 600, -4, 296}, the scroller's bottom less paddingTop.
-  - visiblePixelRange is disposed DROP (behavior view.ViewState.measure.B9: the surface gives the visible rectangle).
-- **Open because.** The code has no comment on the innerHeight at viewstate.ts:25; mirrors/cm6/view/CHANGELOG.md 6.32.0 says 'Fix a bug where the editor could draw way too big a viewport when not managing its own scrollbar', which may be the change that wrote this line, but the mirror holds no history to tie them. With the base theme (.cm-content min-height 100%, mirrors/cm6/view/src/theme.ts:67) the content is never shorter than the scroller, so the two readings give the same rectangle; the DROP disposition leaves the rectangle to the surface without saying whether the surface's answer must match cm6's in this case.
-- **Bears on it.**
-  - Observable: ViewState.pixelViewport.bottom and visibleBottom, inView (bottom > top), and through them viewportIsAppropriate, getViewport and the line gaps' vertical span under wrapping (deduction from the code: these read pixelViewport; only pixelViewport, inView and the viewport were run).
-  - Only when a theme or the page makes the content shorter than the scroller and the scroller overflows horizontally (a long line without wrapping); the document is then short, so the viewport already spans it and the rectangle's extra height changes no drawn range in F0485/F0486 (viewport {0, 204} ascii, {0, 406} astral, the whole document).
-  - Replayers of F0485/F0486 compare pixelViewport against 296 in key shortContentOverflowX.
-- **Blocks.** The surface contract for the visible rectangle (contracts row of view.cm6.005) and the replay of F0485/F0486 key shortContentOverflowX, from S5.
-- **Raised by.** spec-auditor (heights matcher, part 2), 2026-12-25 (chunk question heights-q9, item view.cm6.005).
-
-## Q59. When the editor is out of view and out of the window, ViewState.measure returns 0 after it has already stored a new scale, padding and editor width, so their update flags are lost.
-- **Found.**
-  - mirrors/cm6/view/src/viewstate.ts:279-300: before the early return, measure stores scaleX/scaleY with UpdateFlag.Geometry, paddingTop/paddingBottom with Geometry | Height, and editorWidth with Geometry into result.
-  - viewstate.ts:324: if (!this.inView && !this.scrollTarget && !inWindow(view.dom)) return 0, which drops result.
-  - view.ViewState.measure.B10 (the rows of chunk heights in raw/behaviors.jsonl; fixtures F0387, F0388, F0402, F0403) says measure 'returns 0 at once: no width, height, viewport, line gap or visible-range work'; it does not say that the fields before viewstate.ts:324 are stored.
-- **Open because.** B10 records the return and the viewport, which the probes show; no row or decision says whether the flags lost with the stored fields are cm6's behavior to keep or a limitation, nor whether B10 should state the stores.
-- **Bears on it.**
-  - Deduction, not probed: an editor resized or re-padded while hidden stores the new geometry but reports no Geometry or Height change, so plugins reading update.geometryChanged see none when it is shown again unless another change sets it.
-  - Hidden editors are common in tabbed and collapsed layouts of an embedder.
-- **Blocks.** S5's design of heights; S4 item 3 if B10 is sampled. The join is not blocked.
-- **Raised by.** orchestrator, from the S4 contracts via run of view, heights, decoration and extension, 2026-12-25 (chunk question heights-q10, item view.cm6.005).
 
 ## Q60. Whether two consecutive lines' selection pieces are joined at their midpoint depends on a client coordinate that cm6 reads as a document height.
 - **Found.**
@@ -657,19 +607,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** Nothing in S4 waits on it: the behavior row and its fixtures record what cm6 does. It bears on whether Ferrum reproduces the split and the merge as observed (D11), decided before the implementation of getIsolatedRanges (view.cm6.071).
 - **Raised by.** spec-auditor, extension row correction (S4 item 2), 2026-12-25 (chunk question extension-q2, item view.cm6.071).
 
-## Q91. cm6 measures the window two ways: the covered margins and the visible range use the layout viewport, scrolling a rectangle into view uses the visual viewport.
-- **Found.**
-  - mirrors/cm6/view/src/extension.ts:365 (getCoveredMargins): right = win.innerWidth, bottom = win.innerHeight, read only when a scrollMargins function returns a value.
-  - mirrors/cm6/view/src/viewstate.ts:14-15, :25, :41-42 (visiblePixelRange, inWindow): innerWidth and innerHeight.
-  - mirrors/cm6/view/src/dom.ts:114-121 (windowRect, used by scrollRectIntoView): the visualViewport's size when the window has one, else innerWidth and innerHeight.
-  - Line 14 of the rows of chunk extension in raw/contracts.jsonl, extended by the S4 contracts via run, states the first.
-- **Open because.** The rows record each read as cm6 does it; no decision says whether a surface gives one window rectangle or two, or whether the difference is cm6's to keep.
-- **Bears on it.**
-  - Observable where the visual viewport differs from the layout viewport (pinch zoom, an on-screen keyboard on mobile): a margin or a visible range computed against one rectangle and a scroll against the other. Not probed.
-  - Deduction: a native surface has one window rectangle unless the contract asks for two.
-- **Blocks.** S5's contracts of extension and heights (the window geometry the surface gives under D4).
-- **Raised by.** orchestrator, from the S4 contracts via run of view, heights, decoration and extension, 2026-12-25 (chunk question extension-q3, item none).
-
 ## Q92. After the showPanel value changes once, the panel plugin treats every later update as a change of panels, which the lifecycle decided under Q21 does not describe.
 - **Found.**
   - mirrors/cm6/view/src/panel.ts:64 (panelPlugin.constructor) is the only assignment of `this.input`; mirrors/cm6/view/src/panel.ts:91 (panelPlugin.update) compares `input != this.input` and assigns `this.specs` and `this.panels` (:106-107) but never `this.input`. Behavior view.panelPlugin.update.B4.
@@ -768,19 +705,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - In a browser the selection is usually scrolled into view before such a motion; whether a head can sit below the viewport when the command runs depends on the caller (not verified).
 - **Blocks.** The (b) run's fixture of moveVertically past the viewport (the card's decision line) records this case as cm6 behaves; the implementation of the vertical scan waits on whether to reproduce it.
 - **Raised by.** spec-auditor, motion (a) part 2, 2026-12-20 (chunk question motion-q5, item view.cm6.032).
-
-## Q99. posAtCoords (precise) returns null on a drawn empty line at the viewport's start or end and on the empty document.
-- **Found.**
-  - mirrors/cm6/view/src/cursor.ts:212 (posAtCoords): `view.viewport.from >= block.to || view.viewport.to <= block.from` counts a zero-length block at a viewport edge as outside; :213 returns null when precise.
-  - Probe docs/parity/ferrum-view/oracle/cm6/motion/probe-page-coords.ts: case pos.emptyDoc (viewport 0-0): precise null, imprecise "0>", while coordsAtPos(0) is [6, 6, 6, 24]; case pos.emptyLines on "\nabc\n" (viewport 0-5): line 1 null (imprecise "0>"), line 2 "3<", line 3 null (imprecise "5>"); case pos.emptyMiddleLine on "a\n\nb": "2>".
-  - Behavior view.EditorView.posAtCoords.B9.
-- **Open because.** The comment at cursor.ts:210-211 says 'If outside the viewport, return null if precise==true'; whether a zero-length block at the edge is meant as outside is not said, and no decision names it.
-- **Bears on it.**
-  - Why: the test compares positions only (deduction: with from == to == viewport.from the first comparison holds); the empty lines are drawn and have rectangles.
-  - Who: the hover tooltip (mirrors/cm6/view/src/tooltip.ts:679-680: no hover on such a line), the drop cursor (mirrors/cm6/view/src/dropcursor.ts:79: no drop position), snippet field clicks (mirrors/cm6/autocomplete/src/snippet.ts:265), the cm6 tests that hit-test with the default precise form (webtest-coords.ts:30 hits the empty middle line only, which is not at an edge). Mouse selection and drops use the imprecise form (mirrors/cm6/view/src/input.ts:671, :681, :739) and get a position.
-  - Every document that starts or ends with an empty line has such a line whenever the viewport reaches the document's start or end; the empty document always.
-- **Blocks.** The (b) run's fixtures for view.EditorView.posAtCoords.B9 record cm6's null; the implementation of the viewport test waits on whether to reproduce it.
-- **Raised by.** spec-auditor, motion (a) part 2, 2026-12-20 (chunk question motion-q6, item view.cm6.035).
 
 ## Q100. An auto isolate holding an isolate marked only by CSS gets one direction from cm6's analysis and another from the browser, so the line's spans and its display disagree.
 - **Found.**
@@ -1572,19 +1496,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** The D8 surface contract of handlers.mousedown's focus handling (what a surface does with another element's focus when the editor cannot take it), at S3's design of the input contract.
 - **Raised by.** The spec-auditor of the S4 survivor run of `input`, part 2 (its `input-q32`), 2026-12-27; moved here by the orchestrator.
 
-## Q171. Which numbers a surface's geometry answers can carry is not settled before D4, and survivor rows at guards on measured values rest on it
-- **Found.**
-  - `raw/heights-mutants.jsonl` holds `survived` rows not yet settled at guards that read measured values: `mirrors/cm6/view/src/viewstate.ts:279` (`if (domRect.width && domRect.height)`, `ViewState.measure`), `:281` (`scaleX > .005`), `:338` (`lineHeight > 0`), `:346-347` (the signs of `dTop` and `dBottom`), and `mirrors/cm6/view/src/heightmap.ts:464-465`, `:473` (`HeightMapGap.updateHeight`, where -1 and -2 are sentinels beside measured heights).
-  - `view.TextTile.coordsIn.render.B6` (the high row escape of 2026-12-27, made by S2 `render` (a) part 3, 43297966) said Chromium's one-character ranges never give a zero-width rectangle, so `tile.ts:424`'s replacement changed no value; a soft hyphen at a soft wrap gives one (F1048, F1049, F1052, F1053).
-  - Row 97 of `raw/view-mutants.jsonl` (`dom.ts:228`) settles its `equivalent` partly on the bounding box's sides being finite.
-- **Open because.** D12 excludes a negative, fractional, NaN or infinite position, length, count or index, and names no geometry number (a size, a height, a scale, a coordinate). D4, the layout contract, is decided at S5. The method review after `input` part 2 (`docs/decisions/method.md`, 2026-12-27) settled for the survivor runs that a size or height of 0, a scale other than 1 and a negative coordinate are answers a surface can give; it left negative, NaN and infinite sizes, heights and scales to D4.
-- **Bears on it.**
-  - In Ferrum these numbers are a surface's answers, computed by its text system (GPUI's, `cosmic-text`), not a browser's layout. cm6's code compares them, and every comparison with NaN is false, so a NaN height takes the branch a comparison's false side gives (deduction from the lines above).
-  - A browser's layout gives finite numbers and boxes of non-negative size (deduction; not verified against CSSOM for every reader cm6 calls).
-  - Observable where such a value is given: which lines the height map measures, the scale the view applies, whether a measure is skipped.
-- **Blocks.** The `equivalent` of any survivor row of `heights` or of `input`'s later parts that rests on it (the card's "Survivors: every run" names Q171); row 97 of `raw/view-mutants.jsonl` if NaN or an infinite side is admitted; D4's types at S5.
-- **Raised by.** The consultant, at the method review after `input` part 2, 2026-12-27.
-
 ## Q183. Which branch of the composition end Ferrum's `android` platform takes on the DOM path is pinned only for Chrome
 - **Found.** `compositionEnd.observers.compositionend` (`mirrors/cm6/view/src/input.ts:926`, disposed CORE) branches at `input.ts:934` on `browser.chrome && browser.android` (a delayed flush, "Android ... will often fire a bunch of contradictory changes in a row at end of composition"); `browser.chrome` is disposed `DROP`. The runner's `android` page is Chrome (`tools/cm6/browser.ts:67`), so the fixtures pin only the Chrome-on-Android branch. Found by the S4 second sample's `DROP`-rows run on `input` (agent-a995e0d4c93d80a71), at its settling of `raw/input-mutants.jsonl` row 776.
 - **Open because.** Row 776's `equivalent` holds today because `input-skeleton.jsonl` places this branch on the DOM composition path, which is not ported, and Ferrum's platform answer names five system flags, none of them a browser engine (`browser.ts:14`, CONTRACT). Q103 holds open whether the DOM path's end behaviors come into Ferrum; its text names the Chrome version only where an EditContext is used (`domobserver.ts:87-92`). Neither says which branch an Android surface that is not Chrome takes.
@@ -1657,3 +1568,16 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Bears on it.** No mirrored caller passes `focus` as a string: of the files of `mirrors/cm6/*/src` that call `showDialog`, `search/src/goto-line.ts:25` and `lsp-client/src/rename.ts:35` pass `focus: true`, and `lsp-client/src/client.ts` and `plugin.ts` pass no `focus` (a `grep -rln showDialog` over `mirrors/cm6/*/src`, 2026-12-30). The selector's matches are observable as which element takes focus when the dialog opens.
 - **Blocks.** The replay of F0179 and F0185, and the dialog's form; S5 call 4 (D4 (2): layers, tooltips, gutters, the chunk that holds the dialog).
 - **Raised by.** The consultant, S5 call 2, 2026-12-30.
+
+## Q198. Under EditorState.lineSeparator, the document reads the view and extension fixtures record cannot tell a line break from a lone "\n" inside a line
+- **Found.**
+  - The extension combination programs with ext.lineSeparator "\r\n" (docs/parity/ferrum-view/oracle/cm6/extension/gen-combo.ts, P5; fixtures/extension.jsonl F0255, F0267, F0302, F0310, F0344, F0417, F0425 at the committed seed) record the update listener Ls's fields changes, changedRanges and doc. Its doc field is u.state.doc.toString() (docs/parity/ferrum-view/oracle/cm6/extension/interp.ts, fields "doc"), which is Text.sliceString(0) with lineSep "\n" (mirrors/cm6/state/src/text.ts:132, :211), whatever the state's separator: an inserted "p\nq", which the separator keeps as one line holding a "\n" character (mirrors/cm6/state/src/state.ts:185 toText; ChangeSet.of with the separator, :178), and an inserted "p\r\nq", which it splits into two lines, give the same doc string.
+  - The same holds for view.doc and the listener field doc of docs/parity/ferrum-view/oracle/cm6/view/interp.ts (view.state.doc.toString(), u.state.doc.toString()), read after every action of view's gen-combo.ts, whose programs install ext.lineSeparator "\r\n" with chance 0.5 of those whose breaks are "\r\n".
+  - The changes field (u.changes.toJSON(), mirrors/cm6/state/src/change.ts:299-305) writes each inserted text as its lines, so [1, [1, "\r"]] in F0255 shows a one-line insert of a lone "\r"; no field of either interpreter reads state.sliceDoc() (state.ts:190, joined by state.lineBreak, :286) or doc.lines.
+- **Open because.** The decision of S5 call 1 (docs/decisions/ferrum-view.md "2026-12-30 · S5 call 1", Q189 and Q192) asks for the pair read by an update listener and does not say which of the listener's reads must show the line structure; the interpreters' fields are those of the combinations run, and no rule of the card says whether a separator pair must be visible in the document read itself.
+- **Bears on it.**
+  - What a replayer compares: a Ferrum document that splits a lone "\n" or "\r" into a line under the separator "\r\n" gives the same doc string as cm6 (same length, same characters once joined by "\n"); only the changes field (the inserted lines) and the positions of later reads (line-based ones: bidiSpans of a line number in view, isolates are not drawn under the separator in extension) show the difference.
+  - Text.toString joining by "\n" is cm6's own behavior (text.ts:132), and the fixtures record it faithfully; the limit is in which reads carry the line structure, a deduction from the fields listed, not a run comparing a split document.
+  - Not verified: whether a later op that reads doc.lines or sliceDoc would change any other fixture of the two chunks (none was added).
+- **Blocks.** Nothing of this run; the replay rows of ext.updateListener and view.doc (S5 calls 15 and 16) if a document read under a separator is to show its lines.
+- **Raised by.** spec-auditor (combination ops: view and extension, S5 call 1), 2026-12-30 (chunk question extension-q8, item none).

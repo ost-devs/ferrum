@@ -1336,3 +1336,100 @@ What does a Ferrum view give after `destroy`?
 - `mirrors/cm6/view/CHANGELOG.md:2154`.
 - The behaviors of the row, each found in `raw/behaviors.jsonl`.
 - The count of fixtures with an op on a view after its `destroy`, by a script over the committed `fixtures/*.jsonl` (2026-12-30, before the *Combination ops* runs merged): 211, of which `render` 97, `view` 51, `tooltip` 25, `layer` 16, `extension` 13, `gutter` 5, `input` 4. Among those ops, `view.dispatch` occurs 118 times, `view.connected` 48 and `view.plugin` 11.
+
+## 2026-12-30 · S5 call 3: D4 (1), the view's size, the window, line heights and coordinates; Q49, Q57, Q58, Q59, Q91, Q99, Q171
+
+The consultant, at S5 call 3 (`question ferrum-view`).
+
+**Question.** D4's first part: what the core asks a surface about the view's size, the window, line heights and coordinates, in which unit and with which numbers, and when. With it, seven questions the rows of `view`, `heights`, `decoration`, `extension` and `motion` left open:
+- Q49: `Placeholder.coordsAt` returns the whole rectangle when the line height is `normal`.
+- Q57: under printing, the pixel viewport's top is `+paddingTop`.
+- Q58: for the editor's own scroller, the visible rectangle's bottom restarts from the window's height.
+- Q59: a hidden editor's `measure` stores a new scale, padding and width, then drops their flags.
+- Q91: cm6 uses two window rectangles.
+- Q99: precise `posAtCoords` returns null on an empty line at the viewport's edge.
+- Q171: which numbers a surface's answers may hold.
+
+**Decision.** The contract's part 1 is `design.md` §3 (§3.1 what the contract is, §3.2 its fifteen questions, §3.3 the fake). D4 is the first iteration of a foundational decision, so it goes to the maintainer in the draft call 5 writes and call 6 completes. The decisions on the seven questions hold whatever shape the contract takes.
+- *The contract.*
+  - The core asks and the surface answers, synchronously, for what is drawn at the moment of the question.
+  - The core keeps every piece of cm6 logic that reads geometry; the surface gives boxes, rectangles, sizes, scroll offsets and the few computed styles cm6 reads.
+  - The unit is `f64` logical pixels in window coordinates.
+  - Where cm6 `parseInt`s a computed style, the surface gives the number and the core truncates it.
+  - Geometry notifications (resize, scroll, visibility, print, fonts) come from the surface. The core applies cm6's `DOMObserver` timing to them; their form is D8's (call 7).
+- *Q171.* Every answer is finite. A size is at least 0, and 0 is valid. A coordinate or scroll offset has any sign. A rectangle has `right >= left` and `bottom >= top`. A value outside this domain is a broken precondition of the surface: the core panics with its own message where it first reads it. Such a value is no input a survivor's case may use. The scale is computed in the core by `getScale`. The survivor rows that rest on this answer keep their `equivalent`: row 202 of `raw/input-mutants.jsonl` (a rectangle never has a negative width or height) and row 97 of `raw/view-mutants.jsonl` (finite sides). Rows 7, 10 and 77 of `raw/view-mutants.jsonl` name Q171 as read and do not rest on it.
+- *Q91.* The surface gives two window rectangles, the layout one and the visual one. A platform with no visual viewport gives the layout one twice. Each is used where cm6 uses it.
+- *Q58.* The visible rectangle is the surface's answer, defined as cm6's `visiblePixelRange` gives it, including the rule for the editor's own scroller. The fake gives 296 for heights F0485 and F0486. No improvement row is opened, because nothing observable changes (see Why).
+- *Q49.* The line height is a number the surface gives, truncated as `parseInt` truncates. cm6's `normal` case, which compares with NaN, has no counterpart: Ferrum cuts the rectangle there too. This is deviation `view.cm6.190.d1`, class (c); no fixture records the case.
+- *Q57.* Reproduced: printing gives the pixel viewport a top of `+paddingTop`. The sign is also the cause of `view.imp.022`'s inverted viewport, so that row now names it, takes the patch "top `-paddingTop`" as its reference, and moves from candidate to scheduled for the improvement delta.
+- *Q59.* Reproduced: the values are stored before the early return and the flags are dropped. Reporting them when the editor is shown is `view.imp.031`, scheduled. `view.ViewState.measure.B10` does not yet say the values are stored. The run *Hidden geometry* (plan, "Runs ordered") adds that to it, with a fixture that also shows whether the flags are lost.
+- *Q99.* Reproduced: null on a zero-length block at the viewport's edge. Counting such a block as inside is `view.imp.032`, scheduled.
+- *Other register rows.*
+  - `view.imp.008` (compressing very tall documents): the core's coordinates are now `f64`, so the limit is the surface's. Its point of evaluation moves to the first surface crate's plan.
+  - `view.imp.033` is a new candidate: estimating lines not yet drawn from the heights of drawn lines of the same style.
+
+**Why.**
+- *Why the core keeps the logic.* What makes Ferrum cm6's equal here is the logic that turns geometry into a viewport, a height map or a position: the 6-round measure, the scroll anchor, the scans of `posAtCoords`. If each surface answered "which position is at this point" with its own hit-testing, the results would depend on the surface, and the ported tests and fixtures could check only the fake's copy. Asking only what cm6 asks the browser keeps one implementation, the core's, under test. The cost falls on the surface: it answers rectangles of text ranges, which every text system computes (GPUI and `cosmic-text` both expose per-glyph positions; deduction from what those systems are for, not checked against their APIs, which call 7's `rust-researcher` run reads for input).
+- *Why answers are synchronous.* cm6 converges in one frame by reading layout after each write. If answers arrived later, each of up to 6 rounds would be its own frame: lines appearing late and the scroll position jumping. The person editing would see that.
+- *Why `f64` in logical pixels.* cm6's arithmetic is JavaScript's double. The fixtures hold fractions such as 22.390625 and 31.999998608885324, and parity of results needs the same arithmetic. Logical pixels are the unit of a theme's lengths (D7) and of every native toolkit's layout. Window coordinates are cm6's client coordinates, which the public API (`posAtCoords`, `coordsAtPos`) already speaks.
+- *Q171.*
+  - A browser's layout gives finite numbers and boxes of non-negative size. cm6's code compares these numbers, so a NaN takes whichever branch a false comparison takes. In Ferrum the numbers come from a surface written in Rust, and a NaN there is the surface's bug. If it were accepted silently it would spread through the height map and leave the person editing with an editor that draws nothing, with no message.
+  - A panic at the first read names the bad answer. The entry point catches it (`design.md` §1.4), and the view keeps its state from before. Checking a number costs one comparison, and a measure reads tens of them.
+  - The method review of 2026-12-27 already admitted 0, a scale other than 1 and a negative coordinate. This decision adds only what is excluded.
+  - The `-1` and `-2` sentinels beside measured heights (`heightmap.ts:464-465`) cannot meet a measured height, because measured heights are at least 0.
+- *Q91.*
+  - cm6 takes the visual viewport for scrolling into view (`dom.ts:114-122`) and the layout viewport for the rest. Its CHANGELOG gives no reason (searched for `visualViewport` and `innerHeight`); the reason is an unverified deduction. On a mobile browser the visual viewport excludes what pinch zoom or an on-screen keyboard hides, so the cursor is scrolled into the part the person can see.
+  - A single rectangle would lose that on a mobile surface (`ferrum-foundation.md` §7) and gain nothing on a desktop one, where the two are equal.
+- *Q58.*
+  - The rule applies only when the content is shorter than its scroller, so the whole document fits and the viewport covers every line. The difference shows only in `pixelViewport`, which is `@internal` (`editorview.ts:151-152`) and read by no mirrored package outside `view` (grep of `mirrors/cm6`), and in the fixtures that record it. `inView` is the same for both readings (296 or 71, against -4).
+  - Defining the answer as cm6 gives it costs a surface one rule for its own scroller and keeps F0485 and F0486 as recorded.
+  - Nobody would be served by a different number, so there is no improvement to record. No reason for the line could be tied to it: the CHANGELOG entry 6.32.0 is about the viewport's size, but the mirror holds no history linking it to this line.
+- *Q49.* The `normal` case exists because a browser serializes a computed style as text, and `parseInt` of that text gives NaN. A native surface always has a line height as a number. D11 (c) admits a difference where cm6's result comes from computing with NaN. The difference is better for the person editing: the caret beside a tall placeholder is one line high, not as tall as the whole placeholder (probe `phNormal`: bottom 104). The truncation is kept because B2's fixtures record it (`phTall`: 4 + 22).
+- *Q57 and `view.imp.022`.*
+  - `visiblePixelRange` gives the content's top at `-paddingTop` (`viewstate.ts:35-36`). `fullPixelRange` gives `+paddingTop` in the same frame (`:45-49`), shifting the rectangle down by twice the padding and shortening it by the same amount.
+  - With a large top padding, that shortened rectangle has negative height, which is `view.imp.022`'s inverted viewport and `TypeError` (F0638, F0639). One sign gives a rectangle as tall as the content in every case.
+  - The floor is reproduced first, under D16, and the fix is local to print mode, so scheduling it at the delta carries little risk.
+- *Q59.*
+  - No class of D11 applies, so cm6's drop is the floor. The values are not lost; only their report is.
+  - An application whose editors sit in tabs is the case where it shows. Plugins and layers redraw on `geometryChanged` (`extension.ts:494-502`), so they would stay drawn for the old padding when the tab comes back. That is worth an improvement.
+  - The behavior's text must say the values are stored. Otherwise an implementer could check visibility first, and the result would pass every fixture while differing from cm6. That is a hidden error, and the improvement's reference run would then show no difference.
+- *Q99.* The comparison at `cursor.ts:212` counts a zero-length block at an edge as outside by its arithmetic; the comment's aim is a block outside the viewport. The precise form is what the drop cursor calls (`dropcursor.ts:79`). Dragging text into an empty note shows no drop position in cm6, which a person writing notes meets. The change is local and breaks no API, so it waits for the delta (D16).
+- *`view.imp.008`.* With the core in `f64`, the browser's fixed-point limit that `BigScaler` works around is gone from the core. A surface that draws in `f32` has a limit of its own (a deduction from `f32`'s 24-bit significand, not measured). The question can be added to the contract later with cm6's threshold as its default, which changes no caller.
+- *`view.imp.033`.* The live preview of the first consumer draws headings larger. An estimate that ignores style makes the scrollbar move as lines are first drawn. The register keeps the opportunity. Its cost depends on what `ferrum-language` can say about a line's style, which is not known yet.
+
+**Alternatives.**
+- *The surface answers hit-tests and caret positions itself.* Lost: one tested implementation of cm6's scans. Every surface would carry its own `posAtCoords`, checked against nothing but its own tests.
+- *The surface pushes a layout snapshot once per frame instead of answering questions.* Lost: cm6's rounds within a frame. The snapshot cannot hold the answers for what the core draws in the next round, so convergence would take several frames.
+- *`f32` coordinates, as GPUI uses.* Lost: cm6's arithmetic. Fixtures record values `f32` cannot hold (22.390625 holds, 31.999998608885324 does not).
+- *Q171, NaN admitted and computed as cm6 would.* Lost: a surface's bug would become an editor that draws nothing, with no message. No browser gives NaN, so no fixture shows such a case.
+- *Q171, the domain stated but not checked.* Lost: the same silent failure, now in Ferrum's code.
+- *Q91, one window rectangle.* Lost: scrolling the cursor clear of what an on-screen keyboard covers, on a mobile surface.
+- *Q58, the plain geometric intersection.* Lost: F0485 and F0486 as recorded, for no gain anyone sees.
+- *Q49, reproduce `normal` as an absent line height.* Lost: a caret as tall as the placeholder, kept only to imitate a browser's serialization.
+- *Q57, Q59, Q99, fixed in the floor.* Lost: the floor shown equal to cm6, which D16's delta builds on.
+
+**Confidence.** High on keeping the logic in the core, on synchronous answers and on `f64`; these follow from parity, and the fixtures depend on them. High on Q49, Q57, Q99 and Q171. Medium-high on Q91: the reason for the visual viewport is a deduction. Medium-high on Q58: no reason for cm6's line could be found, and the decision rests on its having no observable effect. Medium on Q59's loss of flags at the next measure, until the run's fixture shows it.
+
+**Reopens.**
+- The maintainer's answer to the D4 draft.
+- A surface whose text system cannot give rectangles of a text range synchronously; call 7's `rust-researcher` run reads the native toolkits.
+- *Hidden geometry*'s fixture, if it shows `geometryChanged` after the editor is shown: `view.imp.031` is then declined.
+- For Q58, a consumer that reads the pixel viewport.
+
+**Expectations.** None new. The scheduled rows are measured by their patches at the improvement delta.
+
+**Binding text.**
+- `docs/parity/ferrum-view/design.md` §3, which binds the implementation once the maintainer confirms D4.
+- `raw/decisions.jsonl`: `view.cm6.190.d1`.
+- `raw/improvements.jsonl`: `view.imp.008` (`when`, `note`), `view.imp.022` (`cm6`, `basis`, `behaviors`, `status`, `when`, `reference`, `note`), and `view.imp.031`, `view.imp.032`, `view.imp.033`.
+- `docs/parity/ferrum-view/plan.md` "Runs ordered": *Hidden geometry*.
+- `questions.md`: Q49, Q57, Q58, Q59, Q91, Q99 and Q171 removed.
+
+**Checked against.**
+- The rows of `raw/contracts.jsonl` of the five chunks, read whole (75 rows, four with `kept: false`). Each row's `corrected` field was checked against the mismatch rows of `raw/verify-1/verify-contracts-3.jsonl` and of `verify-contracts-4.jsonl` for `motion` (six rows). The four `contract` mismatches (`contracts:heights:1`, `contracts:view:1`, `contracts:extension:1`, `contracts:motion:3`) are corrected in the rows as read. The two `drop` mismatches are notes that leave their premises standing.
+- `docs/parity/ferrum-view/oracle/cm6/metrics.json`.
+- `mirrors/cm6/view/src/viewstate.ts`, read: `:11-49`, `:110-113`, `:266-386`, `:600-603`. `docview.ts:399-479`; `heightmap.ts:455-480`; `placeholder.ts:20-31`; `cursor.ts:205-215`; `dom.ts:110-133`, `:385-390`; `dropcursor.ts:76-81`; `tooltip.ts:677-681`; `extension.ts:494-502`; `editorview.ts:148-153`, `:220`, `:505-508`, `:626-628`.
+- `mirrors/cm6/view/CHANGELOG.md`, by a grep for `visualViewport`, `innerHeight`, `print` and the 6.32.0 entry.
+- The behaviors the rows name, each found in `raw/behaviors.jsonl` by a script.
+- The fixtures, by a grep of `fixtures/*.jsonl` for a computed line height of `normal`: none.
+- The run *Hidden geometry* follows the per-behavior generator rule of the card's "Fixtures" section (`cards/spec-auditor.md`). Its gate is `tools/spec_check.py` `main` with `--chunk heights`, the gate of call 1's runs. `python3 .claude/hooks/guard.py paths spec-auditor` on `raw/behaviors.jsonl`, `fixtures/heights.jsonl`, an `oracle/cm6/heights/` generator and `raw/positions.jsonl`: 0 outside.
