@@ -2245,3 +2245,46 @@ Decided by the consultant, at S5 call 11. Settles Q42 to Q48 and Q159, and `view
 **Binding text.** `design.md` §7. `.claude/rules/decisions.md` D1. `raw/decisions.jsonl` `view.cm6.211.d1`, `view.cm6.212.d1`, `view.cm6.212.d2`, `view.cm6.287.d1`. `raw/improvements.jsonl` `view.imp.017`, `view.imp.069` to `.072`. `oracle/patches/view.cm6.211.d1.patch`, `view.cm6.212.d1.patch`. `questions.md`: the eight removed.
 
 **Checked against.** `python3 tools/oracle_patch.py ferrum-view differ` on `decoration`, 2026-12-30: the first patch changes F0333, F0359 and F0360, which end with one decoration at each place, and leaves F0358's throw; the second changes F0373 and F0374. The fixtures of the two form rows were listed by a script over the ops and outputs of every chunk's fixtures. The engines: a `rust-researcher` run of the same day compared `regex` 1.13.2, `fancy-regex` 0.22.0 and `regress` 0.12.0 with Node 24 on 48 cases, with licences, time and worst cases, on a loaded machine. Deduced from the code, not run: that taking short points out of the sets gives what `spans` gives with cm6's 20. Not run: the references of the rows for the delta.
+
+## 2026-12-30 · S5 call 11 (2): heights that are guessed, very tall documents, and an editor changed while hidden
+
+Decided by the consultant, at S5 call 11. Settles Q50 to Q56 and Q199.
+
+**Question.** The editor knows the height of a line only after drawing it. For the rest it guesses, and the guess decides the scroll bar and where a jump lands. cm6's guess counts characters in its own unit, and has four small faults. What does Ferrum count, and which faults does it keep?
+
+**Decision.**
+- *Q50.* The guess counts UTF-16 units, as D1 now says of amounts. `ferrum-state`'s `Text` keeps that count in its tree, so that no guess scans the document (`design.md` §7.3).
+- *Reproduced now, improved at the delta:*
+
+| Question | What happens in cm6 | Row |
+|---|---|---|
+| Q51 | a line far from the visible part has two guessed places | `view.imp.073` |
+| Q52 | an edited line inside a callout loses the space above it for one frame | `view.imp.074` |
+| Q53 | "a height changed" is announced when none did | `view.imp.075` |
+| Q54 | the line of a position past the end is an error or an answer, by what has been drawn | `view.imp.076` |
+| Q55, Q56 | documents above 7,000,000 px: compressed late, or with negative heights | joined to `view.imp.008` |
+
+- *Q199.* `view.imp.031` stays scheduled. Its text now says which reports are lost, by fixture.
+
+**Why.**
+- *Q50.* A wrapped line of 30 Russian letters is one line on the screen; counted in bytes it would be guessed at three, and a long Russian note would have a scroll bar for about twice its height. cm6's unit gives the right guess for Russian, Greek, Arabic and Hebrew. For Chinese it guesses too few lines, since each character is twice as wide; bytes would guess too many. A better guess for Chinese needs widths, which only measured lines give.
+- *Why the tree keeps the count.* `Text` already keeps bytes and lines per node, and the count is a third number. Two other needs wait for it: the positions an input method and a language server speak in.
+- *Q51 to Q54 later.* All four are in ported arithmetic, compared fixture by fixture, and none changes a signature. Q54 goes from a panic to a value, which breaks no caller.
+- *Q55 and Q56 with `view.imp.008`.* Both exist only because heights are compressed for a browser's limit. The row decides whether any compression stays; mending the parts before that would be work on code that may go.
+- *Q199.* Call 3 wrote that the row would be declined if the editor, once shown, reported the change. The condition meant the report that was dropped. The one report seen comes from another line of cm6, for the content's width, and two programs show no report at all.
+
+**Alternatives.**
+- *Bytes for the guess, listed as a difference.* No change to `ferrum-state`. Lost to the Russian note.
+- *Counting the text at each guess.* Lost: every question about a line outside the drawn part would read the whole gap.
+- *Keeping the count in the height map's nodes.* It would serve the guess alone, and the position from a count would still need the text.
+- *Fixing Q54 as an error in every case.* It would show a caller's mistake sooner. Lost: it breaks calls that work today once the end was drawn, and serves nobody who edits.
+
+**Confidence.** High on Q50, Q52, Q54, Q55, Q56 and Q199. High on Q51, whose divisor is arithmetic. Medium on `view.imp.075`: something may rest on the flag at a first measure, and its run covers every chunk to find out.
+
+**Reopens.** A measurement in `ferrum-state`'s delta that shows the third number costs typing time. A first surface whose coordinates need the compression (`view.imp.008`).
+
+**Not asked by the questions.** A guess that knows how wide a script is would serve people who write Chinese, Japanese or Korean: `view.imp.077`, a candidate.
+
+**Binding text.** `design.md` §7.2 (one row) and §7.3. `raw/decisions.jsonl` `view.cm6.150.d1`. `raw/improvements.jsonl` `view.imp.008`, `.031`, `.073` to `.077`. `plan.md` "After S6". `questions.md`: the eight removed.
+
+**Checked against.** `mirrors/cm6/view/src/heightmap.ts:250-480` and `viewstate.ts:200-215`, `:279-370`, `:695-752`, read. The gap's count of characters, by hand from its definition: a gap of `lines` lines holds `lines - 1` breaks. The values of the *Hidden geometry* fixtures (F0928 to F0937), as Q199 gives them. Not run: the references of the new rows; the cost of the count in `Text`.

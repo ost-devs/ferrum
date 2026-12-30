@@ -452,6 +452,14 @@ D1's clause on amounts holds for every number of cm6's code that is added to a p
 | the margins and lengths of line gaps | `viewstate.ts:457-535` (`view.cm6.004.d1`) |
 | 4096, the line whose bidi order is computed | `mirrors/cm6/view/src/editorview.ts:1256` (`view.cm6.044.d1`) |
 | the lengths compared in input code | §4.10 |
+| the lengths the height estimates divide, share and compare: a line's, a gap's, the collapsed part's, the 10 under which an edited line keeps its height | `mirrors/cm6/view/src/heightmap.ts:25`, `:31`, `:327`, `:347`, `:369-372`, `:383-384`, `:401-403`, `:415-417` |
 
 - A text of `n` bytes holds at least `n / 3` and at most `n` UTF-16 units, so most comparisons are settled without counting; the rest read only the text between the two ends.
 - The 20 is passed to `RangeSet::spans`, which has no text and counts bytes. Points of at least 20 bytes and fewer than 20 units are first taken out of the sets passed (`RangeSet::update` with a filter over the viewport). With a minimum size `spans` skips smaller points and every mark (`mirrors/cm6/state/src/rangeset.ts:640`), so taking them out gives what cm6 gives. A document without such a point pays one look at each set's largest point.
+
+### 7.3 Counting for the height estimates (Q50)
+
+- An unmeasured gap can be the whole document, and a query in it counts its characters at each call, so the count has to come without a scan. `ferrum-state`'s `Text` keeps, in each node of its tree, the UTF-16 units under it, as it keeps lines and bytes, and answers in the time of `line_at`: the units between two positions, and the position a number of units after another (a unit inside a pair gives the boundary before it). This is asked of `ferrum-state`'s code delta (`plan.md` "After S6"), which names the two methods. The readers of D13 for a platform's or a language server's UTF-16 positions use them too.
+- A measured or estimated line's node keeps the units of its text and of its collapsed part beside its length in bytes, which `replace` compares with the new node's.
+- Offsets in the map, and every `BlockInfo`, stay in D1's bytes. `block_at`'s guess (`heightmap.ts:383`) is a number of units turned into a position; only the line it falls in is used.
+- `line_block_at` past the document's end panics while the last line is unmeasured, as cm6 throws, with cm6's message (`Invalid position <pos> in document of length <n>`), and otherwise returns the last line (Q54); its `# Panics` says so until `view.imp.076`.
