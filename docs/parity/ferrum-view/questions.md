@@ -238,52 +238,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** The (b) run's fixture for view.BigScaler.get.B3 (it records cm6's value either way) and the conformance verdict on it at S3.
 - **Raised by.** spec-auditor, heights (a) part 2, 2026-12-19 (chunk question heights-q7, item view.cm6.150).
 
-## Q60. Whether two consecutive lines' selection pieces are joined at their midpoint depends on a client coordinate that cm6 reads as a document height.
-- **Found.**
-  - mirrors/cm6/view/src/layer.ts:129-130 (rectanglesForRange): `view.elementAtHeight((top.bottom + bottom.top) / 2)`, where top.bottom and bottom.top come from coordsAtPos, client coordinates (mirrors/cm6/view/src/layer.ts:156-157).
-  - mirrors/cm6/view/src/editorview.ts:643-649 (EditorView.elementAtHeight): the height `is interpreted as relative to the top of the document` (documentTop = content rect top + padding top, editorview.ts:625-627).
-  - Probe docs/parity/ferrum-view/oracle/cm6/layer/probe-page-rect.ts, case F.range.midpoint: a 300 px editor, a 150 px block widget at the document's top, a selection from line 20 into line 21. Unscrolled, the two pieces have height 20.195 and meet. Scrolled by 538 px, the midpoint is 63.617 in client coordinates; elementAtHeight(63.617) returns the block widget (0-150), so the pieces keep height 18 and leave a 4.39 px gap; the same midpoint as a document height is 597.617, a text line.
-  - Behavior view.rectanglesForRange.B9.
-- **Open because.** cm6's code is the specification and does what it does; no comment or CHANGELOG entry says the client coordinate is meant (CHANGELOG 0.19.40, mirrors/cm6/view/CHANGELOG.md:1844, `Get rid of gaps between selection elements`, states the intent of the merge). No decision in .claude/rules/decisions.md or docs/decisions/ferrum-view.md covers it; D4 (how the core asks geometry) is open.
-- **Bears on it.**
-  - Observable: the top and height of the two pieces drawn for a selection crossing from one line to the next (heights 18 with a gap, or 20.195 meeting), in any editor whose content top is not at client y = padding, i.e. any scrolled editor or one placed below the page's top.
-  - Which result appears depends on what lies at the document height equal to the client y: usually a text line (merge, as intended), a block widget (gap), or a height past the document (elementAtHeight clamps; deduction, not probed).
-  - Under D4 a Ferrum surface answers coordinates in its own space; whether the core passes elementAtHeight a client or a document height is the choice this row turns on. Fixtures from the page record cm6's result at the page's scroll offsets.
-  - A deduction: the effect is cosmetic (a 4.39 px gap in the test font between two selection pieces), and cm6's tests do not cover it (no cm6 test file for the chunk).
-- **Blocks.** The fixtures of view.rectanglesForRange.B9 in a scrolled editor (S2 (b) of the layer chunk can record cm6's output either way); the implementation of rectanglesForRange at S5.
-- **Raised by.** The spec-auditor of the layer chunk, S2 (a), 2026-12-20. (chunk question layer-q1, item view.cm6.210).
-
-## Q61. A selection edge at a block widget is placed by the content's top plus a document height, which leaves out the content's top padding.
-- **Found.**
-  - mirrors/cm6/view/src/layer.ts:187-189 (rectanglesForRange.drawForWidget): `y = contentRect.top + (top ? block.top : block.bottom)`.
-  - Block heights are relative to the document top, which is documentTop = content rect top + viewState.paddingTop (mirrors/cm6/view/src/editorview.ts:625-627).
-  - mirrors/cm6/view/src/cursor.ts:191 (posAtCoords) computes the same origin with the padding: `docTop = content.top + view.viewState.paddingTop`.
-  - Probe docs/parity/ferrum-view/oracle/cm6/layer/probe-page-rect.ts, case F.range.blockReplace: a block replace widget over 3-8 drawn at client 26.39-86.39 (documentTop 4, block 22.39-82.39). A range starting inside it (4-10) gets a middle piece from 82.391 to 88.391, covering the widget's last 4 px; a range ending inside it (1-5) gets a middle piece from 24 to 22.39, height -1.609. Case F.range.block shows the same offset for block widgets (drawn at 26.39, block.top 22.39).
-  - Behaviors view.drawForWidget.B1, view.rectanglesForRange.B8, view.rectanglesForRange.B11.
-- **Open because.** cm6's code leaves no comment on the padding; CHANGELOG 6.36.6 and 6.11.3 (mirrors/cm6/view/CHANGELOG.md:545, :1243) changed selections at block widgets without naming it. No decision covers it; D4 is open.
-- **Bears on it.**
-  - Observable: the top and height of the full-width middle piece of a selection that starts or ends inside a block widget (a block replace, or a range whose start or end block is a widget): off by documentPadding.top (4 px in the base theme), and negative when the range ends inside a widget right after one line.
-  - Every editor with the base theme has the 4 px padding; scrollPastEnd and themes change only the bottom padding in the pinned packages (deduction from a grep of `paddingTop` in mirrors/cm6/*/src, not exhaustive).
-  - A negative height reaches RectangleMarker unclamped (mirrors/cm6/view/src/layer.ts:134-137); in the browser a negative CSS height is invalid and ignored (deduction from CSS, not probed), so the element keeps no height.
-- **Blocks.** The fixtures of view.drawForWidget.B1 (the (b) run records cm6's values); the implementation at S5.
-- **Raised by.** The spec-auditor of the layer chunk, S2 (a), 2026-12-20. (chunk question layer-q2, item view.cm6.210).
-
-## Q62. In an editor scaled by a CSS transform, cm6 adds values measured in scaled client pixels to values read in unscaled CSS pixels, in selection drawing and in scrollPastEnd.
-- **Found.**
-  - mirrors/cm6/view/src/layer.ts:109-111 (rectanglesForRange): leftSide and rightSide add parseInt(computed padding), unscaled CSS pixels, to the content's client rect, scaled.
-  - Probe docs/parity/ferrum-view/oracle/cm6/layer/probe-page-rect.ts, case F.range.scaled: scale(1.5); a cursor at 1 sits at left 21 (text starts at 9 = 6 * 1.5), a full-width piece starts at 6 and ends at 898 (900 - 2).
-  - mirrors/cm6/view/src/scrollpastend.ts:9-10 (plugin.update): editorHeight is scrollDOM.clientHeight, unscaled (mirrors/cm6/view/src/viewstate.ts:120, :329), defaultLineHeight is measured in client pixels (mirrors/cm6/view/src/docview.ts:457), documentPadding.top is parseInt(padding) * scaleY (viewstate.ts:290).
-  - Probe docs/parity/ferrum-view/oracle/cm6/layer/probe-page-draw.ts, case S.scaled: scale(2): 300 - 44.78125 - 7.998331744518589 - 0.5 = 246.7204182554814 written as the padding, an unscaled CSS length.
-  - LayerView.scale (mirrors/cm6/view/src/layer.ts:262-268), which cancels the editor's scale on the layer element, is disposed DROP (raw/units.jsonl: `a surface draws markers in its own coordinates`).
-  - Behaviors view.rectanglesForRange.B3, view.scrollPastEnd.plugin.update.B1.
-- **Open because.** CHANGELOG 6.26.2 (mirrors/cm6/view/CHANGELOG.md:833) `Improve behavior of scrollPastEnd in a scaled editor` shows cm6 attends to scale here, yet the mixture stays. D4 (how the core asks geometry and in which space) is open; the DROP of LayerView.scale says markers are drawn in the surface's coordinates but not which space the core computes them in.
-- **Bears on it.**
-  - Observable only when the editor is scaled (scaleX or scaleY not 1): the left and right edges of full-width selection pieces (off by padding * (scale - 1)), and the bottom padding scrollPastEnd sets.
-  - At scale 1 both spaces agree and nothing differs: every unscaled fixture records the same values either way.
-  - The values a Ferrum surface returns for padding, line height and client height decide the result; the page's fixtures record cm6's mixture.
-- **Blocks.** D4's answer for scaled surfaces; the fixtures of scaled editors in the (b) run record cm6's output and wait on nothing.
-- **Raised by.** The spec-auditor of the layer chunk, S2 (a), 2026-12-20. (chunk question layer-q3, item view.cm6.210).
-
 ## Q63. A layer's drawn container is handed to client callbacks, and content they add to it breaks the layer's redraw (new facts for Q29).
 - **Found.**
   - mirrors/cm6/view/src/layer.ts:201, :209, :212 (LayerConfig.update, mount, destroy): each receives the layer's HTMLElement.
@@ -325,22 +279,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Cases: NaN (a computed rate), negative values, values the browser accepts but serializes differently (1e9 as 1e+09ms)
 - **Blocks.** The contracts row of the cursor blink order (the rows of chunk layer in raw/contracts.jsonl, units cursorLayer.update, setBlinkRate) at S5: what the fake surface does with a rejected period.
 - **Raised by.** spec-auditor (layer matcher, S4 item 2), 2026-12-24 (chunk question layer-q8, item view.cm6.300).
-
-## Q66. The open edges of every selection piece are placed from the padding and text indent of the first line element in the content, whatever line the piece is on.
-- **Found.**
-  - mirrors/cm6/view/src/layer.ts:108-111 (rectanglesForRange): `content.querySelector(".cm-line")` and its computed paddingLeft, paddingRight and textIndent give leftSide and rightSide for the whole range
-  - fixture F0284 (F.range.firstLinePadding): with `.cm-line:first-child` padded 30/40 px and the other lines 6/2 px, a range over lines 2 to 4 draws its open pieces from 30 to 560, and its last piece, ending one character into line 4 (text from 6 to 14), at left 30 with width 0
-  - fixture F0280 (F.range.linePadding): padding 10.7 px and text indent -5.5 px give an open left edge at 5 (parseInt truncates both)
-  - fixtures F0288, F0289 (F.range.noLine.twoWidgets): with no .cm-line element the middle piece spans the content rect, 0 to 600
-  - behavior view.rectanglesForRange.B3
-- **Open because.** The code reads one line's style on purpose or for economy and no comment says which; CHANGELOG.md:1924 (0.19.32) `Properly draw selections when negative text-indent is used for soft wrapping` explains the text-indent term but not the choice of the first line; no decision in force covers per-line padding.
-- **Bears on it.**
-  - Observable whenever lines carry different padding or indent: a line decoration with a class that pads it, a theme rule matching some lines (the deduction that the merge package's or lsp-client's line paddings are applied to all lines or none is from their theme.ts files, not run)
-  - The first .cm-line found is the first line element of the drawn content, which changes with the viewport and with block widgets at the top, so the edges of the same selection can move when the viewport moves (deduction from querySelector over the drawn content, not run)
-  - Why cm6 does it: one getComputedStyle per markers call instead of one per line (a cost of reading layout in the browser, deduction from the code structure); none found in comments
-  - Who sees it: drawSelection's selection layer (every non-empty range), any client layer using RectangleMarker.forRange
-- **Blocks.** The fake of the contracts row view.cm6.210 at S5 (which line's padding the surface reports), and conformance of F0280-F0289.
-- **Raised by.** spec-auditor (layer matcher, S4 item 2), 2026-12-24 (chunk question layer-q9, item view.cm6.210).
 
 ## Q67. startHover measures 'the character before the position' as the position minus one, which under D1 is one byte back, inside any multi-byte character.
 - **Found.**
@@ -454,18 +392,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Every tooltip has z-index 500 (tooltip.ts:403), so DOM order decides which of two overlapping tooltips paints on top (overlap when a view's `overlap` is true, or after the one-pass avoidance at tooltip.ts:358-360): the stacking a surface reproduces (D4). Deduction, not run.
 - **Blocks.** The matcher's rows of tooltip DOM placement (S4); the stacking order the core gives a surface.
 - **Raised by.** spec-auditor, tooltip lister (S4), 2026-12-25 (chunk question tooltip-q9, item view.cm6.217).
-
-## Q76. On Safari, an editor transformed after its first tooltip was placed keeps that tooltip in fixed positioning at viewport coordinates while it stays the first tooltip.
-- **Found.**
-  - mirrors/cm6/view/src/tooltip.ts:272-276 (tooltipPlugin.readMeasure): on browser.safari the fallback test runs only while the first node's style is top Outside and left "0px", the state createTooltip gives it before its first placement (tooltip.ts:248-249).
-  - Fixture F0358 (P.translatedAfterPlacement, safari page): after a reconfiguration translates the editor by (10px, 20px) and repositionTooltips runs, the tooltip stays position fixed with top "44px" and left "56px" (the anchor's viewport coordinates written in a box offset by the transform); F0359 (linux page) switches to absolute with top "24px" and left "46px". A new tooltip replacing the first is absolute on both pages (F0358, F0359).
-  - mirrors/cm6/view/CHANGELOG.md:47 (6.44.0): "Fix an issue where, on Safari, tooltips would switch to absolute (rather than fixed) positioning even if the editor isn't in a transformed element."
-- **Open because.** cm6's code and CHANGELOG state why the test is limited to the hidden state (Safari's offsetParent, comment tooltip.ts:268-270) and say nothing about a transform applied after placement; behavior view.tooltipPlugin.readMeasure.B3 records the behavior.
-- **Bears on it.**
-  - The mechanism exists because of the browser (fixed positioning inside a transformed ancestor; Safari's offsetParent); madeAbsolute is DROP in raw/units.jsonl and position is not ported (inventory view.cm6.236), so no Ferrum output depends on it as disposed (deduction).
-  - Observable in cm6 for Safari users only: a tooltip drawn 10 px right and 20 px below its anchor in F0358's case (the rectangle read back is not recorded after repositionTooltips; the offset is deduced from the transform).
-- **Blocks.** Nothing in S4; whether view.tooltipPlugin.readMeasure.B3 is a behavior to reproduce or a cm6 limitation, for the consultant's reading of the item's disposition.
-- **Raised by.** spec-auditor, tooltip matcher (S4), 2026-12-25 (chunk question tooltip-q11, item view.cm6.217).
 
 ## Q77. A scroll target set by a transaction is clipped to the document before the transaction and takes its margin from the configuration before the transaction, while it targets the selection after it.
 - **Found.**
@@ -635,18 +561,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Why cm6 does it: the deferral exists so the caller's promise code can add the effect itself (doc comment); microtasks and Promise ordering are cm6's stack (one JavaScript thread). The editor need: the dialog closes once its result is delivered.
 - **Blocks.** The fixture of view.showDialog.B2 (which order the replayer expects) and the form of Ferrum's result delivery at the design.
 - **Raised by.** spec-auditor (gutter, part a), 2026-12-20 (chunk question gutter-q2, item view.cm6.255).
-
-## Q94. With right-to-left content in a left-to-right editor, the gutters' covered margins describe a band that covers nothing, while the gutter still covers the left edge.
-- **Found.**
-  - mirrors/cm6/view/src/gutter.ts:267-269 (gutterView.provide): the margins are read with `view.textDirection == Direction.LTR`, the content's direction, while the gutters' position follows the editor's direction (the scroller's flex order). Behavior view.gutterView.provide.B2.
-  - docs/parity/ferrum-view/oracle/cm6/gutter/probe-page-gutter.ts, case G.rtl (contentAttributes dir rtl, editor left to right): before-container at x 0..21, after-container at 599..600, textDirection RTL, coveredMargins {right: 0, left: 600}; case G.rtlEditor (editorAttributes dir rtl): before-container at 579..600, value {right: 579, left: 1}; case G.ltr: {left: 21, right: 599}.
-- **Open because.** No specification row or decision says which direction places the gutters for coveredMargins; cm6 has no comment or CHANGELOG entry on it (searched mirrors/cm6/view/CHANGELOG.md for coveredMargins and gutter direction).
-- **Bears on it.**
-  - Consumers of the covered bands (getCoveredMargins, mirrors/cm6/view/src/extension.ts:355): scrolling a range into view (mirrors/cm6/view/src/docview.ts:547), mouse-selection autoscroll (mirrors/cm6/view/src/input.ts:416) and tooltip visibility (mirrors/cm6/view/src/tooltip.ts:301); in case G.rtl a cursor scrolled to the left edge can end under the 21 px gutter, and tooltips are not kept clear of it. Deduction from the value, not probed through scrolling or tooltips.
-  - Who meets it: documents whose content direction is set right to left (contentAttributes or the dir of the content) in an editor that is left to right, such as Hebrew or Arabic notes in a left-to-right application.
-  - Why cm6 does it: none found.
-- **Blocks.** The golden note of view.gutterView.provide.B2's right-to-left case.
-- **Raised by.** spec-auditor (gutter, part a), 2026-12-20 (chunk question gutter-q3, item view.cm6.260).
 
 ## Q95. When an isolate splits a run of left-to-right text inside right-to-left text, the spans the analysis returns put the run's pieces in another visual order than the browser displays, and visual cursor motion on such a line can cycle without reaching the line end.
 - **Found.**
@@ -1328,13 +1242,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** The port of DocTile.blockTiles (the tile unit's implementation step) and the replay of F0877, F0878.
 - **Raised by.** spec-auditor (render matcher part 3, S4 item 2), 2026-12-25 (chunk question render-q27, item view.cm6.037).
 
-## Q153. Nine contract fakes of `gutter` give the editor's size as the page slot's, which S4 item 4 measured as not the editor root's
-- **Found.** The `fake` of `contracts:gutter:9` to `:14` and `:20` to `:22` (`docs/parity/ferrum-view/raw/contracts.jsonl`) ends "the editor 600 x 400". 600 by 400 is the size of the page's `#editor` slot (`tools/cm6/browser.ts:73`), where a chunk's setup mounts its view. S4 item 4's `gutter` run measured the editor root in two panel cases: it is as tall as its content (F0218: `0..108.78125` for document "a\nb" with two top panels and one bottom panel; F0219: top group `0..19` for document "a" and one top panel). It corrected the fakes of `contracts:gutter:1` and `:3` to `:6` from them. The nine rows above were not in its list of mismatches.
-- **Open because.** Item 4 fixes the mismatches `tools/spec_verify.py ferrum-view mismatches` lists, and these nine rows were not drawn by item 3 (contract rows were a census of the three `contracts` parts, and their verifier did not report these fakes). No gutter case that measures the editor root without panels has been run, so whether each of these fakes misleads depends on what the fake is read for, which the run did not check.
-- **Bears on it.** A `fake` describes the surface a Ferrum test builds for the contract (`docs/workflow/specification.md`). A test writer who builds an editor root of 600 by 400 from it, where cm6's root is as tall as its content, gets heights and positions of gutter elements (`contracts:gutter:13`'s `toDOM`, `:20` to `:22`'s DOM writes) laid out in a box cm6 does not give. Deduction: a gutter's column is laid out by the content's height (`gutter.ts`, `cm-gutters` beside `cm-content`), so the root's height bears on what a fake measures only where it reads the root or the scroller; not verified per row.
-- **Blocks.** Nothing of item 4. The test steps that build these nine fakes, at the implementation stage.
-- **Raised by.** The orchestrator, from S4 item 4's `gutter` run, 2026-12-25.
-
 ## Q155. Six fixtures of `render` record a gap widget's `estimatedHeight`, a `DROP` member no behavior states
 - **Found.** S4 item 4's `render` part 2 run removed `view.BlockGapWidget.render.B3` from `docs/parity/ferrum-view/raw/behaviors.jsonl`, as `docs/decisions/ferrum-view.md` "2026-12-25 · S4 items 3 and 4: the second sample, the uncrossed claims, item 4" point 3 directs: its unit, `mirrors/cm6/view/src/buildtile.ts:686` `BlockGapWidget.estimatedHeight`, is `DROP` in `raw/units.jsonl` (nothing reads it). Six fixtures of `docs/parity/ferrum-view/fixtures/render.jsonl` still output that value: F0372 and F0373 (`gen-2.ts`, case `U.gaps`, op `widget.fields`: `estimatedHeight: 66365.8125` beside the widget's other fields), F0859 (`gen-s4-2.ts`, case `S4b.gapElement`) and F0860 to F0862 (case `S4b.gapHeights`, `estimatedHeights` equal to the same gaps' `height`). The run named `view.DocView.computeBlockGapDeco.render.B2` (the gap's height, `docview.ts:487-489`) in place of the removed behavior in F0372, F0373 and F0860 to F0862; F0859 names `view.BlockGapWidget.render.B1` only. The run's question: `render-q28`.
 - **Open because.** The decision and the card say to remove the behavior and name another in its fixtures and test rows; neither says what becomes of fixture outputs that hold the `DROP` member's value. `tools/cm6/replay.ts` and the crate's replayer compare every output whole.
@@ -1395,23 +1302,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - The gutter fixtures cannot carry such a case: the page cannot build the view, and a replayer would need a document of 1e9 or more units per fixture.
 - **Blocks.** The disposition of mutant row 158 and the reference of the gutters' conformance for documents of 1e9 or more UTF-16 units, from S5 (design) on.
 - **Raised by.** The spec-auditor of the S4 survivor run of `gutter` (its `gutter-q4`), 2026-12-26; moved here by the orchestrator.
-
-## Q163. Selection and cursor markers are drawn offset from their text by the width of a border on the scroller
-- **Found.**
-  - `getBase` (`mirrors/cm6/view/src/layer.ts:85-89`) takes the origin's left as `view.scrollDOM.getBoundingClientRect().left` in a left-to-right editor (the scroller's border-box edge) and `rect.right - scrollDOM.clientWidth * scaleX` in a right-to-left one; `clientWidth` excludes borders and a scrollbar.
-  - The layer element is absolutely positioned at left 0, top 0 inside the scroller (`layer.ts:228-229` appends it to `scrollDOM`; base theme `mirrors/cm6/view/src/theme.ts:98-102` `.cm-layer`, `:43-50` `.cm-scroller` position relative), so its origin is the scroller's padding-box corner, inside the border.
-  - Fixture `M.base.border.ltr` (F0297, F0298): a scroller with a 7 px left and a 3 px right border, `a?c` with its second character selected; `coordsAtPos` gives left 21 to 29, the marker is `[21, 6, 8, 18]`, and the drawn element's client rect is 28 to 36: 7 px right of the text.
-  - Fixture `M.base.border.rtl` (F0299, F0300): the same in a right-to-left editor; `coordsAtPos` gives 579 to 587, the marker is `[569, 6, 8, 18]`, and the drawn element is at 576 to 584: 3 px left of the text.
-  - Behaviors `view.getBase.B1`, `view.getBase.B2`; mutant rows 73 and 74 of `raw/layer-mutants.jsonl` (`layer.ts:87` forced either way) are killed by these fixtures.
-- **Open because.** cm6's code fixes what is drawn, and the fixtures record it. No code comment or `CHANGELOG.md` entry mentions borders on the scroller (`mirrors/cm6/view/CHANGELOG.md:2453`, 0.17.10, introduced the `clientWidth` term for right-to-left scrollbars). No decision in `.claude/rules/decisions.md` or `docs/decisions/ferrum-view.md` covers it, and D4 (how the core asks a surface for geometry) is open.
-- **Bears on it.**
-  - Neither formula subtracts a border; that borders on `.cm-scroller` were not considered, the base theme setting none, is a deduction from the code.
-  - Observable: in an editor whose theme gives `.cm-scroller` a border, every drawn selection piece and cursor is shifted horizontally from its text, by the left border's width to the right in a left-to-right editor and by the right border's width to the left in a right-to-left one (both fixtures). A border on `.cm-editor` or `.cm-content` does not enter `getBase` (deduction from `layer.ts:86`, not probed).
-  - The marker values cm6 returns (`RectangleMarker.forRange`, the markers a client layer receives) carry the offset; a client drawing its own layer with them inherits it.
-  - Under D4 a Ferrum surface reports geometry in its own space; whether a border-like inset exists there between the scroller's edge and the layer's origin is not settled by anything read.
-  - Not verified: a vertical scrollbar that takes space (the runner's Chromium has overlay scrollbars: `clientWidth` 590 = 600 - 7 - 3), where the right-to-left formula's scrollbar term applies.
-- **Blocks.** Nothing in S4 (the fixtures record cm6's values either way); the implementation of `getBase` and the geometry contract (D4), at S5.
-- **Raised by.** The spec-auditor of the S4 survivor run of `layer` (its `layer-q10`), 2026-12-26; moved here by the orchestrator.
 
 ## Q164. With two touching isolates in an N1 run, `processNeutrals` writes the run's type into the earlier isolate, and the write changes a line's order through W5's read of module state
 - **Found.**
@@ -1561,13 +1451,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Not verified: whether the browser's own caret motion on such a line differs; whether an inner isolate ending where its outer one ends gives the backward mirror of the cycle (not run).
 - **Blocks.** The disposition of view.EditorView.moveByChar and view.EditorView.moveByGroup's behaviors for ferrum-view's design (S5) and whether a fixture of a call that does not return is written for them; S4's combinations rollout does not wait on it.
 - **Raised by.** spec-auditor, motion combination generator (S4 combinations rollout), 2026-12-30 (chunk question motion-q12, item view.cm6.029).
-
-## Q197. A dialog's focus target is a CSS selector that cm6 evaluates with the DOM's `querySelector`, whose rejection of a selector crashes the panel plugin
-- **Found.** `mirrors/cm6/view/src/dialog.ts` (`createDialog`) looks up a string `config.focus` with `querySelector` over the dialog's content (behavior `view.createDialog.B7`); an empty selector (F0179 of `docs/parity/ferrum-view/fixtures/gutter.jsonl`, `SyntaxError: ... The provided selector is empty.`) or an invalid one (F0185, `'[[bad' is not a valid selector.`) throws inside the panel plugin's constructor, which the view reports as a plugin crash, and no dialog shows (`view.createDialog.B9`).
-- **Open because.** S5 call 2 decided that a failure the DOM gives on a value the core passes through to the surface (an attribute name, a class token) is the surface's, and left those fixtures out (`raw/decisions.jsonl` `view.cm6.079.d1`, `view.cm6.307.d1`, `view.cm6.317.d1`). Whether the focus selector is such a value depends on where the dialog's form puts the lookup: in the core, which would then need a selector matcher over the dialog's model (D7's selectors are call 9's), or in the surface, which draws the dialog.
-- **Bears on it.** No mirrored caller passes `focus` as a string: of the files of `mirrors/cm6/*/src` that call `showDialog`, `search/src/goto-line.ts:25` and `lsp-client/src/rename.ts:35` pass `focus: true`, and `lsp-client/src/client.ts` and `plugin.ts` pass no `focus` (a `grep -rln showDialog` over `mirrors/cm6/*/src`, 2026-12-30). The selector's matches are observable as which element takes focus when the dialog opens.
-- **Blocks.** The replay of F0179 and F0185, and the dialog's form; S5 call 4 (D4 (2): layers, tooltips, gutters, the chunk that holds the dialog).
-- **Raised by.** The consultant, S5 call 2, 2026-12-30.
 
 ## Q198. Under EditorState.lineSeparator, the document reads the view and extension fixtures record cannot tell a line break from a lone "\n" inside a line
 - **Found.**

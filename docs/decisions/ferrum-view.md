@@ -1433,3 +1433,123 @@ The consultant, at S5 call 3 (`question ferrum-view`).
 - The behaviors the rows name, each found in `raw/behaviors.jsonl` by a script.
 - The fixtures, by a grep of `fixtures/*.jsonl` for a computed line height of `normal`: none.
 - The run *Hidden geometry* follows the per-behavior generator rule of the card's "Fixtures" section (`cards/spec-auditor.md`). Its gate is `tools/spec_check.py` `main` with `--chunk heights`, the gate of call 1's runs. `python3 .claude/hooks/guard.py paths spec-auditor` on `raw/behaviors.jsonl`, `fixtures/heights.jsonl`, an `oracle/cm6/heights/` generator and `raw/positions.jsonl`: 0 outside.
+
+## 2026-12-30 · S5 call 4 (1): D4 (2), layers, tooltips, panels, dialogs and gutters; Q76, Q153, Q197; Q198 placed
+
+The consultant, at S5 call 4 (`question ferrum-view`).
+
+**Question.** D4's second part: what the core asks a surface, and asks it to draw, for layers (the selection and the cursor among them), tooltips, panels, dialogs and gutters. With it, three questions:
+- Q76: on Safari, an editor transformed after its first tooltip was placed keeps that tooltip fixed in viewport coordinates.
+- Q153: nine contract fakes of `gutter` give the editor's size as the page slot's.
+- Q197: a dialog's focus target is a CSS selector, and the DOM's rejection of one crashes the panel plugin.
+
+Q60, Q61, Q62, Q66, Q94 and Q163, the six places where cm6's geometry in these extensions is worse than it could be, are the entry "S5 call 4 (2)". Q198, raised after the plan's table by the *Combination ops* run on `view` and `extension`, is about what a document read under a line separator shows, so it is placed with the replay rows of those ops, call 15, by the plan's rule for a later question.
+
+**Decision.**
+- *The contract's part 2* is `design.md` §3.4: nine more questions (16 to 24), what the core asks the surface to draw, what the surface reports, and when. It follows §3.1. The core keeps all the logic of markers, layer redraws, tooltip placement and hover, panels, dialogs, gutters and covered margins. The surface gives boxes, scroll offsets, a line's padding, the window's client area, and which drawn piece holds an event's target.
+- *Layer coordinates.* Markers are drawn from the scroller's padding-box corner, scrolling with the content, in window pixels with the editor's scale applied. The surface does not scale them again; cm6's `LayerView.scale` does the same and is `DROP`.
+- *Values a drawing property rejects* (a negative marker height or blink period) are the surface's to draw. WebKit's hiding of an empty layer is not the core's. The replayer's fake applies the browser's rules to what it records, so the fixtures stay whole.
+- *The iOS flag* is a platform flag the surface gives. The core keeps `drawSelection`'s iOS branches.
+- *Q76.* Every tooltip is placed by cm6's fixed path in window coordinates. The absolute path has no counterpart, and neither does its fallback for a transformed editor nor Safari's partial detection of it (`raw/decisions.jsonl` `view.cm6.217.d1`). The replay rows of call 15 compare where a tooltip is drawn, converting a recorded absolute placement back to window coordinates.
+- *Q153.* The page's 600 by 400 slot does not size the editor. The editor is 600 px wide and as tall as its panels, content and padding unless a program sets its height. `design.md` §3.3's sentence, which call 3 wrote from the same phrase, is corrected; §3.1 and §3.2 are untouched. The orchestrator corrects the 24 contract rows that carry the phrase ("Runs ordered", *Editor size in the fakes*).
+- *Q197.* The surface finds the focus target in the content it drew, with the selector language D7's form fixes (call 9). A selector that language does not accept, or that matches nothing, gives no target, and the dialog shows. cm6 instead crashes the panel plugin, which closes every panel; F0179, F0185 and F0187 of `gutter` are left out (`view.cm6.320.d1`).
+
+**Why.**
+- *Keeping the logic in the core* is the reason of `design.md` §3.1 again. Tooltip placement, the hover tests and the markers are where an editor's behavior lives: whether a tooltip flips, where a selection's edge falls. Each surface computing them would leave the ported fixtures checking only the fake.
+- *Layer coordinates as cm6 draws them.* The markers' numbers are public: `RectangleMarker`'s getters, and the markers a client layer receives. They must equal cm6's, and `design.md` §3.1 already fixes their frame. What remains is where the surface puts the layer, and cm6's `.cm-layer` sits at the scroller's padding-box corner and scrolls with the content (`mirrors/cm6/view/src/theme.ts:98-102`, `layer.ts:228`). Saying so keeps Q163's result as recorded (F0297 to F0300). Fixing it is an improvement row, not a silent change of frame.
+- *Rejected values.* A CSS engine drops a declaration whose length is negative and keeps the earlier one (F0031: a moved marker of height -1.5 keeps its height of 4 px). That is the browser's rule for an invalid style, not cm6's logic: cm6 sends the number. Call 2 decided the same for names a platform rejects. Making a native surface keep a stale height would copy a browser's error handling into every surface. Having the fake apply it keeps F0030 and F0031 compared whole, and that evidence is cm6's code: which writes it makes, with which values, and when it redraws. The same holds for WebKit's `display: none` on an empty layer (`layer.ts:288`, "Issue #1600, 1627, 1686", a rendering bug of one engine): no native surface draws anything for an empty layer.
+- *The iOS flag.* An operating-system flag is a fact about the platform, which a surface knows, and D8 already gives the core the other operating-system flags. cm6's iOS branches leave the main selection to the platform's own selection handles. A native iOS surface that uses the platform's text interaction is the case they are for.
+- *Q76.* The absolute path exists because a browser positions a fixed element against a transformed or containing ancestor rather than the window (`tooltip.ts:268-283`, the comments). iOS forces it because fixed positioning there is unreliable. A native surface draws tooltips in a layer of its window, where window coordinates are what the core computes. Nothing the person editing sees is lost: an absolute placement and a fixed one put the tooltip at the same place, which is why cm6 switches. Ferrum also drops Safari's error, where a tooltip stays drawn off its anchor. The inventory had already left `position` and `parent` out (`view.cm6.236`). What remained open was the fallback's behaviors, and they go with the path.
+- *Comparing tooltip placements in window coordinates* keeps the evidence of about ninety tooltip fixtures that record an absolute placement (a script's count of tooltip fixtures whose output holds the word "absolute", 91, combination fixtures among them). Listing them all would drop that evidence for want of a coordinate conversion.
+- *Q153.* The run of S4 item 4 measured it: the editor root was 0..108.78125 tall for "a\nb" with three panels (F0218), and the top group 0..19 for "a" with one panel (F0219). The `editorHeight` values the `heights` fixtures record without a theme run up to 4262 (a script over `fixtures/heights.jsonl`, 2026-12-30). A test writer who built a 600 by 400 editor from the old phrase would lay out gutters and panels in a box cm6 does not give. That is the hidden kind of error, and the fix is one sentence per row.
+- *Q197, why the surface.* Under the contract rows already decided (`contracts:gutter:15`), the surface finds the forms inside an application's content. The content is the application's or the surface's drawn tree (Q29, call 10), not a structure the core reads. Finding the focus target in the same tree is the same kind of question. One selector language for themes and dialogs means every surface finds the same element, so the person editing gets one behavior.
+- *Q197, why not reproduce the crash.* cm6's crash comes from the DOM's `querySelector`, on a value the core passes through. Reproducing it would cost every panel of the view for a malformed selector, and no mirrored caller passes a selector at all (Q197's grep: `focus: true` or none).
+
+**Alternatives.**
+- *The surface answers placement itself* (a tooltip "anchored to a position"). Lost: the tested placement rules (flip, clamp, overlap, height limit) and their fixtures.
+- *Reproduce the absolute path, with a surface that reports a transformed ancestor.* Lost: nothing a native surface has, since it has no containing-block problem. It would be code kept for a browser's rule.
+- *Leave out every fixture that records an absolute placement.* Lost: about ninety fixtures' evidence of placement, for a conversion the replayer can make.
+- *Q197, the core matches the selector over a model of the content.* This needs the content to be a tree the core reads, which is call 10's decision. If call 10 makes it one, the lookup can move to the core with the same observable rule and no change to the API: `focus` stays a string or a boolean (D14).
+- *Q197, reproduce the crash through a surface that reports a rejected selector.* Lost: every panel of the view, for a typo.
+- *Q153, a fix run of the `gutter` and `heights` producers.* A `spec-auditor` would cost about 136,000 tokens for a text replacement the orchestrator, who writes `raw/contracts.jsonl` (`docs/workflow/specification.md` §7), makes exactly.
+
+**Confidence.** High on keeping the logic in the core, on the layer frame and on Q153, which is measured. High on Q76: the path exists for a browser rule. Medium-high on comparing placements in window coordinates, until call 15 writes the conversion and finds whether every absolute record carries its frame. Medium-high on Q197: the surface placement is sound, but the selector language is call 9's, which may accept less than CSS.
+
+**Reopens.**
+- The maintainer's answer to the D4 draft.
+- Call 10, if it makes an application's content a tree the core reads: Q197's lookup then moves to the core.
+- Call 9, if the selector language it fixes cannot match the tags and attributes a dialog selector names (`input`, `[name=…]`). That is a capability below cm6's for an application that passes one; call 9 records it.
+- A native platform whose text interaction on iOS draws no selection handles of its own: the iOS branches then need a surface flag apart from the platform.
+
+**Expectations.** None new.
+
+**Binding text.**
+- `docs/parity/ferrum-view/design.md` §3.4, and the sentence on the slot in `design.md` §3.3.
+- `raw/decisions.jsonl`: `view.cm6.217.d1`, `view.cm6.320.d1`.
+- `docs/parity/ferrum-view/plan.md`: "Runs ordered", *Editor size in the fakes*; call 15's row (Q198).
+- `questions.md`: Q76, Q153 and Q197 removed.
+
+**Checked against.**
+- The rows of `raw/contracts.jsonl` of `layer`, `tooltip` and `gutter`, read whole: 57 rows, two `kept: false`. The mismatch rows of `raw/verify-1/verify-contracts-4.jsonl` for those chunks were checked against each row's `corrected` field: `layer` 1, 4, 5, 10 and 23, `tooltip` 1, `gutter` 1 and 3 to 6 are corrected in the rows as read.
+- `mirrors/cm6/view/src/layer.ts:43-61`, `:70-191`, `:218-300`; `draw-selection.ts:70-125`; `tooltip.ts:120-146`, `:166-252`, `:266-379`, `:400-404`; `dialog.ts` whole; `panel.ts:85-140`; `gutter.ts:132-175`, `:255-270`, `:340-360`; `theme.ts:45-53`, `:194-200`, `:245-250`.
+- `tools/cm6/browser.ts:60-90`, the slot.
+- The fixtures, by scripts over `fixtures/*.jsonl` (2026-12-30):
+  - `layer` F0030 and F0031, the drawn styles of negative heights.
+  - `gutter`'s string `focus` values: F0175, F0177, F0179, F0185, F0187, F0230. F0179, F0185 and F0187 record the `SyntaxError`.
+  - `tooltip`: 91 fixtures whose output holds "absolute".
+  - `heights`' `editorHeight` values without a theme.
+- The exact phrases of the 24 contract rows, located by a script: each occurs once in each row named.
+- `view.cm6.217.d1` and `view.cm6.320.d1` were checked by a script: their behaviors exist in `raw/behaviors.jsonl` and their fixtures in `fixtures/gutter.jsonl`. `tools/spec_check.py:861-867` reads the decision rows this way; `spec_check` itself was not run, since the orchestrator is running it on the chunks being merged.
+- `tools/spec_check.py` was searched for a check of `raw/improvements.jsonl`: none.
+
+## 2026-12-30 · S5 call 4 (2): where cm6's geometry in layers and gutters is worse than it could be; Q60, Q61, Q62, Q66, Q94, Q163
+
+The consultant, at S5 call 4 (`question ferrum-view`), after the entry "S5 call 4 (1)", which binds these.
+
+**Question.** Six places where the geometry of the selection layer, `scrollPastEnd` or the gutters gives a result worse than cm6 intends, each recorded by its behavior with fixtures or probes:
+- Q60: the merge of two lines' pieces passes a client coordinate as a document height (`view.rectanglesForRange.B9`).
+- Q61: a selection's edge at a block widget leaves out the top padding (`view.drawForWidget.B1`).
+- Q62: a scaled editor mixes scaled and unscaled pixels (`view.rectanglesForRange.B3`, `view.scrollPastEnd.plugin.update.B1`).
+- Q66: every piece's open edges use the first drawn line's padding (`view.rectanglesForRange.B3`).
+- Q94: the gutters' covered margins follow the content's direction, not the gutters' side (`view.gutterView.provide.B2`).
+- Q163: markers are measured from the scroller's border box and drawn inside its border (`view.getBase.B1`, `B2`).
+
+Does Ferrum reproduce each one, and is the better result recorded?
+
+**Decision.** Each is reproduced as its behavior states it. Under `design.md` §3.4 the surface's answers (questions 16 and 17, the layer frame) make the core's arithmetic give cm6's numbers, so no row changes. Each better result is a row of `raw/improvements.jsonl`:
+- `view.imp.034` (Q60), `view.imp.035` (Q61), `view.imp.036` (Q62), `view.imp.038` (Q94) and `view.imp.039` (Q163): scheduled for the improvement delta, each with the patch of cm6 that is its reference.
+- `view.imp.037` (Q66): a candidate, evaluated at the improvement delta once a rule for the full-width middle piece over lines of different padding is chosen.
+
+**Why.**
+- *Reproduce first.* None of the six falls in a class of D11. Each is cm6's arithmetic on numbers a browser gives, and Ferrum's types express every input. D16 makes a replacing improvement a delta on code shown equal to cm6. None of the six breaks an API when made later: four change one expression of cm6's code, and two (Q94, Q163) add an answer to the contract that a surface can default.
+- *Why each is worth an improvement.* Each harms the person editing in a case the first consumer meets, or in a case cm6 itself says it intends to handle:
+  - Q60: cm6's CHANGELOG states the merge's intent ("Get rid of gaps between selection elements", 0.19.40). The wrong unit defeats it in any scrolled editor where a block widget lies at the wrong height, and live preview's images and embeds are block widgets.
+  - Q61: the same block widgets, with a band over the widget's last pixels and a piece of negative height.
+  - Q62: an application that zooms its editor. cm6's 6.26.2 entry shows that it cares about the scaled case.
+  - Q94: Hebrew or Arabic notes in a left-to-right application. The cursor can be scrolled under the gutter.
+  - Q163: any theme with a border on the scroller. The selection is drawn beside its text.
+- *Why Q66 is only a candidate.* The middle piece of a range is one rectangle over every line between the first and the last. Per-line padding has no single value for it, so the improvement needs a rule of its own: one piece per line, which changes how many markers a client layer receives, or the widest edges. That choice is not local and should be measured on real notes, which the first consumer's live preview gives.
+- *The references run.* Each scheduled row names a patch of cm6 and the fixtures or probe cases it runs on, so the delta shows what changed and that nothing else did (D16).
+
+**Alternatives.**
+- *Fix them in the floor.* Lost: the floor shown equal to cm6, and with it the evidence that each improvement changed only what its row says.
+- *Decline the rows whose cases are rare* (a scroller border, a scaled editor). Lost: the maintainer's rule that a better result is never passed over for imitation. Each costs one expression, and the delta measures it.
+- *Make Q66 scheduled with "one piece per line".* Lost: a client layer's marker count would change on a guess about which rule reads best.
+
+**Confidence.** High that each is reproduced as stated and that each row names a real harm. Medium-high on each reference patch. Two steps are deductions not yet run: the top border for Q163, and the unscaled sum for Q62. The reference runs show them, and a row whose run shows another result is corrected then.
+
+**Reopens.** A reference run that changes a fixture outside its row's behaviors. The first consumer's line styles, for `view.imp.037`.
+
+**Expectations.** None new. The scheduled rows are measured by their patches at the improvement delta.
+
+**Binding text.** `raw/improvements.jsonl`: `view.imp.034` to `view.imp.039`. `questions.md`: Q60, Q61, Q62, Q66, Q94 and Q163 removed.
+
+**Checked against.**
+- The questions' sources, as each cites them and as read for the entry "S5 call 4 (1)":
+  - `mirrors/cm6/view/src/layer.ts:85-191`; `gutter.ts:255-270`.
+  - `editorview.ts:625-627`, `:643-649`; `cursor.ts:191`.
+  - `scrollpastend.ts:8-16`; `viewstate.ts:120`, `:290`, `:329`.
+  - `theme.ts:98-102`.
+- The behaviors' texts: `view.rectanglesForRange.B3`, `B8`, `B9`, `B11`; `view.drawForWidget.B1`; `view.getBase.B1`, `B2`; `view.gutterView.provide.B2`; `view.scrollPastEnd.plugin.update.B1`. Each was read in `raw/behaviors.jsonl` and states cm6's result with the question's case.
+- The fixtures `layer` F0103, F0104, F0303 and F0304, by a script: the piece of height -1.609375.
+- The six rows were checked by a script: their behaviors exist in `raw/behaviors.jsonl`.
