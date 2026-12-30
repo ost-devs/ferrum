@@ -1,7 +1,8 @@
 // Second sample fix generator of chunk `render` (ferrum-view) (docs/parity/ferrum-view/cards/spec-auditor.md "render,
 // second sample"): the fixtures of the cases the second sample's verifiers ran and no fixture of the chunk recorded
 // (docs/parity/ferrum-view/raw/verify-drawn-3.jsonl:11, :12, :17, :28, :38; verify-drawn-4.jsonl:19), and the case of
-// row 364 of raw/render-mutants.jsonl the card's items beside the mismatches name.
+// row 364 of raw/render-mutants.jsonl the card's items beside the mismatches name; the second run (the card's section
+// "render `DROP` rows, second sample") added the cases of rows 253 and 58 (F1066 to F1069).
 //   S2.theme.bracketOnly (verify-drawn-3.jsonl:11): a comma inside brackets alone, no quote, keeps one selector.
 //   S2.theme.ampWord (verify-drawn-3.jsonl:12): digits after `&` are word characters of the match, with and without
 //     the light and dark scopes; a non-ASCII letter after `&` is not.
@@ -18,6 +19,15 @@
 //     cursors, so that forcing the composition read at non-composing updates changes DocView.lastCompositionAfterCursor
 //     and with it where a later composition at several cursors is copied; shown killed with
 //     `python3 tools/spec_mutants.py ferrum-view render --ids 364 --cut 30 --min-ms 60000 --write`.
+//   S2.composition.reusedText (row 253, buildtile.ts:473 `&&` L; the card's section "render `DROP` rows, second
+//     sample"): a DOM selection left in line 1's "ab" node by a blur, the cursor moved to line 2's "ab", a composition
+//     started, then a change in line 1, so that the composition read takes line 1's node and its old tile, recorded as
+//     reused (docview.ts:127-128), is passed whole by preserve; shown killed with
+//     `python3 tools/spec_mutants.py ferrum-view render --ids 253 --cut 30 --min-ms 60000 --write`.
+//   S2.composition.textAfter (row 58, buildtile.ts:58 middle `&&` L; the same section): the same stale DOM selection,
+//     the cursor in line 2's "abcd", and "Q" inserted right after line 2's "ab", whose range joins the composition's, so
+//     that the emit after the composition adds text beside the composition's text tile; shown killed with
+//     `python3 tools/spec_mutants.py ferrum-view render --ids 58 --cut 30 --min-ms 60000 --write`.
 // It appends to docs/parity/ferrum-view/fixtures/render.jsonl after gen-mut-6.ts's F1055 (fixtureWriter(path, false),
 // ids from F1056); oracle/cm6/order.json runs it after gen-mut-6.ts. Run from the repository root:
 //   npx tsx --tsconfig .harness/view/tsconfig.json docs/parity/ferrum-view/oracle/cm6/render/gen-fix-s2.ts
@@ -28,11 +38,11 @@
 //
 // Seed: none: every case is fixed (no draw from rng). Variants: "ascii" and "astral" for the cases whose input holds
 // positions of a document (the astral variant puts U+1D400 before the case's text, on the first line of the gutter case
-// and on a line of its own in the others). Count: printed at the end of the run (10).
+// and on a line of its own in the others). Count: printed at the end of the run (14).
 // Checklist (docs/workflow/specification.md §5 item 5):
 //   empty input: an empty elementClass among several markers; a tile with no widget flags (otherFlags);
 //   single element / many: one selector and a comma list of two; one marker and four on one element; one cursor and
-//     two;
+//     two; one composition node, its text found on two lines;
 //   equal and duplicate elements: a widget object equal by eq to the cached one (eqOther);
 //   adjacent, overlapping, nested: a comma inside brackets; adjacent widget buffers and widgets; a cursor between two
 //     adjacent text nodes;
@@ -71,7 +81,7 @@ const build = (spec: any, scopes?: any) => cap(op("theme.build", scopes === unde
 type Case = {name: string, behaviors: string[], platforms?: string[], variants?: string[], steps: (v: string) => any[]}
 export const cases: Case[] = []
 const C = (c: Case) => cases.push(c)
-const HIDDEN = ["v", "log", "line", "t", "t1", "t2", "A", "A2"]
+const HIDDEN = ["v", "log", "line", "t", "t1", "t2", "A", "A2", "snap"]
 /** the caches, tiles and found tiles of S2.cache.otherFlags */
 const hidden = (n: string) => HIDDEN.includes(n) || /^[ctg](exactOther|eqOther|breakAfter|otherFlags)$/.test(n)
 export const outOf = (steps: any[]) => Object.fromEntries(steps.filter(s => s && s.as && !hidden(s.as)).map(s => [s.as, $(s.as)]))
@@ -186,6 +196,56 @@ C({name: "S2.composition.afterCursorFlag", behaviors: V("DocView.update.B8"), va
     op("input.set", {view: vw, field: "composing", value: 0}),
     st("r2", op("internal.applyChange", {view: vw, from: p(3), to: p(3), text: "X", sel: [p(4), p(4)]})),
     st("selection", op("view.selectionRanges", {view: vw})),
+    st("doc", op("view.docText", {view: vw})),
+  ]
+}})
+
+// ---- TileUpdate.preserve.B6 (row 253, buildtile.ts:473 `&&` L): a text tile passed whole that the composition read
+// has already recorded as reused (docview.ts:127-128) is not kept: its text is added as new text. The view's DOM
+// selection is left in line 1's "ab" text node (the view blurred), the state's cursor moved into line 2's "ab", and a
+// change in line 1's mark, made while a composition has started, reads line 1's node as the composition at line 2.
+C({name: "S2.composition.reusedText", behaviors: V("TileUpdate.preserve.B6", "DocView.updateInner.B4"), variants: AA, steps: v => {
+  const p = (n: number) => v == "astral" ? n + 3 : n
+  return [
+    st("v", op("view.mount", {doc: (v == "astral" ? A + "\n" : "") + "abxy\nab", extensions: [
+      op("ext.decorations", {ranges: [op("deco.range", {of: op("deco.mark", {spec: {class: "m"}}), from: p(2), to: p(4)})]})]})), adv(),
+    op("view.focus", {view: vw}), adv(20),
+    op("view.dispatch", {view: vw, spec: {selection: {anchor: p(1)}}}), adv(20),
+    st("sel1", op("view.domSelection", {view: vw})),
+    op("view.blur", {view: vw}), adv(20),
+    op("view.dispatch", {view: vw, spec: {selection: {anchor: p(6)}}}), adv(20),
+    st("sel2", op("view.domSelection", {view: vw})),
+    st("snap", op("view.tileSnapshot", {view: vw})),
+    st("runs", op("list", {of: []})), op("tileUpdate.spy", {log: $("runs")}),
+    op("input.set", {view: vw, field: "composing", value: 0}),
+    op("view.dispatch", {view: vw, spec: {changes: {from: p(3), insert: "Q"}}}),
+    st("kept", op("view.tilesKept", {view: vw, since: $("snap")})),
+    st("html", op("view.html", {view: vw})),
+    st("doc", op("view.docText", {view: vw})),
+  ]
+}})
+
+// ---- TileBuilder.addText.B2 (row 58, buildtile.ts:58 middle `&&` L): text emitted right after the composition's text
+// tile in the same parent becomes a tile of its own, the composition tile not being joined. The DOM selection is left
+// in line 1's "ab" node (the view blurred), the cursor moved into line 2's "abcd" at 1, and "Q" inserted right after
+// line 2's "ab" while a composition has started: the composition read takes line 1's node as line 2's "ab", and the
+// insertion's range, touching it, joins it, so that the emit after the composition adds "Q" beside the node's tile.
+C({name: "S2.composition.textAfter", behaviors: V("TileBuilder.addText.B2", "DocView.updateInner.B4"), variants: AA, steps: v => {
+  const p = (n: number) => v == "astral" ? n + 3 : n
+  return [
+    st("v", op("view.mount", {doc: (v == "astral" ? A + "\n" : "") + "ab\nabcd"})), adv(),
+    op("view.focus", {view: vw}), adv(20),
+    op("view.dispatch", {view: vw, spec: {selection: {anchor: p(1)}}}), adv(20),
+    st("sel1", op("view.domSelection", {view: vw})),
+    op("view.blur", {view: vw}), adv(20),
+    op("view.dispatch", {view: vw, spec: {selection: {anchor: p(4)}}}), adv(20),
+    st("sel2", op("view.domSelection", {view: vw})),
+    st("snap", op("view.tileSnapshot", {view: vw})),
+    st("runs", op("list", {of: []})), op("tileUpdate.spy", {log: $("runs")}),
+    op("input.set", {view: vw, field: "composing", value: 0}),
+    op("view.dispatch", {view: vw, spec: {changes: {from: p(5), insert: "Q"}}}),
+    st("kept", op("view.tilesKept", {view: vw, since: $("snap")})),
+    st("html", op("view.html", {view: vw})),
     st("doc", op("view.docText", {view: vw})),
   ]
 }})
