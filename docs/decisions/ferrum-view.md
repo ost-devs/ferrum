@@ -1875,3 +1875,42 @@ Decided by the consultant, at S5 call 7.
 **Binding text.** `design.md` §4.6, §4.7. `raw/decisions.jsonl` `view.cm6.182.d3`. `plan.md` "Runs ordered", *Engine flags*. `questions.md`: Q89 removed.
 
 **Checked against.** `mirrors/cm6/view/src/tile.ts:409-426`; `mirrors/cm6/view/src/browser.ts` units in `raw/units.jsonl` (lines 7 to 18 of the file: the engine flags `DROP`, `ios` and the top level `CONTRACT`); `mirrors/cm6/view/src/keymap.ts:79`; `mirrors/cm6/view/src/draw-selection.ts:7`; `mirrors/marijn/w3c-keyname/index.js:83`; `mirrors/cm6/view/src/domobserver.ts:600-612`. The `browser.set` ops of `fixtures/render.jsonl` and `fixtures/input.jsonl` counted by a script: in `render` 4 with `chrome` false, 24 with `safari` true, 22 with `gecko` true, all before `view.create`; in `input` 4, after it (F1171 to F1174), whose step lists were printed. `tools/oracle_patch.py` docstring (lines 12-17, 109-111, 127-128): `differ` patches `oracle/cm6/<chunk>/` files and writes outputs with `--write`. The handler of `browser.set` at `oracle/cm6/render/interp.ts:1094`. `oracle/q182/fixtures.jsonl` read for its 14 ids and their behaviors.
+
+## 2026-12-30 · S5 call 7 (5): D8's Rust form: entry points, events, the text-input protocol; `view.imp.002`; §3.6 against the first surfaces
+Decided by the consultant, at S5 call 7.
+
+**Question.** D8's Rust form: the entry points through which a surface hands the core its events and what they return, the form of an event, and the text-input protocol checked against the native input-method interfaces of macOS, Windows and Linux. Whether the core tells a surface which defaults it may prevent (call 5's question under Q86). The evaluation of `view.imp.002`. Whether §3.6 holds against the text systems of the first surfaces (call 6's **Reopens**).
+
+**Decision.** `design.md` §4.8 and §4.9.
+- One entry point per kept event type and per protocol call, returning whether the default is prevented and §1.4's panic payload; orders go through §3's.
+- The core tells the surface which event types have handlers, and tells it again when the table is recomputed.
+- Events carry the fields kept code reads, in a browser's values: W3C `key` and `keyCode` for keys, the click count from the platform.
+- The protocol keeps cm6's window around the head, with offsets in UTF-16 code units of the window's text, read through D13's reader.
+- What the surface delivers: updates, replacements with no selection, composition start and end, format ranges, bounds requests. What the core asks: the window's text, selection and bounds, at cm6's moments.
+- `view.imp.002` stays a candidate and becomes the first surface crate's, decided there on a measurement (`raw/improvements.jsonl`).
+- §3.6 holds. What GPUI lacks is listed for the first surface crate (§4.9).
+
+**Why.**
+- *The protocol's shape.* The `rust-researcher` run read the platforms (its notes are this call's working files; the sources it cites are public). Every platform delivers what `EditContext` delivers: a replacement and a marked range (`NSTextInputClient` `insertText:replacementRange:` and `setMarkedText:selectedRange:replacementRange:`; TSF `SetText`; IMM32 `WM_IME_COMPOSITION`; Wayland `preedit_string`, `commit_string`, `delete_surrounding_text`; Android `setComposingText`, `commitText`, `replaceText`). Each needs the editor to answer or push text and geometry (macOS and TSF query synchronously; Wayland and Android take pushed state). So D8's choice holds, and each platform's difference is a translation the surface does within the window.
+- *UTF-16 offsets.* macOS, TSF, IMM32, Android, iOS and GPUI's `InputHandler` count UTF-16 code units; only Wayland and winit count bytes. One conversion in the core, through the reader D13 already requires for "an input method's UTF-16 range", is safer than one in each surface. The window bounds the conversion's cost: at most cm6's 30,000 positions.
+- *cm6's window.* `EditContextManager` keeps it because a platform's input context need not hold a large document (the comment at `domobserver.ts:561-563`). Wayland caps surrounding text at 4000 bytes, so the reason holds natively. Its moves are observable to input methods, so they are cm6's.
+- *W3C key values.* Every keymap written for cm6 (`Mod-Shift-z`) and `keyName`'s rules read them, so a keymap means the same on every surface. Native toolkits give other forms (GPUI's `Keystroke` the printed key with no code; winit's `logical_key`), so the translation, which a browser does on each platform, becomes the surface's. A shared translation helper is a candidate for the surfaces' plans, not the core's.
+- *Passive types.* cm6 registers a type with no handler as passive so the browser can scroll at once (`input.ts:128-139`). A native surface gains the same: it need not hold a touch scroll for the core.
+- *`view.imp.002`.* AccessKit answers every query from the tree pushed to it, with text as `TextRun` nodes (consumer `text.rs`; macOS and Windows adapters). So the whole document reaches a screen reader only as nodes the surface pushes, and the core already exposes what that needs (D8: the state's document and selection). Whether pushing a whole large document costs too much is unmeasured: adding a run resends its parent's children, and a query by position walks the runs before it. The decision belongs where the measurement can be made.
+- *§3.6.* Its reopening condition was a first surface whose text system does not display an isolate marked by U+2066 to U+2069 or cannot give a range's rectangles across one. cosmic-text 0.19.0 does both. The run's probe shows the isolate reordered and drawn invisibly, levels 0, 2, 1, per-row reordering after wrapping, and disjoint spans per row from `LayoutRun::highlight`. GPUI's own wrapping, after shaping and without per-row reordering, does not meet §3.6's requirement. That is a gap of the toolkit for the surface to close, the same work a browser does for cm6, not a reason to move the display order into the core. CoreText's and DirectWrite's handling of isolates is not verified.
+
+**Alternatives.**
+- *Byte offsets in the protocol.* Lost: a conversion in the surface of every platform the run read but Wayland, each a place for an error inside a surrogate pair.
+- *The whole document as the protocol's text.* Lost: cm6's window, observable to input methods, and a cost per keystroke on large documents.
+- *Physical key codes, with the core mapping layouts.* Lost: the platform's layout knowledge, and the meaning of every cm6 keymap.
+- *`view.imp.002` scheduled now.* Lost: a cost to the native-performance goal that no one has measured.
+
+**Confidence.** High on the protocol's shape and unit. Several platform details are the researcher's recall, not documents: macOS's use of `replacementRange` outside the marked text, TSF's composition sink and display attributes, and iOS. A surface's run can correct them without changing the core's form. Medium on `view.imp.002`'s placement until the measurement.
+
+**Reopens.** A platform whose input method needs text outside cm6's window to work (a surface's run). A platform whose events cannot be translated to W3C key values without losing a binding the person can press. AccessKit gaining text fetched by range on demand, which would make `view.imp.002` cheap.
+
+**Expectations.** None new.
+
+**Binding text.** `design.md` §4.8, §4.9, and its header (D8's form no longer listed as to be written). `raw/improvements.jsonl` `view.imp.002`.
+
+**Checked against.** `mirrors/cm6/view/src/domobserver.ts:552-760` (`CxVp`, `EditContextManager`: the window, `textupdate`, `textformatupdate`, `compositionstart`, `compositionend`, `updateSelectionBounds` at :676; no `updateControlBounds` call exists); `mirrors/cm6/view/src/input.ts:128-139` (`ensureHandlers`), `:661-668` (`getClickType`), `:956-976` (`beforeinput`), the handler and observer names at :578-956. `.claude/rules/decisions.md` D1, D8, D13, as read. The `rust-researcher` report of this call (GPUI at rev `ae352876787d`: `platform.rs:2591`, `window.rs:3917-4031`, `events.rs:780-826`, `linux/wayland/client.rs:715-750`, `text_system/line_layout.rs:489-491`; cosmic-text probe output; AccessKit `lib.rs:2357`, `:3212-3233`; the wayland-protocols XML; the Apple, Microsoft and Android pages it cites).
