@@ -2203,3 +2203,45 @@ Decided by the consultant, at S5 call 10, on the form of "· S5 call 10 (1)". Se
 **Binding text.** `design.md` §4.7 (four items), §6.2 to §6.4. `raw/decisions.jsonl` `view.cm6.311.d1`, `view.cm6.037.d1`, `view.cm6.200.d1`, `view.cm6.196.d1`, `view.cm6.245.d1`, `view.cm6.251.d1`, `view.cm6.265.d1`. `raw/improvements.jsonl` `view.imp.012`, `.014` to `.016`, `.063` to `.068`. `oracle/element-reuse/`, `oracle/text-cut/`, `oracle/marker-kind/`. `plan.md` "S5: the calls": rows 11, 12, 15 and 16; "Runs ordered": *Theme resolution* items (vi) and (vii), *Pointers to Q29 and Q63*. `questions.md`: the sixteen removed.
 
 **Checked against.** `python3 tools/oracle_patch.py ferrum-view differ` (its function `differ`), run on 2026-12-30 with each patch: `oracle/element-reuse/render.patch`, 101 fixtures; `oracle/text-cut/render.patch`, F0979 to F0981; `oracle/marker-kind/layer.patch`, seven fixtures of `layer`. The differences of the 101 were grouped by a script: outside the nineteen named, only `kept` values that go from an old element to a new node, `same` reads of an element, the results of `cache.findText` with the states of the cache read after it, and the class of a wrapper drawn on an old element, where the patched output is what `view.cm6.297.d1` gives. The fixtures of the improvement rows, read in their outputs: F0151 and F0152, F0261, F0263 and F0265, F0298, F0965 and F0967 of `render`; F0403 and F0407 of `tooltip`. `mirrors/cm6/view/test/webtest-draw-decoration.ts:917-925`. The texts of items (vi) and (vii), read in `raw/behaviors.jsonl`; `tools/spec_check.py` runs on `layer` with them. `mount` of `"stray"`: three fixtures of `layer`, by a search. Not run: the references of the rows scheduled for the delta.
+
+## 2026-12-30 · S5 call 11 (1): what the matchers find, and with which engine; special characters, the active line, a widget's side
+
+Decided by the consultant, at S5 call 11. Settles Q42 to Q48 and Q159, and `view.imp.017`, whose point of evaluation had passed.
+
+**Question.** Extensions that decorate text by a pattern (invisible characters, trailing whitespace, an application's `[[links]]`) have small faults in cm6: a mark in the middle of a line, a mark twice, an editor that freezes. Which does Ferrum reproduce? And cm6 takes JavaScript's `RegExp`, which Rust does not have: what does Ferrum take? No document said.
+
+**Decision.**
+- *The engine (asked by nobody).* A pattern is a small trait, `MatchPattern`, that the `regex` crate's `Regex` implements (`design.md` §7.1). Patterns match whole characters (`view.cm6.212.d1`, `.d2`).
+- *Q46, a pattern that matches nothing at all.* cm6 freezes. Ferrum goes on one character further, now (`view.cm6.211.d1`).
+- *Q43, a widget's side.* A whole number, `i32` (`view.cm6.287.d1`).
+- *Q159, amounts.* They count UTF-16 units, as a clause of D1 (`docs/decisions/foundation.md` "2026-12-30 · D1: amounts, which are no positions"); the list and the way to count are `design.md` §7.2.
+- *Reproduced now, improved at the delta:*
+
+| Question | What a person sees in cm6 | Row |
+|---|---|---|
+| Q42 | after a change of settings, some invisible characters keep the old look | `view.imp.069` |
+| Q44 | the active line's highlight stays behind when a fold is made elsewhere than by the cursor | `view.imp.070` |
+| Q45, Q47 | trailing-space marks inside a long line; the same text marked or not by how it was edited | `view.imp.071` |
+| Q48 | the same mark twice, or a mark on text that no longer matches | `view.imp.072` |
+| `view.imp.017` | a tab shown as a special character does not line up with other tabs | scheduled, was a candidate |
+
+**Why.**
+- *`regex`, and a trait over it.* The search runs at each key press. `regex` takes time in proportion to the text, whatever the pattern. The engine that imitates JavaScript (`regress`) needed 73 s for a line of 30 letters with a bad pattern, and Node 19 s: in cm6 such a pattern freezes the editor. `regex` lacks look-around, which cm6's users have, so accepting only it would put Ferrum below the floor. The trait gives it back to whoever needs it, and keeps an engine that is not at 1.0 out of the public API.
+- *Q46 now.* A hang is no behavior anyone relies on (D11), and a test cannot compare with it. Handing on the empty matches, instead of skipping them, lets an application put a widget at each line's end with `$`.
+- *The four at the delta.* Each is a result of ported logic compared fixture by fixture, and none changes a signature (D16).
+- *Q43.* No mirrored caller passes a fraction. Two widgets between two whole sides have the order of their sets.
+
+**Alternatives.**
+- *`regex` alone.* Simpler by one trait. Lost to the look-around above.
+- *`regress`, for JavaScript's exact syntax.* A cm6 pattern could be pasted. Lost: it can freeze the editor and offers no limit, and its API is at 0.12.
+- *`fancy-regex` as the engine.* It has look-around and a limit, but that limit counts steps and not time (18 s in one run), and its API is at 0.22. It stays the natural choice for an application that implements the trait.
+- *Skipping empty matches.* Lost: `$` and `^` would never match.
+- *Fixing Q45 and Q47 now, since `regex` sees the whole line anyway.* It would be less code. Lost: a dozen fixtures would differ from cm6 before the port is shown equal.
+
+**Confidence.** High on Q42 to Q48. High on `regex`; medium on the trait's exact shape, which call 13 may adjust with the rest of the types: it is cheap to change before the implementation and costly after a release. Medium on the reference of `view.imp.070`: whether `heightChanged` is set in each case is for its run to show.
+
+**Reopens.** A second place that takes patterns (search, completion) for which the trait does not serve. An application whose pattern spends its time in the list of groups.
+
+**Binding text.** `design.md` §7. `.claude/rules/decisions.md` D1. `raw/decisions.jsonl` `view.cm6.211.d1`, `view.cm6.212.d1`, `view.cm6.212.d2`, `view.cm6.287.d1`. `raw/improvements.jsonl` `view.imp.017`, `view.imp.069` to `.072`. `oracle/patches/view.cm6.211.d1.patch`, `view.cm6.212.d1.patch`. `questions.md`: the eight removed.
+
+**Checked against.** `python3 tools/oracle_patch.py ferrum-view differ` on `decoration`, 2026-12-30: the first patch changes F0333, F0359 and F0360, which end with one decoration at each place, and leaves F0358's throw; the second changes F0373 and F0374. The fixtures of the two form rows were listed by a script over the ops and outputs of every chunk's fixtures. The engines: a `rust-researcher` run of the same day compared `regex` 1.13.2, `fancy-regex` 0.22.0 and `regress` 0.12.0 with Node 24 on 48 cases, with licences, time and worst cases, on a loaded machine. Deduced from the code, not run: that taking short points out of the sets gives what `spans` gives with cm6's 20. Not run: the references of the rows for the delta.

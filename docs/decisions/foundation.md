@@ -642,3 +642,21 @@ Decided by the consultant, at S5 call 10 of `ferrum-view`'s specification.
 **Confidence.** High. **Reopens.** A surface that lays out content on several threads and needs to read elements there: it can be given a copy.
 
 **Binding text.** `.claude/rules/decisions.md` D6.
+
+## 2026-12-30 · D1: amounts, which are no positions (Q159 of `ferrum-view`)
+
+Decided by the consultant, at S5 call 11 of `ferrum-view`'s specification.
+
+**Question.** D1 counts positions and lengths in UTF-8 bytes. cm6's code also holds numbers that point at nothing: search 1,000 characters past the visible part, ignore a hidden range shorter than 20. In which unit does Ferrum count those?
+
+**Decision.** They keep cm6's value and count UTF-16 units, as cm6 does. A position computed from one that lands inside a character moves to the boundary beyond it.
+
+**Why.** Bytes serve positions, because a Rust string, a syntax tree and a text shaper are indexed by bytes. An amount indexes nothing. Counted in bytes, 1,000 would cover 1,000 letters of an English note, 500 of a Russian one and 333 of a Chinese one, and the three would behave differently for no one's gain. Four earlier decisions of `ferrum-view` met this case one number at a time and took the same answer (Q5, Q14, Q115, Q116). The rule spares the fifth and the next.
+
+**Lost.** *Bytes everywhere*: simpler to write, and wrong for every script but Latin. *Characters*: nearer to what a person counts, but it differs from cm6 on emoji and gives nobody more, since each of these numbers is a rough limit. *A decision for each number*: what was done so far.
+
+**Confidence.** High. The cost is a count over the text between two ends, and most comparisons need none, since a text of `n` bytes holds between `n / 3` and `n` units.
+
+**Reopens.** An amount whose text is long and must be counted at each key press; the height estimates are the one such case found (`ferrum-view` Q50).
+
+**Binding text.** `.claude/rules/decisions.md` D1; the amounts of `ferrum-view`: `docs/parity/ferrum-view/design.md` §7.2.

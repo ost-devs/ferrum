@@ -1,0 +1,37 @@
+--- cm6/view/src/matchdecorator.ts
++++ cm6/view/src/matchdecorator.ts
+@@ -3,11 +3,18 @@
+ import {ViewUpdate} from "./extension"
+ import {Decoration, DecorationSet} from "./decoration"
+ 
++// view.cm6.211.d1: after an empty match, matching goes on one character further
++function advance(re: RegExp, m: RegExpExecArray, text: string) {
++  if (!m[0].length) re.lastIndex = m.index + ((text.codePointAt(m.index) || 0) > 0xffff ? 2 : 1)
++}
++
+ function iterMatches(doc: Text, re: RegExp, from: number, to: number, f: (from: number, m: RegExpExecArray) => void) {
+   re.lastIndex = 0
+   for (let cursor = doc.iterRange(from, to), pos = from, m; !cursor.next().done; pos += cursor.value.length) {
+-    if (!cursor.lineBreak) while (m = re.exec(cursor.value))
++    if (!cursor.lineBreak) while (m = re.exec(cursor.value)) {
++      advance(re, m, cursor.value)
+       f(pos + m.index, m)
++    }
+   }
+ }
+ 
+@@ -135,8 +142,13 @@
+         let add = (from: number, to: number, deco: Decoration) => ranges.push(deco.range(from, to))
+         if (fromLine == toLine) {
+           this.regexp.lastIndex = start - fromLine.from
+-          while ((m = this.regexp.exec(fromLine.text)) && m.index < end - fromLine.from)
++          // An empty match at the end is made again: the filter below removes the old one. A blank line is not
++          // matched, as in iterMatches
++          if (fromLine.length) while ((m = this.regexp.exec(fromLine.text)) &&
++                                      m.index < end - fromLine.from + (m[0].length ? 0 : 1)) {
++            advance(this.regexp, m, fromLine.text)
+             this.addMatch(m, view, m.index + fromLine.from, add)
++          }
+         } else {
+           iterMatches(view.state.doc, this.regexp, start, end, (from, m) => this.addMatch(m, view, from, add))
+         }

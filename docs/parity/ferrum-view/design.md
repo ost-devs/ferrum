@@ -411,3 +411,47 @@ Each cm6 member that takes or returns a DOM node takes or returns an element. Wh
 ### 6.7 How a piece is named
 
 Wherever §3 names a drawn piece, the name is the node itself: an element's handle, or a node of §6.2's tree. A question about a node is asked only while it is drawn. A node a surface gives back that is no longer drawn (an event that crossed an update) counts as nothing of the editor, as a DOM node cm6's tree does not own does (`mirrors/cm6/view/src/tile.ts:195-209`). The source of a covered margin (question 25) is the element it was measured on.
+
+## 7. Text searched and measured by amounts
+
+Written at S5 call 11. Record: `docs/decisions/ferrum-view.md` "2026-12-30 · S5 call 11 (1)".
+
+### 7.1 A pattern
+
+`MatchDecorator` and `highlightSpecialChars` take patterns where cm6 takes a `RegExp`:
+
+```rust
+/// What a `MatchDecorator` looks for in a text.
+pub trait MatchPattern: Send + Sync {
+    /// The first match that starts at `from` (a byte offset on a character boundary) or after it. What stands
+    /// before `from` in `text` is seen by anchors and word boundaries.
+    fn find_at(&self, text: &str, from: usize) -> Option<PatternMatch>;
+}
+
+/// Where a pattern matched: the whole match, then each group, `None` for a group that took no part.
+pub struct PatternMatch { pub range: Range<usize>, pub groups: Vec<Option<Range<usize>>> }
+
+impl MatchPattern for regex::Regex { /* captures_at */ }
+```
+
+- **`regex` is the engine** (1.x, MIT or Apache-2.0), a dependency of this crate, used by the core's own patterns too. Its search takes time in proportion to the text, so a pattern an application writes carelessly slows typing and never stops it. It has no look-around and no back-reference; an application that needs them implements the trait over another engine (`fancy-regex`), or decorates one group of the match with `decorate`.
+- **What a client's function receives** is the searched text, the `PatternMatch` in it and the match's position in the document: cm6's `match.input`, `match.index` and `pos`. Which text that is, a whole line or a piece of one, is cm6's in each path until `view.imp.071`.
+- **What makes the decorations** is one sum with three cases: a decoration, a function that returns an `Option`, or `decorate`. `boundary` is a function from a `char` to a `bool`.
+- **`highlightSpecialChars`** takes `Arc<dyn MatchPattern>` for `special_chars` and `add_special_chars`. Given both, the match that starts first wins, and `special_chars` where both start at one place: what cm6's joined expression `a|b` finds. Two configurations conflict when they give different `Arc`s (`Arc::ptr_eq`), as cm6 compares the objects.
+- **The core's own patterns** keep JavaScript's classes: `\s` is `[\s\u{FEFF}--\u{85}]` in `regex`'s syntax. The replayer writes the fixtures' expressions the same way (`\d` is `[0-9]`, `\w` is `[0-9A-Za-z_]`, `\b` is `(?-u:\b)`).
+
+### 7.2 Amounts
+
+D1's clause on amounts holds for every number of cm6's code that is added to a position or compared with a length. In this crate they are:
+
+| Amount | Where |
+|---|---|
+| `maxLength`, 1000 unless given | `matchRanges`, `mirrors/cm6/view/src/matchdecorator.ts:20-21` |
+| 1000, the changed span that rebuilds | `updateDeco`, `matchdecorator.ts:111` |
+| 20, the replaced range that splits a line or the visible ranges | `mirrors/cm6/view/src/viewstate.ts:569`, `:637` |
+| the margins and lengths of line gaps | `viewstate.ts:457-535` (`view.cm6.004.d1`) |
+| 4096, the line whose bidi order is computed | `mirrors/cm6/view/src/editorview.ts:1256` (`view.cm6.044.d1`) |
+| the lengths compared in input code | §4.10 |
+
+- A text of `n` bytes holds at least `n / 3` and at most `n` UTF-16 units, so most comparisons are settled without counting; the rest read only the text between the two ends.
+- The 20 is passed to `RangeSet::spans`, which has no text and counts bytes. Points of at least 20 bytes and fewer than 20 units are first taken out of the sets passed (`RangeSet::update` with a filter over the viewport). With a minimum size `spans` skips smaller points and every mark (`mirrors/cm6/state/src/rangeset.ts:640`), so taking them out gives what cm6 gives. A document without such a point pays one look at each set's largest point.
