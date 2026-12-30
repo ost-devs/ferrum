@@ -42,7 +42,8 @@ the chunk's scope no longer holds, prints them, and renumbers nothing; --ids ref
 --standing --salts (M134, docs/decisions/method.md): the chunk's `survived` rows that carry an `equivalent`, run on
 programs no fixture holds: for each salt, the chunk's combination generators (the `gen-combo*.ts` of its line in
 oracle/cm6/order.json) write their programs with ORACLE_SEED_SALT=<salt> into .scratch/mutants/<crate>-<chunk>/standing/
-(ids `S<salt>.<id>`; COMBO_OUT keeps fixtures/ alone), and the rows run on them. A row killed there is run three times
+(ids `S<salt>.<id>`; COMBO_OUT keeps fixtures/ alone), and the rows run on them, each fixture's limit the survivor
+runs' (--cut 30 --min-ms 60000), since a row cut off runs on no program after that one. A row killed there is run three times
 more on the program that killed it; killed each time, its `equivalent` is false, and the row and the program are
 printed (the program stays in standing/killed.jsonl); else it is listed as unsteady. No committed file is written.
 Exit 1 when a row is killed or a chunk could not run. A chunk that kills nothing has shown nothing about its rows'
@@ -176,7 +177,7 @@ def standing(crate, chunk, raw, salts):
     write_rows(os.path.join(out, "fresh.jsonl"), fresh)
 
     def run(ids, fixtures):
-        r = subprocess.run([sys.executable, os.path.abspath(__file__), crate, chunk, "--ids", ",".join(map(str, ids)), "--fixtures", fixtures], cwd=ROOT, capture_output=True, text=True)
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), crate, chunk, "--ids", ",".join(map(str, ids)), "--fixtures", fixtures, "--cut", "30", "--min-ms", "60000"], cwd=ROOT, capture_output=True, text=True)
         if r.returncode: print(f"{chunk}: the mutants did not run: {(r.stderr or r.stdout)[:600]}"); return None
         return rows(os.path.join(work, "rows.jsonl"))
     got = run(ids, os.path.join(out, "fresh.jsonl"))
