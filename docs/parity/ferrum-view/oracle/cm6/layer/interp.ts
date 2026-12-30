@@ -198,6 +198,11 @@
 //                                   (value.map(tr.changes), as mirrors/cm6/language/src/fold.ts:105 and :128 keep their
 //                                   sets), provided to EditorView.decorations] {api}: the ranges' from and to (pos) are
 //                                   in the document of the state the field is created in
+// Ops of the S5 combinations run (gen-combo.ts: a mark or line of a class that follows the document, Q194 of
+// docs/decisions/ferrum-view.md "2026-12-30 · S5 call 1")
+//   decoration.mark {spec: arg}     [Decoration.mark(spec)] {api}: gen-combo.ts gives {class}, put in
+//                                   ext.decorationsField through deco.range
+//   decoration.line {spec: arg}     [Decoration.line(spec)] {api}: the same, its range at a line's start
 import {EditorView, layer, LayerMarker, RectangleMarker, drawSelection, getDrawSelectionConfig, scrollPastEnd,
   Decoration, WidgetType, DecorationSet, ViewUpdate} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, StateEffect, StateField} from "@codemirror/state"
@@ -471,5 +476,7 @@ o("ext.decorationsField", ["api"], (a, p) => {
   const set = Decoration.set(p.evs(a.of), true)
   return StateField.define<DecorationSet>({create: () => set, update: (v, tr) => v.map(tr.changes), provide: f => EditorView.decorations.from(f)})
 })
+o("decoration.mark", ["api"], (a, p) => Decoration.mark(A(p, a.spec)))
+o("decoration.line", ["api"], (a, p) => Decoration.line(A(p, a.spec)))
 
 export const run = lang.run

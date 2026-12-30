@@ -243,6 +243,12 @@
 //   Callback positions (M114): the docViewUpdate length and the update fields changes and changedRanges a plugin made
 //   by plugin.define logs, the same fields an ext.updateListener logs, and the range.anchor and range.head an
 //   ext.scrollHandler logs go through Program.passed with that op's name (their positions rows say `where` "callback")
+// Added by the combination ops run of extension (S5 call 1 of docs/decisions/ferrum-view.md, Q189, Q191 and Q192;
+// gen-combo.ts)
+//   ext.lineSeparator {sep}         [EditorState.lineSeparator.of(sep)] {api}
+//   ext.allowMultiple {}            [EditorState.allowMultipleSelections.of(true)] {api}
+//   selection.make {ranges, main?}  [EditorSelection.create(ranges as EditorSelection.range(anchor, head), main, 0 when
+//                                   absent)] {api} ranges [[anchor (pos), head (pos)]]
 import {EditorView, ViewPlugin, ViewUpdate, Decoration, Direction, keymap, runScopeHandlers, logException, __test} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, StateField, ChangeSet} from "@codemirror/state"
 import {viewPlugin, ScrollTarget, scrollIntoView, getIsolatedRanges, getCoveredMargins, ViewUpdate as VU}
@@ -628,5 +634,10 @@ o("ext.decorationsField", ["api"], a => {
       : facet == "decorations" || facet == "outerDecorations" || facet == "bidiIsolatedRanges" ? (EditorView as any)[facet].from(f)
       : (() => { throw new Error("ext.decorationsField: facet " + facet) })()})
 })
+
+// added by the combination ops run (S5 call 1)
+o("ext.lineSeparator", ["api"], a => EditorState.lineSeparator.of(a.sep))
+o("ext.allowMultiple", ["api"], () => EditorState.allowMultipleSelections.of(true))
+o("selection.make", ["api"], a => EditorSelection.create(a.ranges.map(([x, y]: number[]) => EditorSelection.range(x, y)), a.main ?? 0))
 
 export const run = lang.run

@@ -12,10 +12,12 @@
 // must leave fixtures/decoration.jsonl alone. At its end it prints the ids of the programs that have the chunk's
 // known pair (P1), read from each program's input and output, the number of actions recorded as an error and the
 // number of programs an uncaught error ended:
-//   P1 (view.Decoration^replace.B3): the decorations field's set, as built (its set.list in the record `init`), holds
-//      a replace decoration (startSide 499999999, -2 or -300000001: mirrors/cm6/view/src/decoration.ts:254
-//      (Decoration.replace) with Side, decoration.ts:171) that is the only range of its layer, so alone in its
-//      RangeSet chunk (the layering computed on that list, in its order, by the rule of
+//   P1 (view.Decoration^replace.B3): the decorations field's value before any change (its set.list in the record
+//      `init`, read from the field by view.field: the set as Decoration.set built it, since the field maps it through
+//      the selection's dispatch, whose changes are empty, and RangeSet.map then returns the set itself,
+//      mirrors/cm6/state/src/rangeset.ts:304) holds a replace decoration (startSide 499999999, -2 or -300000001:
+//      mirrors/cm6/view/src/decoration.ts:254 (Decoration.replace) with Side, decoration.ts:171) that is the only range
+//      of its layer, so alone in its RangeSet chunk (the layering computed on that list, in its order, by the rule of
 //      mirrors/cm6/state/src/rangeset.ts:524-528 (RangeSetBuilder.addInner): a range whose `from - lastTo ||
 //      startSide - last.endSide` is negative goes to the next layer); and the program's first action that changes the
 //      document, not thrown, has as its first change touching that range (from <= range.to and to >= range.from) one
@@ -34,10 +36,8 @@
 //
 // Decorations that follow the document (Q188 of docs/parity/ferrum-view/questions.md): the drawn decorations are held
 // in a StateField mapped through each transaction's changes and provided to EditorView.decorations
-// (ext.decorationsField). Beside it the program keeps the same set mapped by set.map through each dispatched change
-// (ChangeSet.of(changes, the document's length before it): what the field's update, s.map(tr.changes), receives for a
-// dispatch of those changes), as `shadow`, and reads its set.list after each action: the interpreter has no op that
-// reads a field's value, and the view's DOM shows what the field gave it.
+// (ext.decorationsField), and each read records the field's value (set.list of view.field: state.field of the
+// view's state), never a set mapped beside it (S5 call 1 of docs/decisions/ferrum-view.md, Q190).
 //
 // Seed: 20261231 (rng of @harness/lib, reseeded by ORACLE_SEED_SALT): each program draws from rng(SEED + its index).
 // Count: COUNT (200) programs, F0409 to F0608, checked at the end.
@@ -85,11 +85,11 @@
 //     Positions drawn for an action are boundaries of the document as the earlier actions left it, which the
 //     generator follows by applying each change to its copy (line breaks normalized to "\n", one position each).
 // Each action's record: its kind (a label), and after it (the clock moved 50 ms) the document (view.doc: its breaks
-// "\n", so its length is the document's), the selection, the viewport, the visible ranges, the shadow set's
-// set.list, the drawn decorations (view.query of .cm-activeLine and of the classes above), each cm6 plugin's
-// decorations (set.list of plugin.decorations, through capture), coordsAtPos of the focal position (as the changes
-// map it, at most the document's length; through capture), and the MatchDecorator's calls and updates since the last
-// read.
+// "\n", so its length is the document's), the selection, the viewport, the visible ranges, the decorations field's
+// value (`field`: set.list of view.field), the drawn decorations (view.query of .cm-activeLine and of the classes
+// above), each cm6 plugin's decorations (set.list of plugin.decorations, through capture), coordsAtPos of the focal
+// position (as the changes map it, at most the document's length; through capture), and the MatchDecorator's calls
+// and updates since the last read.
 // Checklist (docs/workflow/specification.md §5 item 5):
 //   empty input: empty lines, the empty document (placeholder), empty insertions and replacements, a deletion that
 //     empties a range;
@@ -296,8 +296,8 @@ function program(index: number) {
     }
     if (ranges.length) {
       field = true
-      steps.push(st("fset", op("decoration.set", {of: ranges, sort: true})), st("shadow", op("let", {value: $("fset")})))
-      ext.push(op("ext.decorationsField", {set: $("fset")}))
+      steps.push(st("fset", op("decoration.set", {of: ranges, sort: true})), st("fld", op("ext.decorationsField", {set: $("fset")})))
+      ext.push($("fld"))
       feats.push("decorations:" + ranges.length)
     }
   }
@@ -320,7 +320,7 @@ function program(index: number) {
       drawn: op("view.query", {view: V, selector: DRAWN}),
       coords: cap(op("view.coordsAtPos", {view: V, pos: Math.min(focal, model.length)})),
     }
-    if (field) r.shadow = op("set.list", {of: $("shadow")})
+    if (field) r.field = op("set.list", {of: op("view.field", {view: V, field: $("fld")})})
     const ps: any = {}
     for (const [name, v] of Object.entries(plugins)) ps[name] = cap(op("set.list", {of: op("plugin.decorations", {view: V, plugin: $(v)})}))
     if (Object.keys(ps).length) r.plugins = rec(ps)
@@ -367,7 +367,6 @@ function program(index: number) {
     }
     if (changes) {
       inner.push(dispatch({changes}))
-      if (field) inner.push(st("shadow", op("set.map", {of: $("shadow"), changes, length: model.length})))
       meta.changes = changes
       meta.changedBefore = changed
       // the generator's copy, changes applied from the last (their positions are in the document before them)
@@ -431,7 +430,7 @@ function layersOf(list: number[][]) {
 function knownPair(meta: any, output: any): boolean {
   const ok = output?.ok
   if (!ok || !meta.field) return false
-  const lone = layersOf(ok.init.shadow).filter(L => L.items.length == 1 && REPLACE_START.has(L.items[0][2])).map(L => L.items[0])
+  const lone = layersOf(ok.init.field).filter(L => L.items.length == 1 && REPLACE_START.has(L.items[0][2])).map(L => L.items[0])
   const k = meta.acts.findIndex((m: any) => m.changes)
   if (k < 0 || !lone.length || !ok.actions[k]?.ok) return false
   return lone.some(([rf, rt]) => {

@@ -108,7 +108,8 @@
 //   ext.decorations {set: expr}     [EditorView.decorations.of(set)]
 //   ext.decorationsFn {set: expr}   [EditorView.decorations.of(() => set): the same set given through a function]
 //   ext.decorationsField {set: expr}   [a StateField starting at set and mapping it through each transaction's
-//                                   changes, provided to EditorView.decorations]
+//                                   changes, provided to EditorView.decorations: the StateField itself, which
+//                                   view.field reads]
 //   ext.lineSeparator {sep}         [EditorState.lineSeparator.of(sep)]
 //   ext.tabSize {size}              [EditorState.tabSize.of(size)]
 //   ext.multipleSelections {}       [EditorState.allowMultipleSelections.of(true)]
@@ -154,6 +155,9 @@
 //                                   selector in contentDOM: its first child's getBoundingClientRect(), or, with text
 //                                   true, the first client rect of a range over that child's contents] {harness}
 //   view.plugin {view: expr, plugin: expr}   [view.plugin(plugin) !== null]
+//   view.field {view: expr, field: expr}   [view.state.field(field): the field's value, the DecorationSet a field of
+//                                   ext.decorationsField holds, read through set.list]: the combination run of S5
+//                                   (gen-combo.ts) added it
 //   plugin.decorations {view: expr, plugin: expr}   [view.plugin(plugin).decorations, or null when the view has no
 //                                   instance of the plugin] {api, internal}: the field of cm6's own plugin values
 //                                   (special-chars.ts:96, highlight-space.ts:8, active-line.ts:15, placeholder.ts:40
@@ -380,6 +384,7 @@ o("view.firstChildRect", ["harness"], (a, p) => {
   return rect(child.getBoundingClientRect())
 })
 o("view.plugin", ["api"], (a, p) => p.ev(a.view).plugin(p.ev(a.plugin)) !== null)
+o("view.field", ["api"], (a, p) => p.ev(a.view).state.field(p.ev(a.field)))
 o("plugin.decorations", ["api", "internal"], (a, p) => { const v = p.ev(a.view).plugin(p.ev(a.plugin)); return v ? v.decorations : null })
 o("plugin.decorator", ["internal"], (a, p) => {
   const d = p.ev(a.view).plugin(p.ev(a.plugin)).decorator

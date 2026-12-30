@@ -378,6 +378,16 @@
 //                                   given, class: spec.class when given}).range(pos); each transaction maps the value
 //                                   through its changes (value.map(tr.changes)); provided to EditorView[facet], facet
 //                                   "decorations" or "outerDecorations"] {api}
+// Added by the combination ops run of view (S5 call 1 of docs/decisions/ferrum-view.md, Q189 and Q191; gen-combo.ts)
+//   ext.lineSeparator {sep}         [EditorState.lineSeparator.of(sep)] {api}
+//   ext.allowMultiple {}            [EditorState.allowMultipleSelections.of(true)] {api}
+//   selection.make {ranges, main?}  [EditorSelection.create(ranges as EditorSelection.range(anchor, head), main, 0 when
+//                                   absent)] {api} ranges [[anchor (pos), head (pos)]]
+//   ext.decoField also takes widgets: [[pos (pos), side, text]], each Decoration.widget({widget, side}).range(pos) of
+//                                   an inline widget whose toDOM is a <span> holding text (eq: the same text); and
+//                                   replaces take a third member, [from (pos), to (pos), text]: Decoration.replace({widget})
+//                                   with an inline widget of that kind holding text (no widget when the member is
+//                                   absent, as before)
 import {EditorView, ViewPlugin, ViewUpdate, Decoration, WidgetType, logException, __test} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, StateField, ChangeSet, Facet, Transaction, Text} from "@codemirror/state"
 import {flattenRect, scrollRectIntoView} from "../../../../../../.harness/view/cm6/view/src/dom"
@@ -398,6 +408,12 @@ class BlockW extends WidgetType {
   eq(o: BlockW) { return o.h == this.h && o.est == this.est }
   toDOM() { const d = document.createElement("div"); d.style.height = this.h + "px"; return d }
   get estimatedHeight() { return this.est }
+}
+/** An inline widget of ext.decoField: a <span> holding its text. */
+class TextW extends WidgetType {
+  constructor(readonly text: string) { super() }
+  eq(o: TextW) { return o.text == this.text }
+  toDOM() { const s = document.createElement("span"); s.textContent = this.text; return s }
 }
 
 export const lang = browserOps(new Language("view", ["engine", "case", "variant", "seed", "note"]))
@@ -926,7 +942,8 @@ o("ext.decoField", ["api"], a => {
   const ranges: any[] = []
   for (const [from, to, cls] of a.marks ?? []) ranges.push(Decoration.mark({class: cls}).range(from, to))
   for (const [pos, h, est] of a.blocks ?? []) ranges.push(Decoration.widget({widget: new BlockW(h, est ?? h), block: true, side: -1}).range(pos))
-  for (const [from, to] of a.replaces ?? []) ranges.push(Decoration.replace({}).range(from, to))
+  for (const [from, to, text] of a.replaces ?? []) ranges.push(Decoration.replace(text === undefined ? {} : {widget: new TextW(text)}).range(from, to))
+  for (const [pos, side, text] of a.widgets ?? []) ranges.push(Decoration.widget({widget: new TextW(text), side}).range(pos))
   for (const [pos, spec] of a.lines ?? []) {
     markRead(spec)
     const d: any = {}
@@ -939,5 +956,10 @@ o("ext.decoField", ["api"], a => {
   if (!facet) throw new Error("ext.decoField: facet " + a.facet)
   return StateField.define<any>({create: () => set, update: (v, tr) => v.map(tr.changes), provide: f => facet.from(f)})
 })
+
+// Added by the combination ops run of view (S5 call 1)
+o("ext.lineSeparator", ["api"], a => EditorState.lineSeparator.of(a.sep))
+o("ext.allowMultiple", ["api"], () => EditorState.allowMultipleSelections.of(true))
+o("selection.make", ["api"], a => EditorSelection.create(a.ranges.map(([x, y]: number[]) => EditorSelection.range(x, y)), a.main ?? 0))
 
 export const run = lang.run

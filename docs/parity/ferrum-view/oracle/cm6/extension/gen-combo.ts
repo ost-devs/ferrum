@@ -18,13 +18,24 @@
 // prints, for three crossings no earlier fixture of the chunk has, the ids of the programs that have each, read from
 // each program's input and output:
 //   P1 a multi-stroke prefix pressed (keymap.run) and handled, then an action that dispatches a transaction or moves the clock
-//      (change, select, scroll, scrollChange, reconfigure, setState, emptyUpdate, advance), then the binding's second
+//      (change, select, multiSelect, scroll, scrollChange, reconfigure, setState, emptyUpdate, advance), then the binding's second
 //      stroke pressed, its step not thrown (the stored prefix across a transaction, keymap.ts:150, :220);
 //   P2 an exceptionSink installed and a plugin whose update or docViewUpdate throws, the sink's log entry holding that
 //      error (PluginInstance.update's catch, extension.ts:245, logException, extension.ts:91);
 //   P3 a scrollHandler installed and a scrollChange action (a scrollIntoView effect in one spec and a change in a
 //      later spec of one dispatch, so that the effect maps through the change, extension.ts:66, :77) not thrown, and
-//      a scrollHandler entry in the log after that action's mark.
+//      a scrollHandler entry in the log after that action's mark;
+// and the two pairs of S5 call 1 (docs/decisions/ferrum-view.md "2026-12-30 · S5 call 1", Q189, Q191 and Q192):
+//   P4 a multiSelect action with scrollIntoView, not thrown, in a program with allowMultipleSelections, whose selection
+//      (EditorSelection.create of the drawn ranges and main index, run here in Node) has two or more ranges and a main
+//      index above 0, so that EditorView.update takes the scroll target from a range other than the first
+//      (mirrors/cm6/view/src/editorview.ts:312-315);
+//   P5 EditorState.lineSeparator "\r\n", a change or scrollChange action not thrown whose inserted text holds a lone
+//      "\n" or "\r" (a character of its line under that separator, a line break under the default split:
+//      mirrors/cm6/state/src/state.ts:178, :185), and an entry of the update listener Ls after that action's mark.
+// The combination ops run (S5 call 1) added the draws of ext.lineSeparator, ext.allowMultiple and selection.make (the
+// multiSelect action); the program shapes are otherwise those of the combinations run, with the random stream shifted
+// by the new draws.
 //
 // Each fixture is a program of interp.ts (its header documents every op), run in the page of tools/cm6/browser.ts for
 // the platform the program draws, each program in a fresh document and realm (keymap.ts's module variables
@@ -50,8 +61,13 @@
 //     (é, 中, ß, a), "astral" (U+1D400, U+1F600, a, b), "rtl" (Hebrew and Arabic letters and a space), "combining"
 //     (e, U+0301, a, a space), "mixed" (the characters of all of them and U+2028, which is no line break); a line is
 //     empty with chance 0.3;
-//   the separator written between lines: "\n" (0.5), "\r\n" (0.25), a lone "\r" (0.25); cm6's default splitting makes
-//     each one break of one position (no op of this chunk installs EditorState.lineSeparator: extension-q6);
+//   the separator written between lines: "\n" (0.4), "\r\n" (0.35), a lone "\r" (0.25); cm6's default splitting makes
+//     each one break of one position; with "\r\n", EditorState.lineSeparator "\r\n" (ext.lineSeparator, 0.6), with
+//     which only "\r\n" breaks an inserted text and a lone "\n" or "\r" in it is one character of its line; with it,
+//     an update listener Ls showing changes, changedRanges and doc (a draw conditioned on it, to see the pair P5), each
+//     change's insert drawn from "p\nq", "a\rb", "\n", "\r", "a\n\rb" with chance 0.5, and no isolates action
+//     (isolates.get builds its own view without the separator, from the expected document);
+//   allowMultipleSelections (0.5, ext.allowMultiple);
 //   the focal position: a character (code point) boundary of the document; every drawn position is a boundary within
 //     three boundaries of the focal position in the document the generator expects at that point (the drawn document
 //     with the drawn changes applied, cm6's splitting of "\r\n" and "\r" in inserted text included); the focal
@@ -83,14 +99,16 @@
 //     kind plain, ltr, rtl, auto (marks), replace or replace-rtl, never empty (decoration.ts:299, :354), through
 //     ext.decorationsField to decorations (0.4), outerDecorations (0.2), atomicRanges (0.2) or bidiIsolatedRanges
 //     (0.2);
-//   the actions: 2 to 6, each drawn by weight among press (5), change (2), scrollChange (1) and the others
+//   the actions: 2 to 6, each drawn by weight among press (5), change (2), multiSelect (2), scrollChange (1) and the others
 //     (1 each), the last one destroy with chance 0.08 instead: press (keymap.run with a drawn event and scope "panel"
 //     with chance 0.15; aimed at a bound key with its binding's modifiers with chance 0.65; after a press aimed at a
 //     first stroke, the next press aims at its second stroke with chance 0.8), change (a dispatched change, insert drawn among "x", "", "p\nq",
 //     "p\r\nq", "a\rb", "u\u2028v", "\u{1D400}z", "é", "\n", Hebrew letters; with scrollIntoView with chance 0.3; then
 //     20 ms of clock, as after select, scroll and scrollChange, so that the measure that calls the scroll handlers runs),
-//     select (a dispatched one-range selection, scrollIntoView with chance 0.4: several ranges need an op the
-//     interpreter lacks, extension-q5), scroll (a scrollIntoView effect at a position or a range, options drawn),
+//     select (a dispatched one-range selection, scrollIntoView with chance 0.4), multiSelect (2 entries among the
+//     others: a dispatched selection.make of 2 or 3 ranges, each a cursor with chance 0.4, else a range with anchor
+//     after head with chance 0.5, its main index drawn over them, scrollIntoView 0.6, userEvent "select" 0.3, then
+//     20 ms of clock), scroll (a scrollIntoView effect at a position or a range, options drawn),
 //     scrollChange (the effect, then a change in a second spec), reconfigure (a compartment given [], a new keymap,
 //     the keymap or plugins it held, or a plugin with a new argument), measure (a request with a drawn key, read and
 //     write, then 20 ms of clock), advance (16, 100, 3999, 4000 or 4500 ms), logException (an error or a string, a
@@ -113,13 +131,14 @@
 //   empty input: empty lines and an empty document, an empty insert, a keymap of one `any` binding, no plugin, no
 //     listener, an update with no transaction, a compartment given [], a scrollIntoView over an empty range;
 //   single element / many: one to three keymaps of one to five bindings, one to three plugins, up to two listeners,
-//     sinks and scroll handlers, two to six actions;
+//     sinks and scroll handlers, two to six actions, selections of one to three ranges;
 //   equal and duplicate elements: the same key bound in two keymaps and twice in one, a keymap given back to its
 //     compartment, the same state given to setState, a prefix pressed twice in a row;
 //   adjacent, overlapping, nested: decoration ranges drawn within three boundaries of one position (touching,
 //     overlapping, nested isolates), a multi-stroke binding beside a single-stroke one sharing its first stroke (the
 //     conflict of keymap.ts:165);
-//   unsorted input: ranges with anchor after head, keymaps reordered by precedence, decoration ranges in drawn order
+//   unsorted input: ranges with anchor after head, a selection's ranges in drawn order (EditorSelection.create sorts
+//     them and moves the main index with its range), keymaps reordered by precedence, decoration ranges in drawn order
 //     (Decoration.set sorts them);
 //   boundaries: the document's start and end, line starts and ends, the prefix timeout at 3999, 4000 and 4500 ms, an
 //     action after destroy's read;
@@ -130,6 +149,7 @@
 //   100 times the typical size: not applicable (the generator crosses features on short documents where they meet).
 import {openBrowser} from "@harness/browser"
 import {fixtureWriter, rng} from "@harness/lib"
+import {EditorSelection} from "@codemirror/state"
 
 const FIXTURES = process.env.COMBO_OUT || "docs/parity/ferrum-view/fixtures/extension.jsonl"
 const SEED = 20261250
@@ -158,6 +178,10 @@ const CLASSES: Record<string, string[]> = {
 CLASSES.mixed = [...new Set([...Object.values(CLASSES).flat(), "\u2028"])]
 const VARIANTS = Object.keys(CLASSES)
 const INSERTS = ["x", "", "p\nq", "p\r\nq", "a\rb", "u\u2028v", "\u{1D400}z", "é", "\n", "\u05D0\u05D1"]
+// inserts holding a lone "\n" or "\r", drawn more often under EditorState.lineSeparator "\r\n"
+const LONE = ["p\nq", "a\rb", "\n", "\r", "a\n\rb"]
+// the model's line break: one position, a character no drawn text holds
+const BRK = "\u0000"
 // key name in a binding -> [event.key, keyCode, event.code (kept from a version that sent real keys: extension-q7)]
 const KEYS: Record<string, [string, number, string | null]> = {
   a: ["a", 65, "KeyA"], b: ["b", 66, "KeyB"], x: ["x", 88, "KeyX"], k: ["k", 75, "KeyK"], Enter: ["Enter", 13, "Enter"],
@@ -188,10 +212,13 @@ function program(index: number) {
     if (!R.chance(0.3)) { const n = 1 + R.int(4); for (let j = 0; j < n; j++) s += R.pick(alphabet) }
     lines.push(s)
   }
-  const sd = R.next(), sep = sd < 0.5 ? "\n" : sd < 0.75 ? "\r\n" : "\r"
+  const sd = R.next(), sep = sd < 0.4 ? "\n" : sd < 0.75 ? "\r\n" : "\r"
+  // EditorState.lineSeparator "\r\n" (ext.lineSeparator) on a document whose breaks are all "\r\n"
+  const sepFacet = sep == "\r\n" && R.chance(0.6)
   const written = lines.join(sep)
-  // the expected document (cm6's, breaks "\n") and the focal position, which follows the drawn changes
-  let model = lines.join("\n")
+  // the expected document (cm6's lines joined by BRK, each break one position; with the separator only "\r\n" breaks
+  // an inserted text, and a lone "\n" or "\r" is a character) and the focal position, which follows the drawn changes
+  let model = lines.join(BRK)
   const boundsOf = (d: string) => { const b: number[] = []; let o = 0; for (const ch of d) { b.push(o); o += ch.length } b.push(o); return b }
   let bounds = boundsOf(model)
   let focal = bounds[R.int(bounds.length)]
@@ -204,7 +231,7 @@ function program(index: number) {
   }
   const sorted = (x: [number, number]): [number, number] => x[0] <= x[1] ? x : [x[1], x[0]]
   const applyChange = (from: number, to: number, insert: string) => {
-    const ins = insert.replace(/\r\n?/g, "\n")
+    const ins = sepFacet ? insert.split("\r\n").join(BRK) : insert.split(/\r\n?|\n/).join(BRK)
     model = model.slice(0, from) + ins + model.slice(to)
     if (focal >= to) focal += ins.length - (to - from); else if (focal > from) focal = from
     bounds = boundsOf(model)
@@ -212,8 +239,12 @@ function program(index: number) {
   }
 
   const feats: string[] = []
+  if (sepFacet) feats.push("lineSeparator")
   const pre: any[] = [st("log", lst([])), op("page.capture", {log: LOG, what: "console.error"}), op("page.capture", {log: LOG, what: "console.warn"})]
   const ext: any[] = []
+  if (sepFacet) ext.push(op("ext.lineSeparator", {sep: "\r\n"}))
+  const multi = R.chance(0.5)
+  if (multi) { ext.push(op("ext.allowMultiple")); feats.push("allowMultiple") }
   if (R.chance(0.2)) { pre.push(op("page.capture", {log: LOG, what: "onerror", returns: R.chance(0.5)})); feats.push("onerror") }
 
   // keymaps
@@ -306,6 +337,8 @@ function program(index: number) {
     if (td < 0.06) a.throws = "always"; else if (td < 0.14) a.throws = "withTransactions"; else if (td < 0.2) a.throws = "withoutTransactions"
     ext.push(op("ext.updateListener", a)); feats.push("updateListener")
   }
+  // with the separator, a listener that reads every inserted text (a draw conditioned on it, to see the pair)
+  if (sepFacet) ext.push(op("ext.updateListener", {log: LOG, name: "Ls", show: ["changes", "changedRanges", "doc"]}))
   let scrollHandler = false
   for (let i = 0; i < 2; i++) if (R.chance(0.3)) {
     ext.push(op("ext.scrollHandler", {log: LOG, name: "h" + i, returns: R.pick([true, false, "throw"])})); scrollHandler = true; feats.push("scrollHandler")
@@ -346,7 +379,8 @@ function program(index: number) {
   const nActs = 2 + R.int(5)
   let pending: {strokes: Stroke[], scope: string[]} | null = null
   const kinds = ["press", "press", "press", "press", "press", "select", "scroll", "measure", "advance", "logException", "emptyUpdate",
-    "setState", "focus", "margins", "isolates", "lookup", ...(staticDeco ? [] : ["change", "change", "scrollChange"]),
+    "setState", "focus", "margins", ...(sepFacet ? [] : ["isolates"]), "lookup", "multiSelect", "multiSelect",
+    ...(staticDeco ? [] : ["change", "change", "scrollChange"]),
     ...(keymapComp || pluginComp ? ["reconfigure"] : [])]
   const pressEvent = (stroke: Stroke | null): Stroke => {
     if (stroke) { let mods = stroke.mods; for (const m of "acms") if (!mods.includes(m) && R.chance(0.07)) mods += m; return {key: stroke.key, mods} }
@@ -380,7 +414,8 @@ function program(index: number) {
       meta.press = {key, mods: ev.mods, scope: scope ?? "editor"}
     } else if (kind == "change" || kind == "scrollChange") {
       const [from, to] = R.chance(0.4) ? (() => { const x = near(); return [x, x] })() : sorted(pair())
-      const insert = R.pick(INSERTS)
+      const insert = sepFacet && R.chance(0.5) ? R.pick(LONE) : R.pick(INSERTS)
+      meta.insert = insert
       const change: any = {changes: {from, to, insert}}
       if (kind == "change") {
         if (R.chance(0.3)) change.scrollIntoView = true
@@ -397,6 +432,18 @@ function program(index: number) {
       if (R.chance(0.4)) spec.scrollIntoView = true
       if (R.chance(0.3)) spec.userEvent = "select"
       inner.push(op("view.dispatch", {view: V, args: [spec]}), tick(20))
+    } else if (kind == "multiSelect") {
+      // a selection of 2 or 3 ranges (selection.make), its main index drawn over them, dispatched with scrollIntoView
+      // (0.6): the view takes the scroll target from the main range (editorview.ts:312-315), which a scroll handler
+      // receives at the measure
+      const n = 2 + R.int(2), rs: [number, number][] = []
+      for (let j = 0; j < n; j++) { if (R.chance(0.4)) { const x = near(); rs.push([x, x]) } else rs.push(R.chance(0.5) ? pair() : sorted(pair()).reverse() as [number, number]) }
+      const main = R.int(n), scroll = R.chance(0.6)
+      meta.ranges = rs; meta.main = main; meta.scroll = scroll
+      const spec: any = {selection: op("selection.make", {ranges: rs, main})}
+      if (scroll) spec.scrollIntoView = true
+      if (R.chance(0.3)) spec.userEvent = "select"
+      inner.push(op("view.dispatch", {view: V, args: [rec(spec)]}), tick(20))
     } else if (kind == "scroll") {
       const eff = R.chance(0.6) ? op("effect.scrollIntoView", {pos: near(), ...(R.chance(0.5) ? {options: R.pick(SCROLL_OPTIONS)} : {})})
         : op("effect.scrollIntoView", {range: pair(), ...(R.chance(0.5) ? {options: R.pick(SCROLL_OPTIONS)} : {})})
@@ -434,14 +481,15 @@ function program(index: number) {
       inner.push(st(r("res"), op("coveredMargins.get", {view: V})))
       fields.res = $(r("res")); result = true
     } else if (kind == "isolates") {
-      const lineNo = model.slice(0, focal).split("\n").length
+      const lineNo = model.slice(0, focal).split(BRK).length
       const sets: any[] = []
       for (let s = 0, n = 1 + R.int(2); s < n; s++) {
         const set: any[] = []
         for (let j = 0, m = 1 + R.int(2); j < m; j++) if (model.length > 0) set.push([...sorted(pair()), R.pick(["ltr", "rtl", "auto", "auto", "plain", "replace"])])
         sets.push(set)
       }
-      const a: any = {doc: model, sets, line: lineNo}
+      // drawn without a line separator only: the model holds no lone "\n" or "\r", and its breaks are written "\n"
+      const a: any = {doc: model.split(BRK).join("\n"), sets, line: lineNo}
       if (sets.length > 1 && R.chance(0.5)) a.fnSets = [1]
       inner.push(st(r("res"), op("isolates.get", a)))
       fields.res = $(r("res")); result = true
@@ -462,13 +510,13 @@ function program(index: number) {
   const input: any = {steps, out: {boot: $("boot"), ...(focused ? {bootFocus: $("bootFocus")} : {}), actions: outActions, final: $("final"), log: LOG}, case: "combo", variant, seed: SEED + index,
     note: [platform, JSON.stringify(sep), ...feats].join(" ")}
   if (platform != "linux") input.platform = platform
-  return {input, meta: {platform, sink, throwingPlugin, scrollHandler, acts}}
+  return {input, meta: {platform, sink, throwingPlugin, scrollHandler, acts, multi, sepFacet}}
 }
 
 // --- the three properties, read from a program's input (meta) and output
-const TRANSACTION_KINDS = new Set(["change", "select", "scroll", "scrollChange", "reconfigure", "setState", "emptyUpdate", "advance"])
+const TRANSACTION_KINDS = new Set(["change", "select", "multiSelect", "scroll", "scrollChange", "reconfigure", "setState", "emptyUpdate", "advance"])
 function properties(meta: any, output: any) {
-  const res = {P1: false, P2: false, P3: false}
+  const res = {P1: false, P2: false, P3: false, P4: false, P5: false}
   const ok = output?.ok
   if (!ok) return res
   const acts: any[] = ok.actions, log: any[] = ok.log ?? []
@@ -497,6 +545,23 @@ function properties(meta: any, output: any) {
     for (let j = from + 1; j < log.length && !(typeof log[j] == "string" && log[j].startsWith("act ")); j++)
       if (Array.isArray(log[j]) && /^h\d$/.test(log[j][0])) res.P3 = true
   })
+  // P4: a multiSelect with scrollIntoView, not thrown, in a program with allowMultipleSelections, whose selection
+  // (EditorSelection.create of the drawn ranges and main index, run here in Node) has two or more ranges and a main
+  // index above 0
+  if (meta.multi) meta.acts.forEach((m: any, k: number) => {
+    if (m.kind != "multiSelect" || !m.scroll || !acts[k]?.act?.ok) return
+    const sel = EditorSelection.create(m.ranges.map(([a, h]: number[]) => EditorSelection.range(a, h)), m.main)
+    if (sel.ranges.length >= 2 && sel.mainIndex > 0) res.P4 = true
+  })
+  // P5: EditorState.lineSeparator "\r\n", a change or scrollChange not thrown whose insert holds a lone "\n" or "\r",
+  // and an entry of the listener Ls after that action's mark
+  if (meta.sepFacet) meta.acts.forEach((m: any, k: number) => {
+    if ((m.kind != "change" && m.kind != "scrollChange") || !/[\r\n]/.test(m.insert.split("\r\n").join("")) || !acts[k]?.act?.ok) return
+    const from = markAt(k)
+    if (from < 0) return
+    for (let j = from + 1; j < log.length && !(typeof log[j] == "string" && log[j].startsWith("act ")); j++)
+      if (Array.isArray(log[j]) && log[j][0] == "Ls") res.P5 = true
+  })
   return res
 }
 
@@ -517,7 +582,7 @@ async function main() {
   }
   const all = await Promise.all(props)
   await b.close()
-  for (const p of ["P1", "P2", "P3"]) {
+  for (const p of ["P1", "P2", "P3", "P4", "P5"]) {
     const ids = all.filter(([, r]) => r[p]).map(([id]) => id)
     console.log(`gen-combo: ${p} ${ids.length}: ${ids.join(" ")}`)
   }

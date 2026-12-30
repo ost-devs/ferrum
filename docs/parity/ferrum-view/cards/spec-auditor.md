@@ -1,11 +1,10 @@
 # spec-auditor card: ferrum-view, S5's runs ordered (@codemirror/view 6.44.3, mirror commit a257380)
 
-Your assignment names your section: one of the *Combination ops* runs that S5 call 1 ordered
+Your assignment names your section: the *Hidden geometry* run that S5 call 3 ordered
 (`docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"; the decision:
-`docs/decisions/ferrum-view.md` "2026-12-30 · S5 call 1"). The section "Combination generators: what every run keeps",
-the section "Fixtures" and, of the section "Rows", its questions and `raw/positions.jsonl` forms hold what you write.
-Everything you need is here; `docs/workflow/specification.md` §5, §6 and §8 is the method behind it, for when this card
-is not enough.
+`docs/decisions/ferrum-view.md` "2026-12-30 · S5 call 3", Q59). The section "Fixtures" and the section "Rows" hold what
+you write. Everything you need is here; `docs/workflow/specification.md` §5, §6 and §8 is the method behind it, for
+when this card is not enough.
 
 Run probes from the repository root: `npx tsx --tsconfig .harness/view/tsconfig.json <file>.ts` (a `.mts` file for top-level
 `await`). Import cm6 as `"@codemirror/view"` and `"@codemirror/state"`, helpers as `"@harness/lib"` (`rng`, `capture`,
@@ -110,68 +109,31 @@ that reach it. Generators draw from `rng` of `"@harness/lib"` (reseeded by `ORAC
 header the seed, the count and the checklist of `docs/workflow/specification.md` §5 item 5.
 
 
-## Combination generators: what every run keeps
-
-Each of your chunks has a combination generator, `docs/parity/ferrum-view/oracle/cm6/<c>/gen-combo.ts`, named last in
-its line of `docs/parity/ferrum-view/oracle/cm6/order.json`, whose programs draw many of the inputs its units read at
-once (its header lists the draws, their chances and the conditions between them). Your run adds what call 1 found it
-lacks and regenerates its fixtures **in place, under the same ids** (no behavior, mutants or decision row cites them):
-the generator keeps its seed, its program count and its ids; the draws you add take their chances in its header.
-
-- **Ops**: each op you add is one call of a cm6 public constructor, facet or method, with its kinds, its header line in
-  the chunk's `interp.ts` and its `raw/positions.jsonl` rows, appended to that file in one append (Python
-  `open(path, "a")`), never by rewriting it: the other run appends beside you. An op reads every key of its input before
-  it returns (`tools/cm6/program.ts`, "Reading every part of an input"): `spec_check` fails on a key read after its op
-  returned. Every fixture of the chunk other than the generator's regenerates identical.
-- **Decorations that follow the document** (Q188): a set a program draws, when an action changes the document, is held
-  in a `StateField` mapped through each transaction's changes and provided to `EditorView.decorations` or
-  `EditorView.atomicRanges` (the chunk's mapped op), and a program reads it from that field (`state.field`), never from a
-  set mapped beside it.
-- **A program shape whose output varies between runs** of one seed (Q193, decided at call 1): do not draw it; name it in
-  the generator's header and in your report, with the runs that showed it.
-- **A choice of what to record** that the op's output needs is a question in
-  `docs/parity/ferrum-view/raw/<c>-questions.jsonl` (the form in "Rows"; ids from the one your section gives).
-- **Read** your chunks' `interp.ts` (its header lists every op) and `gen-combo.ts`; the other chunks' interpreters only
-  for an op your section names as the form.
-- **Checkpoints**: `python3 tools/ledger.py checkpoint '<what is written; the part next>'` after each part (the ops, the
-  draws, the generator's run, the check, the seed counts).
-
-**Before you report**, `python3 tools/spec_check.py ferrum-view --chunk <c>` passes for each of your chunks (give the
-last ten lines of each).
-
-**Final report:** per chunk, for each pair your section names, the fixture ids at the committed seed whose program holds
-it and the count at each of `ORACLE_SEED_SALT` 1 to 5 (with `COMBO_OUT` in your `.scratch/` directory, never
-`fixtures/`); the count of actions recorded as an error and of programs an error ended, at the committed seed; the ops
-you added (file and line); your questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
-
-## combination ops: view and extension
+## hidden geometry: heights
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/heights/gen-s5.ts -->
 
 **Redoes:** none
 
-Your chunks: `view` and `extension`. In each chunk's `interp.ts`, add `selection.make` (an `EditorSelection` of several
-ranges with a main index) and `ext.allowMultiple` (`EditorState.allowMultipleSelections`), as
-`docs/parity/ferrum-view/oracle/cm6/tooltip/interp.ts` has them, and `ext.lineSeparator` (`EditorState.lineSeparator`,
-as the tooltip interpreter has it); in `view`'s, inline widgets (`Decoration.widget` without `block`, and
-`Decoration.replace` with a widget) among the kinds `ext.decoField` holds. Draw them in each chunk's `gen-combo.ts`.
+Your chunk: `heights`. Your item: the row `view.ViewState.measure.B10` of `docs/parity/ferrum-view/raw/behaviors.jsonl`.
+Its text says what `ViewState.measure` does when the editor is not in view, has no scroll target and is out of the
+window: it returns 0 at once. It leaves out what the method does before that return
+(`mirrors/cm6/view/src/viewstate.ts:279-300`, `:324`): a new scale, a new content padding and a new scroller width are
+stored with their flags, and the return drops the flags. Correct the row (its `corrected` entry, as the section "Rows"
+says) to state that from a run of cm6.
 
-Pairs to report: for both chunks, a selection of two or more ranges whose main index is not 0, dispatched with
-`scrollIntoView: true` (`mirrors/cm6/view/src/editorview.ts:312-315`); for `extension` also a `lineSeparator` of
-`"\r\n"` with an inserted text that holds a lone `"\n"` or `"\r"`, read by an update listener.
+Its evidence is a new fixture of a new generator, `docs/parity/ferrum-view/oracle/cm6/heights/gen-s5.ts`, one program
+per case, written as the chunk's other per-behavior generators are (`gen-fix-s2.ts` for the form), and added to the end
+of `heights`' list in `docs/parity/ferrum-view/oracle/cm6/order.json`, after `gen-combo.ts`, so that no earlier
+fixture changes its id: its fixture is `F0928` on. The program: while the editor is not in view, has no scroll target
+and is out of the window, its content padding and its scroller's width change; then it comes back into view; an update
+listener records each update's `geometryChanged` and `heightChanged`, and the program reads `documentPadding` after
+each measure. Add an op to `heights`' `interp.ts` where the chunk has none for a step (its header line and kinds, as
+the section "Fixtures" says).
 
-Question ids: `view-q17` on, `extension-q8` on.
+**Before you report**, `python3 tools/spec_check.py ferrum-view --chunk heights` passes (give its last ten lines).
+**Final report:** the fixture ids; from their output, whether any update after the editor is shown again has
+`geometryChanged` true (Q59 deduced it does not; `view.imp.031`'s reference runs on this fixture), with the update's
+place in the program; the row's text before and after; then the two lines `CLAUDE.md` "Reporting from a card" asks
+for.
 
-## combination ops: decoration and layer
-
-**Redoes:** none
-
-Your chunks: `decoration` and `layer`. In `decoration`'s `interp.ts`, add an op that reads the value of the field
-`ext.decorationsField` installs (`state.field`), and have `gen-combo.ts` record it in place of its `shadow` set, so that
-no set is mapped beside the field. In `layer`'s, `Decoration.mark` and `Decoration.line` with a class, through
-`deco.range` into `ext.decorationsField`; in `layer`'s `gen-combo.ts`, a theme that gives that class a larger font size,
-crossed with changes of the document.
-
-Pairs to report: for `decoration`, the pair of `view.Decoration^replace.B3` (its row in
-`docs/parity/ferrum-view/raw/behaviors.jsonl`) read from the field; for `layer`, a line of the class's larger font
-moved by a change of the document before the selection layer draws.
-
-Question ids: `decoration-q12` on, `layer-q13` on.
+Question ids: `heights-q18` on.

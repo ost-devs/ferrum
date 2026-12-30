@@ -11,12 +11,23 @@
 // `layer`'s list. Run from the repository root:
 //   npx tsx --tsconfig .harness/view/tsconfig.json docs/parity/ferrum-view/oracle/cm6/layer/gen-combo.ts
 // With COMBO_OUT=<file> it writes a new file there instead (the same ids), for a run with ORACLE_SEED_SALT set that
-// must leave fixtures/layer.jsonl alone. The section names no known pair for this chunk; at its end the generator
-// prints the number of actions recorded as an error, the ids of the programs whose mount threw (every later action of
-// such a program records an error too) and the ids of the programs the runner stopped, read from each output.
+// must leave fixtures/layer.jsonl alone. At its end the generator prints the ids of the programs that hold the chunk's
+// pair (P1), read from each program's input and output, the number of actions recorded as an error, the ids of the
+// programs whose mount threw (every later action of such a program records an error too) and the ids of the programs
+// the runner stopped:
+//   P1 (Q194 of docs/decisions/ferrum-view.md "2026-12-30 · S5 call 1": a line of a larger font moved by a change of
+//      the document before the selection layer draws): the program holds the class decoration (a mark or line of class
+//      fz, which the theme gives font-size 24px, in the decorations field), and one of its actions of kind change or
+//      two, not thrown, with every earlier action that changes the document not thrown, has a change wholly before the
+//      start of the line that holds the decoration (its `to` less than that start, in the document the change applies
+//      to) whose inserted length differs from its deleted length, so that the line's start moves, while no change of
+//      the program has touched the decoration's range (the generator follows it through each change); the action's
+//      clock advance is more than 0, so that the measure in which the selection layer draws runs after the change; and
+//      the action's read shows the selection layer present with at least one child. The generator also prints the
+//      programs of P1 whose moving change inserts or deletes a line break, so that the line moves down or up.
 //
-// Each fixture is a program of interp.ts (its header documents every op; ext.decorationsField is the op this run
-// added), run in the page of tools/cm6/browser.ts for the platform the program draws, each program in a fresh document
+// Each fixture is a program of interp.ts (its header documents every op; ext.decorationsField is the op the S4
+// combinations run added, decoration.mark and decoration.line the ops of S5's), run in the page of tools/cm6/browser.ts for the platform the program draws, each program in a fresh document
 // and realm. The mount and every action run inside a `try` (mode okOrError for the mount, okValueOrError for an
 // action), so that a step that throws (a position past the document after a change cm6 refused, a layer read after
 // the layer was removed) records its error and the program goes on. A layer draws only when the clock moves (its
@@ -63,14 +74,24 @@
 //     decorations that follow the document (0.45, ext.decorationsField, Q188): 0 to 2 inline point widgets (breaks 0
 //     or 1, br, hidden, side 1 or -1), 0 or 1 replaced range (with an inline widget with chance 0.5), 0 or 1 block
 //     widget at the focal line's start (side -1) or end (side 1) of height 10 or 30, 0 or 1 block replace of the focal
-//     line with a block widget of height 30 (0.15); a detached view (0.04);
+//     line with a block widget of height 30 (0.15); the class decoration (0.5, CLASS_CHANCE: S5, Q194): a mark of
+//     class fz (Decoration.mark) over two drawn positions (0.3; condition: a non-empty document), else a line
+//     decoration of class fz (Decoration.line) at the start of the line after the focal line (0.5 of all draws;
+//     condition: the document has one, else the focal line's; that start can lie further than three boundaries from
+//     the focal position) or of the focal line (0.2), with a theme giving .fz
+//     font-size 24px, held in the decorations field (with the drawn decorations when they are drawn); a detached view
+//     (0.04);
 //   the selection: 1 to 3 ranges (a cursor with chance 0.5, assoc -1 or 1 with chance 0.3 each, a range backward with
 //     chance 0.5), its main index drawn;
 //   the actions: 2 to 6 (a program with the toggle draws no action that changes the document: the toggle's field is not
 //     mapped through changes, so a change could leave its mark past the document's end; a destroy is drawn only as
-//     the last action), each one of select (a dispatched selection of 1 to 3 ranges), change (a dispatched change of a
-//     drawn range and inserted text of the class, the program's separator with chance 0.3, a selection with chance 0.3),
-//     two (view.dispatchAll of two changes, several transactions in one update), effect (EditorView.scrollIntoView of
+//     the last action; a program with the class decoration and no toggle draws change, change and two twice as
+//     often: crossed with changes of the document, Q194), each one of select (a dispatched selection of 1 to 3 ranges),
+//     change (a dispatched change of a drawn range and inserted text of the class, the program's separator with chance
+//     0.3, a selection with chance 0.3), two (view.dispatchAll of two changes, several transactions in one update; the
+//     range of each change of change and two, while no change has touched the class decoration's range, is drawn with
+//     chance 0.5 from the last four boundaries before the start of the decoration's line, an insertion with chance
+//     0.3, so that the change moves that line: the one draw outside the three boundaries of the focal position), effect (EditorView.scrollIntoView of
 //     a drawn position, y drawn), scroll (scrollTop 0, 30 or 2000, then view.requestMeasure), measure
 //     (view.requestMeasure), advance (the clock moved 16, 500 or 1300 ms), reconfigure (one compartment's content
 //     replaced by a new draw of it, or emptied with chance 0.25; the custom layers' compartment also reorders the
@@ -104,6 +125,7 @@ const FIXTURES = process.env.COMBO_OUT || "docs/parity/ferrum-view/fixtures/laye
 const SEED = 20261236
 const FIRST_ID = 320
 const COUNT = 200
+const CLASS_CHANCE = 0.5
 
 // --- program builders
 const $ = (name: string) => ({$: name})
@@ -202,8 +224,10 @@ function program(index: number) {
     ext.push(op("toggle.ext", {of: $("tg")}), theme({".big": {fontSize: "20px"}}))
     feats.push("toggle")
   }
+  const ds: any[] = []
+  let decoDrawn = false
   if (R.chance(0.45)) {
-    const ds: any[] = []
+    decoDrawn = true
     const nPoint = R.int(3)
     for (let i = 0; i < nPoint; i++) {
       const w: any = {breaks: R.int(2)}
@@ -224,9 +248,27 @@ function program(index: number) {
     if (R.chance(0.15)) {
       ds.push(op("deco.range", {deco: op("decoration.replace", {spec: rec({widget: op("widget.block", {height: 30}), block: true})}), from: lineStart, to: lineEnd}))
     }
-    ext.push(op("ext.decorationsField", {of: ds}))
     feats.push("decorations" + ds.length)
   }
+  // the class decoration: a mark or line of class fz, which the theme gives a larger font, held by the field
+  let cls: {from: number, to: number, lost: boolean} | null = null
+  if (R.chance(CLASS_CHANCE)) {
+    const d = R.next()
+    const next = lineEnd < cur.length
+    if (d < 0.3 && cur.length > 0) {
+      const [f, t] = sorted(pair())
+      ds.push(op("deco.range", {deco: op("decoration.mark", {spec: {class: "fz"}}), from: f, to: t}))
+      cls = {from: f, to: t, lost: false}
+      feats.push("classMark")
+    } else {
+      const at = d >= 0.5 && next ? lineEnd + 1 : lineStart
+      ds.push(op("deco.range", {deco: op("decoration.line", {spec: {class: "fz"}}), from: at}))
+      cls = {from: at, to: at, lost: false}
+      feats.push(at == lineStart ? "classLine" : "classNextLine")
+    }
+    ext.push(theme({".fz": {fontSize: "24px"}}))
+  }
+  if (decoDrawn || cls) ext.push(op("ext.decorationsField", {of: ds}))
 
   // compartments and their contents
   const comps = ["ds", "layers", "spe", "size", "wrap"]
@@ -337,29 +379,53 @@ function program(index: number) {
     st("init", op("try", {mode: "okValueOrError", result: "initR", steps: [st("initR", rec(reads()))]})),
   ]
   const outActions: any[] = []
+  const acts: any[] = []
   const nActs = 2 + R.int(5)
   const changeOk = !toggle
+  // what a change did to the class decoration's line: moved (a change wholly before the line's start that changes the
+  // length before it), vertical (that change inserts or deletes a line break); a change touching the range loses it
+  let moved = false, vertical = false
+  const lineStartOf = (pos: number) => pos == 0 ? 0 : cur.lastIndexOf("\n", pos - 1) + 1
   const applyChange = (from: number, to: number, ins: string) => {
     const norm = ins.split(sep.written).join("\n")
+    if (cls && !cls.lost) {
+      const ls = lineStartOf(cls.from), delta = norm.length - (to - from)
+      if (to < cls.from) {
+        if (to < ls && delta != 0) { moved = true; if (norm.includes("\n") || cur.slice(from, to).includes("\n")) vertical = true }
+        cls.from += delta; cls.to += delta
+      } else if (from <= cls.to) cls.lost = true
+    }
     cur = cur.slice(0, from) + norm + cur.slice(to)
     if (focal > to) focal += norm.length - (to - from)
     else if (focal > from) focal = from
+  }
+  // with chance 0.5 while the class decoration is followed: a range of two of the last four boundaries before the start
+  // of its line (equal with chance 0.3: an insertion), so that the change moves the line; null otherwise
+  const beforeClass = (): [number, number] | null => {
+    if (!cls || cls.lost || !R.chance(0.5)) return null
+    const ls = lineStartOf(cls.from)
+    const bs = boundsOf(cur).filter(x => x < ls).slice(-4)
+    if (!bs.length) return null
+    const a = R.pick(bs), b = R.chance(0.3) ? a : R.pick(bs)
+    return a <= b ? [a, b] : [b, a]
   }
   const insertText = () => { let s = word(3); if (R.chance(0.3)) s += sep.written + word(2); return s }
   for (let i = 0; i < nActs; i++) {
     const last = i == nActs - 1
     const kinds = ["select", "select", "effect", "scroll", "measure", "advance", "reconfigure", "reconfigure", "forRange",
-      ...(changeOk ? ["change", "change", "two"] : []), ...(nLayers ? ["markers", "markers"] : []), ...(toggle ? ["toggle", "toggle"] : []),
+      ...(changeOk ? ["change", "change", "two"] : []), ...(changeOk && cls ? ["change", "change", "two"] : []), ...(nLayers ? ["markers", "markers"] : []), ...(toggle ? ["toggle", "toggle"] : []),
       ...(last ? ["destroy"] : [])]
     const kind = R.pick(kinds)
     const r = (x: string) => x + i
     const inner: any[] = []
     const fields: any = {kind: label(kind)}
     let ms = R.pick([0, 16, 100, 100])
+    moved = vertical = false
+    const lostBefore = !cls || cls.lost
     if (kind == "select") {
       inner.push(op("view.dispatch", {view: V, spec: rec({selection: ranges(0.5)})}))
     } else if (kind == "change") {
-      const [f, t] = R.chance(0.3) ? (() => { const x = near(); return [x, x] as [number, number] })() : sorted(pair())
+      const [f, t] = beforeClass() ?? (R.chance(0.3) ? (() => { const x = near(); return [x, x] as [number, number] })() : sorted(pair()))
       const ins = insertText()
       const spec: any = {changes: {from: f, to: t, insert: ins}}
       applyChange(f, t, ins)
@@ -368,7 +434,7 @@ function program(index: number) {
     } else if (kind == "two") {
       const specs: any[] = []
       for (let k = 0; k < 2; k++) {
-        const [f, t] = sorted(pair()), ins = insertText()
+        const [f, t] = beforeClass() ?? sorted(pair()), ins = insertText()
         specs.push({changes: {from: f, to: t, insert: ins}})
         applyChange(f, t, ins)
       }
@@ -404,6 +470,7 @@ function program(index: number) {
       inner.push(op("view.destroy", {view: V}))
     }
     inner.push(adv(ms))
+    acts.push({kind, ms, moved: moved && !lostBefore && !cls!.lost, vertical: vertical && !lostBefore && !cls!.lost})
     inner.push(st(r("r"), rec({...fields, ...reads()})))
     steps.push(st(r("a"), op("try", {steps: inner, mode: "okValueOrError", result: r("r")})))
     outActions.push($(r("a")))
@@ -411,7 +478,7 @@ function program(index: number) {
   const input: any = {steps, out: {mount: $("mount"), init: $("init"), actions: outActions},
     case: "combo", variant, seed: SEED + index, note: [sep.kind, ...(tall ? ["tall"] : []), ...feats].join(" ")}
   if (platform != "linux") input.platform = platform
-  return {input, platform}
+  return {input, platform, acts}
 }
 
 async function main() {
@@ -421,8 +488,10 @@ async function main() {
   for (const pl of ["linux", "ios", "gecko"]) engines[pl] = await b.stamp(pl as any)
   const write = fixtureWriter(FIXTURES, !!process.env.COMBO_OUT)
   const outs: Promise<[string, any]>[] = []
+  const metas: any[][] = []
   for (let i = 0; i < COUNT; i++) {
-    const {input, platform} = program(i)
+    const {input, platform, acts} = program(i)
+    metas.push(acts)
     input.engine = engines[platform]
     const id = "F" + String(FIRST_ID + i).padStart(4, "0")
     const out = b.run(input, 60000)
@@ -432,12 +501,28 @@ async function main() {
   const all = await Promise.all(outs)
   await b.close()
   let actionErrors = 0, actions = 0
-  const mountErrors: string[] = [], stopped: string[] = []
-  for (const [id, o] of all) {
+  const mountErrors: string[] = [], stopped: string[] = [], p1: string[] = [], p1v: string[] = []
+  for (const [n, [id, o]] of all.entries()) {
     if (!o?.ok) { stopped.push(id); continue }
     if (o.ok.mount !== "ok") mountErrors.push(id)
     for (const a of o.ok.actions) { actions++; if (a && a.error) actionErrors++ }
+    if (o.ok.mount !== "ok") continue
+    // P1: the first action of the program that holds the pair, its changes all applied so far (an earlier change that
+    // threw would leave the generator's copy of the document behind cm6's)
+    let hit = false, vert = false
+    for (const [j, m] of metas[n].entries()) {
+      const a = o.ok.actions[j]
+      if (!a || a.error) { if (m.kind == "change" || m.kind == "two") break; continue }
+      if (m.moved && m.ms > 0) {
+        const lay = a.ok.selectionLayer?.ok, kids = a.ok.selection?.ok
+        if (lay?.present && Array.isArray(kids) && kids.length > 0) { hit = true; if (m.vertical) vert = true }
+      }
+    }
+    if (hit) p1.push(id)
+    if (vert) p1v.push(id)
   }
+  console.log(`gen-combo: P1 ${p1.length}: ${p1.join(" ")}`)
+  console.log(`gen-combo: P1 with a line break inserted or deleted before the line ${p1v.length}: ${p1v.join(" ")}`)
   console.log(`gen-combo: ${actions} actions, ${actionErrors} recorded as an error`)
   console.log(`gen-combo: mount threw ${mountErrors.length}: ${mountErrors.join(" ")}`)
   console.log(`gen-combo: stopped ${stopped.length}: ${stopped.join(" ")}`)

@@ -15,7 +15,15 @@
 // the programs that have it, read from each program's input and output:
 //   P1 a lookup action (view.plugin) of a plugin that did not throw, then a later destroy action that did not throw,
 //      and the final reads (which look up every plugin of the program after the last action) not thrown;
-//   P1v the programs of P1 in which that plugin's final lookup gave a value (not null).
+//   P1v the programs of P1 in which that plugin's final lookup gave a value (not null);
+//   P2 the pair of S5 call 1 (docs/decisions/ferrum-view.md "2026-12-30 · S5 call 1", Q189 and Q191): a multiSelect
+//      action with scrollIntoView, not thrown, in a program with allowMultipleSelections, after which the view's
+//      selection (the action's sel read) is the selection EditorSelection.create makes of the drawn ranges and main
+//      index (run here in Node), of two or more ranges with a main index above 0, so that EditorView.update takes the
+//      scroll target from a range other than the first (mirrors/cm6/view/src/editorview.ts:312-315).
+// The combination ops run (S5 call 1) added the draws of ext.lineSeparator, ext.allowMultiple, selection.make (the
+// multiSelect action) and the inline widgets of ext.decoField; the program shapes are otherwise those of the
+// combinations run, with the random stream shifted by the new draws.
 //
 // Each fixture is a program of interp.ts (its header documents every op), run in the page of tools/cm6/browser.ts for
 // the platform the program draws, each program in a fresh document and realm (module state such as plugin and facet
@@ -40,8 +48,10 @@
 //   the separator written between lines: "\n" (0.5), "\r\n" (0.2), a lone "\r" (0.15), each break drawn among the
 //     three (0.15; where a "\n" would follow a "\r" and an empty line, so that cm6 would read the two as one break,
 //     "\r\n" is written in place of the "\n": the condition that keeps the document's line count the drawn one); cm6's
-//     default splitting makes each one break of one position (no op of this chunk installs EditorState.lineSeparator:
-//     view-q16);
+//     default splitting makes each one break of one position; with the separator "\r\n", EditorState.lineSeparator
+//     "\r\n" (ext.lineSeparator, 0.5; the condition: every break of the document is "\r\n"), with which only "\r\n"
+//     breaks an inserted text or a new state's document (setState's is then joined by "\r\n") and a lone "\n" or
+//     "\r" is one character of its line;
 //   the focal position: a character boundary of the document; every drawn position is a boundary within three
 //     boundaries of the one at or before the focal position in the document the generator expects at that point
 //     (the drawn document with the drawn changes applied; an action cm6 refuses leaves the two apart, and a later
@@ -63,10 +73,12 @@
 //     plugin "c" (the last plugin of the lookups) or nothing; tabSize 2, 4 or 8 (0.15); an editor height of 40, 60 or
 //     100 px with the scroller overflow auto (0.4); dir "rtl" on the editor (0.1); perLineTextDirection (0.2);
 //     lineWrapping (0.25); editable false (0.08); readOnly (0.1); the theme giving .cm-big font-size 32px (0.25);
+//     allowMultipleSelections (0.6, ext.allowMultiple);
 //     decorations that follow the document (0.4, ext.decoField, facet decorations 0.8 or outerDecorations): 0 to 2
 //     marks (class cm-big with chance 0.5), 0 or 1 replaced range, 0 or 1 block widget at a line start (height 10 or
 //     30, an estimate of 5 with chance 0.3), 0 to 2 line decorations at line starts with dir rtl, ltr or auto and/or
-//     class cm-big; a dynamic decoration source (0.15, ext.decoSet with an empty set, so no position goes stale),
+//     class cm-big; 0 or 1 inline widget (0.5) at a drawn position, side -1 or 1, a <span> holding "w", a Hebrew
+//     letter or U+1D400; the replaced range with an inline widget of the same kind (0.5 of those); a dynamic decoration source (0.15, ext.decoSet with an empty set, so no position goes stale),
 //     throwing when the document holds "!" (0.3) or toggling (0.3); initial focus (0.5);
 //   the actions: 2 to 6, each one of change (a dispatched change of a drawn range and inserted text, scrollIntoView
 //     0.3, userEvent "input.type" 0.3), select (a dispatched selection, scrollIntoView 0.4), scrollEffect
@@ -81,7 +93,13 @@
 //     moved), resize (page.resize to 400 or 800 by 300 or 600 and the idle point, then the clock moved), focus and
 //     blur (then the idle point), lookup (view.plugin of a drawn plugin), arm (a plugin's next update armed with one of its actions, then
 //     a dispatched selection), geometry (coordsAtPos, lineBlockAt, textDirectionAt, bidiSpans, viewport,
-//     contentHeight or lineBlockAtHeight), destroy, contextmenu, dispatchUnbound, attach (only when not mounted).
+//     contentHeight or lineBlockAtHeight), destroy, contextmenu, dispatchUnbound, attach (only when not mounted),
+//     multiSelect (weight 2.5: a dispatched selection.make of 2 or 3 ranges, each a cursor with chance 0.4, else a
+//     range with anchor after head with chance 0.5, its main index drawn over them, scrollIntoView 0.6; the record
+//     reads view.internal "scrollTarget" right after the dispatch). Weights: change 3, select 2, scrollEffect 1,
+//     snapshot 1, setState 1, update 1, staleUpdate 1, measure 1.5, measureNow 0.5, request 1.5, scroll 1, resize 0.5,
+//     focus 1, blur 0.5, lookup 3, arm 1.5, geometry 2, destroy 2, contextmenu 0.5, dispatchUnbound 0.5,
+//     multiSelect 2.5, reconfigure 1.5 (with a compartment), attach 1 (not mounted).
 // The first measure (the clock moved 50 ms after view.create) and the initial focus run each inside a `try` (mode
 // okOrError) as well, since a listener that throws makes the measure's frame throw (editorview.ts:525 calls the
 // listeners outside a try).
@@ -91,13 +109,15 @@
 // Checklist (docs/workflow/specification.md §5 item 5):
 //   empty input: empty lines and documents, an empty insert, dispatch with an empty spec ({} from dispatchOnce), an
 //     empty compartment, an empty dynamic set, no plugin looked up before a destroy;
-//   single element / many: one to three plugins, zero to two listeners, two to six actions, two requests of one key;
+//   single element / many: one to three plugins, zero to two listeners, two to six actions, two requests of one key,
+//     selections of one to three ranges (several ranges merged into one when they overlap);
 //   equal and duplicate elements: the same plugin looked up twice, the same key requested twice, two marks over one
 //     range, a selection at the same position as a decoration's edge;
 //   adjacent, overlapping, nested: marks, replaced ranges, block widgets and line decorations drawn within three
 //     boundaries of one position; updates nested in updates (an armed plugin dispatching, a listener dispatching once,
 //     a measure read dispatching);
-//   unsorted input: ranges with anchor after head, plugins reordered by precedence;
+//   unsorted input: ranges with anchor after head, plugins reordered by precedence, a selection's ranges in drawn
+//     order (EditorSelection.create sorts them and moves the main index with its range);
 //   boundaries: the document's start and end, line starts and ends, a destroyed view, a view not mounted, scrolled to
 //     the top and the bottom, the measure loop's sixth round (a write that requeues its request);
 //   consumer and extreme values: the facets' values the chunk's fixtures use (cursorScrollMargin 2.5 and {x, y},
@@ -107,6 +127,7 @@
 //   100 times the typical size: not applicable (the generator crosses features on short documents where they meet).
 import {openBrowser} from "@harness/browser"
 import {fixtureWriter, rng} from "@harness/lib"
+import {EditorSelection} from "@codemirror/state"
 
 const FIXTURES = process.env.COMBO_OUT || "docs/parity/ferrum-view/fixtures/view.jsonl"
 const SEED = 20261233
@@ -141,6 +162,7 @@ const ARM = ["dispatch", "setState", "throw", "coords", "coordsForChar", "elemen
 const READS = ["log", "undefined", "throw", "state", "coords", "viewport", "dispatch"]
 const WRITES = [null, "log", "throw", "requeue", "dispatch", "coords"]
 const STRATEGIES = ["nearest", "start", "end", "center"]
+const WIDGET_TEXTS = ["w", "\u05D0", "\u{1D400}"]
 
 /** pick by weights: [[value, weight]] */
 function weighted<T>(R: any, xs: [T, number][]): T {
@@ -149,11 +171,14 @@ function weighted<T>(R: any, xs: [T, number][]): T {
   return xs[xs.length - 1][0]
 }
 
-/** The document as the generator expects it: cm6's lines (each break one position). */
+/** The document as the generator expects it: cm6's lines (each break one position). With a line separator (sep), only
+ * that string breaks an inserted text, and a lone "\n" or "\r" in it is a character of its line. */
+const BRK = "\u0000"
 class Model {
   lines: string[]
-  constructor(lines: string[]) { this.lines = lines }
-  text() { return this.lines.join("\n") }
+  sep: string | null
+  constructor(lines: string[], sep: string | null = null) { this.lines = lines; this.sep = sep }
+  text() { return this.lines.join(BRK) }
   bounds() {
     const bounds: number[] = [], lineStarts: number[] = []
     let at = 0
@@ -168,7 +193,8 @@ class Model {
   }
   apply(from: number, to: number, insert: string) {
     const t = this.text()
-    this.lines = (t.slice(0, from) + insert.replace(/\r\n?/g, "\n") + t.slice(to)).split("\n")
+    const ins = this.sep ? insert.split(this.sep).join(BRK) : insert.split(/\r\n?|\n/).join(BRK)
+    this.lines = (t.slice(0, from) + ins + t.slice(to)).split(BRK)
   }
 }
 
@@ -196,7 +222,9 @@ function program(index: number) {
     if (sep == "\n" && doc.endsWith("\r")) sep = "\r\n"
     doc += sep + lines[i]
   }
-  const model = new Model(lines.slice())
+  // EditorState.lineSeparator "\r\n" (ext.lineSeparator) on a document whose breaks are all "\r\n"
+  const sepFacet = sepKind == "crlf" && R.chance(0.5)
+  const model = new Model(lines.slice(), sepFacet ? "\r\n" : null)
   const fb0 = model.bounds().bounds
   let focal = fb0[R.int(fb0.length)]
   // positions near the focal one, in the expected document
@@ -217,6 +245,7 @@ function program(index: number) {
   const lineStart = () => { const {lineStarts} = model.bounds(); return R.pick(lineStarts) }
 
   const feats: string[] = [sepKind]
+  if (sepFacet) feats.push("lineSeparator")
   const pre: any[] = [st("log", lst([])),
     op("page.capture", {log: $("log"), what: "console.error"}), op("page.capture", {log: $("log"), what: "console.warn"}),
     op("page.capture", {log: $("log"), what: "unhandledrejection"})]
@@ -296,13 +325,17 @@ function program(index: number) {
   if (R.chance(0.08)) { ext(op("ext.editable", {value: false})); feats.push("editableFalse") }
   if (R.chance(0.1)) { ext(op("ext.readOnly", {value: true})); feats.push("readOnly") }
   if (R.chance(0.25)) { ext(bigTheme()); feats.push("bigTheme") }
+  if (sepFacet) ext(op("ext.lineSeparator", {sep: "\r\n"}))
+  const multi = R.chance(0.6)
+  if (multi) { ext(op("ext.allowMultiple")); feats.push("allowMultiple") }
   if (R.chance(0.4)) {
     const spec: any = {facet: R.chance(0.8) ? "decorations" : "outerDecorations"}
     if (nonEmpty()) {
       const nm = R.int(3)
       if (nm) spec.marks = Array.from({length: nm}, () => [...sorted(pair()), R.chance(0.5) ? "cm-big" : "cm-m"])
-      if (R.chance(0.5)) spec.replaces = [sorted(pair())]
+      if (R.chance(0.5)) spec.replaces = [R.chance(0.5) ? [...sorted(pair()), R.pick(WIDGET_TEXTS)] : sorted(pair())]
     }
+    if (R.chance(0.5)) spec.widgets = [[near(), R.pick([-1, 1]), R.pick(WIDGET_TEXTS)]]
     if (R.chance(0.5)) spec.blocks = [R.chance(0.3) ? [lineStart(), R.pick([10, 30]), 5] : [lineStart(), R.pick([10, 30])]]
     const nl = R.int(3)
     if (nl) spec.lines = Array.from({length: nl}, () => {
@@ -340,7 +373,7 @@ function program(index: number) {
   const kinds: [string, number][] = [["change", 3], ["select", 2], ["scrollEffect", 1], ["snapshot", 1], ["setState", 1],
     ["update", 1], ["staleUpdate", 1], ["measure", 1.5], ["measureNow", 0.5], ["request", 1.5], ["scroll", 1], ["resize", 0.5],
     ["focus", 1], ["blur", 0.5], ["lookup", 3], ["arm", 1.5], ["geometry", 2], ["destroy", 2], ["contextmenu", 0.5],
-    ["dispatchUnbound", 0.5]]
+    ["dispatchUnbound", 0.5], ["multiSelect", 2.5]]
   if (compOpts.length) kinds.push(["reconfigure", 1.5])
   if (!mounted) kinds.push(["attach", 1])
   const outActions: any[] = [], outLate: any[] = []
@@ -367,6 +400,17 @@ function program(index: number) {
       const spec: any = {selection: a == b ? {anchor: a} : {anchor: a, head: b}}
       if (R.chance(0.4)) spec.scrollIntoView = true
       inner.push(op(kind == "select" ? "view.dispatch" : "view.dispatchUnbound", {view: V, args: [spec]}))
+    } else if (kind == "multiSelect") {
+      // a selection of 2 or 3 ranges (selection.make), its main index drawn over them, dispatched with scrollIntoView
+      // (0.6): the view takes the scroll target from the main range (editorview.ts:312-315); the record reads the
+      // target the update left (view.internal "scrollTarget") before a measure consumes it
+      const n = 2 + R.int(2), rs: [number, number][] = []
+      for (let j = 0; j < n; j++) { if (R.chance(0.4)) { const x = near(); rs.push([x, x]) } else rs.push(R.chance(0.5) ? pair() : sorted(pair()).reverse() as [number, number]) }
+      const main = R.int(n), scroll = R.chance(0.6)
+      meta.ranges = rs; meta.main = main; meta.scroll = scroll
+      inner.push(op("view.dispatch", {view: V, args: [rec({selection: op("selection.make", {ranges: rs, main}), ...(scroll ? {scrollIntoView: true} : {})})]}),
+        st(r("t"), op("view.internal", {view: V, field: "scrollTarget"})))
+      fields.target = $(r("t"))
     } else if (kind == "scrollEffect") {
       const options: any = {}
       if (R.chance(0.5)) options.y = R.pick(STRATEGIES)
@@ -388,7 +432,7 @@ function program(index: number) {
       fields.to = label(to)
     } else if (kind == "setState") {
       const nl = drawLines(R, alphabet)
-      const sc: any = {doc: nl.join("\n"), extensions: exts.map($)}
+      const sc: any = {doc: nl.join(sepFacet ? "\r\n" : "\n"), extensions: exts.map($)}
       model.lines = nl.slice()
       const fb = model.bounds().bounds
       focal = fb[R.int(fb.length)]
@@ -482,12 +526,12 @@ function program(index: number) {
   const input: any = {steps, out: {boot: $("boot"), ...(focused ? {bootFocus: $("bootFocus")} : {}), init: $("init"), actions: outActions, late: outLate, final: $("final"), log: $("log")},
     case: "combo", variant, seed: SEED + index, note: feats.join(" ")}
   if (platform != "linux") input.platform = platform
-  return {input, meta: {platform, plugins, acts}}
+  return {input, meta: {platform, plugins, acts, multi}}
 }
 
 // --- the known pair, read from a program's input (meta) and output
 function properties(meta: any, output: any) {
-  const res = {P1: false, P1v: false}
+  const res = {P1: false, P1v: false, P2: false}
   const acts: any[] = output?.ok?.actions, fin = output?.ok?.final?.ok
   if (!acts || !fin) return res
   meta.acts.forEach((m: any, k: number) => {
@@ -497,6 +541,14 @@ function properties(meta: any, output: any) {
       res.P1 = true
       if (fin.plugins[meta.plugins.indexOf(m.plugin)] != null) res.P1v = true
     }
+  })
+  // P2: a multiSelect with scrollIntoView, not thrown, after which the view holds the selection cm6 makes of the drawn
+  // ranges (EditorSelection.create run here), of two or more ranges with a main index above 0
+  meta.acts.forEach((m: any, k: number) => {
+    if (m.kind != "multiSelect" || !m.scroll || !meta.multi || !acts[k]?.ok) return
+    const sel = EditorSelection.create(m.ranges.map(([a, h]: number[]) => EditorSelection.range(a, h)), m.main)
+    const want = sel.ranges.map(r => [r.anchor, r.head])
+    if (sel.ranges.length >= 2 && sel.mainIndex > 0 && JSON.stringify(acts[k].ok.sel) == JSON.stringify(want)) res.P2 = true
   })
   return res
 }
@@ -518,7 +570,7 @@ async function main() {
   }
   const all = await Promise.all(props)
   await b.close()
-  for (const p of ["P1", "P1v"]) {
+  for (const p of ["P1", "P1v", "P2"]) {
     const ids = all.filter(([, r]) => r[p]).map(([id]) => id)
     console.log(`gen-combo: ${p} ${ids.length}: ${ids.join(" ")}`)
   }
