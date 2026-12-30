@@ -4,7 +4,8 @@
 // panel plugin and PanelGroup, syncClasses included) and dialog.ts (showDialog, getDialog, the dialog field,
 // createDialog). Every fixture of docs/parity/ferrum-view/fixtures/gutter.jsonl stores the `input` this module ran;
 // `run(input)` returns the output written beside it. The chunk runs in the page of tools/cm6/browser.ts
-// (oracle/cm6/order.json `engines`): the generator is docs/parity/ferrum-view/oracle/cm6/gutter/gen.ts.
+// (oracle/cm6/order.json `engines`): the generators are docs/parity/ferrum-view/oracle/cm6/gutter/gen.ts, gen-s4.ts,
+// gen-fix.ts, gen-mut.ts, gen-fix-s2.ts and gen-combo.ts (run in that order, oracle/cm6/order.json).
 //
 // An input is a program or a bare expression of the language of tools/cm6/program.ts (its header: steps, variables,
 // `if`, `out`, the language's ops, kinds, ops between steps). The chunk has no setup keys: a program mounts its views
@@ -30,7 +31,7 @@
 // call, an array whose first member is a word naming the callback (like a `label`, it shows nothing about cm6); the
 // other members are what cm6 passed or what the callback read. `log.take` takes a snapshot and empties it.
 // Positions. (pos) marks an argument, result or recorded callback argument that is a document position in UTF-16 code
-// units passing between the program and cm6; each has its row in docs/parity/ferrum-view/raw/gutter-positions.jsonl,
+// units passing between the program and cm6; each has its row in docs/parity/ferrum-view/raw/positions.jsonl,
 // which names the text it is measured on. Pixels (tops, heights, margins, rectangles), line numbers, counts, node
 // numbers, block types and directions are not positions.
 // Markers. A marker made by marker.dom, marker.identity or the callbacks below that build one is named by its `id`
@@ -276,9 +277,23 @@
 //                                   instanceof Promise}]
 //   dialog.close {of: expr}         [of.close, the effect]
 //   getDialog {view: expr, className}   [null when getDialog(view, className) is null, else its dom's className]
+// Ops of the combinations run (docs/parity/ferrum-view/oracle/cm6/gutter/gen-combo.ts; Q188: decorations that follow
+// the document) {api}
+//   ext.blocksField {widgets?, replaces?, bare?, inline?, lines?: [[pos, cls]]}   [a StateField whose first value is
+//                                   the set ext.blocks builds from widgets, replaces, bare and inline (the same
+//                                   decorations, named and sized the same), plus a line decoration
+//                                   Decoration.line({class: cls}).range(pos) for each member of lines, built with
+//                                   Decoration.set(ranges, true) (cm6 sorts them); each transaction maps it through its
+//                                   changes (value.map(tr.changes), as mirrors/cm6/language/src/fold.ts:105 and :128 keep
+//                                   their sets); provided to EditorView.decorations] widgets[*][0], replaces[*][0..1],
+//                                   bare[*][0..1], inline[*][0..1], lines[*][0] (pos): in the document of the state the
+//                                   field is created in
+//   selection.make {ranges: [[anchor, head]], main}   [EditorSelection.create(ranges.map(([a, h]) =>
+//                                   EditorSelection.range(a, h)), main), for view.mount's selection and a dispatched
+//                                   spec's selection] anchor, head (pos)
 import {EditorView, GutterMarker, gutter, gutters, lineNumbers, highlightActiveLineGutter, gutterLineClass,
   gutterWidgetClass, lineNumberMarkers, lineNumberWidgetMarker, Decoration, WidgetType, Direction,
-  showPanel, getPanel, panels, showDialog, getDialog, drawSelection} from "@codemirror/view"
+  showPanel, getPanel, panels, showDialog, getDialog, drawSelection, DecorationSet} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, StateField, StateEffect, RangeSet, RangeValue, Prec} from "@codemirror/state"
 import {Language, Program, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
@@ -444,14 +459,22 @@ o("ext.gutterLineClass", ["api"], (a, p) => gutterLineClass.of(p.ev(a.set)))
 o("ext.gutterWidgetClass", ["api"], (a, p) => gutterWidgetClass.of(p.ev(a.fn)))
 o("ext.lineNumberMarkers", ["api"], (a, p) => lineNumberMarkers.of(p.ev(a.set)))
 o("ext.lineNumberWidgetMarker", ["api"], (a, p) => lineNumberWidgetMarker.of(p.ev(a.fn)))
-o("ext.blocks", ["api"], a => {
+const blockRanges = (a: any) => {
   const rs: any[] = []
   for (const [pos, name, h, side] of a.widgets ?? []) rs.push(Decoration.widget({widget: new Blk(name, h), block: true, side}).range(pos))
   for (const [from, to, name, h] of a.replaces ?? []) rs.push(Decoration.replace({widget: new Blk(name, h), block: true}).range(from, to))
   for (const [from, to] of a.bare ?? []) rs.push(Decoration.replace({block: true}).range(from, to))
   for (const [from, to] of a.inline ?? []) rs.push(Decoration.replace({}).range(from, to))
-  return EditorView.decorations.of(Decoration.set(rs, true))
+  return rs
+}
+o("ext.blocks", ["api"], a => EditorView.decorations.of(Decoration.set(blockRanges(a), true)))
+o("ext.blocksField", ["api"], a => {
+  const rs = blockRanges(a)
+  for (const [pos, cls] of a.lines ?? []) rs.push(Decoration.line({class: cls}).range(pos))
+  const set = Decoration.set(rs, true)
+  return StateField.define<DecorationSet>({create: () => set, update: (v, tr) => v.map(tr.changes), provide: f => EditorView.decorations.from(f)})
 })
+o("selection.make", ["api"], a => EditorSelection.create(a.ranges.map(([x, y]: number[]) => EditorSelection.range(x, y)), a.main))
 o("ext.lineWrapping", ["api"], () => EditorView.lineWrapping)
 o("ext.drawSelection", ["api"], () => drawSelection())
 o("ext.theme", ["api"], a => { markRead(a.spec); return "dark" in a ? EditorView.theme(a.spec, {dark: a.dark}) : EditorView.theme(a.spec) })
