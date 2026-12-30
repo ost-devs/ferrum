@@ -288,6 +288,37 @@ tools/spec_verify.py ferrum-view check` (its first line: the outcome rows still 
 mutant's new outcome, or the run that shows the note wrong); the behaviors and fixtures you added; your questions' ids;
 then the two lines of `CLAUDE.md` "Reporting from a card".
 
+## input, combinations pilot
+
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-combo.ts docs/parity/ferrum-view/raw/input-questions.jsonl -->
+
+**Redoes:** none
+
+The pilot of the plan row "S4, combinations" (ii) (`docs/parity/ferrum-view/plan.md`; M131, `docs/decisions/method.md`
+"2026-12-30 · M131"): pairs of inputs a unit reads, each crossed alone and never together.
+
+- Write `docs/parity/ferrum-view/oracle/cm6/input/gen-combo.ts`, then name it last in `input`'s list of
+  `docs/parity/ferrum-view/oracle/cm6/order.json` (append it to that list only, after the file exists: a run on another
+  chunk runs beside yours, and its check fails on a list that names a file not yet written): about 200 programs, each drawing with `rng` of `@harness/lib` (so that
+  `ORACLE_SEED_SALT` draws new ones) several of the features the units of `mirrors/cm6/view/src/input.ts` lines 336 to
+  870 read at once: the extensions and facets the chunk's ops install, with values its fixtures use; the line
+  separators and text classes; the platform flags those units read; selections of one and of several ranges;
+  decorations and widgets. Documents short enough that the drawn features meet at one position; then a sequence of that
+  part's actions (pointer selection, copy, cut, paste, drag, drop) and reads of their results.
+- Each fixture has `item_id` null and `behaviors` empty. Write no behavior, test, positions or mutants row. An op the
+  interpreter lacks is a question in `raw/input-questions.jsonl` (ids after the last `input-q`), not a new op.
+- Read the interpreter's ops (`docs/parity/ferrum-view/oracle/cm6/input/interp.ts`, its header) and the chunk's
+  generators for their patterns, not the behaviors' texts.
+- Before it reports, `python3 tools/spec_check.py ferrum-view --chunk input` passes. The report gives:
+  - for each of the three properties of the second sample's uncrossed `input` cases (a `clipboardInputFilter` with a
+    drop whose every file is binary; a line-wise copy of one line under a `\r\n` separator, then a paste of it; a
+    line-wise copy of an empty line, then an empty paste), the fixture ids at the committed seed whose program has it,
+    and the count at each of five fresh seeds, from the generator run with `ORACLE_SEED_SALT` set, writing into
+    `.scratch/` (never into `fixtures/input.jsonl`);
+  - the pair count of `python3 tools/spec_mutants.py ferrum-view input --reach .scratch/<your dir>/reach.jsonl
+    --without gen-combo.ts`: the pairs reached together with and without your generator, and those only it reaches;
+  - the machine time of the generator's run and of the reach.
+
 ## heights and render: equivalents resting on a step not run, second sample
 
 **Redoes:** none
