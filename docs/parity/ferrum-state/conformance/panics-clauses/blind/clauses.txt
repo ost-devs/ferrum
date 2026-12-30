@@ -1,0 +1,45 @@
+# What the `# Panics` text of `EditorState::facet` says of `Invalid tab size 0`, clause by clause.
+# Each quotation is the text's; the clauses under it are what it says or implies. A place other than `thread`,
+# `clone`, `late` and `bang` is one on the building thread that reads before the engine has computed `TAB_SIZE`.
+
+# "may panic with Invalid tab size 0 for TAB_SIZE, or a facet computed from it, when the first input is 0 and one of the inputs is computed"
+may-tab            differ,same  obs == "read1" and read == "tab" and (now == "0" or was == "0") and inputs != "s" and at in ("field", "ro", "pulled", "boom") and not (inputs == "f" and (dep == "missing" or swap == "gone")) => patched in ("Invalid tab size 0", "returns 2")
+may-computed-from  differ,same  obs == "read1" and read in ("rd", "r", "d") and (now == "0" or was == "0") and inputs != "s" and at in ("field", "ro", "pulled", "boom") and not (inputs == "f" and (dep == "missing" or swap == "gone")) => match("^(Invalid tab size 0|returns [12])$", patched)
+# and only then: no other call has that message
+only-then          same,differ  not (obs == "read1" and read not in ("other", "rc") and (now == "0" or was == "0") and inputs != "s" and at not in ("late", "input", "thread", "clone", "bang")) => patched != "Invalid tab size 0"
+other-facet        same         read == "other" and at != "thread"
+caught-inside      same         read == "rc" and at not in ("thread", "input", "dep")
+finished           same         end == "done"
+already-computed   same         at == "late" or at == "bang" and now != "0" and was != "0" and not (inputs == "f" and (dep == "missing" or swap == "gone"))
+all-static         same         inputs in ("none", "s") and at != "thread"
+no-first           same         inputs == "e" and at not in ("thread", "input")
+first-not-0        same         now == "2" and was in ("-", "2") and at not in ("thread", "input", "dep") and not (inputs == "f" and (dep == "missing" or swap == "gone"))
+# "a 0 below another input never panics"
+0-below            same         below == "0" and now == "2" and was in ("-", "2") and at not in ("thread", "input", "dep")
+
+# "in a state `create` builds, the first read of TAB_SIZE then panics so, unless a message above comes first"
+create-first       differ       build == "create" and obs == "read1" and read == "tab" and now == "0" and at in ("field", "ro", "pulled", "boom") and not (inputs == "f" and dep == "missing") => patched == "Invalid tab size 0"
+create-or-above    differ       build == "create" and obs == "read1" and read == "tab" and now == "0" and at not in ("late", "bang", "clone") => patched in ("Invalid tab size 0", "Cyclic dependency between fields and/or facets", "Field is not present in this state", "A state under construction is read from a thread that is not building it")
+
+# "in a state a transaction builds, an input the start state had, none of whose `deps` the engine finds changed, keeps its value there, whatever its function would give now"
+keeps-no-deps      same         read == "tab" and was == "2" and now == "0" and prov != "new" and dep in ("none", "missing") and inputs != "f" and at in ("field", "ro", "pulled", "boom")
+keeps-unchanged    same         read == "tab" and was == "2" and now == "0" and prov != "new" and tr == "no" and swap in ("-", "no") and dep in ("doc", "sel", "D", "E") and deq == dcmp and dcmp != "n" and dcin != "n" and at in ("field", "ro", "pulled", "boom")
+keeps-found-same   same         build == "update" and read == "tab" and was == "2" and now == "0" and tr == "doc" and dep in ("D", "E") and dcmp == "n" and at == "field"
+keeps-its-0        differ       build == "reconf" and obs == "read1" and read == "tab" and was == "0" and now == "2" and dep in ("none", "doc", "sel") and at in ("field", "ro", "pulled", "boom") => patched == "Invalid tab size 0"
+changed-deps       differ       build in ("update", "after") and obs == "read1" and read == "tab" and was == "2" and now == "0" and prov != "new" and (dep == "doc" and tr == "doc" or dep == "sel" and tr in ("doc", "sel")) and at in ("field", "ro", "pulled", "boom") => patched == "Invalid tab size 0"
+found-changed      differ       build == "update" and obs == "read1" and read == "tab" and now == "0" and dep in ("D", "E") and tr == "no" and dep == "E" and dcmp == "n" and at == "field" => patched == "Invalid tab size 0"
+new-input          differ       build == "reconf" and obs == "read1" and read == "tab" and prov == "new" and now == "0" and not (inputs == "f" and (dep == "missing" or swap == "gone")) and at in ("field", "ro", "pulled", "boom") => patched == "Invalid tab size 0"
+
+# "a read made again after that panic panics with the message of a cycle"
+again              differ       obs == "read2" and build == "create" and read in ("tab", "r", "rd") and now == "0" and at in ("field", "ro", "pulled", "boom") => patched == "Cyclic dependency between fields and/or facets"
+again-anywhere     differ,same  obs == "read2" and at not in ("thread",) => match("^(returns [0-9]+|Cyclic dependency between fields and/or facets)$", patched)
+build-ended-so     differ       at == "clone" and end == "panicked" and read == "tab" or at == "bang" and build == "create" and read == "tab" and now == "0" => patched == "Cyclic dependency between fields and/or facets"
+
+# the messages the text already gave
+other-thread       differ,same  at == "thread" => match("^(returns [24]|A state under construction is read from a thread that is not building it)$", patched)
+own-input          differ       at == "input" and read == "tab" => patched == "Cyclic dependency between fields and/or facets"
+own-input-through  differ,same  at == "input" and read != "tab" => match("^(returns [0-9]+|Cyclic dependency between fields and/or facets)$", patched)
+own-dependency     differ,same  at == "dep" => match("^(returns [0-9]+|Cyclic dependency between fields and/or facets|Invalid tab size 0)$", patched)
+kept-through       differ,same  at in ("clone", "bang") and end == "panicked" => match("^(returns [0-9]+|Cyclic dependency between fields and/or facets)$", patched)
+no-field           differ       obs == "read1" and inputs == "f" and (dep == "missing" or build == "reconf" and swap == "gone") and read in ("tab", "r") and at in ("field", "ro", "pulled", "boom") and fnew != "0" => patched == "Field is not present in this state"
+no-field-through   differ,same  obs == "read1" and inputs == "f" and (dep == "missing" or build == "reconf" and swap == "gone") and at in ("field", "ro", "pulled", "boom") => match("^(returns [0-9]+|Field is not present in this state)$", patched)

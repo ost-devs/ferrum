@@ -1,0 +1,71 @@
+holds  may-tab (differ|same): differ 9936, same 8713
+         differ: P=place build=create at=field end=- read=tab fnew=- inputs=c was=- now=0 below=- prov=- dep=none tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | Invalid tab size 0 | -
+         same: P=place build=update at=field end=- read=tab fnew=- inputs=c was=2 now=0 below=- prov=- dep=none tr=no swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | returns 2 | -
+holds  may-computed-from (differ|same): differ 2048, same 3172
+         differ: P=place build=create at=field end=- read=rd fnew=- inputs=c was=- now=0 below=- prov=- dep=none tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | Invalid tab size 0 | -
+         same: P=place build=create at=field end=- read=d fnew=- inputs=c was=- now=0 below=- prov=- dep=none tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | returns 1 | -
+holds  only-then (same|differ): differ 27505, same 97077
+         differ: P=place build=create at=field end=- read=tab fnew=- inputs=c was=- now=0 below=- prov=- dep=none tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read2 | Cyclic dependency between fields and/or facets | -
+         same: P=place build=create at=field end=- read=tab fnew=- inputs=none was=- now=- below=- prov=- dep=- tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | returns 4 | -
+holds  other-facet (same): same 12682
+         same: P=place build=create at=field end=- read=other fnew=- inputs=none was=- now=- below=- prov=- dep=- tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | returns 1 | -
+holds  caught-inside (same): same 11314
+         same: P=place build=create at=field end=- read=rc fnew=- inputs=none was=- now=- below=- prov=- dep=- tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | returns 4 | -
+holds  finished (same): same 6692
+         same: P=place build=create at=clone end=done read=tab fnew=- inputs=none was=- now=- below=- prov=- dep=- tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | returns 4 | -
+holds  already-computed (same): same 11352
+         same: P=place build=create at=late end=- read=tab fnew=- inputs=none was=- now=- below=- prov=- dep=- tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | returns 4 | -
+holds  all-static (same): same 2472
+         same: P=place build=create at=field end=- read=tab fnew=- inputs=none was=- now=- below=- prov=- dep=- tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | returns 4 | -
+holds  no-first (same): same 748
+         same: P=place build=create at=field end=- read=tab fnew=- inputs=e was=- now=- below=- prov=- dep=- tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | returns 4 | -
+holds  first-not-0 (same): same 63388
+         same: P=place build=create at=field end=- read=tab fnew=- inputs=s was=- now=2 below=- prov=- dep=- tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | returns 2 | -
+holds  0-below (same): same 18896
+         same: P=place build=create at=field end=- read=tab fnew=- inputs=sc was=- now=2 below=0 prov=- dep=- tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | returns 2 | -
+holds  create-first (differ): differ 235
+         differ: P=place build=create at=field end=- read=tab fnew=- inputs=c was=- now=0 below=- prov=- dep=none tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | Invalid tab size 0 | -
+holds  create-or-above (differ): differ 272
+         differ: P=place build=create at=field end=- read=tab fnew=- inputs=c was=- now=0 below=- prov=- dep=none tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | Invalid tab size 0 | -
+holds  keeps-no-deps (same): same 900
+         same: P=place build=update at=field end=- read=tab fnew=- inputs=c was=2 now=0 below=- prov=- dep=none tr=no swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | returns 2 | -
+holds  keeps-unchanged (same): same 640
+         same: P=place build=update at=field end=- read=tab fnew=- inputs=c was=2 now=0 below=- prov=- dep=doc tr=no swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | returns 2 | -
+holds  keeps-found-same (same): same 144
+         same: P=value build=update at=field end=- read=tab fnew=- inputs=c was=2 now=0 below=- prov=- dep=D tr=doc swap=- deq=y dcmp=n dcin=y dcomb=list | read1 | returns 2 | -
+holds  keeps-its-0 (differ): differ 111
+         differ: P=place build=reconf at=field end=- read=tab fnew=- inputs=c was=0 now=2 below=- prov=raised dep=none tr=no swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | Invalid tab size 0 | -
+holds  changed-deps (differ): differ 99
+         differ: P=place build=update at=field end=- read=tab fnew=- inputs=c was=2 now=0 below=- prov=- dep=doc tr=doc swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | Invalid tab size 0 | -
+holds  found-changed (differ): differ 16
+         differ: P=value build=update at=field end=- read=tab fnew=- inputs=c was=2 now=0 below=- prov=- dep=E tr=no swap=- deq=y dcmp=n dcin=- dcomb=- | read1 | Invalid tab size 0 | -
+holds  new-input (differ): differ 2709
+         differ: P=place build=reconf at=field end=- read=tab fnew=- inputs=c was=2 now=0 below=- prov=new dep=none tr=no swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | Invalid tab size 0 | -
+holds  again (differ): differ 368
+         differ: P=place build=create at=field end=- read=tab fnew=- inputs=c was=- now=0 below=- prov=- dep=none tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read2 | Cyclic dependency between fields and/or facets | -
+holds  again-anywhere (differ|same): differ 15221, same 54536
+         differ: P=place build=create at=field end=- read=tab fnew=- inputs=c was=- now=0 below=- prov=- dep=none tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read2 | Cyclic dependency between fields and/or facets | -
+         same: P=place build=create at=field end=- read=tab fnew=- inputs=none was=- now=- below=- prov=- dep=- tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read2 | returns 4 | -
+holds  build-ended-so (differ): differ 328
+         differ: P=place build=create at=clone end=panicked read=tab fnew=- inputs=c was=- now=0 below=- prov=- dep=none tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | Cyclic dependency between fields and/or facets | -
+holds  other-thread (differ|same): differ 9524, same 44
+         differ: P=place build=create at=thread end=- read=tab fnew=- inputs=c was=- now=0 below=- prov=- dep=none tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | A state under construction is read from a thread that is not building it | -
+         same: P=place build=create at=thread end=- read=tab fnew=- inputs=none was=- now=- below=- prov=- dep=- tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | returns 4 | -
+holds  own-input (differ): differ 552
+         differ: P=place build=create at=input end=- read=tab fnew=- inputs=c was=- now=0 below=- prov=- dep=none tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | Cyclic dependency between fields and/or facets | -
+holds  own-input-through (differ|same): differ 1584, same 2376
+         differ: P=place build=create at=input end=- read=rd fnew=- inputs=c was=- now=0 below=- prov=- dep=none tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | Cyclic dependency between fields and/or facets | -
+         same: P=place build=create at=input end=- read=d fnew=- inputs=c was=- now=0 below=- prov=- dep=none tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | returns 1 | -
+holds  own-dependency (differ|same): differ 1438, same 1842
+         differ: P=place build=create at=dep end=- read=tab fnew=- inputs=c was=- now=0 below=- prov=- dep=E tr=- swap=- deq=y dcmp=y dcin=- dcomb=- | read1 | Invalid tab size 0 | -
+         same: P=place build=create at=dep end=- read=tab fnew=- inputs=c was=- now=2 below=- prov=- dep=E tr=- swap=- deq=y dcmp=y dcin=- dcomb=- | read1 | returns 2 | -
+holds  kept-through (differ|same): differ 2656, same 9788
+         differ: P=place build=create at=clone end=panicked read=tab fnew=- inputs=c was=- now=0 below=- prov=- dep=none tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | Cyclic dependency between fields and/or facets | -
+         same: P=place build=create at=clone end=panicked read=d fnew=- inputs=c was=- now=0 below=- prov=- dep=none tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | returns 1 | -
+holds  no-field (differ): differ 114
+         differ: P=place build=create at=field end=- read=tab fnew=- inputs=f was=- now=0 below=- prov=- dep=missing tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | Field is not present in this state | -
+holds  no-field-through (differ|same): differ 122, same 24
+         differ: P=place build=create at=field end=- read=tab fnew=- inputs=f was=- now=0 below=- prov=- dep=missing tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | Field is not present in this state | -
+         same: P=place build=create at=field end=- read=d fnew=- inputs=f was=- now=0 below=- prov=- dep=missing tr=- swap=- deq=- dcmp=- dcin=- dcomb=- | read1 | returns 1 | -
+
+checks passed

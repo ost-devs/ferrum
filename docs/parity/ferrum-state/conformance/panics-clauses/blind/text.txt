@@ -1,0 +1,9 @@
+/// On that thread, a read of [`EditorState::TAB_SIZE`], or of a facet computed from it, may also panic with
+/// `Invalid tab size 0` (`state.imp.012`): only when the first input of `TAB_SIZE` is 0, one of its inputs is
+/// computed ([`Facet::compute`], [`Facet::compute_n`], [`Facet::from`]) and its output is not computed yet. An
+/// input of 0 below another never makes it panic. In a state [`EditorState::create`] is building, the first read of
+/// `TAB_SIZE` then panics, with this message unless one of those above comes first. In a state a transaction is
+/// building it may return: a computed input that the start state has, and none of whose `deps` the engine finds
+/// changed, keeps the value it has there, 0 or not, whatever its function would give now. Once a read has panicked
+/// with this message, or the build has ended with it, a later read of `TAB_SIZE` on the same state and thread panics
+/// with `Cyclic dependency between fields and/or facets`.
