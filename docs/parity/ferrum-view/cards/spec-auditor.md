@@ -164,15 +164,6 @@ Chunk `decoration`. Scope: the units of `mirrors/cm6/view/src/active-line.ts`, `
 alone in its chunk of the set, and a deletion covering that chunk, as `view.Decoration^replace.B3` in
 `docs/parity/ferrum-view/raw/behaviors.jsonl` states it.
 
-## heights combination generator
-
-**Redoes:** none
-
-Chunk `heights`. Scope: the units of `mirrors/cm6/view/src/heightmap.ts` and `viewstate.ts`, and the `EditorView`
-members of the viewport, heights and scaling your chunk's ops call. Fixtures from F0728; questions from `heights-q18`. Known pair: a non-empty inline
-replaced range with a height map, as `view.WidgetType.estimatedHeight.B1` in
-`docs/parity/ferrum-view/raw/behaviors.jsonl` states it.
-
 ## view combination generator
 
 **Redoes:** none

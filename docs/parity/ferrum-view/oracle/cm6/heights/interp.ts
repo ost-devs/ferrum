@@ -187,6 +187,11 @@
 //                                     asFunction is true]
 //   ext.decorations {set: expr, asFunction?}   [EditorView.decorations.of(set), or of(() => set) when asFunction]
 //   ext.outerDecorations {set: expr} [EditorView.outerDecorations.of(set)]
+//   ext.decorationsField {set: expr, outer?}   [a StateField starting at set and mapping it through each
+//                                     transaction's changes (set.map(tr.changes), as mirrors/cm6/language/src/fold.ts:105,
+//                                     :128 keep their sets), provided to EditorView.decorations, or to
+//                                     EditorView.outerDecorations when outer is true: a set that follows the document
+//                                     (the combinations generator, gen-combo.ts; Q188)
 //   ext.theme {spec}                 [EditorView.theme(spec)]
 //   ext.lineSeparator {sep}          [EditorState.lineSeparator.of(sep)]
 //   ext.updateLog {log: expr}        [EditorView.updateListener.of(u => log.push({viewportChanged, viewportMoved,
@@ -289,7 +294,7 @@
 import {Language, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
 import {Decoration, WidgetType, BlockType, BlockInfo, EditorView, ViewPlugin, drawSelection, __test} from "@codemirror/view"
-import {Text, EditorState, ChangeSet, EditorSelection, StateEffect} from "@codemirror/state"
+import {Text, EditorState, ChangeSet, EditorSelection, StateEffect, StateField} from "@codemirror/state"
 // not exported by the package: the same module file the package's index.ts loads (esbuild resolves the path, so this
 // is the one module instance, with the one heightChangeFlag)
 import {heightRelevantDecoChanges} from "../../../../../../.harness/view/cm6/view/src/heightmap"
@@ -471,6 +476,8 @@ o("ext.height", ["api"], a => EditorView.editorAttributes.of({style: `height: ${
 o("ext.contentAttributes", ["api"], a => { const attrs = a.attrs; markRead(attrs); return EditorView.contentAttributes.of(a.asFunction ? () => attrs : attrs) })
 o("ext.decorations", ["api"], (a, p) => { const set = p.ev(a.set); return EditorView.decorations.of(a.asFunction ? () => set : set) })
 o("ext.outerDecorations", ["api"], (a, p) => EditorView.outerDecorations.of(p.ev(a.set)))
+o("ext.decorationsField", ["api"], (a, p) => { const set = p.ev(a.set), facet = a.outer ? EditorView.outerDecorations : EditorView.decorations
+  return StateField.define<any>({create: () => set, update: (s, tr) => s.map(tr.changes), provide: f => facet.from(f)}) })
 o("ext.theme", ["api"], a => { markRead(a.spec); return EditorView.theme(a.spec) })
 o("ext.lineSeparator", ["api"], a => EditorState.lineSeparator.of(a.sep))
 o("ext.updateLog", ["api", "callbacks"], (a, p) => { const log = p.ev(a.log); return EditorView.updateListener.of(u => log.push({
