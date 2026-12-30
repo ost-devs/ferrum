@@ -266,7 +266,7 @@ add({name: "s4.widthChange.noWrap", variants: AA, item: "view.cm6.039", behavior
 // ===== Function-valued decorations do not reach the height map (viewstate.ts:689, staticDeco): an inline widget's
 // estimatedHeight (100, height-relevant) counts only from a decoration set given directly. Detached views keep the
 // estimates (no measure). A block widget cannot be given through a function at all: the view's tile builder throws
-// RangeError("Block decorations may not be specified via plugins") (buildtile.ts:530, raw/render-throws.jsonl).
+// RangeError("Block decorations may not be specified via plugins") (buildtile.ts:530, raw/throws.jsonl).
 add({name: "s4.functionDeco.estimatedHeight", variants: ["ascii"], item: "view.cm6.136", behaviors: ["staticDeco.B1",
   "WidgetType.estimatedHeight.B1", "EditorView.contentHeight.B1", "ViewState.constructor.B1"], run: p => {
   const out: any = {}

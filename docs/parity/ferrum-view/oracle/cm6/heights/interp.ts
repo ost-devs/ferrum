@@ -20,7 +20,7 @@
 // as expressions are always <expr>. Lists of <expr> are written [expr].
 // Positions. (pos) marks an argument or result that is a position, an offset or a length in UTF-16 code units of a
 // document the program holds (a Text built by text.of, text.doc, text.replace or changes.apply) and that passes
-// between the program and cm6. raw/heights-positions.jsonl gives, per mark, the text it is measured on. Heights,
+// between the program and cm6. raw/positions.jsonl gives, per mark, the text it is measured on. Heights,
 // tops, pixel values, sides, line numbers, counts of nodes and indexes into a heights array are not positions.
 // Harness ops (the language's and `add`) compute on the numbers they are given and are not marked.
 //

@@ -1,4 +1,4 @@
-// heights (a), part 1: the values the behaviors of raw/heights-behaviors.jsonl state for heightmap.ts.
+// heights (a), part 1: the values the behaviors of raw/behaviors.jsonl state for heightmap.ts.
 // Run from the repository root:
 //   npx tsx --tsconfig .harness/view/tsconfig.json docs/parity/ferrum-view/oracle/cm6/heights/probe-heightmap-a.ts
 // Prints one JSON line per labelled case: {case, value}. Uses the package's `__test` export (index.ts:30), as

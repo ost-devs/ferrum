@@ -1,4 +1,4 @@
-// heights (a), part 2: the values the behaviors of raw/heights-behaviors.jsonl state for viewstate.ts, the
+// heights (a), part 2: the values the behaviors of raw/behaviors.jsonl state for viewstate.ts, the
 // EditorView members of the chunk (editorview.ts:96-108, :626-681, :821-850) and dom.ts isScrolledToBottom.
 // A page probe (tools/cm6/page_probe.ts header): run from the repository root with
 //   npx tsx --tsconfig .harness/view/tsconfig.json tools/cm6/page_probe.ts docs/parity/ferrum-view/oracle/cm6/heights/probe-viewstate-a.ts
