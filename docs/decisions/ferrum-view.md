@@ -1553,3 +1553,120 @@ Does Ferrum reproduce each one, and is the better result recorded?
 - The behaviors' texts: `view.rectanglesForRange.B3`, `B8`, `B9`, `B11`; `view.drawForWidget.B1`; `view.getBase.B1`, `B2`; `view.gutterView.provide.B2`; `view.scrollPastEnd.plugin.update.B1`. Each was read in `raw/behaviors.jsonl` and states cm6's result with the question's case.
 - The fixtures `layer` F0103, F0104, F0303 and F0304, by a script: the piece of height -1.609375.
 - The six rows were checked by a script: their behaviors exist in `raw/behaviors.jsonl`.
+
+## 2026-12-30 · S5 call 5 (1): D4 (3), what the contract carries, the walk of `scrollRectIntoView`, character bounds; Q86, Q87, Q123, Q127, Q128
+
+The consultant, at S5 call 5 (`question ferrum-view`).
+
+**Question.** D4's third part: what the core asks a surface, and asks it to do, for drawing and input. With it:
+- Q86, Q87 and Q128: what a contract row lists. A row marked `kept: false` for a reach whose dropped code stores data kept code reads (Q86, `InputState.ensureHandlers`); an order to the surface with nothing read back (Q87, the platform's selection); a measure that a dropped flush requests at every press, paste and key down (Q128), with three rows naming calls Ferrum does not make.
+- Whether the core computes `scrollRectIntoView`'s walk between the containers a surface reports (`mirrors/cm6/view/src/dom.ts:221-232`), or each surface does; the plan's stage decisions hold finding the containers to be a surface's (M124).
+- Q123 and Q127: how many rectangles a character-bounds answer has and in which unit, and what it gives for positions not drawn.
+- E246 and E256, which this call reads.
+
+**Decision.** The contract's part 3 is `design.md` §3.5: questions 25 to 31, what the core asks the surface to do, the walk, the character bounds.
+- *What a row lists (Q86).* A row lists what kept code asks and every order whose effect someone can observe, also when nothing is read back. `kept: false` marks a reach whose every effect is the DOM path's own. A value that dropped code stores and kept code reads is computed by the core as cm6 computes it and specified by behaviors, not asked: the handler table `ensureHandlers` stores (`view.computeHandlers.B2`), the lengths and synced flag `CompositeTile.sync` writes. `contracts:view:14` stays as it is. Whether D8's entry points tell a surface, per event type, that the core can prevent its default (what a passive listener tells a browser) is call 7's form; an observer of a type with no handler cannot prevent the default, as under cm6's passive listener.
+- *The platform's selection (Q87).* An order of the contract: the surface shows the state's main selection, with the head's association, as its platform's selection, where cm6's kept code calls `DocView.updateSelection` and would write, and puts the caret on the associated side at a wrap where `ViewState.measure` calls `enforceCursorAssoc`. The DOM mapping and the browser workarounds stay `DROP` in `raw/units.jsonl`, with their reasons; the rows of `view.cm6.014`, `.017`, `.046` and of `view.cm6.003` hold the order as they are.
+- *A measure after an event (Q128).* The core requests a measure at each pointer press, each paste into a state that is not read-only, and each key down whose key code is not 229. The three rows that name pending-key and flush calls get a sentence saying the core asks none of them (*Contracts after call 5*, the plan's "Runs ordered").
+- *The walk.* The core computes it: over the containers the surface reports from the content outward (question 25), each move, the rectangle moved by the scroll made and clipped to the container, `nearest` after a move made in full, the margins inside a container dropped, the end after a fixed or sticky container or the window. Finding the containers stays the surface's. `raw/units.jsonl`'s reason for `dom.ts:134` now says so.
+- *Q123.* One rectangle per unit of the input method's request, in the unit its protocol counts (UTF-16 for `EditContext`, TSF and `NSTextInputClient`). Each unit gets the rectangle of the character it belongs to, so both units of an astral character get the character's.
+- *Q127.* Reproduced: a position with no rectangle repeats the previous one or gives `(0, 0, 0, 0)`. A better answer for positions not drawn is `view.imp.042`, a candidate evaluated at the first surface crate's plan.
+- *E246* (the S5 part): no question asked of the platform was found outside `raw/contracts.jsonl` in the rows of `render` and `input`. *E256* (the S5 part): of the `kept: false` rows of `render` and `input` and `contracts:view:14`, four reach code whose result kept code reads (`view:14` the handler table; `render:7` and `:22` the widget buffers; `render:14` and `:22` the lengths and synced flag); each such read is held by a kept row (`contracts:render:10`, `:11`, the row of `view.cm6.014` naming `DocView.updateInner`) or a behavior, so no question was hidden; the rule above says what such a row is.
+
+**Why.**
+- *Q86.* The contracts file is the input of what a surface must do (`docs/workflow/specification.md` §7). A test writer reads `kept: false` as "the fake needs nothing". That is true of a handler table: the core computes it and runs it, and a fake has nothing to answer. Making the row kept would ask a fake for a table it cannot give. The data is behavior, and its behaviors exist with fixtures.
+- *Q87.* Without `drawSelection`, the selection and caret the person editing sees are the platform's own, written by `updateSelection`; an input method and a screen reader read the platform's selection too (D8). A surface not told when to place it shows a stale caret. That is observable with nothing read back, so the order belongs in the contract. Which nodes represent the position, and the equivalence test that avoids rewriting it, exist for the DOM (`forceSelection` is set for Chrome and IE quirks, `docview.ts:96`); a surface has its own.
+- *Q128.* With no DOM change found, `DOMObserver.flush` requests a measure (`mirrors/cm6/view/src/domobserver.ts:412-414`). cm6's own EditContext mode, which D8's protocol is shaped after, takes that branch at every such event, since typing there mutates no DOM. The fixtures were recorded with it. Leaving it out would change when measure plugins run after a press with no transaction, for no gain; a measure that finds nothing changed costs one read of the geometry, and a press or key that changes something measures anyway.
+- *The walk.* What it computes is an editor's behavior: an editor inside an application's scrolling pane (an outliner, notes embedded in a note) keeps the cursor in view and does not realign the outer pane once the inner one has shown it (`view.scrollRectIntoView.B9`, fixtures F0328 to F0330, F0338, F0339, F0358 to F0365). Each surface coding it would make that behavior depend on the surface and leave those fixtures checking only the fake. What each container is, and whether it can scroll, a browser computes from CSS; a native toolkit knows its own views, so that part is the surface's, and the fake keeps cm6's browser rules (B8) for the fixtures.
+- *Q123.* An input method indexes the rectangles by its own unit; a list of another length would misplace every rectangle after the first multi-unit character. The three platform protocols the D8 decision names count UTF-16 units (`EditContext` by specification; TSF's ACP offsets and `NSRange` are UTF-16; a deduction from those APIs' documented units, which call 7's `rust-researcher` run reads). A position between two units of one character has no counterpart under D1, so cm6's value there is no floor; giving the character's rectangle is what an input method expects for each of its units. No fixture records a request over the second unit of an astral character (F1025's astral character lies outside its requests).
+- *Q127.* No class of D11 covers it, and the result depends on what the person sees only when a composition runs across or outside the viewport, where cm6 scrolls the selection into view on most edits. What a native input method asks for off-screen text is not known, so the better answer waits for a surface where it can be observed.
+
+**Alternatives.**
+- *Q86, make such rows kept.* Lost: the meaning of `kept: false` as "the fake needs nothing"; a fake asked for data the core computes.
+- *Q87, leave the platform's selection to each surface's own reading of the state.* Lost: the moments cm6 places it (after a redraw, at focus), which a caret shown by the platform needs.
+- *Q128, request no measure.* Lost: cm6's timing on its EditContext path and the fixtures as recorded.
+- *The walk, each surface's.* Lost: one tested implementation of B9's rules for nested scrolling.
+- *Q123, one rectangle per byte or per character.* Lost: the platform's indexing; the reader D8 gives positions is for positions, while a list's length is what the platform counts.
+
+**Confidence.** High on Q86's rule, Q87 and the walk. High on Q128, which keeps the recorded timing. Medium-high on Q123: the unit of each native protocol is a deduction until call 7's run reads them. High on Q127's floor.
+
+**Reopens.** Call 7's run showing a native protocol that counts bounds in another unit (Q123). A surface toolkit that cannot report its scroll containers or set their offsets synchronously (the walk). A fixture in which the measure of Q128 changes an output when no change was dispatched.
+
+**Expectations.** None new. E246 and E256 take partial results (the ledger).
+
+**Binding text.** `docs/parity/ferrum-view/design.md` §3.5. `raw/units.jsonl`: the reason of `mirrors/cm6/view/src/dom.ts:134 scrollRectIntoView`. `raw/improvements.jsonl`: `view.imp.042`. `plan.md` "Runs ordered": *Contracts after call 5*. `questions.md`: Q86, Q87, Q123, Q127 and Q128 removed.
+
+**Checked against.**
+- The rows of `raw/contracts.jsonl` of `render` (22) and `input` (42), read whole, with `contracts:view:7` and `:14`. The mismatch rows of `raw/verify-1/verify-contracts-render.jsonl` (rows 3, 6, 8, 9, 10, 11, 13, 16, 22) and `verify-contracts-input.jsonl` (1, 3, 5, 6, 8, 19, 21, 28, 33, 37, 38), each corrected in its row as read.
+- `mirrors/cm6/view/src/input.ts:95-145`, `:385-399`; `domobserver.ts:403-425`; `dom.ts:105-238`; `extension.ts:344-372`; `docview.ts:526-570`.
+- `raw/units.jsonl`: the rows of `dom.ts:134`, `InputState.ensureHandlers`, `DocView.updateSelection`, `DocView.enforceCursorAssoc`, read by a script. `raw/behaviors.jsonl`: `view.scrollRectIntoView.B1` to `B9`, `view.computeHandlers.B2`, `view.InputState.runHandlers.B1`, `view.EditorView.measure.B15`, `view.ViewState.measure.B19`, `view.EditorView.focus.B1`, `view.EditContextManager.constructor.B6`, by a script.
+- F1025 of `fixtures/input.jsonl`: its requests are 103..113 and 601..604, and its astral character is at 0..2.
+- `tools/spec_check.py` has no check of `raw/improvements.jsonl` (call 4's search). *Contracts after call 5* edits `raw/contracts.jsonl`, which the orchestrator writes (`docs/workflow/specification.md` §7).
+
+## 2026-12-30 · S5 call 5 (2): coordinates beside widgets, and a block wrapper's spacing; Q136, Q137, Q145, Q146, Q148
+
+The consultant, at S5 call 5, after "(1)", which binds these.
+
+**Question.**
+- Q136, Q145: an inline replacement whose element wraps gives, at any offset after its start, its first client rectangle.
+- Q137, Q146: coordinate resolution chooses among widget buffers and the line-end break, which Ferrum does not draw, and measures them.
+- Q148: `measureVisibleLineHeights` gives a wrapper's top space to the first measured block when the wrapper starts before the viewport, and drops its bottom space when the viewport ends inside it.
+
+**Decision.**
+- *Q136, Q145.* Reproduced as `view.WidgetTile.coordsInWidget.render.B3` states. The caret at the element's end is `view.imp.040`, scheduled for the improvement delta.
+- *Q137, Q146.* The core resolves over cm6's tree with its buffers and line-end break as zero-length leaves that are not drawn, so `resolveInline`'s and `onSameLine`'s choices are cm6's; where cm6 measures a buffer or a break, the core asks the surface for a caret box (questions 26 and 27 of `design.md` §3.5). The fake gives what the page gave. Passing over buffers for coordinates is `view.imp.041`, a candidate at the improvement delta.
+- *Q148.* Reproduced: `view.DocView.measureVisibleLineHeights.render.B4` already states it with fixtures (`MV.fromInsideWrapper`, `MV.wrapperAtEnd`). Attributing the space at the viewport's edges otherwise is `view.imp.043`, a candidate whose reference run decides whether any line top differs.
+
+**Why.**
+- *Reproduce first.* None falls in a class of D11: each is cm6's logic on numbers a browser gives, for inputs Ferrum's types express. D16 makes a replacing improvement a delta on code shown equal to cm6, and none of these changes an API.
+- *Why buffers stay as leaves.* They are zero-length children of cm6's tree, and their flags decide which leaf a position resolves to (`tile.ts:318-324`). Removing them changes which tile answers, beyond the measured box (case `I.wrapHiddenNoBuffers` gives another visual line). Kept as undrawn leaves, they cost the core a leaf kind and a surface one question, which any text system answers: a caret box at a widget's edge. The fake applies the page's box, as call 4's fake applies the browser's rules (`design.md` §3.4).
+- *Why `view.imp.041` is a candidate.* The buffers exist so a browser's native caret has a place beside uneditable content (`tile.ts:492-494`); a surface that draws the caret from the core's coordinates does not need it, and live preview puts hidden replacements at wrap points often. But skipping them also changes `onSameLine` and the after-widget case, which no run has listed, so the reference run comes before the choice.
+- *Why `view.imp.040` is scheduled.* For an offset after the start, the loop walks from the back and its stop condition ignores the height test the offset-0 arm has, so it always ends at the first rectangle (a deduction from the code's structure; no comment or CHANGELOG entry says it is meant). The harm is concrete for the first consumer: a long rendered link that wraps puts the caret on the wrong visual line.
+- *Why `view.imp.043` is only a candidate.* The space is attributed to the next measured block; the total over the measured range looks right, and the lines above are measured when they enter the viewport (a deduction, not run). Whether a line's top moves while scrolling through a wrapper needs the run its reference names.
+
+**Alternatives.**
+- *Draw no buffers and resolve without them in the floor.* Lost: the floor equal to cm6 on `view.LineTile.resolveInline.render.B4`'s fixtures (F1042 to F1045 among them), with no evidence yet of every case it changes.
+- *Ask the surface for a buffer element.* Lost: a browser workaround copied into every surface; a caret box at a widget's edge is the same answer in native terms.
+- *Fix Q136 in the floor.* Lost: the floor shown equal to cm6, which D16's delta builds on.
+
+**Confidence.** High on reproducing each. Medium-high on `view.imp.040`'s reference patch. Medium on whether `view.imp.041` and `.043` will be adopted, until their runs.
+
+**Reopens.** A reference run that changes a fixture outside its row's behaviors. A surface that cannot give a caret box at a widget's edge.
+
+**Expectations.** None new.
+
+**Binding text.** `docs/parity/ferrum-view/design.md` §3.5 ("Coordinates beside widgets", questions 26, 27). `raw/improvements.jsonl`: `view.imp.040`, `.041`, `.043`. `questions.md`: Q136, Q137, Q145, Q146 and Q148 removed.
+
+**Checked against.**
+- `mirrors/cm6/view/src/tile.ts:300-345`, `:360-375`, `:450-468`; `buildtile.ts:103-110`, `:231-241`; `theme.ts:290-295`; `mirrors/cm6/view/CHANGELOG.md` 6.4.1.
+- `raw/behaviors.jsonl`: `view.LineTile.resolveInline.render.B1` to `B6`, `view.WidgetTile.coordsInWidget.render.B1` to `B4`, `view.DocView.measureVisibleLineHeights.render.B1` to `B5`, read by a script with their fixtures; each row's behaviors exist with the item named.
+
+## 2026-12-30 · S5 call 5 (3): the figures of calls 6 to 18, and what every call reads of this file
+
+The consultant, at S5 call 5, as E319 asks once a call passes 1.3 of its figure.
+
+**Question.** Call 4 came in at 1.38 of its figure (276,943 against 200,000, its ledger row), above the 1.3 of E319. Calls 1 to 3 came in at 1.20, 1.19 and 1.12. What figures calls 6 to 18 carry, and whether a cause of the overrun is one the plan can remove.
+
+**Decision.**
+- The figures of calls 6 to 18 are multiplied by 1.19, the median ratio of calls 1 to 4, and rounded to 10,000. S5's row now reads 4,660,000: calls 1 to 4 as measured (1,058,778), call 5 at its 250,000, calls 6 to 18 at their refit figures (3,350,000).
+- The common list reads, of the S5 entries of this file, each heading with its **Decision.** and **Reopens.** paragraphs, by a command the plan gives, and an entry whole only where a question of the call bears on it.
+
+**Why.**
+- *The median, not the mean.* The rule refits on the median so that one run does not move a figure (M62). Call 4 compacted once at 271,072 tokens and read again what it had read, which a call with less to read does not repeat. The mean, 1.22, would price that into every later call.
+- *A cause that grows.* The common list read every S5 entry whole. Those entries were 77,644 bytes after this call's three, growing about 15,000 bytes a call; at that rate call 18 would read about 270,000 bytes, about 117,000 tokens at 2.3 bytes a token, before its own subject. What binds a later call is already in `design.md`, in the rows of `raw/`, and in each entry's decision; the reasons and alternatives are read when the call's question touches the entry. The command printed 22,839 bytes for the nine entries at this call, measured in this call.
+- *The cut and the factor together.* The cut removes growth that calls 1 to 4 had only partly paid, so the factor is not lowered for it: calls 1 to 3 read a short list and still came in near 1.17.
+
+**Alternatives.**
+- *The mean, 1.22.* Lost: a compaction priced into every call.
+- *No cut.* Lost: a reading that grows with every call, to about 117,000 tokens at call 18 (a projection at the rate above).
+- *A tool option in place of the command.* Equivalent; a command in the plan is enough for one stage's calls.
+
+**Confidence.** Medium on the figures, as any refit on four calls. High that the cut loses no binding text.
+
+**Reopens.** A later call above 1.3 of its refit figure. A decision of a later S5 call reopened for a reason written only in an earlier entry's **Why.** that the call did not read (E319's second clause).
+
+**Expectations.** E319, partial result.
+
+**Binding text.** `docs/parity/ferrum-view/plan.md`, "S5: the calls": "What every call reads", the figures of rows 6 to 18, the row "S5".
+
+**Checked against.** The ledger rows of S5 calls 1 to 4 (`docs/progress/ledger.jsonl`, tokens 298,801, 237,602, 245,432 and 276,943). The plan's figures of rows 6 to 18, read before refitting. The command, run in this call on this file after the entries "(1)" and "(2)": 22,839 bytes and nine headings with a **Decision.** paragraph; the entries whole from "S5 (1)" on, 77,644 bytes (`wc -c`).

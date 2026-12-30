@@ -476,33 +476,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** The behaviors of view.cm6.014 and view.cm6.062 at S4's matcher.
 - **Raised by.** spec-auditor (view lister, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question view-q10, item view.cm6.014).
 
-## Q86. A row with kept false says no kept code reads what EditorView.updatePlugins asks of the platform, while the handler table that call stores is read by kept code.
-- **Found.**
-  - Line 14 of the rows of chunk view in raw/contracts.jsonl (1-based) has kept: false for mirrors/cm6/view/src/editorview.ts:386 EditorView.updatePlugins, and its question says updatePlugins asks nothing of the surface that kept code reads; it reaches the platform only through InputState.ensureHandlers (input.ts:127, disposed DROP in raw/units.jsonl).
-  - ensureHandlers ends with this.handlers = handlers (mirrors/cm6/view/src/input.ts:141); InputState.runHandlers reads this.handlers[type] (input.ts:115-118) and is on the kept row of view.cm6.053.
-  - The same call is on kept rows for the constructor (editorview.ts:212) and setState (editorview.ts:375); updatePlugins makes it at editorview.ts:407 when the plugin specs changed.
-  - The S4 contracts via run appended the fact to the row's question; its card does not let it change kept.
-- **Open because.** The rule for kept (tooltip-q10, tools/chunk_checks.py PRE_VIA) and the disposition of ensureHandlers say how a reach is recorded, not whether a reach whose platform part is DROP but which also stores state that kept code reads makes the row kept. No decision settles which of the two the row is.
-- **Bears on it.**
-  - The three calls of ensureHandlers sit on rows of two kinds: kept for the constructor and setState, kept false for updatePlugins.
-  - Deduction: what a test-writer reads from a kept false row is that a fake needs nothing for it; the handler table updatePlugins rebuilds is what runHandlers dispatches to after the plugins change.
-  - Not probed.
-- **Blocks.** S5's contracts of view (the platform protocol's rows); the join is not blocked.
-- **Raised by.** orchestrator, from the S4 contracts via run of view, heights, decoration and extension, 2026-12-25 (chunk question view-q12, item none).
-
-## Q87. Writing the platform's selection is a dropped unit in its dispositions and an order asked of the surface in the contracts rows.
-- **Found.**
-  - DocView.updateSelection and DocView.enforceCursorAssoc are disposed DROP in raw/units.jsonl with the reason 'A DOM position or selection, for the browser's own selection and events; a surface maps its own nodes (D7, D8)'.
-  - The reason for EditorView.focus (editorview.ts:883, CONTRACT) says writing the DOM selection (dom.ts:307-327, docview.ts:162) is a browser's.
-  - The contracts row of view.cm6.046 (line 7 of the rows of chunk view in raw/contracts.jsonl) says focus asks the surface to place the native selection from the state's selection.
-  - To match it the S4 contracts via run put the calls of updateSelection on the kept rows view.cm6.014, view.cm6.017 and view.cm6.046 of the rows of chunk view in raw/contracts.jsonl, and of enforceCursorAssoc on view.cm6.003 of the rows of chunk heights in raw/contracts.jsonl, each saying kept code reads nothing back.
-- **Open because.** The dispositions and the contracts rows were written at different steps (S1, S4); neither D7, D8 nor tooltip-q10 says whether an order the core gives the surface with nothing read back belongs in the contract.
-- **Bears on it.**
-  - Observable to an embedder: after an update that redrew, or a focus, cm6 sets the native selection; whether a surface is told when to do so is what the rows say and the dispositions do not.
-  - The imprecise positions updateSelection records are read only by DOMChange's constructor (domchange.ts:24, DROP), per the run's report; not checked further.
-- **Blocks.** S5's contracts and design of view (the platform protocol under D8); the join is not blocked.
-- **Raised by.** orchestrator, from the S4 contracts via run of view, heights, decoration and extension, 2026-12-25 (chunk question view-q13, item view.cm6.046).
-
 ## Q89. On iOS, cm6's keymap counts the platform as mac while keyName's Cmd+Shift rule does not, and the surface's one answer to which system runs does not tell the two apart
 - **Found.**
   - mirrors/cm6/view/src/browser.ts:15 (default export, mac): mac is `ios || /Mac/.test(nav.platform)`; keymap.ts:79 (currentPlatform) compiles the keymap for "mac" when it is true (Mod- is Meta, the `mac` field is read).
@@ -904,17 +877,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** The text-input entry point's behavior when editable is false (S4 matcher; S5 design).
 - **Raised by.** spec-auditor (input lister part 3, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question input-q23, item view.cm6.063).
 
-## Q123. cm6 answers a character-bounds request with one rectangle per UTF-16 code unit
-- **Found.**
-  - mirrors/cm6/view/src/domobserver.ts:631-637: the handler loops over every editor position from rangeStart to rangeEnd, calls coordsForChar(i) for each and returns updateCharacterBounds(e.rangeStart, rects); an astral character gets two rectangles, the second from coordsForChar between its two halves
-  - a null result repeats the previous rectangle, or gives an empty one (:633-634)
-- **Open because.** D1 makes positions UTF-8 bytes and D8 gives a reader for positions arriving in another unit; neither says how many rectangles the answer has, or in which unit.
-- **Bears on it.**
-  - An input method that indexes rectangles by its own unit receives a list whose length depends on the unit cm6 uses: non-ASCII text (astral characters, every multi-byte character under D1) gets a different count in each unit
-  - What coordsForChar returns at a position between surrogate halves was not verified
-- **Blocks.** The shape of the character-bounds answer in the protocol (S5 design) and its fixtures (S4 matcher).
-- **Raised by.** spec-auditor (input lister part 3, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question input-q24, item view.cm6.055).
-
 ## Q125. The content attributes hold the crosshair declaration once per crosshairCursor extension, where the browser's style attribute shows it once
 - **Found.**
   - Each crosshairCursor call builds its own ViewPlugin and contentAttributes provider (mirrors/cm6/view/src/rectangular-selection.ts:107-132, view.crosshairCursor.B7)
@@ -942,33 +904,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Not verified: whether a trusted native drag in a browser can end with a drop at the dragged range's start (the fixtures fire untrusted drop events at cm6's own coordinates)
 - **Blocks.** Nothing in S4: F0915, F0916, F0933 and F0934 record cm6's result. The S5 approval of view.dropText.B3 and view.dropText.B4 as written.
 - **Raised by.** spec-auditor (S4 input matcher, part 2), 2026-12-25 (chunk question input-q27, item view.cm6.065).
-
-## Q127. cm6 answers a character-bounds request for positions outside the rendered viewport with the rectangle of the last rendered position before them, as if it were theirs
-- **Found.**
-  - mirrors/cm6/view/src/domobserver.ts:629-637 (EditContextManager.constructor, handlers.characterboundsupdate): each position's rectangle is view.coordsForChar(i); a null result repeats the previous position's rectangle (prev), or gives new DOMRect (0, 0, 0, 0) when no earlier position in the request had one
-  - coordsForChar is null for a position outside the drawn viewport, so the repetition is not limited to line breaks and empty lines: fixture F0990 (case E.boundsViewport, gen-s4-3.ts; 2000 lines of 'ab', viewport 0..107): the request 102..112 gives the rectangles of 102..106 and then the rectangle of 106, [14, 789, 8, 19], for each of 107..111; the request 600..603 gives three rectangles (0, 0, 0, 0). F1025 is the astral variant
-  - behavior view.EditContextManager.constructor.B6 (corrected in this run to name the case); question input-q24 covers the number of rectangles and the unit, not the values for unrendered positions
-- **Open because.** D8 (.claude/rules/decisions.md) lists requests for character bounds among what the text-input protocol receives and does not say what an answer holds for a position the engine has not laid out; the window that bounds the request in cm6 is disposed DROP (raw/units.jsonl EditContextManager.resetRange), so under D8 a request can name any position of the document.
-- **Bears on it.**
-  - Why cm6 does it: the code's fallback is written for a null coordsForChar in general (no comment, no CHANGELOG entry found for the viewport case); null outside the viewport comes from the browser-drawn DOM existing only for the viewport, a limit of cm6's rendering, while the fallback itself is the editor's way to give the input method one rectangle per position (deduction from the code structure)
-  - Observable for the platform's input method, which places its candidate window from these rectangles: a request crossing the viewport's edge receives, for the unrendered positions, a repeated rectangle on the last rendered line, and a request wholly outside receives empty rectangles at (0, 0)
-  - Cases: large documents (anything longer than the viewport), a composition or selection near the viewport's edge, scrolling during a composition; what a platform input method asks for when the selection is outside the viewport was not verified
-  - Fixtures F0990 and F1025 hold cm6's values; a Ferrum answer that lays out the asked positions would differ from them for positions 107..111 and 600..602
-- **Blocks.** The values of the character-bounds answer for unrendered positions in the protocol's design (S5) and the conformance of F0990 and F1025.
-- **Raised by.** spec-auditor (input matcher part 3, S4 item 2), 2026-12-25 (chunk question input-q28, item view.cm6.055).
-
-## Q128. A flush of the DOM observer, disposed DROP, schedules the kept measure loop at every press, every paste of a state that is not read-only and every keydown other than 229, and three contracts rows of input still name calls that are not ported.
-- **Found.**
-  - mirrors/cm6/view/src/domobserver.ts:412-414 (DOMObserver.flush, DROP): when it finds no DOM change it calls view.requestMeasure(); EditorView.requestMeasure and measure are disposed CONTRACT.
-  - It is reached from InputState.keydown through DOMObserver.forceFlush (input.ts:184), from handlers.mousedown (input.ts:618) and from handlers.paste (input.ts:789); the S4 contracts via run of input put these pairs on the kept rows 2, 18 and 20 of the rows of chunk input in raw/contracts.jsonl (0-based lines), not on kept: false rows.
-  - The skeleton note at input.ts:184 says the flush has no result of its own beyond the DOM-change reader's.
-  - The questions of rows 2, 3 and 24 of the rows of chunk input in raw/contracts.jsonl name calls the skeleton notes mark not ported: InputState.flushIOSKey (domchange.ts:185), the Android and iOS pending-key delay and timer (input.ts:161-182; the iOS timer at input.ts:181 is the global setTimeout, not view.win's), DOMObserver.flushSoon and the microtask flush (input.ts:934, :938); the via run added kept: false rows for those pairs but could only extend a question, not narrow it.
-- **Open because.** D8 (docs/decisions/ferrum-view.md "S1 dispositions (5)") drops the DOM path, and no decision or row says whether the measure request the dropped flush makes is part of what the kept code must reproduce. The card of the via run let it write only via, question extensions and kept: false rows.
-- **Bears on it.**
-  - Observable for an embedder: a measure cycle (the measure plugins' read and write phases, the viewport and heights) runs after each press, paste and non-229 keydown in cm6 even when nothing changed in the DOM. Not probed whether the extra measure changes any recorded output.
-  - The three rows' questions, as written, ask a fake for calls Ferrum does not make, which the test-writer would read.
-- **Blocks.** S5's contracts and design of input (the shape of the platform protocol under D8); the join is not blocked.
-- **Raised by.** orchestrator, from the S4 contracts via run of input, 2026-12-25 (chunk question input-q29, item view.cm6.051).
 
 ## Q130. A theme spec with an `&` key nested inside an at-rule produces declarations placed directly in the at-rule, which is not a valid CSS rule.
 - **Found.**
@@ -1028,34 +963,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - A block widget with startSide > 0 is BlockType.WidgetAfter, "A block widget associated with the position before it" (mirrors/cm6/view/src/decoration.ts:193-194, :339); at a line start the position before it is the end of the previous line (deduction).
 - **Blocks.** The (b) run's fixtures of view.TileUpdate.emit.render.B6 and the render model's line list.
 - **Raised by.** spec-auditor, 2026-12-21 (chunk question render-q7, item view.cm6.126).
-
-## Q136. For an inline widget whose drawn element spans several visual lines, the coordinates cm6 gives at an offset after the widget's start are on the first visual line, at its right edge.
-- **Found.**
-  - mirrors/cm6/view/src/tile.ts:461-466 (WidgetTile.coordsInWidget): for a widget without side flags (a replacement) fromBack is pos > 0; the loop's stop test `pos > 0 ? i == 0 : i == rects.length - 1 || rect.top < rect.bottom` makes a walk from the back go down to index 0, so for pos > 0 the first rectangle is always taken, then flattened to its right edge.
-  - Probe docs/parity/ferrum-view/oracle/cm6/render/probe-page-tile.ts, cases WC2.tiles and WC2.coordsAtPos: a replacement of 1-2 whose element wraps over two visual lines (rects [14, 54, 6, 24] and [6, 78, 28.39, 46.39]) gives coordsAtPos(2, -1) = [54, 54, 6, 24]; the element ends at x 78 on the second visual line.
-  - Behavior view.WidgetTile.coordsInWidget.render.B3; part 1's view.WidgetType.coordsAt.B3 describes the same path.
-- **Open because.** cm6's code is the specification and gives this result; no comment, test or CHANGELOG entry says whether the first rectangle is intended for pos > 0 (searched mirrors/cm6/view/CHANGELOG.md for widget coordinates, and mirrors/cm6/view/test for coordsAtPos on wrapped widgets: none found). The pos-0 arm, from the back, takes the last rectangle, so the back walk is used for Before widgets and discarded for pos > 0 (deduction from the structure).
-- **Bears on it.**
-  - Observable as the caret and selection-end rectangle at the end of (or inside) a replacement whose widget wraps, in a line-wrapped editor: coordsAtPos, drawSelection's cursor (mirrors/cm6/view/src/layer.ts:75) and vertical motion read it.
-  - Only inline replacements reach pos > 0 here: point widgets are resolved at offset 0 (view.LineTile.resolveInline.render.B3, B5); block widgets take the block arm at tile.ts:456-457.
-  - A widget's own coordsAt overrides it (view.WidgetType.coordsAt.B1).
-  - Whether this is intended is not verified; the result is what a fixture of cm6 records (D11).
-- **Blocks.** The (b) run's fixtures for view.WidgetTile.coordsInWidget.render.B3 (they record cm6's value either way); an improvement row, if any, at S5.
-- **Raised by.** spec-auditor (render (a), part 3), 2026-12-21 (chunk question render-q9, item view.cm6.037).
-
-## Q137. Where a hidden widget sits at a wrap point, cm6's caret coordinates come from a widget buffer, an element Ferrum does not draw.
-- **Found.**
-  - mirrors/cm6/view/src/tile.ts:319-321 (LineTile.resolveInline): a hidden after candidate is replaced only when side > 0 and it has no After, or when onSameLine holds; the buffer placed before a positive-side widget has After (mirrors/cm6/view/src/buildtile.ts:109, :231-235).
-  - Probe docs/parity/ferrum-view/oracle/cm6/render/probe-page-tile.ts, case I.wrapHidden: "aaaa bbbb" wrapped after the space with a hidden side 1 widget at 5: coordsAtPos(5, 1) = [46, 46, 4, 20], the buffer image's box at the end of the first visual line (top 4, bottom 20, where text boxes are 6 to 24).
-  - Case I.wrapHiddenNoBuffers: the same logic on the same drawn line, with the buffer tiles removed from the tile tree, resolves to "bbbb" at 0 and gives [14, 14, 28.39, 46.39] on the second visual line.
-  - Widget buffers are DROP (decision 2026-12-19 S1 dispositions (5), item 2; unit reasons of WidgetBufferTile).
-- **Open because.** The dispositions drop the buffers and keep LineTile.resolveInline CORE and the coordinates CONTRACT; neither says what the core resolves where cm6's result is a buffer. The cases found here are a hidden after candidate not replaced because the next leaf is on another visual line; a side -1 counterpart (buffer with Before after a widget) is skipped for coordinates when hidden (tile.ts:324), so it was not found to reach a buffer (I.wrapHiddenBefore).
-- **Bears on it.**
-  - Observable as the caret rectangle (coordsAtPos, drawn cursor) at a hidden widget placed at a soft wrap point with side 1: cm6 draws it at the end of the first visual line (in the buffer's vertical extent), the logic without buffers at the start of the next one.
-  - Hidden widgets come from replacements without widget (NullWidget) and widgets whose isHidden is true (decoration.ts WidgetType.isHidden).
-  - The buffer's box height (4 to 20) is the image's, not the line's (deduction from the values; not verified against CSS).
-- **Blocks.** The (b) run's fixtures for view.LineTile.resolveInline.render.B4 and the contract's fake for coordinates beside hidden widgets.
-- **Raised by.** spec-auditor (render (a), part 3), 2026-12-21 (chunk question render-q10, item view.cm6.037).
 
 ## Q138. A block wrapper change of rank alone is not redrawn, so the drawn nesting after the update differs from a fresh draw of the same state.
 - **Found.**
@@ -1149,31 +1056,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** The port of TilePointer.advance (the tile unit's implementation step).
 - **Raised by.** spec-auditor (render lister part 3, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question render-q20, item view.cm6.295).
 
-## Q145. An inline widget's rectangle at pos > 0 is always its first client rectangle
-- **Found.**
-  - mirrors/cm6/view/src/tile.ts:461-466 (WidgetTile.coordsInWidget): for a widget without Before or After, fromBack is pos > 0, and the loop's stop condition `pos > 0 ? i == 0 : ...` runs it from the last rectangle down to index 0, returning rects[0] flattened to its right edge
-  - for a Before widget at pos 0 it stops at the last rectangle at once
-  - blind entries: view.cm6.139 at tile.ts:461, :462-464, :466
-- **Open because.** The loop reads "from the back", but its stop condition makes the direction irrelevant when pos > 0, and no comment explains it; CHANGELOG.md:1488 ("Fix an issue where coordinates next to replaced widgets were returned incorrectly") may be related, not verified.
-- **Bears on it.**
-  - Observable when an inline widget's element has several client rectangles, as when it wraps across visual lines with wrapping on
-  - Deduction, not run: the caret after such a replace widget is reported at the right edge of its first fragment, not its last
-  - It reaches coordsAtPos through DocView.coordsAt, LineTile.coordsIn and WidgetTile.coordsIn (docview.ts:355-361, tile.ts:340, :451); D4 (geometry from the surface) is open
-- **Blocks.** The fixtures of view.cm6.139's wrapping dimension (S4 matcher) and the coordinate contract (D4).
-- **Raised by.** spec-auditor (render lister part 3, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question render-q21, item view.cm6.139).
-
-## Q146. Coordinate resolution chooses among tiles disposed DROP and depends on a measurement
-- **Found.**
-  - mirrors/cm6/view/src/tile.ts:319-324 (LineTile.resolveInline, forCoords): a hidden after candidate is replaced by a later leaf only when side > 0 and the candidate is not flagged After, or when onSameLine (tile.ts:371-374) measures both on one visual line
-  - widget buffers (WidgetBufferTile, tile.ts:495-513, disposed DROP under D7) are in the tree, flagged After before a non-Before inline widget (buildtile.ts:109) and Before after one (buildtile.ts:240); onSameLine measures a buffer through WidgetBufferTile.coordsIn (tile.ts:509-512, DROP), and when the buffer stays the target LineTile.coordsIn (CONTRACT, tile.ts:340) returns its rectangle
-  - the BR endLine appends to an empty line (buildtile.ts:186-188, BreakWidget: hidden, zero length, flagged After) is the leaf resolveInline returns for coordinates on an empty line
-- **Open because.** The CONTRACT coordinate units are specified as cm6 runs them, and those runs pass through buffer tiles that have no Ferrum counterpart under the DROP disposition; no row says what replaces them in the choice.
-- **Bears on it.**
-  - Deduction, not run: where onSameLine is true, a tree without buffers picks the widget directly, with the same result
-  - Where the widget's first rectangle is on another visual line (wrapping on), cm6 returns the buffer img's rectangle; observable through coordsAtPos next to inline widgets in wrapped lines
-- **Blocks.** view.cm6.139's specification rows and fixtures (S4 matcher) and D4.
-- **Raised by.** spec-auditor (render lister part 3, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question render-q22, item view.cm6.139).
-
 ## Q147. A block wrapper whose rank alone changes is not redrawn with its new nesting
 - **Found.**
   - mirrors/cm6/view/src/decoration.ts:413-416 (BlockWrapper.eq) compares tagName and attributes, not rank
@@ -1185,19 +1067,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Deduction from reading; not run
 - **Blocks.** The matcher's fixture for view.cm6.068's rank dimension, and how Ferrum's wrapper comparison is specified (S5 design).
 - **Raised by.** spec-auditor (render lister part 4, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question render-q23, item view.cm6.068).
-
-## Q148. measureVisibleLineHeights gives a wrapper's top space to the first measured block when the wrapper starts before viewport.from
-- **Found.**
-  - mirrors/cm6/view/src/docview.ts:410 adds childRect.top - measureBounds.top to spaceAbove for a wrapper's first child whatever its position; :413-416 pushes spaceAbove only for a block at or after from; :407 breaks before :432 adds the wrapper's bottom space when the scan passes to
-  - the heights reach the height map through mirrors/cm6/view/src/viewstate.ts:334, :351 (MeasuredHeights)
-  - blind entry: view.cm6.139, dimension "the viewport's edges in a document taller than the editor"
-- **Open because.** No comment explains the case; the function's comment (docview.ts:396-398) says only that a negative number gives the extra space above the line.
-- **Bears on it.**
-  - When a block wrapper with padding or a border starts before the viewport's top, the space above its first child is reported as extra space above the first line in the viewport, so the height map gets an offset there; when the viewport ends inside a wrapper, its bottom space is not reported
-  - It turns on documents taller than the editor with blockWrappers (any extension using EditorView.blockWrappers)
-  - Deduction from reading; not run
-- **Blocks.** The matcher's fixtures for measureVisibleLineHeights with wrappers at the viewport's edge, and the heights the core takes from the surface (D4, open).
-- **Raised by.** spec-auditor (render lister part 4, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question render-q24, item view.cm6.139).
 
 ## Q149. A base theme included by one editor styles every editor of the same document and keeps doing so after it is removed
 - **Found.**
@@ -1464,3 +1333,18 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Not verified: whether a later op that reads doc.lines or sliceDoc would change any other fixture of the two chunks (none was added).
 - **Blocks.** Nothing of this run; the replay rows of ext.updateListener and view.doc (S5 calls 15 and 16) if a document read under a separator is to show its lines.
 - **Raised by.** spec-auditor (combination ops: view and extension, S5 call 1), 2026-12-30 (chunk question extension-q8, item none).
+
+## Q199. The *Hidden geometry* fixtures meet the reopen condition of `view.imp.031` in one program and show the flags lost in three others
+- **Found.**
+  - S5 call 3 decided Q59 with `view.imp.031` scheduled and wrote under **Reopens** (`docs/decisions/ferrum-view.md` "2026-12-30 · S5 call 3: D4 (1)…"): "*Hidden geometry*'s fixture, if it shows `geometryChanged` after the editor is shown: `view.imp.031` is then declined."
+  - The run's program of the plan's item (`docs/parity/ferrum-view/oracle/cm6/heights/gen-s5.ts`, case `s5.hidden.paddingWidth`, `fixtures/heights.jsonl` F0928, F0929): padding and then scroller width changed while hidden; at the first measure after the editor is shown again, one update with `geometryChanged` true and `heightChanged` false, `contentDOMWidth` 400. The run reads the Geometry flag as coming from the content width, stored only after the early return (`mirrors/cm6/view/src/viewstate.ts:326-330`), not from the dropped flag; the padding's Height flag is not reported.
+  - Case `s5.hidden.padding` (F0932, F0933, padding alone) and case `s5.hidden.widthWide` (F0934, F0935, scroller width alone, the content staying 1608 px wide): no update at all after the editor is shown again. The control `s5.shown.paddingWidth` (F0930, F0931, the editor kept in view) reports Geometry and Height for the padding and Geometry for the width.
+  - Case `s5.hidden.scale` (F0936, F0937, `scale(2)` while hidden): shown again, one update with both flags true, `contentDOMWidth` 1200; the fixture does not tell which line sets each flag after `:324`.
+  - `view.imp.031`'s `cm6` field says "the next measure finds the stored values equal and sets none for them", which leaves out `contentDOMWidth`; `view.ViewState.measure.B10`'s text, corrected by the run, now states the stores before `:324` and each case's values.
+- **Open because.** The reopen condition names one fixture and one flag; the program it names shows `geometryChanged` after the editor is shown, through a line other than the dropped flag, while two other programs of the same run show both flags never reported. The decision does not say whether the condition reads any `geometryChanged` or the dropped flag's own.
+- **Bears on it.**
+  - Observable for a plugin or layer that redraws on `geometryChanged` or `heightChanged` (`mirrors/cm6/view/src/extension.ts:494-502`): after a padding change or a scroller-width change that leaves the content's width alone, made while the editor is out of the window, cm6 sends no update when the editor is shown (F0932-F0935).
+  - The Height flag of a padding change is lost in every hidden case the run recorded, the scale case aside.
+  - Not verified: which line sets each flag in the scale case.
+- **Blocks.** The status of `view.imp.031` (scheduled for ferrum-view's improvement delta); nothing of S5 before that delta.
+- **Raised by.** orchestrator, from the *Hidden geometry* run's report, 2026-12-30.
