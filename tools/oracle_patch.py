@@ -84,7 +84,7 @@ must be selected by a clause whose first class is `differ`: the line names every
 It prints per clause its counts by class and the first observation of each class, and fails on a clause that does
 not hold and on each `differ` line no clause names.
 """
-import ast, glob, json, os, re, shutil, subprocess, sys
+import ast, fcntl, glob, json, os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -99,7 +99,24 @@ def patch_targets(patch):
         return [l[4:].split("\t")[0].strip() for l in f.read().split("\n") if l.startswith("+++ ")]
 
 
-def patched(crate, row, patch=None, name=None):
+_held = {}
+def hold(d, wait=False):
+    """This process alone works in the directory `d` until it ends or lets go of it (`release`): a lock on `<d>.lock`.
+    A second process that would rebuild `d` under the first stops with a message, or waits with `wait` (a rebuild for a
+    `spec_mutants.py --rescope` emptied the copy a run of the same chunk was reading, 2026-12-30)."""
+    if d in _held: return
+    os.makedirs(os.path.dirname(d), exist_ok=True)
+    f = open(d + ".lock", "w")
+    try: fcntl.flock(f, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+    except BlockingIOError: sys.exit(f"{os.path.relpath(d, ROOT)} is in use by another run, which this one would empty: run it again when that one ends")
+    _held[d] = f
+
+
+def release(d):
+    _held.pop(d).close()
+
+
+def patched(crate, row, patch=None, name=None, wait=False):
     """A copy of the harness under .scratch/patches/<crate>/<name or row>/ with `patch` applied (default: the decision
     row's oracle/patches/<row>.patch; an empty file applies nothing). The patch writes `cm6/<package>/src/...` or a
     dependency's files that run, `node_modules/<package>/...` (`@marijn/find-cluster-break`: `dist/index.cjs` under tsx
@@ -113,6 +130,7 @@ def patched(crate, row, patch=None, name=None):
     pkg = crate.replace("ferrum-", "")
     harness = os.path.join(ROOT, ".harness", pkg)
     d = os.path.join(ROOT, ".scratch", "patches", crate, name or row)
+    hold(d, wait)
     if os.path.lexists(d):  # a copy of the read-only mirror's tests is read-only too: rmtree alone fails in it
         for top, dirs, _ in os.walk(d):
             for x in dirs:

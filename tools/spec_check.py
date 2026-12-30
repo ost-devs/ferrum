@@ -238,9 +238,10 @@ def registered_tests(crate, pkg):
     import oracle_patch
     empty = os.path.join(ROOT, ".scratch", "spec-check-empty.patch")
     open(empty, "w").close()
-    ts = oracle_patch.patched(crate, "tests-list", patch=empty, name="tests-list")
+    ts = oracle_patch.patched(crate, "tests-list", patch=empty, name="tests-list", wait=True)
     r = subprocess.run(["npx", "--yes", "tsx", "--tsconfig", ts, os.path.join("tools", "cm6", "run_tests.ts"),
                         os.path.join(os.path.dirname(ts), "cm6", pkg, "test"), "--list"], cwd=ROOT, capture_output=True, text=True, timeout=1800)
+    oracle_patch.release(os.path.dirname(ts))
     if r.returncode: sys.exit(f"tools/cm6/run_tests.ts --list did not run: {r.stderr[-800:]}")
     return [json.loads(l) for l in r.stdout.split("\n") if l.startswith("{")]
 
@@ -773,6 +774,9 @@ def main():
 
 
         work = os.path.join(ROOT, ".scratch", "spec-check" + "".join("-" + c for c in only))  # one per --chunk set: runs for different chunks may overlap
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        from oracle_patch import hold
+        hold(work)
         shutil.rmtree(work, ignore_errors=True); os.makedirs(os.path.join(work, "docs", "parity"))
         shutil.copytree(base, os.path.join(work, "docs", "parity", crate))
         shutil.copytree(os.path.join(ROOT, "tools"), os.path.join(work, "tools"))
