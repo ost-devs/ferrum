@@ -3,7 +3,7 @@
 docs/parity/ferrum-view/plan.md, the row "Join").
 
     python3 tools/spec_join.py <crate> [--dry-run]
-    python3 tools/spec_join.py <crate> --questions [--dry-run]
+    python3 tools/spec_join.py <crate> --questions [--chunks <c>,...] [--dry-run]
 
 Reads the chunks of oracle/cm6/order.json and, for each chunk c, docs/parity/<crate>/raw/c-behaviors.jsonl,
 c-throws.jsonl, c-contracts.jsonl, c-tests.jsonl, c-positions.jsonl and c-questions.jsonl, and writes:
@@ -26,7 +26,8 @@ with a `chunk`, and on a chunk question without one of the fields of the shape. 
 nothing.
 --questions, after the join: each raw/<c>-questions.jsonl a later run wrote becomes questions.md entries as above (the
 same numbering, shape and Raised by line), and the files are removed only after questions.md reads back with every new
-entry; a question missing a field fails it, writing nothing. The merge of a run that raised questions uses it.
+entry; a question missing a field fails it, writing nothing. The merge of a run that raised questions uses it. --chunks
+limits it to those chunks' files, so that a merge leaves alone the questions file of a run still running beside it.
 """
 import glob, json, os, re, sys
 
@@ -118,13 +119,18 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
         print(__doc__)
         sys.exit(0)
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    only = sys.argv[sys.argv.index("--chunks") + 1].split(",") if "--chunks" in sys.argv else None
+    args = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] != "--chunks"]
     dry = "--dry-run" in sys.argv
     if len(args) != 1: sys.exit(__doc__)
     crate = args[0]
     base = os.path.join(ROOT, "docs", "parity", crate)
     raw = os.path.join(base, "raw")
     chunks = list(json.load(open(os.path.join(base, "oracle", "cm6", "order.json"), encoding="utf-8"))["chunks"])
+    if only:
+        if "--questions" not in sys.argv: sys.exit("--chunks goes with --questions")
+        if set(only) - set(chunks): sys.exit(f"--chunks: not chunks of order.json: {sorted(set(only) - set(chunks))}")
+        chunks = [c for c in chunks if c in only]
     if "--questions" in sys.argv: return move_questions(crate, base, raw, chunks, dry)
     per = {k: {c: jl(os.path.join(raw, f"{c}-{k}.jsonl")) for c in chunks} for k in KINDS}
     bad = []
