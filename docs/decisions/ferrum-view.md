@@ -1309,7 +1309,7 @@ What does a Ferrum view give after `destroy`?
 - Whether `destroy` returns the last state is call 13's form.
 
 **Why.**
-- *The reason cm6 keeps a destroyed view callable does not hold in Rust.* cm6's own doc comment says the view "can no longer be used after calling this" (`mirrors/cm6/view/src/editorview.ts:899-902`). Its guards exist because JavaScript cannot stop a pending timeout or a stored reference from reaching the object: "Make interacting with a destroyed editor view do nothing, rather than crash, to avoid tripping people up with pending timeouts and such" (`mirrors/cm6/view/CHANGELOG.md:2154`, 0.19.8). That is garbage collection and object identity, a limit of cm6's stack. In Rust, the owner of a value that `destroy` consumes cannot call it again, and deferred work reaches the view only through what the view or the surface holds, which goes with it.
+- *The reason cm6 keeps a destroyed view callable does not hold in Rust.* cm6's own doc comment says the view "can no longer be used after calling this" (`mirrors/cm6/view/src/editorview.ts:900-903`). Its guards exist because JavaScript cannot stop a pending timeout or a stored reference from reaching the object: "Make interacting with a destroyed editor view do nothing, rather than crash, to avoid tripping people up with pending timeouts and such" (`mirrors/cm6/view/CHANGELOG.md:2154`, 0.19.8). That is garbage collection and object identity, a limit of cm6's stack. In Rust, the owner of a value that `destroy` consumes cannot call it again, and deferred work reaches the view only through what the view or the surface holds, which goes with it.
 - *Nothing the person editing or the application can use is lost.*
   - A state stored after `destroy` is drawn by nobody, and the application can read the state only from the destroyed view itself.
   - A destroyed plugin's value is one whose `destroy` has run.
@@ -1332,7 +1332,7 @@ What does a Ferrum view give after `destroy`?
 **Binding text.** `docs/parity/ferrum-view/design.md` §2. `raw/decisions.jsonl` `view.cm6.048.d1`. Q88, Q152 and Q196 removed from `questions.md`.
 
 **Checked against.**
-- `mirrors/cm6/view/src/editorview.ts`, read: `:163` (`destroyed` is private: no mirrored package reads it, by a grep of `mirrors/cm6/*/src`), `:264-267`, `:360-363`, `:422`, `:617-620`, `:899-915`.
+- `mirrors/cm6/view/src/editorview.ts`, read: `:163` (`destroyed` is private: no mirrored package reads it, by a grep of `mirrors/cm6/*/src`), `:264-267`, `:360-363`, `:422`, `:617-620`, `:900-915`.
 - `mirrors/cm6/view/CHANGELOG.md:2154`.
 - The behaviors of the row, each found in `raw/behaviors.jsonl`.
 - The count of fixtures with an op on a view after its `destroy`, by a script over the committed `fixtures/*.jsonl` (2026-12-30, before the *Combination ops* runs merged): 211, of which `render` 97, `view` 51, `tooltip` 25, `layer` 16, `extension` 13, `gutter` 5, `input` 4. Among those ops, `view.dispatch` occurs 118 times, `view.connected` 48 and `view.plugin` 11.
