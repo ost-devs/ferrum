@@ -992,7 +992,9 @@ class BlockProbe extends WidgetType {
 o("ext.blockWidget", ["api"], a => EditorView.decorations.of(Decoration.set([a.to != null
   ? Decoration.replace({widget: new BlockProbe(a.name, a.height ?? 30), block: true}).range(a.at, a.to)
   : Decoration.widget({widget: new BlockProbe(a.name, a.height ?? 30), block: true, side: a.side ?? -1}).range(a.at)])))
-o("ext.wordChars", ["api"], a => EditorState.languageData.of(() => [{wordChars: a.chars}]))
+// chars is read when the op runs (tools/cm6/program.ts "Reading every part of an input"): cm6 calls the function only
+// when it reads the language data (a double click's groupAt), and a program with none would leave the key unread
+o("ext.wordChars", ["api"], a => { const chars = a.chars; return EditorState.languageData.of(() => [{wordChars: chars}]) })
 o("page.fragmentCapture", ["harness"], a => {
   editorParent().addEventListener(a.type, e => { document.createDocumentFragment().appendChild(e.target as Node) }, true); return undefined
 })

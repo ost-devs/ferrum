@@ -9,7 +9,7 @@
     "extension": ["gen.ts", "gen-s4.ts", "gen-s4-2.ts", "gen-mut.ts", "gen-fix-s2.ts"],
     "gutter": ["gen.ts", "gen-s4.ts", "gen-fix.ts", "gen-mut.ts", "gen-fix-s2.ts"],
     "motion": ["gen-1.ts", "gen-2.ts", "gen-s4.ts", "gen-s4-2.ts", "gen-fix.ts", "gen-mut.ts", "gen-fix-s2.ts"],
-    "input": ["gen-1.ts", "gen-2.ts", "gen-3.ts", "gen-s4.ts", "gen-s4-2.ts", "gen-s4-3.ts", "gen-fix.ts", "gen-fix-2.ts", "gen-mut.ts", "gen-mut-2.ts", "gen-mut-3.ts", "gen-mut-4.ts", "gen-mut-5.ts", "gen-mut-6.ts", "gen-mut-7.ts", "gen-mut-8.ts", "gen-s4-4.ts", "gen-fix-s2.ts"],
+    "input": ["gen-1.ts", "gen-2.ts", "gen-3.ts", "gen-s4.ts", "gen-s4-2.ts", "gen-s4-3.ts", "gen-fix.ts", "gen-fix-2.ts", "gen-mut.ts", "gen-mut-2.ts", "gen-mut-3.ts", "gen-mut-4.ts", "gen-mut-5.ts", "gen-mut-6.ts", "gen-mut-7.ts", "gen-mut-8.ts", "gen-s4-4.ts", "gen-fix-s2.ts", "gen-combo.ts"],
     "render": ["gen-1.ts", "gen-2.ts", "gen-3.ts", "gen-4.ts", "gen-s4.ts", "gen-s4-2.ts", "gen-s4-3.ts", "gen-s4-4.ts", "gen-fix.ts", "gen-fix-2.ts", "gen-mut.ts", "gen-mut-2.ts", "gen-mut-3.ts", "gen-mut-4.ts", "gen-mut-5.ts", "gen-mut-6.ts", "gen-fix-s2.ts"]
   },
   "engines": {"decoration": "browser", "heights": "browser", "layer": "browser", "tooltip": "browser", "view": "browser", "extension": "browser", "gutter": "browser", "motion": "browser", "input": "browser", "render": "browser"},
