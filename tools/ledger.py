@@ -51,7 +51,7 @@
                                                          the summary (M110)
 
 Kinds and their keys (date defaults to today; numbers are parsed):
-  step     crate stage step role model effort tokens redoes [review] [consumed] [attempts] [note]
+  step     crate stage step role model effort tokens redoes [agent] [review] [consumed] [attempts] [note]
                                                                      one finished worker run or orchestrator step;
                                                                      effort: read from the transcript, never typed alone: a
                                                                      role=orchestrator row is refused when it differs from the
@@ -63,9 +63,13 @@ Kinds and their keys (date defaults to today; numbers are parsed):
                                                                      this run does from its account (its card's
                                                                      **Continues:** line; its redoes is that run's: M81);
                                                                      model: the id of the model the run was served by
-                                                                     (claude-opus-5-5, claude-fable-5-2), never an alias:
-                                                                     the session's model for the orchestrator, the model of
-                                                                     the agent's definition for a worker;
+                                                                     (claude-opus-5-5, claude-fable-5-2), never an alias, as
+                                                                     `usage` prints it from the transcript (several joined by
+                                                                     commas); agent: a worker's agent id (or transcript path),
+                                                                     required on every role but orchestrator, from whose
+                                                                     transcript `add` checks model and effort; an orchestrator
+                                                                     row's model is checked against this session's (M132: a
+                                                                     definition's alias `opus` names no one model since 2.1.358);
                                                                      tokens=none when not measured (never 0)
                                                                      tokens: the total_tokens of the run's completion notice,
                                                                      which counts the run's final request (input, output and
@@ -156,6 +160,23 @@ def add(kind, pairs):
         if seen and seen != row["effort"]: sys.exit(f"effort={row['effort']}: this session's requests are at {seen}")
     if kind == "step" and not str(row["model"]).startswith("claude-"):
         sys.exit(f"model must be a model id (claude-...), not an alias: {row['model']}")
+    if kind == "step":
+        # M132: a worker's model was written from its definition's alias (`opus`), which stopped naming one model when
+        # Opus 5.6 came (Claude Code 2.1.358); the model that served the run is in its transcript, as its tokens are
+        if row["role"] == "orchestrator":
+            served = session_models()
+        else:
+            if "agent" not in row: sys.exit("step needs agent=<the run's agent id, or its transcript path>: its model is read from its transcript (M132)")
+            import glob
+            t = str(row["agent"])
+            path = newest(glob.glob(t if t.endswith(".jsonl") else os.path.expanduser(f"~/.claude/projects/*/*/subagents/agent-{t}.jsonl")), quiet=True)  # refs:ignore: Claude Code's location, outside the repository
+            served = models(path) if path else None
+            if path is None: print(f"agent {t}: no transcript here; model and effort taken as given")
+            if path:
+                e = sorted(set(efforts(path)))
+                if e and row["effort"] not in e: sys.exit(f"effort={row['effort']}: the run's requests are at {','.join(e)}")
+        if served and str(row["model"]) != ",".join(served):
+            sys.exit(f"model={row['model']}: the run was served by {','.join(served)} (its transcript; several are written joined by commas)")
     if kind == "step":
         # M76: a run that redoes an earlier run's output names it, so that tools/card_check.py counts the rounds of one
         # output and holds the third to the stop-loss of docs/workflow/README.md §5
@@ -432,6 +453,29 @@ def efforts(path):
     return out
 
 
+def models(path):
+    """The models that served a transcript's requests, sorted: the "model" of each assistant record, less Claude Code's
+    `<synthetic>` messages (read 2026-12-30: every assistant record of a run carries the id of the model that served it,
+    M132)."""
+    out = set()
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            if '"type":"assistant"' not in line.replace(" ", ""): continue
+            try: m = (json.loads(line).get("message") or {}).get("model")
+            except ValueError: continue
+            if m and m.startswith("claude-"): out.add(m)
+    return sorted(out)
+
+
+def session_models():
+    """The models that served this session's requests, or None when its transcript is not found (another machine)."""
+    import glob
+    sid = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    if not sid: return None
+    files = glob.glob(os.path.expanduser(f"~/.claude/projects/*/{sid}.jsonl"))  # refs:ignore: Claude Code's location, outside the repository
+    return models(files[0]) if files else None
+
+
 def session_effort():
     """The effort of this session's last request, or None when its transcript is not found (another machine)."""
     import glob
@@ -446,7 +490,8 @@ def usage(path):
     if "--timeline" in sys.argv: return timeline(path)
     n, last, total = sizes(path)
     e = efforts(path)
-    out = {"requests": n, "tokens": last, "consumed": total, "effort": e[-1] if len(set(e)) == 1 else (sorted(set(e)) or None)}
+    out = {"requests": n, "tokens": last, "consumed": total, "effort": e[-1] if len(set(e)) == 1 else (sorted(set(e)) or None),
+           "model": ",".join(models(path)) or None}
     if "--breakdown" in sys.argv: out["breakdown"] = breakdown(path)
     print(json.dumps(out, indent=1 if "--breakdown" in sys.argv else None))
 
