@@ -1954,3 +1954,36 @@ The consultant, at the interval review of the method before S5 call 8.
 **Binding text.** `design.md` §3, its opening sentence as the draft wrote it. `.claude/rules/decisions.md` D4, which the draft did not announce: a short row that names the contract and points to §3, since the rows D7 and D8 and later annotations cite the id there. `ferrum-foundation.md` §6 D4. `plan.md` "Decisions this stage takes, and when". The draft is deleted.
 
 **Checked against.** `docs/parity/ferrum-view/design.md` at 3a7bf87e and at ee99d71d, the text from "## 3." to "## 4." extracted and compared with `diff`: one trailing blank line differs. `git show a71afbaf -- docs/parity/ferrum-view/design.md`: hunks in the header, §4.8 and §4.9 only. The plan's paragraph changed here records the decision and writes no step.
+
+## 2026-12-30 · S5 call 8 (1): the contract rows and mutant rows call 7's `DROP`s left behind; what extensions hear of a composition; Q201
+
+Decided by the consultant, at S5 call 8. Q202 is raised, for call 13.
+
+**Question.** Call 7 disposed cm6's DOM composition observers `DROP` (Q103). Four contract rows of `input` still treat them as kept code, and 37 mutant rows name as their killer a fixture that goes with them. What do those rows say now, and is anything a kept reader needs lost with the observers?
+
+**Decision.**
+- *Contract rows.* `contracts:input:4` asks the protocol for a composition's start and end and each event for its type. `contracts:input:41`, whose only unit was a dropped observer, becomes the `kept: false` row of the kept units that reach the dropped observers (`InputState.keydown`, `computeHandlers`). Rows 3 and 37 no longer say that a key ends a composition. The text is a script the orchestrator runs (*Composition contracts*, `plan.md` "Runs ordered").
+- *Mutant rows.* The rows of the two dropped units leave `raw/input-mutants.jsonl`. The rows on kept units whose fixture goes are run again, and each survivor is settled by the survivor rules (*Input fix*, (v)).
+- *`view.cm6.006.d1`* names the kept behaviors that state the composition's state, in place of the eight that go.
+- *Extensions hear a composition.* Observers and handlers an extension gives for `compositionstart`, `compositionupdate` and `compositionend` run from the protocol on every surface (`design.md` §4.1, `view.cm6.053.d2`). *Input fix* (vi) writes the behavior.
+- *`tools/spec_mutants.py`.* A row's id now names its site, not its place in the generated list.
+
+**Why.**
+- *Row 41 keeps its place.* Verification outcomes and other rows name contract rows by position, so none is removed. The two reaches the check misses are both the dropped observers', and one `kept: false` row says what they do and which of their values kept code reads.
+- *Extensions.* Q103 followed cm6's EditContext path, where cm6's own observers return at once. A probe shows that on that path no extension hears a composition either, while on the DOM path, which every desktop browser uses, each one does. `@codemirror/autocomplete` relies on it: it holds back while a composition runs and opens its list 20 ms after the end if the cursor moved. A desktop Ferrum that copied the EditContext path here would give the person typing Japanese or Chinese less than cm6 gives on the desktop, which is below the floor. The protocol already carries the start and the end, so the cost is one call each. `compositionupdate` has no reader in the mirrored packages, but an application may have one, and the text update during a composition is the same moment.
+- *Mutant rows.* A `killed` row says that a check forbids the defect. With its fixture gone it says so falsely, and nothing checked that. Rows on dropped units describe code Ferrum does not have.
+- *The tool.* Ids were positions in the list generated from the chunk's scope. With two units out of scope, 55 of the 805 mutants generated for `input` stood at another site than the committed row of the same id. `--ids … --write` would have written outcomes onto wrong rows, and `--standing`, about to run, would have tried wrong mutants, without a word. The other nine chunks are aligned.
+
+**Alternatives.**
+- *Remove row 41.* Lost: it renumbers row 42 and leaves the two reaches to be added to rows 37 and 38, whose subjects are others.
+- *Keep the 37 `killed` rows with a note.* Lost: 16 are on code Ferrum ports, and their proof would rest on nothing.
+- *Follow the EditContext path for extensions too.* Lost: autocompletion during a composition falls below cm6's desktop.
+- *Let an extension read `EditorView::composing` instead of the events.* Lost: it cannot see the end without an update, and none comes at the end of a composition.
+
+**Confidence.** High on the rows and the tool (each run). High that the start and the end must be heard. Medium-high on `compositionupdate`'s moment, before the update applies: that is the probe's order on Chrome.
+
+**Reopens.** A mutant row on kept code that survives and whose defect changes a composition the protocol can deliver: its case is then owed. A surface whose input method reports no end to a composition.
+
+**Binding text.** `design.md` §4.1. `raw/decisions.jsonl` `view.cm6.006.d1` (`behaviors`), `view.cm6.053.d2`. `docs/parity/ferrum-view/oracle/q201/rows.py`. `plan.md` "Runs ordered" (*Composition contracts*; *Input fix* (v), (vi)), row 13 of "S5: the calls" (Q202). `tools/spec_mutants.py` and its row of `tools/README.md`. `questions.md`: Q201 removed, Q202 added.
+
+**Checked against.** `tools/chunk_checks.py` `contracts_check`, run on the script's output in a copy: no failure for `input`, 33 reaches, none without a `via`. `tools/spec_mutants.py` `check`, run on the committed rows (no row's fixture gone, every chunk) and on a copy without the 42 fixtures (37 rows listed). The ids of all ten chunks compared with the generated mutants by `file`, `line`, `symbol`, `kind`, `op`. `docs/parity/ferrum-view/oracle/cm6/input/probe-composition-handlers.mts`, run on 2026-12-30: linux logs `compositionstart`, `compositionupdate` before each update and `compositionend`, android logs none. `mirrors/cm6/view/src/input.ts:108-149`, `:230-246`, `:300-322`, `:908-949`; `mirrors/cm6/view/src/domobserver.ts:656-671`; `mirrors/cm6/autocomplete/src/view.ts:114-118`, `:215-226`. Not run when this was committed: how many of the 18 rows on kept units another fixture kills (a trial of this call is running), and `spec_mutants.py` with `--rescope`, then `--ids` past the removed rows; both are run before the call reports, and what they show is added to this entry's follow-up.
