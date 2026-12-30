@@ -172,16 +172,6 @@ Chunk `motion`. Scope: the units of `mirrors/cm6/view/src/bidi.ts` and `cursor.t
 motion, coordinates and direction your chunk's ops call. Fixtures from F0320; questions from `motion-q12`. No known
 pair is named for this chunk: the report gives its other items.
 
-## layer combination generator
-
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/layer/gen-combo.ts docs/parity/ferrum-view/raw/layer-questions.jsonl -->
-
-**Redoes:** none
-
-Chunk `layer`. Scope: the units of `mirrors/cm6/view/src/draw-selection.ts`, `layer.ts` and `scrollpastend.ts`.
-Fixtures from F0320; questions from `layer-q12`. No known pair is named for this chunk: the report gives its other
-items.
-
 ## tooltip combination generator
 
 <!-- refs:planned docs/parity/ferrum-view/oracle/cm6/tooltip/gen-combo.ts docs/parity/ferrum-view/raw/tooltip-questions.jsonl -->

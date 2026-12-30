@@ -4,8 +4,8 @@
 // (scrollPastEnd). Every fixture of docs/parity/ferrum-view/fixtures/layer.jsonl stores the `input` this module ran;
 // `run(input)` returns the output written beside it ({"ok": value} or {"error": {name, message}}). The chunk runs in
 // the page of tools/cm6/browser.ts (oracle/cm6/order.json `engines`); the generators are
-// docs/parity/ferrum-view/oracle/cm6/layer/gen.ts, gen-s4.ts and gen-mut.ts (run in that order), and they only build
-// inputs.
+// docs/parity/ferrum-view/oracle/cm6/layer/gen.ts, gen-s4.ts, gen-fix.ts, gen-mut.ts, gen-fix-s2.ts and gen-combo.ts
+// (run in that order, oracle/cm6/order.json), and they only build inputs.
 //
 // An input is a program or a bare expression of the language of tools/cm6/program.ts (its header: steps, variables,
 // `if`, `out`, the language's ops, kinds, ops between steps). The chunk has no setup keys. A program mounts its views
@@ -191,6 +191,13 @@
 //                                   textContent to id and returns true: it reads nothing else of old] {api, callbacks}
 //   view.layerKidRects {view: expr, cls}   [for each child element of the view's layer element of class cls, the
 //                                   {left, right, top, bottom} of its getBoundingClientRect()] {api}
+// Ops of the combinations run (docs/parity/ferrum-view/oracle/cm6/layer/gen-combo.ts; Q188: decorations that follow
+// the document)
+//   ext.decorationsField {of: [expr]}   [a StateField whose first value is Decoration.set(of, true) (the ranges deco.range
+//                                   built, sorted by cm6) and which maps its value through each transaction's changes
+//                                   (value.map(tr.changes), as mirrors/cm6/language/src/fold.ts:105 and :128 keep their
+//                                   sets), provided to EditorView.decorations] {api}: the ranges' from and to (pos) are
+//                                   in the document of the state the field is created in
 import {EditorView, layer, LayerMarker, RectangleMarker, drawSelection, getDrawSelectionConfig, scrollPastEnd,
   Decoration, WidgetType, DecorationSet, ViewUpdate} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, StateEffect, StateField} from "@codemirror/state"
@@ -457,6 +464,12 @@ o("view.styleOf", ["api"], (a, p) => {
     for (const n of a.props) r[n] = (cs as any)[n]
     return r
   })
+})
+
+// ops of the combinations run
+o("ext.decorationsField", ["api"], (a, p) => {
+  const set = Decoration.set(p.evs(a.of), true)
+  return StateField.define<DecorationSet>({create: () => set, update: (v, tr) => v.map(tr.changes), provide: f => EditorView.decorations.from(f)})
 })
 
 export const run = lang.run
