@@ -11,7 +11,8 @@ Findings:
   LINE     file:line beyond the end of the file
   SECTION  "`<file>.md` §N" (or "<file>.md §N") with no heading "## N." in that file; a bare §N
            refers to the last file named on the same line, or else to the file being checked
-  STALE    a path a "refs:planned" line names that now exists (the line is removed)
+  STALE    a path a "refs:planned" line names that git now tracks (the line is removed); a path a running worker
+           wrote and nobody committed yet is still planned (parallel runs: the method review of 2026-12-30)
   COUNTER  a questions file whose "the next id is X<n>" (or "the next is X<n>") is not above every X<m> that
            file and its decision record use (docs/workflow/questions.md: docs/decisions/method.md;
            docs/parity/<crate>/questions.md: docs/decisions/<crate>.md): the next question would take a used id
@@ -108,6 +109,12 @@ def resolve(name, here):
     return None
 
 
+def tracked(rel):
+    """Whether git tracks rel (a file, or a directory with a tracked file under it), in the index or a commit."""
+    import subprocess
+    return bool(subprocess.run(['git', '-C', str(ROOT), 'ls-files', '--', rel], capture_output=True, text=True).stdout.strip())
+
+
 def check(md, out):
     in_code = False
     branch_file = 'refs:bad-start' in md.read_text(errors='replace')
@@ -115,7 +122,7 @@ def check(md, out):
     for i, line in enumerate(md.read_text(errors='replace').split('\n'), 1):
         if line.lstrip().startswith('<!-- refs:planned '):
             for m in PATH.finditer(line):
-                if (ROOT / m.group(1)).exists():
+                if (ROOT / m.group(1)).exists() and tracked(m.group(1)):
                     out.append(('STALE', md, i, f'refs:planned {m.group(1)} exists'))
                 planned.add(m.group(1))
     for i, line in enumerate(md.read_text(errors='replace').split('\n'), 1):

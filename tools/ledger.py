@@ -27,9 +27,11 @@
     python3 tools/ledger.py watch <agent id | transcript.jsonl> --estimate <tokens> (--report <tokens> --stop <tokens> | --resume) [--poll <s>] [--find <s>]
                                                          waits, printing nothing, while a running worker's context (the
                                                          `tokens` of `usage`) grows; at --report (1.5 times the estimate;
-                                                         for a resumed worker --resume sets it at the worker's size now,
-                                                         compactions counted, plus half the estimate, and --stop at its
-                                                         size plus the estimate, and prints both: M116) it writes the worker's flag,
+                                                         for a resumed worker, after a report line or a usage-limit
+                                                         cut alike, --resume sets it at the larger of 1.5 e and the
+                                                         worker's size now, compactions counted, plus half the
+                                                         estimate, and --stop at the larger of 2 e and its size plus
+                                                         the estimate, and prints both: M116) it writes the worker's flag,
                                                          which .claude/hooks/stop_line.py turns into a message after each
                                                          of its tool calls, and the worker ends its run with its account
                                                          (M111); at --stop (half an estimate past --report) it prints one
@@ -542,9 +544,10 @@ def watch(target, args):
     for s in (signal.SIGTERM, signal.SIGHUP): signal.signal(s, lambda *_: sys.exit(0))  # TaskStop: still remove the flag
     resume = "--resume" in args
     if "--estimate" not in args or resume == ("--report" in args or "--stop" in args) or (not resume and ("--report" not in args or "--stop" not in args)):
-        sys.exit("watch needs --estimate <e> and either --report <1.5 e> --stop <2 e> at a spawn, or --resume after a "
-                 "resume, which sets the lines at the worker's size (compactions counted) plus 0.5 e and plus e (M111, "
-                 "M116; docs/workflow/README.md §5 \"Stop-loss\")")
+        sys.exit("watch needs --estimate <e> and either --report <1.5 e> --stop <2 e> at a spawn, or --resume after any "
+                 "resume (a report line or a usage-limit cut), which sets the lines at the larger of 1.5 e and the "
+                 "worker's size (compactions counted) plus 0.5 e, and of 2 e and its size plus e (M111, M116; "
+                 "docs/workflow/README.md §5 \"Stop-loss\")")
     estimate = args[args.index("--estimate") + 1]
     if resume:
         # M116: a resumed worker's lines start from the watcher's own size of it, which counts what a compaction
@@ -553,7 +556,11 @@ def watch(target, args):
         if not found: sys.exit(f"--resume: no transcript matches {target}: give the path of the resumed worker's")
         size = sizes(found)[1]
         if size is None or not estimate.isdigit(): sys.exit("--resume needs a transcript with a request and a numeric --estimate")
-        report, stop = size + int(estimate) // 2, size + int(estimate)
+        # a resume after a usage-limit cut is no report line: the run keeps its spawn's lines (1.5 e, 2 e) while its
+        # size is below them; after a report line, its size plus 0.5 e and plus e (the method review of 2026-12-30:
+        # sessions had given --resume to runs cut at 69,000 to 89,000 of 180,000 and moved their lines below 1.5 e)
+        e = int(estimate)
+        report, stop = max(size + e // 2, e * 3 // 2), max(size + e, 2 * e)
         print(f"resumed at {size:,}: --report {report:,} --stop {stop:,}", flush=True)
     else:
         stop = int(args[args.index("--stop") + 1])
