@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/workflow/README.md` (commit `c33e770f`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/workflow/README.md` (commit `2e011c1b`). O original em inglês é o que vale.
 
 # Como o trabalho do Ferrum corre
 
@@ -84,7 +84,7 @@ Cada worker recebe seu papel da sua definição ([`.claude/agents/`](../../../..
 | Como um nome do cm6 vira nome de Rust onde a conversão mecânica não resolve | [`.claude/rules/rust-naming-decisions.md`](../../claude/rules/rust-naming-decisions-ptbr.md) (`N<n>`) |
 | O método | o documento do workflow que ela muda |
 
-*O registro* de toda decisão é uma entrada em [`docs/decisions/`](../decisions/README-ptbr.md) (`docs/decisions/README.md`: um arquivo por escopo): a pergunta, a decisão, os motivos, cada alternativa e por que perdeu, a confiança, que evidência a reabriria, quem decidiu, e onde está o texto que obriga. A entrada e o texto que obriga são commitados juntos, com a pergunta decidida removida do seu arquivo de perguntas, sob o assunto `decide: <tema>`. O registro é um documento e não uma mensagem de commit para que o mantenedor o leia em português (`dev/ptbr/`), um clone raso o tenha, e uma decisão posterior possa citá-lo. Texto que obriga sem entrada é uma decisão sem dono: relate-o.
+*O registro* de toda decisão é uma entrada em [`docs/decisions/`](../decisions/README-ptbr.md) (`docs/decisions/README.md`: um arquivo por escopo): a pergunta, a decisão, os motivos, cada alternativa e por que perdeu, a confiança, que evidência a reabriria, quem decidiu, e onde está o texto que obriga. A entrada e o texto que obriga são commitados juntos, com a pergunta decidida removida do seu arquivo de perguntas, sob o assunto `decide: <tema>`. O registro é um documento e não uma mensagem de commit para que o mantenedor possa lê-lo, um clone raso o tenha, e uma decisão posterior possa citá-lo. Texto que obriga sem entrada é uma decisão sem dono: relate-o.
 
 **Rascunhos para o mantenedor.**
 - O consultor escreve um rascunho em `dev/maintainer/drafts/<slug>.md`, em português, em três casos: a decisão precisa dos desejos do mantenedor e nem a intenção nem os objetivos a respondem; o caminho continua incerto depois da evidência e o impacto é extremo; é a primeira iteração de uma decisão fundamental (D1–D10).
@@ -154,7 +154,7 @@ Um crate só é descrito como em conformidade com esse relatório ([`.claude/rul
 
 [`dev/maintainer/README.md`](../../../maintainer/README.md), em português: como iniciar e retomar, como conversar com o consultor, onde estão os rascunhos e os relatórios. No fim de cada etapa o orquestrador escreve um relatório em `dev/maintainer/reports/`, em português: o que foi feito, a evidência, o que custou (a partir do ledger), o que a etapa mudou no método e por quê, e o que espera pelo mantenedor. O relatório de uma etapa que termina com o G8 (um veredicto de conformidade, um delta de melhorias, um delta de versão) diz num parágrafo o que a etapa mudou em tempo: as contagens que `tools/bench_report.py` imprime e as entradas que ele lista como deixadas mais rápidas ou mais lentas além da faixa, cada uma com sua aceitação (§1). A página pública que mostra o Ferrum contra o cm6 em termos práticos é a vitrine ([`docs/showcase/README.md`](../showcase/README-ptbr.md)). Ela é construída depois do lançamento de um crate e não faz parte de nenhuma etapa.
 
-As traduções para português em `dev/ptbr/` são mantidas em dia sem que ninguém peça: no início da sessão, [`.claude/hooks/ptbr_sync.py`](../../../../.claude/hooks/ptbr_sync.py) encontra os originais alterados desde a sua tradução e faz o agente `translator` traduzir a diferença em segundo plano. Elas incluem os registros de decisão ([`docs/decisions/`](../decisions/README-ptbr.md)). Nenhum outro agente as lê ou edita ([`.claude/settings.json`](../../claude/settings-ptbr.md) proíbe).
+As traduções para português em `dev/ptbr/` são mantidas em dia sem que ninguém peça: no início da sessão, [`.claude/hooks/ptbr_sync.py`](../../../../.claude/hooks/ptbr_sync.py) encontra os originais alterados desde a sua tradução e faz o agente `translator` traduzir a diferença em segundo plano. Nenhum outro agente as lê ou edita ([`.claude/settings.json`](../../claude/settings-ptbr.md) proíbe).
 
 Agentes que não sejam o consultor e o orquestrador nunca leem `dev/` como fonte.
 
