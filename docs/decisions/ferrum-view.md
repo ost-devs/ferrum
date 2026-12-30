@@ -1000,3 +1000,18 @@ Decided by the consultant, at the S4 boundary after the survivors and the covera
 - The 18 characters are from `node` over 0..0xFFFF on the literal at `domobserver.ts:625`, read at :623-627.
 - The record "S1 dispositions (5)", item 7, and the reason of `EditContextManager.constructor` in `raw/units.jsonl`.
 - `python3 .claude/hooks/guard.py paths consultant` on each path written: none outside.
+
+## 2026-12-30 · The second sample's three `reason` mismatches
+Decided by the consultant, at the second sample's last merge (call `question ferrum-view`, with M131 and M132).
+
+**Question.** Three verifiers of the second sample found a reason of mine untrue for one row, each low: `view.cm6.140`'s shared sentence "its Rust form is Q29 (S5)" is wrong for `view.cm6.311` and `.312`, whose container Q29 hands to Q63 (`raw/verify-drawn-3.jsonl` line 23); "Carried, combined and compared as cm6 does" is wrong in "compared" for `view.cm6.264`, `GutterMarker.elementClass` (line 36); `view.cm6.115`'s "moved other than by mapping, as view.cm6.114" leaves out the visible ranges, which move the flag with the viewport unchanged (`raw/verify-drawn-4.jsonl` line 80).
+
+**Decision.** Each note holds (read at `mirrors/cm6/view/src/viewstate.ts:570-581`, `gutter.ts:395-412`, `docs/parity/ferrum-view/questions.md` Q63). Fixed as a class, by the condition "each clause of a shared reason is what cm6 does with that row's field": every row carrying either sentence was read against it, which found two more under the second, the tag names `view.cm6.284` and `.297` (compared by `MarkDecoration.eq` and `BlockWrapper.eq`, `decoration.ts:295`, `:415`, never combined), and one near it, `view.cm6.319` (`DialogConfig.class`, joined with `cm-dialog`, found by `getDialog`, never compared for a change). Seven reasons rewritten: 115, 264, 284, 297, 311, 312 (now as `view.cm6.308`'s: Q63's, answered with Q29), 319. The other 23 rows of the two sentences hold as the verifiers read them. No disposition changes: none rested on the false word. `view.cm6.115`'s `does`, an S1 fact with the same gap, is the producer's: the fix run of `view` and `extension` corrects it, from a line added to its card section.
+
+**Confidence.** High: each clause read at its line.
+
+**Reopens.** A reason a later reader finds untrue for a row its shared sentence covers.
+
+**Binding text.** `docs/parity/ferrum-view/raw/inventory.jsonl` (the seven `reason` fields); `docs/parity/ferrum-view/cards/spec-auditor.md`, section "view and extension, second sample".
+
+**Checked against.** The three outcome rows whole; every inventory row whose `reason` holds "Q29", "compared as cm6" or "as view.cm6.114", listed by a run over `raw/inventory.jsonl`; `decoration.ts:283-296`, `:415`, `buildtile.ts:626-632`, `tile.ts:270`, `dialog.ts:23-24`, `:66-72`, `:131-132` read; the card's rule for `reason` mismatches ("a mismatch on a `disposition` or a `reason`: the consultant's (the list leaves them out)"), which is why the `does` needed a line of its own. `python3 .claude/hooks/guard.py paths consultant` on each path written: none outside.

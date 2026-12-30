@@ -362,6 +362,10 @@ then the two lines of `CLAUDE.md` "Reporting from a card".
 - Chunks `view`, `extension`: 10 mismatches: view 7 (2 high), extension 3.
 - Generator: `docs/parity/ferrum-view/oracle/cm6/view/gen-fix-s2.ts`, ids from F0394; `docs/parity/ferrum-view/oracle/cm6/extension/gen-fix-s2.ts`, ids from F0247.
 - Questions: ids from `view-q16`, `extension-q5`.
+- Beside the mismatches: `view.cm6.115`'s `does` in `raw/inventory.jsonl` states only the viewport; the flag is also set
+  when the visible ranges change other than by mapping with the viewport unchanged (`raw/verify-drawn-4.jsonl` line 80,
+  a `reason` row your list leaves out; its probe in `drawn-4`'s directory). Correct the `does` as the note shows; the
+  `reason` is already corrected.
 
 ## decoration, layer and motion, second sample
 
