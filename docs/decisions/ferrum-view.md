@@ -1811,3 +1811,32 @@ Decided by the consultant, at S5 call 7.
 **Binding text.** `design.md` §4.1 to §4.4. `raw/units.jsonl`: `input.ts:908`, `:926`, `:68`, `:72`, `:75` `DROP`; the reasons of `input.ts:143` and `:617`. `raw/decisions.jsonl` `view.cm6.006.d1`, `view.cm6.055.d3`, `view.cm6.055.d4`, `view.cm6.063.d1`, `view.cm6.064.d3`. `raw/improvements.jsonl` `view.imp.052`, `view.imp.053`. `plan.md` "Runs ordered": *DOM composition*, *Input fix*, *Focus order*. `questions.md`: Q103, Q109, Q111, Q121, Q122, Q170 and Q183 removed.
 
 **Checked against.** `mirrors/cm6/view/src/input.ts:140-160`, `:905-990`; `mirrors/cm6/view/src/domobserver.ts:550-760`; `mirrors/cm6/view/src/domchange.ts:179-290`; `mirrors/cm6/view/src/docview.ts:590-616`. `tools/chunk_checks.py` docstring (lines 12-60): a unit disposed `DROP` leaves the chunk's scope, and a behavior that then names no entry is printed, not failed, which is why *Input fix* removes those behaviors. `tools/oracle_patch.py` `differ` (its `tools/README.md` row): a patch of `cm6/<package>/src/…`, the fixtures whose output changes printed and written with `--write`. The `contracts:input:19` index computed by a script over `raw/contracts.jsonl` in file order. Fixtures F1093, F1094 named from Q170's text; the test rows of webtest-domchange #23 and #24 read from `raw/tests.jsonl`.
+
+## 2026-12-30 · S5 call 7 (3): what a press cm6 leaves unprevented does; input-q13
+Decided by the consultant, at S5 call 7.
+
+**Question.** S4 decided that the effects the browser gives a press cm6 leaves unprevented are in scope (input-q13, entry "S4 matchers" of this file): a `select` transaction at the press before cm6's `select.pointer`, the drag of a selection, the primary-selection paste. Who gives each, the core or the surface?
+
+**Decision.** `design.md` §4.5. The selection at the press is the core's, with one rule for every platform: a cursor at `posAtCoords` of the press, with Shift a range from the shown selection's anchor or from 0 when none is shown, user event the selection origin or `select`, except for a single primary click on a shown selection. The drag's session and threshold are the surface's, its events the core's handlers. The primary selection and its paste at a middle press are the surface's. The focus is asked by the core (§4.4). `raw/decisions.jsonl` `view.cm6.064.d4`. Transient extension from position 0 is reproduced and its removal is `view.imp.054`, scheduled for the improvement delta. *Input fix* gets a fourth item: the rule written as a behavior of `handlers.mousedown`, checked against each fixture.
+
+**Why.**
+- In cm6 the browser holds a selection of its own, which moves on a press and which cm6 reads back. A native surface holds none: it shows the state's selection (§3.5, Q87) and its platform does not move it on a press. So the result exists only if the core computes it; a surface could only do so by emulating Chrome, once per platform.
+- The rule is stated in terms Ferrum has: whether the platform shows a selection (question 29, which the fake answers "none" without focus), the press's point and modifiers, the selection origin. The fixtures were read for this: F0204, F0205, F0264, F0265 (Shift, `select` from 0), F0221, F0234, F0281, F0294 (an add-range press on a single range, `select` cursor), F0240, F0300 (no selection shown, `select` cursor), F0315 to F0318 (buttons 1 and 2, `select.pointer` cursor), F0322 (a press within 2000 ms of a touch, `select` cursor); and case `C.inSelection` (a press on a shown selection: no transaction). That every recorded output follows from the rule is not yet shown by a run: *Input fix* item (iv) checks each fixture, and the replayer checks it again.
+- The drag goes to the surface because its session is the platform's (it can leave the application) and its threshold a platform convention; what it does to the document is cm6's handlers, already `CORE`.
+- The primary selection is a convention of X11 and Wayland that Chrome gives, outside cm6 (F0316's note).
+- `view.imp.054`: the range from 0 is the browser's choice on a page with no selection, visible for the length of a press and delivered to listeners; cm6's own gesture discards it at the release. Removing it changes a behavior, so it waits for the delta (D16).
+
+**Alternatives.**
+- *The surface gives the selection at the press.* Lost: every surface emulates Chrome, with no fixture to hold it to, since the replayer drives the core.
+- *No counterpart: the browser's, not cm6's.* Lost: a transaction the person editing sees and listeners receive, dropped in silence, which S4's decision ruled out.
+- *Fix the improvement now.* Lost: D16's order (floor first, improvements at the delta with reference values).
+
+**Confidence.** High on the split. Medium that the rule as written gives every recorded output: the press's position comes from the core's hit test, Chrome's from its own, and a fixture where they differ is a finding of *Input fix* or of the replayer.
+
+**Reopens.** A fixture the rule does not give. A platform whose native text views move a selection on a press in a way its users expect from every editor (a surface's run shows it).
+
+**Expectations.** None new.
+
+**Binding text.** `design.md` §4.5. `raw/decisions.jsonl` `view.cm6.064.d4`. `raw/improvements.jsonl` `view.imp.054`. `plan.md` "Runs ordered", *Input fix* item (iv).
+
+**Checked against.** `mirrors/cm6/view/src/input.ts:375-509` (`MouseSelection`, `isInPrimarySelection`), `:612-641` (`handlers.mousedown`). The outputs of F0204, F0205, F0221, F0234, F0240, F0264, F0265, F0281, F0294, F0300, F0315 to F0318 and F0322 printed from `fixtures/input.jsonl` by a script reading `case`, `note` and the log of each `C.extend`, `C.multiple`, `C.inSelection.noDomRange`, `C.buttons` and `C.touch` fixture. The behaviors `view.isInPrimarySelection.B2`, `view.handlers.mousedown.B1`, `B4`, `view.handlers.dragstart.B2` read from `raw/behaviors.jsonl`. `spec_check.py --chunk input` is the gate of *Input fix*, which runs it before it reports.
