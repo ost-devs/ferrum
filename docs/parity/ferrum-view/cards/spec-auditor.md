@@ -1,8 +1,8 @@
 # spec-auditor card: ferrum-view, S4 (@codemirror/view 6.44.3, mirror commit a257380)
 
-Your assignment names your section: a fix run of the second sample, for one or a few chunks, written from the
-mismatches the second sample's verifiers recorded (`docs/parity/ferrum-view/plan.md`, the row "S4, second sample"); its
-section "Second sample fixes: every run" and the sections "Rows", "Fixtures" and "Survivors" hold what you write.
+Your assignment names your section: a combination generator for one chunk (`docs/parity/ferrum-view/plan.md`, the row
+"S4, combinations rollout"); the section "Combination generators: every run", the section "Fixtures" and, of the section
+"Rows", its questions and `raw/positions.jsonl` forms hold what you write.
 Everything you need is here; `docs/workflow/specification.md` §5, §6 and §8 is the method behind it and
 `docs/parity/ferrum-view/plan.md` "S4: what changes for this crate" the procedure, for when this card is not enough.
 
@@ -110,180 +110,79 @@ a page state cm6 reads is set by the runner, not a reason (`docs/workflow/specif
 that reach it. Generators draw from `rng` of `"@harness/lib"` (reseeded by `ORACLE_SEED_SALT`) and state in their
 header the seed, the count and the checklist of `docs/workflow/specification.md` §5 item 5.
 
-## Survivors: every run
+## Combination generators: every run
 
-You settle T8's survivors in your chunks. T8 (`tools/spec_mutants.py`) wrote into cm6's code, at each branch entry of a
-unit in the chunk's scope, mutants that force the entry's decision one way, as `tools/cm6/mutate.cjs` defines them in
-its header and helpers (`__fmC`, `__fmL`, `__fmN`): `T` true and `F` false, the condition still evaluated; `L` the
-left side as the result, the right never evaluated; `R` the right side as the result, after the left is evaluated; `S`
-an early return or throw skipped, its expression not evaluated; `Z` a loop statement skipped, a `for`'s initializer included; `N` a `?.` chain
-`undefined`, the chain not evaluated. It ran each on the fixtures that reach the entry. Read the helpers before you
-judge whether a side effect of a condition, an operand or a chain happens under a mutant. A `survived` row of `raw/<c>-mutants.jsonl` is a forced outcome
-that no fixture of the chunk tells apart. Each says either that a case of cm6 is not pinned, or that the decision
-makes no difference Ferrum would reproduce.
+The chunk's fixtures cross each input its units read, but mostly one at a time: pairs of inputs a unit reads are each
+crossed alone and never together (M131, `docs/decisions/method.md` "2026-12-30 · M131"). You write one generator whose
+programs draw many of those inputs at once. The pilot is `docs/parity/ferrum-view/oracle/cm6/input/gen-combo.ts`: read
+its header and the shape of a program (the draws, the focal position, the actions each in a `try`, `COMBO_OUT`, the
+property ids printed at its end) and write yours the same way for your chunk.
 
-**Start** with `python3 tools/spec_mutants.py ferrum-view <c> --report`. It lists the survivors by unit (`line kind op`,
-and how many fixtures reached the entry: 0 means none did), then, apart, those at an entry `raw/<c>-skeleton.jsonl`
-notes. `--check` lists by id the survivors not yet settled. A row is
-`{id, file, line, kind, symbol, entry, op, outcome, fixture, reached, ms}`, and `cut`, `min_ms` and `survived_by` where
-T8b reran it.
+- **The generator**, `docs/parity/ferrum-view/oracle/cm6/<c>/gen-combo.ts`: about 200 programs, each drawing from
+  `rng(SEED + its index)` of `"@harness/lib"` (a new seed constant of yours), independently and at a chance each that
+  its header lists, several of the features the units of your section's scope read: the extensions and facets your
+  chunk's ops install, with values its fixtures use; the line separators and text classes; the platform flags those
+  units read; selections of one and of several ranges; decorations and widgets; and, where those units read them, line
+  wrapping, text direction, a theme giving a line class a larger font size. Documents short enough that the drawn
+  features meet at one position; then 2 to 6 of your chunk's actions (dispatches of changes, selections and effects;
+  measures, scrolls and resizes; the events its ops fire), each in a `try` as the pilot's, with a read of their results
+  after each. A draw is conditioned on another only to keep a program valid, and the header names each such condition.
+  With `COMBO_OUT=<file>` it writes there instead of `fixtures/<c>.jsonl`.
+- **Fixtures**: `item_id` null and `behaviors` empty, appended after your chunk's last (`fixtureWriter(path, false)`,
+  ids from the one after the file's last). Write no behavior, test, throws, contract, inventory or mutants row. Once the
+  generator writes its fixtures, name it last in your chunk's list of `docs/parity/ferrum-view/oracle/cm6/order.json`,
+  with one read and write of that file at that moment: runs on other chunks name their own generators beside you.
+- **Decorations that follow the document** (Q188): a program that draws decorations or atomic ranges and an action that
+  changes the document takes them from an op that holds the set in a `StateField` mapped through each transaction's
+  changes (as `mirrors/cm6/language/src/fold.ts:105` and `:128` do) and provides it to `EditorView.decorations` or
+  `EditorView.atomicRanges`. Add that op to your chunk's `interp.ts` where it is missing, with its kinds, its header
+  line and its `raw/positions.jsonl` rows; append those rows to the file in one append (Python `open(path, "a")`), never
+  by rewriting the file: runs on other chunks append beside you.
+- **The interpreter**: fix a defect of an existing op only where every earlier fixture regenerates identical
+  (`spec_check --chunk` prints `regenerated <c>: identical`), and name the fix in your report. Any other op the
+  interpreter lacks is a question in `docs/parity/ferrum-view/raw/<c>-questions.jsonl` (the form in "Rows"; ids from
+  the one your section gives), not a new op.
+- **Read** your chunk's `interp.ts` (its header lists every op) and its generators for their patterns; not the behaviors'
+  texts, except the one your section names for its known pair.
+- **Checkpoints**: `python3 tools/ledger.py checkpoint '<what is written; the part next>'` after each part (the draws,
+  the actions, the generator's run, the check, the seed counts).
 
-**For every entry** with a `survived` row, take its rows together (one decision's forced outcomes) and settle each row
-one of three ways:
-- **(a) A case.** Write a program, through your chunk's interpreter, whose output differs under the mutant, as a
-  fixture with its positions rows (section "Fixtures") in the new generator your section names. Then show it with
-  `python3 tools/spec_mutants.py ferrum-view <c> --ids <id>,… --cut 30 --min-ms 60000 --write`: the row must come
-  back `killed` by your fixture. A row that comes back `timeout` or `survived` is not a case shown. The behavior that
-  names the entry states the case, with its `corrected` entry when its text changes. If none does, a new behavior
-  states it.
-  A difference only the browser's report of uncaught errors shows (an exception thrown by an event listener, which
-  has no caller to receive it) is a case too: record it through an op of your chunk's interpreter that reads that report
-  as `page.errors` does in `docs/parity/ferrum-view/oracle/cm6/tooltip/interp.ts` (its header, "Ops of the S4 survivor
-  run, part 3"; kind `harness`), and let the behavior state what escapes, or that nothing does. Under D13 a failure
-  that escapes an event's entry point is something Ferrum gives as cm6 does, so it is no `equivalent`; what Ferrum's
-  replayer compares for it is Q166's, at S5.
-- **(b) Equivalent.** The row's `equivalent` says why no input Ferrum's types can express (D12) gives, with the
-  decision forced, another result that Ferrum reproduces. Only these reasons qualify:
-  - both sides give one result: name the lines where they meet;
-  - the side only does work that no output reads: a cache, or a measure that measures the same;
-  - the difference is JavaScript's alone, such as `undefined` where `null`, which no reader tells apart (D11 (c));
-  - the difference is only in code disposed `DROP`: name the disposition. This holds whether or not a behavior
-    states that code with fixtures (such behaviors exist so that every reached site is named, and the replay design
-    decides each op), so a case there is written only when you cannot show that the difference stays inside that
-    code. It does not hold where an open question puts that code's disposition in question, since its answer may bring
-    the code into Ferrum: search `docs/parity/ferrum-view/questions.md` for the unit's symbol (among them Q87, Q128,
-    Q143, Q146, Q150, Q155), and D4 holds open what `scrollRectIntoView`'s walk computes between one container and the
-    next (`mirrors/cm6/view/src/dom.ts:221-232`). Settle such a row by a case or by another reason.
-  - the difference needs a client subclass of a class whose kinds are closed in Ferrum: `Decoration`, whose kinds are
-    `decoration.ts`'s three (Q161), a class its package's `src/index.ts` does not export, or one whose constructor is
-    `private`. A class set closed on any other ground is no reason (a class cm6 exports for clients to extend, such as
-    `WidgetType` or `GutterMarker`, is open). A method a client overrides (a widget's `estimatedHeight` or
-    `lineBreaks`) may answer differently at each call, and Ferrum calls it where and as often as cm6 reads it (D14),
-    so a difference that needs two reads to disagree is a case (Q175).
-  - the difference needs a value of an internal reached only through `__test` that cm6's own code never gives it (a
-    list of changed ranges out of order): its domain is what cm6's code gives it (D15, Q173).
+**Before you report**, `python3 tools/spec_check.py ferrum-view --chunk <c>` passes (give its last ten lines).
 
-  A value the page measures (a rectangle, a size, a line height, a scale, a scroll offset, a pointer's coordinates)
-  reaches Ferrum as an answer a surface gives through the layout contract (D4) or with an event (D8), computed by its
-  own text system. What the runner's Chromium gives, or never gives, is therefore no reason: a size or height of 0, a
-  scale other than 1 and a negative coordinate are answers a surface can give (an element not shown, a zoomed view,
-  text scrolled above the viewport). Settle such a row by a case the page can make (`font-size: 0`, `display: none`, a
-  CSS transform, a scroll) or by the code alone. Whether a size, a height or a scale can be negative, NaN or infinite is
-  Q171's, decided with D4: an `equivalent` that rests on that names Q171. Nor is a number's precision: a surface's
-  sizes, heights and coordinates are any finite numbers, so a move below a tolerance cm6 tests (the height map's
-  `Epsilon`, `mirrors/cm6/view/src/heightmap.ts:153`) and sums that round are answers a surface can give (Q176, Q180).
+**Final report:** for your section's known pair, the fixture ids at the committed seed whose program has it (the
+generator prints them at its end, read from each program's input and output) and the count at each of five fresh seeds
+(`ORACLE_SEED_SALT` 1 to 5, with `COMBO_OUT` in your `.scratch/` directory, never `fixtures/`); the count of actions
+recorded as an error and of programs an error ended; the machine time of one generator run; any op you added or fixed;
+your questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
 
-  A step of a reason that the lines you cite do not show by themselves (what a value becomes under a scaler, a rounding,
-  that a list is never empty) is run, by a probe or `spec_mutants --fixtures`, before the row is written, and the
-  `equivalent` cites the case. A row whose text calls such a step a deduction, or not run, is not settled (`heights`
-  row 571 rested on one and F0709 killed it; `docs/decisions/ferrum-view.md` "2026-12-30 · Equivalents resting on a
-  step not run").
+## decoration combination generator
 
-  Where the domain of an input is unsettled (whether a class is closed, a number's range), raise a question and write
-  the row's `equivalent` with the reason it would rest on and the question's id: `--check` then passes, and the
-  consultant's answer settles the row (`decoration`'s rows 131 and 136 did so with Q158).
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/decoration/gen-combo.ts docs/parity/ferrum-view/raw/decoration-questions.jsonl -->
 
-  A noted entry's `equivalent` may cite its note in `raw/<c>-skeleton.jsonl` when the note's reason covers the forced
-  side.
-- **(c) Unrecorded.** A difference the runner cannot record. Show the run that found the op missing. Write the
-  difference as a `golden_note` of the behavior that names the site; that note names the site in backticks with its
-  whole path (`` `mirrors/cm6/view/src/<file>.ts:<line>` ``). The row's `golden_note` is that behavior's id.
+**Redoes:** none
 
-**Settle unit by unit.** For each unit (or a few whose entries one case settles), write its cases, run your generator
-again, show them with `--write`, write its `equivalent` and `golden_note` rows and correct its behaviors; then run
-`python3 tools/ledger.py checkpoint '<rows settled, by id; the unit next>'` before you read the next unit. A unit your section cuts by line, or one of more than ten entries, you settle the
-same way in groups of a few entries in line order, with a checkpoint after each group. Your context
-is compacted only at such a point (from 250,000), and the summary keeps every checkpoint line word for word; a run that
-probes every unit before it writes one carries all of it to its first checkpoint (`motion` part 2 read to 264,485
-tokens before its first, and read its sources again after a compaction).
+Chunk `decoration`. Scope: the units of `mirrors/cm6/view/src/active-line.ts`, `decoration.ts`, `highlight-space.ts`,
+`matchdecorator.ts`, `placeholder.ts` and `special-chars.ts`. Fixtures from F0409; questions from `decoration-q11`. Known pair: a replace decoration
+alone in its chunk of the set, and a deletion covering that chunk, as `view.Decoration^replace.B3` in
+`docs/parity/ferrum-view/raw/behaviors.jsonl` states it.
 
-A skeleton note that you find untrue you correct or remove, and a behavior then names the entry. A behavior's
-`golden_note` that says nothing reaches a site a fixture now reaches is untrue too: correct or remove it, and the
-behavior's text says what the fixture shows. `spec_check --chunk` fails on each such note of your chunk, whoever's
-fixture reached the site (M125); a site a note only cites as evidence is written without backticks. You write an outcome
-into `raw/<c>-mutants.jsonl` only through the tool's `--write`. By hand you write only `equivalent` and `golden_note`.
+## heights combination generator
 
-A result you see outside your rows that no behavior states (a dry run of your generator, a probe of another unit) is a
-question, not a case of your run. Keep the program that showed it as a case of a probe file in your chunk's
-`oracle/cm6/<c>/` (a `probe-*.ts` committed with your output, as `heights/probe-viewstate-c.ts` holds its cases), and
-let the question cite the probe and the case: a run's result reaches a reader only as committed output (Q174's height 0
-rests on a dry run nobody kept).
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/heights/gen-combo.ts docs/parity/ferrum-view/raw/heights-questions.jsonl -->
 
-**New fixtures** go in the new generator your section names. Write it only if you write a fixture, and then add it
-last to your chunk's list in `order.json`: `spec_check --chunk` regenerates, in a work copy, every generator `order.json`
-names, so it checks your fixtures only once the generator is named there, and then fails until they regenerate
-exactly. A generator that writes no fixture is not written. `fixtureWriter(path, false)`, ids from
-the one after the file's last, header and checklist as `docs/parity/ferrum-view/oracle/cm6/decoration/gen-s4.ts` has
-them. A part of a chunk cut in parts writes its own generator and never appends to an earlier part's. A change to an
-earlier generator keeps every fixture's id. A fixture's `behaviors` names only your chunk's behaviors and is written by the generator. A behavior you
-add after a run goes into the generator, and the generator runs again from `fixtures/<c>.jsonl` cut back to the line
-before its first id. Never touch another chunk's line of `order.json`, `raw/<c>-blind.jsonl` or another chunk's files; for another chunk's
-row, see "Another chunk's row" in the section "Rows".
+**Redoes:** none
 
-**Write:** your chunks' rows of `docs/parity/ferrum-view/raw/behaviors.jsonl`, `raw/positions.jsonl`,
-`raw/contracts.jsonl`, `raw/inventory.jsonl` and `raw/tests.jsonl`; `raw/<c>-mutants.jsonl` (`equivalent`,
-`golden_note`, and outcomes only through the tool); `raw/<c>-skeleton.jsonl`; `fixtures/<c>.jsonl`;
-`oracle/cm6/<c>/`; `raw/<c>-questions.jsonl`.
+Chunk `heights`. Scope: the units of `mirrors/cm6/view/src/heightmap.ts` and `viewstate.ts`, and the `EditorView`
+members of the viewport, heights and scaling your chunk's ops call. Fixtures from F0728; questions from `heights-q18`. Known pair: a non-empty inline
+replaced range with a height map, as `view.WidgetType.estimatedHeight.B1` in
+`docs/parity/ferrum-view/raw/behaviors.jsonl` states it.
 
-**Before you report**, both checks pass:
-- `python3 tools/spec_mutants.py ferrum-view <c> --check`: give its line per chunk;
-- `python3 tools/spec_check.py ferrum-view --chunk <c>`: give its last ten lines.
+## view combination generator
 
-**Final report:**
-- for each entry, by its rows' ids, how you settled it: the fixture that kills the mutant, the `equivalent` and the
-  reason it rests on, or the `golden_note` and the run that showed the op missing;
-- the behaviors whose text you corrected, and the behaviors and fixtures you added;
-- the skeleton notes you changed;
-- your questions' ids;
-- then the two lines of `CLAUDE.md` "Reporting from a card".
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/view/gen-combo.ts docs/parity/ferrum-view/raw/view-questions.jsonl -->
 
-## Second sample fixes: every run
+**Redoes:** none
 
-The second sample's verifiers ran a drawn sample of the crate's rows and T8's `equivalent` rows against cm6
-(`docs/parity/ferrum-view/raw/verify-sample.json`, outcome rows `docs/parity/ferrum-view/raw/verify-drawn-<n>.jsonl`), and
-you fix in your chunks' rows each mismatch they recorded, as S4 item 4 fixed the first sample's.
-
-**Start** with `python3 tools/spec_verify.py ferrum-view mismatches --chunk <c>` for each chunk of your section: your
-list, each mismatch under its subject, with its outcome row, its check, its severity, `uncrossed` where the verifier's
-case crosses no fixture or probe of the row, and the verifier's whole note. A probe a note names is in its part's
-directory under `.scratch/verifier/`: `drawn-1` `a977f20b2520e47b4/`, `drawn-2` `a6190374ea9f5c523/`, `drawn-3` `a8a9f7aff459f6838/`, `drawn-4` `a955963583b2fea7a/`, `drawn-5` `a82736c457467a55c/`, `drawn-6` `a24386ae8460ad164/`.
-Then `python3 tools/spec_check.py ferrum-view --chunk <c> --no-run`: before your first edit its one failure is
-`order.json` naming your generator, until you write it.
-
-**For every mismatch** of your list, read the note against the row and cm6's code, and run cm6 where the note rests on
-a run:
-- fix it in the row it names, as the note shows: a behavior's `text` (with its `corrected` entry), `consumer_values`,
-  `stack`, `hazards`; a test row (`behaviors`, `class`, `class_reason`); a contract row's fields; an inventory row's
-  `does`, `platform`, `used_by` or `used_by_note`;
-- a `claims` mismatch marked `uncrossed`, and any other whose note names a result of a run that no fixture records:
-  a fixture of that case, built from the probe case the note names, through your generator, the behavior's `text`
-  stating what the fixture shows and the fixture in its `fixtures`;
-- an `equivalent` mismatch (subject `mutant:<c>:<id>`): high, the verifier's program kills the mutant, so the row is
-  settled by a case as the section "Survivors" (a) says, the program made a fixture of your generator and shown
-  `killed` with `python3 tools/spec_mutants.py ferrum-view <c> --ids <id> --cut 30 --min-ms 60000 --write`; low,
-  correct the row's `equivalent` as the note shows, by a reason the section "Survivors" (b) allows;
-- a mismatch on a `disposition` or a `reason`: the consultant's (the list leaves them out); you fix only the other
-  fields its note names;
-- a mismatch your run of cm6 shows wrong (cm6 does what the row says): no change, and your report gives the run;
-- a fix that falls in another chunk's row: "Another chunk's row" in the section "Rows".
-
-Write each mismatch's fix, or a few that one fixture settles, before you read for the next, and run `python3
-tools/ledger.py checkpoint '<subjects fixed; the subject next>'` after each.
-
-**New fixtures** go in the generator your section names, which `docs/parity/ferrum-view/oracle/cm6/order.json` already
-runs last for your chunk, as the section "Fixtures" says.
-
-**Write:** your chunks' rows of `docs/parity/ferrum-view/raw/behaviors.jsonl`, `docs/parity/ferrum-view/raw/tests.jsonl`,
-`docs/parity/ferrum-view/raw/throws.jsonl`, `docs/parity/ferrum-view/raw/contracts.jsonl`,
-`docs/parity/ferrum-view/raw/positions.jsonl` and `docs/parity/ferrum-view/raw/inventory.jsonl` (the fields the section
-"Rows" gives); `docs/parity/ferrum-view/raw/<c>-mutants.jsonl` (`equivalent`, `golden_note`, outcomes only through the
-tool); `docs/parity/ferrum-view/fixtures/<c>.jsonl`; `docs/parity/ferrum-view/oracle/cm6/<c>/`;
-`docs/parity/ferrum-view/raw/<c>-questions.jsonl`.
-
-**Before you report**, each passes: `python3 tools/spec_check.py ferrum-view --chunk <c>` for each chunk (give its last
-ten lines), `python3 tools/spec_mutants.py ferrum-view <c> --check` (its line per chunk), and `python3
-tools/spec_verify.py ferrum-view check` (its first line: the outcome rows still name every subject).
-
-**Final report:** for each mismatch, by its outcome row, what you did (the fields fixed, the fixtures added, the
-mutant's new outcome, or the run that shows the note wrong); the behaviors and fixtures you added; your questions' ids;
-then the two lines of `CLAUDE.md` "Reporting from a card".
+Chunk `view`. Scope: the units of `mirrors/cm6/view/src/dom.ts`, `editorview.ts` and `index.ts` your chunk's ops call.
+Fixtures from F0414; questions from `view-q16`. Known pair: a destroyed view, and a plugin looked up before it, as `view.EditorView.plugin.B2` in
+`docs/parity/ferrum-view/raw/behaviors.jsonl` states it.
