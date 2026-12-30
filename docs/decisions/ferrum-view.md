@@ -2652,3 +2652,31 @@ Decided by the consultant, at S5 call 14.
 **Checked against.** `oracle/design/bidi-order.rs` (23 of 23) and `oracle/design/nested-fake.sh` (tests pass, the package leaves the fake out), run on 2026-12-30; `python3 .claude/hooks/guard.py paths` for the `test-writer` and the `implementer` on `crates/ferrum-view/tests/fake/` and for the `spec-auditor` on `oracle/surface/` and `oracle/reentry/`; the `fake` of the rows of `render`, `heights` and `motion` in `raw/contracts.jsonl` beside §10.1's methods. The run it orders writes under `docs/parity/ferrum-view/oracle/` files no gate reads; `answers.jsonl` and `matrix.jsonl` are read first by the tests.
 
 Decided by the consultant, at S5 call 14.
+
+## 2026-12-30 · S5 call 14 (4): what cm6 does only because of the browser, and who keeps a resolved look
+**Question.** Which of cm6's mechanisms exist only because of JavaScript or the browser, and would another serve Ferrum better? And does the core or the surface keep the look it resolved for each drawn piece?
+
+**Decision.** `design.md` §12.
+- Five mechanisms are replaced with the same result, each with what shows it.
+- Three stay, because their reason is the editor's and not the browser's.
+- The surface keeps resolved looks. The section says exactly when a kept look is still good.
+- The view uses no other thread. Measuring lines before they are drawn is a new candidate, `view.imp.097`.
+
+**Why.**
+- Most of the 370 distinct notes describe the DOM path, which D7 and D8 already left out. What remained was small: results passed in module variables, a cache by identity, arrays reused to spare the garbage collector.
+- Module variables are the one with a risk. If a widget's function updates another editor in the middle of an update, both editors write the same variable.
+- The surface already keeps the shaped line that a look went into. Keeping the look elsewhere would mean two things to drop at the same moment, and the core does not know that moment.
+- "The same node and the same rules" is not enough to keep a look, though it seems so: when the editor gains the focus no line changes, and a rule on `cm-focused` changes how lines look. So the whole condition is written.
+
+**Alternatives.**
+- *A table of looks in the core.* One implementation for every surface; lost for the reasons above. If resolving proves slow, the table goes inside `StyleRules`, where it depends on the rules alone.
+- *A parallel search for matches, or a height map on another thread.* Lost for now: the work follows what is drawn, no measurement asks for it, and it changes when a result is visible.
+- *Dropping the update and measure phases.* Lost: extensions observe the order.
+
+**Confidence.** High. The limit of 0.8 ms is a judgment, a tenth of a frame, and is checked when the crate is measured.
+
+**Reopens.** A surface that cannot keep a value per node. A benchmark of §11.4 above its target whose time is in the view.
+
+**Checked against.** The `stack` field of every row of `raw/behaviors.jsonl` (each distinct text read to its first 230 characters); the lines of `heightmap.ts`, `bidi.ts`, `keymap.ts` and `tile.ts` that §12.1 cites; the titles of the 96 rows of `raw/improvements.jsonl`, to give no opportunity two rows. No plan step is written.
+
+Decided by the consultant, at S5 call 14.

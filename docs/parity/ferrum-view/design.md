@@ -372,7 +372,7 @@ One pure function of `ferrum-view` resolves a look; every surface and the replay
 - **A text decoration** is drawn by the element that declares it, under all the text inside it, though no element inside inherits it (CSS Text Decoration).
 - **The surface's own caret and selection** are drawn with `caret-color` (`auto`: the text's color) and with the `::selection` style's `background-color` and `color` (none: the system's). `drawSelection`'s theme makes both transparent in the lines and gives them back inside a focused widget, as in cm6.
 - **The default look of elements**, below every theme, for the names a mark's or a wrapper's `tagName` gives, by HTML's rendering section: `b`, `strong` `font-weight: bolder`; `i`, `em`, `cite`, `var`, `dfn` italic; `u`, `ins` underlined; `s`, `strike`, `del` struck through; `code`, `kbd`, `samp`, `tt` `monospace`; `small`, `sub`, `sup` a font size of 1/1.2 of the parent's, and `big` of 1.2, `sub` and `sup` with that `vertical-align`; `mark` black on yellow; `div`, `section`, `article`, `aside`, `header`, `footer`, `nav`, `main` `display: block`. Any other name is an inline element with no look of its own. An element with a `dir` attribute (`ltr`, `rtl` or `auto`, in any case) has `unicode-bidi: isolate`, and that `direction`; the surface resolves `auto` (§3.6). The smaller size browsers give the generic `monospace` alone is not followed.
-- **What it costs** is a lookup per drawn element, among the rules indexed by the class or name of their last compound; whether a surface or the core keeps results is a native opportunity (call 14).
+- **What it costs** is a lookup per drawn element, among the rules indexed by the class or name of their last compound; the surface keeps what it resolved, by the rule of §12.3.
 
 ### 5.5 A `style` attribute
 
@@ -819,3 +819,37 @@ G1 compiles the checks of §9.5 (`Send`, `Sync`, and what is neither).
 What a person waits for, on the whole path: the state's update, the view's, the frame's measure and the drawn tree. The scenarios: a typed character in the middle of a document; the same with 200 cursors; the same with 10,000 decorations, and with a `MatchDecorator` over the viewport; a scroll by a line and by a page; a jump to the end; opening the document; pasting 1 MB. Each in documents of three sizes a factor of 10 apart, with short lines, and with one line of 1 MB. The time spent inside the surface is added up by the fake and reported apart, since a real surface has its own.
 
 Two things are claimed from them: the time of a keystroke against the target `state.imp.010` waits for, and how it grows with the document. cm6's time for the same program in Chromium holds the browser's style and layout, which Ferrum leaves to a surface: it is printed beside, with those words, and no ratio is made of the two.
+
+## 12. Native opportunities
+
+Record: `docs/decisions/ferrum-view.md` "2026-12-30 · S5 call 14 (4)". From the notes on cm6's stack in `raw/behaviors.jsonl` (`stack`). What §3 to §8 already replace (the DOM read back, JavaScript's regular expressions, CSS as text, the engine workarounds) is not repeated.
+
+### 12.1 Replaced, with the same result
+
+No choice is left to the implementer in these; the fixtures of the functions named show the result, and the last column what else does.
+
+| cm6 | In Ferrum | For | Shown also by |
+|---|---|---|---|
+| Results handed over in a module variable: `heightChangeFlag` (`mirrors/cm6/view/src/heightmap.ts:7`), `movedOver` (`bidi.ts:410`), `currentKeyEvent` (`keymap.ts:203`) | a value returned, or an argument | an application's function that runs in the middle and updates another editor cannot mix the two | a second view updated from a widget's `estimated_height` and from a key's `any` handler |
+| Arrays reused by every bidi analysis (`bidi.ts:130`) | buffers of the call | D6: no state shared between views | §11.4: a cursor motion |
+| Compiled keymaps in a map keyed by the identity of the facet's value, held weakly (`keymap.ts`, `getKeymap`) | compiled on the first key and kept beside the facet's value (`OnceLock`); a compilation that panics keeps nothing, so the next key fails too, as in cm6 | nothing to look up at each key, and nothing outlives the state | the two errors of §1.6 at two keys in a row |
+| The old tree walked piece by piece to keep DOM nodes (`tile.ts:14-16`) | whole lines and widgets kept, by pointer; what lies between is made again (§4.7, §6.2) | an update costs what changed, and a surface sees what did not | the pointers of the lines a one-character change leaves alone |
+| Attributes compared to write only what changed (`attributes.ts`, `updateAttrs`) | compared first by pointer, then by content | a decoration's attributes are shared | |
+
+### 12.2 Kept, because the reason holds in a native editor
+
+- *An update writes, a frame measures* (`editorview.ts:69-81`). A text system lays out what changed once a frame too, and an extension is written against this order.
+- *Only the viewport is drawn*, with estimated heights outside it; line gaps (`view.cm6.004.d1`); the limit of 4096 on the bidi analysis (`view.imp.004` measures it); the content's minimum width, which keeps the horizontal extent when the widest line leaves the viewport.
+- *Tall documents are compressed* (`view.cm6.150.d1`), until a surface says what its coordinates hold (`view.imp.008`).
+
+### 12.3 Resolved looks
+
+The surface keeps them; the core keeps the rules and their index (`StyleRules`), and the function of §5.4 stays pure. The surface already keeps a shaped line for each node of §6.2, and the look is part of what it shaped the line with. The core reads no look (D7), so a table of its own would hold results nobody told it to drop.
+
+A kept look holds while all of these are the same: the node; the `StyleRules`, by pointer; the look of its parent; its place among its siblings; and the classes, the attributes and the hover, active and focus of every element above it, since `&.cm-focused .cm-x` depends on them. A surface that does not follow that list clears everything when anything outside the document's lines changes class.
+
+**Measured in G8**: every piece of a full window (60 lines of 20 marks) resolved with nothing kept, under the base theme and `theme-one-dark`'s rules. Above 0.8 ms, a tenth of a frame at 120 Hz, `StyleRules` keeps the rules each class string matches, inside itself and with no change of API.
+
+### 12.4 Another thread
+
+The view starts none (D6). Its own work is bounded by what is drawn, so no part of it is worth a thread before §11.4 says otherwise. One thing cm6 cannot do on its thread is worth doing: measuring lines before they are drawn (`view.imp.097`).
