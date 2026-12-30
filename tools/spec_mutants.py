@@ -38,6 +38,7 @@ Ids (Q201): a committed row's id names its site (file, line, symbol, kind, opera
 the same site), not its place in the generated list, so an id stays when a unit is disposed DROP and leaves the chunk's
 scope. A run takes and prints the committed ids. --rescope removes from raw/<chunk>-mutants.jsonl the rows whose site
 the chunk's scope no longer holds, prints them, and renumbers nothing; --ids refuses such an id.
+A run on a chunk stops at once while another run on it is alive (a lock in its .scratch directory).
 
 --standing --salts (M134, docs/decisions/method.md): the chunk's `survived` rows that carry an `equivalent`, run on
 programs no fixture holds: for each salt, the chunk's combination generators (the `gen-combo*.ts` of its line in
@@ -53,7 +54,7 @@ survivors per unit (`line kind op`, and how many fixtures reached the entry: 0 i
 apart, the survivors at an entry raw/<chunk>-skeleton.jsonl notes (same file, line and kind), and the mutants killed
 or cut off at a noted entry whose note says no input reaches it (the note is then untrue).
 """
-import collections, json, os, random, re, subprocess, sys
+import collections, fcntl, json, os, random, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -222,10 +223,13 @@ def main():
     pkg = json.load(open(os.path.join(ROOT, "docs", "parity", crate, "oracle", "cm6", "order.json")))["package"]
     empty = os.path.join(ROOT, ".scratch", "mutants", "empty.patch")
     os.makedirs(os.path.dirname(empty), exist_ok=True); open(empty, "w").close()
-    tsconfig = oracle_patch.patched(crate, f"mutants-{chunk}", patch=empty, name=f"mutants-{chunk}")
-    copy = os.path.dirname(tsconfig)
     work = os.path.join(ROOT, ".scratch", "mutants", f"{crate}-{chunk}")
     os.makedirs(work, exist_ok=True)
+    held_by = open(os.path.join(work, "lock"), "w")  # one run a chunk: each rebuilds the copy and writes the same files of `work`
+    try: fcntl.flock(held_by, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError: sys.exit(f"{chunk}: another run of this tool on the chunk is alive; wait for it")
+    tsconfig = oracle_patch.patched(crate, f"mutants-{chunk}", patch=empty, name=f"mutants-{chunk}")
+    copy = os.path.dirname(tsconfig)
     d = chunk_checks.load(crate, chunk, None)
     units, _ = chunk_checks.scope(d, chunk)
     spec = os.path.join(work, "spec.json")
