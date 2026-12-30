@@ -27,7 +27,9 @@
 //   ASCII, BMP non-ASCII, astral, CRLF, lone CR, U+2028: ascii and astral (gen-1.ts and gen-2.ts hold the other
 //     classes; no decision here reads a line break);
 //   100 times the typical size: not exercised (no decision here turns on size);
-//   dimensions of the package: replaced ranges (s2.q174.*), a view before and after its first measure.
+//   dimensions of the package: replaced ranges (s2.q174.*), a view before and after its first measure, a document
+//     taller than VP.MaxDOMHeight (s2.staleScaler.scroll, s2.scaleOne);
+//   floating-point edges: a scale that rounds to exactly 1 (s2.scaleOne).
 import {fixtureWriter} from "@harness/lib"
 import {openBrowser} from "@harness/browser"
 import {readFileSync} from "node:fs"
@@ -196,6 +198,30 @@ for (const mounted of [false, true])
     p.d("clock.advance", {ms: 50})
     return {before, after: read()}
   }})
+
+// ===== raw/heights-mutants.jsonl rows 801 and 802 (BigScaler.eq, viewstate.ts:741), run after the second sample's fix
+// runs (docs/decisions/ferrum-view.md "2026-12-30 · Equivalents resting on a step not run"): BigScaler.get's scale
+// (7e6 - vpHeight) / (height - vpHeight) (viewstate.ts:713) is exactly 1 when both differences round to one double.
+// Found by the search of probe-step-741.ts (case `search`): with s = 2^-30 (the spacing of doubles in [2^22, 2^23)), a
+// viewport height of 504 + s/2 and a document height of 7e6 + s give 7e6 - vpHeight and height - vpHeight both
+// halfway between 6999496 and its neighbour, each rounded to 6999496 (ties to even). A detached view (estimates only:
+// 14 px a line before any measure) of 200 lines of one unit, block widgets of estimatedHeight s/2 before line 1 (in
+// the viewport) and before line 61 (outside it), and one of 6997200 before line 190, holds a BigScaler of scale 1.
+// A dispatch then deletes lines 195 to 200, so the height drops below 7e6 and updateScaler computes IdScaler, calling
+// the old BigScaler's eq with it (viewstate.ts:210): eq returns false at the instanceof test, and the dispatch
+// completes (inside a `try`, so that a throw would be recorded).
+const HALF_ULP = 2 ** -31
+add({name: "s2.scaleOne", behaviors: ["BigScaler.eq.B2", "BigScaler.get.B4", "BigScaler.eq.B1", "ViewState.updateScaler.B1"], run: (p, v) => {
+  const lu = ulen(v) + 1
+  const decos = [blockAt(p, "h1", 0, HALF_ULP, 0), blockAt(p, "h2", 60 * lu, HALF_ULP, 0), blockAt(p, "big", 189 * lu, 6997200, 0)]
+  const view = p.s("view.new", {doc: unitLines(p, v, 199, UNIT[v]), extensions: [
+    p.s("ext.decorations", {set: p.s("deco.set", {of: decos, sort: true})})], mount: false})
+  const before = {scaler: p.s("vs.scaler", {view}), docHeight: p.s("vs.get", {view, field: "docHeight"}),
+    map: p.s("map.info", {of: p.s("vs.heightMap", {view})}), viewport: p.s("view.viewport", {view})}
+  const dispatch = p.s("try", {steps: [{op: "view.dispatch", view, changes: {from: 194 * lu - 1, to: 200 * lu - 1}}], mode: "okOrError"})
+  return {before, dispatch, after: {scaler: p.s("vs.scaler", {view}), docHeight: p.s("vs.get", {view, field: "docHeight"}),
+    map: p.s("map.info", {of: p.s("vs.heightMap", {view})}), viewport: p.s("view.viewport", {view})}}
+}})
 
 async function main() {
   const built: {item: string, behaviors: string[], input: any}[] = [], errors: string[] = []
