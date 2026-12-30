@@ -1744,3 +1744,34 @@ The consultant, at S5 call 6 (`question ferrum-view`).
 **Binding text.** `raw/decisions.jsonl` `view.cm6.028.d1`. `raw/improvements.jsonl`: `view.imp.009` (`behaviors`, `note`), `view.imp.044` to `view.imp.047`. `questions.md`: Q70, Q90, Q95, Q97, Q101, Q102, Q164 and Q195 removed.
 
 **Checked against.** `mirrors/cm6/view/src/cursor.ts:76-110` (`moveByChar`, `byGroup`); `mirrors/cm6/commands/src/commands.ts:90-160` (`toGroupStart`, `moveBySubword`); `bidi.ts:98-113`, `:238-277`, `:427-463`; `extension.ts:300-321`. Fixture F0157 of `fixtures/motion.jsonl` read whole (`{"timeout": 3000}`, `moveByChar` with `fn.by` on Q95's line). The behaviors named, with their fixtures, from `raw/behaviors.jsonl`. `python3 tools/check_refs.py`: 0 findings. `tools/spec_check.py:864-870`, which reads the fixtures of a decision row as `<chunk>:<id>`.
+
+## 2026-12-30 · S5 call 7 (1): a drag's goal column, click ranges in atoms, the `_any` key name, the tab-focus duration; Q1, Q106, Q118, Q160, Q169
+Decided by the consultant, at S5 call 7.
+
+**Question.** Four results of cm6 that look unintended or rest on JavaScript: a drag selection carries the range's assoc as its goal column (Q1, Q106, Q118; `mirrors/cm6/view/src/input.ts:686`); an undirectional click range moved out of atomic ranges is rebuilt with its original ends (Q1, Q106; `mirrors/cm6/view/src/cursor.ts:164-165`); a binding whose key is `_any` meets the slot of the `any` bindings (Q160; `mirrors/cm6/view/src/keymap.ts:116-118`); and the duration `setTabFocusMode` takes is a number D12 does not name (Q169; `mirrors/cm6/view/src/editorview.ts:976-977`).
+
+**Decision.**
+- *Q1, Q106, Q118.* Both call sites are reproduced (`raw/decisions.jsonl` `view.cm6.064.d2`, `view.cm6.070.d1`). Leaving the goal column out of a drag range is `view.imp.049`, and moving a click range's ends out of atoms is `view.imp.050`, both scheduled for the improvement delta.
+- *Q160.* Reproduced: the `any` slot sits under the key name `_any` (`view.cm6.182.d2`). Keeping it apart is `view.imp.051`, declined.
+- *Q169.* The duration is a `std::time::Duration`; a negative, NaN or infinite one has no Ferrum form, and a duration past the clock's range gives cm6's `Infinity` result (`view.cm6.051.d1`). Mutant row 328 of `raw/input-mutants.jsonl` keeps its `equivalent`.
+
+**Why.**
+- *The goal column.* The third parameter of `EditorSelection.range` is the goal column (`mirrors/cm6/state/src/selection.ts:208`); the argument is the range's assoc. Its effect is run, not deduced: after a drag ending at 8, ArrowDown goes to column 0 of the next line (probe `docs/parity/ferrum-view/oracle/cm6/input/probe-page-mouse.ts` case C.drag). D11 keeps it: it is a result for an input Ferrum's types express, and no class of D11 covers it. It is worse than cm6 means for the person editing, so the delta changes it on a floor shown equal. The row's reference only drops the argument; whether the range should take the pointer's assoc is not shown better and is not in it.
+- *The atoms.* The function computes both moved ends and discards them only for undirectional ranges, which double and triple clicks make since `CHANGELOG.md` 6.44.0. Run: a double click beside an atom selects into it (C.style atomWordUndirectional). A live preview's hidden syntax and a note's hidden id are atomic ranges (`ferrum-foundation.md` §7), so the first consumer meets it.
+- *`_any`.* Reproducing costs nothing: the slot is a map entry with that name. The improvement was weighed: only an application that writes key names from data meets it, no key event carries the name, and its better result is a binding that never runs. Nobody editing gains from it, so it is declined on that ground, not on fidelity.
+- *The duration.* D12's reason reaches it though its list names positions and lengths: TypeScript is cm6's only guard, no mirrored caller passes such a number (`mirrors/cm6/commands/src/commands.ts:949`, `:957`), and its results are artifacts (`-Date.now()` gives the permanent mode by the absolute clock). A fractional duration is not an artifact, and `Duration` holds it. The row says how the deadline avoids an overflow, which D17's rule asks of arithmetic at a bound.
+
+**Alternatives.**
+- *A deviation fixing the drag or the atoms now.* Lost: D11 allows none for these, and D16 puts a replacement after a floor shown equal.
+- *`f64` milliseconds for the duration, as cm6.* Lost: it would make NaN and negative durations inputs that the floor must reproduce, for no caller.
+- *Extending D12's text to durations.* Not taken: one item has a duration parameter of this kind in this call; the row binds it, and D12 is widened when a second crate meets the case.
+
+**Confidence.** High on reproducing and on the two improvements' direction; their reference runs decide which fixtures change. High on the duration.
+
+**Reopens.** An application or mirrored package that binds `_any`. A second duration parameter in the foundation (D12's text then). A reference run of `view.imp.049` or `.050` that changes a fixture outside its behaviors.
+
+**Expectations.** None new.
+
+**Binding text.** `raw/decisions.jsonl` `view.cm6.064.d2`, `view.cm6.070.d1`, `view.cm6.182.d2`, `view.cm6.051.d1`. `raw/improvements.jsonl` `view.imp.049`, `view.imp.050`, `view.imp.051`. `questions.md`: Q1, Q106, Q118, Q160 and Q169 removed.
+
+**Checked against.** `mirrors/cm6/view/src/input.ts:640-700` (`rangeForClick`, `getClickType`, `basicMouseSelection`); `mirrors/cm6/state/src/selection.ts:195-220`; `mirrors/cm6/view/src/cursor.ts:140-175`. The behaviors named, from `raw/behaviors.jsonl`. `tools/spec_check.py:864-870`: a decision row's `fixtures` are `<chunk>:<id>` that exist; these rows list none (reproduce and form).

@@ -2,21 +2,6 @@
 
 Open questions only (`docs/workflow/README.md` §3). Ids are stable and never reused. Entries raised before the crate's specification starts are read at its S0.
 
-## Q1. Two @codemirror/view call sites pass values to EditorSelection constructors that do not match the parameters' meaning
-
-- **Found.** Item `state.cm6.075`.
-  - mirrors/cm6/view/src/input.ts:623 (basicMouseSelection.get) calls `EditorSelection.range(from, to, range.assoc)`; the third parameter of EditorSelection.range is goalColumn (mirrors/cm6/state/src/selection.ts:208). `range` comes from rangeForClick (input.ts:582-594): a cursor with assoc -1 or 1 for a single click, an undirectional range (assoc 0) for double and triple clicks. So a mouse-drag selection that spans two click positions stores goalColumn -1, 0 or 1 (fixtures F0506, F0507 show range(1, 4, 1) and range(1, 4, -1) storing them).
-  - mirrors/cm6/view/src/cursor.ts:164-169 (skipAtomsForSelection) computes the skipped `from` and `to` but for an undirectional range builds `EditorSelection.undirectionalRange(range.from, range.to)`, the original ends.
-  - SelectionRange.eq compares goalColumn (mirrors/cm6/state/src/selection.ts:93; CHANGELOG 6.5.4); view moveVertically uses `start.goalColumn` as the pixel goal when it is not null (mirrors/cm6/view/src/cursor.ts:115-119).
-- **Open because.** These are consumer facts in @codemirror/view, not in the state package; state's items behave as recorded. Nothing in cm6 (comment, test, changelog) says these arguments are intended, and no decision in force says whether Ferrum's view port reproduces apparent consumer mistakes.
-- **Bears on it.**
-  - Deduction, not run (needs layout): after a mouse drag, Shift+ArrowDown/Up extends from a goal of -1, 0 or 1 pixels instead of the head's x coordinate; EditorSelection.eq treats the drag selection as different from the same range built without a goal column.
-  - Deduction, not run: atomic ranges are not skipped for undirectional ranges (double/triple-click and drag selections) because the rebuilt range has the original ends.
-  - For ferrum-state these only widen the domain of goalColumn (small integers) recorded in state.SelectionRange.goalColumn.B1 and state.EditorSelection^range.B4.
-- **Blocks.** The ferrum-view port of basicMouseSelection and skipAtomsForSelection; nothing in ferrum-state S2.
-- **Raised by.** spec-auditor (chunk change, S2), 2026-11-09 (as `change-s2-q3`).
-- **Moved.** From `docs/parity/ferrum-state/questions.md` (Q28) by the consultant, 2026-11-13: the facts are about `@codemirror/view` call sites; `ferrum-state` records the domain of `goalColumn` they show (`docs/parity/ferrum-state/raw/decisions.jsonl`, `state.cm6.074.d1`).
-
 ## Q2. cm6 comparison methods that users override on view types have no decided Rust form
 - **Found.** `WidgetType.eq` defaults to `false` and is compared through the `@internal` `WidgetType.compare`, which checks identity and the constructor first (`mirrors/cm6/view/src/decoration.ts:117`, `:127`); `GutterMarker.eq` defaults to `false` (`mirrors/cm6/view/src/gutter.ts:19`); `LayerMarker.eq` is a required interface member (`mirrors/cm6/view/src/layer.ts:21`); `Decoration.eq` is abstract (`decoration.ts:222`).
 - **Open because.** `.claude/rules/rust-naming-decisions.md` N10 covers an overridable `eq` on a value type used as a generic parameter (`RangeValue`), not one on a type used as a trait object, where `PartialEq` cannot be a supertrait.
@@ -548,21 +533,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** The (b) run's fixtures of view.absoluteColumn.B1 (they reproduce cm6).
 - **Raised by.** spec-auditor, input (a) part 1, 2026-12-20 (chunk question input-q4, item view.cm6.215).
 
-## Q106. New facts on Q1 (docs/parity/ferrum-view/questions.md): a mouse drag gives the selection a goal column of -1, 0 or 1 px that vertical motion then follows, and undirectional click ranges are not moved out of atomic ranges.
-- **Found.**
-  - Q1 cites input.ts:623 and :582-594; at the mirror's commit a257380 the call is mirrors/cm6/view/src/input.ts:686 (basicMouseSelection.get) `EditorSelection.range(from, to, range.assoc)` and rangeForClick is input.ts:645-656; EditorSelection.range's third parameter is goalColumn (mirrors/cm6/state/src/selection.ts:208). Behavior view.basicMouseSelection.B3.
-  - docs/parity/ferrum-view/oracle/cm6/input/probe-page-mouse.ts, case C.drag (run, Q1 had it as a deduction): a drag from 2 to 8 gives anchor 2 head 8 assoc -1 goalColumn 1; a backward drag goalColumn 1 with assoc 1; a double-click drag goalColumn 0; a triple-click drag goalColumn 0; goal_moveDown: view.moveVertically(main, true) from head 8 of 'abcdefghij' lines goes to 11 (column 0 of line 2), not 19 (column 8).
-  - docs/parity/ferrum-view/oracle/cm6/input/probe-page-mouse.ts, case C.style atomWordUndirectional (run, Q1 had it as a deduction): atoms 3..8, a double click at 1 gives the undirectional word 0..5, its end inside the atom (mirrors/cm6/view/src/cursor.ts:149-153, skipAtomsForSelection: `EditorSelection.undirectionalRange(range.from, range.to)` with the original ends). A directed drag range is moved out (atomRange: anchor 3 head 14) and loses the goal column (EditorSelection.range(anchor, head)).
-  - CHANGELOG.md:203 (6.44.0) 'Create undirectional selection ranges for double and triple clicks' is the change that made double and triple clicks undirectional, so the atom case is recent; no entry mentions the goal column.
-- **Open because.** Q1 is open; cm6's code settles what cm6 does (recorded in view.basicMouseSelection.B3 and view.MouseSelectionStyle.get.B2) but not whether Ferrum reproduces a value no comment, test or changelog entry says is intended. The decisions in force (D11 cm6 as the floor, D16 improvements) do not name these call sites.
-- **Bears on it.**
-  - Observable for a person: after selecting by drag, Shift+ArrowDown or ArrowDown with the selection's head goes to the start of the next line (goal 1 px or -1 px from the line's left) instead of the head's column; after a click selection (no drag) the column is kept. Measured in the page (C.drag goal_moveDown).
-  - Observable for callers: EditorSelection.eq (mirrors/cm6/state/src/selection.ts:92-95) treats a drag selection as different from the same anchor and head without a goal column, so MouseSelection.select dispatches where an equal-position selection without goal exists (input.ts:469).
-  - Observable for atomic ranges (folds' placeholders, replace widgets exposed through EditorView.atomicRanges): a double or triple click next to an atom selects into it; a single click or a drag does not.
-  - For fixtures: every drag fixture's selection carries the goal column; the (b) run's fixtures of view.basicMouseSelection.B3 record it as cm6 gives it.
-- **Blocks.** The (b) run's golden notes of view.basicMouseSelection.B3 and view.MouseSelectionStyle.get.B2 (whether a fixture's goal column is reproduced or noted as a deviation), and S3's port of basicMouseSelection and skipAtomsForSelection.
-- **Raised by.** spec-auditor, input (a) part 2, 2026-12-21 (chunk question input-q5, item view.cm6.064).
-
 ## Q107. With the line separator \r\n, a paste can put a \n inside a document line, and a line-wise copy is never pasted line-wise.
 - **Found.**
   - mirrors/cm6/view/src/input.ts:550 (doPaste) `state.toText(input)`: EditorState.toText splits on the lineSeparator string alone when one is set (mirrors/cm6/state/src/state.ts:184-186), and Text.of does not check its lines. Behavior view.doPaste.B6.
@@ -697,20 +667,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Deduction, not run: the content shows shifted by the last correction, then jumps by the full sum when the timer fires
 - **Blocks.** The contract text of the scroll correction (view.cm6.054 and the CONTRACT units at input.ts:201-228).
 - **Raised by.** spec-auditor (input lister part 1, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question input-q18, item view.cm6.054).
-
-## Q118. A drag selection made by the built-in mouse style carries a goal column equal to the range's assoc
-- **Found.**
-  - mirrors/cm6/view/src/input.ts:686 (basicMouseSelection.get) calls EditorSelection.range(from, to, range.assoc)
-  - the third parameter of EditorSelection.range is goalColumn and assoc is the fifth (mirrors/cm6/state/src/selection.ts:208, read again by the orchestrator)
-  - so every range made when start.pos != cur.pos && !extend has goalColumn -1, 0 or 1
-- **Open because.** No comment or CHANGELOG.md entry says a goal column is meant here; no branch turns on it, so no S2 run read it.
-- **Bears on it.**
-  - SelectionRange.eq compares goalColumn (selection.ts:92-94), so the comparison in MouseSelection.select (input.ts:469) sees it
-  - moveVertically takes a non-null goalColumn as a pixel offset from the content's left (mirrors/cm6/view/src/cursor.ts:115-120); selectLineDown and selectLineUp pass the range to it (mirrors/cm6/commands/src/commands.ts:389-390)
-  - Deduction, not run: Shift+ArrowDown after a drag selection moves the head near the next line's start, and the goal stays for later presses
-  - Observable to any caller reading selection.main.goalColumn after a pointer selection
-- **Blocks.** The behavior and fixture of input.ts:686 at S4's matcher (drag, read goalColumn, Shift+Down).
-- **Raised by.** spec-auditor (input lister part 2, S4 item 2), 2026-12-24; appended by the orchestrator (chunk question input-q19, item view.cm6.161).
 
 ## Q119. After a copy with no selected text, the paste is not line-wise when the line separator is not "\n" and two or more lines were copied
 - **Found.**
@@ -1018,25 +974,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 - **Blocks.** The Rust form of `MatchDecorator`'s config and of `computeVisibleRanges`' threshold, at S5. Then the replay of any fixture whose margin or replaced range holds non-ASCII text. Nothing of S4.
 - **Raised by.** The consultant, at Q158's call, 2026-12-26.
 
-## Q160. A key binding named `_any`, or a chord whose first stroke is `_any`, reaches the slot cm6 keeps for `any` bindings, and what it does there depends on the order of the bindings
-- **Found.**
-  - The compiled keymap of a scope is one object keyed by normalized key name (`mirrors/cm6/view/src/keymap.ts:157`, `:170`). Its `any` slot is the property `_any` (`:116-118`, `:199-201`), and `normalizeKeyName` leaves the name `_any` as it is (`:81-100`).
-  - `buildKeymap` makes a prefix entry only when `scopeObj[prefix]` is absent (`:175`), and a full entry only when `scopeObj[full]` is absent, with its run list copied from `scopeObj._any`'s (`:187-190`).
-  - `runHandlers` runs `scopeObj._any` for every key that no lookup handled (`:268`).
-  - Fixtures of `view.buildKeymap.B10`:
-    - F0246: the only binding is `{key: "_any"}`, and its command runs for q and for Enter.
-    - F0244: an `any` binding, then `"_any x"`. q and x each run `any`, and the chord never runs.
-    - F0245: `"_any x"`, then an `any` binding. q and x are each swallowed as a pending prefix, `any` is never called, and the chord never runs.
-  - T8's mutant 196 of `raw/extension-mutants.jsonl` (`:175 if T`) is killed only through this collision (F0244).
-- **Open because.** cm6's code fixes the result for each order, and the fixtures record it. But neither the code nor its comment at `keymap.ts:116-117`, the `KeyBinding` documentation (`:9-75`) or `CHANGELOG.md` says whether `_any` is a reserved key name or a collision, and no decision covers key names. A port that keeps `any` bindings apart from key names gives none of the three results above.
-- **Bears on it.**
-  - The slot's name sits in the key names' namespace because the compiled keymap is a null-prototype JavaScript object used as a map (`:157`, `:170`, `:200`). That is a deduction from the code's structure. The `CHANGELOG.md` entry that added `any` (`mirrors/cm6/view/CHANGELOG.md:1536`) says nothing of the slot's name.
-  - It shows in the keydown result, in `preventDefault`, and in which commands run.
-  - It reaches only an application that writes key names from data. No real key event is named `_any` (`mirrors/marijn/w3c-keyname/index.js:101-118`), and no mirrored package binds it.
-  - Not run: a binding named `_any` after an `any` binding, and `_any` under a `scope`.
-- **Blocks.** Nothing of S4. It decides the keymap's port (`view.cm6.182`) before `buildKeymap` is implemented, at S5.
-- **Raised by.** The orchestrator, from the S4 survivors run of `extension` (`extension-q4`), 2026-12-26.
-
 ## Q162. No cm6 run gives the view's result for a document of 1e9 or more UTF-16 units, so the gutters' walk of markers past position 1e9 has no reference value
 - **Found.**
   - `HeightMap.build` (`mirrors/cm6/view/src/heightmap.ts:727-731`) calls `RangeSet.spans(decorations, from, to, builder, 0)` over the changed range, `[0, length]` when a view is created. `RangeSet.spans` (`mirrors/cm6/state/src/rangeset.ts:415-441`) leaves its loop only when `cursor.to > to` (`:437`), and past the last range the cursor's `to` is `C.Far` = 1e9 (`:817-818`, `:99`).
@@ -1078,21 +1015,6 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Why it exists: none found (no comment at `tile.ts:561-562`; the condition reads as a guard so that a refused leaf is still passed).
 - **Blocks.** Nothing in the specification stage; the implementer's reading of `TilePointer.advance` (S5 and the code step of `tile.ts`).
 - **Raised by.** The spec-auditor of the S4 survivor run of `render`, part 3 (its `render-q29`), 2026-12-27; moved here by the orchestrator.
-
-## Q169. The duration `EditorView.setTabFocusMode` takes is a number D12 does not name, so whether NaN, a negative, a fractional or an infinite duration is input Ferrum's types can express is not settled
-- **Found.** (item `view.cm6.051`)
-  - mirrors/cm6/view/src/editorview.ts:976-977 (EditorView.setTabFocusMode): given a number `to` while the mode is not permanent (tabFocusMode != 0), it stores Date.now() + to in inputState.tabFocusMode, with no check of `to`.
-  - mirrors/cm6/view/src/input.ts:151 (InputState.keydown): a Tab is left to the browser when `tabFocusMode > -1 && (!tabFocusMode || Date.now() <= tabFocusMode)`; :153-154 end a timed mode (`tabFocusMode > 0`) at a key other than Escape or a modifier; editorview.ts:973 toggles with `tabFocusMode < 0 ? 0 : -1`.
-  - Deductions from those lines (not run): setTabFocusMode(NaN) stores NaN, after which a Tab goes to the handlers (NaN > -1 is false), no key ends the mode (NaN > 0 is false) and a toggle turns it off (NaN < 0 is false, so -1); a negative `to` stores a time in the past, and `to` = -Date.now() stores 0, the permanent mode; `to` = Infinity stores Infinity, a timed mode that never expires and ends at the next key other than Escape or a modifier; a fractional `to` stores a fractional time compared as it is.
-  - T8 row 328 of docs/parity/ferrum-view/raw/input-mutants.jsonl (`L` at the inner `&&` of input.ts:151): the forced side gives another result only for tabFocusMode NaN; its equivalent rests on that value being outside Ferrum's input.
-- **Open because.** D12 (.claude/rules/decisions.md) excludes by type a position, length, count or index that is negative, fractional, NaN or infinite, and D17 bounds lengths and positions; neither names a duration. D11 (c) makes computing with NaN a deviation class, which needs a deviation recorded for the item, and none is (docs/parity/ferrum-view/raw/decisions.jsonl has no row for view.cm6.051 that I found). The inventory row view.cm6.051 (CORE) says tab-focus mode runs on the runner's clock but not which values its argument takes.
-- **Bears on it.**
-  - Callers in the mirrors pass no argument or 2000 (mirrors/cm6/commands/src/commands.ts:949 toggleTabFocusMode, :957 temporarilySetTabFocusMode); no mirrored caller passes a negative, fractional, NaN or infinite number.
-  - cm6's documentation of setTabFocusMode (editorview.ts:962-970) says a number "temporarily enables the mode until that number of milliseconds have passed or another non-Tab key is pressed"; a negative or NaN number has no stated meaning there.
-  - Observable where such a value is passed: whether a Tab is the editor's or the browser's, and whether the next key ends the mode (the deductions in found). The clock the runner gives starts at 1767225600000, so Date.now() + to is positive for every to above -1767225600000.
-  - Row 328's forced side differs from cm6 only for NaN: if NaN is input Ferrum's types can express, the row needs a case instead of its equivalent.
-- **Blocks.** The equivalent of T8 row 328 (S4 survivors, input part 1) rests on the answer; the S5 signature of setTabFocusMode (view.cm6.051) and its conformance fixtures.
-- **Raised by.** The spec-auditor of the S4 survivor run of `input`, part 1 (its `input-q31`), 2026-12-27; moved here by the orchestrator.
 
 ## Q170. A press on an editor that cannot take the focus removes another element's focus when the editor's root is the document, and leaves it when the root is a shadow root and the focused element is outside it
 - **Found.** (item `view.cm6.064`)
