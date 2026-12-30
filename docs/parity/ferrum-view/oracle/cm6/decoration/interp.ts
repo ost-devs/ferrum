@@ -75,6 +75,8 @@
 //   set.size {of: expr}             [set.size]
 //   set.map {of: expr, changes, length}   [set.map(ChangeSet.of(changes, length))] changes: the ChangeSpec data
 //                                   (from, to (pos), and the length of each `insert` string), length (pos)
+//   set.update {of: expr, keep}     [set.update({filter: () => keep})]: the second sample fix run
+//                                   (gen-fix-s2.ts) added it
 // Decoration internals {internal}
 //   deco.point {of: expr}           [{block, isReplace, type, heightRelevant, hasHeight: hasHeight()}; type is
 //                                   undefined for a decoration that is not a PointDecoration]
@@ -275,6 +277,7 @@ o("set.list", ["api"], (a, p) => list(p.ev(a.of)))
 o("set.values", ["api"], (a, p) => { const s = p.ev(a.of), r: any[] = []; for (let c = s.iter(); c.value; c.next()) r.push(c.value); return r })
 o("set.size", ["api"], (a, p) => p.ev(a.of).size)
 o("set.map", ["api"], (a, p) => p.ev(a.of).map(ChangeSet.of(a.changes, a.length)))
+o("set.update", ["api"], (a, p) => { const keep = !!a.keep; return p.ev(a.of).update({filter: () => keep}) })
 o("deco.point", ["internal"], (a, p) => {
   const d: any = p.ev(a.of)
   return {block: d.block, isReplace: d.isReplace, type: d instanceof PointDecoration ? d.type : undefined, heightRelevant: d.heightRelevant, hasHeight: d.hasHeight()}

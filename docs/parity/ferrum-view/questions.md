@@ -1767,3 +1767,18 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - No mirrored package calls tooltips() (row view.cm6.236 used_by_note), so no consumer reaches it; with `parent` DROP no Ferrum output depends on it (deduction from the disposition).
 - **Blocks.** Nothing in S4; the consultant's reading of whether the record is a cm6 defect to note for the `parent` configuration's DROP.
 - **Raised by.** spec-auditor, tooltip second sample fix run (S4), 2026-12-30 (chunk question tooltip-q14, item view.cm6.217).
+
+## Q187. A z-index a client writes on a layer's container lasts until the next change of layerOrder, which cm6 then overwrites (new facts for Q63).
+- **Found.**
+  - mirrors/cm6/view/src/layer.ts:234, :236 (LayerView.constructor): setOrder writes the container's z-index before mount receives the container.
+  - mirrors/cm6/view/src/layer.ts:240-241 (LayerView.update): setOrder runs again only when update.startState.facet(layerOrder) != update.state.facet(layerOrder); layerOrder keeps its identity while its configs compare equal (mirrors/cm6/state/src/facet.ts:73, sameArray).
+  - Fixture F0319 (docs/parity/ferrum-view/oracle/cm6/layer/gen-fix-s2.ts, case fix2.order.clientZIndex): a mount that writes z-index 7 keeps 7 through a document change, a selection change and an empty transaction; a reconfiguration adding two layers before it writes 148, removing them 150. Behavior view.LayerView.update.B1; mutant row 203 of raw/layer-mutants.jsonl (layer.ts:240 forced true) killed by F0319.
+  - Q63 (docs/parity/ferrum-view/questions.md) covers children a client adds to the container; cursorLayer writes the container's animation style (mirrors/cm6/view/src/draw-selection.ts:89, :94-96, :101), not its z-index.
+- **Open because.** Q63 and Q29 leave open what a client may do with a layer's container in Ferrum and name its children, not its style; no decision in .claude/rules/decisions.md or docs/decisions/ferrum-view.md says whether the container's stacking order is a client-writable value.
+- **Bears on it.**
+  - What is observable in cm6: the client's z-index decides the layer's stacking until some later reconfiguration changes the set or order of layers, at which point cm6's (above ? 150 : -1) - index replaces it without telling the client.
+  - Why cm6 does it: none found (no comment or CHANGELOG.md entry); that the skip saves a style write per update, and that the client's value surviving is a consequence rather than a stated feature, are deductions from the structure of LayerView.update.
+  - No package in mirrors/cm6 writes a layer container's z-index (grep of zIndex in mirrors/cm6/*/src finds only layer.ts:255 for layers).
+  - If Ferrum gives clients no handle on the container, F0319's mount has no Ferrum form and the mutant's difference is not reachable; if it does, the replayer must reproduce the client's value surviving until layerOrder changes.
+- **Blocks.** The Rust form of LayerConfig.mount and update at S5 (with Q63, Q29), and how S5 replays F0319.
+- **Raised by.** spec-auditor, second sample fix run of decoration, layer and motion, 2026-12-30 (chunk question layer-q11, item view.cm6.196).

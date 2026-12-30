@@ -288,24 +288,6 @@ tools/spec_verify.py ferrum-view check` (its first line: the outcome rows still 
 mutant's new outcome, or the run that shows the note wrong); the behaviors and fixtures you added; your questions' ids;
 then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## decoration, layer and motion, second sample
-
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/decoration/gen-fix-s2.ts docs/parity/ferrum-view/raw/decoration-questions.jsonl docs/parity/ferrum-view/oracle/cm6/layer/gen-fix-s2.ts docs/parity/ferrum-view/raw/layer-questions.jsonl docs/parity/ferrum-view/oracle/cm6/motion/gen-fix-s2.ts docs/parity/ferrum-view/raw/motion-questions.jsonl -->
-
-**Redoes:** none
-
-- Chunks `decoration`, `layer`, `motion`: 6 mismatches: decoration 3, layer 1, motion 2, none high.
-- Generator: `docs/parity/ferrum-view/oracle/cm6/decoration/gen-fix-s2.ts`, ids from F0408; `docs/parity/ferrum-view/oracle/cm6/layer/gen-fix-s2.ts`, ids from F0319; `docs/parity/ferrum-view/oracle/cm6/motion/gen-fix-s2.ts`, ids from F0318.
-- Questions: ids from `decoration-q11`, `layer-q11`, `motion-q13`.
-- Beside the mismatches: row 589 (`cursor.ts:257`) of `raw/motion-mutants.jsonl`, whose `equivalent` rests on a step
-  its text calls a deduction (that the spans are not empty).
-  The rule: an `equivalent` claims that no input of the chunk's domain tells the two sides apart, and these rows say that
-  a step of that claim was deduced, not run. For each row, run cm6 (original and mutant) at the point the deduction
-  names, through a probe or `spec_mutants --fixtures`: a case that tells the sides apart becomes a fixture of your
-  generator and the row is shown `killed` (`spec_mutants --ids <id> --write`); otherwise the `equivalent` cites the case
-  run in place of the deduction. A probe cannot show that no other input differs: say what was run, and keep the rest
-  of the reasoning (`docs/decisions/ferrum-view.md` "2026-12-30 · Equivalents resting on a step not run").
-
 ## heights and render: equivalents resting on a step not run, second sample
 
 **Redoes:** none
@@ -322,6 +304,10 @@ A run after the last fix run of the second sample merges.
   section's generator and the row is shown `killed` (`spec_mutants --ids <id> --write`); otherwise the `equivalent` cites the case
   run in place of the deduction. A probe cannot show that no other input differs: say what was run, and keep the rest
   of the reasoning (`docs/decisions/ferrum-view.md` "2026-12-30 · Equivalents resting on a step not run").
+- Beside the rows: the mismatch `docs/parity/ferrum-view/raw/verify-drawn-4.jsonl` line 2 (subject `view.cm6.126`,
+  check `tests`, low), whose fix falls in `render`'s rows of `raw/tests.jsonl`: `webtest-draw-decoration#21`
+  (`mirrors/cm6/view/test/webtest-draw-decoration.ts:292`) and `#27` (`:343`) name `view.widgetFlags.render.B2`, which
+  none of their assertions depends on. Correct their `behaviors` as the note shows, after reading each body.
 - Generators: `docs/parity/ferrum-view/oracle/cm6/heights/gen-fix-s2.ts` and
   `docs/parity/ferrum-view/oracle/cm6/render/gen-fix-s2.ts`, ids after each one's last; questions: ids after the last
   `heights-q` and `render-q`.

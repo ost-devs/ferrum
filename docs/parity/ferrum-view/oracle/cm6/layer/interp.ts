@@ -59,7 +59,9 @@
 //                                   cm-layer}] and returns ret (false when absent); updateOnDocViewUpdate set when
 //                                   present; mount "record": mount(dom, view) appends ["mount", {domIsLayer,
 //                                   children: dom.childElementCount, viewHasDocView: !!view.docView}], mount "stray"
-//                                   does the same and then appends a <span class="mine"> to dom; destroy true:
+//                                   does the same and then appends a <span class="mine"> to dom, mount "zIndex"
+//                                   (added by the second sample fix run, gen-fix-s2.ts) does the same as "record" and
+//                                   then sets dom.style.zIndex to "7"; destroy true:
 //                                   destroy(dom, view) appends ["destroy", {connected: dom.isConnected, domIsLayer,
 //                                   isView: view instanceof EditorView}]] {api, callbacks, internal}: viewHasDocView
 //                                   reads the view's internal docView
@@ -310,11 +312,12 @@ o("layer.config", ["api", "callbacks", "internal"], (a, p) => {
   if ("cls" in a) cfg.class = a.cls
   if ("updateOnDocViewUpdate" in a) cfg.updateOnDocViewUpdate = A(p, a.updateOnDocViewUpdate)
   if ("mount" in a) {
-    const stray = a.mount == "stray"
-    if (!stray && a.mount != "record") throw new Error("layer.config: mount " + a.mount)
+    const stray = a.mount == "stray", zIndex = a.mount == "zIndex"
+    if (!stray && !zIndex && a.mount != "record") throw new Error("layer.config: mount " + a.mount)
     cfg.mount = (dom: HTMLElement, view: EditorView) => {
       rec.calls.push(["mount", {domIsLayer: dom.classList.contains("cm-layer"), children: dom.childElementCount, viewHasDocView: !!(view as any).docView}])
       if (stray) { const s = document.createElement("span"); s.className = "mine"; dom.appendChild(s) }
+      if (zIndex) dom.style.zIndex = "7"
     }
   }
   if (a.destroy) cfg.destroy = (dom: HTMLElement, view: EditorView) => {
