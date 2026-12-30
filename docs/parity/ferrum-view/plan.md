@@ -34,8 +34,6 @@ A property the runner cannot have is a method question before S2, never a weaker
 
 ### Steps, in order
 
-<!-- refs:planned tools/stage_chunk.py -->
-
 | Step | Who, effort | Work | Figure |
 |---|---|---|---|
 | T0 | orchestrator | the harness with the adopted patches, as above; trial: every patch applies; a patch of a dependency writes every file the package's `exports` names (`state.imp.001`: `dist/index.cjs` of `@marijn/find-cluster-break`, which Node's `require` reads, and `src/index.js`, which a bundle for the page reads); a probe of `findClusterBreak` on a cluster where `state.imp.001` changes the result gives the improved result in the harness, both under `tsx` and from a bundle made with esbuild `--platform=browser`, and cm6's under the plain option; and `python3 tools/oracle_patch.py ferrum-state improve state.imp.001` gives the outputs it gave before the patch wrote `src/index.js` (`docs/decisions/ferrum-view.md` "T0 reopened") | not measured |
