@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/foundation/ferrum-foundation.md` (commit `4329796`). O original em inglês é o que vale; as seções citadas em outros documentos (§1 "Goals" etc.) seguem a numeração e os títulos em inglês do original.
+> Tradução para leitura de `docs/foundation/ferrum-foundation.md` (commit `c33e770f`). O original em inglês é o que vale; as seções citadas em outros documentos (§1 "Goals" etc.) seguem a numeração e os títulos em inglês do original.
 
 # Ferrum: propósito, arquitetura e fundação
 
@@ -221,7 +221,7 @@ Não começa antes de os quatro crates de fundação estarem completos e estáve
 | Merge/diff | `ferrum-merge` | `@codemirror/merge` | O algoritmo de diff é portável; a visualização lado a lado é sobretudo da superfície. |
 | LSP | `ferrum-lsp-client` | `@codemirror/lsp-client` | Completação, hover, diagnósticos, formatação pelo LSP; converte entre as posições em bytes do Ferrum e a codificação de posição do LSP (D1). |
 | PKM | fora do motor | nenhum | Indexação do vault, wikilinks, backlinks, tags, frontmatter. Não precisa do motor de editor e não deveria depender dele: uma biblioteca irmã ou parte da aplicação. `markdown-oxide` (Apache-2.0) é uma referência; se o Ferrum vai depender dele ou portá-lo do jeito que porta o cm6 não está decidido (um port seria um crate Apache-2.0, D9). |
-| Fachada | `ferrum` | `codemirror` | Reexportações e presets (um equivalente de `basic_setup`) atrás de feature flags. |
+| Fachada | `ferrum` | `codemirror` | Reexportações e presets (um equivalente de `basic_setup`) atrás de feature flags. Sua documentação diz o que encerra o processo embora o motor capture panics (D13; `docs/parity/ferrum-view/design.md` §1.4): uma aplicação construída com `panic = "abort"`, um panic num destrutor enquanto outro desenrola, uma alocação que falha, uma pilha esgotada; contra esses a pessoa que edita só mantém o que a aplicação salva por conta própria. |
 
 Outras possibilidades, nenhuma delas objetivo de curto prazo:
 

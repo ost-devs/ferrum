@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/decisions/foundation.md` (commit `4329796`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/decisions/foundation.md` (commit `c33e770f`). O original em inglês é o que vale.
 
 # Decisões: foundation
 
@@ -610,3 +610,31 @@ os implementadores esbarram.
 **Confiança.** Como nos rascunhos: D7 alta nas classes e na aparência aplicada pela superfície, média-alta no formato tipado; D8 alta na posse e no abandono do caminho do DOM, média-alta no formato do protocolo, média na acessibilidade. Alta em que as observações não mudam nenhum dos textos.
 
 **Reabre.** Como em "Disposições de S1 (2)". Para a possibilidade do CSS: uma aplicação que precise de folhas de estilo escritas em CSS, ou um tema de um pacote espelhado que o formato tipado não consiga expressar (encontrado no S5), o que a devolve ao mantenedor.
+
+## 2026-12-27 · D15: o domínio de um interno é o que o próprio código do cm6 lhe dá (Q173 de `ferrum-view`)
+
+*Decidido pelo consultor, numa chamada sobre as perguntas de sobreviventes de `ferrum-view`. Texto que obriga: [`.claude/rules/decisions.md`](../../claude/rules/decisions-ptbr.md) D15.*
+
+**Pergunta.** `HeightMap.applyChanges` (`mirrors/cm6/view/src/heightmap.ts:192`) pula duas consultas que dão a mesma linha para toda lista de intervalos mudados que os chamadores do cm6 constroem (em ordem, disjuntos). Numa lista fora de ordem, um teste em Rust através de `__test` poderia fazer o pulo mudar o resultado. Uma lista assim é um caso que o Ferrum precisa dar?
+
+**Decisão.** D15 ganha uma cláusula: um membro exposto só através de `__test` toma os valores que o próprio código do cm6 lhe dá (o pacote dele, um pacote espelhado que o chama, os testes do cm6). Uma fixture que passe outro valor é listada e não reexecutada, uma diferença só ali não é caso, e a forma em Rust pode supor o domínio.
+
+**Por quê.** Nenhuma aplicação pode chamar um interno, e `__test` existe só para que os próprios testes do cm6 rodem fora do crate. Um valor que só uma chamada forjada constrói não é entrada que um chamador encontre. D12 não o alcança, já que sua razão são os tipos do JavaScript; esta é o mesmo tipo de regra com sua própria razão, e vale em todo crate.
+
+**Perdido.** Um domínio enunciado na linha de um só item, o que deixaria cada crate perguntar de novo. Especificar o resultado do cm6 em todo valor, o que faria o Ferrum igualar o cm6 fora das próprias invariantes do cm6.
+
+**Confiança.** Alta. **Reabre** se um pacote espelhado chamar um interno com valores que o próprio pacote dele nunca lhe dá: esses valores entram no domínio.
+
+## 2026-12-30 · D13: o que um lugar que captura pode repassar, e destrutores (Q3 de `ferrum-view`)
+
+*Decidido pelo consultor na chamada 2 de S5 de `ferrum-view`. Texto que obriga: [`.claude/rules/decisions.md`](../../claude/rules/decisions-ptbr.md) D13, suas duas últimas frases e sua razão; [`docs/foundation/ferrum-foundation.md`](../foundation/ferrum-foundation-ptbr.md) §7, a linha "Facade". A entrada do crate, [`docs/decisions/ferrum-view.md`](ferrum-view-ptbr.md) "2026-12-30 · S5 call 2 (1)", guarda o design da view.*
+
+**Pergunta.** A regra de D13 de 2026-12-15 diz que um lugar que captura não usa de novo nenhum valor que a chamada que entrou em panic estava mutando. `ferrum-view` precisa portar os catches do cm6, e dois deles fazem exatamente isso: o valor de um plugin que caiu é entregue ao próprio `destroy` dele (`mirrors/cm6/view/src/extension.ts:250`), e a própria view, no meio de uma atualização, continua sendo usada. Q3 também achou que duas falhas encerram o processo mesmo onde o Ferrum captura: um panic num destrutor enquanto outro desenrola, e uma alocação que falha.
+
+**Decisão.** Dois valores ficam fora da regra: um cujo estado depois de um panic o design do próprio crate especifica (a view: `docs/parity/ferrum-view/design.md` §1.3), e um valor de um tipo de uma aplicação que o cm6 entrega à própria limpeza da aplicação. Nenhuma implementação de `Drop` de um crate da fundação tem um ponto de panic próprio nem chama código fornecido por uma aplicação além de soltar o que guarda. A documentação da fachada nomeia o que encerra o processo.
+
+**Por quê.** A razão da regra é que o Rust não dá a um valor deixado no meio de uma mutação nenhum estado especificado. Onde o próprio código do crate especifica o estado (os campos da view seguem a ordem das instruções do cm6, seus blocos `finally` viram guardas, e uma reconstrução que código de aplicação possa interromper só é armazenada quando inteira), a razão não vale. O valor de um plugin é da aplicação: em que estado o próprio panic dele o deixou é coisa que a aplicação sabe, e o cm6 chama o `destroy` dele para deixá-lo limpar, o que é observável (o log do plugin). Um panic dentro de um destrutor durante o desenrolar aborta (a sonda de 2026-12-16), então um `Drop` que rodasse o código de uma aplicação, ou pudesse entrar em panic, transformaria um panic capturado numa sessão perdida.
+
+**Perdido.** *Um `Drop` da view que chame o `destroy` dos plugins*, a limpeza idiomática em Rust: rodaria código de aplicação durante o desenrolar. O próprio cm6 nunca chama `destroy` numa view descartada sem `destroy` (coleta de lixo), então nada do cm6 falta.
+
+**Confiança.** Alta. **Reabre.** Um design que precise do código de uma aplicação no drop de um valor; um panic num destrutor que uma versão posterior do Rust já não transforme em abort.

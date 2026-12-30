@@ -1,4 +1,4 @@
-> Tradução para leitura de `docs/decisions/ferrum-view.md` (commit `693af054`). O original em inglês é o que vale.
+> Tradução para leitura de `docs/decisions/ferrum-view.md` (commit `c33e770f`). O original em inglês é o que vale.
 
 # Decisões: ferrum-view
 
@@ -887,3 +887,1032 @@ O consultor, na revisão de intervalo depois da parte 3 de `view` ([`docs/decisi
 **Texto que obriga.** `docs/parity/ferrum-view/plan.md`, a linha "S4, survivors" (a). `docs/parity/ferrum-view/cards/spec-auditor.md` "Survivors: every run" (a). `docs/parity/ferrum-view/questions.md` Q166 "Blocks", que mantém aberta a linha de replay.
 
 **Conferido contra.** Q166 como levantada, e o cabeçalho e o código do op em `docs/parity/ferrum-view/oracle/cm6/tooltip/interp.ts:208-212` e `:244-248`. D13 em `.claude/rules/decisions.md`. A linha de passo de `tooltip` parte 3 no ledger (linha 324 morta por F0463, e `spec_check --chunk tooltip` passando em 492 fixtures). `grep` de `page.scroll` nos interpretadores dos chunks (`tooltip` e `input` definem ops diferentes com esse nome).
+
+## 2026-12-27 · Q173, Q175, Q176 e Q180: que entradas o caso de um sobrevivente pode usar
+
+O consultor, tipo `question ferrum-view`, sobre quatro perguntas levantadas pelas execuções de sobreviventes de S4 de `heights` (partes 1, 2, 6 e 8, as perguntas de chunk `heights-q11`, `-q12`, `-q13`, `-q17`). Cada uma pergunta o domínio de uma entrada em que um `equivalent` se apoia. São decididas primeiro, já que as outras perguntas desta chamada e a leitura das linhas `equivalent` pela segunda amostra as leem.
+
+**Pergunta.** Quatro linhas de `raw/heights-mutants.jsonl` são `equivalent` só num domínio que nada enuncia: linha 49 e linha 53 (`mirrors/cm6/view/src/heightmap.ts:198`, `:204`, `HeightMap.applyChanges`) só para listas de intervalos mudados em ordem e disjuntos; linha 323 (`heightmap.ts:651`, `NodeBuilder.point`) só para um widget cujos `estimatedHeight` e `lineBreaks` dão a mesma resposta nas suas duas leituras; linha 571 (`mirrors/cm6/view/src/viewstate.ts:365`) só se nenhuma altura medida se mover em 1e-3 ou menos, o `Epsilon` do mapa de alturas (`heightmap.ts:153`); linha 742 (`viewstate.ts:595`, `lineBlockAtHeight`) só se o topo de uma linha for sempre igual à base da linha anterior, o que vale onde as alturas se somam sem arredondamento.
+
+**Decisão.**
+1. *O domínio de um interno é o que o próprio código de cm6 lhe dá* (Q173). `HeightMap` e `ChangedRange` são `@internal`, alcançados fora do pacote só através de `__test` (`mirrors/cm6/view/src/index.ts:30`). Suas entradas são as dos chamadores de cm6: `viewstate.ts:180`, `:232`, `:354` e `mirrors/cm6/view/test/test-heightmap.ts` passam um intervalo ou os intervalos que `ChangedRange.extendWithRanges` constrói em ordem e mesclados (`mirrors/cm6/view/src/extension.ts:412-440`). As linhas 49 e 53 se sustentam como escritas. A regra alcança todo interno de todo crate, então é uma cláusula de D15: uma fixture que passe a um interno um valor que o código de cm6 nunca lhe dá é listada e não reexecutada, uma diferença só ali não é caso, e a forma em Rust pode supor o domínio.
+2. *O widget de um cliente pode responder diferente a cada leitura* (Q175). `WidgetType` é aberto a clientes (Q161), e seus getters são código que eles escrevem. Um widget que informa sua última altura desenhada (uma imagem no live preview do primeiro consumidor, cuja altura é conhecida uma vez carregada) é natural, e em Rust lê um campo por trás de mutabilidade interior, o que D6 permite num valor `Send + Sync`. Ferrum chama `estimated_height` e `line_breaks` nos pontos de leitura de cm6, tantas vezes quantas cm6 os lê, como D14 diz de um callback; F0501 e F0502 já fixam essa contagem. Então duas leituras que discordam são entrada que os tipos do Ferrum expressam. A linha 323 ganha um caso: um widget cujas duas leituras discordam, através do widget contado do gerador.
+3. *Os números de uma superfície não têm granularidade* (Q176, Q180). O cartão já diz que o que o Chromium do runner mede não é razão; sua unidade de layout de 1/64 px é a de um motor. Um sistema de texto nativo dá qualquer número finito (uma escala de tela fracionária, os avanços de um shaper), então uma altura pode mover-se em menos que `Epsilon` e alturas de linha podem somar-se com arredondamento. As linhas 571 e 742 ganham um caso ou, onde a página não consegue produzir os números, são escritas como não registradas (a linha "S4, survivors" (c)), com a execução que tentou. Somas que arredondam podem vir de números que um cliente dá, em vez de números que o Chromium mede (o `estimatedHeight` de um widget de bloco antes da primeira medição); essa é minha dedução, e o produtor escolhe a entrada. Números negativos, NaN e infinitos ficam com Q171, em D4.
+4. A lista de razões do cartão e a linha "S4, second sample" agora dizem essas três coisas, para que as execuções de correção e os verificadores da segunda amostra leiam o mesmo domínio.
+
+**Por quê.**
+- *Ponto 1.* A razão de D12 é que uma assinatura em Rust não consegue expressar o que os tipos do JavaScript deixam passar. A razão de um interno é outra: nenhuma aplicação pode chamá-lo, e `__test` existe só para que os mesmos testes de cm6 rodem fora do crate (D15). Uma lista que nenhum chamador constrói é um estado que nenhum chamador encontra. Meu precedente sobre costuras `__test` forjadas diz a mesma coisa para guardas: um teste de um estado que nenhum chamador constrói não testa nada que um usuário veja. Escrevê-lo em D15 impede o próximo crate de perguntar de novo.
+- *Ponto 2.* Ler o getter uma vez e guardá-lo em cache mudaria o que um cliente observa (a contagem de leituras de F0501 e F0502) e quebraria um widget cuja estimativa melhora depois de desenhado. Essa é uma funcionalidade que o primeiro consumidor quer, então o getter continua um método. Como o Ferrum lê onde cm6 lê, reproduz cm6 para toda sequência de respostas, e o caso é a única evidência de que a segunda leitura decide.
+- *Ponto 3.* Um `equivalent` errado aqui é o tipo oculto de erro: um viewport escolhido uma linha fora numa fronteira, ou `lineBlockAtHeight` devolvendo um bloco que não contém a altura pedida, passariam por toda fixture. Sob D4, as alturas de uma superfície chegam exatamente a este código, e GPUI ou `cosmic-text` não darão potências de dois. O custo é um caso por linha, ou uma razão registrada de por que a página não consegue fazê-lo.
+- *Nenhuma linha de melhoria pela própria desatualização* (Q176). Depois de uma medição que move toda altura em no máximo 1e-3, `lineBlockAt` e `viewportLineBlocks` discordam de `contentHeight` em no máximo isso até a próxima sinalização (F0626, F0627). Nenhuma pessoa consegue ver um milésimo de pixel, e uma aplicação que compare posições como floats precisa de uma tolerância de qualquer modo. Não há nada que o Ferrum pudesse fazer melhor para alguém, então não há oportunidade a registrar.
+
+**Alternativas.**
+- *Para Q173, um domínio enunciado só para `applyChanges` na sua linha de especificação.* Deixaria os outros internos sujeitos à mesma pergunta, crate por crate.
+- *Para Q173, aceitar qualquer lista e especificar o resultado de cm6 sobre ela.* Reexecutaria estados que só uma chamada forjada constrói, e exigiria que uma implementação do Ferrum igualasse cm6 fora das próprias invariantes de cm6.
+- *Para Q175, tornar `estimated_height` um valor fixado quando o widget é construído.* Tornaria as linhas equivalentes por construção. Também tiraria dos clientes a estimativa que melhora depois de desenhar, e mudaria a contagem de leituras que as fixtures de cm6 registram.
+- *Para Q176 e Q180, deixar a precisão para D4.* D4 define os tipos do contrato. Nenhuma forma dele prometeria uma granularidade que um shaper nativo não tem, e se D4 quantizasse alturas, um caso registrado agora ainda seria um comportamento válido de cm6. Decidir agora não perde nada para qualquer lado que D4 vá, enquanto esperar deixaria a segunda amostra lendo duas linhas sobre uma premissa não resolvida.
+
+**Confiança.** Alta nos pontos 1 e 2: o ponto 1 aplica a razão de D15, e o ponto 2 se apoia no `WidgetType` aberto de Q161 e em D14. Alta no ponto 3 como domínio. Se a página consegue fazer os casos das linhas 571 e 742 é desconhecido: o produtor tenta, e uma linha não registrada diz por quê.
+
+**Reabre.** Um pacote espelhado que chame um interno com valores que seu próprio pacote nunca lhe dá (os valores daquele chamador entram no domínio). Um design de D4 que fixe uma granularidade para toda superfície, o que tornaria os casos das linhas 571 e 742 sem efeito, mas não errados.
+
+**Texto que obriga.** `.claude/rules/decisions.md` D15 (a cláusula de domínio), com sua entrada em [`docs/decisions/foundation.md`](foundation-ptbr.md). `docs/parity/ferrum-view/cards/spec-auditor.md`, as razões para um `equivalent` (as cláusulas sobre o método de um cliente, os valores de um interno e a precisão de um número). `docs/parity/ferrum-view/plan.md`, a linha "S4, second sample" (o trabalho das execuções de correção e o domínio que os verificadores leem). Q173, Q175, Q176 e Q180 removidas de `docs/parity/ferrum-view/questions.md`.
+
+**Conferido contra.** As linhas 49, 53, 323, 571 e 742 de `raw/heights-mutants.jsonl` em 8151bdf5. `heightmap.ts:153`, `:192-213`, `:644-651`. Os chamadores de `applyChanges` por grep em `mirrors/cm6/*/src` e `mirrors/cm6/*/test`: `viewstate.ts:180`, `:232`, `:354`, e `test-heightmap.ts:21`, `:63`, `:70`, `:110`, `:118`, `:130`, `:146`, `:174`, `:179`, `:190`, cada um com um intervalo. O parágrafo do cartão sobre valores medidos (`cards/spec-auditor.md`), lido antes da edição. `python3 .claude/hooks/guard.py paths consultant` em cada caminho escrito.
+
+**Corrigido em 2026-12-30.** A diferença da linha 571 não se limita a alturas que se movem em `Epsilon` ou menos: F0709 a mata com uma medição que move alturas sem mover o viewport, o que mantém um `BigScaler` desatualizado. Uma granularidade de D4 portanto deixa o caso da linha 571 em vigor; só o da linha 742 poderia ficar sem efeito. Ver "2026-12-30 · Equivalentes que se apoiam num passo não rodado".
+
+## 2026-12-27 · Q172, Q174, Q177, Q178 e Q179: três casos devidos, quatro melhorias registradas
+
+O consultor, tipo `question ferrum-view`, sobre cinco perguntas levantadas pelas execuções de sobreviventes de S4 (`input` parte 6 por meio do orquestrador; `heights` parte 1 por meio do orquestrador; `heights` partes 6 e 7, as perguntas de chunk `heights-q14` a `-q16`). Cada uma mostra cm6 fazendo algo que nenhuma linha fixa, ou fazendo algo pior do que poderia.
+
+**Pergunta.**
+- Q172: a linha 364 de render (`mirrors/cm6/view/src/docview.ts:79`, `T`) é `equivalent` sob o argumento de que seu lado forçado difere só em código DROP. O lado forçado chama `findCompositionNode`, que escreve `DocView.lastCompositionAfterCursor` (`docview.ts:611`). `input` parte 6 mostrou, com F1164, que uma composição posterior em vários cursores lê esse campo através do `applyDefaultInsert` CORE (`mirrors/cm6/view/src/domchange.ts:244`). Q109 e Q121 ainda mantêm esse DROP em aberto.
+- Q174: um mapa de alturas de uma linha construído a partir do mapa vazio, cuja linha curta contém um replace inline, mantém altura 0. O construtor da view constrói seu mapa assim (`mirrors/cm6/view/src/viewstate.ts:180`). Nenhuma linha o enuncia, e nenhuma fixture o contém.
+- Q177: no modo de impressão, com um padding superior acima de metade da altura do conteúdo, um alvo de rolagem deixa um viewport cujo `from` fica além do seu `to`, e o frame que roda a medição lança (F0638, F0639).
+- Q178 e Q179: em linhas longas demais para o teto de 2e6 px num gap desenhado, `ensureLineGaps` lê o lugar do gap a partir da sua posição no documento em vez do começo da sua linha (F0663, F0664, F0666). Rolado além do teto, o gap inicial cresce a cada passada de medição até o limite do laço (F0665).
+
+**Decisão.**
+1. *Q172: a linha 364 ganha um caso.* A revisão depois de `render` parte 4 julgou a linha correta sob M124. Essa leitura valia para o código como escrito, onde `docview.ts:73` lê uma composição só sem um EditContext. Não seguiu o lado forçado até a escrita de `findCompositionNode`. Existe um caso, do tipo que F1164 mostra. A regra de M124 se aplica: um DROP que uma pergunta em aberto mantém em aberto não é razão. A execução de correção de `render` depois da segunda amostra escreve uma fixture dele, a partir do programa de F1164: uma atualização que roda a leitura forçada com o foco do observador num nó de texto, depois uma composição em vários cursores. Mostra a morte com `spec_mutants --ids 364 --write`. As linhas 386, 403 e 404 ficam: cada uma se apoia em os dois lados darem um mesmo resultado, o que seus textos mostram linha por linha, e não naquele campo. Se o Ferrum reexecuta F1164 e a fixture nova é de Q109 e Q121, em S5. Um escape é registrado contra minha revisão (classe `decision`, baixo).
+2. *Q174: o caso é devido, e é uma candidata a melhoria.* Minha sonda confirma a altura e corrige a causa que a pergunta deu (programa `probe-q174.ts`, rodado sob `tsx` no harness de `@codemirror/view`). Constrói `HeightMap.empty().applyChanges(…)` sobre uma linha com `Decoration.replace({}).range(1, 3)`, e sobre a mesma linha sem ela:
+
+   ```
+   6 replace: line(6-2) 0 | plain: line(6) 14 | lineHeight 14
+   9 replace: line(9-2) 0 | plain: line(9) 14 | lineHeight 14
+   10 replace: line(10-2) 14 | plain: gap(10) 14 | lineHeight 14
+   12 replace: line(12-2) 14 | plain: gap(12) 14 | lineHeight 14
+   ```
+
+   A causa que a pergunta nomeou não se sustenta como escrita. `HeightMap.empty()` é marcado como desatualizado pela flag padrão do construtor (`mirrors/cm6/view/src/heightmap.ts:158`), então `:329` não limpa nada. Como a linha simples é estimada e a substituída não, o nó que `NodeBuilder` faz para a linha substituída é o que não está desatualizado; essa é minha dedução, não rastreada. A execução de correção de `heights` registra o caso como fixtures, num mapa nu e numa view antes da sua primeira medição. Rastreia a causa no código, e a enuncia em `view.HeightMapText.replace.B1` e `view.ViewState.constructor.B1`, cujo texto diz que toda linha de uma view nova é estimada, cada uma com seu campo `corrected`. O Ferrum reproduz o 0 como piso. `view.imp.021`, uma candidata no delta de melhoria, registra estimar tal linha como qualquer outra.
+3. *Q177: o piso é reproduzido, e a melhoria registrada.* O Ferrum dá o viewport invertido que cm6 dá. Onde o frame de cm6 falha com um `TypeError` do motor, o Ferrum entra em panic na mesma condição com uma mensagem própria, capturado onde o design de D13 para este crate (S5) disser que a falha de uma medição é capturada. Isso precisa do ponto que lança, que ninguém localizou. A execução de correção de `heights` o acha a partir da pilha da página para F0638 e o enuncia em `view.ViewState.measure.B15`. Imprimir uma nota com um padding superior grande não deveria inverter nada: `view.imp.022`, uma candidata no delta de melhoria.
+4. *Q178 e Q179: o piso é reproduzido, duas candidatas registradas.* F0663 a F0666 registram as passadas de cm6, e o Ferrum as dá. `view.imp.023` (o lugar de um gap lido a partir do começo da sua linha) e `view.imp.024` (um gap limitado pelo teto que se estabiliza) são candidatas no delta de melhoria, a avaliar juntas, já que uma só função contém as duas. A afirmação adicional de Q179, de que o texto desenhado se move 4250 posições por passada, é uma dedução. A execução do patch de referência a lê, e o caso não verificado de Q178 de uma linha posterior do mesmo modo.
+
+**Por quê.**
+- *O piso primeiro* (D11, D16). Cada um de Q174, Q177, Q178 e Q179 é cm6 fazendo algo pior do que poderia. O piso é o que cm6 faz, e as fixtures o registram. Uma melhoria que substitui um comportamento é feita como delta sobre código mostrado igual a cm6, de modo que a execução do delta mostre que mudou o que sua linha diz e nada mais. Nenhuma dessas precisa que a API pública mude para ser feita depois.
+- *Por que candidatas, não agendadas.* Cada correção é local, mas nenhuma está desenhada. Cada referência é um patch que o delta escreve e roda contra as fixtures do chunk. As correções de Q178 e Q179 compartilham uma função e podem interagir. A de Q174 espera que sua causa seja rastreada. Uma candidata mantém cada uma visível com seu ponto de avaliação, e sua linha diz o que a pessoa que edita ganharia.
+- *Q172 por um caso, não decidindo Q109 e Q121 agora.* Essas duas perguntam que intervalo o Ferrum usa para uma composição copiada a outros cursores quando não existe nó de DOM, uma pergunta de design do protocolo de entrada de texto de D8, que é de S5. Um caso custa uma fixture e é válido seja o que for que S5 decida.
+- *O caso de Q174 é devido embora seu efeito dure pouco.* Sem uma fixture, um Ferrum que estime tal linha diferiria de cm6 sem nada mostrando, que é exatamente a diferença silenciosa que o piso proíbe, aqui na direção de uma melhoria que ninguém registrou. O texto de `view.ViewState.constructor.B1` está errado para este caso, então a correção da execução de correção também faz uma linha de escape (classe `row`) na sua integração.
+
+**Alternativas.**
+- *Q172: escrever a linha como não registrada, ou deixá-la equivalente até S5.* A página registra o caso (F1164 registrou), então (c) não se aplica. Deixá-la apoiaria uma linha numa premissa que se sabe falhar.
+- *Q177: recusar reproduzir o throw, como D11 (c), leitura além do fim de um array.* O ponto não está localizado, então a classe não pode ser lida dele. D13 já diz o que o Ferrum faz com um `TypeError` do motor numa entrada que seus tipos expressam. Se o ponto mostrar uma leitura além do fim de um array que cm6 transforma num valor em vez de um throw, D11 (c) se aplica na linha, em S5.
+- *Q178 e Q179: uma só linha de melhoria.* Dois defeitos, e cada um pode ser corrigido sem o outro. Duas linhas avaliadas juntas mantêm a evidência de cada uma separada.
+- *Q174: nenhuma linha de melhoria, já que o 0 dura só até a primeira medição.* Uma aplicação que dimensiona um editor pelo seu conteúdo o lê antes dessa medição, e o primeiro consumidor tem campos de uma linha. Não registrá-la seria a omissão silenciosa que a intenção do mantenedor exclui.
+
+**Confiança.** Alta nos pontos 1 e 4. Alta nos fatos do ponto 2, que são saída de uma execução; sua causa está por rastrear. Média-alta no ponto 3, até o ponto ser localizado.
+
+**Reabre.** Ponto 1: a resposta de S5 a Q109 e Q121 (se o DROP se tornar final, o caso da linha 364 continua válido e seu replay segue essa resposta). Ponto 3: um ponto que lança que seja uma leitura além do fim de um array com um valor que cm6 usa.
+
+**Texto que obriga.** `docs/parity/ferrum-view/raw/improvements.jsonl` (`view.imp.021` a `.024`). `docs/parity/ferrum-view/plan.md`, a linha "S4, second sample" (os itens das execuções de correção). Q172, Q174, Q177, Q178 e Q179 removidas de `docs/parity/ferrum-view/questions.md`. Ledger: o escape de classe `decision`.
+
+**Conferido contra.** As linhas 364, 386, 403 e 404 de `raw/render-mutants.jsonl` em 8151bdf5, lidas inteiras. `docview.ts:60-95`, `:590-620`. `heightmap.ts:140-213`, `:266-362`. Os comportamentos `view.HeightMapText.replace.B1`, `.B2`, `view.ViewState.constructor.B1` e os ids das suas fixtures. A saída de F0638 em `fixtures/heights.jsonl`: o `TypeError` do frame é capturado pelo op, então nenhuma linha de `raw/throws.jsonl` o lista. As unidades de `printing` e `fullPixelRange` em `raw/units.jsonl`: `CONTRACT`; `DOMObserver.onPrint`: `DROP`. As linhas de `raw/improvements.jsonl` para seus campos. `python3 .claude/hooks/guard.py paths consultant` em cada caminho escrito.
+
+## 2026-12-27 · Q181 e Q182: um texto num ramo que nenhuma entrada alcança; o contorno do compositionend perdido continua não portado
+Decidido pelo consultor, no limite de S4 depois dos sobreviventes e das execuções de cobertura (chamada `question ferrum-view`).
+
+**Pergunta.** Q181: `view.TileUpdate.preserve.render.B11` diz "Leaving a line drops all active marks and the open count", enquanto `mirrors/cm6/view/src/buildtile.ts:507` reinicia ambos só quando restam marcas ativas, e seu `golden_note` diz que nenhuma execução alcança esse lado verdadeiro. A forma do cartão para corrigir um texto pede as fixtures que o mostram errado, e nenhuma consegue. Q182: o teste de caractere do contorno em `domobserver.ts:625` é um literal sem a flag `u`, então casa com dezoito caracteres ASCII e nenhuma propriedade Unicode. Q26 decidiu não portar o contorno sem esse fato. Q26 se mantém, e o que a prova do Ferrum faz com as fixtures F1191 a F1218?
+
+**Decisão.**
+1. *Q181.* Um texto que enuncia, como se acontecesse, o efeito de um ramo que seu `golden_note` diz que nenhuma entrada alcança é corrigido para a condição do código, com uma entrada `corrected` cujo `fixtures` é vazio e cujo `why` nomeia o ponto da nota. B11 é corrigido assim pela execução de correção de `render` da segunda amostra. Sem varredura separada: as execuções de correção de `render`, `heights` e `input` leem os 21 comportamentos dos seus chunks cujo `golden_note` nomeia um ponto entre crases, e eu leio os outros 13 na aprovação de S5.
+2. *Q182.* Q26 se mantém: o contorno (`domobserver.ts:623-627`) não é portado. `view.EditContextManager.constructor.B13` mantém o resultado de cm6, e seu texto é marcado como não portado, como a razão da unidade já diz, pela execução de correção de `input`. Em S5, a lista de `design.md` do que não tem contraparte recebe as fixtures de `input` que o contorno muda. Essa lista vem de um replay de `input` na cópia de cm6 do harness com as linhas 623-627 removidas, e essa execução é a referência dessas fixtures. Nunca são listadas por leitura.
+
+**Por quê.**
+- *Q181, para que o texto serve.* Um test-writer e um implementer portam a partir do texto. Um reinício incondicional dá a mesma saída que cm6 só se a leitura da nota estiver certa, e a leitura é uma dedução. Um texto que mantém a condição de cm6 está certo de qualquer modo. A forma do cartão pedia fixtures porque uma correção precisa mostrar sua evidência. Aqui a evidência é o ponto da nota, que `golden_stale` de `tools/spec_check.py` já verifica: GOLDEN_STALE reprova a execução assim que qualquer fixture alcança um ponto que a nota nomeia entre crases. Então uma lista `fixtures` vazia não deixa a correção sem verificação.
+- *Q181, por que nenhuma varredura própria.* Um texto deste tipo não custa nada enquanto a nota se sustenta, e uma nota que deixa de se sustentar reprova `golden_stale`. Os 34 comportamentos com tal nota são contados por uma execução sobre `raw/behaviors.jsonl` (render 7, heights 6, input 8, decoration 3, tooltip 3, motion 3, gutter 2, layer 1, extension 1). Os três chunks cujos produtores rodam de qualquer modo na segunda amostra leem os seus. Uma execução por chunk para os outros 13 custaria cerca de 100.000 cada, enquanto lê-los na aprovação de S5 custa alguns milhares.
+- *Q182, a razão de Q26 ainda se sustenta?* O contorno existe porque o EditContext de um navegador pode deixar de disparar `compositionend` (o comentário em `domobserver.ts:623`, CHANGELOG.md 6.44.0). Esse é um limite de o navegador ser dono da entrada. Sob D8, a composição do Ferrum termina quando o método de entrada da superfície diz, pelo protocolo. O fato novo é com o que o teste literal casa, rodado em node sobre toda unidade UTF-16: 18 caracteres, `AN\_abcehilmprtu{}`. Muda com que frequência o contorno dispara, não por que existe. No cm6, na única página que tem um EditContextManager (Android com `window.EditContext`, `domobserver.ts:87-90`), uma deleção durante uma composição encerra essa composição ao lado da maioria das letras, de todo dígito e de todo caractere não ASCII, enquanto o método de entrada ainda está compondo. A atualização seguinte então é lida como `input.type`, não `input.type.compose` (F1191 contra F1193). O Ferrum segue o fim do próprio método de entrada. Para a pessoa que edita, esse é o estado que o método de entrada de fato mantém. D11 não se aplica: D11 governa comportamento portado, e a disposição deste ramo é a de Q26, sob a regra para contornos de navegador em "S1 dispositions (5)".
+- *Q182, as fixtures.* Registram cm6 como ele roda, e ficam como registro de cm6. O precedente de `ferrum-state` ("S5, second part") se aplica: as fixtures que um desvio deixa de fora são achadas escrevendo-o na cópia do harness e reexecutando. Lá, a leitura achou 1 fixture onde o replay achou 170.
+
+**Alternativas.**
+- *Q181: deixar o texto de B11 como está.* Dá a mesma saída sob a leitura da nota, mas enuncia um efeito que o código de cm6 não tem. Um port escrito a partir dele se apoia numa dedução que ninguém verifica.
+- *Q181: uma varredura de todas as 34 linhas por uma execução agora.* Custaria cerca de 100.000 por linhas cujo erro não consegue passar em silêncio.
+- *Q182: portar o contorno com a classe literal (o piso de D11).* Isso encerraria composições que o método de entrada ainda está rodando, por um defeito de navegador que uma superfície nativa não tem. Também faria de um defeito de cm6 dentro de um contorno de navegador o comportamento do Ferrum.
+- *Q182: portar o contorno com a classe que o padrão de cm6 nomeia (`\p{Alphabetic}`, `\p{Number}`, `_`, a flag `u` como em `mirrors/cm6/state/src/charcategory.ts:16`).* Uma superfície nativa não tem `compositionend` perdido para contornar.
+
+**Confiança.** Alta nas duas.
+
+**Reabre.**
+- Q181: uma fixture que alcance um ponto que um `golden_note` nomeia, o que GOLDEN_STALE mostra.
+- Q182: uma superfície cuja plataforma descarte o fim de uma composição. Uma superfície web no EditContext do Android encontraria o defeito de navegador de cm6, e sob D8 o contorno seria então dessa superfície, com a classe que seu padrão nomeia. Não para o mantenedor decidir, só para saber: a classe literal parece um defeito de cm6 que poderia ser reportado upstream. Se reportá-lo é escolha dele.
+
+**Texto que obriga.** `docs/parity/ferrum-view/cards/spec-auditor.md` (a forma `corrected`, Q181). `docs/parity/ferrum-view/plan.md`: a linha "S4, second sample" (os itens das execuções de correção de `render` e `input`, e a leitura de `golden_note` das três execuções) e a linha S5 (as outras 13 linhas, e o replay para a lista do que não tem contraparte). Q181 e Q182 removidas de `docs/parity/ferrum-view/questions.md`.
+
+**Conferido contra.**
+- `golden_stale` e GOLDEN_STALE de `tools/spec_check.py`, lidos inteiros: um `mirrors/...:<line>` entre crases que a execução alcança reprova a execução.
+- Nenhuma ferramenta lê o `fixtures` dos campos `corrected` (`grep` em `tools/`: só `spec_synth.py` imprime o campo). Então a lista vazia é uma regra do cartão, e é a releitura de S5 das linhas corrigidas que a lê.
+- `buildtile.ts:505-511` lido.
+- A contagem de 34 é de uma execução sobre `raw/behaviors.jsonl` em 2a77b9ea.
+- Os 18 caracteres são de `node` sobre 0..0xFFFF no literal em `domobserver.ts:625`, lido em :623-627.
+- O registro "S1 dispositions (5)", item 7, e a razão de `EditContextManager.constructor` em `raw/units.jsonl`.
+- `python3 .claude/hooks/guard.py paths consultant` em cada caminho escrito: nenhum fora.
+
+## 2026-12-30 · As três divergências `reason` da segunda amostra
+Decidido pelo consultor, na última integração da segunda amostra (chamada `question ferrum-view`, com M131 e M132).
+
+**Pergunta.** Três verificadores da segunda amostra acharam uma razão minha não verdadeira para uma linha, cada uma baixa: a frase compartilhada de `view.cm6.140` "its Rust form is Q29 (S5)" está errada para `view.cm6.311` e `.312`, cujo contêiner Q29 passa a Q63 (`raw/verify-drawn-3.jsonl` linha 23); "Carried, combined and compared as cm6 does" está errada em "compared" para `view.cm6.264`, `GutterMarker.elementClass` (linha 36); o "moved other than by mapping, as view.cm6.114" de `view.cm6.115` deixa de fora os intervalos visíveis, que movem a sinalização com o viewport inalterado (`raw/verify-drawn-4.jsonl` linha 80).
+
+**Decisão.** Cada nota se sustenta (lida em `mirrors/cm6/view/src/viewstate.ts:570-581`, `gutter.ts:395-412`, `docs/parity/ferrum-view/questions.md` Q63). Corrigidas como classe, pela condição "cada cláusula de uma razão compartilhada é o que cm6 faz com o campo daquela linha": toda linha que carregava qualquer das duas frases foi lida contra ela, o que achou mais duas sob a segunda, os nomes de tag `view.cm6.284` e `.297` (comparados por `MarkDecoration.eq` e `BlockWrapper.eq`, `decoration.ts:295`, `:415`, nunca combinados), e uma perto dela, `view.cm6.319` (`DialogConfig.class`, unida a `cm-dialog`, achada por `getDialog`, nunca comparada em busca de mudança). Sete razões reescritas: 115, 264, 284, 297, 311, 312 (agora como a de `view.cm6.308`: de Q63, respondida com Q29), 319. As outras 23 linhas das duas frases se sustentam como os verificadores as leram. Nenhuma disposição muda: nenhuma se apoiava na palavra falsa. O `does` de `view.cm6.115`, um fato de S1 com a mesma lacuna, é do produtor: a execução de correção de `view` e `extension` o corrige, a partir de uma linha acrescentada à sua seção do cartão.
+
+**Confiança.** Alta: cada cláusula lida na sua linha.
+
+**Reabre.** Uma razão que um leitor posterior ache não verdadeira para uma linha que sua frase compartilhada cobre.
+
+**Texto que obriga.** `docs/parity/ferrum-view/raw/inventory.jsonl` (os sete campos `reason`); `docs/parity/ferrum-view/cards/spec-auditor.md`, seção "view and extension, second sample".
+
+**Conferido contra.** As três linhas de resultado inteiras; toda linha do inventário cuja `reason` contém "Q29", "compared as cm6" ou "as view.cm6.114", listada por uma execução sobre `raw/inventory.jsonl`; `decoration.ts:283-296`, `:415`, `buildtile.ts:626-632`, `tile.ts:270`, `dialog.ts:23-24`, `:66-72`, `:131-132` lidos; a regra do cartão para divergências `reason` ("a mismatch on a `disposition` or a `reason`: the consultant's (the list leaves them out)"), que é por que o `does` precisou de uma linha própria. `python3 .claude/hooks/guard.py paths consultant` em cada caminho escrito: nenhum fora.
+
+## 2026-12-30 · Os equivalentes `DROP` da segunda amostra
+
+O consultor, tipo `question ferrum-view`, na última integração da segunda amostra.
+
+**Pergunta.** Três divergências altas da segunda amostra são linhas `equivalent` que se apoiam em "the difference is only in code disposed `DROP`": `mutant:view:24` e `:28` (`raw/verify-drawn-5.jsonl` linhas 76 e 77) e `mutant:tooltip:116` (`raw/verify-drawn-6.jsonl` linha 26). Cada verificador matou seu mutante com um programa próprio através de `spec_mutants --fixtures`. As execuções de correção de `view` e `tooltip` as têm nas suas listas. O que fica em aberto é quantas outras linhas se apoiam no mesmo fundamento.
+
+**Fatos.** As linhas de `view` (`dom.ts:153`, `:154`, na busca de contêineres) foram escritas em 5db82a27 e a linha de `tooltip` (`tooltip.ts:278`) em de03f49e. Os dois commits vieram antes de M124 (eb571a30, [`docs/decisions/method.md`](method-ptbr.md) "2026-12-26 · The interval review after `view` part 3; M124"). Aquela revisão varreu os equivalentes `DROP` integrados e julgou que as linhas 7, 10, 20, 24 e 28 se qualificavam, porque o `DROP` da busca de contêineres está em vigor. Também julgou que as linhas de `tooltip` ficam nos modos de posição CSS, com seu `DROP` em vigor. Os dois julgamentos estavam errados:
+- Em `view`, o lado forçado muda que contêineres o percurso visita. O que o percurso calcula entre contêineres (`dom.ts:221-232`) é o que D4 mantém em aberto, então a diferença o alcança. A linha mutada foi julgada, não o lugar onde sua diferença é lida.
+- Em `tooltip`, as linhas 272 a 289 são o teste de Safari de Q76. A varredura pesquisou os títulos `## Q` por um `DROP` em pergunta, e o título de Q76 não nomeia `DROP`.
+
+Um script sobre toda linha de `raw/*-mutants.jsonl` cujo `equivalent` cita `DROP` lista as linhas numa linha de código que o Found de uma pergunta aberta cita, incluído um intervalo:
+- `input`: 19 linhas (Q103, Q128, Q170).
+- `render`: 6 linhas (Q143, Q144, Q150, Q168).
+- `tooltip`: 7 linhas (Q29, Q76).
+- `view`: 2 linhas (Q85, Q152).
+
+Também lista as oito linhas de `view` em `scrollRectIntoView`. A citação de uma linha num Found não põe por si só a disposição do código em questão, então a lista contém candidatos, não achados.
+
+**Decisão.** Cada linha candidata é lida de novo pela regra de M124. Uma linha que reprove vira um caso ou toma outra razão. Uma linha que se sustente ganha uma frase nomeando as perguntas lidas e por que deixam seu `DROP` em vigor. O trabalho é atribuído assim:
+- As linhas de `render`, `tooltip` e `view` vão para suas execuções de correção, por meio de itens nas seções do cartão, já que essas execuções leem esses arquivos de linhas agora.
+- As 19 linhas de `input` vão para uma segunda execução de `input` depois da que está rodando agora, o "input, second sample: `DROP` rows" do cartão, orçada em 60.000. Aquela execução começou antes de esta seção existir.
+
+E285 é refutada para `view`: dois dos seus três equivalentes sorteados foram mostrados errados. A reabertura que E285 previa é esta releitura, estreitada ao fundamento compartilhado. Os outros equivalentes de `view` não se apoiam em `DROP`, e o único sorteado entre eles se sustentou.
+
+**Por quê.** Um `equivalent` errado esconde um comportamento que nenhuma fixture fixa. A conformidade então passa contra a lacuna oculta, que é o pior tipo de erro que este estágio pode deixar. Três dos 41 equivalentes sorteados caíram num mesmo fundamento, e a varredura que deveria tê-los pego era minha. Uma releitura dos 42 candidatos custa muito menos que deixar a classe para ser achada na conformidade.
+
+**Alternativas.**
+- Reabrir todo equivalente de `view` e `tooltip` (a letra de E285). Isso relê linhas cujo fundamento nunca esteve em dúvida.
+- Corrigir só as três linhas sorteadas. Isso deixa um fundamento mostrado errado três vezes numa amostra de 41.
+
+**Confiança.** Alta de que as três estão erradas, já que um programa mata cada uma. Média em quantos dos 42 candidatos reprovam, o que as execuções mostrarão.
+
+**Reabre.** Um candidato julgado sustentar-se que um programa posterior mate.
+
+**Texto que obriga.** `docs/parity/ferrum-view/cards/spec-auditor.md`: os itens nas seções de `render`, `tooltip` e `view` e `extension`, e a seção "input, second sample: `DROP` rows". `docs/parity/ferrum-view/plan.md`: a linha "S4, second sample".
+
+**Conferido contra.** `raw/verify-drawn-5.jsonl` linhas 76 e 77 e `raw/verify-drawn-6.jsonl` linhas 26 e 27, lidas. `raw/view-mutants.jsonl` linhas 24 e 28 e `raw/tooltip-mutants.jsonl` linha 116, lidas. `git log -S` nos seus textos para seus commits. A entrada de M124 em [`docs/decisions/method.md`](method-ptbr.md), lida para as linhas 7 a 28 e para como pesquisou as perguntas. Os títulos de Q76, Q29 e Q91 em `questions.md`. A lista de candidatos vem de um script rodado em 2026-12-30 sobre `raw/*-mutants.jsonl` (`equivalent` contendo `DROP`) e as citações `<file>:<a>(-<b>)` de cada bloco `## Q`. Sua saída é a lista acima. `.claude/hooks/guard.py paths spec-auditor` não se aplica, já que as execuções escrevem os arquivos que suas seções já nomeiam.
+
+## 2026-12-30 · Equivalentes que se apoiam num passo não rodado
+
+O consultor, tipo `method`, na revisão de intervalo depois da execução de correção de `heights` da segunda amostra ([`docs/decisions/method.md`](method-ptbr.md) "2026-12-30 · A revisão de intervalo depois da correção de `heights` da segunda amostra").
+
+**Pergunta.** A execução de correção de `heights` matou a linha 571 de `raw/heights-mutants.jsonl` (`mirrors/cm6/view/src/viewstate.ts:365`, `ViewState.measure`) com F0709: uma medição que move alturas sem mover o viewport mantém um `BigScaler` desatualizado. O antigo `equivalent` da linha 571, escrito pela parte 6 de `heights` dos sobreviventes de S4 (19e0cf7c), dizia que sua diferença precisava de alturas que se movem em menos que `Epsilon`, e nomeava o passo sob um `BigScaler` "deduction from class BigScaler, viewstate.ts:698, fromDOM at :731; not probed". Minha entrada "2026-12-27 · Q173, Q175, Q176 e Q180" tomou esse domínio como o da linha e escreveu, sob **Reabre**, que uma granularidade de D4 tornaria o caso da linha sem efeito. Duas coisas estão em aberto. A primeira é o meu registro. A segunda é que outras linhas `equivalent` se apoiam num passo que seu próprio texto diz que não foi rodado.
+
+**Fatos.** Rodei um script em 2026-12-30 sobre toda linha de `raw/*-mutants.jsonl` com um `equivalent`, 367 linhas. Procurou as palavras "not probed", "not run", "deduction", "deduced", "unprobed" e "not tried", e achou 20. Li cada ocorrência. Três são palavras de código sobre cm6 (`heights` 245, 505, 507: "has not run", "cannot run"). Quatro já foram lidas de novo: `view` 83 e 85 estão nas linhas `DROP` da execução de correção de `view`, `render` 260 se sustentou na releitura `DROP`, e `render` 403 foi resolvida pela execução de correção de `render`. As outras 13 se apoiam numa dedução que seu texto nomeia: `heights` 671 a 674 e 801, 802; `render` 737, 741, 743; `tooltip` 85, 86, 158; `motion` 589. As duas linhas desse tipo que um leitor posterior examinou falharam: a razão da 403 era falsa (uma divergência baixa de `drawn-3`), e a 571 foi morta.
+
+**Decisão.**
+1. Cada uma das 13 linhas é rodada no passo que sua dedução nomeia, pelo produtor do seu chunk. Um caso que distinga os lados vira uma fixture e a linha é mostrada `killed`. Caso contrário o `equivalent` cita o caso rodado no lugar da dedução, e diz o que foi rodado.
+   - As linhas de `tooltip` e `motion` vão para as execuções de correção desses chunks, que ainda estão por vir.
+   - As linhas de `heights` e `render` vão para uma execução depois da última execução de correção, orçada em 136.000.
+2. Minha entrada de 2026-12-27 ganha uma linha, **Corrigido em 2026-12-30**: uma granularidade de D4 deixa o caso da linha 571 em vigor.
+3. A linha 571 é um escape de classe `row`, alto, feito na parte 6 de `heights` dos sobreviventes. Meu uso do seu domínio é um escape de classe `fact under a decision`, baixo, feito na minha chamada de 2026-12-27.
+4. As razões do cartão para um `equivalent` (seção "Survivors: every run" (b)) agora dizem que um passo que as linhas citadas não mostram por si mesmas é rodado antes de a linha ser escrita. As execuções de correção ainda escrevem linhas `equivalent`, e isso impede a classe de voltar nelas. Para os próximos crates, a regra vai com T8 para o brief na revisão de fim de estágio.
+
+**Por quê.** Um `equivalent` é a afirmação de que nenhuma entrada distingue os dois lados. Quando um passo dessa afirmação foi deduzido e não rodado, a afirmação só é tão boa quanto a dedução. Um `equivalent` errado esconde um comportamento que nenhuma fixture fixa, que a conformidade não consegue ver. Rodar no ponto da dedução é uma sonda de um caso por linha. Custa cerca do trabalho de uma divergência cada, e as execuções já leem esses chunks. O filtro é dado: as próprias palavras do produtor. Não precisa de leitor para achar as linhas.
+
+A cláusula do meu registro importava porque a chamada D4 de S5 lê as cláusulas **Reabre** das decisões que citam D4. Uma granularidade escolhida ali teria fechado o caso da linha 571 num domínio que F0709 mostra estar errado.
+
+**Alternativas.**
+- *Ler de novo todo `equivalent`.* A segunda amostra sorteou 41 e achou três divergências altas, todas no fundamento `DROP`, que já está sendo lido de novo. Fora desse fundamento, 0 de 34 linhas sorteadas foram altas. Uma releitura completa compra pouco pelo seu custo.
+- *Deixar as 13 linhas para a conformidade.* O oráculo compara o Ferrum com cm6, não com um mutante. Um comportamento que nenhuma fixture fixa e nenhum gerador sorteia continua sem ser visto ali.
+- *Uma verificação em `spec_mutants --check` que reprove nessas palavras.* Ensinaria um produtor a largar as palavras, e as palavras são o que achou estas linhas. A regra do cartão pede a execução em vez disso.
+- *Só as linhas de chunks cujas execuções de correção ainda estão por vir.* Isso deixaria nove linhas, em dois chunks centrais, no mesmo fundamento que falhou na linha 571.
+
+**Confiança.** Alta de que as 13 linhas são aquelas cujo produtor diz que um passo não foi rodado, já que li cada ocorrência. As palavras do script podem deixar passar uma linha que deduz sem dizer. Essas linhas são a população que a segunda amostra mediu, e sua taxa é a citada acima. Não sei quantas das 13 vão falhar. Suas execuções o mostrarão.
+
+**Reabre.** Uma linha das 13 que se sustente por uma execução e depois seja morta. Ou outro `equivalent` morto cujo texto nomeie um passo não rodado que as palavras do meu script deixaram passar: isso pede uma varredura das palavras, não das linhas.
+
+**Texto que obriga.** `docs/parity/ferrum-view/cards/spec-auditor.md`: o parágrafo sobre passos não mostrados pelas linhas citadas em "Survivors: every run" (b), os itens em "tooltip, second sample" e "decoration, layer and motion, second sample", e a seção "heights and render: equivalents resting on a step not run, second sample". `docs/parity/ferrum-view/plan.md`: a linha "S4, second sample". A linha **Corrigido em 2026-12-30** na entrada de 2026-12-27.
+
+**Conferido contra.** `tools/spec_mutants.py`: `check`, lido inteiro. Conta uma linha `survived` com qualquer texto `equivalent` como resolvida, então as palavras de uma dedução são invisíveis para ele. Também sua docstring para `--ids`, `--write` e `--fixtures`, os comandos que as seções do cartão nomeiam, que Survivors (a) já usa. `docs/parity/ferrum-view/raw/heights-mutants.jsonl` linha 571 em af8749ce e seu antigo `equivalent` em 19e0cf7c (`git log -S`). `view.ViewState.updateScaler.B2` em `raw/behaviors.jsonl`. A saída do script de 20 linhas, cada frase casada lida: a lista acima. As seções do cartão, rodadas por `python3 tools/card_check.py docs/parity/ferrum-view/cards/spec-auditor.md --section` em cada seção mudada, com toda verificação passando. `python3 .claude/hooks/guard.py paths consultant` em cada caminho escrito.
+
+
+## 2026-12-30 · A revisão do piloto de combinações; Q188
+
+O consultor, na revisão do piloto da linha "S4, combinations" (iii) do plano `docs/parity/ferrum-view/plan.md`, uma chamada `plan ferrum-view specification`. O piloto é `oracle/cm6/input/gen-combo.ts`, F1231 a F1430 (e54f6b08, agent a032fa1bddb9d311d). A ferramenta com que foi contado é `tools/spec_mutants.py --reach` (7e744fff). M131 ([`docs/decisions/method.md`](method-ptbr.md) "2026-12-30 · M131") montou o passo, e E310 é sua expectativa.
+
+**Pergunta.** Todo chunk ganha um gerador de combinação antes de a especificação ser aprovada, e em quantas execuções? O que muda em [`docs/workflow/specification.md`](../workflow/specification-ptbr.md) §5 item 5 para os crates depois deste? O que se faz de Q188 (nenhum op dá decorações que sigam as mudanças do documento)? E o que se faz de dois fatos que a última execução de correção achou fora das suas linhas: `render/probe-page-mut-5.ts` copia `onSameLine` com uma condição que cm6 não tem, e `view.LineTile.resolveInline.render.B4` enuncia uma cláusula que uma sonda mostra nunca ser verdadeira?
+
+**O que o piloto mediu** (sua linha de passo, e suas fixtures lidas por mim):
+- *As três condições conhecidas.* Os verificadores da segunda amostra acharam-nas não cruzadas em `input`. O piloto contém cada uma no seed commitado e em quatro de cinco seeds novos:
+  - um `clipboardInputFilter` com um drop cujos arquivos são todos binários: F1384, F1395, F1410, F1423, depois 2, 3, 0, 2, 4 nos salts 1 a 5;
+  - uma cópia por linha de uma linha sob um separador `\r\n`, depois uma colagem: F1246, F1296, F1421, depois 3, 2, 2, 2, 0;
+  - uma cópia por linha de uma linha vazia, depois uma colagem vazia: F1246, F1296, depois 0, 1, 1, 2, 1.
+
+  Seus sorteios são independentes, cada um com sua chance, como seu cabeçalho os lista. As condições saíram desses sorteios; nenhum sorteio as força juntas. F1246 e F1384 registram, depois de cada ação, a seleção, o documento, o DataTransfer e o log das chamadas dos filtros. Um port que siga um texto errado nesses casos portanto reprova um replay.
+- *A contagem de pares de entradas.* Com o piloto, 3.101 dos 3.516 pares de entradas de uma unidade de `input` são alcançados juntos por alguma fixture. Sem ele, 3.059. Só ele alcança 42, todos a partir de duas chamadas num programa. Antes do piloto, a contagem estava em 87% dos pares, enquanto as três condições não eram cruzadas por nenhuma fixture do chunk: as notas dos verificadores dizem isso, e o relatório do piloto as acha primeiro nas suas próprias fixtures. A contagem mede entradas alcançadas num programa. Não mede entradas cruzadas, então não consegue distinguir um gerador que cruza os pares que importam de um que não cruza.
+- *Custo.* A execução deu 189.217 tokens contra seus 180.000 (1,05). Uma execução do gerador leva 25 a 38 segundos, e `spec_check --chunk input` 626 segundos. As 200 fixtures são 1,14 MB dos 3,68 MB de `fixtures/input.jsonl`.
+- *O que o piloto encontrou.* Cerca de 20 das suas 770 ações registram um `RangeError` de cm6 a partir de uma posição sorteada no documento inicial. A execução também corrigiu um op cuja chave era lida preguiçosamente (`ext.wordChars`), fora do seu cartão, com toda fixture se regenerando idêntica: um escape, registrado.
+
+**Decisão.**
+1. *Todo chunk ganha um gerador de combinação antes da aprovação, em dez execuções.* Uma execução por chunk, e mais uma para `input`, cujas partes 1 e 3 contêm o caminho de digitação (teclas, foco, composição, entrada de texto pelo caminho do `EditContext`). Em cada execução de `spec-auditor` em `high`, o gerador sorteia como o do piloto. A linha "S4, combinations rollout" do plano tem o escopo de cada execução, seu valor (180.000; os de `input` e `render` 200.000 com seus itens extras; cerca de 1.840.000 ao todo) e o que seu relatório dá. A especificação é aprovada depois de a última dessas execuções ser integrada.
+2. *Cada execução é julgada pelo que cruza, não pela contagem de pares de entradas.* Onde as amostras acharam um par no seu chunk, a execução relata os programas desse par no seed commitado e em cinco seeds novos. Os pares são: `decoration`, `view.Decoration^replace.B3`; `heights`, `view.WidgetType.estimatedHeight.B1`; `view`, `view.EditorView.plugin.B2`; `gutter`, `view.advanceCursor.B1`; `render`, `view.EditorView.updateAttrs.B5`. O cartão nomeia cada par como a condição que a lista de M131 lhe dá. Um par que falte no seed, ou em mais de um seed novo, é um fato para minha chamada S5, com o relato da execução de por quê. `--reach` e `--without` saem da ferramenta, com seu texto em [`tools/README.md`](../../tools/README-ptbr.md): nenhum passo os lê mais.
+3. *Q188: decorações que seguem o documento.* Cada execução cujo gerador sorteie decorações ou intervalos atômicos num programa que muda o documento adiciona um op ao interpretador do seu chunk. O op instala o set num `StateField` que o mapeia através das mudanças de cada transação e o fornece a `EditorView.decorations` (ou `atomicRanges`). É adicionado com seus tipos, sua linha de cabeçalho e suas linhas de `raw/positions.jsonl`. É assim que os pacotes espelhados dão decorações que sobrevivem a edições: `mirrors/cm6/language/src/fold.ts:105` mapeia o set dobrado e `:128` o fornece, e `lint`, `merge` e os snippets de `autocomplete` fazem o mesmo. É também como os widgets do live preview serão dados. Os ops estáticos ficam para as fixtures que os usam. Um gerador de combinação os sorteia só em programas sem ação que mude o documento. A execução de `input` move os sorteios de decoração e atômicos de `gen-combo.ts` para o op novo e descarta sua exclusão de mudanças de documento ao lado de um widget de bloco. F1231 a F1430 são então regeneradas: nenhum comportamento as lê. O que cm6 faz com um set que seu provedor deixou além do fim do documento (a sonda de Q188: um widget de bloco em 5 num documento cortado para comprimento 3 faz um passo posterior lançar `RangeError: Position 5 is out of range for changeset of length 3`, enquanto um widget inline, um intervalo substituído ou um intervalo atômico ali não dão erro) é erro de um chamador. O Ferrum o reproduz portando o mesmo código (D11, D13). Um resultado mais claro para a pessoa que edita é a candidata `view.imp.025`, avaliada em S5 com o design de D13 da view.
+4. *O interpretador numa execução de combinação.* Uma execução pode corrigir um defeito de um op existente onde toda fixture anterior se regenere idêntica, e o nomeia no seu relatório. Qualquer outro op que lhe falte é uma pergunta. É o que o piloto fez com `ext.wordChars`, e é o caso que o "no new op" do cartão deixou de fora.
+5. *Os dois fatos vão para a execução de `render`.* O `onSameLine` de `probe-page-mut-5.ts` (linha 116) adiciona `posB.bottom > posA.top`, que `mirrors/cm6/view/src/tile.ts:371-374` não tem. Seus resultados eram guardados pela sua comparação `SELF` com o próprio `resolveInline` de cm6 (linha 172), mas sua contagem `viol` era calculada na cópia. O `equivalent` da linha 745 se apoia no curto-circuito em `tile.ts:319`, que li, e cita a sonda só como uma execução. A execução de `render` traz a cópia às linhas de cm6, roda a sonda de novo, e mantém ou corrige a frase da linha 745 e a da linha 661 (cuja parte `block` `onSameLine` não toca) pelo que a saída nova mostrar. `view.LineTile.resolveInline.render.B4` não é um defeito. Seu texto enuncia a condição de cm6 em `tile.ts:320` como o código a escreve, que é a forma que Q181 pede. Seu perigo já diz que uma cláusula nunca é verdadeira onde é avaliada, e marca isso como dedução. Esse perigo cita a sonda defeituosa, e deve citar `probe-step-319.ts` (o `onSameLine` de cm6, 1.504 folhas examinadas com um conjunto de candidatos, 0 violações) no lugar dela. Ambos são baixos.
+6. *[`docs/workflow/specification.md`](../workflow/specification-ptbr.md) §5 item 5* agora pede a todo crate posterior um gerador de combinação por chunk, escrito depois do matcher do chunk, e diz como seus sorteios são feitos. Também diz que cada par que uma amostra achou não cruzado é contado nos programas desse gerador.
+
+**Por quê.**
+- *A favor da expansão.* O piloto mostra que um gerador que sorteia as funcionalidades de um chunk independentemente, em documentos curtos, cruza pares que ninguém lhe nomeou. Fez isso a um custo perto do seu valor e em segundos de tempo de máquina. Das doze divergências altas das duas amostras, oito eram tais pares, em cinco chunks (M131). Mutar os ramos de cm6 matou todo mutante neles, então nada mais no método os cruza. Um par que nenhuma execução cruza fica em silêncio duas vezes: um texto errado, e um erro de port no par, que nenhum replay e nenhum seed novo de G5 encontra. O G5 da conformidade roda todo gerador de novo em seeds novos, pelo menos 5.000 casos por grupo de itens ([`docs/workflow/conformance.md`](../workflow/conformance-ptbr.md) §2), então cada gerador continua sorteando cruzamentos novos sem custo em tokens. A pessoa que edita encontra esses pares no uso comum: uma colagem numa nota CRLF, um marcador de fold ou lint ao lado de uma incorporação do live preview, uma composição ao lado de um widget. 1,84 milhão de tokens é menos de 4% dos 50,3 milhões deste estágio até agora.
+- *Por que todo chunk, e não só os cinco com um par conhecido.* As amostras sortearam 10% dos itens de cada chunk. Um chunk sem par achado é um chunk que as amostras não atingiram, não um mostrado limpo. Os chunks centrais (`render`, `heights`, `motion`) são onde as funcionalidades mais se encontram.
+- *Por que não a contagem de pares de entradas.* Era para ser a medida para chunks sem par conhecido (M131, seu **Reabre**). O piloto mostra que ela está perto da saturação enquanto pares conhecidos estavam não cruzados. Mantê-la custaria cerca de quatro minutos de tempo de máquina por chunk e daria um número sobre o qual ninguém pode agir. A cláusula de M131 "a contagem crescendo pouco frente ao custo da execução" foi escrita sobre essa medida, então não reabre nada. As contagens dos pares conhecidos tomam seu lugar, com E313 na implementação.
+- *Q188.* Um set estático cujas posições ficam desatualizadas sob as próprias edições do programa não é como nenhum pacote espelhado dá decorações. Sorteado em programas de combinação, registra erros internos de cm6 no lugar dos cruzamentos para os quais os geradores existem. O campo mapeado é o caso realista, e cruza decorações com edições, que é todo o assunto do live preview.
+
+**Alternativas.**
+- *Só os cinco chunks com um par conhecido* (cerca de 920.000 tokens). Isso deixa `motion`, `layer`, `tooltip`, `extension` e o caminho de digitação de `input` não cruzados com base numa amostra de 10%.
+- *Dois chunks por execução.* O piloto sozinho deu 189.217 tokens. Dois juntos passariam o corte de 200.000 ([`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Budgets").
+- *Mais programas por gerador* (400). Isso divide pela metade a chance de um par faltar no seed commitado, mas os seeds novos de G5 já sorteiam milhares. Só acrescentaria fixtures commitadas (1,1 MB por chunk em 200).
+- *Uma contagem de pares por chamada* (um instantâneo de hits por passo do programa). O par `drop` conhecido abrange uma leitura assíncrona de arquivo terminada num passo posterior, e os pares `doPaste` abrangem uma cópia e uma colagem posterior. Uma contagem por chamada perderia todos os três. Também precisaria de uma mudança no runner.
+- *Registrar sets estáticos desatualizados nas combinações, com seus erros.* Cada programa terminaria no erro interno de cm6. Tais programas mostram o que o Ferrum precisa reproduzir para o erro de um chamador, o que D13 já resolve portando o código, e não cruzam nenhuma entrada que a pessoa que edita encontre.
+
+**Confiança.** Alta de que a expansão vale seu custo, a partir dos cruzamentos do piloto e dos doze de M131. Média na qualidade de cada gerador até seu par conhecido ser contado. Os cinco chunks sem um só têm o spec_check e os sorteios do cabeçalho para mostrá-la. Alta em Q188 e nos dois fatos (código lido, sondas lidas).
+
+**Reabre.** Uma execução da expansão cujo gerador deixe de ter o par conhecido do seu chunk no seed commitado ou em mais de um de cinco seeds novos (E312). Nenhum defeito de implementação mostrado primeiro por uma fixture de combinação em toda a implementação de `ferrum-view` (E313). Um caso `claims` alto não cruzado na reconferência da conformidade num chunk com tal gerador.
+
+**Expectativas.** E310 resolvida (parcial: as condições confirmadas, a contagem refutada como medida). E312, E313.
+
+**Texto que obriga.** `docs/parity/ferrum-view/plan.md`: as linhas "S4, combinations", "S4, combinations rollout" e S5, e "Expectations settled in this stage". [`docs/workflow/specification.md`](../workflow/specification-ptbr.md) §5 item 5. `docs/parity/ferrum-view/raw/improvements.jsonl` `view.imp.025`. Q188 removida de `docs/parity/ferrum-view/questions.md`.
+
+**Conferido contra.** A linha de passo do piloto (`docs/progress/ledger.jsonl`, 'S4 combinations (ii): the pilot on input') e sua seção do cartão em 6688e239. O cabeçalho de `gen-combo.ts` linhas 1 a 80. F1246 e F1384 em `fixtures/input.jsonl`, lidas para o que cada ação registra. `python3 tools/ledger.py usage` do agent a032fa1bddb9d311d (`--breakdown`: 80 requisições, 61.571 de saída própria). Os tamanhos de `interp.ts`, geradores e fixtures de todo chunk (uma execução de `wc`), para os valores. `tools/cm6/mutants.mts` linhas 21 a 61 e `pairs` e `reach_report` de `tools/spec_mutants.py`: a contagem é por fixture, a partir de `__fh` lido depois do programa inteiro (`tools/cm6/browser.ts:300`). [`docs/workflow/conformance.md`](../workflow/conformance-ptbr.md) §2 G5. O texto de Q188 e `oracle/cm6/input/probe-combo-static-decorations.mts` (commitado). `mirrors/cm6/language/src/fold.ts:102-128` e um grep de `EditorView.decorations.from` em `mirrors/cm6/*/src`. `mirrors/cm6/view/src/tile.ts:319-320` e `:371-374`; `oracle/cm6/render/probe-page-mut-5.ts` linhas 114 a 117 e 160 a 178; o cabeçalho de `probe-step-319.ts`; as linhas 661 e 745 de `raw/render-mutants.jsonl`; `view.LineTile.resolveInline.render.B4` inteiro. Os comportamentos dos cinco pares conhecidos e seu `chunk` em `raw/behaviors.jsonl`. `python3 .claude/hooks/guard.py paths spec-auditor` nos caminhos de escrita da expansão (`oracle/cm6/<c>/gen-combo.ts`, `oracle/cm6/input/gen-combo-2.ts`, `interp.ts`, `fixtures/<c>.jsonl`, `order.json`, `raw/positions.jsonl`, `raw/<c>-questions.jsonl`, `raw/behaviors.jsonl`, `raw/render-mutants.jsonl`, `oracle/cm6/render/probe-page-mut-5.ts`): nenhum fora. O mesmo com `consultant` em cada caminho que escrevo.
+
+## 2026-12-30 · S5 (1): como S5 é dividido em chamadas
+
+O consultor, na primeira chamada de S5 (`question ferrum-view`), solicitado pelo orquestrador a resolver como S5 é dividido em chamadas de um assunto cada, em que ordem, o que cada uma lê e seu valor.
+
+**Pergunta.** A linha S5 do plano continha uma lista do que o passo precisa decidir e um valor, 2.300.000 "in calls of one subject each". Quais são as chamadas?
+
+**O que o passo precisa decidir, listado** (2026-12-30, em f9fb2fbb):
+- 143 perguntas abertas em `questions.md` (335.344 bytes).
+- D4, uma primeira iteração de uma decisão fundacional, portanto um rascunho para o mantenedor ([`docs/foundation/ferrum-foundation.md`](../foundation/ferrum-foundation-ptbr.md) §6). Suas entradas são as 196 linhas de `raw/contracts.jsonl` (314.097 bytes) e as linhas de resultado de contrato da primeira amostra (151.601 bytes em `raw/verify-1/verify-contracts-*.jsonl`).
+- As formas em Rust de D7, D8, o resto de D5 e D13 para este crate.
+- `design.md`, que se vale de 54 linhas de `raw/names.jsonl` e 57 de `raw/throws.jsonl`. Das 182 necessidades de `raw/xc.jsonl`, a marcada como não oferecida.
+- `raw/replay.jsonl`: 699 ops cujos tipos não são só `api`. Por chunk: `render` 163, `input` 103, `heights` 81, `view` 65, `gutter` 59, `extension` 58, `motion` 50, `tooltip` 47, `decoration` 42, `layer` 31. A contagem é de um script, sobre `raw/fixture-ops.jsonl`.
+- A seção "Implementation" do plano, e a aprovação.
+
+**Decisão.** S5 são as 18 chamadas da subseção "S5: the calls" do plano, na ordem dela, uma de cada vez. Duas chamadas ao mesmo tempo escreveriam ambas este arquivo, `questions.md` e `design.md`.
+
+A ordem põe primeiro o que obriga as chamadas posteriores:
+- as execuções que S4 ainda deve (chamada 1), para que rodem ao lado do resto;
+- D13 para a view (chamada 2), que obriga toda pergunta sobre um throw;
+- D4 em quatro chamadas (3 a 6), que obrigam as perguntas sobre geometria e bidi;
+- a forma de D8 (7) antes das perguntas de `input` (8), e a forma de D7 (9) antes do modelo de renderização (10);
+- as perguntas de chunk que nenhuma forma obriga (11, 12);
+- o design (13, 14) antes das linhas de replay (15, 16), cujos valores `how` o design define;
+- a seção "Implementation" (17), depois a aprovação (18).
+
+Toda pergunta é atribuída a exatamente uma chamada; um script comparou as listas da tabela com os 143 ids.
+
+Cada chamada lê a lista comum da subseção e as leituras da sua linha. Para estas chamadas, isso substitui a seção de especificação inteira do plano (93.696 bytes, em sua maior parte procedimento de S2 e S4 sobre o qual nenhuma decisão de S5 age) e o brief do estágio. [`.claude/agents/consultant.md`](../claude/agents/consultant-ptbr.md) "What to read for the call" agora diz isso para qualquer plano que divida um passo assim.
+
+O valor de cada chamada é o tamanho mediano das chamadas de consultor deste crate (cerca de 210.000 sobre 47 chamadas, `docs/progress/ledger.jsonl`), ajustado pela sua leitura. As chamadas de D4 são dimensionadas pelas linhas de contrato que cada uma lê: cerca de 47.000, 40.000 e 49.000 tokens a 2,3 bytes por token. O total é 3.940.000, mais 150.000 para a execução de `rust-researcher` da chamada 7. As execuções que uma chamada ordena são orçadas em "Runs ordered".
+
+**Por quê.**
+- *Um assunto por chamada, dimensionado para ficar abaixo do ponto de compactação.* Uma chamada que decide um lote o registra antes de tomar o seguinte ("Record as you decide"), então uma compactação perderia pouco. Mas uma chamada além de 250.000 é compactada, e então lê de novo o que seu resumo descartou. O S5 de `ferrum-state` rodou em três chamadas de 315.062, 343.886 e 228.928 tokens, para menos perguntas e nenhuma camada de contrato.
+- *Por que o valor sobe de 2.300.000.* Esse valor foi escrito na chamada de plano de 2026-12-17, antes de S1 a S4 listarem a entrada. As perguntas do passo então eram Q1 a Q3 e as decisões D4, D7, D8, D13. As execuções de S2 a S4 levantaram as outras 140. Um valor escrito antes de sua entrada poder ser listada era um palpite, e o plano é corrigido a partir da entrada listada ([`docs/workflow/README.md`](../workflow/README-ptbr.md) §5 "Budgets").
+- *Por que D4 leva quatro chamadas.* Sua primeira iteração vai ao mantenedor como rascunho. Sua evidência são as linhas de contrato com sua verificação, que nenhuma ferramenta lê contra cm6. Essas linhas e as perguntas sobre geometria e bidi não cabem numa chamada abaixo de 250.000.
+- *A lista de leitura comum.* Uma chamada que decide um conjunto de propriedades de tema não age sobre nada no procedimento de S2 e S4. O que age é a lista de decisões do estágio, as decisões de S5 tomadas antes dela e `design.md`. Ler o procedimento inteiro em 18 chamadas custaria cerca de 40.000 tokens cada, cerca de 720.000 ao todo, por nenhuma decisão que informe.
+
+**Alternativas.**
+- *Seis a oito chamadas maiores,* como `ferrum-state` rodou três. Cada uma passaria de 250.000 e compactaria, e assim leria de novo o que seu resumo descartou. A base que cada chamada poupa seria gasta em releitura.
+- *Chamadas só por chunk.* D4, D7, D8 e D13 obrigam cada uma perguntas de vários chunks. Uma chamada de chunk tomada antes delas decidiria sob uma forma ainda não escrita, e a chamada da forma a reabriria.
+- *Duas chamadas de consultor lado a lado.* Ambas escreveriam este arquivo e `questions.md`. A ordem uma-de-cada-vez é a guarda barata.
+
+**Confiança.** Alta na ordem e na atribuição de cada pergunta. Média em cada valor: apoiam-se no tamanho mediano de chamada do crate, não num piloto de chamadas de S5. Os tamanhos das três primeiras chamadas são os dados do reajuste.
+
+**Reabre.** Uma chamada que passe de 1,5 vez seu valor. Seu assunto é então cortado para as chamadas do mesmo tipo ainda por vir.
+
+**Expectativas.** E319.
+
+**Texto que obriga.** `docs/parity/ferrum-view/plan.md`: a linha S5 e a subseção "S5: the calls". [`.claude/agents/consultant.md`](../claude/agents/consultant-ptbr.md) "What to read for the call", o tipo `question`.
+
+**Conferido contra.** Os títulos de `questions.md` e o tamanho de cada pergunta (um script sobre o arquivo, 2026-12-30). `raw/fixture-ops.jsonl` lido por tipos por um script: os 699 ops e as contagens por chunk acima. Os tamanhos de `raw/contracts.jsonl` por chunk (um script): `decoration` 9.864, `heights` 28.869, `layer` 29.116, `tooltip` 20.176, `view` 32.842, `extension` 23.375, `gutter` 43.731, `motion` 13.410, `input` 64.968, `render` 47.730 bytes. `raw/xc.jsonl` lido por um script: 182 necessidades, 181 oferecidas. `python3 tools/ledger.py report ferrum-state`: suas três chamadas de S5. As linhas de consultor de `ferrum-view` em `docs/progress/ledger.jsonl`, por um script. `python3 .claude/hooks/guard.py paths spec-auditor` nos caminhos que as execuções de combinação escrevem: nenhum fora.
+
+## 2026-12-30 · S5 chamada 1: os resultados de S4 e as fixtures de combinação; Q189 a Q194
+
+**Pergunta.** Seis perguntas que a expansão de combinações levantou (Q189 a Q194): quatro ops que faltam aos interpretadores de alguns chunks, um valor registrado ao lado do campo que representa, e uma fonte de variância entre execuções do runner de navegador. Com elas: o que as fixtures de combinação são na implementação (nenhum comportamento as nomeia, então os testes de nenhuma unidade as rodam pelo caminho usual), e as expectativas que S4 devia (E1, E2, E11, E13, E33, E312, E317).
+
+**Decisão.**
+- **Q189 e Q191 (os interpretadores de view e extension não têm uma seleção de vários intervalos).** Ambos os interpretadores ganham `selection.make` e `ext.allowMultiple`, na forma que `oracle/cm6/tooltip/interp.ts` os tem, e seu `gen-combo.ts` sorteia seleções de dois ou três intervalos com um índice principal sorteado sobre eles. O par que cada execução relata é aquele atrás do qual um defeito se esconderia: uma seleção cujo índice principal não é 0, despachada com `scrollIntoView: true`, de modo que `EditorView.update` tome o alvo de rolagem de `main` (`mirrors/cm6/view/src/editorview.ts:310-315`), não de `ranges[0]`.
+- **Q189 e Q192 (nenhum `EditorState.lineSeparator`).** Ambos os interpretadores ganham `ext.lineSeparator`. Para `extension` a execução também relata o par que um separador `"\r\n"` faz com um texto inserido contendo um `"\n"` ou `"\r"` isolado, lido por um update listener: o comprimento inserido difere do da divisão padrão (`mirrors/cm6/state/src/state.ts:178`).
+- **Q189 (nenhum widget inline em `view`).** `ext.decoField` no interpretador de `view` também constrói `Decoration.widget` sem `block` e `Decoration.replace` com um widget.
+- **Q190 (`shadow` ao lado do campo).** O interpretador de `decoration` ganha um op que lê o valor do campo que `ext.decorationsField` instala (`state.field`), e `gen-combo.ts` registra esse valor no lugar do seu set `shadow`, como a regra de E317 pede de todo gerador de combinação. O par que relata é o de `view.Decoration^replace.B3`, lido do campo.
+- **Q194 (nenhuma marca ou linha de uma classe que siga o documento em `layer`).** O interpretador de `layer` constrói `Decoration.mark` e `Decoration.line` com uma classe, através de `deco.range` em `ext.decorationsField`; `gen-combo.ts` sorteia um tema que dá a essa classe um tamanho de fonte maior, cruzado com mudanças do documento. O par: uma linha da fonte maior movida por uma mudança antes de a camada de seleção desenhar.
+- Estas são as duas execuções de "Runs ordered", *Combination ops*, em `docs/parity/ferrum-view/plan.md`. Cada `gen-combo.ts` é regenerado no lugar sob os mesmos ids, como a revisão da integração de render permitiu para `input`.
+- **Q193 (um programa com uma op de intervalo pode variar entre execuções).** As fixtures commitadas que sorteiam ops de intervalo (as de `view`, os dois geradores de `input`) são admitidas como estão, e nenhuma mudança é feita no runner. A variância que a execução de extension viu veio de rascunhos do próprio gerador, que ela não commitou. Todo chunk commitado reexecutado sozinho na máquina deu 0 saídas divergentes em quatro execuções (a linha de passo "S4 the lazy-read check (i)"), e a regeneração byte a byte do `spec_check` continua sendo o portão que a mostraria. A regra para um gerador: um formato de programa que ele ache variar entre execuções não é sorteado, e é nomeado no seu cabeçalho e seu relatório, como a execução de `input` fez para aceleradores (M133). Teclas reais com um keymap já são cruzadas por `input/gen-combo-2.ts`, que sorteia entradas de keymap; o chunk `extension` não precisa do seu próprio.
+- **M133** (teclas confiáveis alcançando aceleradores do Chromium; dois toques dentro do intervalo de duplo toque) é uma pergunta de método e vai para S6 (a). Não bloqueia nada: a execução de `input` removeu ambos os formatos do seu gerador.
+- **As fixtures de combinação na implementação** (a chamada 17 o escreve na seção "Implementation"):
+  - (a) O replayer do crate as roda como qualquer fixture. As fixtures de combinação de um chunk têm portão desde o primeiro passo em que toda unidade que seus ops alcançam está implementada, e no mais tardar no hand-off. Até lá rodam sem portão, e sua contagem de fixtures que passam é relatada: E313 precisa dessa contagem.
+  - (b) Uma fixture de combinação que falha é rastreada com `tools/trace_diff.py` até sua primeira op divergente e até a unidade que essa op alcança. Se toda fixture dessa unidade passa, falta à unidade um comportamento: uma linha marcada `added`, com uma fixture feita através do gerador por comportamento do chunk. Corrigir o código até a combinação passar não basta, porque a especificação ainda não nomearia o que ela faz.
+  - (c) Um registro de erro cujo throw vem do próprio código do interpretador, não do de cm6, não é comportamento de cm6. Os 15 erros de ação de `tooltip` e suas leituras de `parentStyles` que registram um `TypeError` são deste tipo. A linha de replay do op (chamadas 15 e 16) diz que a contraparte do Ferrum dá um erro de mesmo nome na mesma precondição, com a mensagem não comparada. É a regra de erro de motor de `docs/parity/ferrum-state/design.md` §10, e nada é regenerado. O ponto de cada registro vem de *Error sites* em "Runs ordered".
+- **As expectativas.** E1 confirmada; E2 refutada; E11 parcial; E13 refutada no seu orçamento e confirmada na sua parte de artefatos; E33 confirmada; E312 refutada no custo, confirmada nos seus pares; E317 confirmada (as linhas de resultado do ledger).
+
+**Por quê.**
+- Um programa que cruza funcionalidades é útil onde um defeito numa unidade se esconde atrás do que outra unidade lhe entrega. Para a seleção, o defeito é que `ranges[0]` é usado onde se queria `main`. Um script rodado em 2026-12-30 sobre `fixtures/tooltip.jsonl`, `input.jsonl` e `gutter.jsonl` (os chunks que têm `selection.make`) contou as fixtures que contêm tanto um `selection.make` de dois ou mais intervalos com `main` acima de 0 quanto `"scrollIntoView":true`: 0, 0 e 0. Os 12 programas de tooltip com tal seleção rolam através de `effect.scrollIntoView` com uma posição, que não lê `main`. Esse defeito passaria por toda fixture que temos, e o alvo de rolagem da view é o que mantém o cursor à vista para a pessoa que edita.
+- Um separador de linha muda posições só através do estado. Das três funcionalidades, é a que chega às unidades do chunk extension através do que os update listeners registram, então é cruzada ali e em `view`.
+- Registrar `shadow` ao lado do campo testa o `RangeSet::map` do replayer, não o campo da view. Um defeito em como a view mapeia as decorações de um campo apareceria só em leituras de DOM, que um replayer sem superfície lê através do falso de layout. A regra de E317 já diz que um set mapeado é registrado a partir do seu campo.
+- O tema de Q194 em `.cm-line:nth-child(k)` segue os filhos do DOM, não uma linha do documento. Uma classe segue a linha, então só uma classe mostra se os retângulos da camada seguem uma linha movida de outra altura.
+- Q193: a evidência que justificaria uma mudança no runner, uma fixture commitada que varia, não existe depois de quatro replays de todo chunk. Um runner que esperasse um passo de renderização custaria toda op de intervalo, e consertar algo que não aconteceu não vale isso. O portão fica, então uma fixture que de fato varie reprova na próxima regeneração.
+- A regra na implementação: nenhum comportamento nomeia uma fixture de combinação, então o replay por unidade de [`implementation.md`](../workflow/implementation-ptbr.md) nunca roda uma. Pôr portão só no hand-off empurraria todo defeito entre unidades para o fim do estágio. Pôr o portão no primeiro passo em que todas as suas unidades existem pega cada defeito assim que o código existe para pegá-lo. O caso (b) mantém a especificação verdadeira: um defeito que só uma combinação acha é um comportamento que falta às linhas.
+
+**Alternativas.**
+- Deixar Q189 a Q194 para os testes da implementação. Perdeu: o oráculo é cm6, e um teste escrito depois carregaria a leitura do autor do que cm6 faz em vez da saída de cm6.
+- Para Q193, estabilizar o runner depois de uma op de intervalo esperando dois quadros de animação. Perdeu: custa toda op de intervalo de todo chunk, e nenhuma fixture commitada mostrou a variância.
+- Para as fixtures de combinação, pôr portão só no hand-off. Perdeu: um defeito entre unidades achado no fim do estágio é rastreado através de todas as unidades de uma vez.
+- Escrever os resultados das expectativas sem recontar. Perdeu: as contagens abaixo foram relidas do ledger e de `spec_verify`.
+
+**Confiança.** Alta em Q189 a Q192 e Q194: estes ops são chamadas únicas de um construtor ou facet público, e as razões estão no código. Alta em Q190, que é a regra de E317. Média-alta em Q193: os quatro replays são evidência sobre as fixtures commitadas, mas com que frequência uma regeneração posterior poderia diferir não é medido. Alta na regra na implementação.
+
+**Reabre.** Uma regeneração ou replay de qualquer chunk commitado que difira (Q193). Uma execução de combinação que ache um par que relata presente em menos de quatro dos cinco salts (o par é então sorteado raramente demais, e os pesos do gerador precisam mudar).
+
+**Expectativas.** Nenhuma nova. As duas execuções relatam seus pares no seed commitado e nos salts 1 a 5, lidos na chamada 18.
+
+**Texto que obriga.** `docs/parity/ferrum-view/plan.md` "S5: the calls", "Runs ordered" (as duas execuções *Combination ops*; *Error sites*). A regra na implementação é esta entrada até a chamada 17 escrevê-la na seção "Implementation" do plano.
+
+**Conferido contra.**
+- As contagens de fixtures acima: um script sobre `docs/parity/ferrum-view/fixtures/*.jsonl`, 2026-12-30. `selection.make` está presente só em `gutter` (200 linhas), `input` (719) e `tooltip` (200). `"scrollIntoView":true` está presente em `extension` 35, `gutter` 2, `input` 8, `render` 14 e `view` 76.
+- `mirrors/cm6/view/src/editorview.ts:305-316` lido.
+- `oracle/cm6/tooltip/interp.ts:524` (`selection.make`) lido.
+- As linhas de passo de S4 em `docs/progress/ledger.jsonl`: 141 linhas, 29.712.505 tokens, que são 93.436 por item no escopo sobre 318.
+- As linhas de cobertura: extension 96.801, tooltip 88.626, render 55.731 e input 132.108 tokens.
+- A linha da expansão de input: 364.603 tokens contra 200.000.
+- `python3 tools/spec_verify.py ferrum-view check`: 428 linhas, altas 9, baixas 60.
+- `docs/parity/ferrum-view/verification.md:69`.
+
+## 2026-12-30 · S5 chamada 2 (2): os throws que o D13 da view resolve; Q85, Q104, Q113, Q124, Q129, Q135, Q184, `view.imp.025`
+
+**Pergunta.** Sete perguntas sobre um throw, cada uma perguntando se o Ferrum o reproduz uma vez escrito o D13 da view (entrada "S5 chamada 2 (1)"), e a candidata `view.imp.025`, avaliada com esse design. Caem em três grupos: throws que vêm do próprio código de cm6 (Q104, Q113, Q124, Q135); throws que vêm do DOM ou das convenções de argumentos do JavaScript num valor que o núcleo só repassa (Q129, Q184); e um throw num caminho que D8 não porta (Q85).
+
+**Decisão.**
+- *Os próprios throws de cm6 são reproduzidos, e o comportamento melhor é registrado.*
+  - Q104: os handlers de um plugin que caiu continuam rodando até a tabela de handlers ser calculada de novo (`view.cm6.053.d1`). Pará-los na queda é `view.imp.027`, agendada.
+  - Q113: um gesto cujo `clickAddsSelectionRange` entra em panic continua ouvindo o ponteiro (`view.cm6.064.d1`). O núcleo mantém os listeners de ponteiro de um gesto separados de `InputState.mouseSelection`, como o documento mantém os de cm6. Registrá-los só depois do predicado é `view.imp.028`, agendada.
+  - Q124: formatos fora de ordem entram em panic na atualização de formato, o ponto de entrada captura, e nada é despachado (`view.cm6.055.d2`). Ordená-los é `view.imp.029`, agendada.
+  - Q135: uma decoração de bloco vinda de um plugin é rejeitada onde é desenhada, como cm6. Rejeitá-la onde é fornecida é `view.imp.030`, recusada pelo seu custo.
+- *O que o DOM ou `crelt` rejeita não é do núcleo.*
+  - Q129: os mapas de atributos aceitam todo nome, e a view nunca falha em um (`view.cm6.079.d1`, quatro fixtures de `render` deixadas de fora). A classe de uma camada é o mesmo (`view.cm6.307.d1`, F0138 de `render`).
+  - Q184: os atributos de entrada de um diálogo são um mapa de strings em que `nodeType` é um atributo como qualquer outro (`view.cm6.317.d1`, F0186 e F0272 de `gutter`).
+  - O seletor de foco do diálogo, que o `querySelector` do DOM também rejeita (F0179, F0185), depende de onde a forma do diálogo põe a consulta. É levantado como Q197 para a chamada 4.
+- *Q85.* O braço de flush atrasado de `update` e seu `TypeError` pertencem ao observador de DOM, que D8 não porta (`view.cm6.014.d1`, F0298 e F0299 de `view` deixadas de fora). O braço de uma tecla atrasada do Android é a forma de D8, chamada 7.
+- *`view.imp.025`* continua candidata. Seu ponto de avaliação passa para o delta de melhoria, uma vez que os comportamentos que leem as posições de um set fornecido estejam nomeados e o resultado de cm6 além do fim esteja registrado para cada tipo.
+
+**Por quê.**
+- *Reproduzir e depois melhorar, para o próprio código de cm6.* D11 faz do resultado de cm6 o piso para toda entrada que os tipos do Ferrum conseguem expressar, e cada uma destas entradas é expressável: um predicado que entra em panic, formatos em outra ordem, o widget de bloco de um plugin. Cada resultado é pior para a pessoa que edita ou para a aplicação do que poderia ser: um arrasto fantasma, nenhum sublinhado, um handler rodando num valor destruído. Então cada um é uma linha de melhoria e não uma correção silenciosa. D16 faz uma melhoria que substitui como delta sobre código mostrado igual a cm6. Nenhuma das quatro muda a API, então todas esperam o delta.
+- *Por que Q113 é reproduzível de todo.* O gesto remanescente de cm6 mora na lista de listeners do documento, que um navegador possui. No Ferrum, o núcleo recebe o ponteiro pelos pontos de entrada de D8 e precisa rotear cada movimento a algum lugar. Roteá-lo aos gestos que se registraram, como uma lista própria do núcleo, é o port daquele registro. Custa uma lista, e é o que faz os movimentos de F0320 darem `select.pointer` 6..10 como cm6 faz.
+- *Por que `view.imp.030` é recusada.* Uma verificação mais cedo lê todo intervalo de todo set fornecido por plugin a cada atualização. cm6 lê só os intervalos desenhados, então a verificação é trabalho sobre o documento inteiro a cada tecla, o que a meta de desempenho exclui. O erro presente já falha num lugar definido com uma mensagem que nomeia sua causa.
+- *Por que as rejeições do DOM não são do núcleo.* D7 faz de nomes de atributos e classes strings que o núcleo combina e nunca interpreta, e a superfície as aplica. Uma plataforma nativa não tem regra própria para um nome: uma árvore de acessibilidade ou um elemento GPUI aceita qualquer string. Para reproduzir a regra do DOM, o núcleo teria de validar nomes contra a produção Name do XML para nenhuma plataforma que o peça, e uma aplicação que passe tal nome receberia uma view que falha ao ser construída, o que nenhuma superfície nativa causaria.
+- *Por que o caso de `crelt` não é do núcleo.* O teste de `nodeType` do `crelt` distingue um nó de DOM de um mapa de atributos numa linguagem sem tipos. Os tipos de Rust fazem essa distinção, então um mapa com essa chave é um mapa.
+- *Q85* está no caminho de DOM pelo próprio código. Os dois braços chamam `observer.readChange()`, que lê o DOM; o `TypeError` precisa do flush atrasado, que só registros de mutação e dois contornos de iOS e Android agendam.
+- *`view.imp.025` espera.* O que mudaria ainda não é conhecido por tipo. A sonda de Q188 mostra um throw para um widget de bloco e silêncio para os outros tipos, mas não o que uma marca inline ou um intervalo substituído desenha além do fim. Uma melhoria definida antes de isso ser conhecido poderia mudar um resultado que cm6 dá corretamente.
+
+**Alternativas.**
+- *Corrigir Q104, Q113 e Q124 no piso.* Perdeu: o piso mostrado igual a cm6 sobre o qual o delta de D16 se constrói. As fixtures do piso (F0319, F0320, a sonda de Q104) deixariam de ser reproduzidas.
+- *Para Q129, fazer o núcleo validar nomes com a regra do DOM e entrar em panic.* Perdeu: uma view que falha ao ser construída por um nome que nenhuma plataforma nativa rejeita. Também seria uma segunda cópia de uma regra de navegador dentro do núcleo.
+- *Para `view.imp.030`, verificar só em builds de debug.* Perdeu: o mesmo programa se comportaria diferente no build que uma aplicação testa e no build que distribui, o que nenhuma fixture ou teste poderia comparar.
+
+**Confiança.** Alta nos grupos e em Q85. Média-alta no registro de Q113: reproduz F0320, mas o que se segue à soltura em F0319 depende dos padrões do ponteiro, que a chamada 7 decide. Alta em recusar `view.imp.030`.
+
+**Reabre.** Uma plataforma nativa que rejeite nomes de atributos ou tokens de classe: a regra da superfície então se tornaria uma pergunta de D7. Um construtor de sets que consiga registrar os tipos que contém sem custo por leitura, para `view.imp.030`.
+
+**Expectativas.** Nenhuma nova. As linhas agendadas são medidas pelos seus patches no delta de melhoria.
+
+**Texto que obriga.** `docs/parity/ferrum-view/raw/decisions.jsonl`: `view.cm6.014.d1`, `.053.d1`, `.064.d1`, `.055.d2`, `.079.d1`, `.307.d1`, `.317.d1`. `raw/improvements.jsonl`: `view.imp.025` (seu `when`), `.027`, `.028`, `.029`, `.030`. `questions.md`: Q85, Q104, Q113, Q124, Q129, Q135 e Q184 removidas, Q197 adicionada.
+
+**Conferido contra.**
+- `mirrors/cm6/view/src/input.ts:385-398`, lido: os listeners em `:393-394`, o predicado em `:397`. `input.ts:628` e `editorview.ts:212`, `:375`, `:407`.
+- `domobserver.ts:640-654`; `buildtile.ts:528-531`; `decoration.ts:269`; `attributes.ts:49`; `editorview.ts:285-290`, `:346-347`, `:612-615`.
+- As fixtures, por um script sobre `docs/parity/ferrum-view/fixtures/*.jsonl` por `InvalidCharacterError` e `DOMException`:
+  - `render` F0040, F0041, F0042 e F0970 (`view.cm6.079`), e F0138 (`view.cm6.307`).
+  - `gutter` F0179 (`view.cm6.320`), F0185 e F0186 (`view.cm6.255`).
+  - `gutter` F0272 (`view.cm6.317`) e `view` F0298, F0299 (`view.cm6.014`), por id.
+- O id e o item de cada fixture foram lidos do seu arquivo. Os ids de fixture são por chunk.
+- `tools/spec_check.py:844-850` verifica que toda fixture que uma linha de `raw/decisions.jsonl` lista existe e é listada uma vez. Sua lógica foi rodada por um script sobre as linhas e os arquivos de fixtures, 2026-12-30: nenhum achado.
+
+## 2026-12-30 · S5 chamada 2 (3): uma view depois de `destroy`; Q152, Q196, Q88
+
+**Pergunta.** O `destroy` de cm6 deixa a view chamável. Chamadas depois dele dão resultados de que nenhum editor precisa:
+- `update` e `setState` guardam o estado e retornam, e `measure` retorna de imediato.
+- `plugin()` dá o valor de um plugin destruído (Q152).
+- `coordsAtPos` lê a árvore de tiles que `destroy` deixou. Dá null, um `TypeError` do JavaScript, um `RangeError` ou "No tile at position", conforme os block wrappers e o estado guardado depois (Q196).
+- O timer do handler de impressão chama `requestMeasure` na view depois de `destroy` (Q88).
+
+O que uma view do Ferrum dá depois de `destroy`?
+
+**Decisão.** `EditorView::destroy` toma a view por valor, então nenhuma chamada alcança uma view destruída (`design.md` §2; `raw/decisions.jsonl` `view.cm6.048.d1`).
+- `destroy` faz o que o de cm6 faz, na ordem de cm6.
+- Trabalho adiado não acha view e não faz nada, qualquer que seja o handle que a chamada 13 lhe dê.
+- Uma view descartada sem `destroy` não roda código de aplicação.
+- O replayer deixa de fora um op cujo receptor é uma view destruída, com a razão `type`, achada a partir do programa, então a linha não lista nenhuma fixture. Um op que leia o que `destroy` fez à plataforma é comparado através do que `destroy` pediu à superfície falsa.
+- Se `destroy` devolve o último estado é a forma da chamada 13.
+
+**Por quê.**
+- *A razão por que cm6 mantém uma view destruída chamável não vale em Rust.* O próprio comentário de documentação de cm6 diz que a view "can no longer be used after calling this" (`mirrors/cm6/view/src/editorview.ts:900-903`). Suas guardas existem porque o JavaScript não consegue impedir um timeout pendente ou uma referência guardada de alcançar o objeto: "Make interacting with a destroyed editor view do nothing, rather than crash, to avoid tripping people up with pending timeouts and such" (`mirrors/cm6/view/CHANGELOG.md:2154`, 0.19.8). Isso é coleta de lixo e identidade de objeto, um limite da pilha do cm6. Em Rust, o dono de um valor que `destroy` consome não pode chamá-lo de novo, e trabalho adiado alcança a view só através do que a view ou a superfície guardam, o que vai junto com ela.
+- *Nada que a pessoa que edita ou a aplicação possam usar se perde.*
+  - Um estado guardado depois de `destroy` não é desenhado por ninguém, e a aplicação só pode ler o estado da própria view destruída.
+  - O valor de um plugin destruído é um cujo `destroy` já rodou.
+  - `coordsAtPos` dá crashes que a própria entrada 0.19.8 de cm6 chama de a coisa a evitar.
+  - A única leitura que uma aplicação pode querer de uma view destruída, seu último estado, ela faz antes de `destroy`, ou a partir do retorno de `destroy` se a chamada 13 lhe der um.
+- *Por que não reproduzir cm6 com um destroy `&mut self`.* Um port fiel daria os crashes de Q196: um pai ausente é um panic, e `BidiSpan.find` e `resolveBlock` lançam explicitamente. Mas toda aplicação carregaria então uma view que compila para toda chamada e entra em panic para algumas, sem razão de que um editor precise. O piso de D11 é o que cm6 dá para toda entrada que os tipos do Ferrum conseguem expressar. A forma de `destroy` é uma decisão sobre que entradas são expressáveis, e esta é tomada pela pessoa que edita e pela aplicação, não para fugir de uma fixture.
+- *A forma precisa ser decidida agora.* D16 adia uma mudança que substitui para o delta só quando fazê-la depois não quebra nenhuma API. Mudar `&mut self` para `self` depois quebraria todo chamador de `destroy`.
+
+**Alternativas.**
+- *`destroy(&mut self)` com os resultados de cm6.* Perdeu: uma API que deixa uma view morta ser chamada, para reproduzir crashes. O que manteria: cerca de 211 fixtures comparadas depois do seu `destroy` (um script sobre as fixtures commitadas, abaixo), que não registram nada de que um editor precise.
+- *`destroy(&mut self)` com toda chamada depois dele não fazendo nada e toda consulta dando `None`.* Isso é uma melhoria sobre os crashes de Q196. Perdeu: a garantia vem do código e não do tipo. Também ainda precisa de uma decisão por consulta do que "nada" retorna, para chamadas que ninguém deveria fazer.
+- *Um `Drop` que rode `destroy`.* Perdeu: código de aplicação roda enquanto um panic desenrola (D13, entrada "S5 chamada 2 (1)").
+
+**Confiança.** Alta na decisão observável. Média-alta na forma "por valor". O modelo de posse da chamada 13 poderia dar a trabalho adiado handles que sobrevivem à view, e então `destroy` consome o dono enquanto os handles não acham nada. A regra "nenhuma chamada alcança uma view destruída, e trabalho adiado não faz nada" vale dos dois modos.
+
+**Reabre.** Uma aplicação que precise do estado ou dos plugins de uma view destruída depois de `destroy` e não consiga tomá-los antes. Um modelo de posse na chamada 13 em que a view não possa ser consumida: a regra observável acima obriga então a forma que esse modelo der.
+
+**Expectativas.** Nenhuma.
+
+**Texto que obriga.** `docs/parity/ferrum-view/design.md` §2. `raw/decisions.jsonl` `view.cm6.048.d1`. Q88, Q152 e Q196 removidas de `questions.md`.
+
+**Conferido contra.**
+- `mirrors/cm6/view/src/editorview.ts`, lido: `:163` (`destroyed` é privado: nenhum pacote espelhado o lê, por um grep de `mirrors/cm6/*/src`), `:264-267`, `:360-363`, `:422`, `:617-620`, `:900-915`.
+- `mirrors/cm6/view/CHANGELOG.md:2154`.
+- Os comportamentos da linha, cada um achado em `raw/behaviors.jsonl`.
+- A contagem de fixtures com um op numa view depois do seu `destroy`, por um script sobre as `fixtures/*.jsonl` commitadas (2026-12-30, antes de as execuções *Combination ops* serem integradas): 211, das quais `render` 97, `view` 51, `tooltip` 25, `layer` 16, `extension` 13, `gutter` 5, `input` 4. Entre esses ops, `view.dispatch` ocorre 118 vezes, `view.connected` 48 e `view.plugin` 11.
+
+## 2026-12-30 · S5 chamada 3: D4 (1), o tamanho da view, a janela, alturas de linha e coordenadas; Q49, Q57, Q58, Q59, Q91, Q99, Q171
+
+O consultor, na chamada 3 de S5 (`question ferrum-view`).
+
+**Pergunta.** A primeira parte de D4: o que o núcleo pergunta a uma superfície sobre o tamanho da view, a janela, alturas de linha e coordenadas, em que unidade e com que números, e quando. Com isso, sete perguntas que as linhas de `view`, `heights`, `decoration`, `extension` e `motion` deixaram abertas:
+- Q49: `Placeholder.coordsAt` devolve o retângulo inteiro quando a altura de linha é `normal`.
+- Q57: sob impressão, o topo do viewport em pixels é `+paddingTop`.
+- Q58: para o próprio scroller do editor, a base do retângulo visível recomeça a partir da altura da janela.
+- Q59: o `measure` de um editor oculto guarda uma nova escala, padding e largura, e depois descarta suas sinalizações.
+- Q91: cm6 usa dois retângulos de janela.
+- Q99: o `posAtCoords` preciso devolve null numa linha vazia na borda do viewport.
+- Q171: que números as respostas de uma superfície podem conter.
+
+**Decisão.** A parte 1 do contrato é `design.md` §3 (§3.1 o que o contrato é, §3.2 suas quinze perguntas, §3.3 o falso). D4 é a primeira iteração de uma decisão fundacional, então vai ao mantenedor no rascunho que a chamada 5 escreve e a chamada 6 completa. As decisões sobre as sete perguntas valem qualquer que seja a forma que o contrato tome.
+- *O contrato.*
+  - O núcleo pergunta e a superfície responde, sincronamente, sobre o que está desenhado no momento da pergunta.
+  - O núcleo mantém todo pedaço de lógica de cm6 que lê geometria; a superfície dá caixas, retângulos, tamanhos, offsets de rolagem e os poucos estilos computados que cm6 lê.
+  - A unidade são pixels lógicos `f64` em coordenadas de janela.
+  - Onde cm6 faz `parseInt` de um estilo computado, a superfície dá o número e o núcleo o trunca.
+  - Notificações de geometria (redimensionamento, rolagem, visibilidade, impressão, fontes) vêm da superfície. O núcleo aplica a elas o timing do `DOMObserver` de cm6; sua forma é de D8 (chamada 7).
+- *Q171.* Toda resposta é finita. Um tamanho é no mínimo 0, e 0 é válido. Uma coordenada ou offset de rolagem tem qualquer sinal. Um retângulo tem `right >= left` e `bottom >= top`. Um valor fora deste domínio é uma precondição quebrada da superfície: o núcleo entra em panic com sua própria mensagem onde o lê pela primeira vez. Tal valor não é entrada que o caso de um sobrevivente possa usar. A escala é calculada no núcleo por `getScale`. As linhas de sobreviventes que se apoiam nesta resposta mantêm seu `equivalent`: a linha 202 de `raw/input-mutants.jsonl` (um retângulo nunca tem largura ou altura negativa) e a linha 97 de `raw/view-mutants.jsonl` (lados finitos). As linhas 7, 10 e 77 de `raw/view-mutants.jsonl` nomeiam Q171 como lida e não se apoiam nela.
+- *Q91.* A superfície dá dois retângulos de janela, o de layout e o visual. Uma plataforma sem viewport visual dá o de layout duas vezes. Cada um é usado onde cm6 o usa.
+- *Q58.* O retângulo visível é a resposta da superfície, definido como o `visiblePixelRange` de cm6 o dá, incluída a regra para o próprio scroller do editor. O falso dá 296 para F0485 e F0486 de heights. Nenhuma linha de melhoria é aberta, porque nada observável muda (ver Por quê).
+- *Q49.* A altura de linha é um número que a superfície dá, truncado como `parseInt` trunca. O caso `normal` de cm6, que compara com NaN, não tem contraparte: o Ferrum corta o retângulo ali também. Este é o desvio `view.cm6.190.d1`, classe (c); nenhuma fixture registra o caso.
+- *Q57.* Reproduzida: a impressão dá ao viewport em pixels um topo de `+paddingTop`. O sinal também é a causa do viewport invertido de `view.imp.022`, então essa linha agora o nomeia, toma o patch "topo `-paddingTop`" como sua referência, e passa de candidata a agendada para o delta de melhoria.
+- *Q59.* Reproduzida: os valores são guardados antes do retorno antecipado e as sinalizações são descartadas. Informá-las quando o editor é mostrado é `view.imp.031`, agendada. `view.ViewState.measure.B10` ainda não diz que os valores são guardados. A execução *Hidden geometry* (plano, "Runs ordered") acrescenta isso a ele, com uma fixture que também mostra se as sinalizações se perdem.
+- *Q99.* Reproduzida: null num bloco de comprimento zero na borda do viewport. Contar tal bloco como dentro é `view.imp.032`, agendada.
+- *Outras linhas do registro.*
+  - `view.imp.008` (comprimir documentos muito altos): as coordenadas do núcleo agora são `f64`, então o limite é da superfície. Seu ponto de avaliação passa para o plano do primeiro crate de superfície.
+  - `view.imp.033` é uma candidata nova: estimar linhas ainda não desenhadas a partir das alturas de linhas desenhadas do mesmo estilo.
+
+**Por quê.**
+- *Por que o núcleo mantém a lógica.* O que torna o Ferrum igual ao cm6 aqui é a lógica que transforma geometria num viewport, num mapa de alturas ou numa posição: a medição de 6 rodadas, a âncora de rolagem, as varreduras de `posAtCoords`. Se cada superfície respondesse "que posição está neste ponto" com seu próprio hit-testing, os resultados dependeriam da superfície, e os testes e fixtures portados poderiam verificar só a cópia do falso. Perguntar só o que cm6 pergunta ao navegador mantém uma implementação, a do núcleo, sob teste. O custo cai sobre a superfície: ela responde retângulos de intervalos de texto, o que todo sistema de texto calcula (GPUI e `cosmic-text` ambos expõem posições por glifo; dedução do propósito desses sistemas, não conferida contra suas APIs, que a execução de `rust-researcher` da chamada 7 lê para input).
+- *Por que as respostas são síncronas.* cm6 converge em um quadro lendo o layout depois de cada escrita. Se as respostas chegassem depois, cada uma das até 6 rodadas seria seu próprio quadro: linhas aparecendo tarde e a posição de rolagem pulando. A pessoa que edita veria isso.
+- *Por que `f64` em pixels lógicos.* A aritmética de cm6 é o double do JavaScript. As fixtures contêm frações como 22,390625 e 31,999998608885324, e paridade de resultados precisa da mesma aritmética. Pixels lógicos são a unidade dos comprimentos de um tema (D7) e do layout de todo toolkit nativo. Coordenadas de janela são as coordenadas de cliente de cm6, que a API pública (`posAtCoords`, `coordsAtPos`) já fala.
+- *Q171.*
+  - O layout de um navegador dá números finitos e caixas de tamanho não negativo. O código de cm6 compara esses números, então um NaN toma o ramo que uma comparação falsa tomar. No Ferrum os números vêm de uma superfície escrita em Rust, e um NaN ali é bug da superfície. Se fosse aceito em silêncio, se espalharia pelo mapa de alturas e deixaria a pessoa que edita com um editor que não desenha nada, sem mensagem.
+  - Um panic na primeira leitura nomeia a resposta ruim. O ponto de entrada o captura (`design.md` §1.4), e a view mantém seu estado de antes. Verificar um número custa uma comparação, e uma medição lê dezenas deles.
+  - A revisão de método de 2026-12-27 já admitia 0, uma escala diferente de 1 e uma coordenada negativa. Esta decisão acrescenta só o que é excluído.
+  - As sentinelas `-1` e `-2` ao lado de alturas medidas (`heightmap.ts:464-465`) não podem encontrar uma altura medida, porque alturas medidas são no mínimo 0.
+- *Q91.*
+  - cm6 toma o viewport visual para rolar até a vista (`dom.ts:114-122`) e o viewport de layout para o resto. Seu CHANGELOG não dá razão (pesquisado por `visualViewport` e `innerHeight`); a razão é uma dedução não verificada. Num navegador móvel o viewport visual exclui o que o zoom por pinça ou um teclado na tela esconde, então o cursor é rolado para a parte que a pessoa pode ver.
+  - Um só retângulo perderia isso numa superfície móvel ([`ferrum-foundation.md`](../foundation/ferrum-foundation-ptbr.md) §7) e não ganharia nada numa desktop, onde os dois são iguais.
+- *Q58.*
+  - A regra se aplica só quando o conteúdo é mais curto que seu scroller, então o documento inteiro cabe e o viewport cobre todas as linhas. A diferença aparece só em `pixelViewport`, que é `@internal` (`editorview.ts:151-152`) e não é lido por nenhum pacote espelhado fora de `view` (grep de `mirrors/cm6`), e nas fixtures que o registram. `inView` é o mesmo nas duas leituras (296 ou 71, contra -4).
+  - Definir a resposta como cm6 a dá custa a uma superfície uma regra para o próprio scroller e mantém F0485 e F0486 como registradas.
+  - Ninguém seria servido por um número diferente, então não há melhoria a registrar. Nenhuma razão para a linha pôde ser ligada a ela: a entrada 6.32.0 do CHANGELOG é sobre o tamanho do viewport, mas o espelho não guarda histórico que a ligue a esta linha.
+- *Q49.* O caso `normal` existe porque um navegador serializa um estilo computado como texto, e `parseInt` desse texto dá NaN. Uma superfície nativa sempre tem a altura de linha como número. D11 (c) admite uma diferença onde o resultado de cm6 vem de calcular com NaN. A diferença é melhor para a pessoa que edita: o caret ao lado de um placeholder alto tem a altura de uma linha, não a do placeholder inteiro (sonda `phNormal`: base 104). A truncagem é mantida porque as fixtures de B2 a registram (`phTall`: 4 + 22).
+- *Q57 e `view.imp.022`.*
+  - `visiblePixelRange` dá o topo do conteúdo em `-paddingTop` (`viewstate.ts:35-36`). `fullPixelRange` dá `+paddingTop` no mesmo referencial (`:45-49`), deslocando o retângulo para baixo pelo dobro do padding e encurtando-o na mesma medida.
+  - Com um padding superior grande, esse retângulo encurtado tem altura negativa, que é o viewport invertido e o `TypeError` de `view.imp.022` (F0638, F0639). Um sinal dá um retângulo tão alto quanto o conteúdo em todo caso.
+  - O piso é reproduzido primeiro, sob D16, e a correção é local ao modo de impressão, então agendá-la no delta traz pouco risco.
+- *Q59.*
+  - Nenhuma classe de D11 se aplica, então o descarte de cm6 é o piso. Os valores não se perdem; só o seu informe.
+  - Uma aplicação cujos editores ficam em abas é o caso em que aparece. Plugins e camadas redesenham em `geometryChanged` (`extension.ts:494-502`), então ficariam desenhados para o padding antigo quando a aba volta. Isso vale uma melhoria.
+  - O texto do comportamento precisa dizer que os valores são guardados. Caso contrário um implementador poderia verificar a visibilidade primeiro, e o resultado passaria por toda fixture diferindo de cm6. É um erro oculto, e a execução de referência da melhoria então não mostraria diferença.
+- *Q99.* A comparação em `cursor.ts:212` conta um bloco de comprimento zero numa borda como fora pela sua aritmética; a intenção do comentário é um bloco fora do viewport. A forma precisa é o que o cursor de drop chama (`dropcursor.ts:79`). Arrastar texto para uma nota vazia não mostra posição de drop no cm6, o que uma pessoa escrevendo notas encontra. A mudança é local e não quebra API, então espera o delta (D16).
+- *`view.imp.008`.* Com o núcleo em `f64`, o limite de ponto fixo do navegador que `BigScaler` contorna sumiu do núcleo. Uma superfície que desenhe em `f32` tem um limite próprio (uma dedução do significando de 24 bits do `f32`, não medida). A pergunta pode ser adicionada ao contrato depois com o limiar de cm6 como padrão, o que não muda nenhum chamador.
+- *`view.imp.033`.* O live preview do primeiro consumidor desenha títulos maiores. Uma estimativa que ignore o estilo faz a barra de rolagem se mover quando linhas são desenhadas pela primeira vez. O registro mantém a oportunidade. Seu custo depende do que `ferrum-language` consegue dizer sobre o estilo de uma linha, o que ainda não é conhecido.
+
+**Alternativas.**
+- *A superfície responder ela mesma hit-tests e posições de caret.* Perdeu: uma implementação testada das varreduras de cm6. Cada superfície carregaria seu próprio `posAtCoords`, verificado contra nada além dos próprios testes.
+- *A superfície empurrar um instantâneo de layout uma vez por quadro em vez de responder perguntas.* Perdeu: as rodadas de cm6 dentro de um quadro. O instantâneo não pode conter as respostas para o que o núcleo desenha na rodada seguinte, então a convergência levaria vários quadros.
+- *Coordenadas `f32`, como o GPUI usa.* Perdeu: a aritmética de cm6. As fixtures registram valores que `f32` não consegue guardar (22,390625 cabe, 31,999998608885324 não).
+- *Q171, NaN admitido e computado como cm6 faria.* Perdeu: o bug de uma superfície se tornaria um editor que não desenha nada, sem mensagem. Nenhum navegador dá NaN, então nenhuma fixture mostra tal caso.
+- *Q171, o domínio enunciado mas não verificado.* Perdeu: a mesma falha silenciosa, agora no código do Ferrum.
+- *Q91, um só retângulo de janela.* Perdeu: rolar o cursor para longe do que um teclado na tela cobre, numa superfície móvel.
+- *Q58, a interseção geométrica simples.* Perdeu: F0485 e F0486 como registradas, por um ganho que ninguém vê.
+- *Q49, reproduzir `normal` como altura de linha ausente.* Perdeu: um caret tão alto quanto o placeholder, mantido só para imitar a serialização de um navegador.
+- *Q57, Q59, Q99, corrigidas no piso.* Perdeu: o piso mostrado igual a cm6, sobre o qual o delta de D16 se constrói.
+
+**Confiança.** Alta em manter a lógica no núcleo, nas respostas síncronas e no `f64`; decorrem da paridade, e as fixtures dependem delas. Alta em Q49, Q57, Q99 e Q171. Média-alta em Q91: a razão do viewport visual é uma dedução. Média-alta em Q58: não se pôde achar razão para a linha de cm6, e a decisão se apoia em ela não ter efeito observável. Média na perda das sinalizações de Q59 na próxima medição, até a fixture da execução mostrá-la.
+
+**Reabre.**
+- A resposta do mantenedor ao rascunho de D4.
+- Uma superfície cujo sistema de texto não consiga dar sincronamente retângulos de um intervalo de texto; a execução de `rust-researcher` da chamada 7 lê os toolkits nativos.
+- A fixture de *Hidden geometry*, se mostrar `geometryChanged` depois de o editor ser mostrado: `view.imp.031` é então recusada.
+- Para Q58, um consumidor que leia o viewport em pixels.
+
+**Expectativas.** Nenhuma nova. As linhas agendadas são medidas pelos seus patches no delta de melhoria.
+
+**Texto que obriga.**
+- `docs/parity/ferrum-view/design.md` §3, que obriga a implementação uma vez que o mantenedor confirme D4.
+- `raw/decisions.jsonl`: `view.cm6.190.d1`.
+- `raw/improvements.jsonl`: `view.imp.008` (`when`, `note`), `view.imp.022` (`cm6`, `basis`, `behaviors`, `status`, `when`, `reference`, `note`), e `view.imp.031`, `view.imp.032`, `view.imp.033`.
+- `docs/parity/ferrum-view/plan.md` "Runs ordered": *Hidden geometry*.
+- `questions.md`: Q49, Q57, Q58, Q59, Q91, Q99 e Q171 removidas.
+
+**Conferido contra.**
+- As linhas de `raw/contracts.jsonl` dos cinco chunks, lidas inteiras (75 linhas, quatro com `kept: false`). O campo `corrected` de cada linha foi conferido contra as linhas de divergência de `raw/verify-1/verify-contracts-3.jsonl` e de `verify-contracts-4.jsonl` para `motion` (seis linhas). As quatro divergências `contract` (`contracts:heights:1`, `contracts:view:1`, `contracts:extension:1`, `contracts:motion:3`) estão corrigidas nas linhas como lidas. As duas divergências `drop` são notas que deixam suas premissas de pé.
+- `docs/parity/ferrum-view/oracle/cm6/metrics.json`.
+- `mirrors/cm6/view/src/viewstate.ts`, lido: `:11-49`, `:110-113`, `:266-386`, `:600-603`. `docview.ts:399-479`; `heightmap.ts:455-480`; `placeholder.ts:20-31`; `cursor.ts:205-215`; `dom.ts:110-133`, `:385-390`; `dropcursor.ts:76-81`; `tooltip.ts:677-681`; `extension.ts:494-502`; `editorview.ts:148-153`, `:220`, `:505-508`, `:626-628`.
+- `mirrors/cm6/view/CHANGELOG.md`, por um grep por `visualViewport`, `innerHeight`, `print` e a entrada 6.32.0.
+- Os comportamentos que as linhas nomeiam, cada um achado em `raw/behaviors.jsonl` por um script.
+- As fixtures, por um grep de `fixtures/*.jsonl` por uma altura de linha computada `normal`: nenhuma.
+- A execução *Hidden geometry* segue a regra do gerador por comportamento da seção "Fixtures" do cartão (`cards/spec-auditor.md`). Seu portão é o `main` de `tools/spec_check.py` com `--chunk heights`, o portão das execuções da chamada 1. `python3 .claude/hooks/guard.py paths spec-auditor` em `raw/behaviors.jsonl`, `fixtures/heights.jsonl`, um gerador de `oracle/cm6/heights/` e `raw/positions.jsonl`: 0 fora.
+
+## 2026-12-30 · S5 chamada 4 (1): D4 (2), camadas, tooltips, painéis, diálogos e gutters; Q76, Q153, Q197; Q198 posicionada
+
+O consultor, na chamada 4 de S5 (`question ferrum-view`).
+
+**Pergunta.** A segunda parte de D4: o que o núcleo pergunta a uma superfície, e pede que desenhe, para camadas (a seleção e o cursor entre elas), tooltips, painéis, diálogos e gutters. Com isso, três perguntas:
+- Q76: no Safari, um editor transformado depois de seu primeiro tooltip ser posicionado mantém esse tooltip fixo em coordenadas de viewport.
+- Q153: nove falsos de contrato de `gutter` dão o tamanho do editor como o do slot da página.
+- Q197: o alvo de foco de um diálogo é um seletor CSS, e a rejeição de um pelo DOM derruba o plugin de painel.
+
+Q60, Q61, Q62, Q66, Q94 e Q163, os seis lugares onde a geometria de cm6 nestas extensões é pior do que poderia ser, são a entrada "S5 chamada 4 (2)". Q198, levantada depois da tabela do plano pela execução *Combination ops* sobre `view` e `extension`, é sobre o que uma leitura de documento sob um separador de linha mostra, então é posta com as linhas de replay desses ops, chamada 15, pela regra do plano para uma pergunta posterior.
+
+**Decisão.**
+- *A parte 2 do contrato* é `design.md` §3.4: mais nove perguntas (16 a 24), o que o núcleo pede à superfície que desenhe, o que a superfície informa, e quando. Segue §3.1. O núcleo mantém toda a lógica de marcadores, redesenho de camadas, posicionamento e hover de tooltips, painéis, diálogos, gutters e margens cobertas. A superfície dá caixas, offsets de rolagem, o padding de uma linha, a área de cliente da janela, e qual pedaço desenhado contém o alvo de um evento.
+- *Coordenadas de camada.* Marcadores são desenhados a partir do canto da caixa de padding do scroller, rolando com o conteúdo, em pixels de janela com a escala do editor aplicada. A superfície não os escala de novo; o `LayerView.scale` de cm6 faz o mesmo e é `DROP`.
+- *Valores que uma propriedade de desenho rejeita* (uma altura de marcador ou um período de piscar negativos) são da superfície para desenhar. O esconder de uma camada vazia pelo WebKit não é do núcleo. O falso do replayer aplica as regras do navegador ao que registra, então as fixtures ficam inteiras.
+- *A flag de iOS* é uma flag de plataforma que a superfície dá. O núcleo mantém os ramos iOS de `drawSelection`.
+- *Q76.* Todo tooltip é posicionado pelo caminho fixo de cm6 em coordenadas de janela. O caminho absoluto não tem contraparte, e nem seu fallback para um editor transformado nem a detecção parcial dele pelo Safari (`raw/decisions.jsonl` `view.cm6.217.d1`). As linhas de replay da chamada 15 comparam onde um tooltip é desenhado, convertendo um posicionamento absoluto registrado de volta para coordenadas de janela.
+- *Q153.* O slot de 600 por 400 da página não dimensiona o editor. O editor tem 600 px de largura e a altura de seus painéis, conteúdo e padding, a menos que um programa defina sua altura. A frase de `design.md` §3.3, que a chamada 3 escreveu a partir da mesma expressão, é corrigida; §3.1 e §3.2 ficam intocadas. O orquestrador corrige as 24 linhas de contrato que carregam a expressão ("Runs ordered", *Editor size in the fakes*).
+- *Q197.* A superfície acha o alvo de foco no conteúdo que desenhou, com a linguagem de seletores que a forma de D7 fixa (chamada 9). Um seletor que essa linguagem não aceita, ou que não casa com nada, não dá alvo, e o diálogo aparece. cm6 em vez disso derruba o plugin de painel, o que fecha todos os painéis; F0179, F0185 e F0187 de `gutter` são deixadas de fora (`view.cm6.320.d1`).
+
+**Por quê.**
+- *Manter a lógica no núcleo* é de novo a razão de `design.md` §3.1. Posicionamento de tooltip, os testes de hover e os marcadores são onde mora o comportamento de um editor: se um tooltip vira, onde cai a borda de uma seleção. Cada superfície calculando-os deixaria as fixtures portadas verificando só o falso.
+- *Coordenadas de camada como cm6 as desenha.* Os números dos marcadores são públicos: os getters de `RectangleMarker`, e os marcadores que a camada de um cliente recebe. Precisam ser iguais aos de cm6, e `design.md` §3.1 já fixa seu referencial. O que resta é onde a superfície põe a camada, e a `.cm-layer` de cm6 fica no canto da caixa de padding do scroller e rola com o conteúdo (`mirrors/cm6/view/src/theme.ts:98-102`, `layer.ts:228`). Dizê-lo mantém o resultado de Q163 como registrado (F0297 a F0300). Corrigi-lo é uma linha de melhoria, não uma mudança silenciosa de referencial.
+- *Valores rejeitados.* Um motor de CSS descarta uma declaração cujo comprimento é negativo e mantém a anterior (F0031: um marcador movido de altura -1,5 mantém sua altura de 4 px). Essa é a regra do navegador para um estilo inválido, não lógica de cm6: cm6 envia o número. A chamada 2 decidiu o mesmo para nomes que uma plataforma rejeita. Fazer uma superfície nativa manter uma altura desatualizada copiaria o tratamento de erros de um navegador para toda superfície. Fazer o falso aplicá-lo mantém F0030 e F0031 comparadas por inteiro, e essa evidência é o código de cm6: que escritas faz, com que valores, e quando redesenha. O mesmo vale para o `display: none` do WebKit numa camada vazia (`layer.ts:288`, "Issue #1600, 1627, 1686", um bug de renderização de um motor): nenhuma superfície nativa desenha nada para uma camada vazia.
+- *A flag de iOS.* Uma flag de sistema operacional é um fato sobre a plataforma, que uma superfície conhece, e D8 já dá ao núcleo as outras flags de sistema operacional. Os ramos iOS de cm6 deixam a seleção principal para as alças de seleção da própria plataforma. Uma superfície iOS nativa que use a interação de texto da plataforma é o caso para o qual existem.
+- *Q76.* O caminho absoluto existe porque um navegador posiciona um elemento fixo contra um ancestral transformado ou que contém, em vez da janela (`tooltip.ts:268-283`, os comentários). O iOS o força porque o posicionamento fixo ali é pouco confiável. Uma superfície nativa desenha tooltips numa camada da sua janela, onde coordenadas de janela são o que o núcleo calcula. Nada que a pessoa que edita veja se perde: um posicionamento absoluto e um fixo põem o tooltip no mesmo lugar, por isso cm6 alterna. O Ferrum também descarta o erro do Safari, em que um tooltip fica desenhado fora da sua âncora. O inventário já tinha deixado de fora `position` e `parent` (`view.cm6.236`). O que restava em aberto eram os comportamentos do fallback, e eles vão com o caminho.
+- *Comparar posicionamentos de tooltip em coordenadas de janela* mantém a evidência de cerca de noventa fixtures de tooltip que registram um posicionamento absoluto (contagem de um script de fixtures de tooltip cuja saída contém a palavra "absolute", 91, entre elas fixtures de combinação). Listá-las todas descartaria essa evidência por falta de uma conversão de coordenadas.
+- *Q153.* A execução do item 4 de S4 o mediu: a raiz do editor tinha 0..108,78125 de altura para "a\nb" com três painéis (F0218), e o grupo superior 0..19 para "a" com um painel (F0219). Os valores de `editorHeight` que as fixtures de `heights` registram sem tema vão até 4262 (um script sobre `fixtures/heights.jsonl`, 2026-12-30). Um test writer que construísse um editor de 600 por 400 a partir da expressão antiga disporia gutters e painéis numa caixa que cm6 não dá. Esse é o tipo oculto de erro, e a correção é uma frase por linha.
+- *Q197, por que a superfície.* Sob as linhas de contrato já decididas (`contracts:gutter:15`), a superfície acha os formulários dentro do conteúdo de uma aplicação. O conteúdo é a árvore desenhada da aplicação ou da superfície (Q29, chamada 10), não uma estrutura que o núcleo lê. Achar o alvo de foco na mesma árvore é o mesmo tipo de pergunta. Uma só linguagem de seletores para temas e diálogos significa que toda superfície acha o mesmo elemento, então a pessoa que edita tem um só comportamento.
+- *Q197, por que não reproduzir o crash.* O crash de cm6 vem do `querySelector` do DOM, sobre um valor que o núcleo repassa. Reproduzi-lo custaria todos os painéis da view por um seletor malformado, e nenhum chamador espelhado passa um seletor (grep de Q197: `focus: true` ou nada).
+
+**Alternativas.**
+- *A superfície responder ela mesma o posicionamento* (um tooltip "ancorado numa posição"). Perdeu: as regras de posicionamento testadas (virar, limitar, sobreposição, limite de altura) e suas fixtures.
+- *Reproduzir o caminho absoluto, com uma superfície que informe um ancestral transformado.* Perdeu: nada que uma superfície nativa tenha, já que não tem problema de bloco contentor. Seria código mantido por uma regra de navegador.
+- *Deixar de fora toda fixture que registre um posicionamento absoluto.* Perdeu: a evidência de posicionamento de cerca de noventa fixtures, por uma conversão que o replayer consegue fazer.
+- *Q197, o núcleo casar o seletor sobre um modelo do conteúdo.* Isso exige que o conteúdo seja uma árvore que o núcleo lê, o que é decisão da chamada 10. Se a chamada 10 fizer dele uma, a consulta pode passar para o núcleo com a mesma regra observável e sem mudança na API: `focus` continua uma string ou um booleano (D14).
+- *Q197, reproduzir o crash através de uma superfície que informe um seletor rejeitado.* Perdeu: todos os painéis da view, por um erro de digitação.
+- *Q153, uma execução de correção dos produtores de `gutter` e `heights`.* Um `spec-auditor` custaria cerca de 136.000 tokens por uma substituição de texto que o orquestrador, que escreve `raw/contracts.jsonl` ([`docs/workflow/specification.md`](../workflow/specification-ptbr.md) §7), faz exatamente.
+
+**Confiança.** Alta em manter a lógica no núcleo, no referencial das camadas e em Q153, que é medida. Alta em Q76: o caminho existe por uma regra de navegador. Média-alta em comparar posicionamentos em coordenadas de janela, até a chamada 15 escrever a conversão e achar se todo registro absoluto carrega seu referencial. Média-alta em Q197: o posicionamento na superfície é sólido, mas a linguagem de seletores é da chamada 9, que pode aceitar menos que CSS.
+
+**Reabre.**
+- A resposta do mantenedor ao rascunho de D4.
+- A chamada 10, se fizer do conteúdo de uma aplicação uma árvore que o núcleo lê: a consulta de Q197 passa então para o núcleo.
+- A chamada 9, se a linguagem de seletores que ela fixar não conseguir casar as tags e atributos que um seletor de diálogo nomeia (`input`, `[name=…]`). Isso é uma capacidade abaixo da de cm6 para uma aplicação que passe um; a chamada 9 a registra.
+- Uma plataforma nativa cuja interação de texto no iOS não desenhe alças de seleção próprias: os ramos iOS precisam então de uma flag de superfície separada da plataforma.
+
+**Expectativas.** Nenhuma nova.
+
+**Texto que obriga.**
+- `docs/parity/ferrum-view/design.md` §3.4, e a frase sobre o slot em `design.md` §3.3.
+- `raw/decisions.jsonl`: `view.cm6.217.d1`, `view.cm6.320.d1`.
+- `docs/parity/ferrum-view/plan.md`: "Runs ordered", *Editor size in the fakes*; a linha da chamada 15 (Q198).
+- `questions.md`: Q76, Q153 e Q197 removidas.
+
+**Conferido contra.**
+- As linhas de `raw/contracts.jsonl` de `layer`, `tooltip` e `gutter`, lidas inteiras: 57 linhas, duas `kept: false`. As linhas de divergência de `raw/verify-1/verify-contracts-4.jsonl` para esses chunks foram conferidas contra o campo `corrected` de cada linha: `layer` 1, 4, 5, 10 e 23, `tooltip` 1, `gutter` 1 e 3 a 6 estão corrigidas nas linhas como lidas.
+- `mirrors/cm6/view/src/layer.ts:43-61`, `:70-191`, `:218-300`; `draw-selection.ts:70-125`; `tooltip.ts:120-146`, `:166-252`, `:266-379`, `:400-404`; `dialog.ts` inteiro; `panel.ts:85-140`; `gutter.ts:132-175`, `:255-270`, `:340-360`; `theme.ts:45-53`, `:194-200`, `:245-250`.
+- `tools/cm6/browser.ts:60-90`, o slot.
+- As fixtures, por scripts sobre `fixtures/*.jsonl` (2026-12-30):
+  - `layer` F0030 e F0031, os estilos desenhados de alturas negativas.
+  - Os valores string de `focus` de `gutter`: F0175, F0177, F0179, F0185, F0187, F0230. F0179, F0185 e F0187 registram o `SyntaxError`.
+  - `tooltip`: 91 fixtures cuja saída contém "absolute".
+  - Os valores de `editorHeight` de `heights` sem tema.
+- As expressões exatas das 24 linhas de contrato, localizadas por um script: cada uma ocorre uma vez em cada linha nomeada.
+- `view.cm6.217.d1` e `view.cm6.320.d1` foram verificadas por um script: seus comportamentos existem em `raw/behaviors.jsonl` e suas fixtures em `fixtures/gutter.jsonl`. `tools/spec_check.py:861-867` lê as linhas de decisão assim; o próprio `spec_check` não foi rodado, já que o orquestrador o está rodando nos chunks sendo integrados.
+- `tools/spec_check.py` foi pesquisado por uma verificação de `raw/improvements.jsonl`: nenhuma.
+
+## 2026-12-30 · S5 chamada 4 (2): onde a geometria de cm6 em camadas e gutters é pior do que poderia ser; Q60, Q61, Q62, Q66, Q94, Q163
+
+O consultor, na chamada 4 de S5 (`question ferrum-view`), depois da entrada "S5 chamada 4 (1)", que obriga estas.
+
+**Pergunta.** Seis lugares onde a geometria da camada de seleção, de `scrollPastEnd` ou dos gutters dá um resultado pior do que cm6 pretende, cada um registrado pelo seu comportamento com fixtures ou sondas:
+- Q60: a mescla dos pedaços de duas linhas passa uma coordenada de cliente como uma altura de documento (`view.rectanglesForRange.B9`).
+- Q61: a borda de uma seleção num widget de bloco deixa de fora o padding superior (`view.drawForWidget.B1`).
+- Q62: um editor escalado mistura pixels escalados e não escalados (`view.rectanglesForRange.B3`, `view.scrollPastEnd.plugin.update.B1`).
+- Q66: as bordas abertas de todo pedaço usam o padding da primeira linha desenhada (`view.rectanglesForRange.B3`).
+- Q94: as margens cobertas dos gutters seguem a direção do conteúdo, não o lado dos gutters (`view.gutterView.provide.B2`).
+- Q163: os marcadores são medidos a partir da caixa de borda do scroller e desenhados dentro da sua borda (`view.getBase.B1`, `B2`).
+
+O Ferrum reproduz cada um, e o resultado melhor é registrado?
+
+**Decisão.** Cada um é reproduzido como seu comportamento o enuncia. Sob `design.md` §3.4 as respostas da superfície (perguntas 16 e 17, o referencial das camadas) fazem a aritmética do núcleo dar os números de cm6, então nenhuma linha muda. Cada resultado melhor é uma linha de `raw/improvements.jsonl`:
+- `view.imp.034` (Q60), `view.imp.035` (Q61), `view.imp.036` (Q62), `view.imp.038` (Q94) e `view.imp.039` (Q163): agendadas para o delta de melhoria, cada uma com o patch de cm6 que é sua referência.
+- `view.imp.037` (Q66): uma candidata, avaliada no delta de melhoria uma vez escolhida uma regra para o pedaço central de largura total sobre linhas de padding diferente.
+
+**Por quê.**
+- *Reproduzir primeiro.* Nenhum dos seis cai numa classe de D11. Cada um é a aritmética de cm6 sobre números que um navegador dá, e os tipos do Ferrum expressam toda entrada. D16 faz de uma melhoria que substitui um delta sobre código mostrado igual a cm6. Nenhum dos seis quebra uma API se feito depois: quatro mudam uma expressão do código de cm6, e dois (Q94, Q163) acrescentam ao contrato uma resposta que uma superfície pode dar por padrão.
+- *Por que cada um vale uma melhoria.* Cada um prejudica a pessoa que edita num caso que o primeiro consumidor encontra, ou num caso que o próprio cm6 diz que pretende tratar:
+  - Q60: o CHANGELOG de cm6 enuncia a intenção da mescla ("Get rid of gaps between selection elements", 0.19.40). A unidade errada a derrota em qualquer editor rolado em que um widget de bloco fique na altura errada, e as imagens e incorporações do live preview são widgets de bloco.
+  - Q61: os mesmos widgets de bloco, com uma faixa sobre os últimos pixels do widget e um pedaço de altura negativa.
+  - Q62: uma aplicação que amplie seu editor. A entrada 6.26.2 de cm6 mostra que ele se importa com o caso escalado.
+  - Q94: notas em hebraico ou árabe numa aplicação da esquerda para a direita. O cursor pode ser rolado para baixo do gutter.
+  - Q163: qualquer tema com uma borda no scroller. A seleção é desenhada ao lado do seu texto.
+- *Por que Q66 é só uma candidata.* O pedaço central de um intervalo é um retângulo sobre toda linha entre a primeira e a última. Padding por linha não tem um único valor para ele, então a melhoria precisa de uma regra própria: um pedaço por linha, o que muda quantos marcadores a camada de um cliente recebe, ou as bordas mais largas. Essa escolha não é local e deve ser medida em notas reais, que o live preview do primeiro consumidor dá.
+- *As referências rodam.* Cada linha agendada nomeia um patch de cm6 e os casos de fixtures ou sondas em que roda, então o delta mostra o que mudou e que nada mais mudou (D16).
+
+**Alternativas.**
+- *Corrigi-las no piso.* Perdeu: o piso mostrado igual a cm6, e com ele a evidência de que cada melhoria mudou só o que sua linha diz.
+- *Recusar as linhas cujos casos são raros* (uma borda no scroller, um editor escalado). Perdeu: a regra do mantenedor de que um resultado melhor nunca é preterido por imitação. Cada uma custa uma expressão, e o delta a mede.
+- *Tornar Q66 agendada com "um pedaço por linha".* Perdeu: a contagem de marcadores da camada de um cliente mudaria com base num palpite sobre qual regra se lê melhor.
+
+**Confiança.** Alta de que cada um é reproduzido como enunciado e de que cada linha nomeia um dano real. Média-alta em cada patch de referência. Dois passos são deduções ainda não rodadas: a borda superior para Q163, e a soma não escalada para Q62. As execuções de referência as mostram, e uma linha cuja execução mostre outro resultado é corrigida então.
+
+**Reabre.** Uma execução de referência que mude uma fixture fora dos comportamentos da sua linha. Os estilos de linha do primeiro consumidor, para `view.imp.037`.
+
+**Expectativas.** Nenhuma nova. As linhas agendadas são medidas pelos seus patches no delta de melhoria.
+
+**Texto que obriga.** `raw/improvements.jsonl`: `view.imp.034` a `view.imp.039`. `questions.md`: Q60, Q61, Q62, Q66, Q94 e Q163 removidas.
+
+**Conferido contra.**
+- As fontes das perguntas, como cada uma as cita e como lidas para a entrada "S5 chamada 4 (1)":
+  - `mirrors/cm6/view/src/layer.ts:85-191`; `gutter.ts:255-270`.
+  - `editorview.ts:625-627`, `:643-649`; `cursor.ts:191`.
+  - `scrollpastend.ts:8-16`; `viewstate.ts:120`, `:290`, `:329`.
+  - `theme.ts:98-102`.
+- Os textos dos comportamentos: `view.rectanglesForRange.B3`, `B8`, `B9`, `B11`; `view.drawForWidget.B1`; `view.getBase.B1`, `B2`; `view.gutterView.provide.B2`; `view.scrollPastEnd.plugin.update.B1`. Cada um foi lido em `raw/behaviors.jsonl` e enuncia o resultado de cm6 com o caso da pergunta.
+- As fixtures `layer` F0103, F0104, F0303 e F0304, por um script: o pedaço de altura -1,609375.
+- As seis linhas foram verificadas por um script: seus comportamentos existem em `raw/behaviors.jsonl`.
+
+## 2026-12-30 · S5 chamada 5 (1): D4 (3), o que o contrato carrega, o percurso de `scrollRectIntoView`, limites de caracteres; Q86, Q87, Q123, Q127, Q128
+
+O consultor, na chamada 5 de S5 (`question ferrum-view`).
+
+**Pergunta.** A terceira parte de D4: o que o núcleo pergunta a uma superfície, e pede que faça, para desenho e entrada. Com isso:
+- Q86, Q87 e Q128: o que uma linha de contrato lista. Uma linha marcada `kept: false` para um alcance cujo código descartado guarda dados que o código mantido lê (Q86, `InputState.ensureHandlers`); uma ordem à superfície sem nada lido de volta (Q87, a seleção da plataforma); uma medição que um flush descartado pede a cada pressão, colagem e key down (Q128), com três linhas nomeando chamadas que o Ferrum não faz.
+- Se o núcleo calcula o percurso de `scrollRectIntoView` entre os contêineres que uma superfície informa (`mirrors/cm6/view/src/dom.ts:221-232`), ou cada superfície o faz; as decisões do estágio no plano mantêm que achar os contêineres é de uma superfície (M124).
+- Q123 e Q127: quantos retângulos tem uma resposta de limites de caracteres e em que unidade, e o que ela dá para posições não desenhadas.
+- E246 e E256, que esta chamada lê.
+
+**Decisão.** A parte 3 do contrato é `design.md` §3.5: perguntas 25 a 31, o que o núcleo pede à superfície que faça, o percurso, os limites de caracteres.
+- *O que uma linha lista (Q86).* Uma linha lista o que o código mantido pergunta e toda ordem cujo efeito alguém possa observar, também quando nada é lido de volta. `kept: false` marca um alcance cujo todo efeito é o do próprio caminho de DOM. Um valor que código descartado guarda e código mantido lê é calculado pelo núcleo como cm6 o calcula e especificado por comportamentos, não perguntado: a tabela de handlers que `ensureHandlers` guarda (`view.computeHandlers.B2`), os comprimentos e a flag de sincronizado que `CompositeTile.sync` escreve. `contracts:view:14` fica como está. Se os pontos de entrada de D8 dizem a uma superfície, por tipo de evento, que o núcleo pode impedir seu padrão (o que um listener passivo diz a um navegador) é forma da chamada 7; um observador de um tipo sem handler não pode impedir o padrão, como sob o listener passivo de cm6.
+- *A seleção da plataforma (Q87).* Uma ordem do contrato: a superfície mostra a seleção principal do estado, com a associação da cabeça, como seleção da sua plataforma, onde o código mantido de cm6 chama `DocView.updateSelection` e escreveria, e põe o caret no lado associado numa quebra onde `ViewState.measure` chama `enforceCursorAssoc`. O mapeamento de DOM e os contornos de navegador continuam `DROP` em `raw/units.jsonl`, com suas razões; as linhas de `view.cm6.014`, `.017`, `.046` e de `view.cm6.003` contêm a ordem como estão.
+- *Uma medição depois de um evento (Q128).* O núcleo pede uma medição a cada pressão de ponteiro, cada colagem num estado que não é somente leitura, e cada key down cujo código de tecla não é 229. As três linhas que nomeiam chamadas de tecla pendente e flush ganham uma frase dizendo que o núcleo não pede nenhuma delas (*Contracts after call 5*, o "Runs ordered" do plano).
+- *O percurso.* O núcleo o calcula: sobre os contêineres que a superfície informa do conteúdo para fora (pergunta 25), cada movimento, o retângulo movido pela rolagem feita e recortado ao contêiner, `nearest` depois de um movimento feito por inteiro, as margens dentro de um contêiner descartadas, o fim depois de um contêiner fixo ou sticky ou da janela. Achar os contêineres continua sendo da superfície. A razão de `raw/units.jsonl` para `dom.ts:134` agora diz isso.
+- *Q123.* Um retângulo por unidade do pedido do método de entrada, na unidade que seu protocolo conta (UTF-16 para `EditContext`, TSF e `NSTextInputClient`). Cada unidade recebe o retângulo do caractere a que pertence, então as duas unidades de um caractere astral recebem o do caractere.
+- *Q127.* Reproduzida: uma posição sem retângulo repete o anterior ou dá `(0, 0, 0, 0)`. Uma resposta melhor para posições não desenhadas é `view.imp.042`, uma candidata avaliada no plano do primeiro crate de superfície.
+- *E246* (a parte de S5): nenhuma pergunta feita à plataforma foi achada fora de `raw/contracts.jsonl` nas linhas de `render` e `input`. *E256* (a parte de S5): das linhas `kept: false` de `render` e `input` e de `contracts:view:14`, quatro alcançam código cujo resultado o código mantido lê (`view:14` a tabela de handlers; `render:7` e `:22` os buffers de widget; `render:14` e `:22` os comprimentos e a flag de sincronizado); cada leitura dessas é contida por uma linha mantida (`contracts:render:10`, `:11`, a linha de `view.cm6.014` que nomeia `DocView.updateInner`) ou um comportamento, então nenhuma pergunta ficou escondida; a regra acima diz o que tal linha é.
+
+**Por quê.**
+- *Q86.* O arquivo de contratos é a entrada do que uma superfície precisa fazer ([`docs/workflow/specification.md`](../workflow/specification-ptbr.md) §7). Um test writer lê `kept: false` como "o falso não precisa de nada". Isso é verdade para uma tabela de handlers: o núcleo a calcula e a roda, e um falso não tem o que responder. Tornar a linha mantida pediria a um falso uma tabela que ele não pode dar. Os dados são comportamento, e seus comportamentos existem com fixtures.
+- *Q87.* Sem `drawSelection`, a seleção e o caret que a pessoa que edita vê são os da própria plataforma, escritos por `updateSelection`; um método de entrada e um leitor de tela também leem a seleção da plataforma (D8). Uma superfície que não seja informada de quando colocá-la mostra um caret desatualizado. Isso é observável sem nada lido de volta, então a ordem pertence ao contrato. Que nós representam a posição, e o teste de equivalência que evita reescrevê-la, existem para o DOM (`forceSelection` é definido para idiossincrasias de Chrome e IE, `docview.ts:96`); uma superfície tem os seus.
+- *Q128.* Sem mudança de DOM achada, `DOMObserver.flush` pede uma medição (`mirrors/cm6/view/src/domobserver.ts:412-414`). O próprio modo EditContext de cm6, segundo o qual o protocolo de D8 é moldado, toma esse ramo em todo evento desses, já que digitar ali não muta DOM. As fixtures foram registradas com ele. Deixá-lo de fora mudaria quando plugins de medição rodam depois de uma pressão sem transação, sem ganho; uma medição que não acha nada mudado custa uma leitura da geometria, e uma pressão ou tecla que muda algo mede de qualquer modo.
+- *O percurso.* O que ele calcula é comportamento de um editor: um editor dentro do painel rolável de uma aplicação (um outliner, notas incorporadas numa nota) mantém o cursor à vista e não realinha o painel externo depois de o interno o ter mostrado (`view.scrollRectIntoView.B9`, fixtures F0328 a F0330, F0338, F0339, F0358 a F0365). Cada superfície codificando-o faria esse comportamento depender da superfície e deixaria essas fixtures verificando só o falso. O que cada contêiner é, e se pode rolar, um navegador calcula a partir do CSS; um toolkit nativo conhece suas próprias views, então essa parte é da superfície, e o falso mantém as regras de navegador de cm6 (B8) para as fixtures.
+- *Q123.* Um método de entrada indexa os retângulos pela sua própria unidade; uma lista de outro comprimento deslocaria todo retângulo depois do primeiro caractere de várias unidades. Os três protocolos de plataforma que a decisão D8 nomeia contam unidades UTF-16 (`EditContext` por especificação; os offsets ACP do TSF e `NSRange` são UTF-16; uma dedução das unidades documentadas dessas APIs, que a execução de `rust-researcher` da chamada 7 lê). Uma posição entre duas unidades de um caractere não tem contraparte sob D1, então o valor de cm6 ali não é piso; dar o retângulo do caractere é o que um método de entrada espera para cada uma de suas unidades. Nenhuma fixture registra um pedido sobre a segunda unidade de um caractere astral (o caractere astral de F1025 fica fora dos seus pedidos).
+- *Q127.* Nenhuma classe de D11 a cobre, e o resultado depende do que a pessoa vê só quando uma composição atravessa o viewport ou fica fora dele, onde cm6 rola a seleção até a vista na maioria das edições. O que um método de entrada nativo pede para texto fora da tela não é conhecido, então a resposta melhor espera uma superfície onde possa ser observada.
+
+**Alternativas.**
+- *Q86, tornar tais linhas mantidas.* Perdeu: o sentido de `kept: false` como "o falso não precisa de nada"; um falso solicitado a dar dados que o núcleo calcula.
+- *Q87, deixar a seleção da plataforma à leitura que cada superfície faz do estado.* Perdeu: os momentos em que cm6 a coloca (depois de um redesenho, no foco), de que um caret mostrado pela plataforma precisa.
+- *Q128, não pedir medição.* Perdeu: o timing de cm6 no seu caminho EditContext e as fixtures como registradas.
+- *O percurso, de cada superfície.* Perdeu: uma implementação testada das regras de B9 para rolagem aninhada.
+- *Q123, um retângulo por byte ou por caractere.* Perdeu: a indexação da plataforma; o leitor que D8 dá a posições é para posições, enquanto o comprimento de uma lista é o que a plataforma conta.
+
+**Confiança.** Alta na regra de Q86, em Q87 e no percurso. Alta em Q128, que mantém o timing registrado. Média-alta em Q123: a unidade de cada protocolo nativo é uma dedução até a execução da chamada 7 lê-las. Alta no piso de Q127.
+
+**Reabre.** A execução da chamada 7 mostrando um protocolo nativo que conte limites em outra unidade (Q123). Um toolkit de superfície que não consiga informar seus contêineres de rolagem ou definir seus offsets sincronamente (o percurso). Uma fixture em que a medição de Q128 mude uma saída quando nenhuma mudança foi despachada.
+
+**Expectativas.** Nenhuma nova. E246 e E256 recebem resultados parciais (o ledger).
+
+**Texto que obriga.** `docs/parity/ferrum-view/design.md` §3.5. `raw/units.jsonl`: a razão de `mirrors/cm6/view/src/dom.ts:134 scrollRectIntoView`. `raw/improvements.jsonl`: `view.imp.042`. `plan.md` "Runs ordered": *Contracts after call 5*. `questions.md`: Q86, Q87, Q123, Q127 e Q128 removidas.
+
+**Conferido contra.**
+- As linhas de `raw/contracts.jsonl` de `render` (22) e `input` (42), lidas inteiras, com `contracts:view:7` e `:14`. As linhas de divergência de `raw/verify-1/verify-contracts-render.jsonl` (linhas 3, 6, 8, 9, 10, 11, 13, 16, 22) e `verify-contracts-input.jsonl` (1, 3, 5, 6, 8, 19, 21, 28, 33, 37, 38), cada uma corrigida na sua linha como lida.
+- `mirrors/cm6/view/src/input.ts:95-145`, `:385-399`; `domobserver.ts:403-425`; `dom.ts:105-238`; `extension.ts:344-372`; `docview.ts:526-570`.
+- `raw/units.jsonl`: as linhas de `dom.ts:134`, `InputState.ensureHandlers`, `DocView.updateSelection`, `DocView.enforceCursorAssoc`, lidas por um script. `raw/behaviors.jsonl`: `view.scrollRectIntoView.B1` a `B9`, `view.computeHandlers.B2`, `view.InputState.runHandlers.B1`, `view.EditorView.measure.B15`, `view.ViewState.measure.B19`, `view.EditorView.focus.B1`, `view.EditContextManager.constructor.B6`, por um script.
+- F1025 de `fixtures/input.jsonl`: seus pedidos são 103..113 e 601..604, e seu caractere astral está em 0..2.
+- `tools/spec_check.py` não tem verificação de `raw/improvements.jsonl` (a pesquisa da chamada 4). *Contracts after call 5* edita `raw/contracts.jsonl`, que o orquestrador escreve ([`docs/workflow/specification.md`](../workflow/specification-ptbr.md) §7).
+
+## 2026-12-30 · S5 chamada 5 (2): coordenadas ao lado de widgets, e o espaçamento de um block wrapper; Q136, Q137, Q145, Q146, Q148
+
+O consultor, na chamada 5 de S5, depois de "(1)", que obriga estas.
+
+**Pergunta.**
+- Q136, Q145: uma substituição inline cujo elemento quebra linha dá, em qualquer offset depois do seu começo, seu primeiro retângulo de cliente.
+- Q137, Q146: a resolução de coordenadas escolhe entre buffers de widget e a quebra de fim de linha, que o Ferrum não desenha, e os mede.
+- Q148: `measureVisibleLineHeights` dá o espaço superior de um wrapper ao primeiro bloco medido quando o wrapper começa antes do viewport, e descarta seu espaço inferior quando o viewport termina dentro dele.
+
+**Decisão.**
+- *Q136, Q145.* Reproduzidas como `view.WidgetTile.coordsInWidget.render.B3` enuncia. O caret no fim do elemento é `view.imp.040`, agendada para o delta de melhoria.
+- *Q137, Q146.* O núcleo resolve sobre a árvore de cm6 com seus buffers e a quebra de fim de linha como folhas de comprimento zero que não são desenhadas, então as escolhas de `resolveInline` e `onSameLine` são as de cm6; onde cm6 mede um buffer ou uma quebra, o núcleo pede à superfície uma caixa de caret (perguntas 26 e 27 de `design.md` §3.5). O falso dá o que a página deu. Passar por cima dos buffers para coordenadas é `view.imp.041`, uma candidata no delta de melhoria.
+- *Q148.* Reproduzida: `view.DocView.measureVisibleLineHeights.render.B4` já a enuncia com fixtures (`MV.fromInsideWrapper`, `MV.wrapperAtEnd`). Atribuir o espaço nas bordas do viewport de outro modo é `view.imp.043`, uma candidata cuja execução de referência decide se algum topo de linha difere.
+
+**Por quê.**
+- *Reproduzir primeiro.* Nenhuma cai numa classe de D11: cada uma é a lógica de cm6 sobre números que um navegador dá, para entradas que os tipos do Ferrum expressam. D16 faz de uma melhoria que substitui um delta sobre código mostrado igual a cm6, e nenhuma destas muda uma API.
+- *Por que os buffers ficam como folhas.* São filhos de comprimento zero da árvore de cm6, e suas flags decidem em que folha uma posição se resolve (`tile.ts:318-324`). Removê-los muda que tile responde, além da caixa medida (o caso `I.wrapHiddenNoBuffers` dá outra linha visual). Mantidos como folhas não desenhadas, custam ao núcleo um tipo de folha e à superfície uma pergunta, que qualquer sistema de texto responde: uma caixa de caret na borda de um widget. O falso aplica a caixa da página, como o falso da chamada 4 aplica as regras do navegador (`design.md` §3.4).
+- *Por que `view.imp.041` é uma candidata.* Os buffers existem para que o caret nativo de um navegador tenha um lugar ao lado de conteúdo não editável (`tile.ts:492-494`); uma superfície que desenhe o caret a partir das coordenadas do núcleo não precisa disso, e o live preview põe substituições ocultas em pontos de quebra com frequência. Mas pulá-los também muda `onSameLine` e o caso depois do widget, que nenhuma execução listou, então a execução de referência vem antes da escolha.
+- *Por que `view.imp.040` é agendada.* Para um offset depois do começo, o laço percorre de trás para frente e sua condição de parada ignora o teste de altura que o braço de offset 0 tem, então sempre termina no primeiro retângulo (uma dedução da estrutura do código; nenhum comentário ou entrada de CHANGELOG diz que é intencional). O dano é concreto para o primeiro consumidor: um link longo renderizado que quebra põe o caret na linha visual errada.
+- *Por que `view.imp.043` é só uma candidata.* O espaço é atribuído ao próximo bloco medido; o total sobre o intervalo medido parece certo, e as linhas acima são medidas quando entram no viewport (uma dedução, não rodada). Se o topo de uma linha se move ao rolar através de um wrapper precisa da execução que sua referência nomeia.
+
+**Alternativas.**
+- *Não desenhar buffers e resolver sem eles no piso.* Perdeu: o piso igual a cm6 nas fixtures de `view.LineTile.resolveInline.render.B4` (F1042 a F1045 entre elas), ainda sem evidência de todo caso que muda.
+- *Pedir à superfície um elemento de buffer.* Perdeu: um contorno de navegador copiado em toda superfície; uma caixa de caret na borda de um widget é a mesma resposta em termos nativos.
+- *Corrigir Q136 no piso.* Perdeu: o piso mostrado igual a cm6, sobre o qual o delta de D16 se constrói.
+
+**Confiança.** Alta em reproduzir cada uma. Média-alta no patch de referência de `view.imp.040`. Média em se `view.imp.041` e `.043` serão adotadas, até suas execuções.
+
+**Reabre.** Uma execução de referência que mude uma fixture fora dos comportamentos da sua linha. Uma superfície que não consiga dar uma caixa de caret na borda de um widget.
+
+**Expectativas.** Nenhuma nova.
+
+**Texto que obriga.** `docs/parity/ferrum-view/design.md` §3.5 ("Coordinates beside widgets", perguntas 26, 27). `raw/improvements.jsonl`: `view.imp.040`, `.041`, `.043`. `questions.md`: Q136, Q137, Q145, Q146 e Q148 removidas.
+
+**Conferido contra.**
+- `mirrors/cm6/view/src/tile.ts:300-345`, `:360-375`, `:450-468`; `buildtile.ts:103-110`, `:231-241`; `theme.ts:290-295`; `mirrors/cm6/view/CHANGELOG.md` 6.4.1.
+- `raw/behaviors.jsonl`: `view.LineTile.resolveInline.render.B1` a `B6`, `view.WidgetTile.coordsInWidget.render.B1` a `B4`, `view.DocView.measureVisibleLineHeights.render.B1` a `B5`, lidos por um script com suas fixtures; os comportamentos de cada linha existem com o item nomeado.
+
+## 2026-12-30 · S5 chamada 5 (3): os valores das chamadas 6 a 18, e o que toda chamada lê deste arquivo
+
+O consultor, na chamada 5 de S5, como E319 pede uma vez que uma chamada passe de 1,3 do seu valor.
+
+**Pergunta.** A chamada 4 deu 1,38 do seu valor (276.943 contra 200.000, sua linha do ledger), acima do 1,3 de E319. As chamadas 1 a 3 deram 1,20, 1,19 e 1,12. Que valores as chamadas 6 a 18 carregam, e se uma causa do excesso é uma que o plano pode remover.
+
+**Decisão.**
+- Os valores das chamadas 6 a 18 são multiplicados por 1,19, a razão mediana das chamadas 1 a 4, e arredondados a 10.000. A linha de S5 agora diz 4.660.000: chamadas 1 a 4 como medidas (1.058.778), chamada 5 no seu 250.000, chamadas 6 a 18 nos seus valores reajustados (3.350.000).
+- A lista comum lê, das entradas de S5 deste arquivo, cada título com seus parágrafos **Decision.** e **Reopens.**, por um comando que o plano dá, e uma entrada inteira só onde uma pergunta da chamada pesa sobre ela.
+
+**Por quê.**
+- *A mediana, não a média.* A regra reajusta na mediana para que uma execução não mova um valor (M62). A chamada 4 compactou uma vez em 271.072 tokens e leu de novo o que tinha lido, o que uma chamada com menos a ler não repete. A média, 1,22, orçaria isso em toda chamada posterior.
+- *Uma causa que cresce.* A lista comum lia toda entrada de S5 inteira. Essas entradas tinham 77.644 bytes depois das três desta chamada, crescendo cerca de 15.000 bytes por chamada; a essa taxa a chamada 18 leria cerca de 270.000 bytes, cerca de 117.000 tokens a 2,3 bytes por token, antes do seu próprio assunto. O que obriga uma chamada posterior já está em `design.md`, nas linhas de `raw/`, e na decisão de cada entrada; as razões e alternativas são lidas quando a pergunta da chamada toca a entrada. O comando imprimiu 22.839 bytes para as nove entradas nesta chamada, medido nesta chamada.
+- *O corte e o fator juntos.* O corte remove um crescimento que as chamadas 1 a 4 só pagaram em parte, então o fator não é reduzido por ele: as chamadas 1 a 3 leram uma lista curta e ainda deram perto de 1,17.
+
+**Alternativas.**
+- *A média, 1,22.* Perdeu: uma compactação orçada em toda chamada.
+- *Sem corte.* Perdeu: uma leitura que cresce a cada chamada, até cerca de 117.000 tokens na chamada 18 (uma projeção à taxa acima).
+- *Uma opção de ferramenta no lugar do comando.* Equivalente; um comando no plano basta para as chamadas de um estágio.
+
+**Confiança.** Média nos valores, como qualquer reajuste sobre quatro chamadas. Alta de que o corte não perde texto que obriga.
+
+**Reabre.** Uma chamada posterior acima de 1,3 do seu valor reajustado. Uma decisão de uma chamada posterior de S5 reaberta por uma razão escrita só no **Por quê.** de uma entrada anterior que a chamada não leu (a segunda cláusula de E319).
+
+**Expectativas.** E319, resultado parcial.
+
+**Texto que obriga.** `docs/parity/ferrum-view/plan.md`, "S5: the calls": "What every call reads", os valores das linhas 6 a 18, a linha "S5".
+
+**Conferido contra.** As linhas do ledger das chamadas 1 a 4 de S5 (`docs/progress/ledger.jsonl`, tokens 298.801, 237.602, 245.432 e 276.943). Os valores do plano para as linhas 6 a 18, lidos antes de reajustar. O comando, rodado nesta chamada neste arquivo depois das entradas "(1)" e "(2)": 22.839 bytes e nove títulos com um parágrafo **Decision.**; as entradas inteiras de "S5 (1)" em diante, 77.644 bytes (`wc -c`).
+
+## 2026-12-30 · S5 chamada 6 (1): D4 (4), onde a ordem bidi é calculada; Q96, Q100, Q165; `view.imp.013`
+
+O consultor, na chamada 6 de S5 (`question ferrum-view`).
+
+**Pergunta.** A última parte de D4 ([`docs/foundation/ferrum-foundation.md`](../foundation/ferrum-foundation-ptbr.md) §6): cm6 calcula ele mesmo a ordem bidi de uma linha (`mirrors/cm6/view/src/bidi.ts`) enquanto o navegador calcula a ordem que exibe; no Ferrum o sistema de texto de uma superfície também calcula uma. Onde cada ordem é calculada, e a partir de quê? Com isso: Q96 (a análise se afasta do UAX #9 em regras e classes que a candidata `view.imp.013` não nomeava), Q100 (um isolate `auto` contendo um marcado só por CSS recebe uma direção da análise e outra do navegador), Q165 (se um nível de span abaixo de 0 é uma entrada), e a própria `view.imp.013`, uma candidata cujo ponto era esta chamada.
+
+**Decisão.** `design.md` §3.6.
+- *O núcleo calcula a ordem que sua lógica lê*: `bidiSpans`, o `computeOrder` de cm6 com os isolates do facet e `textDirectionAt`, lido pelo movimento visual, `coordsAtPos`, `posAtCoords`, a camada de seleção e o lado do hover. Nunca se pede à superfície uma ordem ou um nível.
+- *A superfície calcula a ordem que exibe*, com o UAX #9 do seu sistema de texto, por linha visual depois da quebra, a partir do texto, da direção base que ela responde (pergunta 3), e dos isolates que suas marcas desenhadas fazem como HTML e CSS os fazem (`dir`, `unicode-bidi: isolate`), com a regra de HTML para `dir=auto`. A forma de D7 (chamada 9) carrega o atributo `dir` e as propriedades `direction` e `unicode-bidi` de que isso precisa.
+- *Q96, Q100.* Reproduzidas: onde a análise de cm6 e a exibição do navegador diferem, o cursor discorda do texto como no cm6. As regras e classes de Q96 agora estão nomeadas em `view.imp.013`. Q100: cada ordem que uma fixture registra é conferida contra seu próprio produtor, os spans contra o núcleo e `view.visualOrder` contra a exibição do falso, que segue as regras do Chromium, então F0103 é conferida inteira. Uma só fonte para ambas é `view.imp.048`, uma candidata no plano do primeiro crate de superfície.
+- *`view.imp.013`* (o UAX #9 completo na análise) passa de candidata a agendada para o delta de melhoria, com os dados de teste do padrão e a ordem exibida pelo Chromium como referência.
+- *Q165.* Um nível é sem sinal e o nível que um cursor dá a `find` é um `Option`: nenhum span que cm6 constrói tem nível negativo, e o construtor é interno (D15). A linha de mutante 311 de `raw/motion-mutants.jsonl` é equivalente, como seu texto diz que seria sob esta resposta.
+
+**Por quê.**
+- *A ordem do núcleo.* Movimento do cursor, posicionamento do caret e desenho da seleção são comportamento que a pessoa que edita encontra em toda superfície; a fundação classifica a ordenação bidi como paridade de comportamento ([`ferrum-foundation.md`](../foundation/ferrum-foundation-ptbr.md) §2). Perguntar a uma superfície os faria depender do seu sistema de texto e da sua versão do Unicode, e as 35 fixtures de `view.EditorView.moveByChar.B11` e o resto de `motion` só poderiam verificar o falso.
+- *A ordem da superfície.* O que é exibido é disposto pelo sistema de texto, que reordena depois de quebrar linhas (UAX #9 L1, L2) e faz o shaping de cada run; um sistema de texto nativo faz ambos a partir do texto, como o navegador faz para cm6. Conduzir a exibição pelos níveis do núcleo poria as classes reduzidas de cm6 no que a pessoa lê: acentos latinos, formas de apresentação árabes e escritas astrais da direita para a esquerda digitadas como da esquerda para a direita (Q96, F0107). Isso é pior que cm6, cuja exibição é o UAX #9 completo do navegador. Um sistema de texto que aceita só uma string ainda pode receber isolates, pelos caracteres U+2066 a U+2069 com que o UAX #9 os define (um fato do padrão, que não está espelhado).
+- *Os isolates da exibição.* No cm6 vêm da marcação das marcas desenhadas, não do facet; `@codemirror/language` dá as mesmas marcas a ambos, com `dir` e a classe `cm-iso` (`mirrors/cm6/language/src/isolate.ts:125-127`, `mirrors/cm6/view/src/theme.ts:175-177`), e cm6 documenta que uma aplicação precisa fazê-lo (`mirrors/cm6/view/src/editorview.ts:1125-1131`). Tomá-los do facet em vez disso faria o núcleo avaliar as entradas-função do facet para toda linha desenhada a cada redesenho, mais vezes do que cm6 as chama (D14), e mudaria a exibição de cm6 para uma aplicação que marca um isolate num só lugar. Isso é uma mudança do modelo de renderização, pesada com a primeira superfície (`view.imp.048`).
+- *A regra `dir=auto` de HTML em vez da regra FSI do UAX #9.* É o que o Chromium exibiu em todas as 23 leituras de `view.visualOrder`, F0103 entre elas, então o falso pode ser conferido inteiro. A regra do FSI (pular todo isolate aninhado) concorda com a análise e é a melhor candidata, em `view.imp.048`.
+- *`view.imp.013` agendada.* Com a exibição seguindo o UAX #9, a análise é o lado que difere, e cada diferença é um lugar em que o caret é desenhado longe do caractere em que está. Sua razão no cm6 é o tamanho do bundle (`bidi.ts:44-46`), que não vale nativamente. Não muda a API pública (spans mantêm `from`, `to`, `level`), então D16 a põe no delta sobre um piso mostrado igual, como a regra de cluster de D2 foi. Suas execuções de referência: os dados de teste do padrão para linhas simples, e os isolates como o UAX #9 os define.
+
+**Alternativas.**
+- *A superfície calcular a ordem que o núcleo lê* (uma pergunta do contrato). Perdeu: o movimento igual em toda superfície, e a verificação dele pelas fixtures.
+- *A superfície exibir na ordem do núcleo.* Perdeu: uma exibição no nível de cm6 até o delta, para toda linha que Q96 lista; e cada superfície precisaria fazer shaping run por run.
+- *A exibição isolar a partir do facet agora.* Perdeu: as contagens de chamadas de D14, e a exibição de cm6 para aplicações que marcam um só lugar; continua possível através de `view.imp.048`.
+- *`view.imp.013` adotada no design.* Perdeu: um piso mostrado igual antes da mudança, que D16 pede quando a API não depende dela.
+
+**Confiança.** Alta na divisão. Alta em os isolates da exibição seguirem a marcação de cm6, o que as 23 leituras podem mostrar. Média-alta de que sistemas de texto nativos exibam isolates marcados por U+2066 a U+2069 e deem retângulos através deles; a execução de `rust-researcher` da chamada 7 o lê. Alta em Q165.
+
+**Reabre.**
+- A resposta do mantenedor ao rascunho de D4.
+- A execução da chamada 7 mostrando um sistema de texto das primeiras superfícies que não consiga exibir tais isolates ou informar retângulos de um intervalo através deles.
+- Uma leitura de `view.visualOrder` de uma fixture que o falso não consiga dar pelas regras de `design.md` §3.6.
+- A execução de referência de `view.imp.013` mudando uma fixture fora dos seus comportamentos.
+
+**Expectativas.** Nenhuma nova.
+
+**Texto que obriga.** `docs/parity/ferrum-view/design.md` §3.6, e os ponteiros para ele em §3 e §3.2. `raw/improvements.jsonl`: `view.imp.013` (agendada, seus `cm6`, `better`, `basis`, `when`, `reference`), `view.imp.048`. `plan.md`, a linha da chamada 7: os sistemas de texto que sua execução lê. O rascunho de D4, parte 4. `questions.md`: Q96, Q100 e Q165 removidas.
+
+**Conferido contra.** `mirrors/cm6/view/src/bidi.ts` lido inteiro; `extension.ts:297-340` (`getIsolatedRanges`, `resolveIsolates`); `editorview.ts:790-796`, `:839-870`, `:1125-1132`; `decoration.ts:20-34`; `theme.ts:175-177`; `mirrors/cm6/language/src/isolate.ts:79`, `:124-128`; `cursor.ts:60-100`; `layer.ts:171`; `tooltip.ts:684`. As 23 fixtures que contêm `view.visualOrder`, contadas por um script sobre `fixtures/*.jsonl` (todas em `motion`: F0042, F0045, F0069 a F0084, F0103 a F0107), e o cabeçalho do op em `oracle/cm6/motion/interp.ts:89-92`. As linhas `view.imp.004`, `.009`, `.013` e `view.cm6.044.d1` a `.d4`, lidas inteiras.
+
+## 2026-12-30 · S5 chamada 6 (2): movimento e isolates em linhas de direção mista; Q70, Q90, Q95, Q97, Q101, Q102, Q164, Q195
+
+O consultor, na chamada 6 de S5 (`question ferrum-view`).
+
+**Pergunta.** O que o Ferrum faz onde o movimento bidi e os isolates de cm6 dão resultados que parecem não intencionais: movimento visual que vai e volta ou circula sem alcançar o fim da linha (Q95, Q102, Q195), e `moveByChar` com um predicado que ali nunca retorna (F0157 de `fixtures/motion.jsonl`, a sonda de Q195 para `moveByGroup`); uma chamada lendo a direção da primeira linha para as linhas que atravessa (Q97); o lado do hover comparado entre duas unidades (Q70); árvores de isolate que dependem das marcas de outras entradas (Q90, Q101); e uma escrita de `processNeutrals` num isolate anterior (Q164).
+
+**Decisão.** Toda chamada única que retorna dá o resultado de cm6; cada resultado melhor é uma linha de `raw/improvements.jsonl`.
+- *Q95, Q102, Q195.* Os vaivéns e ciclos são reproduzidos. Onde o `moveByChar` de cm6 com um predicado não retorna, o piso roda o laço de cm6 e F0157 não é rodada (`raw/decisions.jsonl` `view.cm6.028.d1`, D11 (a)). `view.imp.044`, agendada para o delta de melhoria, faz todo percurso alcançar o fim da linha; o primeiro tag de release do crate espera por ela. Q102: o teto de `ferrum-state` para o nível de um cursor em 6 (`state.cm6.074.d1`) continua o piso, e a melhoria atua na consulta da view. Os spans fora de ordem de Q95 são de `view.imp.013`.
+- *Q97.* Reproduzida; ler a direção de cada linha é `view.imp.046`, agendada.
+- *Q70.* Reproduzida; comparar em offsets de linha é `view.imp.045`, agendada.
+- *Q90, Q101.* `getIsolatedRanges` é o de cm6, com divisões e mesclas incluídas. A dedução de Q101 é refutada pelas suas fixtures: o percurso mantém cada isolate interno dentro do seu pai dividindo (F0221, F0229, F0232, F0240 de `fixtures/extension.jsonl`), que é a contenção em que `emitSpans` se apoia (`bidi.ts:116-117`). Isolates a partir do próprio intervalo de cada marca é `view.imp.047`, uma candidata no delta.
+- *Q164.* Reproduzida, com o estado de `view.cm6.044.d3` entre análises. `view.BidiSpan.B30` entra nos comportamentos de `view.imp.009`, cujo limite na leitura de W5 deve tornar a escrita não observável.
+
+**Por quê.**
+- *Os ciclos.* `moveVisually` devolve um cursor que `BidiSpan.find` recoloca no span anterior quando dois spans contêm o índice no nível do cursor (`bidi.ts:103`, `:438`, `:462`; a sonda de Q195, casos `order.*`), ou quando o nível do cursor foi limitado (Q102, F0251, F0252). O comentário de cm6 aceita posições inalcançáveis (`bidi.ts:412-426`), não um percurso que nunca termina. A pessoa que edita o encontra numa linha com dois nós isolados adjacentes de uma mesma direção, que os isolates de `@codemirror/language` podem fazer, onde o movimento por grupo trava o editor (Q195).
+- *Por que o piso mantém o laço.* Nenhuma regra consegue parar o laço só onde cm6 nunca retorna: um predicado é código da aplicação com estado próprio (os contadores de `moveBySubword`, `mirrors/cm6/commands/src/commands.ts:114-139`). Um predicado que rejeite depois de qualquer número de voltas retorna no cm6, e um corte em qualquer número diferiria dele. A correção está no percurso, o que muda resultados de chamadas que retornam (o vaivém), então é uma melhoria e D16 a põe depois de um piso mostrado igual. Nenhuma pessoa que edita roda `ferrum-view` antes do seu delta: nenhuma superfície nem aplicação começa antes de a fundação estar completa ([`ferrum-foundation.md`](../foundation/ferrum-foundation-ptbr.md) §5). O tag de release espera para que nenhum seja publicado com o laço.
+- *Q97, Q70.* Cada um é um valor lido do lugar errado, sem razão no código de cm6 ou no `CHANGELOG.md`, e cada patch é uma linha que o harness consegue rodar.
+- *Q90.* A divisão segue a ordem de aninhamento de `RangeSet.spans`, a mesma ordem em que o desenho de cm6 divide marcas em elementos (`decoration.ts:22-26`), então no cm6 os isolates da exibição provavelmente se dividem igual (uma dedução, não rodada). Se uma marca deveria ser um só isolate precisa de uma regra para marcas que se cruzam, então espera uma referência.
+
+**Alternativas.**
+- *Um desvio que pare `moveByChar` depois de o percurso revisitar um cursor.* Perdeu: o resultado de cm6 para todo predicado que rejeite numa volta posterior, uma diferença que nenhuma classe de D11 permite.
+- *`view.imp.044` adotada no design.* Perdeu: o piso mostrado igual primeiro; as fixtures do vaivém (`view.EditorView.moveByChar.B21`, F0247 a F0254) precisariam da sua referência antes do código.
+- *Ler a direção de cada linha, ou o hover em offsets de linha, agora.* Perdeu: a mesma ordem de piso e depois delta, por uma mudança de uma linha.
+
+**Confiança.** Alta em reproduzir cada chamada única. Média-alta de que um só patch da consulta faz todo percurso progredir: o ciclo de Q95 vem de spans fora da ordem visual, e sua execução de referência pode precisar da ordenação de `view.imp.013` junto, o que seu `when` permite. Alta na refutação de Q101 para os formatos rodados; a contenção para toda entrada é uma dedução do código.
+
+**Reabre.** A execução de referência de `view.imp.044` mostrando um percurso que ainda não alcança o fim da linha. Um consumidor que rode `ferrum-view` antes do seu delta de melhoria. Um predicado num pacote espelhado que uma regra de voltas teria resolvido exatamente.
+
+**Expectativas.** Nenhuma nova.
+
+**Texto que obriga.** `raw/decisions.jsonl` `view.cm6.028.d1`. `raw/improvements.jsonl`: `view.imp.009` (`behaviors`, `note`), `view.imp.044` a `view.imp.047`. `questions.md`: Q70, Q90, Q95, Q97, Q101, Q102, Q164 e Q195 removidas.
+
+**Conferido contra.** `mirrors/cm6/view/src/cursor.ts:76-110` (`moveByChar`, `byGroup`); `mirrors/cm6/commands/src/commands.ts:90-160` (`toGroupStart`, `moveBySubword`); `bidi.ts:98-113`, `:238-277`, `:427-463`; `extension.ts:300-321`. A fixture F0157 de `fixtures/motion.jsonl` lida inteira (`{"timeout": 3000}`, `moveByChar` com `fn.by` na linha de Q95). Os comportamentos nomeados, com suas fixtures, de `raw/behaviors.jsonl`. `python3 tools/check_refs.py`: 0 achados. `tools/spec_check.py:864-870`, que lê as fixtures de uma linha de decisão como `<chunk>:<id>`.
+
+## 2026-12-30 · S5 chamada 7 (1): a coluna-objetivo de um arrasto, intervalos de clique em átomos, o nome de tecla `_any`, a duração do tab-focus; Q1, Q106, Q118, Q160, Q169
+Decidido pelo consultor, na chamada 7 de S5.
+
+**Pergunta.** Quatro resultados de cm6 que parecem não intencionais ou se apoiam em JavaScript: uma seleção por arrasto carrega o assoc do intervalo como sua coluna-objetivo (Q1, Q106, Q118; `mirrors/cm6/view/src/input.ts:686`); um intervalo de clique sem direção movido para fora de intervalos atômicos é reconstruído com suas pontas originais (Q1, Q106; `mirrors/cm6/view/src/cursor.ts:164-165`); um binding cuja tecla é `_any` encontra o slot dos bindings `any` (Q160; `mirrors/cm6/view/src/keymap.ts:116-118`); e a duração que `setTabFocusMode` recebe é um número que D12 não nomeia (Q169; `mirrors/cm6/view/src/editorview.ts:976-977`).
+
+**Decisão.**
+- *Q1, Q106, Q118.* Os dois pontos de chamada são reproduzidos (`raw/decisions.jsonl` `view.cm6.064.d2`, `view.cm6.070.d1`). Deixar a coluna-objetivo fora de um intervalo de arrasto é `view.imp.049`, e mover as pontas de um intervalo de clique para fora de átomos é `view.imp.050`, ambas agendadas para o delta de melhoria.
+- *Q160.* Reproduzida: o slot `any` fica sob o nome de tecla `_any` (`view.cm6.182.d2`). Mantê-lo separado é `view.imp.051`, recusada.
+- *Q169.* A duração é um `std::time::Duration`; uma negativa, NaN ou infinita não tem forma no Ferrum, e uma duração além do alcance do relógio dá o resultado `Infinity` de cm6 (`view.cm6.051.d1`). A linha de mutante 328 de `raw/input-mutants.jsonl` mantém seu `equivalent`.
+
+**Por quê.**
+- *A coluna-objetivo.* O terceiro parâmetro de `EditorSelection.range` é a coluna-objetivo (`mirrors/cm6/state/src/selection.ts:208`); o argumento é o assoc do intervalo. Seu efeito é rodado, não deduzido: depois de um arrasto terminando em 8, ArrowDown vai para a coluna 0 da linha seguinte (sonda `docs/parity/ferrum-view/oracle/cm6/input/probe-page-mouse.ts` caso C.drag). D11 o mantém: é um resultado para uma entrada que os tipos do Ferrum expressam, e nenhuma classe de D11 o cobre. É pior do que cm6 pretende para a pessoa que edita, então o delta o muda sobre um piso mostrado igual. A referência da linha só descarta o argumento; se o intervalo deveria tomar o assoc do ponteiro não está mostrado como melhor e não está nela.
+- *Os átomos.* A função calcula as duas pontas movidas e as descarta só para intervalos sem direção, que cliques duplos e triplos fazem desde o `CHANGELOG.md` 6.44.0. Rodado: um clique duplo ao lado de um átomo seleciona para dentro dele (C.style atomWordUndirectional). A sintaxe oculta de um live preview e o id oculto de uma nota são intervalos atômicos ([`ferrum-foundation.md`](../foundation/ferrum-foundation-ptbr.md) §7), então o primeiro consumidor o encontra.
+- *`_any`.* Reproduzir não custa nada: o slot é uma entrada de mapa com esse nome. A melhoria foi pesada: só uma aplicação que escreva nomes de tecla a partir de dados a encontra, nenhum evento de tecla carrega o nome, e seu resultado melhor é um binding que nunca roda. Ninguém que edita ganha com ela, então é recusada por esse fundamento, não por fidelidade.
+- *A duração.* A razão de D12 a alcança embora sua lista nomeie posições e comprimentos: TypeScript é a única guarda de cm6, nenhum chamador espelhado passa tal número (`mirrors/cm6/commands/src/commands.ts:949`, `:957`), e seus resultados são artefatos (`-Date.now()` dá o modo permanente pelo relógio absoluto). Uma duração fracionária não é um artefato, e `Duration` a guarda. A linha diz como o prazo evita um overflow, o que a regra de D17 pede de aritmética num limite.
+
+**Alternativas.**
+- *Um desvio corrigindo o arrasto ou os átomos agora.* Perdeu: D11 não permite nenhum para esses, e D16 põe uma substituição depois de um piso mostrado igual.
+- *Milissegundos `f64` para a duração, como cm6.* Perdeu: faria de NaN e durações negativas entradas que o piso teria de reproduzir, sem chamador nenhum.
+- *Estender o texto de D12 às durações.* Não tomado: um só item tem um parâmetro de duração deste tipo nesta chamada; a linha o obriga, e D12 é alargado quando um segundo crate encontrar o caso.
+
+**Confiança.** Alta em reproduzir e na direção das duas melhorias; suas execuções de referência decidem que fixtures mudam. Alta na duração.
+
+**Reabre.** Uma aplicação ou pacote espelhado que faça binding de `_any`. Um segundo parâmetro de duração na fundação (então o texto de D12). Uma execução de referência de `view.imp.049` ou `.050` que mude uma fixture fora dos seus comportamentos.
+
+**Expectativas.** Nenhuma nova.
+
+**Texto que obriga.** `raw/decisions.jsonl` `view.cm6.064.d2`, `view.cm6.070.d1`, `view.cm6.182.d2`, `view.cm6.051.d1`. `raw/improvements.jsonl` `view.imp.049`, `view.imp.050`, `view.imp.051`. `questions.md`: Q1, Q106, Q118, Q160 e Q169 removidas.
+
+**Conferido contra.** `mirrors/cm6/view/src/input.ts:640-700` (`rangeForClick`, `getClickType`, `basicMouseSelection`); `mirrors/cm6/state/src/selection.ts:195-220`; `mirrors/cm6/view/src/cursor.ts:140-175`. Os comportamentos nomeados, de `raw/behaviors.jsonl`. `tools/spec_check.py:864-870`: as `fixtures` de uma linha de decisão são `<chunk>:<id>` que existem; estas linhas não listam nenhuma (reproduce e form).
+
+## 2026-12-30 · S5 chamada 7 (2): composição, o texto de uma atualização, `editable`, o foco numa pressão; Q103, Q109, Q111, Q121, Q122, Q170, Q183
+Decidido pelo consultor, na chamada 7 de S5.
+
+**Pergunta.** Qual dos dois caminhos de composição de cm6 o Ferrum reproduz, os observadores do caminho de DOM ou os handlers `EditContext` sobre os quais D8 molda o protocolo (Q103), e com ele o ramo Chrome-no-Android do fim do caminho de DOM (Q183); que intervalo impede uma composição de ser copiada a outros cursores sem um nó de composição de DOM (Q109, Q121); se um retorno de carro que uma atualização de texto envia fica dentro de uma linha (Q111); quem para a entrada de texto enquanto `editable` é falso (Q122); o que a superfície faz com o foco de outro elemento numa pressão num editor que não pode tomá-lo (Q170).
+
+**Decisão.** `design.md` §4.1 a §4.4.
+- *Q103, Q183.* O estado de composição segue o início e o fim do protocolo como os handlers de `EditContextManager` o definem. Os observadores de composição do caminho de DOM e o fim por uma tecla são `DROP` (`raw/units.jsonl`, cinco unidades; `raw/decisions.jsonl` `view.cm6.006.d1`). O ramo de Q183 está numa unidade `DROP`, então o `equivalent` da linha de mutante 776 se sustenta.
+- *Q109, Q121.* A linha da cabeça principal, o resultado do EditContext de cm6 (`view.cm6.055.d3`). Estreitar ao texto marcado é `view.imp.052`, uma candidata no plano do primeiro crate de superfície.
+- *Q111.* Reproduzida (`view.cm6.055.d4`). Dividir pela regra do estado é `view.imp.053`, agendada. webtest-domchange #23 é portado com o cursor na inserção; #24 no delta com os valores da melhoria.
+- *Q122.* O núcleo ignora o protocolo enquanto `editable` é falso e diz à superfície que a entrada de texto está desligada (`view.cm6.063.d1`).
+- *Q170.* O núcleo pede à superfície que tire o foco de quem o detém fora do editor; o caso shadow-root não tem forma no Ferrum (`view.cm6.064.d3`).
+- Execuções ordenadas: *DOM composition*, *Input fix* e *Focus order* (`plan.md` "Runs ordered").
+
+**Por quê.**
+- *Q103.* D8 escolheu a forma `EditContext` porque métodos de entrada nativos entregam substituições, e nesse caminho o próprio cm6 pula os observadores de DOM (`input.ts:910`, `:928`). Cada pedaço do caminho de DOM serve ao DOM do navegador: a deleção através de linhas impede que um navegador que compõe dentro de um nó de texto seja interrompido (`CHANGELOG.md` em :1910-1912); o horário de término, as flags pendentes, os flushes e a verificação de 50 ms servem ao observador de DOM. Nada se perde para a pessoa que edita: um método de entrada nativo substitui ele mesmo a seleção pelo seu texto marcado, numa transação. Manter as unidades do caminho de DOM `CORE` teria especificado comportamentos que nenhuma superfície pode disparar. As fixtures que rodaram o caminho de DOM recebem sua lista de uma execução, como as de Q182: a leitura achou 1 fixture onde um replay achou 170 em `ferrum-state`.
+- *Q109, Q121.* A linha é o que o caminho EditContext de cm6 dá (sonda C28, com e sem foco). A exclusão existe para o navegador (o comentário em `domchange.ts:257-260`), então um intervalo mais estreito pode ser melhor numa superfície nativa, mas se mudanças na linha mantêm viva uma composição nativa é desconhecido até uma superfície rodar, daí uma candidata.
+- *Q111.* D11: o resultado do caminho do protocolo é o de cm6 para uma entrada que o Ferrum expressa. Os próprios testes do caminho de DOM de cm6 enunciam o resultado pretendido para um CRLF digitado, que é a evidência da melhoria; a mudança substitui um comportamento, então espera o delta (D16).
+- *Q122.* No cm6 o navegador para a entrada, então o núcleo nunca precisou. Sob D8 o núcleo é dono da semântica, e uma superfície que continuasse entregando deixaria a digitação mudar um documento não editável. Informar a superfície mantém desligado o método de entrada da plataforma, como faz desanexar o `EditContext`.
+- *Q170.* A entrada de CHANGELOG enuncia uma só intenção para todo editor que não pode tomar o foco; o resultado em shadow-root é o retargeting do DOM. Uma superfície nativa não tem shadow roots, e `view.createShadow` não tem forma no Ferrum.
+
+**Alternativas.**
+- *Q103: o início e o fim do caminho de DOM, através do protocolo.* Perdeu: uma transação de deleção antes de toda composição sobre linhas que nenhum método de entrada nativo pede, e timers para um observador que não existe.
+- *Q109: o intervalo marcado agora.* Perdeu: um palpite sobre a tolerância de métodos de entrada nativos antes de qualquer superfície a mostrar.
+- *Q122: só a superfície parar a entrada.* Perdeu: um só comportamento em toda superfície, mostrado sem interface gráfica (a razão de D8).
+- *Q170: a superfície decidir.* Perdeu: uma ordem observável que o código de cm6 dá, especificada em lugar nenhum.
+
+**Confiança.** Alta em Q103, Q122 e Q170. Alta em reproduzir Q109 e Q111; média de que `view.imp.052` se sustente em métodos de entrada nativos.
+
+**Reabre.** Um teste de composição de cm6 cujo resultado dependa do caminho de DOM em vez do que a mudança faz (a reabertura de D8). A execução *DOM composition* listando uma fixture cuja saída um comportamento mantido sozinho explique. Um método de entrada nativo que mude texto fora do seu intervalo marcado durante uma composição.
+
+**Expectativas.** Nenhuma nova.
+
+**Texto que obriga.** `design.md` §4.1 a §4.4. `raw/units.jsonl`: `input.ts:908`, `:926`, `:68`, `:72`, `:75` `DROP`; as razões de `input.ts:143` e `:617`. `raw/decisions.jsonl` `view.cm6.006.d1`, `view.cm6.055.d3`, `view.cm6.055.d4`, `view.cm6.063.d1`, `view.cm6.064.d3`. `raw/improvements.jsonl` `view.imp.052`, `view.imp.053`. `plan.md` "Runs ordered": *DOM composition*, *Input fix*, *Focus order*. `questions.md`: Q103, Q109, Q111, Q121, Q122, Q170 e Q183 removidas.
+
+**Conferido contra.** `mirrors/cm6/view/src/input.ts:140-160`, `:905-990`; `mirrors/cm6/view/src/domobserver.ts:550-760`; `mirrors/cm6/view/src/domchange.ts:179-290`; `mirrors/cm6/view/src/docview.ts:590-616`. A docstring de `tools/chunk_checks.py` (linhas 12-60): uma unidade com disposição `DROP` sai do escopo do chunk, e um comportamento que então não nomeia entrada é impresso, não reprovado, por isso *Input fix* remove esses comportamentos. `differ` de `tools/oracle_patch.py` (sua linha em [`tools/README.md`](../../tools/README-ptbr.md)): um patch de `cm6/<package>/src/…`, com as fixtures cuja saída muda impressas e escritas com `--write`. O índice `contracts:input:19` calculado por um script sobre `raw/contracts.jsonl` na ordem do arquivo. As fixtures F1093, F1094 nomeadas do texto de Q170; as linhas de teste de webtest-domchange #23 e #24 lidas de `raw/tests.jsonl`.
+
+## 2026-12-30 · S5 chamada 7 (3): o que faz uma pressão que cm6 deixa sem impedir; input-q13
+Decidido pelo consultor, na chamada 7 de S5.
+
+**Pergunta.** S4 decidiu que os efeitos que o navegador dá a uma pressão que cm6 deixa sem impedir estão no escopo (input-q13, entrada "S4 matchers" deste arquivo): uma transação `select` na pressão antes do `select.pointer` de cm6, o arrasto de uma seleção, a colagem da seleção primária. Quem dá cada um, o núcleo ou a superfície?
+
+**Decisão.** `design.md` §4.5. A seleção na pressão é do núcleo, com uma regra para toda plataforma: um cursor em `posAtCoords` da pressão, com Shift um intervalo a partir da âncora da seleção mostrada ou de 0 quando nenhuma é mostrada, evento de usuário de origem de seleção ou `select`, exceto para um único clique primário numa seleção mostrada. A sessão e o limiar do arrasto são da superfície, seus eventos os handlers do núcleo. A seleção primária e sua colagem numa pressão do meio são da superfície. O foco é pedido pelo núcleo (§4.4). `raw/decisions.jsonl` `view.cm6.064.d4`. A extensão transitória a partir da posição 0 é reproduzida e sua remoção é `view.imp.054`, agendada para o delta de melhoria. *Input fix* ganha um quarto item: a regra escrita como um comportamento de `handlers.mousedown`, conferida contra cada fixture.
+
+**Por quê.**
+- No cm6 o navegador mantém uma seleção própria, que se move numa pressão e que cm6 lê de volta. Uma superfície nativa não mantém nenhuma: mostra a seleção do estado (§3.5, Q87) e sua plataforma não a move numa pressão. Então o resultado existe só se o núcleo o calcula; uma superfície só poderia fazê-lo emulando o Chrome, uma vez por plataforma.
+- A regra é enunciada em termos que o Ferrum tem: se a plataforma mostra uma seleção (pergunta 29, que o falso responde "nenhuma" sem foco), o ponto e os modificadores da pressão, a origem de seleção. As fixtures foram lidas para isto: F0204, F0205, F0264, F0265 (Shift, `select` a partir de 0), F0221, F0234, F0281, F0294 (uma pressão de adicionar intervalo num intervalo único, cursor `select`), F0240, F0300 (nenhuma seleção mostrada, cursor `select`), F0315 a F0318 (botões 1 e 2, cursor `select.pointer`), F0322 (uma pressão dentro de 2000 ms de um toque, cursor `select`); e o caso `C.inSelection` (uma pressão numa seleção mostrada: nenhuma transação). Que toda saída registrada decorre da regra ainda não é mostrado por uma execução: o item (iv) de *Input fix* confere cada fixture, e o replayer confere de novo.
+- O arrasto vai para a superfície porque sua sessão é da plataforma (pode sair da aplicação) e seu limiar uma convenção da plataforma; o que faz ao documento são os handlers de cm6, já `CORE`.
+- A seleção primária é uma convenção de X11 e Wayland que o Chrome dá, fora de cm6 (a nota de F0316).
+- `view.imp.054`: o intervalo a partir de 0 é a escolha do navegador numa página sem seleção, visível pelo tempo de uma pressão e entregue aos listeners; o próprio gesto de cm6 o descarta na soltura. Removê-lo muda um comportamento, então espera o delta (D16).
+
+**Alternativas.**
+- *A superfície dar a seleção na pressão.* Perdeu: toda superfície emula o Chrome, sem fixture que a prenda, já que o replayer conduz o núcleo.
+- *Nenhuma contraparte: é do navegador, não de cm6.* Perdeu: uma transação que a pessoa que edita vê e os listeners recebem, descartada em silêncio, o que a decisão de S4 excluiu.
+- *Fazer a melhoria agora.* Perdeu: a ordem de D16 (piso primeiro, melhorias no delta com valores de referência).
+
+**Confiança.** Alta na divisão. Média de que a regra como escrita dê toda saída registrada: a posição da pressão vem do hit test do núcleo, a do Chrome do dele, e uma fixture em que difiram é um achado de *Input fix* ou do replayer.
+
+**Reabre.** Uma fixture que a regra não dê. Uma plataforma cujas views de texto nativas movam uma seleção numa pressão de um modo que seus usuários esperem de todo editor (a execução de uma superfície o mostra).
+
+**Expectativas.** Nenhuma nova.
+
+**Texto que obriga.** `design.md` §4.5. `raw/decisions.jsonl` `view.cm6.064.d4`. `raw/improvements.jsonl` `view.imp.054`. `plan.md` "Runs ordered", item (iv) de *Input fix*.
+
+**Conferido contra.** `mirrors/cm6/view/src/input.ts:375-509` (`MouseSelection`, `isInPrimarySelection`), `:612-641` (`handlers.mousedown`). As saídas de F0204, F0205, F0221, F0234, F0240, F0264, F0265, F0281, F0294, F0300, F0315 a F0318 e F0322 impressas de `fixtures/input.jsonl` por um script que lê `case`, `note` e o log de cada fixture `C.extend`, `C.multiple`, `C.inSelection.noDomRange`, `C.buttons` e `C.touch`. Os comportamentos `view.isInPrimarySelection.B2`, `view.handlers.mousedown.B1`, `B4`, `view.handlers.dragstart.B2` lidos de `raw/behaviors.jsonl`. `spec_check.py --chunk input` é o portão de *Input fix*, que o roda antes de relatar.
+
+## 2026-12-30 · S5 chamada 7 (4): as flags de `browser.ts`, a regra Mac dos nomes de teclas, a lista do replay de `compositionend`; Q89, Q182
+Decidido pelo consultor, na chamada 7 de S5.
+
+**Pergunta.** Como o replayer do Ferrum dá as flags que `browser.set` define em `render` (flags de motor, antes de a view existir) e em `input` (`mac` e `android`, depois de ela existir), e que valor o código mantido lê para uma flag de motor descartada. No iOS, que resposta o `keyName` do núcleo lê, já que o keymap de cm6 conta o iOS como `mac` e o próprio teste do w3c-keyname não (Q89). Para onde vão as 14 fixtures do replay de `compositionend` (Q182).
+
+**Decisão.** `design.md` §4.6 e §4.7.
+- O código mantido lê toda flag de motor descartada no valor do Chrome; `TextTile.coordsIn` toma o ramo de intervalo vazio.
+- A superfície dá o sistema operacional uma vez, na criação da view; o núcleo deriva dele as flags de cm6 e seus valores de carga de módulo.
+- *Q89.* A mesma resposta diz se os nomes de teclas seguem a regra Mac do w3c-keyname: verdadeiro no macOS e no iPadOS, falso num iPhone e em outros (`raw/decisions.jsonl` `view.cm6.182.d3`).
+- O replay de `browser.set`: em `render`, o op é ignorado e as fixtures que muda vêm da execução *Engine flags* (ordenada, `plan.md` "Runs ordered"); em `input`, a plataforma é dada na criação, o que vale para F1171 a F1174.
+- *Q182.* `design.md` §4.7 abre a lista do que o replay não toma do registro de cm6, com as 14 fixtures reexecutadas contra `oracle/q182/fixtures.jsonl`.
+
+**Por quê.**
+- *Flags de motor.* A pergunta 14 do contrato é o `getClientRects` do Chrome, e o oráculo é o Chrome, então o ramo do Chrome é aquele cujas respostas o contrato define e as fixtures verificam. Os ramos dos outros motores existem porque seus intervalos de DOM não davam retângulo para um intervalo vazio (o comentário em `tile.ts:414`); um sistema de texto nativo dá uma posição de caret para um (a execução de `rust-researcher` desta chamada: a documentação da Apple de `firstRectForCharacterRange:actualRange:`, o `cursor_position` do `cosmic-text` 0.19.0, o `position_for_index` do GPUI).
+- *Sistema operacional na criação.* As flags em `input` são lidas num evento (`mirrors/cm6/view/src/domobserver.ts:606`), então dá-las mais cedo não muda nada quando nenhum passo lê uma antes do op; os programas das quatro fixtures foram lidos para isto. Permitir uma mudança depois da criação não descreveria nenhuma plataforma.
+- *Q89.* A regra do w3c-keyname compensa valores de tecla que ignoram Shift enquanto Cmd está pressionado (seu comentário em `index.js:102`), e cm6 a aplica exatamente onde `navigator.platform` contém `Mac`: macOS e iPadOS, não um iPhone. Dá-la como parte da resposta do dispositivo reproduz F0186, F0189 e F0190 e o cm6 em iPads. Ler `mac` em vez disso aplicaria a regra em iPhones; ler só "macOS" a descartaria em iPads, onde teclados físicos são comuns. O que o iOS realmente põe em `event.key` para Cmd+Shift+letra não é verificado (o texto de Q89), então o piso é a divisão de cm6.
+- *Q182.* A decisão de 2026-12-27 (entrada "Q181 e Q182") punha a lista em `design.md` a partir de um replay; o replay dá as saídas que cm6 tem sem o contorno, então as fixtures continuam no replay contra essas saídas, o que testa mais do que deixá-las de fora.
+
+**Alternativas.**
+- *Flags de motor: a superfície diz qual ramo.* Perdeu: uma escolha que muda a geometria por superfície, verificada por nenhuma fixture.
+- *Flags de motor: listar toda fixture de `browser.set` como sem contraparte.* Perdeu: as fixtures com `gecko` verdadeiro tomam o ramo do Chrome em `coordsIn` e podem dar a saída do Chrome; a execução diz qual.
+- *Q89: `keyName` lê `mac`.* Perdeu: o resultado de F0189 em iPhones.
+- *Q89: a superfície declara se seus próprios valores de tecla ignoram Shift.* Perdeu: o resultado de cm6 depende do dispositivo, não de como a superfície traduz teclas; uma superfície que traduza corretamente ainda receberia o resultado da tabela de Shift de cm6 no macOS.
+- *Q182: listar as 14 como sem contraparte.* Perdeu: uma verificação do que o Ferrum dá nessas entradas, cuja referência já existe.
+
+**Confiança.** Alta nas flags de motor e nas regras de replay. Média-alta em Q89: a divisão é de cm6, mas que dispositivos uma superfície conta como seguindo a regra Mac é definido pela string de plataforma do Safari, que um iPadOS posterior poderia mudar.
+
+**Reabre.** Uma leitura mantida de uma flag de motor cujo ramo do Chrome precise de uma resposta que o contrato não tem. A execução *Engine flags* mudando uma fixture de `gecko` que nomeie um comportamento do ramo de `coordsIn` (o raciocínio estaria então errado sobre onde `gecko` é lido). Uma execução em iOS ou iPadOS reais mostrando valores de `event.key` que fazem a divisão de cm6 dar um binding que a pessoa que edita não pressionou.
+
+**Expectativas.** Nenhuma nova.
+
+**Texto que obriga.** `design.md` §4.6, §4.7. `raw/decisions.jsonl` `view.cm6.182.d3`. `plan.md` "Runs ordered", *Engine flags*. `questions.md`: Q89 removida.
+
+**Conferido contra.** `mirrors/cm6/view/src/tile.ts:409-426`; as unidades de `mirrors/cm6/view/src/browser.ts` em `raw/units.jsonl` (linhas 7 a 18 do arquivo: as flags de motor `DROP`, `ios` e o nível superior `CONTRACT`); `mirrors/cm6/view/src/keymap.ts:79`; `mirrors/cm6/view/src/draw-selection.ts:7`; `mirrors/marijn/w3c-keyname/index.js:83`; `mirrors/cm6/view/src/domobserver.ts:600-612`. Os ops `browser.set` de `fixtures/render.jsonl` e `fixtures/input.jsonl` contados por um script: em `render` 4 com `chrome` falso, 24 com `safari` verdadeiro, 22 com `gecko` verdadeiro, todos antes de `view.create`; em `input` 4, depois dele (F1171 a F1174), cujas listas de passos foram impressas. A docstring de `tools/oracle_patch.py` (linhas 12-17, 109-111, 127-128): `differ` aplica patch em arquivos `oracle/cm6/<chunk>/` e escreve saídas com `--write`. O handler de `browser.set` em `oracle/cm6/render/interp.ts:1094`. `oracle/q182/fixtures.jsonl` lido para seus 14 ids e seus comportamentos.
+
+## 2026-12-30 · S5 chamada 7 (5): a forma em Rust de D8: pontos de entrada, eventos, o protocolo de entrada de texto; `view.imp.002`; §3.6 contra as primeiras superfícies
+Decidido pelo consultor, na chamada 7 de S5.
+
+**Pergunta.** A forma em Rust de D8: os pontos de entrada pelos quais uma superfície entrega ao núcleo seus eventos e o que devolvem, a forma de um evento, e o protocolo de entrada de texto conferido contra as interfaces nativas de método de entrada de macOS, Windows e Linux. Se o núcleo diz a uma superfície quais padrões ele pode impedir (a pergunta da chamada 5 sob Q86). A avaliação de `view.imp.002`. Se §3.6 se sustenta contra os sistemas de texto das primeiras superfícies (o **Reabre** da chamada 6).
+
+**Decisão.** `design.md` §4.8 e §4.9.
+- Um ponto de entrada por tipo de evento mantido e por chamada de protocolo, devolvendo se o padrão é impedido e o payload de panic de §1.4; ordens passam pelas de §3.
+- O núcleo diz à superfície que tipos de evento têm handlers, e diz de novo quando a tabela é recalculada.
+- Os eventos carregam os campos que o código mantido lê, nos valores de um navegador: W3C `key` e `keyCode` para teclas, a contagem de cliques da plataforma.
+- O protocolo mantém a janela de cm6 ao redor da cabeça, com offsets em unidades de código UTF-16 do texto da janela, lidos pelo leitor de D13.
+- O que a superfície entrega: atualizações, substituições sem seleção, início e fim de composição, intervalos de formato, pedidos de limites. O que o núcleo pede: o texto, a seleção e os limites da janela, nos momentos de cm6.
+- `view.imp.002` continua candidata e passa a ser do primeiro crate de superfície, decidida ali com base numa medição (`raw/improvements.jsonl`).
+- §3.6 se sustenta. O que falta ao GPUI é listado para o primeiro crate de superfície (§4.9).
+
+**Por quê.**
+- *A forma do protocolo.* A execução de `rust-researcher` leu as plataformas (suas notas são os arquivos de trabalho desta chamada; as fontes que cita são públicas). Toda plataforma entrega o que o `EditContext` entrega: uma substituição e um intervalo marcado (`NSTextInputClient` `insertText:replacementRange:` e `setMarkedText:selectedRange:replacementRange:`; TSF `SetText`; IMM32 `WM_IME_COMPOSITION`; Wayland `preedit_string`, `commit_string`, `delete_surrounding_text`; Android `setComposingText`, `commitText`, `replaceText`). Cada uma precisa que o editor responda ou empurre texto e geometria (macOS e TSF consultam sincronamente; Wayland e Android recebem estado empurrado). Então a escolha de D8 se sustenta, e a diferença de cada plataforma é uma tradução que a superfície faz dentro da janela.
+- *Offsets UTF-16.* macOS, TSF, IMM32, Android, iOS e o `InputHandler` do GPUI contam unidades de código UTF-16; só Wayland e winit contam bytes. Uma conversão no núcleo, pelo leitor que D13 já exige para "um intervalo UTF-16 de um método de entrada", é mais segura que uma em cada superfície. A janela limita o custo da conversão: no máximo as 30.000 posições de cm6.
+- *A janela de cm6.* `EditContextManager` a mantém porque o contexto de entrada de uma plataforma não precisa guardar um documento grande (o comentário em `domobserver.ts:561-563`). Wayland limita o texto ao redor a 4000 bytes, então a razão vale nativamente. Seus movimentos são observáveis pelos métodos de entrada, então são os de cm6.
+- *Valores de tecla W3C.* Todo keymap escrito para cm6 (`Mod-Shift-z`) e as regras de `keyName` os leem, então um keymap significa o mesmo em toda superfície. Toolkits nativos dão outras formas (o `Keystroke` do GPUI a tecla impressa sem código; o `logical_key` do winit), então a tradução, que um navegador faz em cada plataforma, passa a ser da superfície. Um auxiliar de tradução compartilhado é uma candidata para os planos das superfícies, não do núcleo.
+- *Tipos passivos.* cm6 registra um tipo sem handler como passivo para que o navegador possa rolar de imediato (`input.ts:128-139`). Uma superfície nativa ganha o mesmo: não precisa segurar uma rolagem por toque para o núcleo.
+- *`view.imp.002`.* AccessKit responde toda consulta a partir da árvore empurrada para ele, com o texto como nós `TextRun` (consumer `text.rs`; adaptadores de macOS e Windows). Então o documento inteiro só chega a um leitor de tela como nós que a superfície empurra, e o núcleo já expõe o que isso precisa (D8: o documento e a seleção do estado). Se empurrar um documento grande inteiro custa caro demais não é medido: adicionar um run reenvia os filhos do seu pai, e uma consulta por posição percorre os runs antes dele. A decisão pertence a onde a medição pode ser feita.
+- *§3.6.* Sua condição de reabertura era uma primeira superfície cujo sistema de texto não exiba um isolate marcado por U+2066 a U+2069 ou não consiga dar retângulos de um intervalo através de um. cosmic-text 0.19.0 faz ambos. A sonda da execução mostra o isolate reordenado e desenhado invisivelmente, níveis 0, 2, 1, reordenação por linha depois da quebra, e spans disjuntos por linha a partir de `LayoutRun::highlight`. A quebra do próprio GPUI, depois do shaping e sem reordenação por linha, não atende ao requisito de §3.6. Essa é uma lacuna do toolkit para a superfície fechar, o mesmo trabalho que um navegador faz para cm6, não uma razão para mover a ordem de exibição para o núcleo. O tratamento de isolates pelo CoreText e pelo DirectWrite não é verificado.
+
+**Alternativas.**
+- *Offsets em bytes no protocolo.* Perdeu: uma conversão na superfície de toda plataforma que a execução leu menos Wayland, cada uma um lugar para um erro dentro de um par substituto.
+- *O documento inteiro como texto do protocolo.* Perdeu: a janela de cm6, observável pelos métodos de entrada, e um custo por tecla em documentos grandes.
+- *Códigos físicos de tecla, com o núcleo mapeando layouts.* Perdeu: o conhecimento de layout da plataforma, e o sentido de todo keymap de cm6.
+- *`view.imp.002` agendada agora.* Perdeu: um custo à meta de desempenho nativo que ninguém mediu.
+
+**Confiança.** Alta na forma e na unidade do protocolo. Vários detalhes de plataforma são memória do pesquisador, não documentos: o uso de `replacementRange` pelo macOS fora do texto marcado, o sink de composição e os atributos de exibição do TSF, e o iOS. A execução de uma superfície pode corrigi-los sem mudar a forma do núcleo. Média na colocação de `view.imp.002` até a medição.
+
+**Reabre.** Uma plataforma cujo método de entrada precise de texto fora da janela de cm6 para funcionar (a execução de uma superfície). Uma plataforma cujos eventos não possam ser traduzidos para valores de tecla W3C sem perder um binding que a pessoa possa pressionar. O AccessKit ganhando texto buscado por intervalo sob demanda, o que tornaria `view.imp.002` barata.
+
+**Expectativas.** Nenhuma nova.
+
+**Texto que obriga.** `design.md` §4.8, §4.9, e seu cabeçalho (a forma de D8 já não listada como a escrever). `raw/improvements.jsonl` `view.imp.002`.
+
+**Conferido contra.** `mirrors/cm6/view/src/domobserver.ts:552-760` (`CxVp`, `EditContextManager`: a janela, `textupdate`, `textformatupdate`, `compositionstart`, `compositionend`, `updateSelectionBounds` em :676; não existe chamada `updateControlBounds`); `mirrors/cm6/view/src/input.ts:128-139` (`ensureHandlers`), `:661-668` (`getClickType`), `:956-976` (`beforeinput`), os nomes de handlers e observadores em :578-956. `.claude/rules/decisions.md` D1, D8, D13, como lidas. O relatório de `rust-researcher` desta chamada (GPUI na rev `ae352876787d`: `platform.rs:2591`, `window.rs:3917-4031`, `events.rs:780-826`, `linux/wayland/client.rs:715-750`, `text_system/line_layout.rs:489-491`; a saída da sonda de cosmic-text; AccessKit `lib.rs:2357`, `:3212-3233`; o XML de wayland-protocols; as páginas da Apple, Microsoft e Android que cita).
