@@ -183,24 +183,3 @@ in a program with a block widget is dropped (Q188), its header saying so. Then r
 `gen-combo-2.ts` follows it in `order.json`. Your report gives, for `gen-combo.ts` after the change, the count at the
 committed seed of the pilot's three properties it prints, and its errors as for your generator.
 
-## render combination generator
-
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/render/gen-combo.ts docs/parity/ferrum-view/raw/render-questions.jsonl -->
-
-**Redoes:** none
-
-Chunk `render`. Scope: the units of `mirrors/cm6/view/src/buildtile.ts`, `docview.ts` and `tile.ts` (the tile
-pipeline), with the attributes and classes of `attributes.ts` and `theme.ts` among the drawn features. Fixtures from
-F1070; questions from `render-q30`. Known pair: a destroyed view, and an update after it, as
-`view.EditorView.updateAttrs.B5` in `docs/parity/ferrum-view/raw/behaviors.jsonl` states it.
-
-Two more items, before the generator:
-- `docs/parity/ferrum-view/oracle/cm6/render/probe-page-mut-5.ts` line 116 copies `onSameLine` with a condition
-  (`posB.bottom > posA.top`) that `mirrors/cm6/view/src/tile.ts:371-374` lacks: bring it to cm6's code and run the probe
-  again; rows 661 and 745 of `docs/parity/ferrum-view/raw/render-mutants.jsonl` keep or correct their sentence on that
-  probe by the new output (`equivalent` only).
-- the `hazards` of `view.LineTile.resolveInline.render.B4` in `docs/parity/ferrum-view/raw/behaviors.jsonl` cite
-  `oracle/cm6/render/probe-step-319.ts` (cm6's `onSameLine`, 1,504 leaves examined with a candidate set, 0 violations) in
-  place of `probe-page-mut-5.ts`; its text stays.
-Your report gives each item's outcome. **Write**, beyond the section "Combination generators: every run": those two
-rows' fields and the probe.

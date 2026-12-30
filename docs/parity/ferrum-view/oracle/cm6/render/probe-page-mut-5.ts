@@ -7,8 +7,8 @@
 // documents at every position with sides -2 to 2; each row of `diffs` is [mutant, pos, side, cm6's result, the
 // mutant's]. The trees of gen-mut-5.ts come from here; entry 367 (tile.ts:243 `tile.isWidget() && side >= -1`) gives
 // no row.
-// `inline`: LineTile.resolveInline (tile.ts:308-336) rewritten likewise with the forced outcomes of entries 407, 409,
-// 410 and 411 (tile.ts:319-320), over lines holding hidden and visible point widgets, replaced ranges, marks and a
+// `inline`: LineTile.resolveInline (tile.ts:308-336, onSameLine as tile.ts:371-374 writes it) rewritten likewise with
+// the forced outcomes of entries 407, 409, 410 and 411 (tile.ts:319-320), over lines holding hidden and visible point widgets, replaced ranges, marks and a
 // wrapped line, at every position with sides -2 to 2, forCoords false and true; `viol` counts the leaves examined while
 // an after candidate is set where that candidate is not a zero-length tile with After or the leaf does not start at pos
 // (0 expected), and `diffs` is empty when no forced outcome changes the result.
@@ -113,7 +113,7 @@ class IW extends WidgetType {
 }
 function onSameLine(a: any, b: any) {
   let posA = a.coordsIn(0, 1), posB = b.coordsIn(0, 1)
-  return posA && posB && posB.top < posA.bottom && posB.bottom > posA.top
+  return posA && posB && posB.top < posA.bottom
 }
 let viol = 0
 function ri(line: any, pos: number, side: number, forCoords: boolean, m: string) {

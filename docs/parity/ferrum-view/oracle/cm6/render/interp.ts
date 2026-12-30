@@ -519,6 +519,13 @@
 //   view.domSelection {view: expr}  [view.observer.selectionRange's focus as [the focus node's text (a text node's
 //                                   value, an element's textContent), focusOffset (pos), an offset in that node], or
 //                                   null without a focus node] {internal}
+// S4 combinations rollout, render (docs/parity/ferrum-view/cards/spec-auditor.md "render combination generator";
+// generator docs/parity/ferrum-view/oracle/cm6/render/gen-combo.ts): the sets a program's mapped fields hold, read from
+// the field the view's state holds (Q188):
+//   decoField.read {view: expr, of: expr}   [view.state.field(of's field) as a list of ranges [from (pos), to (pos),
+//                                   what], what as in Part 4's ranges] {api}
+//   wrapperField.read {view: expr, of: expr}   [[from (pos), to (pos), tagName] of each range of
+//                                   view.state.field(of's field) in iteration order] {api}
 import {EditorView, Decoration, WidgetType, BlockWrapper, GutterMarker, gutter, layer, showDialog, getDialog,
   drawSelection, tooltips, showTooltip, ViewPlugin, BlockType, gutterLineClass} from "@codemirror/view"
 import {EditorState, StateEffect, StateField, Compartment, Prec, RangeSet, EditorSelection, Text} from "@codemirror/state"
@@ -1314,4 +1321,11 @@ o("internal.applyChange", ["internal"], (a, p) => {
 o("view.domSelection", ["internal"], (a, p) => {
   const r = (p.ev(a.view) as any).observer.selectionRange, n = r.focusNode
   return n ? [n.nodeType == 3 ? n.nodeValue : n.textContent, r.focusOffset] : null
+})
+// ---- S4 combinations rollout, render (gen-combo.ts)
+o("decoField.read", ["api"], (a, p) => setRanges(p.ev(a.view).state.field(p.ev(a.of).field)))
+o("wrapperField.read", ["api"], (a, p) => {
+  const out: any[] = []
+  for (let c = p.ev(a.view).state.field(p.ev(a.of).field).iter(); c.value; c.next()) out.push([c.from, c.to, c.value.tagName])
+  return out
 })
