@@ -295,17 +295,30 @@ then the two lines of `CLAUDE.md` "Reporting from a card".
   - Row 364 of `docs/parity/ferrum-view/raw/render-mutants.jsonl`: a case built from F1164's program
     (`docs/decisions/ferrum-view.md` "2026-12-27 · Q172, Q174, Q177, Q178 and Q179", `sed -n '921,965p'`).
   - `view.TileUpdate.preserve.render.B11` corrected by the form of the section "Rows" for a branch no input reaches
-    (Q181: "2026-12-27 · Q181 and Q182", `sed -n '966,1010p'`).
+    (Q181: "2026-12-27 · Q181 and Q182", `sed -n '966,1003p'`).
   - The 7 behaviors of `render` whose `golden_note` names a site in backticks, read and corrected as the item before.
-- Beside the mismatches: the `equivalent` rows of `raw/render-mutants.jsonl` that rest on `DROP` at lines an open
-  question's Found names: 58 (Q150), 253 (Q144), 260 (Q144, Q168), 398, 403, 404 (Q143). Row 403 is a drawn
-  mismatch already in your list.
-  The rule is the one of "Survivors: every run" (b): the `DROP` reason does not hold where an open question puts that
+- Row 403 of `raw/render-mutants.jsonl`, a drawn mismatch in your list, rests on `DROP` at lines Q143's Found names: settle it by the rule
+  the section "render `DROP` rows, second sample" gives. That section's other rows are its own run's.
+
+## render `DROP` rows, second sample
+
+**Redoes:** none
+
+A second `render` run, spawned after `render, second sample` merges; the two were cut apart at 200,000
+(`docs/workflow/README.md` §5 "Budgets").
+
+- Read only the `equivalent` rows of `docs/parity/ferrum-view/raw/render-mutants.jsonl` that rest on `DROP` at lines an open
+  question's Found names, by their `id`: 58 (Q150), 253 (Q144), 260 (Q144, Q168), 398, 404 (Q143). No mismatch list:
+  `spec_verify mismatches` is not run.
+- The rule is the one of "Survivors: every run" (b): the `DROP` reason does not hold where an open question puts that
   code's disposition in question or the open layout contract (section "Rows", "Open") holds it open. For each row: read the questions named and say whether one
   holds the disposition of the lines the forced side changes open, and follow the difference the forced side makes
-  to where it is read. A row that fails is settled by a case (`spec_mutants --write`) or by another reason; a row that
-  holds gets one sentence in its `equivalent` naming the questions read and why they leave its `DROP` in force
+  to where it is read. A row that fails is settled by a case (`spec_mutants --write`, generator
+  `docs/parity/ferrum-view/oracle/cm6/render/gen-fix-s2.ts`, ids after the first run's last) or by another reason; a row
+  that holds gets one sentence in its `equivalent` naming the questions read and why they leave its `DROP` in force
   (`docs/decisions/ferrum-view.md` "2026-12-30 · The second sample's `DROP` equivalents").
+- Questions: ids after the first run's last `render-q`.
+- Before it reports, `spec_check --chunk render` passes and `spec_mutants render --check` leaves none not settled.
 
 ## heights, second sample
 
