@@ -230,11 +230,21 @@
 //   browser.allFlags {}             [a copy of every member of browser.ts's default export: mac, windows, linux, ie,
 //                                   ie_version, gecko, gecko_version, chrome, chrome_version, ios, android, webkit,
 //                                   webkit_version, safari, safari_version, tabSize] {internal}
+// Added by the combination generator (docs/parity/ferrum-view/cards/spec-auditor.md "extension combination generator";
+// gen-combo.ts; Q188 of docs/decisions/ferrum-view.md "The combinations pilot review; Q188")
+//   ext.decorationsField {ranges: [[from, to, kind]], facet?}   [a StateField starting at Decoration.set of the
+//                                   ranges (sorted) and mapping it through each transaction's changes (set.map(
+//                                   tr.changes), as mirrors/cm6/language/src/fold.ts:105, :128 keep their sets),
+//                                   provided to EditorView[facet]: "decorations" (when absent), "outerDecorations" or
+//                                   "bidiIsolatedRanges" (the set itself), "atomicRanges" (a function of the view
+//                                   returning the field's value)] {api} from, to (pos); kind as for isolates.get
+//                                   ("ltr", "rtl", "auto", "plain", "replace", "replace-rtl"): a set that follows the
+//                                   document
 //   Callback positions (M114): the docViewUpdate length and the update fields changes and changedRanges a plugin made
 //   by plugin.define logs, the same fields an ext.updateListener logs, and the range.anchor and range.head an
 //   ext.scrollHandler logs go through Program.passed with that op's name (their positions rows say `where` "callback")
 import {EditorView, ViewPlugin, ViewUpdate, Decoration, Direction, keymap, runScopeHandlers, logException, __test} from "@codemirror/view"
-import {EditorState, EditorSelection, Compartment, Prec, StateEffect, ChangeSet} from "@codemirror/state"
+import {EditorState, EditorSelection, Compartment, Prec, StateEffect, StateField, ChangeSet} from "@codemirror/state"
 import {viewPlugin, ScrollTarget, scrollIntoView, getIsolatedRanges, getCoveredMargins, ViewUpdate as VU}
   from "../../../../../../.harness/view/cm6/view/src/extension"
 import browser from "../../../../../../.harness/view/cm6/view/src/browser"
@@ -607,5 +617,16 @@ o("browser.flags", ["internal"], () => ({mac: browser.mac, windows: browser.wind
 
 // added by the S4 matcher
 o("browser.allFlags", ["internal"], () => ({...browser}))
+
+// added by the combination generator
+o("ext.decorationsField", ["api"], a => {
+  markRead(a.ranges)
+  const facet = "facet" in a ? a.facet : "decorations"
+  const set = Decoration.set(a.ranges.map(([f, t, k]: any[]) => isoDeco(k).range(f, t)), true)
+  return StateField.define<any>({create: () => set, update: (s, tr) => s.map(tr.changes), provide: f =>
+    facet == "atomicRanges" ? EditorView.atomicRanges.of(view => view.state.field(f))
+      : facet == "decorations" || facet == "outerDecorations" || facet == "bidiIsolatedRanges" ? (EditorView as any)[facet].from(f)
+      : (() => { throw new Error("ext.decorationsField: facet " + facet) })()})
+})
 
 export const run = lang.run

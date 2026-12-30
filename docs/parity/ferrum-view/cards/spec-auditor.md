@@ -164,13 +164,6 @@ generator prints them at its end, read from each program's input and output) and
 recorded as an error and of programs an error ended; the machine time of one generator run; any op you added or fixed;
 your questions' ids; then the two lines of `CLAUDE.md` "Reporting from a card".
 
-## extension combination generator
-
-**Redoes:** none
-
-Chunk `extension`. Scope: the units of `mirrors/cm6/view/src/browser.ts`, `extension.ts` and `keymap.ts`. Fixtures
-from F0252; questions from `extension-q5`. No known pair is named for this chunk: the report gives its other items.
-
 ## motion combination generator
 
 **Redoes:** none
