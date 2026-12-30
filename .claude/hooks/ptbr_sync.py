@@ -32,7 +32,10 @@ HEADER = re.compile(r"\(commit `([0-9a-f]{7,40})`\)")
 # file changes. Not translated: outside sources, what is already Portuguese,
 # work state and specification data written for agents, code, and legal texts
 # (a translation has no legal force).
-EXCLUDED_PREFIXES = ("mirrors/", "dev/", "docs/progress/", "docs/parity/")
+EXCLUDED_PREFIXES = ("mirrors/", "dev/", "docs/progress/", "docs/parity/", "docs/decisions/")
+# Excluded by the maintainer (2026-12-30) after being translated: the existing
+# translations stay as they are, neither updated nor removed as orphans.
+KEPT_PREFIXES = (PTBR + "docs/decisions/",)
 EXCLUDED_NAMES = ("THIRD-PARTY-NOTICES.md",)
 
 
@@ -86,7 +89,8 @@ def plan():
             jobs.append((original, translation, old))
     expected = {t for _, t in pairs}
     orphans = [p for p in tracked
-               if p.startswith(PTBR) and p.endswith("-ptbr.md") and p not in expected]
+               if p.startswith(PTBR) and p.endswith("-ptbr.md") and p not in expected
+               and not p.startswith(KEPT_PREFIXES)]
     return jobs, orphans, pairs
 
 
