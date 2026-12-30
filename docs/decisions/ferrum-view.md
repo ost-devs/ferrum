@@ -1987,3 +1987,43 @@ Decided by the consultant, at S5 call 8. Q202 is raised, for call 13.
 **Binding text.** `design.md` §4.1. `raw/decisions.jsonl` `view.cm6.006.d1` (`behaviors`), `view.cm6.053.d2`. `docs/parity/ferrum-view/oracle/q201/rows.py`. `plan.md` "Runs ordered" (*Composition contracts*; *Input fix* (v), (vi)), row 13 of "S5: the calls" (Q202). `tools/spec_mutants.py` and its row of `tools/README.md`. `questions.md`: Q201 removed, Q202 added.
 
 **Checked against.** `tools/chunk_checks.py` `contracts_check`, run on the script's output in a copy: no failure for `input`, 33 reaches, none without a `via`. `tools/spec_mutants.py` `check`, run on the committed rows (no row's fixture gone, every chunk) and on a copy without the 42 fixtures (37 rows listed). The ids of all ten chunks compared with the generated mutants by `file`, `line`, `symbol`, `kind`, `op`. `docs/parity/ferrum-view/oracle/cm6/input/probe-composition-handlers.mts`, run on 2026-12-30: linux logs `compositionstart`, `compositionupdate` before each update and `compositionend`, android logs none. `mirrors/cm6/view/src/input.ts:108-149`, `:230-246`, `:300-322`, `:908-949`; `mirrors/cm6/view/src/domobserver.ts:656-671`; `mirrors/cm6/autocomplete/src/view.ts:114-118`, `:215-226`. Not run when this was committed: how many of the 18 rows on kept units another fixture kills (a trial of this call is running), and `spec_mutants.py` with `--rescope`, then `--ids` past the removed rows; both are run before the call reports, and what they show is added to this entry's follow-up.
+
+## 2026-12-30 · S5 call 8 (2): `input`'s behaviors: the default insert, paste, the rectangle, a drop onto itself; the unit of compared lengths; values a thread shares
+
+Decided by the consultant, at S5 call 8. Settles Q105, Q107, Q108, Q110, Q112, Q114, Q115, Q116, Q117, Q119, Q120 and Q126.
+
+**Question.** In twelve places the input code of cm6 gives a result that looks unintended, or one that depends on the unit lengths are counted in or on state shared by a whole page. What does Ferrum do in each, now and later?
+
+**Decision.** The floor is cm6's result in every one, and each place where the person editing can be served better has a row in the register.
+- *Q110, the other cursors after a correction.* Reproduced: they keep their old offsets, counted in cm6's unit, and one left past the end makes the update fail (`view.cm6.055.d6`). Mapping them is `view.imp.055`, scheduled.
+- *Q114, text at an atomic range's edge.* Reproduced as `view.applyDefaultInsert.B1` states it: the cursor has no side, given in Rust as `SelectionSpec::Single`, whose documentation already says that the side is dropped. The probe showed more: the other cursors disappear. `view.imp.056`, scheduled, keeps them and the side.
+- *Q115 and Q116, lengths compared.* The two comparisons of `applyDefaultInsert`, and the limit of 2000 with the offset mode of the rectangular selection, count UTF-16 code units (`design.md` §4.10, `view.cm6.055.d5`, `view.cm6.215.d2`). What the offset mode selects was decided in Q18 (`view.cm6.215.d1`; `view.imp.011` replaces it), and Q116 brings no new evidence against it.
+- *Q105, a point past a line's end.* Reproduced. `view.imp.060`, scheduled, counts the column from the line's end.
+- *Q107 and Q119, paste under a line separator.* Reproduced: D2 already holds a line with a line feed in it as given. `view.imp.057`, scheduled, makes a copy of several lines paste line-wise under any separator. Splitting pasted text at every kind of line break is `view.imp.058`, a candidate.
+- *Q108 and Q120, the last line-wise copy.* One value per thread, held as the pending key prefix is (`design.md` §4.10, `view.cm6.057.d1`); D6's row now names both. A mark on the clipboard is `view.imp.059`, a candidate.
+- *Q126, a drop onto itself.* Reproduced; it comes from the change set's mapping. `view.imp.061`, scheduled, keeps the text selected.
+- *Q112 and Q117, the iOS scroll correction.* The core orders a correction alike on every platform. A surface that must defer it draws the sum of what is pending (`design.md` §3.2, question 11; `view.cm6.054.d1`).
+
+**Why.**
+- *Compared lengths.* D1 counts bytes because a position indexes a string. A length compared with a limit or with another length indexes nothing: it chooses a result, and a person writing Chinese would get another result than cm6's from the same gesture. A Chinese paragraph of 700 characters is 2100 bytes long, so an Alt-drag over it would leave the column mode, which works, for the offset mode, which selects wrong lines. Q5 decided the 4096 limit of bidi lines the same way.
+- *Stale offsets.* Keeping the old byte offset would be worse than cm6 in a common case. When an accent menu replaces "e" by "é" the UTF-16 length does not change, so in cm6 the second cursor stays right (probe); the byte length does change, so in Ferrum it would move, or fall inside a character and fail.
+- *Why not map them now.* D16 makes an improvement on code already shown equal to cm6, and mapping later breaks no caller. The floor costs a few lines that the delta removes.
+- *Per thread.* cm6 has one value per page, which has one thread. Two panes of one window share it, as they must for a line copied in one to be pasted as a line in the other.
+- *The scroll correction.* The person's need is that the text does not move while heights above it are corrected. cm6's slip shows only when two corrections meet within 300 ms in iOS Safari, in code that works around that browser; asking a native surface to copy it would ask for a jump.
+
+**Alternatives.**
+- *Count the compared lengths in bytes, one unit everywhere.* Lost: simpler to state, but results differ from cm6's on all text that is not ASCII, silently.
+- *Adopt `view.imp.055` in the design.* Lost by D16's order, narrowly: its patch is one line and the floor it replaces is a defect.
+- *One line-wise copy per process, as the clipboard is.* Lost: views of two threads, and tests that run at once, would change each other's.
+- *One per view.* Lost: copying a line in one pane and pasting it in another stops working.
+- *Split pasted text at every line break now.* Lost for the moment: the separator's documentation promises that only the exact one is used, and the case for the person depends on whether the first consumer sets a separator at all.
+
+**Confidence.** High on what cm6 does (fixtures and probes). High on the unit of compared lengths. High on the per-thread values. Medium-high on the scroll correction's sum: it is derived from the need, and no iOS page was run.
+
+**Reopens.** A surface that runs views of one window on several threads. A first consumer that sets a line separator (`view.imp.058` is then decided at once). A platform where a surface cannot draw the content displaced.
+
+**Not asked by the questions.** The loss of the other cursors at an atomic edge and the lost correction when a cursor stands at the document's end are findings of this call's probe. No fixture that names `view.applyDefaultInsert.B10` records the throw, and of the comparisons of lengths only F0606 and F0660 are known to part bytes from UTF-16 units (Q115; the other fixtures were not searched for it). *Input lengths* (`plan.md` "Runs ordered") writes a fixture for each.
+
+**Binding text.** `design.md` §3.2 (question 11) and §4.10. `.claude/rules/decisions.md` D6. `raw/decisions.jsonl` `view.cm6.054.d1`, `view.cm6.055.d5`, `view.cm6.055.d6`, `view.cm6.057.d1`, `view.cm6.215.d2`. `raw/improvements.jsonl` `view.imp.055` to `view.imp.061`. `plan.md` "Runs ordered" (*Input lengths*). `questions.md`: the twelve removed.
+
+**Checked against.** `docs/parity/ferrum-view/oracle/cm6/input/probe-call8.ts`, run on 2026-12-30: "teh" replaced by "the best" with cursors 3 and 6 gives 8 and 6; "tehh" by "the" with a cursor at the end gives `RangeError: Selection points outside of document` and an unchanged document; "e" by "é" leaves the second cursor at 7; the atomic insert leaves one cursor of two; the drag between two wrapped line ends gives columns 26. The outputs of F0424, F0436, F0606, F0916 in `docs/parity/ferrum-view/fixtures/input.jsonl`. `crates/ferrum-state/src/selection.rs` `SelectionSpec`. `mirrors/cm6/view/src/domchange.ts:217-287`, `mirrors/cm6/view/src/input.ts:197-230`, `:540-575`, `:737-757`, `:817-870`, `mirrors/cm6/view/src/rectangular-selection.ts:8-50`. The run's items use the chunk's generators under `docs/parity/ferrum-view/oracle/cm6/input/` and pass `python3 tools/spec_check.py ferrum-view --chunk input`.
