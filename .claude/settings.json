@@ -1,4 +1,5 @@
 {
+  "maxEffortLevel": "high",
   "permissions": {
     "deny": [
       "Edit(/mirrors/*/**)",

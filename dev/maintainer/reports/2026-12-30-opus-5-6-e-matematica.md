@@ -31,9 +31,17 @@ Uma parte depende do raciocínio do modelo. É o julgamento de que uma alteraç�
 1. **A mudança segue, como você confirmou.** Nenhuma fonte mostra o 5.6 pior em matemática, e o filtro não cobre os assuntos daqui. Se o filtro disparar mesmo assim, o pedido vai para o 5.5 e o registro de custos mostra os dois modelos naquela execução, então nada passa sem ser visto.
 2. **Um teste curto antes de o trabalho seguir no 5.6.** O mesmo nível de esforço ("high") não quer dizer a mesma quantidade de raciocínio em modelos diferentes; a própria documentação diz isso. O nosso método já exige uma execução comparada (a mesma tarefa nas duas configurações) antes de mudar o nível de um passo cujos erros nenhuma ferramenta mostra. Uma troca de modelo é uma mudança maior que essa.
    - **Como funciona:** dois verificadores recebem a mesma tarefa, um no 5.6 e outro preso ao 5.5. A tarefa são 30 julgamentos, misturados sem marca: os 15 que o 5.5 errou e 15 que estão certos. Cada verificador precisa derrubar com um caso rodado cada julgamento que achar errado.
-   - **Como se lê:** se o 5.6 deixar passar no máximo um erro a mais que o 5.5, a mudança fica confirmada. Se deixar passar dois ou mais, roda uma terceira vez no 5.6 com esforço maior ("xhigh"), e eu decido entre usar o 5.6 em "xhigh" e voltar os agentes ao 5.5. Voltar ao 5.5 eu traria para você, porque o modelo é escolha sua.
+   - **Como se lê:** se o 5.6 deixar passar no máximo um erro a mais que o 5.5, a mudança fica confirmada. Se deixar passar dois ou mais, não há terceira rodada em "xhigh" (o ajuste que você pediu; ver a seção seguinte): eu prendo os agentes que fazem julgamento ao 5.5 na hora, para o trabalho seguir com a qualidade já medida, e trago para você a escolha entre ficar com eles no 5.5 ou voltá-los ao 5.6 com uma conferência a mais, que eu desenho e cujo custo eu calculo nesse momento. Prender ou soltar um agente é uma linha na definição dele.
    - **Custo:** cerca de 800 mil tokens, menos de 2% de uma etapa. Roda antes da próxima chamada de decisão da `ferrum-view`.
    - **Limite:** um teste desse tamanho só pega uma diferença grande. Uma diferença pequena aparece na revisão do fim da etapa, quando comparo os erros encontrados depois nas execuções de cada modelo.
+
+## O ajuste que você pediu: nada em "xhigh"
+
+Você pediu que o teste não rodasse a etapa em "xhigh", porque usar este projeto em "xhigh" está fora de questão. Integrei assim (registro: `docs/decisions/method.md`, "2026-12-30 · No level above `high`; the Opus 5.6 trial without its `xhigh` arm"):
+
+- **Vale para o projeto inteiro, não só para o teste.** Nenhuma sessão, nenhum agente e nenhum passo daqui roda acima de "high". Pus isso numa configuração do próprio projeto (`maxEffortLevel` em `.claude/settings.json`), que o Claude Code respeita em toda sessão aberta neste repositório, inclusive a sua: se alguém pedir "xhigh", ele roda em "high" e avisa. Testei com e sem a configuração.
+- **Incluí também "max"**, o nível acima de "xhigh", porque custa ainda mais. É uma leitura minha do seu pedido; se não era isso, me diga.
+- **O que isso custa.** Se o teste passar, nada. Se o 5.6 errar mais que o 5.5, sobram dois caminhos em vez de três: deixar os agentes de julgamento no 5.5, o que só funciona enquanto a Anthropic oferecer o 5.5, ou ficar no 5.6 com conferências a mais, que custam tokens (quanto, comparado ao "xhigh", ninguém mediu). E não saberemos se mais raciocínio no 5.6 resolveria. Em troca, economiza a terceira rodada (cerca de 400 mil tokens) e, se o teste falhar, o custo maior de todas as execuções em "xhigh" dali em diante.
 
 ## O que você faz ao abrir a nova sessão
 
