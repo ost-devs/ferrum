@@ -1,0 +1,77 @@
+== outcomes
+      1 # 5112 cases
+   1242 differ	Invalid tab size 0
+   3870 same	returns
+== clauses-62bdabcd.txt
+holds  P1 (differ): differ 852
+         differ: phase=create read=tab tab=0 lists=yes dep=none change=none inold=yes a=none acmp=default order=before | facet | Invalid tab size 0 | -
+holds  P2 (differ): differ 84
+         differ: phase=new read=g1 tab=0 lists=yes dep=none change=none inold=yes a=none acmp=default order=before | facet | Invalid tab size 0 | -
+holds  P3 (differ): differ 306
+         differ: phase=mid read=g1 tab=0 lists=yes dep=none change=none inold=yes a=none acmp=default order=before | facet | Invalid tab size 0 | -
+holds  R1 (same): same 2556
+         same: phase=create read=tab tab=4 lists=yes dep=none change=none inold=yes a=none acmp=default order=before | facet | returns | -
+holds  R2 (same): same 1704
+         same: phase=create read=g1 tab=0 lists=no dep=none change=none inold=yes a=none acmp=default order=before | facet | returns | -
+holds  R3 (same): same 168
+         same: phase=create read=g1 tab=0 lists=yes dep=none change=none inold=yes a=none acmp=default order=before | facet | returns | -
+holds  R4 (same): same 168
+         same: phase=new read=g1 tab=0 lists=yes dep=doc change=doc inold=yes a=none acmp=default order=before | facet | returns | -
+holds  R5 (same): same 1512
+         same: phase=mid read=g1 tab=0 lists=yes dep=none change=none inold=yes a=differ acmp=default order=before | facet | returns | -
+
+checks passed
+exit 0
+== clauses-de659b88.txt
+holds  P1 (differ): differ 852
+         differ: phase=create read=tab tab=0 lists=yes dep=none change=none inold=yes a=none acmp=default order=before | facet | Invalid tab size 0 | -
+holds  P2 (differ): differ 84
+         differ: phase=new read=g1 tab=0 lists=yes dep=none change=none inold=yes a=none acmp=default order=before | facet | Invalid tab size 0 | -
+holds  P3 (differ): differ 270
+         differ: phase=mid read=g1 tab=0 lists=yes dep=none change=none inold=yes a=none acmp=default order=before | facet | Invalid tab size 0 | -
+holds  R1 (same): same 2556
+         same: phase=create read=tab tab=4 lists=yes dep=none change=none inold=yes a=none acmp=default order=before | facet | returns | -
+holds  R2 (same): same 1704
+         same: phase=create read=g1 tab=0 lists=no dep=none change=none inold=yes a=none acmp=default order=before | facet | returns | -
+holds  R3 (same): same 168
+         same: phase=create read=g1 tab=0 lists=yes dep=none change=none inold=yes a=none acmp=default order=before | facet | returns | -
+holds  R4 (same): same 168
+         same: phase=new read=g1 tab=0 lists=yes dep=doc change=doc inold=yes a=none acmp=default order=before | facet | returns | -
+FAILS  R5 (same): differ 36, same 1620
+         differ: phase=mid read=g1 tab=0 lists=yes dep=none change=none inold=yes a=same acmp=never order=before | facet | Invalid tab size 0 | -
+         same: phase=mid read=g1 tab=0 lists=yes dep=none change=none inold=yes a=differ acmp=default order=before | facet | returns | -
+NAMED BY NO CLAUSE  phase=mid read=g1 tab=0 lists=yes dep=none change=none inold=yes a=same acmp=never order=before | facet | Invalid tab size 0 | -
+NAMED BY NO CLAUSE  phase=mid read=g1 tab=0 lists=yes dep=none change=none inold=yes a=equal acmp=never order=before | facet | Invalid tab size 0 | -
+NAMED BY NO CLAUSE  phase=mid read=g1 tab=0 lists=yes dep=none change=doc inold=yes a=same acmp=never order=before | facet | Invalid tab size 0 | -
+NAMED BY NO CLAUSE  phase=mid read=g1 tab=0 lists=yes dep=none change=doc inold=yes a=equal acmp=never order=before | facet | Invalid tab size 0 | -
+NAMED BY NO CLAUSE  phase=mid read=g1 tab=0 lists=yes dep=none change=sel inold=yes a=same acmp=never order=before | facet | Invalid tab size 0 | -
+NAMED BY NO CLAUSE  phase=mid read=g1 tab=0 lists=yes dep=none change=sel inold=yes a=equal acmp=never order=before | facet | Invalid tab size 0 | -
+NAMED BY NO CLAUSE  phase=mid read=g1 tab=0 lists=yes dep=doc change=none inold=yes a=same acmp=never order=before | facet | Invalid tab size 0 | -
+NAMED BY NO CLAUSE  phase=mid read=g1 tab=0 lists=yes dep=doc change=none inold=yes a=equal acmp=never order=before | facet | Invalid tab size 0 | -
+NAMED BY NO CLAUSE  phase=mid read=g1 tab=0 lists=yes dep=doc change=doc inold=yes a=same acmp=never order=before | facet | Invalid tab size 0 | -
+NAMED BY NO CLAUSE  phase=mid read=g1 tab=0 lists=yes dep=doc change=doc inold=yes a=equal acmp=never order=before | facet | Invalid tab size 0 | -
+NAMED BY NO CLAUSE  phase=mid read=g1 tab=0 lists=yes dep=doc change=sel inold=yes a=same acmp=never order=before | facet | Invalid tab size 0 | -
+NAMED BY NO CLAUSE  phase=mid read=g1 tab=0 lists=yes dep=doc change=sel inold=yes a=equal acmp=never order=before | facet | Invalid tab size 0 | -
+NAMED BY NO CLAUSE  phase=mid read=g1 tab=0 lists=yes dep=sel change=none inold=yes a=same acmp=never order=before | facet | Invalid tab size 0 | -
+NAMED BY NO CLAUSE  phase=mid read=g1 tab=0 lists=yes dep=sel change=none inold=yes a=equal acmp=never order=before | facet | Invalid tab size 0 | -
+NAMED BY NO CLAUSE  phase=mid read=g1 tab=0 lists=yes dep=sel change=doc inold=yes a=same acmp=never order=before | facet | Invalid tab size 0 | -
+NAMED BY NO CLAUSE  phase=mid read=g1 tab=0 lists=yes dep=sel change=doc inold=yes a=equal acmp=never order=before | facet | Invalid tab size 0 | -
+NAMED BY NO CLAUSE  phase=mid read=g1 tab=0 lists=yes dep=sel change=sel inold=yes a=same acmp=never order=before | facet | Invalid tab size 0 | -
+NAMED BY NO CLAUSE  phase=mid read=g1 tab=0 lists=yes dep=sel change=sel inold=yes a=equal acmp=never order=before | facet | Invalid tab size 0 | -
+NAMED BY NO CLAUSE  phase=mid read=g2 tab=0 lists=yes dep=none change=none inold=yes a=same acmp=never order=before | facet | Invalid tab size 0 | -
+NAMED BY NO CLAUSE  phase=mid read=g2 tab=0 lists=yes dep=none change=none inold=yes a=equal acmp=never order=before | facet | Invalid tab size 0 | -
+36 differ line(s) named by no differ clause
+
+2 check(s) failed
+exit 1
+== clauses-may.txt
+holds  M1 (differ|same): differ 1242, same 462
+         differ: phase=create read=tab tab=0 lists=yes dep=none change=none inold=yes a=none acmp=default order=before | facet | Invalid tab size 0 | -
+         same: phase=create read=g1 tab=0 lists=yes dep=none change=none inold=yes a=none acmp=default order=before | facet | returns | -
+holds  R1 (same): same 2556
+         same: phase=create read=tab tab=4 lists=yes dep=none change=none inold=yes a=none acmp=default order=before | facet | returns | -
+holds  R2 (same): same 1704
+         same: phase=create read=g1 tab=0 lists=no dep=none change=none inold=yes a=none acmp=default order=before | facet | returns | -
+
+checks passed
+exit 0

@@ -1,0 +1,6 @@
+# A text that says where the read may panic, not where it does: "while the state is under construction, when the
+# first input of `TAB_SIZE` is 0 and the facet is `TAB_SIZE` or has an input that lists it, directly or through other
+# facets". `differ,same`: some reads of the domain panic and the rest return.
+M1 differ,same tab == '0' and (read == 'tab' or lists == 'yes')
+R1 same tab == '4'
+R2 same read != 'tab' and lists == 'no'

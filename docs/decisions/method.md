@@ -5833,3 +5833,29 @@ Points 11 and 12: high, both seen failing and then passing. Point 13: high that 
 **Checked against, point 9.** The `claims` rows of `raw/verify-1/verify-drawn-*.jsonl` and `raw/verify-drawn-*.jsonl` with the behaviors' texts at the samples' commits (caa26eee, ea17d563), the `equivalent`s at ea17d563, and every subagent transcript of the project: the first command that holds the first 60 or 70 characters of the text, spaces and quotes left out, and any `compact_boundary` before it. The false `equivalent`s are those a run has killed since. The commits: the `git commit` commands of the consultant's transcripts, some of them repeated in the copy a resumed run writes, so the 147 is a little high on both sides.
 
 **Checked against.** `docs/workflow/trials/opus-5-6/` (both `outcomes.jsonl`, `rows.jsonl`) and both arms' transcripts (`tools/ledger.py usage`, `--breakdown`, `--timeline`; a search for M124). The rows of the fifteen at ea17d563 and at HEAD. The transcripts of S5 calls 3 and 7 and of call 7's researcher. The new and the old `commit_refs.py` run on every `git commit` command of the transcripts, and on six forms of a commit with a missing path planted: the old one blocked the literal path alone; the new one blocks that, a variable, a line of its own, a glob, and the two it cannot read (`$(…)`, a variable never set). `no_wait_loop.py` on thirteen commands, after it blocked one of mine whose commit message named the word (a quoted text is now no command). `cargo new` with and without `exclude`, and in a run's directory, on cargo 1.97.0. `ledger.py add step` on a copy of the ledger: a repeated agent and a repeated orchestrator row refused, a new one accepted.
+
+## 2026-12-30 · M96's trial: half of it run, the other half ordered
+**Question.** A `# Panics` text tells a caller when a call panics. Eight of `ferrum-state`'s were wrong or incomplete, and only a later reader found it. Can the check that the deviation lines have (`tools/oracle_patch.py` `clauses`, M95) hold these texts too? S6 (a) of `ferrum-view` decides; this call plans the trial.
+
+**Decision.**
+- The mechanical half was cheap enough to run instead of planning it: `docs/parity/ferrum-state/conformance/panics-clauses/`. The check works on a panic with no change to the tool. It fails on the text that was wrong and passes on the one that replaced it.
+- The other half needs a writer who does not know the answer. One `implementer` run writes the same text in a copy of the crate where that part is removed: *A `# Panics` text, blind*, `docs/parity/ferrum-view/plan.md` "Runs ordered", 150,000 tokens, before S6 (a).
+- M96 stays open, with what each outcome of that run means written before it runs.
+
+**Why.**
+- M96 asked for a probe whose cases include a `compare` that disagrees with `==`. Whoever writes it from that sentence already knows where the defect is, so a check that then fails shows only that the tool works. What failed twice in the delta was the list of cases, not the comparison.
+- The price is small beside what the defect cost. The runs on that one text after its first finding took 158,172, 190,050, 52,397 and 90,681 tokens, the first and the second also holding other work.
+- A question nobody asked: does the caller need the whole condition? The corrected text says, for one of its cases, that a facet holds "the same address" as in another state. An author of an extension cannot test that. What they can act on is that the first tab size is 0. So the rule on trial lets a text say *may* where the panic depends on what the engine has computed by then, and the check holds that form too: the call never panics outside what the text says. No behavior is less proven for it, since fixtures and tests show the behavior and not this text.
+
+**Alternatives.**
+- *Adopting the rule now.* The tool's half passed; lost because the half that failed before is the one not yet shown.
+- *Measuring it on `ferrum-view`'s first module.* No extra run; lost because the texts of that module would be written under a rule not decided, and a failure would show only at its verifier.
+- *Telling the run that an earlier text was wrong.* Lost: it would look for the error and not follow the rule.
+
+**Confidence.** High that the tool holds these texts. Medium on what one blind run shows: it is one text and one writer, chosen because it is the hardest the crate has.
+
+**Reopens.** A `# Panics` text that passes the check and that a verifier finds wrong.
+
+**Checked against.** `tools/oracle_patch.py` `clauses` (the classes, the claim, and that a `differ` line no clause names fails); `bash docs/parity/ferrum-state/conformance/panics-clauses/run.sh`, whose output is `clauses.out`, run on the crate now and at de659b88 with the same outcomes; `bash docs/parity/ferrum-state/conformance/panics-clauses/blind-copy.sh`, whose copy compiles; `python3 .claude/hooks/guard.py paths implementer` on `.scratch/panics-blind/`; the ledger's rows of delta/ID, V, ID2 and V2.
+
+Decided by the consultant, at S5 call 14 of `ferrum-view`.

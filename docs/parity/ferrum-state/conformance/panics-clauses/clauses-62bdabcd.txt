@@ -1,0 +1,10 @@
+# The `# Panics` text of `EditorState::facet` on `Invalid tab size 0`, as commit 62bdabcd has it: one line per clause.
+# P: the read panics; R: it returns.
+P1 differ read == 'tab' and tab == '0' => 'Invalid tab size 0' in patched
+P2 differ read != 'tab' and tab == '0' and lists == 'yes' and phase == 'new' and not (dep == 'doc' and change == 'doc') and not (dep == 'sel' and change != 'none') => 'Invalid tab size 0' in patched
+P3 differ read != 'tab' and tab == '0' and lists == 'yes' and phase == 'mid' and inold == 'yes' and (a == 'none' or order == 'after' or a != 'differ' or acmp == 'always') => 'Invalid tab size 0' in patched
+R1 same tab == '4'
+R2 same read != 'tab' and lists == 'no'
+R3 same read != 'tab' and phase == 'create'
+R4 same read != 'tab' and phase == 'new' and (dep == 'doc' and change == 'doc' or dep == 'sel' and change != 'none')
+R5 same read != 'tab' and phase == 'mid' and (inold == 'no' or a != 'none' and order == 'before' and not (a != 'differ' or acmp == 'always'))
