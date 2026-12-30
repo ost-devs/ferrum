@@ -1670,3 +1670,77 @@ The consultant, at S5 call 5, as E319 asks once a call passes 1.3 of its figure.
 **Binding text.** `docs/parity/ferrum-view/plan.md`, "S5: the calls": "What every call reads", the figures of rows 6 to 18, the row "S5".
 
 **Checked against.** The ledger rows of S5 calls 1 to 4 (`docs/progress/ledger.jsonl`, tokens 298,801, 237,602, 245,432 and 276,943). The plan's figures of rows 6 to 18, read before refitting. The command, run in this call on this file after the entries "(1)" and "(2)": 22,839 bytes and nine headings with a **Decision.** paragraph; the entries whole from "S5 (1)" on, 77,644 bytes (`wc -c`).
+
+## 2026-12-30 · S5 call 6 (1): D4 (4), where bidi order is computed; Q96, Q100, Q165; `view.imp.013`
+
+The consultant, at S5 call 6 (`question ferrum-view`).
+
+**Question.** D4's last part (`docs/foundation/ferrum-foundation.md` §6): cm6 computes a line's bidi order itself (`mirrors/cm6/view/src/bidi.ts`) while the browser computes the order it displays; in Ferrum a surface's text system also computes one. Where is each order computed, and from what? With it: Q96 (the analysis departs from UAX #9 in rules and classes the candidate `view.imp.013` did not name), Q100 (an `auto` isolate holding one marked by CSS alone gets one direction from the analysis and another from the browser), Q165 (whether a span level below 0 is an input), and `view.imp.013` itself, a candidate whose point was this call.
+
+**Decision.** `design.md` §3.6.
+- *The core computes the order its logic reads*: `bidiSpans`, cm6's `computeOrder` with the facet's isolates and `textDirectionAt`, read by visual motion, `coordsAtPos`, `posAtCoords`, the selection layer and the hover side. The surface is never asked for an order or a level.
+- *The surface computes the order it displays*, with its text system's UAX #9, per visual row after wrapping, from the text, the base direction it answers (question 3), and the isolates its drawn marks make as HTML and CSS make them (`dir`, `unicode-bidi: isolate`), with HTML's rule for `dir=auto`. D7's form (call 9) carries the `dir` attribute and the `direction` and `unicode-bidi` properties this needs.
+- *Q96, Q100.* Reproduced: where cm6's analysis and the browser's display differ, the cursor disagrees with the text as in cm6. Q96's rules and classes are now named in `view.imp.013`. Q100: each order a fixture records is checked against its own producer, the spans against the core and `view.visualOrder` against the fake's display, which follows Chromium's rules, so F0103 is checked whole. One source for both is `view.imp.048`, a candidate at the first surface crate's plan.
+- *`view.imp.013`* (the full UAX #9 in the analysis) goes from candidate to scheduled for the improvement delta, with the standard's test data and Chromium's displayed order as its reference.
+- *Q165.* A level is unsigned and the level a cursor gives `find` is an `Option`: no span cm6 builds has a negative level, and the constructor is internal (D15). Mutant row 311 of `raw/motion-mutants.jsonl` is equivalent, as its text says it would be under this answer.
+
+**Why.**
+- *The core's order.* Cursor motion, caret placement and selection drawing are behavior the person editing meets on every surface; the foundation classes bidi ordering as behavioral parity (`ferrum-foundation.md` §2). Asking a surface would make them depend on its text system and its Unicode version, and the 35 fixtures of `view.EditorView.moveByChar.B11` and the rest of `motion` could only check the fake.
+- *The surface's order.* What is displayed is laid out by the text system, which reorders after it wraps lines (UAX #9 L1, L2) and shapes each run; a native text system does both from the text, as the browser does for cm6. Driving the display from the core's levels would put cm6's reduced classes into what the person reads: Latin accents, Arabic presentation forms and astral right-to-left scripts typed as left-to-right (Q96, F0107). That is worse than cm6, whose display is the browser's full UAX #9. A text system that takes only a string can still be given isolates, by the characters U+2066 to U+2069 that UAX #9 defines them by (a fact of the standard, which is not mirrored).
+- *The isolates of the display.* In cm6 they come from the drawn marks' markup, not from the facet; `@codemirror/language` gives the same marks to both, with `dir` and the class `cm-iso` (`mirrors/cm6/language/src/isolate.ts:125-127`, `mirrors/cm6/view/src/theme.ts:175-177`), and cm6 documents that an application must (`mirrors/cm6/view/src/editorview.ts:1125-1131`). Taking them from the facet instead would have the core evaluate the facet's function inputs for every drawn line at every redraw, more often than cm6 calls them (D14), and would change cm6's display for an application that marks an isolate in one place only. That is a change of the render model, weighed with the first surface (`view.imp.048`).
+- *HTML's `dir=auto` rule over UAX #9's FSI rule.* It is what Chromium displayed in all 23 `view.visualOrder` reads, F0103 among them, so the fake can be checked whole. FSI's rule (skip every nested isolate) agrees with the analysis and is the better candidate, in `view.imp.048`.
+- *`view.imp.013` scheduled.* With the display following UAX #9, the analysis is the side that differs, and every difference is a place where the caret is drawn away from the character it is at. Its reason in cm6 is bundle size (`bidi.ts:44-46`), which does not hold natively. It does not change the public API (spans keep `from`, `to`, `level`), so D16 places it in the delta on a floor shown equal, as D2's cluster rule was. Its reference runs: the standard's test data for plain lines, and isolates as UAX #9 defines them.
+
+**Alternatives.**
+- *The surface computes the order the core reads* (a contract question). Lost: motion the same on every surface, and the fixtures' check of it.
+- *The surface displays in the core's order.* Lost: a display at cm6's level until the delta, for every line Q96 lists; and each surface would need to shape run by run.
+- *The display isolates from the facet now.* Lost: D14's call counts, and cm6's display for applications that mark one place only; it stays possible through `view.imp.048`.
+- *`view.imp.013` adopted in the design.* Lost: a floor shown equal before the change, which D16 asks for when the API does not depend on it.
+
+**Confidence.** High on the split. High on the display's isolates following cm6's markup, which the 23 reads can show. Medium-high that native text systems display isolates marked by U+2066 to U+2069 and give rectangles across them; call 7's `rust-researcher` run reads it. High on Q165.
+
+**Reopens.**
+- The maintainer's answer to the D4 draft.
+- Call 7's run showing a text system of the first surfaces that cannot display such isolates or report rectangles of a range across them.
+- A fixture's `view.visualOrder` read that the fake cannot give by the rules of `design.md` §3.6.
+- `view.imp.013`'s reference run changing a fixture outside its behaviors.
+
+**Expectations.** None new.
+
+**Binding text.** `docs/parity/ferrum-view/design.md` §3.6, and the pointers to it in §3 and §3.2. `raw/improvements.jsonl`: `view.imp.013` (scheduled, its `cm6`, `better`, `basis`, `when`, `reference`), `view.imp.048`. `plan.md`, the row of call 7: the text systems its run reads. The D4 draft, part 4. `questions.md`: Q96, Q100 and Q165 removed.
+
+**Checked against.** `mirrors/cm6/view/src/bidi.ts` read whole; `extension.ts:297-340` (`getIsolatedRanges`, `resolveIsolates`); `editorview.ts:790-796`, `:839-870`, `:1125-1132`; `decoration.ts:20-34`; `theme.ts:175-177`; `mirrors/cm6/language/src/isolate.ts:79`, `:124-128`; `cursor.ts:60-100`; `layer.ts:171`; `tooltip.ts:684`. The 23 fixtures holding `view.visualOrder`, counted by a script over `fixtures/*.jsonl` (all in `motion`: F0042, F0045, F0069 to F0084, F0103 to F0107), and the op's header in `oracle/cm6/motion/interp.ts:89-92`. The rows `view.imp.004`, `.009`, `.013` and `view.cm6.044.d1` to `.d4`, read whole.
+
+## 2026-12-30 · S5 call 6 (2): motion and isolates on mixed-direction lines; Q70, Q90, Q95, Q97, Q101, Q102, Q164, Q195
+
+The consultant, at S5 call 6 (`question ferrum-view`).
+
+**Question.** What Ferrum does where cm6's bidi motion and isolates give results that look unintended: visual motion that shuttles or cycles without reaching the line's end (Q95, Q102, Q195), and `moveByChar` with a predicate that never returns there (F0157 of `fixtures/motion.jsonl`, Q195's probe for `moveByGroup`); one call reading the first line's direction for the lines it crosses (Q97); the hover side compared across two units (Q70); isolate trees that depend on other inputs' marks (Q90, Q101); and a write of `processNeutrals` into an earlier isolate (Q164).
+
+**Decision.** Every single call that returns gives cm6's result; each better result is a row of `raw/improvements.jsonl`.
+- *Q95, Q102, Q195.* The shuttles and cycles are reproduced. Where cm6's `moveByChar` with a predicate does not return, the floor runs cm6's loop and F0157 is not run (`raw/decisions.jsonl` `view.cm6.028.d1`, D11 (a)). `view.imp.044`, scheduled for the improvement delta, makes every walk reach the line's end; the crate's first release tag waits for it. Q102: `ferrum-state`'s cap of a cursor's level at 6 (`state.cm6.074.d1`) stays the floor, and the improvement works in the view's lookup. Q95's out-of-order spans are `view.imp.013`'s.
+- *Q97.* Reproduced; reading each line's direction is `view.imp.046`, scheduled.
+- *Q70.* Reproduced; comparing in line offsets is `view.imp.045`, scheduled.
+- *Q90, Q101.* `getIsolatedRanges` is cm6's, splits and merges included. Q101's deduction is refuted by its fixtures: the walk keeps each inner isolate inside its parent by splitting (F0221, F0229, F0232, F0240 of `fixtures/extension.jsonl`), which is the containment `emitSpans` relies on (`bidi.ts:116-117`). Isolates from each mark's own range is `view.imp.047`, a candidate at the delta.
+- *Q164.* Reproduced, with `view.cm6.044.d3`'s state between analyses. `view.BidiSpan.B30` joins `view.imp.009`'s behaviors, whose bound on W5's read is expected to make the write unobservable.
+
+**Why.**
+- *The cycles.* `moveVisually` returns a cursor that `BidiSpan.find` places back in the span before it when two spans hold the index at the cursor's level (`bidi.ts:103`, `:438`, `:462`; Q195's probe, cases `order.*`), or when the cursor's level was capped (Q102, F0251, F0252). cm6's comment accepts unreachable positions (`bidi.ts:412-426`), not a walk that never ends. The person editing meets it on a line with two adjacent isolated nodes of one direction, which `@codemirror/language`'s isolates can make, where group motion freezes the editor (Q195).
+- *Why the floor keeps the loop.* No rule can stop the loop only where cm6 never returns: a predicate is the application's code with state of its own (`moveBySubword`'s counters, `mirrors/cm6/commands/src/commands.ts:114-139`). A predicate that rejects after any number of laps returns in cm6, and a cut at any number would differ from it. The fix is in the walk, which changes results of calls that return (the shuttle), so it is an improvement and D16 places it after a floor shown equal. No person editing runs `ferrum-view` before its delta: no surface or application starts before the foundation is complete (`ferrum-foundation.md` §5). The release tag waits so that none is published with the loop.
+- *Q97, Q70.* Each is a value read from the wrong place, with no reason in cm6's code or `CHANGELOG.md`, and each patch is one line that the harness can run.
+- *Q90.* The split follows the nesting order of `RangeSet.spans`, the same order in which cm6's drawing splits marks into elements (`decoration.ts:22-26`), so in cm6 the display's isolates probably split alike (a deduction, not run). Whether a mark should be one isolate needs a rule for marks that cross, so it waits for a reference.
+
+**Alternatives.**
+- *A deviation that stops `moveByChar` after the walk revisits a cursor.* Lost: cm6's result for every predicate that rejects on a later lap, a difference no class of D11 allows.
+- *`view.imp.044` adopted in the design.* Lost: the floor shown equal first; the shuttle's fixtures (`view.EditorView.moveByChar.B21`, F0247 to F0254) would need their reference before the code.
+- *Reading each line's direction, or the hover in line offsets, now.* Lost: the same order of floor then delta, for a one-line change.
+
+**Confidence.** High on reproducing each single call. Medium-high that one patch of the lookup makes every walk progress: Q95's cycle comes from spans out of visual order, and its reference run may need `view.imp.013`'s ordering with it, which its `when` allows. High on Q101's refutation for the shapes run; the containment for every input is a deduction from the code.
+
+**Reopens.** `view.imp.044`'s reference run showing a walk that still does not reach the line's end. A consumer that runs `ferrum-view` before its improvement delta. A predicate in a mirrored package that a lap rule would have settled exactly.
+
+**Expectations.** None new.
+
+**Binding text.** `raw/decisions.jsonl` `view.cm6.028.d1`. `raw/improvements.jsonl`: `view.imp.009` (`behaviors`, `note`), `view.imp.044` to `view.imp.047`. `questions.md`: Q70, Q90, Q95, Q97, Q101, Q102, Q164 and Q195 removed.
+
+**Checked against.** `mirrors/cm6/view/src/cursor.ts:76-110` (`moveByChar`, `byGroup`); `mirrors/cm6/commands/src/commands.ts:90-160` (`toGroupStart`, `moveBySubword`); `bidi.ts:98-113`, `:238-277`, `:427-463`; `extension.ts:300-321`. Fixture F0157 of `fixtures/motion.jsonl` read whole (`{"timeout": 3000}`, `moveByChar` with `fn.by` on Q95's line). The behaviors named, with their fixtures, from `raw/behaviors.jsonl`. `python3 tools/check_refs.py`: 0 findings. `tools/spec_check.py:864-870`, which reads the fixtures of a decision row as `<chunk>:<id>`.
