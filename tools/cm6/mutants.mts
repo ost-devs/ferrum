@@ -1,6 +1,6 @@
 // The run of a chunk's mutants for tools/spec_mutants.py (docs/parity/ferrum-view/plan.md, step T8):
 //   npx tsx --tsconfig .harness/<package>/tsconfig.json tools/cm6/mutants.mts <crate> <chunk> --copy <dir>
-//       --mutants <mutants.json> --out <rows.jsonl> [--ids <id>,...] [--fixtures <file>] [--every] [--cut <f>] [--min-ms <ms>]
+//       --mutants <mutants.json> --out <rows.jsonl> [--ids <id>,...] [--fixtures <file>] [--every] [--cut <f>] [--min-ms <ms>] [--reach <file>]
 // <dir> is a copy of the harness whose cm6 source tools/cm6/mutate.cjs rewrote into one schema of every mutant of the
 // chunk; <mutants.json> its output. The page runs the copy's bundle (tools/cm6/browser.ts, `harness`, with `deep`: an
 // interpreter's relative imports of the harness's cm6 modules resolve in the copy too).
@@ -18,6 +18,8 @@
 //    entry no fixture reached is `survived` with no fixture (`reached: 0`). Later batches are not run once it is
 //    killed. A program that throws in the page is a different output like any other. --every: every fixture of the
 //    chunk runs for each mutant, whether it reached the entry or not (the trial of the selection, M105).
+// --reach <file>: only the plain run, then one line per fixture, {id, hits: [entries]} (hits null for
+// a timeout fixture), and no mutant run (<out> left empty; tools/spec_mutants.py --reach, plan.md "S4, combinations").
 // Rows written to <out>, one per mutant: {id, file, line, kind, symbol, entry, op, outcome, fixture, reached, ms}
 // (`reached`: the fixtures that reached the entry; `ms`: the mutant's wall time). Printed: the plain run's time, then
 // one line per 50 mutants.
@@ -55,10 +57,13 @@ try {
     process.exit(1)
   }
   console.log(`plain run: ${all.length} fixtures in ${Date.now() - t0} ms (${all.filter(f => isTimeout(f.output)).length} timeout fixtures left out)`)
+  if (opt("--reach")) {   // only the plain run's reach: one line per fixture, its entries (null for a timeout fixture)
+    writeFileSync(resolve(opt("--reach")!), all.map((fx, i) => JSON.stringify({id: fx.id, hits: plain[i] ? [...plain[i]!.hits].sort((a: any, b: any) => a - b) : null}) + "\n").join(""))
+  }
   writeFileSync(out, "")
   const size = Math.max(1, Number(process.env.FERRUM_PAGES) || 4)
   let n = 0
-  for (const m of mutants) {
+  for (const m of opt("--reach") ? [] : mutants) {
     if (only && !only.has(m.id)) continue
     const s = Date.now()
     const reach = all.map((fx, i) => [fx, plain[i]] as const).filter(([, p]) => p && (every || p.hits.has(m.entry)))

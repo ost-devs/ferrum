@@ -6,6 +6,7 @@ the chunk's units no fixture pins.
     python3 tools/spec_mutants.py <crate> <chunk> --ids <id>,... --write [--cut <f>] [--min-ms <ms>] [--fixtures <file>]
     python3 tools/spec_mutants.py <crate> <chunk> --set-survived <id>,... --why <text>
     python3 tools/spec_mutants.py <crate> <chunk>|all --check
+    python3 tools/spec_mutants.py <crate> <chunk> --reach <out.jsonl> [--without <generator>]
     (each takes --raw <dir>, a copy of docs/parity/<crate>/raw/ read and written instead, for a trial)
 
 A copy of the harness (tools/oracle_patch.py `patched`, under .scratch/patches/<crate>/mutants-<chunk>/) gets every
@@ -30,6 +31,16 @@ of the chunk (or of every chunk with a mutants file, `all`) carries a non-empty 
 naming a behavior of raw/behaviors.jsonl whose own golden_note names the row's site in backticks
 (`<file>:<line>`, as tools/spec_check.py reads a coverage site's); printed per chunk: the survivors settled by
 `equivalent`, by `golden_note`, and those not, each listed; exit 1 when any is not.
+
+--reach <out> (plan.md "S4, combinations" (i), M131): only the plain run, which writes to <out> one line per fixture,
+{id, hits}, the branch entries its program reached (hits null for a timeout fixture), and prints for the chunk the
+pairs of entries of one unit (file and symbol of the mutants' entries) that some fixture reaches together, of the
+pairs the unit's entries make; then, as its own trial, each row of raw/<chunk>-mutants.jsonl whose `reached` differs
+from the count of fixtures whose line holds its entry (a row written before the fixtures that now reach it differs; a
+row that differs with no fixture added since is a defect of the reach). --without <generator> (a file of the chunk's
+list in order.json): the same pairs leaving out that generator's fixtures, found by running the chunk's generators in
+order in a copy under .scratch/mutants/<crate>-<chunk>/gen/ and counting the lines each appends; it stops if the copy's
+file does not hold the committed ids in their order. Printed: the pairs reached together with and without it, and the pairs only it reaches.
 
 Printed after the run, and by --report from the committed rows (or the file given): the mutants per outcome, the
 survivors per unit (`line kind op`, and how many fixtures reached the entry: 0 is an entry no fixture reaches), then,
@@ -127,6 +138,73 @@ def check(raw, chunks):
     if failed: sys.exit(1)
 
 
+def generator_ids(crate, chunk, gen):
+    """The ids of the fixtures `gen` writes: the chunk's generators run in order in a copy, each one's appended lines."""
+    order = json.load(open(os.path.join(ROOT, "docs", "parity", crate, "oracle", "cm6", "order.json")))
+    gens = order["chunks"][chunk]
+    if gen not in gens: sys.exit(f"--without: {gen} is not in {chunk}'s list of order.json: {gens}")
+    work = os.path.join(ROOT, ".scratch", "mutants", f"{crate}-{chunk}", "gen")
+    import shutil
+    shutil.rmtree(work, ignore_errors=True); os.makedirs(os.path.join(work, "docs", "parity"))
+    shutil.copytree(os.path.join(ROOT, "docs", "parity", crate), os.path.join(work, "docs", "parity", crate))
+    shutil.copytree(os.path.join(ROOT, "tools"), os.path.join(work, "tools"))
+    for link in (".harness", "mirrors"): os.symlink(os.path.join(ROOT, link), os.path.join(work, link))
+    fx = os.path.join(work, "docs", "parity", crate, "fixtures", chunk + ".jsonl")
+    tsconfig = os.path.join(".harness", order["package"], "tsconfig.json")
+    ids = lambda: [json.loads(l)["id"] for l in open(fx, encoding="utf-8").read().split("\n") if l.strip()]
+    open(fx, "w").close()   # the first generator writes the file afresh; from empty, each one's lines are those it appends
+    mine = None
+    for f in gens:
+        before = len(ids())
+        r = subprocess.run(["npx", "--yes", "tsx", "--tsconfig", tsconfig, os.path.join("docs", "parity", crate, "oracle", "cm6", chunk, f)],
+                           cwd=work, capture_output=True, text=True, timeout=3600)
+        if r.returncode: sys.exit(f"generator {chunk}/{f} failed: {(r.stderr or r.stdout)[-300:]}")
+        if f == gen: mine = set(ids()[before:])
+    committed = [json.loads(l)["id"] for l in open(os.path.join(ROOT, "docs", "parity", crate, "fixtures", chunk + ".jsonl"), encoding="utf-8").read().split("\n") if l.strip()]
+    if ids() != committed:   # the ids in order, not the bytes: a browser chunk's rows carry the build that ran them
+        sys.exit(f"the copy's fixtures/{chunk}.jsonl does not hold the committed ids in their order: {gen}'s ids cannot be told from it")
+    return mine
+
+
+def pairs(mutants, reach, leave=frozenset()):
+    """{unit: (entries, pairs reached together)} over the fixtures of `reach` not in `leave`."""
+    unit = {m["entry"]: (m["file"], m["symbol"]) for m in mutants}
+    entries = collections.defaultdict(set)
+    for e, u in unit.items(): entries[u].add(e)
+    together = collections.defaultdict(set)
+    for r in reach:
+        if r["hits"] is None or r["id"] in leave: continue
+        by = collections.defaultdict(list)
+        for e in r["hits"]:
+            if e in unit: by[unit[e]].append(e)
+        for u, es in by.items():
+            es = sorted(set(es))
+            for i in range(len(es)):
+                for j in range(i + 1, len(es)): together[u].add((es[i], es[j]))
+    return entries, together
+
+
+def reach_report(crate, chunk, raw, mutants, out, without):
+    reach = rows(out)
+    entries, together = pairs(mutants, reach)
+    possible = sum(len(es) * (len(es) - 1) // 2 for es in entries.values())
+    got = sum(len(t) for t in together.values())
+    print(f"{chunk}: {len(reach)} fixtures, {len(entries)} units, {sum(len(e) for e in entries.values())} entries; "
+          f"pairs of one unit's entries reached together by some fixture: {got} of {possible}")
+    path = os.path.join(raw, f"{chunk}-mutants.jsonl")
+    if os.path.exists(path):
+        count = collections.Counter(e for r in reach if r["hits"] for e in set(r["hits"]))
+        off = [(r["id"], r["reached"], count[r["entry"]]) for r in rows(path) if r.get("reached") is not None and r["reached"] != count[r["entry"]]]
+        print(f"rows of raw/{chunk}-mutants.jsonl whose reached differs from the fixtures holding their entry: {len(off)}"
+              + (f" (id, row, now): {off[:20]}" if off else ""))
+    if without:
+        mine = generator_ids(crate, chunk, without)
+        _, rest = pairs(mutants, reach, frozenset(mine))
+        left = sum(len(t) for t in rest.values())
+        only = sum(len(together[u] - rest[u]) for u in together)
+        print(f"without {without} ({len(mine)} fixtures): {left} of {possible} pairs reached together; {only} reached only by it")
+
+
 def main():
     a = sys.argv[1:]
     if len(a) < 2 or a[0] in ("-h", "--help"): print(__doc__); sys.exit(0 if a and a[0] in ("-h", "--help") else 2)
@@ -166,6 +244,13 @@ def main():
     open(mpath, "w").write(r.stdout)
     mutants = json.loads(r.stdout)
     print(f"{chunk}: {len(mutants)} mutants at {len({m['entry'] for m in mutants})} entries of {len(units)} units")
+    if opt("--reach"):
+        out = os.path.abspath(opt("--reach"))
+        cmd = ["npx", "tsx", "--tsconfig", tsconfig, os.path.join(ROOT, "tools", "cm6", "mutants.mts"), crate, chunk,
+               "--copy", copy, "--mutants", mpath, "--out", os.path.join(work, "reach-rows.jsonl"), "--reach", out]
+        sys.stdout.flush(); r = subprocess.run(cmd, cwd=ROOT)
+        if r.returncode: sys.exit(r.returncode)
+        return reach_report(crate, chunk, raw, mutants, out, opt("--without"))
     trial = any(k in a for k in ("--ids", "--draw", "--every", "--fixtures", "--write"))
     cut, min_ms = float(opt("--cut") or 10), float(opt("--min-ms") or 1000)
     cut, min_ms = (int(x) if x == int(x) else x for x in (cut, min_ms))
