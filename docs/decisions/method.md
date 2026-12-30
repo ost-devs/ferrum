@@ -5619,7 +5619,7 @@ The consultant, kind `method`, at the step boundary where `tools/ledger.py add s
 
 **Reopens.** Point 1: a resumed run flagged below 1.5 e (E314). Point 2: a planned mark that outlives the merge of its path (E315). Point 3: a trial that lists reads after return that no lazy op causes, or an escape of the class after the check lands (E316). Point 4: a question of a missing one-call op from the runs spawned after this commit, or a new op that a later reader finds wrong (E317).
 
-**Expectations.** E314, E315, E316, E317.
+**Expectations.** E314, E315, E316, E317. Settled: E310 and E292 revised, their partial results made final; E299 refuted. Two of its seven questions stated a cm6 result from no committed case, and no tool can see a result stated from an uncited trial. Neither lapse was under a decision. The guard that holds is mine: each fact a decision rests on is re-derived first.
 
 **Binding text.** Point 3: the header of `tools/cm6/program.ts`, "Reading every part of an input"; the plan row "S4, the lazy-read check" of `docs/parity/ferrum-view/plan.md`; the card's bullet "The interpreter" (`docs/parity/ferrum-view/cards/spec-auditor.md`). Point 4: that bullet, the rollout row and the S5 row of the plan, and `docs/workflow/specification.md` §5 item 5. Point 5: the rollout row of the plan. Points 1 and 2: `tools/ledger.py` `watch`, with its usage text and its row in `tools/README.md`; `docs/workflow/README.md` §5 "Stop-loss"; `.claude/skills/ferrum-run/SKILL.md` item 7; the line removed from `.claude/skills/ferrum-run/notes.md`. `tools/check_refs.py` `check` and `tracked`, with the `STALE` line of its docstring and its row in `tools/README.md`.
 
