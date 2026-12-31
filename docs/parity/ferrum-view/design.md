@@ -776,7 +776,7 @@ Record: `docs/decisions/ferrum-view.md` "2026-12-30 · S5 call 14 (3)".
 
 ### 11.1 The fake surface
 
-<!-- refs:planned crates/ferrum-view/tests/fake docs/parity/ferrum-view/oracle/surface docs/parity/ferrum-view/oracle/reentry -->
+<!-- refs:planned crates/ferrum-view/tests/fake -->
 
 **What it is.** One implementation of `Surface` (§10) that lays out the drawn editor (§6.2) with fixed measures, in a window of 800 by 600, and keeps a list of what it was asked and told. The replayer, the tests of this crate, and those of the crates above (D5: a command is tested on a view over it) use the same one.
 
