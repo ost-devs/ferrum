@@ -161,7 +161,7 @@ S5 is 18 consultant calls, one subject each, run one at a time in the order of t
 | 14 | The design (b) (*form*) | the error contract per precondition (`raw/throws.jsonl`), the checks a fixture cannot give, the native opportunities from the stack notes (`tools/spec_synth.py`), `ferrum-state`'s register rows `state.imp.004`, `.005`, `.006`, `.020` and `.009`, the need `raw/xc.jsonl` marks not offered, M96's trial; whether the core keeps resolved looks (`design.md` §5.4) | `raw/throws.jsonl`; the rows of `docs/parity/ferrum-state/raw/improvements.jsonl` named | 270,000 |
 | 15 | The replay rows (a) | `raw/replay.jsonl`: what each `how` means for this crate, and the rows of the ops of every chunk but `input` and `render` (433 at 2026-12-30), each in the terms of `design.md` §13; E16, E17, E38; Q198 (raised by the *Combination ops* run on `view` and `extension`, placed by call 4) | the output of `python3 tools/spec_facts.py ferrum-view`, which the orchestrator runs before the call, with the throw site of each error record (Runs ordered); the interpreters' headers | 470,000 |
 | 16 | The replay rows (b) | the rows of the ops of `input` and `render` (266), and of their ops only `api` that do not simply run (`design.md` §13.2: a read of the page, a result compared after a conversion); the three groups of fixtures `design.md` §4.7 leaves it to sort (element reuse); done, with one reference for the page Ferrum has (`design.md` §4.7) | as call 15; `design.md` §4.7, §6 and §13, and the rows of the ops the two chunks share with the eight written (`raw/replay.jsonl`), whose words they take | 430,000 |
-| 17 | The "Implementation" section of this plan | the units' order, the steps and their figures; the place of the combination fixtures by call 1's rule | as a `plan` call: `docs/workflow/implementation.md`, the closed summary of `docs/parity/ferrum-state/plan.md`'s implementation | 430,000 |
+| 17 | The "Implementation" section of this plan | the units' order, the steps and their figures; the place of the combination fixtures by call 1's rule; done | as a `plan` call: `docs/workflow/implementation.md`, the closed summary of `docs/parity/ferrum-state/plan.md`'s implementation | 430,000 |
 | 18 | The approval | the specification, once every run ordered has merged: each decision of S4 and S5 whose behaviors a later run corrected (their `corrected` fields), the 13 behaviors of chunks other than `render`, `heights` and `input` whose `golden_note` names a site in backticks, read against the card's form of Q181, the rates of both samples and of *Design facts*, and the whole `python3 tools/spec_check.py ferrum-view` | | 430,000 |
 
 **Runs ordered.** Each runs when the call that orders it has committed, beside the later calls, and merges before call 18. A price below that names no model was written for Opus 5.5: on Opus 5.6 it is multiplied by 1.8 (`docs/workflow/README.md` §5 "Budgets"), and the watcher's `--estimate` takes the product (*Theme resolution* 300,000, *Beside the fixtures* 360,000).
@@ -210,3 +210,150 @@ S5 is 18 consultant calls, one subject each, run one at a time in the order of t
 ### Expectations settled in this stage
 
 At T1b's trial: E225. At T4 and the pilot review: E232. At the pilot review: E233, E234, E235. At the end of S4's items 1 and 2: E220, E221, E228. At the join: E260, E268. At the end of item 4: E278, E279. At T8's trial: E280. At T8b: E286. At the survivors' last merge: E284, E289. At the second sample: E281, E285, E288, E290. At the pilot review of "S4, combinations": E310. At the first S5 call, from `verification.md` and S4's runs: E1, E2, E11, E13, E33, E312. At S5: E16, E17, E38. At S6 (a): E44, E145, E185, E186, E194, E205, E227, E306, E307, E308, E309.
+
+## Implementation (not begun)
+<!-- refs:planned crates/ferrum-view -->
+<!-- refs:planned docs/parity/ferrum-view/implementation.md -->
+
+Record: `docs/decisions/ferrum-view.md` "2026-12-31 · S5 call 17". What binds the code: `design.md`, `.claude/rules/decisions.md`, `.claude/rules/rust-naming-decisions.md`, `raw/decisions.jsonl`. What binds every crate: `docs/workflow/implementation.md` §2, §5, §7. The rules `ferrum-state` proved hold here as they are written there, read with this crate's names (`docs/parity/ferrum-state/plan.md`, "Standing rules for every stage that changes the crate": "A fixture that fails, and a check that is wrong", "The replayer", "Positions", "Ported tests and written tests", "Hand-off"); this section says only what differs.
+
+**It starts when** S6 has closed the specification and the code delta of `ferrum-state` ("Steps, in order", the paragraph after S6) has merged with the fixtures it changes here given again. If call 18 has the design read further before units are written (its condition on *Design facts*), that comes first.
+
+### What shapes the stage
+
+- **Most fixtures need a drawn editor.** Of about 8,300 fixtures, 1,244 create no view. The rest run only once the state of a view, its drawing and the fake surface all exist. So the work starts with what runs alone, then takes the shortest way to the first drawn editor, and the features come after it, each with all its fixtures running from its first line of code.
+- **The proof is the fixtures**, as for `ferrum-state`: whole programs whose output cm6 gave, or gave with the patch of what Ferrum does otherwise (`design.md` §4.7). Three things can make a replay pass or fail for a wrong reason here: the fake (kept honest by `design.md` §11.1), what is left out (the approved file), and the 698 outputs that replace a recorded one (a list a run makes).
+- **An op belongs to its chunk.** 171 names are used by more than one chunk, and in 113 of the 144 whose code can be compared the code differs. So an op is written per chunk; what the chunks share is the functions under it (mounting, an extension, a widget, a page action), in one module that each later test-writer extends.
+
+### Units
+
+In this order, one at a time: a unit's checks, then its code. `tools/impl_check.py` reads the table (`units`, with change 1 of "The tools first").
+
+| Unit | cm6 files | Items | Behaviors | Chunk, fixtures | cm6 tests | Modules | Ops begun here |
+|---|---|---|---|---|---|---|---|
+| U1 heights (pilot) | `decoration.ts`, `heightmap.ts` | 59 | 187 | `heights`, 937 | `test-heightmap.ts` | `decoration`, `heightmap`, `pattern`, `error` | |
+| U2 style | `theme.ts`, `attributes.ts` | 0 | 37 | none | none | `style`, `theme`, `attributes`, `element` | `render` |
+| U3 view | `extension.ts`, `keymap.ts`, `dom.ts`, `viewstate.ts`, `editorview.ts` | 142 | 421 | `extension`, 451; `view`, 621 | `webtest-extension.ts` | `extension`, `keymap`, `dom`, `viewstate`, `editorview`, `event`, `surface` | |
+| U4 render | `tile.ts`, `buildtile.ts`, `docview.ts` | 0 | 257 | `render`, 1,675 | `webtest-draw.ts`, `webtest-draw-decoration.ts` | `tile`, `buildtile`, `docview`, `drawn` | |
+| U5 motion | `bidi.ts`, `cursor.ts` | 8 | 141 | `motion`, 519 | `webtest-bidi.ts`, `webtest-coords.ts`, `webtest-direction.ts`, `webtest-motion.ts` | `bidi`, `cursor` | |
+| U6 input | `input.ts`, `domchange.ts`, `domobserver.ts`, `dropcursor.ts`, `rectangular-selection.ts` | 6 | 226 | `input`, 1,671 | `webtest-composition.ts`, `webtest-domchange.ts`, `webtest-events.ts` | `input`, `domchange`, `textinput`, `dropcursor`, `rectangularselection` | |
+| U7 decoration | `matchdecorator.ts`, `special-chars.ts`, `placeholder.ts`, `highlight-space.ts`, `active-line.ts` | 12 | 67 | `decoration`, 608 | none | `matchdecorator`, `specialchars`, `placeholder`, `highlightspace`, `activeline` | |
+| U8 gutter | `gutter.ts`, `panel.ts`, `dialog.ts` | 46 | 131 | `gutter`, 472 | none | `gutter`, `panel`, `dialog` | |
+| U9 layer | `layer.ts`, `draw-selection.ts`, `scrollpastend.ts` | 28 | 117 | `layer`, 519 | none | `layer`, `drawselection`, `scrollpastend` | |
+| U10 tooltip | `tooltip.ts` | 28 | 129 | `tooltip`, 728 | `webtest-hover.ts` | `tooltip` | |
+
+Counts of 2026-12-31, by the cm6 file of each row; `input`'s still grow (*The text window*). The orchestrator corrects them, and the test files' units from `raw/tests.jsonl`, when S6 has closed.
+
+Why this order:
+- **U1 first** because the height map runs with no view: 390 of the fixtures of `heights` and the 24 cases of `test-heightmap.ts`. `decoration.ts` goes with it, since the height map reads decorations.
+- **U2 before U3** because mounting a view resolves its looks, and the fake lays lines out by them (`design.md` §5.6).
+- **U3 before U4**: the state of a view decides what is drawn. At the end of U3 most programs stop where the drawing begins; at the end of U4 they run.
+- **U5 before U6**, since a press asks for the position under the pointer. **U6 before the features**: 196 fixtures of `gutter` and 383 of `tooltip` press a key or move the pointer, and only 45 of `input` draw a gutter.
+- U7 to U10 depend on little of each other. A program that reaches a later unit waits, and says which.
+
+**A chunk whose ops are written in two parts.** `heights`: U1's checks write the 68 ops its fixtures without a view use, U3's the other 65. `render`: U2's checks write the 77 ops of its 111 fixtures that mount no view, U4's the other 186. The part left is registered with a body of `todo!("U3")` (or `"U4"`), so that the list of ops is complete from the first step and the fixtures are `pending`.
+
+### The combination fixtures
+
+2,200 fixtures carry no behavior: 200 of each chunk, 400 of `input`. By call 1's rule:
+1. They run like any other from the step that writes their chunk's ops. One that reaches a unit not yet written stops at its `todo!()` and is `pending`; one that does not is gated at once. The replayer so finds, fixture by fixture, the earliest step at which every unit the program reaches exists. At hand-off none is pending.
+2. `tools/impl_check.py` prints them apart, per chunk and result. At the first replay of each code step the orchestrator copies the two lines (with behaviors, without) into the step's ledger row, before anything is fixed: E313 is measured from these.
+3. One that fails is traced to its first differing op and to the unit that op reaches. If every fixture of that unit with a behavior passes, the unit lacks a behavior: it gets a row marked `added` and a fixture through the chunk's generator ("What the unit found"). Repairing the code until the combination passes is not enough.
+4. An error thrown by the interpreter's own code is compared by name (`design.md` §13.5).
+
+### The tools first
+
+The orchestrator changes the tools before U0. Each change is accepted when it has been seen to fail on a defect made on purpose in a scratch copy, named in its ledger row, and when `python3 tools/impl_check.py ferrum-state tree` still passes. In `tools/impl_check.py`:
+1. `units`: `webtest-*.ts` count as cm6 tests; the modules come from the column "Modules" where the table has it; a unit without a chunk stays for `checks` and `code`, and is not given to `tools/conf_check.py`.
+2. `case_name` and `stem` take `webtest-` files; the name is that of `.claude/rules/rust-crates.md` Tests 3.
+3. `ported` asks for the 274 cases of class `LOGIC-ONLY` and `NEEDS LAYOUT`. A `DOM-ONLY` case (120) is not ported: 101 name behaviors that all have fixtures, which the tool verifies at `handoff` against the replay; the other 19 it prints with their reason, and the consultant reads them there.
+4. `annotation_scan` and `ferrum_pub.py`'s reader count `CONTRACT` items as in scope (108 beside the 210 `CORE`).
+5. An op whose body is `todo!("U<n>")` is pending for that unit. `checks` and `code` of a unit fail on an op left for it or for an earlier one, and `registry` reads the column "Ops begun here" as chunks of the unit's checks.
+6. `code` looks at the pending fixtures of every chunk begun so far, not of the unit's alone. With `--modules <names>` it checks one code step of a unit: no `todo!()` in those modules, 0 mismatches, and pending only at the modules left.
+7. Fixtures with no behavior are counted apart, in `checks`, `code` and `handoff`.
+8. An adopted row whose reference is `oracle/ferrum-page/` is counted from that list, not from `fixtures/improved/`.
+9. `skeleton`: `raw/throws.jsonl` has no `implicit` kind here; the approval call reads the `# Panics` texts against `design.md` §1.6.
+10. `core`: the language may live in another crate's `tests/replay/` ("The replayer").
+11. `handoff --since` takes a commit for the fake and one for the shared modules of the replayer, written after U1.
+
+`tools/trace_diff.py` and `error_entries` trace a fixture of `oracle/ferrum-page/fixtures.jsonl` on cm6 with the patch (`oracle_patch.patched`, `REPLAY_HARNESS`; `nodes.patch` too for `render`): against plain cm6 the first difference would be the patch's own.
+
+### Steps
+
+All at effort `high`: no deterministic check shows every error of any of them. One worker at a time, because a half-written module stops the build and the replay of whoever else works in the tree, and a worktree has no harness and no mirrors. The orchestrator's tools and cards run beside a worker.
+
+**U0, the skeleton.** An `implementer`, two runs in sequence. (a) the crate and the workspace member; the modules cm6 has no file for (`error`, `pattern`, `surface`, `event`, `element`, `drawn`, `style`) and the values (`attributes`, `decoration`, `heightmap`, `bidi`, `dom`). (b) every other module of `design.md` §9.1, `__test` with what the `test` and `identity` rows of `raw/replay.jsonl` need, and `docs/parity/ferrum-view/implementation.md`. Every public item has its signature, doc comment, annotations and `# Panics` text; every body is `todo!()`. The facets are defined in the order of `design.md` §9.6. Each method of `Surface` lists the cm6 call sites it replaces. Check: `impl_check skeleton`. Then a consultant call approves the signatures against `design.md` §1.6, §9 and §10.
+
+**R, the replayer's core.** A `test-writer`. It reads `ferrum-state`'s replayer where it is, and copies none of it: the test target of this crate declares `#[path = "../../ferrum-state/tests/replay"] mod replay { … }` with the modules it uses, whose own paths (`crate::replay::…`) then hold as written, and its own modules sit beside it. So `ferrum-state`'s language, conversions, driver and ops have one text. Its items:
+1. `crates/ferrum-state/tests/replay/driver.rs` takes the crate's name and its list of chunks from the target that runs it. Nothing else changes there: the report of `ferrum-state` is byte for byte the same before and after, which the orchestrator compares, and the change is listed in its `implementation.md`.
+2. The driver of this crate: one page to a program (`design.md` §13.1), the ops of `tools/cm6/page.ts`, the list of `oracle/ferrum-page/`, the rules of `design.md` §13.3 to §13.6, each with a literal test.
+
+Check: `impl_check core`.
+
+**F, the fake**, after U2's code. A `test-writer` writes `ferrum-view-fake` (`design.md` §11.1); before its card the orchestrator commits the empty package, its place in the workspace and the dev-dependency, which the role cannot write. What can be tested with no view has tests of its own: advances, rows and rectangles from `oracle/cm6/metrics.json`, the order in a row from the reads of `oracle/design/bidi-order.rs`. The comparison with the 871 rows of `oracle/surface/answers.jsonl` is written now as a test target `surface` of this crate, runs its programs through the replayer, and is pending until U4.
+
+**Each unit.**
+1. *Checks*, by a `test-writer` that has not seen the unit's code: the chunk's ops, the unit's ported cases, its written tests ("Written tests" below). Committed before the unit's code. Check: `impl_check checks <unit>`.
+2. *Code*, by an `implementer`: whole functions ported from cm6's source, not from the rows. It lists in `implementation.md` each mechanism of `design.md` §12.1 it replaced, each case of cm6 with no behavior row, each check it believes wrong. Check: `impl_check code <unit> --since <commit>`, with `--modules` for a step that is not the unit's last.
+3. *What the unit found*, only when the consultant names a case (as `ferrum-state` ran it: `git show a512703:docs/parity/ferrum-state/plan.md`, "Each unit", step 3).
+
+A question blocks only what it names. The consultant is called once per unit, after its code, with everything the unit raised, and before that only for a question that stops the code step.
+
+**The steps of a unit with more than one run.**
+- U3 checks: the 65 ops left of `heights`; chunk `extension`; chunk `view`. U3 code: `extension`, `keymap`, `dom`, `event`; then `viewstate`; then `editorview`, with the construction of the input state, which mounting reaches.
+- U4 checks: the 186 ops left of `render`, in two runs; then two runs of written tests (below). U4 code: `tile`; `buildtile`; `docview` and `drawn`, whose run ends with every fixture that was waiting for a drawing. This last step is the first at which the core and the fake meet. With the drawn tree equal, a difference in the target `surface` is the fake's, and is repaired by its author with a run of the page beside it. That target passes whole before U5.
+- U5: `bidi.ts` with `webtest-bidi.ts`, then `cursor.ts` with the rest, for checks and for code.
+- U6 checks: the ops in two runs by the parts of `input.ts` ("S2: the chunks"). U6 code: `input.ts`; then the other four files.
+- U8 code: `gutter.ts`; then `panel.ts` and `dialog.ts`.
+
+### Written tests
+
+`design.md` §11.2 says what each shows and where its values come from. When each is written:
+
+| With | Tests |
+|---|---|
+| U4's checks, first run | the 4,050 pairs and 90 throws of `oracle/reentry/matrix.jsonl`, with the 10 rows of `ferrum.jsonl` in place of theirs, by one driver that reads the files, pending like fixtures where they reach a later unit |
+| U4's checks, second run | a view closed from inside; nothing keeps a dropped view alive; the messages of Ferrum's own; depth; work bounded by what is drawn |
+| U8's checks | the target of a press that has left the column |
+| U10's checks | later work (a waker, a `poll()` with nothing to do, a late answer) |
+| the unit of the row | the deviation rows with no fixture; the behaviors with a `golden_note` that Ferrum can express |
+
+They come with U4 and not at the end because the rule they test, that no cell of the view is held while the application's code runs (`design.md` §9.2), shapes all the code of the core: a breach found after ten units would be repaired in all of them.
+
+### The pilot, and what is read after it
+
+U1 is the pilot, with U0 and R before it. The consultant's review reads: the cost of each step against its figure; the rounds of wrong checks; the questions; what each card lacked or carried unused; and whether two runs of one chunk's checks cost less as one (the fixed part below is half of most). It refits the figures. Two later points measure what U1 cannot, and the interval review nearest to each reads it: the first ops that go through the fake (U3's checks), and the first drawing (U4's code).
+
+### Budgets
+
+Tokens, as `docs/workflow/README.md` §5 counts them; the price is the figure times 1.8 for Opus 5.6. Checks: 270,000 for a run, 2,700 for an op whose name is new, 1,350 for one whose name an earlier chunk wrote, 1,700 for a ported case. The three constants are fitted on the five checks steps of `ferrum-state`, which they give within 13%; the figure for a name already written is a guess the pilot cannot test and U3 does. Code: 490 for each line of cm6 that is neither blank, a comment nor in a dropped unit, which gives `ferrum-state`'s four code steps within 14%.
+
+| Step | Runs, in thousands | Price of the step |
+|---|---|---|
+| U0 skeleton | 350, 400 | 1,350 |
+| R | 250 | 450 |
+| U1 heights | checks 490; code 110 (`decoration`), 300 (`heightmap`) | 1,620 |
+| U2 style | checks 480; code 300 | 1,400 |
+| F the fake | 350 | 630 |
+| U3 view | checks 450, 520, 550; code 320, 280, 320 | 4,390 |
+| U4 render | checks 500, 500; written 300, 300; code 170, 240, 320 | 4,190 |
+| U5 motion | checks 620, 450; code 160, 160 | 2,500 |
+| U6 input | checks 500, 500; code 300, 280 | 2,840 |
+| U7 decoration | checks 490; code 170 | 1,190 |
+| U8 gutter | checks 580; code 210, 140 | 1,670 |
+| U9 layer | checks 440; code 170 | 1,100 |
+| U10 tooltip | checks 520; code 340 | 1,550 |
+| a round of a check that is wrong | 60 | 110 each, counted apart |
+| what a unit found | 40, and 40 for each case | 70 and 70 |
+
+The 39 runs come to about 25 million. With some 20 rounds, the units' findings and some 25 consultant calls at 430,000, the stage is expected at about 39 million, against 64.6 for the specification so far.
+
+A run above 200,000 before the factor is not cut further where a cut would only repeat the fixed part. It marks a checkpoint at each group of ops or each file.
+
+### The end
+
+In order: the orchestrator writes `fixtures/no-counterpart.jsonl` from the replayer and lists the lines of `src/` no check reaches; the consultant, in one call, approves the file by reason, judges the lines, sets to `adopted` the rows `view.imp.006`, `.012` and `.100`, whose results are in the code, and makes the end-of-stage review; the rounds it names; `handoff` passes whole. To `ferrum-state`'s hand-off list this crate adds:
+- the ten chunks at 0 mismatches and 0 pending, the combination fixtures included, and the 698 of `oracle/ferrum-page/fixtures.jsonl` compared with their output there; the target `surface` and the tests of `oracle/reentry/` passing whole;
+- every change to the fake after its first commit names the run of the page it rests on (`design.md` §11.1);
+- the `Send` and `Sync` list of `design.md` §9.5 compiled both ways;
+- `THIRD-PARTY-NOTICES.md` holds the notice of each `@marijn` or cm6 dependency whose code was ported.

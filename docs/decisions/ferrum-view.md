@@ -2913,3 +2913,35 @@ Decided by the consultant.
 **Binding text.** `design.md` §1.3, §11.2; `raw/improvements.jsonl` `view.imp.026` (note), `view.imp.103`.
 
 **Checked against.** `matrix.jsonl`, the "throw" rows of the six kinds; `mirrors/cm6/view/src/docview.ts:127-130`, `:581-587`; `mirrors/cm6/view/src/tile.ts:478-481`; `fixtures/view.jsonl` F0040. The table was recorded on cm6's desktop path, whose page types into its own text before cm6 reads it: the "throw" row of `EditorView^inputHandler` shows a "z" the document never had. So both tests take a row from `ferrum.jsonl`, cm6 on Ferrum's path, where that run gives another one.
+
+## 2026-12-31 · S5 call 17: how the implementation runs
+Decided by the consultant.
+
+**Question.** In what order is `ferrum-view` built, who writes what, how is each step checked, and what will it cost?
+
+**Decision.** Ten units, one at a time, each with its checks written before its code by somebody who has not seen that code. The order is the shortest way to a drawn editor, and then the features: heights (the pilot), style, the view, the drawing, cursor motion, input, decorations, gutters, layers, tooltips. Before them come the changes to the checking tool, the skeleton and the program that replays the fixtures; the fake surface comes after the styles. About 39 million tokens are expected, in 39 worker runs, some 20 repairs of checks and some 25 consultant calls.
+
+**Why.**
+- *`ferrum-state`'s order does not carry over.* There each group of fixtures ran as soon as its own unit existed. Here only 1,244 of 8,302 fixtures run without a mounted view. Until a view can be drawn, most of the evidence is silent, so whatever is not needed for the first drawing waits.
+- *Heights are the pilot* because they are the one large part that runs alone: 390 fixtures and 24 cases of cm6's own tests, over code dense enough to price the rest.
+- *Two groups of fixtures are begun before they can end.* The programs that need no view are used at once; the operations left are marked with the unit that will write them. So nothing is forgotten, and the pilot does not wait for the fake surface.
+- *Input comes before gutters and tooltips*, although a person would call it the last piece: 579 of their programs press a key or move the pointer, and only 45 of `input`'s draw a gutter.
+- *The tests of re-entry come with the first drawing.* They show that an application's function may call the view while the view is calling it. In Rust, a wrong answer there is a crash, and the rule shapes all the code of the core. Found at the end, it would be repaired ten times.
+- *One replayer, read from where it is.* `ferrum-view`'s tests include `ferrum-state`'s modules by path. A copy would be repaired in one place and not in the other.
+- *Combination fixtures* (call 1's rule) need no list of what each one reaches: a program that arrives at a part not yet written says so by itself, and every other one counts from that moment.
+- *The cost* is computed from what `ferrum-state`'s steps really cost. Half of most test-writing runs is reading that does not depend on their size, so runs are not cut small.
+
+**Alternatives.**
+- *One unit per group of fixtures, in the specification's order.* Lost: the first four units would be written without a program that runs.
+- *Everything the drawing needs as one unit.* Lost: about 3,000 lines of cm6 before the first check of any of them; the heights, the styles and the state of the view can each be shown first.
+- *The fake surface first of all.* Lost: nothing could test it, and the pilot does not need it. It comes when the styles it lays out by exist.
+- *A crate for the shared replayer.* Lost for now: it would move files that several tools and `ferrum-state`'s gates name, to save compiling them once more. It is the better form if a third crate finds the shared path in its way.
+- *Several workers at a time on gutters, layers and tooltips.* Lost: they share one build, which a half-written module stops, and a separate copy of the tree lacks the harness and cm6's source.
+
+**Confidence.** High on the order and on the combination rule. Medium on the figures: three constants fitted on five steps, and a guess for operations whose name an earlier group already has. Medium on the first meeting of core and fake, where two new things are debugged together; the 871 recorded layouts of Chromium are there to tell one's fault from the other's.
+
+**Reopens.** The pilot review, which refits the figures and may join two runs of one group. A unit whose fixtures wait, in number, for a unit placed after it. *Design facts* or call 18 finding the design wrong at the rate that orders more reading.
+
+**Binding text.** `docs/parity/ferrum-view/plan.md` "Implementation".
+
+**Checked against.** `tools/impl_check.py`: `units` (run on the new table: it reads nine of the ten units, drops U2, which has no chunk, and finds no `webtest-` file and cm6's file names for modules, which are changes 1 and 2), `ported`, `annotation_scan`, `registry`, `checks`, `code`, `skeleton`, `core`, `improved_counts`, `error_entries`, `tests_unchanged`, `handoff`, each read for the change that names it; `units`' callers in `tools/conf_check.py`. `tools/trace_diff.py` `main`, which runs plain cm6. `python3 .claude/hooks/guard.py paths`: a `test-writer` may write the fake and `ferrum-state`'s driver, an `implementer` may not write the fake. Counts by scripts over `fixtures/*.jsonl` (the operations each program names), `raw/fixture-ops.jsonl` (887 names, 171 shared), the interpreters' code, `raw/tests.jsonl` (207, 67 and 120 cases by class; 101 of the 120 name behaviors that all have fixtures), `raw/inventory.jsonl`, `raw/behaviors.jsonl`, and the lines of `mirrors/cm6/view/src/` outside the spans of dropped units, with *The text window* still changing `input`'s. The inclusion by path was tried on two small crates: a module of the first, reached through `crate::replay::…` from the second's test, ran with the first's `__test` feature. The rates: `python3 tools/ledger.py report ferrum-state`, five checks steps and four code steps. No browser was opened and no tool was changed.
