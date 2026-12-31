@@ -494,9 +494,10 @@
 {"chunk": "input", "op": "dropcursor.element", "how": "run", "parts": [], "note": "the numbers of the element's inline style, written as design.md §13.4 says"}
 {"chunk": "input", "op": "dropcursor.pos", "how": "test", "parts": [], "note": ""}
 {"chunk": "input", "op": "ec.bounds", "how": "run", "parts": [], "note": "`character_bounds`"}
+{"chunk": "input", "op": "ec.calls", "how": "run", "parts": [], "note": "the orders `update_text` and `update_text_selection` the fake receives, in order, each as cm6's record writes it. `update_marked_text` has no entry in the record"}
 {"chunk": "input", "op": "ec.event", "how": "run", "parts": [], "note": "`composition_start` and `composition_end`"}
 {"chunk": "input", "op": "ec.formats", "how": "run", "parts": [], "note": "`text_formats`; with `plain`, the spellings Chromium used before 2025 are read into the same `TextFormat` by the replayer, as a surface reads its platform's"}
-{"chunk": "input", "op": "ec.read", "how": "part", "parts": ["handlers"], "note": "the listeners of a browser object. `text` and `selection` are what the fake keeps from `update_text` and `update_text_selection`; `window`, `composing` and `pending` are read through `__test`"}
+{"chunk": "input", "op": "ec.read", "how": "part", "parts": ["handlers"], "note": "the listeners of a browser object. `text` and `selection` are what the fake keeps from `update_text` and `update_text_selection`; `window`, `composing` and `pending` are read through `__test`; `composing` is made from the marked text's range: its start in the window (`contextBase`) and in the document (`editorBase`), and `drifted` false (design.md §4.7)"}
 {"chunk": "input", "op": "ec.textupdate", "how": "run", "parts": [], "note": "`update_text` with a `TextUpdate`"}
 {"chunk": "input", "op": "ec.watch", "how": "run", "parts": [], "note": "the orders `update_selection_bounds` the fake receives"}
 {"chunk": "input", "op": "effect.editContextFormatting", "how": "test", "parts": [], "note": "the effect `text_formats` dispatches, which is private"}
@@ -521,7 +522,7 @@
 {"chunk": "input", "op": "facet.isModuleFacet", "how": "none", "parts": [], "note": "whether two names give one facet; in Rust each facet has one name"}
 {"chunk": "input", "op": "gesture.read", "how": "test", "parts": [], "note": "`scrollParents` by the class of the element each `Scroller` is"}
 {"chunk": "input", "op": "input.clearContentOffset", "how": "none", "parts": [], "note": "the surface applies a deferred scroll itself (design.md §3.2, question 11)"}
-{"chunk": "input", "op": "input.compose", "how": "fake", "parts": [], "note": "the platform's input method: `composition_start`, one `update_text` for each step in place of the marked text, `composition_end` where the program ends it (design.md §4.8)"}
+{"chunk": "input", "op": "input.compose", "how": "fake", "parts": [], "note": "the platform's input method: `composition_start`, one `update_text` for each step in place of the marked text, which stands where the core last ordered it, `composition_end` where the program ends it (design.md §4.8)"}
 {"chunk": "input", "op": "input.editContext", "how": "run", "parts": [], "note": "`attached`: whether the core last asked for text input (`text_input`); `text`: what the fake keeps from `update_text`"}
 {"chunk": "input", "op": "input.gesture", "how": "skip", "parts": [], "note": "a stand-in for cm6's `MouseSelection`, which is a private type in Rust; that a new gesture ends the one before, and hears each update, is shown by the presses of the other programs"}
 {"chunk": "input", "op": "input.key", "how": "fake", "parts": [], "note": ""}
@@ -658,7 +659,7 @@
 {"chunk": "render", "op": "ext.tooltips", "how": "run", "parts": [], "note": "`position` is not given to Ferrum"}
 {"chunk": "render", "op": "ext.wrappersFn", "how": "run", "parts": [], "note": ""}
 {"chunk": "render", "op": "facet.same", "how": "none", "parts": [], "note": "whether two names give one facet; in Rust each facet has one name"}
-{"chunk": "render", "op": "input.compose", "how": "fake", "parts": [], "note": "the platform's input method: `composition_start`, one `update_text` for each step in place of the marked text, `composition_end` where the program ends it (design.md §4.8)"}
+{"chunk": "render", "op": "input.compose", "how": "fake", "parts": [], "note": "the platform's input method: `composition_start`, one `update_text` for each step in place of the marked text, which stands where the core last ordered it, `composition_end` where the program ends it (design.md §4.8)"}
 {"chunk": "render", "op": "input.mouse", "how": "fake", "parts": [], "note": ""}
 {"chunk": "render", "op": "input.set", "how": "test", "parts": [], "note": ""}
 {"chunk": "render", "op": "input.text", "how": "fake", "parts": [], "note": "the platform's text field: one `update_text` with the text, in place of the selection the fake keeps (design.md §4.8)"}

@@ -43,17 +43,29 @@
        this.editContext = new EditContextManager(view)
        if (view.state.facet(editable))
          view.contentDOM.editContext = this.editContext.editContext
-@@ -573,6 +572,9 @@
-   // Kludge to work around the fact that EditContext does not respond
-   // well to having its content updated during a composition (see #1472)
+@@ -568,11 +567,18 @@
+   // order to make the minimal changes to the context (since touching
+   // that sometimes breaks series of multiple edits made for a single
+   // user action on some Android keyboards)
+-  pendingContextChange: {from: number, to: number, insert: Text} | null = null
++  // `start`: the state it was made on; `beyond`: it reaches an anchor outside the window
++  pendingContextChange: {from: number, to: number, insert: Text, start: EditorState, beyond: boolean} | null = null
+   handlers: {[name: string]: (e: any) => void} = Object.create(null)
+-  // Kludge to work around the fact that EditContext does not respond
+-  // well to having its content updated during a composition (see #1472)
++  // Ferrum has no drift: its platform's text is the window's, during a composition too, and the surface's marked text
++  // stands where the core says (design.md §4.8). `editorBase` is the marked text's start in the document, `contextBase`
++  // the same place in the window, `markedTo` its end in the document; `drifted` stays false.
    composing: {contextBase: number, editorBase: number, drifted: boolean} | null = null
-+  // Chrome leaves the marked text's range where it was when `updateText` changes the text before it (another cursor's
-+  // copy of the composition). A surface moves it with its text (design.md §4.8): how far it should have moved.
-+  moved = 0
++  markedTo = 0
++  // Whether the update being made is the input method's own step
++  stepping = false
++  // Chrome's marked text, which stays where it was whatever `updateText` changes before it
++  chrome: {from: number, to: number} | null = null
  
    constructor(view: EditorView) {
      this.resetRange(view.state)
-@@ -582,7 +584,20 @@
+@@ -582,49 +588,74 @@
        selectionStart: this.toContextPos(Math.max(this.from, Math.min(this.to, view.state.selection.main.anchor))),
        selectionEnd: this.toContextPos(view.state.selection.main.head)
      })
@@ -61,42 +73,99 @@
 +    // An extension hears a composition from the protocol (design.md §4.1): its observers, the core, its handlers.
 +    let hear = (type: string, data = "") => view.inputState.runHandlers(type, new CompositionEvent(type, {data}))
 +    this.handlers.textupdate = raw => {
-+      let k = this.moved, e = {text: raw.text, updateRangeStart: raw.updateRangeStart + k, updateRangeEnd: raw.updateRangeEnd + k,
-+                               selectionStart: raw.selectionStart + k, selectionEnd: raw.selectionEnd + k}
-+      update(e)
-+      // Chrome applied the update to its own text where it was: the window's text again
-+      if (k && this.composing && !this.composing.drifted) {
-+        context.updateText(0, context.text.length, view.state.doc.sliceString(this.from, this.to))
-+        this.setSelection(view.state)
++      let e: any = {text: raw.text, updateRangeStart: raw.updateRangeStart, updateRangeEnd: raw.updateRangeEnd,
++                    selectionStart: raw.selectionStart, selectionEnd: raw.selectionEnd}
++      let c = this.chrome, from = this.composing ? this.composing.editorBase - this.from : 0, to = this.markedTo - this.from
++      if (c && this.composing && raw.updateRangeStart == c.from && raw.updateRangeEnd == c.to && (from != c.from || to != c.to)) {
++        // A surface replaces its marked text where the core moved it; Chrome wrote into its own text where it was
++        let off = from - c.from, text = view.state.doc.sliceString(this.from, this.to), own = window.EditContext.prototype
++        e = {text: raw.text, updateRangeStart: from, updateRangeEnd: to, selectionStart: raw.selectionStart + off, selectionEnd: raw.selectionEnd + off}
++        own.updateText.call(context, 0, context.text.length, text.slice(0, from) + raw.text + text.slice(to))
++        own.updateSelection.call(context, e.selectionStart, e.selectionEnd)
 +      }
++      this.chrome = view.inputState.composing >= 0 ? {from: raw.updateRangeStart, to: raw.updateRangeStart + raw.text.length} : null
++      update(e)
 +    }
 +    let update = (e: any) => {
 +      if (view.inputState.composing >= 0) hear("compositionupdate", e.text)
        let main = view.state.selection.main, {anchor, head} = main
        let from = this.toEditorPos(e.updateRangeStart), to = this.toEditorPos(e.updateRangeEnd)
-       if (view.inputState.composing >= 0 && !this.composing)
-@@ -593,7 +608,7 @@
-       if (from == this.from && anchor < this.from) from = anchor
-       else if (to == this.to && anchor > this.to) to = anchor
+-      if (view.inputState.composing >= 0 && !this.composing)
++      if (view.inputState.composing >= 0) {
+         this.composing = {contextBase: e.updateRangeStart, editorBase: from, drifted: false}
++        this.markedTo = to
++      }
+       let deletes = to - from > e.text.length
+       // If the window doesn't include the anchor, assume changes
+       // adjacent to a side go up to the anchor.
+-      if (from == this.from && anchor < this.from) from = anchor
+-      else if (to == this.to && anchor > this.to) to = anchor
++      let before = 0, beyond = false
++      if (from == this.from && anchor < this.from) { before = this.from - anchor; from = anchor; beyond = true }
++      else if (to == this.to && anchor > this.to) { to = anchor; beyond = true }
  
 -      let diff = findDiff(view.state.sliceDoc(from, to), e.text, (deletes ? main.from : main.to) - from, deletes ? "end" : null)
 +      let diff = findDiff(view.state.doc.sliceString(from, to), e.text, (deletes ? main.from : main.to) - from, deletes ? "end" : null)
        // Edit contexts sometimes fire empty changes
        if (!diff) {
-         let newSel = EditorSelection.single(this.toEditorPos(e.selectionStart), this.toEditorPos(e.selectionEnd))
-@@ -620,11 +635,6 @@
-         this.setSelection(view.state)
+-        let newSel = EditorSelection.single(this.toEditorPos(e.selectionStart), this.toEditorPos(e.selectionEnd))
+-        if (!sameSelPos(newSel, main)) view.dispatch({selection: newSel, userEvent: "select"})
++        // An end of the selection outside the window stands at its edge in the platform's copy
++        let end = (offset: number, pos: number) => { let at = this.toEditorPos(offset); return at == this.inWindow(pos) ? pos : at }
++        let newSel = EditorSelection.single(end(e.selectionStart, anchor), end(e.selectionEnd, head))
++        if (!sameSelPos(newSel, main)) {
++          // A selection the editor does not take is taken back, as cm6's desktop path does (DOMObserver.flush)
++          try { view.dispatch({selection: newSel, userEvent: "select"}) }
++          finally { this.setSelection(view.state) }
++        }
+         return
        }
  
+       let change = {from: diff.from + from, to: diff.toA + from,
+                     insert: Text.of(e.text.slice(diff.from, diff.toB).split("\n"))}
++      this.pendingContextChange = {...change, start: view.state, beyond}
+       if ((browser.mac || browser.android) && change.from == head - 1 &&
+           /^\. ?$/.test(e.text) && view.contentDOM.getAttribute("autocorrect") == "off")
+         change = {from, to, insert: Text.of([e.text.replace(".", " ")])}
+ 
+-      this.pendingContextChange = change
+-      if (!view.state.readOnly) {
+-        let newLen = this.to - this.from + (change.to - change.from + change.insert.length)
+-        applyDOMChangeInner(view, change, EditorSelection.single(this.toEditorPos(e.selectionStart, newLen),
+-                                                                 this.toEditorPos(e.selectionEnd, newLen)))
+-      }
+-      // If the transaction didn't flush our change, revert it so
+-      // that the context is in sync with the editor state again.
+-      if (this.pendingContextChange) {
+-        this.revertPending(view.state)
+-        this.setSelection(view.state)
+-      }
+-
 -      // Work around missed compositionend events. See https://discuss.codemirror.net/t/a/9514
 -      if (change.from < change.to && !change.insert.length && view.inputState.composing >= 0 &&
 -          !/[\\p{Alphabetic}\\p{Number}_]/.test(context.text.slice(Math.max(0, e.updateRangeStart - 1),
 -                                                                   Math.min(context.text.length, e.updateRangeStart + 1))))
 -        this.handlers.compositionend(e)
++      this.stepping = view.inputState.composing >= 0
++      try {
++        if (!view.state.readOnly) {
++          let newLen = this.to - this.from + (change.to - change.from + change.insert.length)
++          applyDOMChangeInner(view, change, EditorSelection.single(this.toEditorPos(e.selectionStart, newLen) - before,
++                                                                   this.toEditorPos(e.selectionEnd, newLen) - before))
++        }
++      } finally {
++        this.stepping = false
++        // If the transaction didn't flush our change, revert it so
++        // that the context is in sync with the editor state again.
++        if (this.pendingContextChange) {
++          this.revertPending(view.state)
++          this.setSelection(view.state)
++        }
++      }
      }
      this.handlers.characterboundsupdate = e => {
        let rects: DOMRect[] = [], prev: DOMRect | null = null
-@@ -653,21 +663,8 @@
+@@ -653,21 +684,8 @@
        }
        view.dispatch({effects: setEditContextFormatting.of(Decoration.set(deco))})
      }
@@ -120,30 +189,149 @@
      for (let event in this.handlers) context.addEventListener(event as any, this.handlers[event])
  
      this.measureReq = {read: view => {
-@@ -677,6 +674,15 @@
+@@ -677,22 +695,28 @@
      }}
    }
  
 +  compositionEnded(state: EditorState) {
-+    if (this.composing) {
-+      let {drifted} = this.composing
-+      this.composing = null
-+      if (drifted) this.reset(state)
-+    }
-+    this.moved = 0
++    this.composing = this.chrome = null
++    if (!this.rangeIsValid(state)) this.reset(state)
 +  }
 +
    applyEdits(update: ViewUpdate) {
      let off = 0, abort = false, pending = this.pendingContextChange
++    // Whether the update holds the platform's change as it made it. If not, it is taken back before anything is written
++    if (pending) {
++      let {from, to, insert} = pending, taken = false
++      update.changes.iterChanges((fromA, toA, _fromB, _toB, ins) => { if (from == fromA && to == toA && insert.eq(ins)) taken = true })
++      if (!taken) { this.revertPending(update.startState); pending = null }
++      this.pendingContextChange = null
++    }
      update.changes.iterChanges((fromA, toA, _fromB, _toB, insert) => {
-@@ -703,6 +709,7 @@
-           abort = true
-           return
-         } 
-+        if (this.composing && this.toContextPos(toA) <= this.composing.contextBase + this.moved) this.moved += dLen
-         this.editContext.updateText(this.toContextPos(fromA), this.toContextPos(toA), insert.toString())
-         this.to += dLen
+       if (abort) return
+ 
+       let dLen = insert.length - (toA - fromA)
+-      if (pending && toA >= pending.to) {
+-        if (pending.from == fromA && pending.to == toA && pending.insert.eq(insert)) {
+-          pending = this.pendingContextChange = null // Match
+-          off += dLen
+-          this.to += dLen
+-          return
+-        } else { // Mismatch, revert
+-          pending = null
+-          this.revertPending(update.state)
+-        }
++      if (pending && pending.from == fromA && pending.to == toA) {
++        off += dLen
++        this.to += dLen
++        return
        }
+ 
+       fromA += off; toA += off
+@@ -708,32 +732,41 @@
+       }
+       off += dLen
+     })
+-    if (pending && !abort) this.revertPending(update.state)
+     return !abort
+   }
+ 
+   update(update: ViewUpdate) {
+-    let reverted = this.pendingContextChange, startSel = update.startState.selection.main
+-    if (this.composing &&
+-        (this.composing.drifted ||
+-         (!update.changes.touchesRange(startSel.from, startSel.to) &&
+-          update.transactions.some(tr => !tr.isUserEvent("input.type") && tr.changes.touchesRange(this.from, this.to))))) {
+-      this.composing.drifted = true
+-      this.composing.editorBase = update.changes.mapPos(this.composing.editorBase)
+-    } else if (!this.applyEdits(update) || !this.rangeIsValid(update.state)) {
+-      this.pendingContextChange = null
++    let reverted = this.pendingContextChange, c = this.composing
++    if (c) {
++      // What the input method's own step puts at an end of the marked text is part of it, what anything else puts there is not
++      let out = this.stepping ? -1 : 1
++      c.editorBase = update.changes.mapPos(c.editorBase, out)
++      this.markedTo = Math.max(c.editorBase, update.changes.mapPos(this.markedTo, -out))
++    }
++    if (!this.applyEdits(update) || !this.rangeIsValid(update.state)) {
+       this.reset(update.state)
+     } else if (update.docChanged || update.selectionSet || reverted) {
+       this.setSelection(update.state)
+     }
++    if (c) c.contextBase = c.editorBase - this.from
+     if (update.geometryChanged || update.docChanged || update.selectionSet)
+       update.view.requestMeasure(this.measureReq)
+   }
+ 
++  // The position the window stands around: the main head, or the end of the marked text when the head has left it
++  center(state: EditorState) {
++    let {head} = state.selection.main, c = this.composing
++    return c && (head < c.editorBase || head > this.markedTo) ? this.markedTo : head
++  }
++
+   resetRange(state: EditorState) {
+-    let {head} = state.selection.main
+-    this.from = Math.max(0, head - CxVp.Margin)
+-    this.to = Math.min(state.doc.length, head + CxVp.Margin)
++    let at = this.center(state), {doc} = state
++    this.from = Math.max(0, at - CxVp.Margin)
++    this.to = Math.min(doc.length, at + CxVp.Margin)
++    // An end inside a character moves beyond it: it is no position of Ferrum's (D1)
++    let inside = (pos: number) => pos > 0 && pos < doc.length && /[\ud800-\udbff][\udc00-\udfff]/.test(doc.sliceString(pos - 1, pos + 1))
++    if (inside(this.from)) this.from--
++    if (inside(this.to)) this.to++
+   }
+ 
+   reset(state: EditorState) {
+@@ -745,35 +778,31 @@
+   revertPending(state: EditorState) {
+     let pending = this.pendingContextChange!
+     this.pendingContextChange = null
+-    this.editContext.updateText(this.toContextPos(pending.from),
+-                                this.toContextPos(pending.from + pending.insert.length),
+-                                state.doc.sliceString(pending.from, pending.to))
++    if (pending.beyond || pending.start.doc != state.doc) this.reset(state)
++    else this.editContext.updateText(this.toContextPos(pending.from),
++                                     this.toContextPos(pending.from + pending.insert.length),
++                                     state.doc.sliceString(pending.from, pending.to))
+   }
+ 
++  inWindow(pos: number) { return Math.max(this.from, Math.min(this.to, pos)) }
++
+   setSelection(state: EditorState) {
+     let {main} = state.selection
+-    let start = this.toContextPos(Math.max(this.from, Math.min(this.to, main.anchor)))
+-    let end = this.toContextPos(main.head)
++    let start = this.toContextPos(this.inWindow(main.anchor))
++    let end = this.toContextPos(this.inWindow(main.head))
+     if (this.editContext.selectionStart != start || this.editContext.selectionEnd != end)
+       this.editContext.updateSelection(start, end)
+   }
+ 
+   rangeIsValid(state: EditorState) {
+-    let {head} = state.selection.main
+-    return !(this.from > 0 && head - this.from < CxVp.MinMargin ||
+-             this.to < state.doc.length && this.to - head < CxVp.MinMargin ||
++    let at = this.center(state)
++    return !(this.from > 0 && at - this.from < CxVp.MinMargin ||
++             this.to < state.doc.length && this.to - at < CxVp.MinMargin ||
+              this.to - this.from > CxVp.Margin * 3)
+   }
+ 
+-  toEditorPos(contextPos: number, clipLen = this.to - this.from) {
+-    contextPos = Math.min(contextPos, clipLen)
+-    let c = this.composing
+-    return c && c.drifted ? c.editorBase + (contextPos - c.contextBase) : contextPos + this.from
+-  }
+-  toContextPos(editorPos: number) {
+-    let c = this.composing
+-    return c && c.drifted ? c.contextBase + (editorPos - c.editorBase) : editorPos - this.from
+-  }
++  toEditorPos(contextPos: number, clipLen = this.to - this.from) { return Math.min(contextPos, clipLen) + this.from }
++  toContextPos(editorPos: number) { return editorPos - this.from }
+ 
+   destroy() {
+     for (let event in this.handlers) this.editContext.removeEventListener(event as any, this.handlers[event])
 --- cm6/view/src/gutter.ts
 +++ cm6/view/src/gutter.ts
 @@ -170,7 +170,7 @@
