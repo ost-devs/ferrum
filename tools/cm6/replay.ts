@@ -189,12 +189,12 @@ async function ranReport(crate: string, chunk: string) {
 }
 
 /** The error records of an output: each object holding a key `error` whose value is a string (the error's name, as
- * some ops record it) or an object with a `name`; with its JSON path, its name and its message ("" when none). */
+ * some ops record it) or an object with a `name`; with its JSON path, its name and its message, held by the name's object or beside the name ("" when none). */
 function errorRecords(v: any, path = "", into: {path: string, name: string, message: string}[] = []) {
   if (Array.isArray(v)) v.forEach((x, i) => errorRecords(x, `${path}/${i}`, into))
   else if (v && typeof v == "object") {
     const e = v.error
-    if (typeof e == "string") into.push({path: path + "/error", name: e, message: ""})
+    if (typeof e == "string") into.push({path: path + "/error", name: e, message: typeof v.message == "string" ? v.message : ""})
     else if (e && typeof e == "object" && typeof e.name == "string") into.push({path: path + "/error", name: e.name, message: typeof e.message == "string" ? e.message : ""})
     for (const [k, x] of Object.entries(v)) if (k != "error") errorRecords(x, `${path}/${k}`, into)
   }
@@ -207,11 +207,26 @@ function errorRecords(v: any, path = "", into: {path: string, name: string, mess
  * records carry the exception's own name) and whose description ends with its message (by class alone for a record
  * with no message). One JSON line per chunk:
  *   {chunk, records, sites: [{id, path, name, message, site, frames}], unmatched: [{id, path, name, message}],
- *    differ: [ids]}
+ *    differ: [ids], retried: {id: runs}}
  * `site` is the exception's first frame as the bundle's source map gives it: a file of the repository (an
  * interpreter, tools/cm6/) or cm6's copy as "mirrors/cm6/<p>/src/<file>:<line>" (the harness copy's line, which
- * tools/spec_facts.py maps to the mirror's); `frames` the first six. `differ`: the fixtures whose run did not give
- * their recorded output (their records are not matched). A Node chunk is reported with an error. */
+ * tools/spec_facts.py maps to the mirror's); `frames` the first six. A record with no exception left to match is
+ * either a further record of an exception already matched (one error a sink and the console both got), which takes that
+ * exception's site where every one it could be has the same, or an error the program made with the op `error.make` and
+ * no run threw, whose site is "made by error.make"; any other is `unmatched`. Reporting an exception pauses the page,
+ * which can move a frame past a read of the program (`view` F0437's `scheduled`), so a run that does not give the
+ * recorded output is made again, up to SITE_RUNS times in all (`retried`: the runs of each fixture that needed more
+ * than one). `differ`: the fixtures no run of which gave it (their records are not matched). A Node chunk is reported
+ * with an error. */
+const SITE_RUNS = 20
+function madeErrors(v: any, into: Set<string> = new Set()): Set<string> {
+  if (Array.isArray(v)) v.forEach(x => madeErrors(x, into))
+  else if (v && typeof v == "object") {
+    if (v.op == "error.make" && typeof v.message == "string") into.add(v.message)
+    for (const x of Object.values(v)) madeErrors(x, into)
+  }
+  return into
+}
 async function sitesReport(crate: string, chunk: string) {
   const page = await engineOf(crate, chunk)
   if (!page) return {chunk, error: "--sites runs a browser chunk only"}
@@ -219,16 +234,28 @@ async function sitesReport(crate: string, chunk: string) {
   const all = fixtures(crate, chunk).map(fx => ({fx, recs: limitOf(fx) == null ? errorRecords(fx.output) : []})).filter(x => x.recs.length)
   const started = all.map(({fx}) => page.runWith(fx.input, {throws: true}))
   for (const p of started) p.then(undefined, () => {})
-  const rep = {chunk, records: 0, sites: [] as any[], unmatched: [] as any[], differ: [] as string[]}
+  const rep = {chunk, records: 0, sites: [] as any[], unmatched: [] as any[], differ: [] as string[], retried: {} as Record<string, number>}
   try {
     for (const [i, {fx, recs}] of all.entries()) {
       rep.records += recs.length
-      const one = await started[i]
-      if (JSON.stringify(one.output) != JSON.stringify(fx.output)) { rep.differ.push(fx.id); continue }
+      const recorded = JSON.stringify(fx.output)
+      let one = await started[i], runs = 1
+      while (JSON.stringify(one.output) != recorded && runs < SITE_RUNS) { one = await page.runWith(fx.input, {throws: true}); runs++ }
+      if (runs > 1) rep.retried[fx.id] = runs
+      if (JSON.stringify(one.output) != recorded) { rep.differ.push(fx.id); continue }
+      const made = madeErrors(fx.input)
       const used = new Set<number>(), throws = one.throws ?? []
       for (const r of recs) {
         // a DOMException's class is DOMException and its record's name the exception's name (InvalidCharacterError)
-        const k = throws.findIndex((t, j) => !used.has(j) && (t.name == r.name || t.name == "DOMException") && (r.message == "" ? t.name == r.name : t.description.endsWith(r.message)))
+        const fits = (t: any) => (t.name == r.name || t.name == "DOMException") && (r.message == "" ? t.name == r.name : t.description.endsWith(r.message))
+        let k = throws.findIndex((t, j) => !used.has(j) && fits(t))
+        if (k < 0) {
+          const same = throws.filter(fits)
+          if (same.length && same.every(t => t.frames.join() == same[0].frames.join())) k = throws.indexOf(same[0])
+          else if (!same.length && r.name == "Error" && made.has(r.message)) {
+            rep.sites.push({id: fx.id, ...r, site: "made by error.make", frames: []}); continue
+          }
+        }
         if (k < 0) { rep.unmatched.push({id: fx.id, ...r}); continue }
         used.add(k)
         rep.sites.push({id: fx.id, ...r, site: throws[k].frames.find(f => f != "?") ?? "?", frames: throws[k].frames})

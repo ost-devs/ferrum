@@ -20,10 +20,13 @@ error-sites.jsonl         one line per error record a fixture's output holds, ca
     `error` is a name or {name, message}), of each chunk that runs in the browser: {chunk, id, path, name, message,
     site, frames}: `site` is the first frame of the exception the run threw for it (tools/cm6/replay.ts --sites): a
     line of an interpreter or of tools/cm6/, or cm6's line in the mirror as tools/spec_check.py maps an uncaught
-    throw's; `frames` the first six. It prints the records per kind of site, and fails (exit 1) on a record whose site
+    throw's; or "made by error.make" for an error the program made and nothing threw; `frames` the first six. It prints the records per kind of site, and fails (exit 1) on a record whose site
     it cannot give or a fixture whose run did not give its recorded output.
 """
-import collections, json, os, subprocess, sys
+import collections, concurrent.futures, json, os, subprocess, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from spec_check import mirror_site  # noqa: E402  (a harness line to the mirror's, which the rows cite)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -52,9 +55,15 @@ def main():
     fx = {c: rows(os.path.join(base, "fixtures", c + ".jsonl")) for c in order["chunks"]}
 
     # which ops each fixture ran: replay again, per fixture (raw/fixture-ops.jsonl has only the totals)
-    p = subprocess.run(["npx", "--yes", "tsx", "--tsconfig", os.path.join(".harness", order["package"], "tsconfig.json"),
-                        os.path.join("tools", "cm6", "replay.ts"), crate, "--ran", *order["chunks"]],
-                       cwd=ROOT, capture_output=True, text=True, timeout=3600)
+    # and, beside it, where each exception was thrown (--sites, read below): two runs that share nothing
+    def replay(flag, chunks):
+        return subprocess.run(["npx", "--yes", "tsx", "--tsconfig", os.path.join(".harness", order["package"], "tsconfig.json"),
+                               os.path.join("tools", "cm6", "replay.ts"), crate, flag, *chunks],
+                              cwd=ROOT, capture_output=True, text=True, timeout=7200)
+    browser = [c for c in order["chunks"] if (order.get("engines") or {}).get(c) == "browser"]
+    pool = concurrent.futures.ThreadPoolExecutor(2)
+    sites = pool.submit(replay, "--sites", browser) if browser else None
+    p = pool.submit(replay, "--ran", order["chunks"]).result()
     ran = {}
     for l in p.stdout.split("\n"):
         if l.startswith("{"): r = json.loads(l); ran[r["chunk"]] = r
@@ -78,7 +87,7 @@ def main():
     # which fixtures end in an uncaught throw at each row of raw/throws.jsonl
     at = collections.defaultdict(list)
     for c in fx:
-        for i, site in (ran.get(c) or {}).get("thrown", {}).items(): at[site].append(f"{c}:{i}")
+        for i, site in (ran.get(c) or {}).get("thrown", {}).items(): at[mirror_site(site, order["package"])].append(f"{c}:{i}")
     n = m = 0
     with open(os.path.join(out, "throw-fixtures.jsonl"), "w", encoding="utf-8") as f:
         for t in rows(os.path.join(base, "raw", "throws.jsonl")):
@@ -92,14 +101,9 @@ def main():
     print(f"throw-fixtures.jsonl: {n} rows, {m} fixtures end in an uncaught throw at one of them, {sum(map(len, at.values()))} at no row")
 
     # where each error record was thrown: the browser chunks run again with every exception reported
-    browser = [c for c in order["chunks"] if (order.get("engines") or {}).get(c) == "browser"]
     if not browser:
         print("error-sites.jsonl: no chunk runs in the browser"); return 0
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from spec_check import mirror_site
-    p = subprocess.run(["npx", "--yes", "tsx", "--tsconfig", os.path.join(".harness", order["package"], "tsconfig.json"),
-                        os.path.join("tools", "cm6", "replay.ts"), crate, "--sites", *browser],
-                       cwd=ROOT, capture_output=True, text=True, timeout=7200)
+    p = sites.result()
     kinds, failed = collections.Counter(), []
     with open(os.path.join(out, "error-sites.jsonl"), "w", encoding="utf-8") as f:
         got = {}
@@ -111,8 +115,9 @@ def main():
             for x in r["sites"]:
                 x = {"chunk": c, **x, "site": mirror_site(x["site"], order["package"]), "frames": [mirror_site(y, order["package"]) for y in x["frames"]]}
                 kinds["cm6" if x["site"].startswith(("mirrors/", ".harness/")) else "interpreter" if "/oracle/cm6/" in x["site"]
-                      else "tools/cm6" if x["site"].startswith("tools/cm6/") else "other"] += 1
+                      else "tools/cm6" if x["site"].startswith("tools/cm6/") else "never thrown" if x["site"].startswith("made by ") else "other"] += 1
                 f.write(json.dumps(x) + "\n")
+            if r["retried"]: print(f"{c}: runs until the recorded output came, beside the debugger: {r['retried']}")
             failed += [f"{c}:{u['id']} {u['path']} {u['name']}: no exception matches" for u in r["unmatched"]]
             failed += [f"{c}:{i}: the run did not give its recorded output" for i in r["differ"]]
     print(f"error-sites.jsonl: {sum(kinds.values())} records; " + ", ".join(f"{k} {v}" for k, v in sorted(kinds.items())))
