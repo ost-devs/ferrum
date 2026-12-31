@@ -2,8 +2,17 @@
 """Facts for the decisions of a crate's specification (docs/workflow/specification.md §9 S5), from its rows.
 
     python3 tools/spec_facts.py <crate>
+    python3 tools/spec_facts.py <crate> --dropped
 
-Run from the repository root, after tools/spec_check.py has written raw/fixture-ops.jsonl. Writes two files under
+--dropped runs nothing and writes nothing: it prints each unit of raw/units.jsonl disposed DROP that design.md or a
+`decision` of raw/decisions.jsonl names, by a `<file>.ts:<line>` inside the unit (its lines end where the next unit of
+the file begins; a `:<line>` alone takes the file named before it) or by its symbol in backticks, with those places and
+its `reason`. A rule or a design may give the core what a DROP says no part of Ferrum does; nothing else compares the
+two, and such a unit has no behavior, mutant or test. Most of what it prints agrees (a question the surface answers, a
+work-around said to be left out): the consultant reads each against its reason at the last call of S5
+(docs/workflow/specification.md §9), and it fails nothing.
+
+Without it, run from the repository root, after tools/spec_check.py has written raw/fixture-ops.jsonl. Writes two files under
 .scratch/s5/<crate>/ (never committed) and prints their counts:
 
 op-outputs.jsonl          one line per chunk and op whose kinds are not only `api`: {chunk, op, kinds, fixtures,
@@ -23,7 +32,7 @@ error-sites.jsonl         one line per error record a fixture's output holds, ca
     throw's; or "made by error.make" for an error the program made and nothing threw; `frames` the first six. It prints the records per kind of site, and fails (exit 1) on a record whose site
     it cannot give or a fixture whose run did not give its recorded output.
 """
-import collections, concurrent.futures, json, os, subprocess, sys
+import bisect, collections, concurrent.futures, json, os, re, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from spec_check import mirror_site  # noqa: E402  (a harness line to the mirror's, which the rows cite)
@@ -44,10 +53,45 @@ def keys(v, into):
             into[k] += 1; keys(x, into)
 
 
+def dropped(base):
+    """[(unit, [place, ...])] of the DROP units the design or a decision names (--dropped)."""
+    units = collections.defaultdict(list)
+    for u in rows(os.path.join(base, "raw", "units.jsonl")): units[os.path.basename(u["file"])].append(u)
+    for v in units.values(): v.sort(key=lambda u: u["line"])
+    starts = {f: [u["line"] for u in v] for f, v in units.items()}
+    drop = {(f, u["line"]): u for f, v in units.items() for u in v if str(u.get("disposition") or "").startswith("DROP")}
+    names = collections.defaultdict(list)
+    for k, u in drop.items(): names[u["symbol"]].append(k)
+    with open(os.path.join(base, "design.md"), encoding="utf-8") as f:
+        texts = [(f"design.md:{i}", l) for i, l in enumerate(f.read().split("\n"), 1)]
+    texts += [(r["id"], str(r.get("decision") or "")) for r in rows(os.path.join(base, "raw", "decisions.jsonl"))]
+    hits = collections.defaultdict(list)
+    for place, text in texts:
+        file = None
+        for m in re.finditer(r"([\w-]+\.ts)?:(\d+)(?:-(\d+))?|`([\w.]+)`", text):
+            if m[4]:
+                if m[4].endswith(".ts"): file = m[4]
+                for k in names.get(m[4], []): hits[k].append(f"{place} `{m[4]}`")
+                continue
+            file = m[1] or file
+            if file not in starts: continue
+            a, b = int(m[2]), int(m[3] or m[2])
+            i = max(bisect.bisect_right(starts[file], a) - 1, 0)
+            for n in starts[file][i:bisect.bisect_right(starts[file], b)]:
+                if (file, n) in drop and n <= b: hits[file, n].append(f"{place} {m[0]}")
+    return [(drop[k], hits[k]) for k in sorted(hits)]
+
+
 def main():
     if sys.argv[1:2] in (['-h'], ['--help']):  # the docstring is the usage (tools/README.md)
         print(__doc__)
         sys.exit(0)
+    if len(sys.argv) == 3 and sys.argv[2] == "--dropped":
+        found = dropped(os.path.join(ROOT, "docs", "parity", sys.argv[1]))
+        for u, at in found:
+            print(f"{u['file']}:{u['line']} {u['symbol']}\n  named at {'; '.join(dict.fromkeys(at))}\n  DROP: {u.get('reason')}")
+        print(f"units disposed DROP that the design or a decision names: {len(found)}")
+        return 0
     if len(sys.argv) != 2: print(__doc__); return 2
     crate = sys.argv[1]; base = os.path.join(ROOT, "docs", "parity", crate)
     out = os.path.join(ROOT, ".scratch", "s5", crate); os.makedirs(out, exist_ok=True)

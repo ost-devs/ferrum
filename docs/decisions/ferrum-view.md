@@ -3047,3 +3047,30 @@ Decided by the consultant.
 **Binding text.** `raw/improvements.jsonl` `view.imp.105`; `docs/parity/ferrum-view/oracle/improvements/view.imp.105/`; `plan.md` "Runs ordered", *Exchanged heights*. Q225 removed from `questions.md`.
 
 **Checked against.** `mirrors/cm6/view/src/viewstate.ts:222-268`, `:345-375`, `heightmap.ts:170-262`, `:540-583`, `:625-740`, `gutter.ts:160-245`, `extension.ts:492-502` read. `lines.mts` of the directory above, run in Node with no page: cm6 keeps old blocks for another widget, for exchanged heights and for one block in the place of two, and rebuilds them where a text line lies between; over 40,000 random pairs, the counts its row gives. The outputs of F0938 to F0945 and of the gutter probe are taken from the question; no page was opened.
+
+## 2026-12-31 · Between S5 calls 17 and 18 (5): what a surface reports, left out of the specification
+Decided by the consultant, in the interval review of the method (`docs/decisions/method.md` "2026-12-31 · The interval review before *Design facts*", its point 4). Nobody had asked.
+
+**Question.** The design gives the core some work that the specification says no part of Ferrum does. Which work, and what is right?
+
+**Found.** The design was compared with the units left out of the port, by a tool written for it: 53 of them are named in the design or in a decision. 46 agree (a question the surface answers, a browser's work-around said to be left out, code already covered by other behaviors). Six do not, nor does a part of a seventh, `DOMObserver`'s constructor:
+- the scale of a zoomed editor (`getScale`), and whether the editor is in the window at all (`inWindow`), which §3.2 has the core compute from the surface's answers;
+- what follows when the editor or the window changes size, when something scrolls, when the text comes into view, and when the editor is printed (`onResize`, `onScroll`, `onScrollChanged`, `onPrint`, and the constructor's part that calls them), whose rules §3.2 gives the core.
+
+For the second group no behavior states the rules and no mutant tries them. The specification could have been approved, the core written without them, and every check would have passed: an editor that does not lay its text out again when its pane changes width.
+
+**Decision.**
+1. *The six are the core's*, each depending on what a surface answers or reports: `CONTRACT`. One run, *What a surface reports*, writes their behaviors, fixtures and mutants. It takes the case of the exchanged heights (Q225) with it.
+2. *The window's resize and the scroller's are two reports.* The design had one, held to cm6's rule that a resize within 75 ms of an update is ignored. That rule is only the scroller's. With one report, a window resized while the person types could keep the old layout.
+3. *The surface says when a printing ends* (`view.cm6.001.d1`). cm6 ends it by itself after half a second. In a browser that is probably safe because `print()` holds the page's script while the dialog is open (a deduction, not run). A native surface prints while the core goes on, so after half a second a long note would go back to the part on the screen while its pages were still being made.
+4. *A resize that cm6 ignores is an improvement to weigh*, `view.imp.106`: a side pane opened by a command that also changes the state falls inside the 75 ms, and nothing measures the text again until something else asks. Kept as cm6 has it for now.
+
+**Why they were left out.** The first dispositions left out the whole class `DOMObserver` for one reason, written for the class: a surface reports sizes and scrolls. That is true of the report and says nothing of what follows from it. The scale was left out "on the premise that a surface gives its scale exactly", and the record said that it would come back if D4 decided otherwise. D4 did, and nobody read the condition again.
+
+**Alternatives.** *Leave the six out and trust the design's text.* Lost: that is how thirteen units of the text input were missed (Q200), and a rule with no fixture is written from reading alone. *Keep the timer for the end of a printing.* Lost: it cannot be right for a surface that prints for longer. *A `printing` with no end, the timer kept for a surface that never reports one.* Lost: two ways to end one state. *Correct the 75 ms now.* Lost: no API depends on it, so D16 leaves it to the delta.
+
+**Confidence.** High on the six and on the two reports. High that a native surface must end a printing; medium on why cm6's timer is enough in a browser. **Reopens.** The run finding that one of the rules cannot be reached in the page, or that a scroll does more than §3.2 says.
+
+**Binding text.** `docs/parity/ferrum-view/design.md` §2, §3.2, §10.3; `raw/decisions.jsonl` `view.cm6.001.d1`; `raw/improvements.jsonl` `view.imp.106`; `docs/parity/ferrum-view/plan.md`, the row of call 18 and "Runs ordered", *What a surface reports*, which replaces *Exchanged heights*.
+
+**Checked against.** `python3 tools/spec_facts.py ferrum-view --dropped`: 53 units, each read against its reason. `mirrors/cm6/view/src/domobserver.ts:100-169`, `:448-462`, `dom.ts:126-132`, `viewstate.ts:39-43`, `docview.ts:111` read; no page opened. A search of `raw/behaviors.jsonl` for the names and numbers of those rules finds none that states them; `raw/contracts.jsonl` `view.cm6.001` does, in its question. `tools/chunk_checks.py` (`scope`): a unit is in a chunk's scope, and so gets its skeleton, its coverage and its mutants, when it is not disposed `DROP`. `tools/spec_mutants.py` `--ids new --write`, for units that come into the scope. `.claude/hooks/guard.py paths spec-auditor`: the run's paths are inside.
