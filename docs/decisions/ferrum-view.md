@@ -3003,3 +3003,22 @@ Decided by the consultant, on the maintainer's directive that a phone is not a r
 **Binding text.** `design.md` §4.6, §4.10, §4.11, §10.3; D8; `raw/decisions.jsonl` `view.cm6.055.d12`; `raw/improvements.jsonl` `view.imp.104`; `raw/units.jsonl`, the reasons of `DOMChange.constructor` and `applyDOMChange`; `plan.md` "Runs ordered", *The window's rule* (iii), (iv).
 
 **Checked against.** `mirrors/cm6/view/src/domchange.ts` and `domobserver.ts:590-625` read, nothing run on cm6: another run had the browser. A search of the android programs of `fixtures/input.jsonl` for a text update that deletes exactly one character that is not ASCII beside the cursor found none. `tools/spec_check.py ferrum-view --chunk input --no-run` passes with the new rows. `.claude/hooks/guard.py paths spec-auditor`: the chunk's oracle directory, `raw/behaviors.jsonl` and `raw/tests.jsonl` are inside; the replay row of the new op is the consultant's, at call 18 (`spec_check` prints an op without one and does not fail).
+
+## 2026-12-31 · Between S5 calls 17 and 18 (3): the contract read against Android and iOS
+Decided by the consultant, from a `rust-researcher` run on the two platforms' text interfaces, ordered by this call (documentation and sources read; Rust probes type-checked for both; nothing run on a device).
+
+**Question.** Does a person editing on a phone need something of the core that cm6 leaves to the browser and the contract does not have?
+
+**Decision.** One thing was missing, and it is in the design since part (2): a selection the platform makes, in a view that is not editable too. The run came to the same gap by itself, from iOS's side. For the rest the contract serves both platforms, and `design.md` §4.12 says how, so that the surface's author does not have to find it again. Two lines of §4 change: Android's `replaceText` carries a cursor and so is a text update, and `Platform` can take a new field without breaking a surface.
+
+**Why the contract is enough.**
+- *The platform reads the surface's copy of the text, not the core.* So iOS, which wants to hear before a change and after it, hears both in order though the core's order comes after its own update.
+- *Selection gestures are not bound to the window*, because `select` takes positions of the document.
+- *The keyboard's options* are attributes cm6 already has, with its defaults off. An application for notes will want them on; that is its configuration, and the phone's surface obeys it.
+- *The cursor under the keyboard* is the browser's work in cm6. The surface has what it needs (the report of the size, the visual rectangle, the effect that scrolls), and the core would have nothing of its own to add.
+
+**Alternatives.** *A flag now, saying the platform places the cursor at a tap* (iOS puts it at a word's edge). Not taken: whether two selections in a row are seen by anybody is known only on a device, and the field can be added later. *An order before each change of the text* for iOS. Lost: the surface's own copy gives it. *Each keyboard call as an entry point* (deletion on both sides, batch, action). Lost: each is made of what the protocol has, and would shape the core by one platform.
+
+**Confidence.** High that nothing large is missing, medium on the details of each platform: how iOS orders its calls, which one carries a correction, and what the common Android keyboards do when the cursor leaves the composed word are not documented and need a device. **Reopens.** The first surface on a device showing a need that §4.11 and §4.12 cannot give.
+
+**Binding text.** `design.md` §4.8 (one line), §4.12, §10.1 (`Platform`), and §4.9, whose Android item moved to §4.12; `docs/foundation/ferrum-foundation.md` §7, the row of the phone's surface.

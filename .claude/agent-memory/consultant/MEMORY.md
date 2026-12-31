@@ -32,3 +32,4 @@
 - 2026-12-19: confirming D7, they asked that a rejected alternative (a CSS engine) stay visible as a long-term possibility, not vanish: record a lost option where they read later possibilities (`ferrum-foundation.md` §7), with what keeps its door open.
 - 2026-12-21: M107 extended their objection on consultant lines to workers on the orchestrator's framing; they called it complacent. Check a relayed reading of their words against their own words before deciding on it.
 - 2026-12-18: they saw over-engineering (showcase, 5.1M) and a plan shaped like the last crate's. Size process to what an unseen error costs; plan from what this crate's code makes computable, not from earlier step shapes.
+- 2026-12-31: phones are of extreme importance though not short-term, and must not shape the core; the foundation's "possibly mobile" read to them as laxness. How a later platform is worded sets how carefully it is served; check a document's tone against what they want.
