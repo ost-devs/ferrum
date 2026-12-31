@@ -1,0 +1,75 @@
+{"chunk": "decoration", "op": "addRange", "how": "test", "parts": [], "note": "the private function of `match_decorator`"}
+{"chunk": "decoration", "op": "allSame", "how": "identity", "parts": [], "note": "design.md §13.3"}
+{"chunk": "decoration", "op": "assign", "how": "skip", "parts": [], "note": "changes a spec's attributes after `Decoration::mark` received them; Ferrum converted them (D11 (b), design.md §9.4)"}
+{"chunk": "decoration", "op": "capture", "how": "run", "parts": [], "note": ""}
+{"chunk": "decoration", "op": "clock.advance", "how": "fake", "parts": [], "note": ""}
+{"chunk": "decoration", "op": "concat", "how": "run", "parts": [], "note": ""}
+{"chunk": "decoration", "op": "count", "how": "run", "parts": [], "note": ""}
+{"chunk": "decoration", "op": "deco.attrsObject", "how": "none", "parts": [], "note": "the attributes object of a decoration, for `same`: attributes are a value in Rust (`Attributes`, design.md §9.4)"}
+{"chunk": "decoration", "op": "deco.markAttrs", "how": "part", "parts": ["keys", "nullProto"], "note": "the order of the names and the prototype of a JavaScript object; `Attributes` is a `BTreeMap`, and `attrs` is compared name by name (design.md §9.4)"}
+{"chunk": "decoration", "op": "deco.point", "how": "test", "parts": [], "note": "the fields of a point decoration that heights and drawing read"}
+{"chunk": "decoration", "op": "dom.describe", "how": "run", "parts": [], "note": "an `Element` or a node of one, read or built through its public calls (design.md §6.3, §13.4)"}
+{"chunk": "decoration", "op": "dom.element", "how": "run", "parts": [], "note": "an `Element` or a node of one, read or built through its public calls (design.md §6.3, §13.4)"}
+{"chunk": "decoration", "op": "dom.firstChild", "how": "run", "parts": [], "note": "an `Element` or a node of one, read or built through its public calls (design.md §6.3, §13.4)"}
+{"chunk": "decoration", "op": "dom.node", "how": "none", "parts": [], "note": "a comment or a document fragment: content is an element or a text (design.md §6.3)"}
+{"chunk": "decoration", "op": "fn.calls", "how": "run", "parts": [], "note": ""}
+{"chunk": "decoration", "op": "fn.content", "how": "run", "parts": [], "note": ""}
+{"chunk": "decoration", "op": "fn.render", "how": "run", "parts": [], "note": "`returnNull`: the function returns `None`, and the default look is drawn (cm6 reads its result for truth, `mirrors/cm6/view/src/special-chars.ts`, design.md §6.4)"}
+{"chunk": "decoration", "op": "item", "how": "run", "parts": [], "note": ""}
+{"chunk": "decoration", "op": "label", "how": "run", "parts": [], "note": ""}
+{"chunk": "decoration", "op": "let", "how": "run", "parts": [], "note": ""}
+{"chunk": "decoration", "op": "list", "how": "run", "parts": [], "note": ""}
+{"chunk": "decoration", "op": "map", "how": "run", "parts": [], "note": ""}
+{"chunk": "decoration", "op": "matcher.calls", "how": "run", "parts": [], "note": "`match`, `index`, `input` and `inputLength` are read from the text and the `PatternMatch` the function receives (design.md §7.1)"}
+{"chunk": "decoration", "op": "matcher.lastIndex", "how": "none", "parts": [], "note": "the search position a JavaScript expression keeps between calls (`view.cm6.212.d2`)"}
+{"chunk": "decoration", "op": "matcher.make", "how": "run", "parts": [], "note": "`view.cm6.212.d2` leaves out mode \"none\" and the flags"}
+{"chunk": "decoration", "op": "matcher.plugin", "how": "run", "parts": [], "note": "`same`: `RangeSet`'s `==` (design.md §9.4)"}
+{"chunk": "decoration", "op": "matcher.updates", "how": "run", "parts": [], "note": "`same`: `RangeSet`'s `==` (design.md §9.4)"}
+{"chunk": "decoration", "op": "not", "how": "run", "parts": [], "note": ""}
+{"chunk": "decoration", "op": "page.resize", "how": "fake", "parts": [], "note": ""}
+{"chunk": "decoration", "op": "plugin.decorations", "how": "test", "parts": [], "note": "the `decorations` of a built-in plugin's value; of the program's own plugin, its public field"}
+{"chunk": "decoration", "op": "plugin.decorator", "how": "part", "parts": ["source", "flags", "boundary"], "note": "the joined expression of a `RegExp` (design.md §7.1); that the plugin has a decorator is compared (`view.cm6.212.d2`)"}
+{"chunk": "decoration", "op": "record", "how": "run", "parts": [], "note": ""}
+{"chunk": "decoration", "op": "regexp", "how": "run", "parts": [], "note": "a `regex::Regex`, its classes written as design.md §7.1 says; flags no Ferrum pattern has are `view.cm6.212.d2`'s"}
+{"chunk": "decoration", "op": "repeat", "how": "run", "parts": [], "note": ""}
+{"chunk": "decoration", "op": "same", "how": "identity", "parts": [], "note": "design.md §13.3"}
+{"chunk": "decoration", "op": "set.hasNextLayer", "how": "test", "parts": [], "note": "`ferrum-state`'s `__test::range_set_next_layer`"}
+{"chunk": "decoration", "op": "slice", "how": "run", "parts": [], "note": ""}
+{"chunk": "decoration", "op": "try", "how": "run", "parts": [], "note": ""}
+{"chunk": "decoration", "op": "view.firstChildRect", "how": "fake", "parts": [], "note": "the rectangle the fake gives the drawn piece (design.md §3.2, question 14)"}
+{"chunk": "decoration", "op": "view.queryElement", "how": "identity", "parts": [], "note": "a drawn element's handle compares by identity (design.md §13.3)"}
+{"chunk": "decoration", "op": "widget.compare", "how": "run", "parts": [], "note": "`==` between two `AnyWidget` (design.md §9.3)"}
+{"chunk": "decoration", "op": "widget.internal", "how": "test", "parts": [], "note": "`class` is the name of the widget's Rust type, which is cm6's; `render`, for `same`, is the function's address; a client widget of class \"E\" overrides an internal member of cm6 and is excluded by type (design.md §6.4)"}
+{"chunk": "layer", "op": "add", "how": "run", "parts": [], "note": ""}
+{"chunk": "layer", "op": "box.make", "how": "run", "parts": [], "note": ""}
+{"chunk": "layer", "op": "box.set", "how": "run", "parts": [], "note": ""}
+{"chunk": "layer", "op": "capture", "how": "run", "parts": [], "note": ""}
+{"chunk": "layer", "op": "clock.advance", "how": "fake", "parts": [], "note": ""}
+{"chunk": "layer", "op": "copy", "how": "run", "parts": [], "note": ""}
+{"chunk": "layer", "op": "count", "how": "run", "parts": [], "note": ""}
+{"chunk": "layer", "op": "div", "how": "run", "parts": [], "note": ""}
+{"chunk": "layer", "op": "dom.describe", "how": "run", "parts": [], "note": "the element `RectangleMarker::draw` makes; its style is compared as design.md §13.4 says"}
+{"chunk": "layer", "op": "ext.exceptionSink", "how": "run", "parts": [], "note": "each error written as cm6's `String(e)`: its name, a colon, its message (design.md §13.5)"}
+{"chunk": "layer", "op": "item", "how": "run", "parts": [], "note": ""}
+{"chunk": "layer", "op": "label", "how": "run", "parts": [], "note": ""}
+{"chunk": "layer", "op": "layer.config", "how": "part", "parts": ["mount: viewHasDocView", "mount: children", "destroy: isView"], "note": "a field of cm6 no caller reads; the container's children, which a client does not reach (design.md §6.4, `view.cm6.311.d1`); the type of the argument, which the signature says. `connected` is whether the fake still draws the container. `mount` \"stray\" and \"zIndex\" are `view.cm6.311.d1`'s and `view.cm6.196.d1`'s"}
+{"chunk": "layer", "op": "layer.tag", "how": "fake", "parts": [], "note": "the replayer names the drawn elements it has not met, by their handles, and writes no attribute on them"}
+{"chunk": "layer", "op": "let", "how": "run", "parts": [], "note": ""}
+{"chunk": "layer", "op": "list", "how": "run", "parts": [], "note": ""}
+{"chunk": "layer", "op": "map", "how": "run", "parts": [], "note": ""}
+{"chunk": "layer", "op": "marker.client", "how": "run", "parts": [], "note": "`old.constructor.name` is the name of the old marker's type, always the marker's own (`view.imp.012`; design.md §4.7 has the fixtures of the other case); class \"KN\" gives no `update`, whose default returns false; `data-el` is the name `layer.tag` gave"}
+{"chunk": "layer", "op": "marker.fields", "how": "test", "parts": [], "note": "the class of a `RectangleMarker` is private; the rest is public"}
+{"chunk": "layer", "op": "marker.forRange", "how": "test", "parts": [], "note": "the class of a `RectangleMarker` is private; the rest is public"}
+{"chunk": "layer", "op": "plugin.crash", "how": "test", "parts": [], "note": "a switch on the view's record of the plugin that makes its next `update` panic with the text `boom`"}
+{"chunk": "layer", "op": "record", "how": "run", "parts": [], "note": ""}
+{"chunk": "layer", "op": "recorder.make", "how": "run", "parts": [], "note": ""}
+{"chunk": "layer", "op": "recorder.take", "how": "run", "parts": [], "note": ""}
+{"chunk": "layer", "op": "same", "how": "identity", "parts": [], "note": "design.md §13.3"}
+{"chunk": "layer", "op": "scrollPastEnd.value", "how": "test", "parts": [], "note": "the built-in plugin's value; `attrs` is compared as declarations (design.md §13.4)"}
+{"chunk": "layer", "op": "state.nativeSelectionHidden", "how": "test", "parts": [], "note": ""}
+{"chunk": "layer", "op": "state.styleRules", "how": "test", "parts": [], "note": "the rules of the state's style modules, compared rule by rule, the scope classes up to a renaming (design.md §5.6)"}
+{"chunk": "layer", "op": "try", "how": "run", "parts": [], "note": ""}
+{"chunk": "layer", "op": "view.layer", "how": "part", "parts": ["transform"], "note": "cm6 undoes the editor's scale on the layer; in Ferrum the surface does not scale a marker twice (design.md §3.4), and `LayerView.scale` is not ported. The declaration `transform` is left out of `style` too"}
+{"chunk": "layer", "op": "view.layerElement", "how": "identity", "parts": [], "note": "a drawn element's handle compares by identity (design.md §13.3)"}
+{"chunk": "layer", "op": "view.mount", "how": "fake", "parts": [], "note": "`detached`: the fake holds the editor outside its window, where every size is 0 and nothing is in view"}
+{"chunk": "layer", "op": "vs.editorHeight", "how": "test", "parts": [], "note": ""}

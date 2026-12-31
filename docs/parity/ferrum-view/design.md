@@ -2,7 +2,7 @@
 
 The Rust design of `ferrum-view`, the port of the platform-independent part of `@codemirror/view` (`docs/workflow/specification.md` §7). Written by the consultant at S5, one section per call of `docs/parity/ferrum-view/plan.md` "S5: the calls"; the record of each choice is in `docs/decisions/ferrum-view.md` under the call's entry. What binds beside this file: `.claude/rules/decisions.md` (every row), `.claude/rules/rust-naming-decisions.md`, the decisions about single items in `docs/parity/ferrum-view/raw/decisions.jsonl`, which this file does not repeat, and `docs/parity/ferrum-state/design.md` where this file names it. Where Ferrum can be better than cm6: `raw/improvements.jsonl`.
 
-Sections still to be written by later calls: the replayer's rows (calls 15, 16).
+Still to be written: what §13 says of the ops of `input` and `render` (call 16).
 
 ## 1. Errors and panics (D13)
 
@@ -853,3 +853,58 @@ A kept look holds while all of these are the same: the node; the `StyleRules`, b
 ### 12.4 Another thread
 
 The view starts none (D6). Its own work is bounded by what is drawn, so no part of it is worth a thread before §11.4 says otherwise. One thing cm6 cannot do on its thread is worth doing: measuring lines before they are drawn (`view.imp.097`).
+
+## 13. The fixture replayer
+<!-- refs:planned crates/ferrum-view/tests -->
+
+What the replayer of `crates/ferrum-view/tests/` does with the fixtures of the ten chunks. Record: `docs/decisions/ferrum-view.md` "2026-12-31 · S5 call 15 (2)". `docs/parity/ferrum-state/design.md` §10 holds here whole (one evaluator in cm6's unit, values, key order, no counterpart and its consequences, engine errors, the file of what is left out); this section says what the view adds and what differs. A case neither settles is a question.
+
+### 13.1 What a program runs on
+
+- A program mounts its views on the fake surface (§11.1), one page to a program: the window of 800 by 600, the runner's slot, a clock at rest. The clock moves only by `clock.advance` and by the ops between steps that move it on the page; timers, frames, polls and the queue of §4.8 run as they fall due, in cm6's order.
+- What a program does to the page (a size, a scroll, a style on a container, a key, a pointer, the focus, a font) it does to the fake, which reports it through the entry points of §10.3. What a program reads of the page is read from the drawn editor (§6) when it is a class, a text, an attribute, a style or an order, and from the fake's answers when it is a number of pixels.
+- `ferrum-state`'s own ops (states, selections, change sets, facets) run as in its replayer, one implementation for both crates.
+
+### 13.2 `raw/replay.jsonl`
+
+One row for each chunk and op whose kinds are not only `api`, and for an op only `api` that does not simply run. `how`:
+
+| `how` | The replayer |
+|---|---|
+| `run` | calls the public API of `ferrum-view` or `ferrum-state`, or computes with the language (`let`, `map`, `try`), and compares the result whole |
+| `test` | the same through a member of `__test` (D15), of this crate unless the note names `ferrum-state`'s |
+| `part` | the same, but what `parts` names has no counterpart |
+| `identity` | compares two values by §13.3 |
+| `fake` | sets or reads the fake surface and calls nothing of the core. The result is compared; it says that the fake answers as the page did, and it is no evidence of a behavior by itself: a fixture whose compared positions all come from `fake` ops and the language counts for no behavior |
+| `none` | evaluates the op's arguments; the result has no counterpart |
+| `skip` | stops the program when it reaches the op |
+
+### 13.3 Identity
+
+Besides `ferrum-state`'s table:
+
+| Ferrum value | Identity |
+|---|---|
+| `Element`, a node of §6.2 | the handle's `==` |
+| `AnyWidget`, `AnyGutterMarker`, `AnyLayerMarker`, `Decoration` | the shared allocation, read through `__test`: their `==` compares contents (§9.3), and a program that compares objects asks whether a cached value was made again |
+| `ViewPlugin`, a plugin's value, a `TooltipView`, a `Panel` | `==` of the definition; `Rc::ptr_eq` |
+| `DecorationSet`, any `RangeSet` | its `==` (§9.4) |
+| a function or a tooltip in a facet | its `ByAddress` |
+
+`Attributes`, a specification struct, a rectangle, a `Range`, a `BlockInfo`, a `BidiSpan` and a list have none.
+
+### 13.4 Styles and numbers read from the page
+
+- **An inline style** a fixture records as text (`style`, one property) is read by §5.5's reader on both sides and compared as declarations, in order. Chrome writes a number of a declaration with six significant digits (`0.3px` for 0.30000000000000004, `273.109px` for 273.109375: F0275, F0242 of `fixtures/layer.jsonl`); the replayer writes Ferrum's the same way before it compares, and a number no style holds is compared whole.
+- **A computed style** is §5.4's for the element, written as Chrome writes it.
+- **Page coordinates** (a rectangle, an offset) are compared exactly: the fake computes them as the page does (§11.1, its rules).
+
+### 13.5 Errors
+
+- An error in the exception sink's log is compared by §1.5. An op that writes it as `String(e)` gives the name, a colon and the message.
+- **An error of the interpreter's own code** (a `TypeError` of `interp.ts` reading a member of nothing; `.scratch/s5/ferrum-view/error-sites.jsonl` gives the site of each record, `python3 tools/spec_facts.py ferrum-view` writes it again) is no behavior of cm6: the op fails at the same condition with an error of the same name, whose message is not compared (S5 call 1, (c)).
+- An error the program makes with `error.make` is a panic with that payload where a program's function throws it, and a value otherwise.
+
+### 13.6 What a row of `raw/decisions.jsonl` lists
+
+As `ferrum-state`'s design says, with one difference: a row of class `reproduce` leaves out only what its "Condition for the replayer" names, and nothing when it states none (`view.cm6.055.d5`: its fixtures are compared whole).

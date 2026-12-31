@@ -875,7 +875,7 @@ def main():
     if ops_now is None and os.path.exists(op): ops_now = rows(op)
     if os.path.exists(rp) and ops_now is not None:
         how = {(r["chunk"], r["op"]): r.get("how") for r in rows(rp)}
-        unknown = sorted(f"{c}/{o}" for (c, o), h in how.items() if h not in ("run", "test", "part", "identity", "none", "skip"))
+        unknown = sorted(f"{c}/{o}" for (c, o), h in how.items() if h not in ("run", "test", "part", "identity", "fake", "none", "skip"))
         if unknown: bad.append(f"raw/replay.jsonl: unknown `how` for {unknown[:10]}")
         # an op only `harness` of a Node chunk is a computation of the program (ferrum-state's `let`, `slice`), which
         # the replayer's evaluator runs; in a browser chunk it can set what cm6 reads (a scroll, the focus, the visual
