@@ -164,6 +164,7 @@ export const KINDS: Record<string, Kind> = {
   "EditorView^clipboardOutputFilter": on(() => EditorView.clipboardOutputFilter.of(t => { hit(); return t }), [act("copy")], "9.4", [...FOCUS, act("select")]),
   "EditorView^scrollHandler": on(() => EditorView.scrollHandler.of(() => { hit(); return false }), [act("scroll"), frame(16)], "9.4"),
   "EditorView^focusChangeEffect": on(() => EditorView.focusChangeEffect.of(() => { hit(); return null }), [act("focus"), frame(32)], "9.4"),
+  "EditorView^focusChangeEffect, asked by an update": on(() => EditorView.focusChangeEffect.of(() => { hit(); return null }), [act("focus"), act("change")], "9.4"),
   "EditorView^exceptionSink": on(() => [EditorView.exceptionSink.of(e => { receive("the sink", e); hit() }), EditorView.updateListener.of(() => { if (armed != null) throw new Error("reported to the sink") })], CHANGE, "9.4"),
   "EditorView^updateListener": on(() => EditorView.updateListener.of(hit), CHANGE, "9.4"),
   "EditorView^mouseSelectionStyle": on(() => EditorView.mouseSelectionStyle.of(() => { hit(); return null }), CLICK, "9.3"),

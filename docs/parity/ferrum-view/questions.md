@@ -1,25 +1,3 @@
 # ferrum-view: questions for the consultant
 
 Open questions only (`docs/workflow/README.md` §3). Ids are stable and never reused. Entries raised before the crate's specification starts are read at its S0.
-
-
-## Q216. An update made while a transaction's state is computed is accepted by cm6, and the outer update then fails from inside
-- **Found.** `docs/parity/ferrum-view/oracle/reentry/matrix.jsonl`, `row` `pair`, kinds `hoverTooltip config hideOn` and `activateHover config until`, each with `dispatch`, `update` and `setState` (six rows). The inner call succeeds. With `dispatch` or `update`, the outer caller gets `RangeError: Position 34 is out of range for changeset of length 33`, the document is "aone two…" and the first drawn line "Xone two". With `setState`, the caller and then a frame get `TypeError: Cannot destructure property 'tile' of 'parents.pop(...)' as it is undefined.`, the document is "aone two…" and the drawn text "set", "state". `EditorView.update` checks its guard at `mirrors/cm6/view/src/editorview.ts:254`, computes the transactions' state after it, and sets `UpdateState.Updating` at `:308`; both functions run in the `update` of the hover field (`mirrors/cm6/view/src/tooltip.ts:833-834`, `hoverTooltip`), so inside that computation.
-- **Open because.** `docs/parity/ferrum-view/design.md` §9.2 says that each re-entry cm6 refuses panics with cm6's message, and that no call from a callback fails for a reason cm6 does not have. cm6 refuses none of the six: the error comes later, from the change set or from an engine `TypeError` in the tile code, which has no message Ferrum could give. `raw/behaviors.jsonl` and the decisions name no such call (searched for `hideOn`).
-- **Bears on it.** An application meets it when a `hideOn` or `until` function changes the editor it is asked about. The drawn text then differs from the document. Deduction, not run: any function that `tr.state` reaches (a field's `update`) does the same if it holds the view.
-- **Blocks.** The expected values of six pairs of the test "Re-entry" (`design.md` §11.2); from the approval (S5 call 18).
-- **Raised by.** spec-auditor (*Beside the fixtures*), 2026-12-31; checked against the file and the code by the orchestrator.
-
-## Q217. A drop whose `dragMovesSelection` function changes the document goes on with positions of the old document
-- **Found.** The same file, kind `EditorView^dragMovesSelection`. With `dispatch` (or `update`) inside it, the document after the drop is "o", "thone tworee four", "five six", "seven". With `setState`, the page gets `RangeError: Invalid change range 11 to 11 (in doc of length 9)`. `dropText` (`mirrors/cm6/view/src/input.ts:735-752`) reads the drop's position and the dragged range before it calls the function and applies them to `view.state` after it.
-- **Open because.** No row says what holds for a position a handler keeps across an application's call (`raw/behaviors.jsonl` searched for `draggedContent`). `design.md` §9.2 covers the calls cm6 refuses, and this one it accepts.
-- **Bears on it.** `InputState.draggedContent` is mapped through changes (`view.InputState.update.B3`), the local copy is not. The text lands at a wrong place, with no message, when the document stays long enough. In Ferrum the stale position is a byte offset, which can also fall inside a character of a non-ASCII text (deduction, not run: the program's text is ASCII).
-- **Blocks.** The expected values of those pairs in the test "Re-entry"; from the approval (S5 call 18).
-- **Raised by.** spec-auditor (*Beside the fixtures*), 2026-12-31; checked against the file and the code by the orchestrator.
-
-## Q218. After `WidgetType.destroy` throws, cm6's next change loses most of the drawn document, and `design.md` §1.3 describes another result
-- **Found.** The same file, `row` `throw`, kind `WidgetType.destroy`: after the next change the document is "aone two", "three four", "five six", "seven", and the drawn text is one line, "a". Five other kinds leave drawn characters that are not the document's after the next change ("aonn two" for "aaone two"): `PluginSpec.decorations`, `EditorView^decorations`, `EditorView^outerDecorations`, `EditorView^blockWrappers` and `placeholder content`.
-- **Open because.** `design.md` §1.3 stores a rebuilt structure once it is whole, and reproduces cm6's half-changed result only where a fixture records it. This file is no fixture, and §11.2 takes the expected values of the test "A panic in each of those functions" from it: the two sections give different results for these rows.
-- **Bears on it.** A widget whose `destroy` fails once leaves the person with a nearly empty editor whose document is whole. `view.EditorView.update.B16` (F0040 of `fixtures/view.jsonl`) records the decorations' case, and `view.imp.026`, scheduled for the improvement delta, redraws from the state after such a panic.
-- **Blocks.** The expected drawn text of those six rows; from the approval (S5 call 18).
-- **Raised by.** spec-auditor (*Beside the fixtures*), 2026-12-31; checked against the file by the orchestrator.

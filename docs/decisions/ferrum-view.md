@@ -2847,3 +2847,69 @@ Decided by the consultant, at S5 call 16. Nobody had asked the second part.
 **Binding text.** `plan.md` "Runs ordered", *The text window*, *Standing cases* (which take *Files dropped under a separator*). `questions.md`: Q200 removed. `tools/spec_mutants.py` `--ids new`.
 
 **Checked against.** `docs/parity/ferrum-view/raw/units.jsonl`, the fourteen rows of `domobserver.ts` from line 564 on disposed `DROP` (the fourteenth, `destroy`, stays); `docs/parity/ferrum-view/raw/behaviors.jsonl`, whose rows of `EditContextManager` are the constructor's thirteen and the handler table's; `docs/parity/ferrum-view/raw/input-mutants.jsonl`, `heights-`, `tooltip-` and `view-mutants.jsonl`, the rows named; `docs/parity/ferrum-view/oracle/standing/input.jsonl` and the other files there. `tools/spec_mutants.py ferrum-view motion --ids new --write` on a copy of `raw/` with four rows taken out: the four are run and written back. `python3 .claude/hooks/guard.py paths spec-auditor` on the paths of both runs: none outside. The programs of `heights` and `tooltip` were not run again here; the orchestrator's runs of them are in Q200.
+
+## 2026-12-31 · Between S5 calls 16 and 17 (1): an update made while another prepares; Q216
+Decided by the consultant. The second moment (a function asked about focus) nobody had asked about.
+
+**Question.** When the view receives a change, it first computes the new state, and only then marks itself as busy. A function of the application called in between can change the view. cm6 accepts that inner change, and the outer one then draws over a document it was not made for. What does Ferrum do?
+
+**Decision.** The inner change stands. The outer one is refused with cm6's own message, "Trying to update state with a transaction that doesn't start from the previous state", before it touches anything. The view compares the state it holds with the one it started from, after computing the states and again after asking the `focus_change_effect` functions. It is an improvement, `view.imp.100`, made with the design and not later.
+
+**Why.**
+- *What cm6 leaves is broken.* The state says "aone two" and the screen "Xone two". Every later keystroke is drawn on the wrong text. When the inner call was `set_state`, the next frame fails too, with an error of the JavaScript engine for which Ferrum has no words.
+- *cm6 already refuses the same thing at another moment.* An application that computes the state itself, in `dispatchTransactions`, and calls `update` with a transaction made before another change gets exactly this message. The only difference is who computed the state, which the application cannot see.
+- *It costs one comparison of two handles for each update.*
+- *It waits for nothing.* An improvement normally follows a proven floor. This floor would be code and tests for a view the design promises never to leave (§1.3, D13), so D16 now says that such a result is not built first.
+
+**Alternatives.**
+- *Reproduce cm6.* Lost: no message for the engine's error, a view whose text and drawing differ, and in a text with accents a panic whose place depends on the letters.
+- *Refuse the inner call, by marking the view busy earlier.* Lost: calls that cm6 answers would fail, and the same function would be refused or not depending on whether somebody had read the state before.
+- *Keep both changes, by computing the outer one again on the new state.* Lost: a transaction's positions belong to the document it was made for, and the application is the one that knows whether it still wants it.
+
+**Confidence.** High. **Reopens.** A public package of cm6 whose field changes the view from inside its own update and relies on what follows.
+
+**Binding text.** `design.md` §1.6, §4.7, §9.2, §11.2; `raw/improvements.jsonl` `view.imp.100`; `raw/decisions.jsonl` `view.cm6.014.d3`; `.claude/rules/decisions.md` D16; `plan.md` "Runs ordered", *Re-entry as Ferrum is*; `oracle/reentry/gen.ts` (`--ferrum`) and `interp.ts` (the new kind); `tools/oracle_patch.py` `run`.
+
+**Checked against.** `docs/parity/ferrum-view/oracle/reentry/matrix.jsonl`, the six pairs. `mirrors/cm6/view/src/editorview.ts:253-308`. `python3 tools/oracle_patch.py ferrum-view run … --patch` with the section joined to `cm6.patch`: it applies, and the module a script loads holds the comparison. `tools/oracle_patch.py` `run_script` gave a script that opens a page the plain cm6, because it did not name the patched copy to the page; it does now, and no recorded result came from such a run. `gen.ts --ferrum` without a patched copy refuses to start. No page was opened, since another run had the browser: what the six pairs and the new kind give under the patch is a prediction, which the ordered run settles.
+
+## 2026-12-31 · Between S5 calls 16 and 17 (2): a position kept while the application's code runs; Q217
+Decided by the consultant.
+
+**Question.** A person drags text and drops it. cm6 notes where, then asks the application whether this moves or copies, then uses the note. If the application changed the document while answering, the note is about the old one and the text lands in the wrong place. Does Ferrum keep that?
+
+**Decision.** Yes, until the improvement delta, where it is repaired (`view.imp.101`, scheduled). The same happens to typed text when an input handler changes the document and lets the normal insert go on; that one is `view.imp.102`, a candidate for the delta.
+
+**Why.**
+- *The floor can be built and proven.* The view stays whole, its drawing agrees with its document, and cm6's result is a plain text that a test can compare. It is a wrong place, not a broken view, so the usual order holds: first cm6's result, then the better one.
+- *In a text with accents the old place can fall inside a letter.* Ferrum then reports a broken precondition and that drop does nothing. cm6 has no such case, and it is the reason to schedule the repair and not only to list it.
+- *The repair of the drop is a change of order:* ask first, read the places after. The view already moves the dragged range through every change.
+- *The typed text is less clear.* A handler can be counting on the old offsets, through the default insert it is given. That is weighed at the delta, with the result shown.
+
+**Alternatives.** *Repair both now.* Lost: nothing forces it, and the two results are the floor that shows the repair changes nothing else. *Move the old place to a letter's edge.* Lost: it hides a wrong place behind another wrong place.
+
+**Confidence.** High on the order; medium that `view.imp.102` will be adopted as written. **Reopens.** An extension of the first consumer that changes the document in one of these functions before the delta.
+
+**Binding text.** `design.md` §9.2; `raw/improvements.jsonl` `view.imp.101`, `view.imp.102`. The pairs keep the values of `matrix.jsonl`.
+
+**Checked against.** `matrix.jsonl`, kinds `EditorView^dragMovesSelection` and `EditorView^inputHandler` with `dispatch`, `update` and `setState`; `mirrors/cm6/view/src/input.ts:735-752`; `mirrors/cm6/view/src/domchange.ts:207-214`. The case inside a letter is deduced from D1, not run.
+
+## 2026-12-31 · Between S5 calls 16 and 17 (3): what is drawn after a widget's clean-up fails; Q218
+Decided by the consultant.
+
+**Question.** After an extension's function fails, what is on the screen at the next change? The design and the recorded table seemed to disagree for six functions.
+
+**Decision.** The design's rule stands, and the six are two cases.
+- *Five functions* (decorations of a plugin and of either facet, block wrappers, a placeholder's content) fail before the drawing is touched. The old drawing stays, whole and out of date, and the next change is applied to it. Ferrum gives cm6's text, the table's, until `view.imp.026` draws again from the state.
+- *A widget's `destroy`* fails after the new drawing is in place. In Ferrum that drawing is complete, and the next change gives the document. cm6 shows one line, "a". The test takes the row's document as the expected drawing.
+- *Repair of the cause:* `view.imp.103`, scheduled for the delta: such a failure is caught and reported like a plugin's, and the update goes on.
+- `ferrum-view` has no release tag before `view.imp.026` is made.
+
+**Why.** cm6 measures the pieces of a new drawing in a later step, which the failure skips; the next change then finds pieces of length zero and keeps nothing. Ferrum knows a piece's length when it makes it (§6.2), because its pieces never change afterwards. To show cm6's "a" it would have to forget lengths on purpose. The five others need no such thing: the same steps in the same order give the same text. They get worse in Ferrum in one respect: in a text with accents, an edit applied to an old drawing can cut a letter in two and fail again at each keystroke. That is why the release waits for the repair.
+
+**Alternatives.** *Reproduce "a".* Lost: an emptied editor, for a widget's faulty clean-up, bought with code that exists only to lose it. *Bring `view.imp.026` into the design, as `view.imp.100`.* Lost, and it is the closer call: here the floor is a text a fixture already holds (F0040), it does not fail again by itself, and the repair touches every way out of an update, which is better seen on proven code. *Leave the recorded table to win everywhere.* Lost: the table is evidence of cm6, not a list of what Ferrum must do.
+
+**Confidence.** High on `destroy`; high on the four decoration and wrapper rows and on the placeholder, whose text under the port was traced by hand. **Reopens.** A first run of the test in which one of the five gives another text than the table.
+
+**Binding text.** `design.md` §1.3, §11.2; `raw/improvements.jsonl` `view.imp.026` (note), `view.imp.103`.
+
+**Checked against.** `matrix.jsonl`, the "throw" rows of the six kinds; `mirrors/cm6/view/src/docview.ts:127-130`, `:581-587`; `mirrors/cm6/view/src/tile.ts:478-481`; `fixtures/view.jsonl` F0040. The table was recorded on cm6's desktop path, whose page types into its own text before cm6 reads it: the "throw" row of `EditorView^inputHandler` shows a "z" the document never had. So both tests take a row from `ferrum.jsonl`, cm6 on Ferrum's path, where that run gives another one.

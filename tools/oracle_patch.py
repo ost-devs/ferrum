@@ -39,7 +39,8 @@ printed: the reference of a written test whose expected value is the row's decid
 "2026-11-27 · M41"). The row is a decision row (patch oracle/patches/<row id>.patch) or an improvement row of
 raw/improvements.jsonl (patch oracle/improvements/<row id>/patch); with --plain the same script runs on the
 harness's cm6 unpatched, for the side of a comparison (M69: a `cm6 deviation:` line states what differs from such
-runs).
+runs); `run <name> --patch <file> <script.ts>` runs it under a patch of no row (`ferrum-view`'s reference of cm6 as
+Ferrum is). A script that opens a page passes REPLAY_HARNESS to `openBrowser`, or its page runs the harness's cm6.
 
 `improve`: the reference of an improvement row of raw/improvements.jsonl (docs/workflow/README.md §1): cm6 with
 oracle/improvements/<row id>/patch written in, every committed fixture replayed and cm6's own tests run plain and
@@ -594,14 +595,17 @@ def scripts(crate, row, patch=None, rev=None):
                 for (f, fn), ls in sorted(after.items()): print(f"      {f}:{','.join(map(str, sorted(set(ls))))} ({fn})")
 
 
-def run_script(crate, row, script, args, plain=False):
+def run_script(crate, row, script, args, plain=False, own=None):
+    """`own`: a patch file in place of the row's (`run <name> --patch <file>`), `row` then only names the copy."""
     base = os.path.join(ROOT, "docs", "parity", crate)
     imp = os.path.join(base, "oracle", "improvements", row, "patch")
     dec = os.path.join(base, "oracle", "patches", row + ".patch")
-    patch = imp if os.path.exists(imp) else dec
+    patch = own or (imp if os.path.exists(imp) else dec)
+    if own and not os.path.exists(own): sys.exit(f"no patch at {own}")
     if not os.path.exists(patch): sys.exit(f"{row}: no patch at {os.path.relpath(imp, ROOT)} or {os.path.relpath(dec, ROOT)}")
     ts = patched(crate, row, os.devnull if plain else patch, name=row + (".run-plain" if plain else ".run"))
-    return subprocess.run(["npx", "--yes", "tsx", "--tsconfig", ts, script, *args], cwd=ROOT).returncode
+    # the page a script opens bundles REPLAY_HARNESS's cm6, not the tsconfig's (`replay_env`)
+    return subprocess.run(["npx", "--yes", "tsx", "--tsconfig", ts, script, *args], cwd=ROOT, env=replay_env(ts)).returncode
 
 
 def join(patched_out, plain_out):
@@ -731,6 +735,8 @@ def main():
         f = improve(crate, a[2], opt("--patch") and os.path.abspath(opt("--patch")), opt("--out") and os.path.abspath(opt("--out")))
         for x in f: print(f"FAIL  {x}")
         print("\nchecks passed" if not f else f"\n{len(f)} check(s) failed"); return 1 if f else 0
+    if cmd == "run" and len(a) >= 6 and a[3] == "--patch":
+        return run_script(crate, a[2], a[5], a[6:], own=os.path.abspath(a[4]))
     if cmd == "run" and len(a) >= 4:
         plain = a[3] == "--plain"
         if plain and len(a) < 5: print(__doc__); return 2

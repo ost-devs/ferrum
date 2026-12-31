@@ -3,6 +3,10 @@
 // each of those functions" read it. No fixture: nothing replays it, and spec_check does not see it.
 //   npx tsx --tsconfig .harness/view/tsconfig.json docs/parity/ferrum-view/oracle/reentry/gen.ts
 //   ... gen.ts --draft [regex of kinds]    the same to .scratch/reentry-draft.jsonl, pairs not reached allowed
+//   python3 tools/oracle_patch.py ferrum-view run reentry --patch docs/parity/ferrum-view/oracle/ferrum-page/cm6.patch docs/parity/ferrum-view/oracle/reentry/gen.ts --ferrum
+//       cm6 as Ferrum is (design.md 4.7): writes ferrum.jsonl, the "pair" and "throw" rows that differ from
+//       matrix.jsonl's, whole, and prints them; it fails without a patched copy of cm6 (REPLAY_HARNESS), or if a kind,
+//       a member or an act is not matrix.jsonl's. Where a row is in both files, ferrum.jsonl's is what Ferrum gives.
 // It prints the kinds, the members, the pairs with no row (0, else it writes nothing and fails) and the pairs whose
 // call gives an error, by message. interp.ts beside it holds the code of every kind (`KINDS`), member (`MEMBERS`) and
 // act (`ACTS`); its ops are in its header. No random draw: every kind meets every member.
@@ -15,7 +19,8 @@
 // the row is read. So the function always runs in a view that was mounted and at rest, never inside `new EditorView`;
 // and a function that its own call makes run again does its usual work the second time. The call's error is caught in
 // the function, which goes on with its usual work and gives its usual result.
-// A kind has one trigger, so its rows show one of the moments cm6 calls it at. At another moment a call may be refused
+// A kind has one trigger, so its rows show one of the moments cm6 calls it at (EditorView^focusChangeEffect has two
+// kinds: a timer after the focus event, and an update that comes before that timer). At another moment a call may be refused
 // where the row shows it answered, or the reverse: what refuses is the view's update state then
 // (mirrors/cm6/view/src/editorview.ts:254, :358, :586).
 //
@@ -47,12 +52,13 @@
 // page" (`from`: "a frame", "a timer", "a promise", or "an event or a microtask"), with the error's `name` and
 // `message`.
 //
-// The members are the rows of raw/inventory.jsonl under `EditorView.` not disposed DROP, 45 of them. The kinds, 89:
+// The members are the rows of raw/inventory.jsonl under `EditorView.` not disposed DROP, 45 of them. The kinds, 90:
 //   ViewPlugin^define create; PluginValue.update; PluginValue.docViewUpdate; PluginValue.destroy;
 //   PluginSpec.eventHandlers; PluginSpec.eventObservers; PluginSpec.provide; PluginSpec.decorations;
 //   EditorView^domEventHandlers; EditorView^domEventObservers; EditorView^inputHandler;
 //   EditorView^clipboardInputFilter; EditorView^clipboardOutputFilter; EditorView^scrollHandler;
-//   EditorView^focusChangeEffect; EditorView^exceptionSink; EditorView^updateListener;
+//   EditorView^focusChangeEffect; EditorView^focusChangeEffect, asked by an update; EditorView^exceptionSink;
+//   EditorView^updateListener;
 //   EditorView^mouseSelectionStyle; MouseSelectionStyle.get; MouseSelectionStyle.update;
 //   EditorView^dragMovesSelection; EditorView^clickAddsSelectionRange; EditorView^decorations;
 //   EditorView^outerDecorations; EditorView^atomicRanges; EditorView^bidiIsolatedRanges; EditorView^blockWrappers;
@@ -87,7 +93,9 @@ const $ = (n: string) => ({$: n}), op = (o: string, a: any = {}) => ({op: o, ...
 const TURN = op("page.resize", {width: 800, height: 600})
 
 async function main() {
-  const b = await openBrowser({crate: "ferrum-view", chunk: "reentry"})
+  const harness = process.env.REPLAY_HARNESS, ferrum = process.argv.includes("--ferrum")
+  if (ferrum != !!harness && !process.argv.includes("--draft")) throw new Error("--ferrum runs under a patch (oracle_patch.py run ... --patch), and matrix.jsonl is written without one")
+  const b = await openBrowser({crate: "ferrum-view", chunk: "reentry", ...(harness ? {harness, deep: true} : {})})
   const go = async (steps: any[], out: any, name: string): Promise<any> => {
     const r: any = await b.run({steps, out}, 30000)
     if (!r.ok) throw new Error(`${name}: ${JSON.stringify(r)}`)
@@ -133,7 +141,15 @@ async function main() {
     const by = new Map<string, string[]>()
     for (const r of rows) if (r.row == "pair" && r.gives?.error) { const m = `${r.gives.error.name}: ${r.gives.error.message}`; by.set(m, [...(by.get(m) ?? []), `${r.kind} x ${r.member}`]) }
     for (const [m, l] of by) console.log(`${l.length} pairs give ${m}`)
-    if (!unreached.length || process.argv.includes("--draft")) writeFileSync(process.argv.includes("--draft") ? join(HERE, "..", "..", "..", "..", "..", ".scratch", "reentry-draft.jsonl") : join(HERE, "matrix.jsonl"), rows.map(r => JSON.stringify(r)).join("\n") + "\n")
+    if (ferrum) {
+      const key = (r: any) => r.row == "act" ? r.act : r.row == "member" ? r.member : r.kind + " x " + (r.member ?? "throw")
+      const cm6 = new Map(readFileSync(join(HERE, "matrix.jsonl"), "utf8").split("\n").filter(Boolean).map(l => { const r = JSON.parse(l); return [r.row + " " + key(r), l] }))
+      const differ = rows.filter(r => cm6.get(r.row + " " + key(r)) != JSON.stringify(r))
+      const table = differ.filter(r => r.row != "pair" && r.row != "throw").map(key)
+      if (table.length || cm6.size != rows.length) throw new Error(`matrix.jsonl is of another program (${cm6.size} rows, here ${rows.length}; ${table}): run gen.ts plain first`)
+      for (const r of differ) console.log("differs: " + key(r))
+      if (!unreached.length) writeFileSync(join(HERE, "ferrum.jsonl"), differ.map(r => JSON.stringify(r) + "\n").join(""))
+    } else if (!unreached.length || process.argv.includes("--draft")) writeFileSync(process.argv.includes("--draft") ? join(HERE, "..", "..", "..", "..", "..", ".scratch", "reentry-draft.jsonl") : join(HERE, "matrix.jsonl"), rows.map(r => JSON.stringify(r)).join("\n") + "\n")
   } finally { await b.close() }
 }
 main().catch(e => { console.error(e); process.exit(1) })

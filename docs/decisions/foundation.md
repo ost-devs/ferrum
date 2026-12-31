@@ -692,3 +692,16 @@ Decided by the consultant, at S5 call 11 of `ferrum-view`'s specification.
 **Reopens.** A function that both a state and a view hold: it takes the state's bound.
 
 **Binding text.** `.claude/rules/decisions.md` D14; `docs/parity/ferrum-view/design.md` §9.4. Decided by the consultant.
+
+## 2026-12-31 · D16: a cm6 result that breaks the view is not shown first (`ferrum-view` Q216)
+**Question.** An improvement that changes what cm6 does waits for a proven floor, unless waiting would break the public API or stored data. What of a cm6 result that leaves the view itself broken?
+
+**Decision.** It is part of the design too, when cm6's result is a view that fails again at its next frame.
+
+**Why.** The rule wants the floor shown first so that the improvement is seen to change one thing. There is no floor to show here: the error is the JavaScript engine's, with no message Ferrum could give, and D13 promises that after a panic the view goes on. Building the broken result would mean writing code, and tests of that code, for a state the design forbids.
+
+**Lost.** *Widening the rule to every result that looks wrong.* It would undo the rule: most rows of the improvement list are such results, and they wait well. *Leaving the rule and calling this a deviation of D11.* None of its three classes is this one, and the row is better for the person editing, which is what an improvement is.
+
+**Confidence.** High. **Reopens.** A second row that asks for the clause for a result which is only wrong, not broken.
+
+**Binding text.** `.claude/rules/decisions.md` D16; `docs/workflow/README.md` §1. Decided by the consultant.
