@@ -3152,3 +3152,51 @@ Decided by the consultant, raised by the orchestrator: no mutant tries the hundr
 **Binding text.** `tools/chunk_checks.py` (`kept`), `tools/spec_mutants.py`, `tools/cm6/mutate.cjs`, `tools/README.md`; `plan.md` "Runs ordered".
 
 **Checked against.** `tools/chunk_checks.py` (`scope`, `join`) with the three `kept` and the behaviors' new lines in memory: 164 units, no entry unnamed, where without the lines 21 are. `tools/cm6/mutate.cjs`, given what `tools/spec_mutants.py` gives it, on a copy of cm6: 944 mutants, 49 at sites no committed row holds, all in the three units' lines, and no node without its entry. `python3 tools/chunk_checks.py ferrum-view input --no-text` and `heights` pass as the tree stands. No mutant has run.
+
+## 2026-12-31 · S5 call 18 (1): eight sentences of the design that were wrong or stopped short; Q233
+Decided by the consultant, from the reading of 40 units of the design against cm6 (`raw/verify-design/outcomes.jsonl`).
+
+**Question.** In eight of the 35 units read that say something, the design is not what cm6 does, or says nothing for a case a person can meet. What does Ferrum do in each?
+
+**Decision.**
+1. *After an extension's error, the text on the screen is the document again at the next step* (`view.imp.026`, planned for the improvements, now part of the design). In cm6, when the step that failed made the note longer, typing at its end fails again at every key: the letters enter the note and never the screen. Ferrum draws the note from its state. If the extension fails each time, the drawing stays old, the error is reported each time, and the text typed is kept.
+2. *A click on the text of an editor that is not editable takes the keyboard from any field*, one of the editor's own panels included. The design said "outside the editor", so the search field would have gone on receiving what the person types.
+3. *Only the primary button without Shift drags the selected text.* With Shift the click extends the selection, as in cm6.
+4. *A person composing a word while the application loads another note goes on composing at the new cursor.* If the note is the same (only the editor's language changed), the word stays where it was. In cm6 the next keys fail and are lost.
+5. *A spelling correction does not write into a read-only note.* The line of cm6 the design named does; cm6 on a desktop does not.
+6. *The gutter on the right keeps its place in the drawing* after a jump, where cm6 puts it behind the cursor's layer as a trace of how it saves the browser's time.
+7. *A pattern of special characters keeps the flags its author wrote.* cm6 drops them when it joins two patterns, so the same pattern without its flags gives cm6's result.
+8. *A layer's marker that says "I am never equal" is drawn again also when the same one is given twice*, as in cm6.
+
+The ten low findings are corrected in the same places: the limit of the bidi analysis, an empty block, the time of all matches in a long line, two patterns of the core that `regex` refuses, a listener that is taken off (`Element::off`), and four sentences wider than what holds.
+
+**Why.** 1: D13 says that no error of an extension ends the editor, and D16 takes an improvement into the design when cm6's result is a view that fails again at its next step. It is also less to write: Ferrum's code need not be able to go on from a drawing of another document, whose places can fall inside a character. 2 to 5 are what cm6 gives the person, on the platform nearest to a native one. 6 to 8 follow cm6's intent where a surface has nothing of the browser's to save.
+
+**The kinds of case.** 1: a panic while the state is computed (nothing changed); while the heights are; in a plugin (caught); in a decoration or block wrapper function, a widget's `eq`, `updateDOM`, `toDOM`; after the drawing is stored; in `update`, `set_state`, a frame; the function failing once or always; next an update, `set_state`, a frame, a question about the layout. 2: the focus in another element, in a panel, a dialog, a widget, on the scroller, nowhere; the content taking it or not. 3: each button, Shift, Ctrl, Alt, a finger. 4: the same document, a document changed by an update that changes `phrases`, another document; the head anywhere; a platform's change still kept. 5: editable, read-only, not editable, while composing, an empty text.
+
+**Alternatives.** *1: keep it for the improvements, and say that a change past the end of the drawing panics until then.* Lost: the first code would be written to reproduce a wrong drawing, then written again. *1: draw again at once, when the panic is caught.* Lost: it calls the function that just failed, inside the cleanup. *1: draw before the next change is stored.* Lost: with a function that always fails, the person could not type at all; in cm6 the text at least is kept. *4: end the composition.* Lost: the core cannot end one on every platform, and a word written into the new note is what replacing the whole document gives already. *6: reproduce the new order.* Lost: it depends on how far the last scroll went.
+
+**Confidence.** High on 2, 3, 5, 7 and 8, which rest on runs of cm6; medium-high on 1 and 4, new behavior whose reference is the patch of "S5 call 18 (2)"; high on 6. **Reopens.** The reference run giving a drawing that is not the document after any "throw" row; a theme found in use that rests on the order of 6.
+
+**Binding text.** `docs/parity/ferrum-view/design.md` §1.3, §3.4, §3.6, §4.4, §4.5, §4.7, §4.8, §6.2, §6.6, §7.1, §9.3, §9.7, §10.2, §11.2, §12.1, §13.5; `raw/decisions.jsonl` `view.cm6.055.d13`, `view.cm6.260.d1`, `view.cm6.305.d1`, and the texts of `view.cm6.064.d3`, `.d4`, `view.cm6.055.d4`, `.d9`, `view.cm6.214.d1`; `raw/improvements.jsonl` `view.imp.026`.
+
+**Checked against.** The verifier's rows and their programs (`.scratch/design-facts/`); `mirrors/cm6/view/src/editorview.ts:254-416`, `:421-530`, `:585-589`, `docview.ts:60-150`, `:572-592`, `viewstate.ts:176-264`, `input.ts:616-640`, `:955-975`, `domchange.ts:20-30`, `:179-290`, `special-chars.ts:66-80` read. The "throw" rows of `oracle/reentry/matrix.jsonl`: of 90 kinds, six leave a drawing that is not the document (four decoration and wrapper functions, a placeholder's content, a widget's `destroy`), none with an error at the next change, which is why the case of a longer document had not been seen (their change is at position 0). F0234 of `fixtures/gutter.jsonl` already held the order of 6, and `view.gutterView.syncGutters.B2` its rule: the design's sentence cited three fixtures with no layer.
+
+## 2026-12-31 · S5 call 18 (2): what an input handler hears, and the first pixels of a tall note; Q231, Q232
+Decided by the consultant.
+
+**Question.** (Q231) Under "cm6 as Ferrum is", two programs whose input handler fails show errors that cm6 itself does not, and two fixtures left the list. Is the reference right? (Q232) A browser does not tell at once that the first thin strip of a very tall note has come into the window. What does a surface of Ferrum's tell?
+
+**Decision.**
+- *Q231.* The reference is right in all four, and they are compared with it. F1591: a handler answers each of three typed letters with a transaction that no longer fits. Each gives cm6's error for that. In cm6 the second error is another one, because the letter refused before was left in the browser's copy, so the next letter names a place past the end of the note. In Ferrum the letter is taken back (`design.md` §4.8). F1596: on a desktop cm6 reads what was typed from the page, two letters at once; Ferrum hears each letter, so the handler that fails is called for each. F2058 and F2059: the selection is the one named, which is Q227's decision.
+- *Q232.* A surface says that the note is in the window as soon as any part of it is, however thin. The browser's delay is of its own observer, for 22 pixels of a note of 22,000, and only when the note had stopped exactly at the window's edge. Nothing in cm6 says that the delay is meant. The tests' surface repeats the browser's rule, so F2169 to F2172 are compared whole.
+
+**Why.** Q231: an error that is a consequence of an earlier letter left behind is not a result to keep. Q232: what waits for the report is a measure, and one made earlier is never wrong. The fake already applies a browser's rules where a fixture recorded them (§3.4).
+
+**Alternatives.** *Q232: the surface waits as the browser does.* Lost: every surface would copy a rule nobody wants. *Leave steps 4 and 5 of the two fixtures out.* Lost: the core's part in them (which report changes what) is worth comparing, and the rule of the fake is one line.
+
+**Confidence.** High on Q232 and on F1591, F2058, F2059; medium-high on F1596, whose reason (two letters read at once) is a deduction from the counts, as the question says. **Reopens.** A fixture of `ec.read` whose errors differ for a reason that is not a letter taken back.
+
+**Binding text.** `docs/parity/ferrum-view/design.md` §3.2, §3.3; `oracle/ferrum-page/fixtures.jsonl` as it stands.
+
+**Checked against.** Q231's and Q232's facts; `mirrors/cm6/view/src/domobserver.ts:120-133` through `view.EditorView.input.B5`; the patch's sections of `domobserver.ts` and `domchange.ts` read. No program was run for these two.
