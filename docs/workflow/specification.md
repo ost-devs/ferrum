@@ -46,6 +46,8 @@ This brief holds what is true of every crate. How one crate goes through the sta
 | `ELSEWHERE: <crate>` | Belongs to another Ferrum crate | which and why |
 | `DROP` | Exists only because of cm6's stack: the DOM, CSS, browsers, the JavaScript runtime (UTF-16 strings, module loading) or the TypeScript type system (`ferrum-foundation.md` §2) | the item-specific reason, and whether a surface needs a native equivalent |
 
+A phone is a consumer (`ferrum-foundation.md` §4.4). "Only on Android" or "only on iOS" is not a reason: a row whose code serves a phone names what it does for the person editing there and who does it in Ferrum (this crate, or the surface with what the core gives it), and `DROP` rests on the browser having made the need.
+
 There is no "later" disposition (D10, `ferrum-foundation.md` §6): every item of the package gets one of the dispositions above, and every item in scope is specified. Every item not ported is listed in every verdict (`README.md` §4).
 
 ## 4. Deliverables and schemas

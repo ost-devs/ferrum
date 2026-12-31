@@ -46,7 +46,7 @@ WHAT = {
     "handoff": "The parts of G1 to G4 and G9 that the hand-off runs; report.jsonl is its full replay",
     "against": "G4's patched rows: the improved fixtures against the patched cm6",
     "g5": "G5's kept cases replayed; g5-decisions.jsonl the decisions it read",
-    "g6": "G6 as a join", "g9": "G9's dependency tree and licenses", "g10": "G10 as a join",
+    "g6": "G6 as a join", "g9": "G9's dependency tree, licenses and phone builds", "g10": "G10 as a join",
     "tests": "The tests' labels, the removed tests and the lines that cite them (Q222, Q227)",
     "items": "Each item's verdict as derived from its lines", "tree": "The crate's tree checks",
     "src-readme": "crates/<crate>/src/README.md against the doc comments (M72)",

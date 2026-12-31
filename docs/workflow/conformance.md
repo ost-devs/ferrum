@@ -106,6 +106,7 @@ Mechanical gates run first, for the whole crate, by the orchestrator, each as a 
 **G9. Rules.**
 - Dependencies follow the graph (`cargo tree`); no UI, windowing, shaping or GPU crate in the foundation.
 - Licenses as `.claude/rules/rust-crates.md` Code 6 requires.
+- The crate builds for the phone targets (`cargo check` for 64-bit and 32-bit Android and for iOS), and no source branches on the platform it is compiled for (D18).
 - `cargo test` and `cargo clippy` with zero warnings, `cargo fmt --all -- --check` clean.
 - No `unwrap()` or `expect()` on conditions valid input can trigger.
 

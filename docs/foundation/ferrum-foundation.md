@@ -11,7 +11,7 @@ Anything marked *preliminary* comes from a first reading of cm6, not from a spec
 **Ferrum is a native, embeddable text editor engine in Rust whose core reproduces the architecture and the observable behavior of CodeMirror 6, without a browser.**
 
 - **Engine, not application.** Ferrum gives an application a document model, a transactional state with an extension system, a view model (viewport, decorations, heights, cursor motion), language infrastructure (syntax tree, indentation, folding, highlighting) and editing commands. The application provides the window, the menus and the rest of its UI.
-- **Headless core, pluggable surfaces.** The core never draws, never measures text and never talks to the OS. Drawing, text shaping, input (keyboard, mouse, IME) and accessibility live in *surface* crates (GPUI first, a `wgpu` surface later). The core asks the surface for geometry through a Rust trait.
+- **Headless core, pluggable surfaces.** The core never draws, never measures text and never talks to the OS. Drawing, text shaping, input (keyboard, mouse, touch, IME) and accessibility live in *surface* crates (GPUI on the desktop first; a `wgpu` surface and the phone's come later). The core asks the surface for geometry through a Rust trait.
 - **cm6 is the specification of behavior, not a template for code.** Ferrum ports what cm6 *does* (its algorithms, invariants, observable results and tests), not how cm6 talks to the DOM.
 
 Ferrum is **not**:
@@ -39,6 +39,8 @@ Applications that need serious text editing (IDEs, Markdown and note-taking apps
 - native text widgets, which lack cm6's transactional state, extension model, multi-cursor invariants, decoration system and language tooling.
 
 Ferrum aims to close that gap for Rust: cm6's proven model (immutable state, transactions, facets, decorations, viewport virtualization, language infrastructure, commands) available natively, with native rendering. The first concrete consumer in mind is a native Markdown/PKM editor (Obsidian-like), which shapes the short-term priorities: Markdown, large documents, fast startup, desktop first.
+
+Desktop first is an order, not a boundary. Ferrum will run on phones and tablets, Android and iOS: their surface is not a short-term goal, and it is of extreme importance (the maintainer, 2026-12-31). What that asks of the foundation today is section 4.4.
 
 ---
 
@@ -168,6 +170,16 @@ cm6 never lays out text; the browser does. In Ferrum:
 
 `cosmic-text` therefore belongs to a surface (or a shared `ferrum-text-layout` helper crate used by surfaces), never to the foundation.
 
+### 4.4 Phones and tablets
+
+A surface for Android and iOS will be built (section 1). No work on it starts before the foundation is complete (section 5), and what is decided now can still make it impossible, or poor, without anyone noticing: no surface of today would show it. So the foundation is held to the following:
+
+- **A phone counts as a consumer now.** A decision about input, layout, selection, drawing or accessibility is checked against a person editing on Android and on iOS (a software keyboard that replaces text the core did not ask to replace, touch, selection handles, a keyboard that covers half the editor) as it is against one on the desktop. "Only on Android" is never a reason by itself: a behavior cm6 has for a phone is left out only for a reason that would leave it out on any platform (the browser made it), and what it did for the person editing is then given by something the decision names.
+- **The foundation is not shaped by the phone.** No crate knows which device it runs on, depends on a mobile library or holds a type that only a phone uses when a general one serves. What a phone needs of the core enters by the contracts every surface uses (D4, D8), where another surface has the need too, or as a value the surface gives (the operating system, a touch's kind). What no other platform needs, and a surface can do from the public API, is the surface's.
+- **Each crate builds for both.** The gates of conformance check it (`docs/workflow/conformance.md` G9), and no code branches on the platform it is compiled for (`.claude/rules/decisions.md` D18).
+
+What the surface has to give, and what it asks of the core, is in the design of `ferrum-view` (`docs/parity/ferrum-view/design.md` §4.11).
+
 ---
 
 ## 5. Status and scope
@@ -186,7 +198,7 @@ These decisions shape the whole foundation; implementing before taking them risk
 
 **D2. Line breaks and the `Text` model. Decided 2026-11-13 (consultant, confirmed by the maintainer; the cluster rule delegated to the consultant): cm6's line tree ported on no library; cm6's cluster rule first, then the Unicode rule as an improvement.** `.claude/rules/decisions.md` D2; record: `docs/decisions/foundation.md`.
 
-**D3. Syntax backend and tree abstraction.** Which backend parses, and which Ferrum types replace `Tree`, `SyntaxNode`, `NodeType`, `NodeProp`? How are cm6's node-prop-based strategies (indentation, folding, bracket matching, language data) expressed? What replaces `@lezer/highlight` tags? What becomes of `StreamLanguage` (cm6's `legacy-modes` use it heavily)? When does a syntax tree become available after an edit (cm6 parses in time slices on its one thread)? Preliminary facts: tree-sitter, the backend considered so far, is written in C, which complicates `wasm32-unknown-unknown`, and ships its own query files (`indents.scm`, `folds.scm`, `highlights.scm`).
+**D3. Syntax backend and tree abstraction.** Which backend parses, and which Ferrum types replace `Tree`, `SyntaxNode`, `NodeType`, `NodeProp`? How are cm6's node-prop-based strategies (indentation, folding, bracket matching, language data) expressed? What replaces `@lezer/highlight` tags? What becomes of `StreamLanguage` (cm6's `legacy-modes` use it heavily)? When does a syntax tree become available after an edit (cm6 parses in time slices on its one thread)? Preliminary facts: tree-sitter, the backend considered so far, is written in C, which complicates `wasm32-unknown-unknown`, and ships its own query files (`indents.scm`, `folds.scm`, `highlights.scm`). Whatever parses has to run on Android and iOS as it does on a desktop (section 4.4), its grammars included: how an application on each may load them is to be verified when this is decided.
 
 **D4. Layout contract. Decided 2026-12-30 (consultant, confirmed by the maintainer): the core computes everything cm6 computes from geometry, bidi order included; a surface answers, synchronously and in logical pixels, what cm6 asks the browser, and orders the text it displays.** `.claude/rules/decisions.md` D4; the contract: `docs/parity/ferrum-view/design.md` §3; record: `docs/decisions/ferrum-view.md` "2026-12-30 · D4 confirmed".
 
@@ -210,7 +222,8 @@ Not started before the four foundation crates are complete and stable (section 5
 
 | Area | Crate(s) | cm6 counterpart | Notes |
 |---|---|---|---|
-| Surfaces | `ferrum-view-gpui`, `ferrum-view-wgpu` | DOM | GPUI: desktop only, fastest path to a real window. `wgpu` + `winit` + `cosmic-text`: portable surface (desktop, possibly mobile and web canvas). Both implement the same contracts. A cheap **TUI surface** (monospace) or a **test surface** is a good way to validate the layout contract early. |
+| Surfaces | `ferrum-view-gpui`, `ferrum-view-wgpu` | DOM | GPUI: desktop only, fastest path to a real window. `wgpu` + `winit` + `cosmic-text`: portable surface (desktop; a candidate for the phone, next row; possibly a web canvas). Both implement the same contracts. A cheap **TUI surface** (monospace) or a **test surface** is a good way to validate the layout contract early. |
+| Surface for phones and tablets | to be named | the browsers of Android and iOS, and cm6's code for them | Will be built, after the desktop's (section 1); what it asks of the foundation until then is section 4.4. Its route is open: the portable `wgpu` surface, or a view of the platform's own toolkit that draws what Ferrum computes and speaks the platform's text-input interface. Which one is chosen when it is planned, on what the person editing gets from each: the platform's keyboard, selection handles, menus and accessibility first. |
 | Search | `ferrum-search` | `@codemirror/search` | Query model, matching, replace, highlight decorations; panel UI is surface. |
 | Autocomplete | `ferrum-autocomplete` | `@codemirror/autocomplete` | Sources, matching, ranking, snippets, close brackets; tooltip drawing is surface. |
 | Lint | `ferrum-lint` | `@codemirror/lint` | Diagnostics model and decorations. |
@@ -223,7 +236,6 @@ Not started before the four foundation crates are complete and stable (section 5
 
 Other possibilities, none of them short-term goals:
 
-- **Mobile.** Either the `wgpu` surface on Android/iOS (input, IME and accessibility via `winit` are weak points) or a native UI with Ferrum as the logic core (hard: native text views keep their own text storage and IME state). Both need research before any claim.
 - **Stylesheets written as CSS.** Themes are typed values (D7). A CSS front end (a reader of stylesheet text, written for Ferrum or taken from an existing library) that produces those values, or styles beside them, is kept as a possibility for when the foundation is done and an application needs it, such as one that loads themes and snippets written as CSS (the maintainer, 2026-12-19). D7's typed properties take CSS's property names, with values onto which CSS's values for the property map, so that such a front end needs no change to the theme API (`docs/decisions/foundation.md`, D7).
 - **Web.** A canvas surface through `wgpu`/WebGPU is possible; tree-sitter on `wasm32-unknown-unknown` is a known difficulty. A DOM surface would be a separate project.
 - **Other GUI toolkits.** Any toolkit (iced, egui, Slint) can host Ferrum by implementing the surface contracts.

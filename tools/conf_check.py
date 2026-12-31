@@ -28,7 +28,7 @@
                                                                 the batch's rows after this code commit, left out of
                                                                 "every adopted `replaces` row is named", and no `cm6
                                                                 deviation:` line may name one
-    python3 tools/conf_check.py <crate> g9                       cargo tree against design.md §1, license fields
+    python3 tools/conf_check.py <crate> g9                       cargo tree against design.md §1, license fields, the phone targets' build (D18)
     python3 tools/conf_check.py <crate> g10                      every capability of raw/xc.jsonl: its item has a counterpart
                                                                 and every behavior of the item is named by a passing check
                                                                 (reads target/replay/<crate>/named.json, which
@@ -776,6 +776,9 @@ def g6_reach(c, crate, row, rev, adopted):
 
 # ---- G9 ------------------------------------------------------------------------------------------------------------
 
+PHONES = ("aarch64-linux-android", "armv7-linux-androideabi", "aarch64-apple-ios")
+
+
 def g9(c, crate, args):
     r = ic.run(["cargo", "tree", "-p", crate, "-e", "normal", "--prefix", "none", "--format", "{p} {l}"])
     deps = sorted({l.strip() for l in r.stdout.split("\n") if l.strip()})
@@ -793,6 +796,14 @@ def g9(c, crate, args):
     meta = json.loads(ic.run(["cargo", "metadata", "--no-deps", "--format-version", "1"]).stdout)
     mine = [p for p in meta["packages"] if p["name"] == crate]
     c.need(bool(mine) and mine[0].get("license") == "MIT", f"{crate} declares license MIT (D9): {mine[0].get('license') if mine else 'no package'}")
+    for t in PHONES:  # D18: no surface shows it until a phone's exists
+        a = ic.run(["rustup", "target", "add", t])
+        b = ic.run(["cargo", "check", "-q", "-p", crate, "--lib", "--target", t]) if a.returncode == 0 else a
+        c.need(b.returncode == 0, f"{crate} builds for {t} (D18)", (b.stderr or "").strip().split("\n")[-20:] if b.returncode else [])
+    src = os.path.join(ic.ROOT, "crates", crate, "src")
+    cfg = [f"{os.path.relpath(p, ic.ROOT)}:{n}" for d, _, fs in os.walk(src) for f in fs if f.endswith(".rs") for p in [os.path.join(d, f)]
+           for n, l in enumerate(ic.read(p).split("\n"), 1) if re.search(r"\btarget_(os|family|env|vendor|arch|pointer_width)\b|\bcfg!?\((any\(|all\(|not\()*(unix|windows)\b", l)]
+    c.need(not cfg, f"no source branches on the platform it is compiled for (D18): {len(cfg)}", cfg)
 
 
 # ---- G10 -----------------------------------------------------------------------------------------------------------
