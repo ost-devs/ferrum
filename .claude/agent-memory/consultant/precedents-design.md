@@ -75,4 +75,4 @@ One line per class of question: the answer, the reason that generalizes, the ent
 - **What every implementer would have to derive alike** (enter and leave from moves, focus events) is the core's, in an order read from Chromium, not from memory (`ferrum-view` "S5 call 13 (3)").
 - **A cm6 time that starts at 0** means "never": an `Option` in Rust, since a clock of ours may start at 0 (`ferrum-view` `design.md` §10.1).
 - **An improvement row that waits for "the values the crate above passes"** is run on ordinary editing first (type, delete, replace around it), not on its own example: `state.imp.004`'s own cases were declined and the runs found another defect, a selection turned into a cursor (`ferrum-view` "S5 call 14 (2)").
-- **A doc text says what its caller can test**; where a panic depends on what the engine computed by then, "may" is honest and enough (method.md "2026-12-30 · M96's trial").
+- **A doc text says what its caller can test**; where a panic depends on what the engine computed by then, "may" is honest and enough (method.md "2026-12-30 · M96's trial"; now the rule, "2026-12-31 · The interval review before S5 call 15" point 3).
