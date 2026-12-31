@@ -402,7 +402,7 @@
 // document offsets. Each op throws when the view has no manager.
 // Addition to an op above: ext.lineNumbersHandlers takes, in a config, again: true, which gives that lineNumbers
 // config the handlers object of the config before it (one object passed twice; its name and map are not given).
-//   ec.textupdate {view: expr, start, end, text, selStart, selEnd?}   [undefined] {internal}: what the browser does at
+//   ec.textupdate {view: expr, start, end, text: arg, selStart, selEnd?}   [undefined] {internal}: what the browser does at
 //                                   an input method's text update: the EditContext's updateText(start, end, text) and
 //                                   updateSelection(selStart, selEnd ?? selStart), then a TextUpdateEvent("textupdate",
 //                                   {updateRangeStart: start, updateRangeEnd: end, text, selectionStart: selStart,
@@ -546,6 +546,32 @@
 //                                   the block widget of ext.blockWidget at at. from, to, at (pos)
 //   field.read {view: expr, field: expr}   [[from, to] of each range of view.state.field(field), in the set's order]
 //                                   from, to (pos) {api}
+//
+// The text window (docs/parity/ferrum-view/oracle/cm6/input/gen-fix-5.ts; the card's section "the text window: input"):
+// the slice of a long document the manager keeps for the platform's input method (docs/parity/ferrum-view/design.md §4.8).
+//   doc.numbered {count, pad}       [count lines, the i-th (from 0) i written with five digits followed by pad, joined by
+//                                   "\n"] {harness}: with a pad of four UTF-16 units a line and its break are ten units,
+//                                   so the unit at p is in line floor(p / 10) and a slice of the text says where it is from
+//   ext.transactionFilter {act, also?}   [EditorState.transactionFilter.of(f)] {api}: f returns the transaction as it is
+//                                   unless it changes the document with a user event "input"; then by act: "drop" returns
+//                                   [] (the transaction does nothing); "upper" returns its changes with each insert in
+//                                   upper case, its selection and its user event; "also" returns [the transaction, {changes:
+//                                   also}], "instead" {changes: also} alone, also a list of {from, to?, insert?} (from, to
+//                                   (pos, on the document before), each insert's length (pos)). "still" returns [] for a
+//                                   transaction that sets a selection with a user event "select" and no change of the
+//                                   document, and every other as it is
+//   ec.calls {view: expr, log: expr}   [undefined] {internal, callbacks}: the EditContext's updateText and updateSelection
+//                                   are wrapped so that each call cm6 makes pushes, before it runs, ["updateText", start,
+//                                   end, text] (start, end (pos, context, callback); a text of more than 40 units as
+//                                   {length, first, last}: its length (pos, callback) and its first and last ten units) or
+//                                   ["updateSelection", start, end] (pos, context, callback): what cm6 orders the
+//                                   platform to change. The calls ec.textupdate makes for the browser are not logged
+// Additions to ops above: ec.read fields textLength (the EditContext's text's length, pos, context), textEnds (its first
+//   and last ten units), synced (the text equals view.state.doc.sliceString(from, to) of the manager's window), for a text
+//   too long to record; ext.inputHandler act "brackets": dispatches state.changeByRange giving each range r {changes:
+//   {from: r.from, to: r.to, insert: text + ")"}, range: a cursor after the text}, with the user event "input.type", and
+//   returns true: a pair inserted at every cursor, as mirrors/cm6/autocomplete/src/closebrackets.ts handleOpen does at
+//   empty ranges.
 import {EditorView, ViewPlugin, Decoration, WidgetType, keymap, dropCursor, rectangularSelection, crosshairCursor, lineNumbers,
   gutter, placeholder, highlightSpecialChars} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, StateField, Transaction, RangeSet, ChangeSet, Text} from "@codemirror/state"
@@ -1039,6 +1065,10 @@ o("ext.inputHandler", ["api", "callbacks"], (a, p) => {
       case "memo": { const x = insert(), y = insert(); log.push(["memo", x === y]); return false }
       case "prefixThenInsert": view.dispatch({changes: {from: 0, insert: "X"}}); view.dispatch(insert()); return true
       case "stale": insert(); view.dispatch({changes: {from: 0, insert: "X"}}); return false
+      case "brackets":
+        view.dispatch(view.state.update(view.state.changeByRange(r => ({changes: {from: r.from, to: r.to, insert: text + ")"},
+          range: EditorSelection.cursor(r.from + text.length)})), {userEvent: "input.type", scrollIntoView: true}))
+        return true
       case "throw": throw new Error("handler boom")
       default: throw new Error("ext.inputHandler: act " + act)
     }
@@ -1127,10 +1157,12 @@ const ecm = (p: Program, a: any): any => {
   return m
 }
 o("ec.textupdate", ["internal"], (a, p) => {
-  const ctx = ecm(p, a).editContext, selEnd = "selEnd" in a ? a.selEnd : a.selStart
-  ctx.updateText(a.start, a.end, a.text)
-  ctx.updateSelection(a.selStart, selEnd)
-  ctx.dispatchEvent(new (window as any).TextUpdateEvent("textupdate", {updateRangeStart: a.start, updateRangeEnd: a.end, text: a.text,
+  const ctx = ecm(p, a).editContext, selEnd = "selEnd" in a ? a.selEnd : a.selStart, text = A(p, a.text)
+  // the browser's own calls: past the wrappers of ec.calls
+  const own = Object.getPrototypeOf(ctx)
+  own.updateText.call(ctx, a.start, a.end, text)
+  own.updateSelection.call(ctx, a.selStart, selEnd)
+  ctx.dispatchEvent(new (window as any).TextUpdateEvent("textupdate", {updateRangeStart: a.start, updateRangeEnd: a.end, text,
     selectionStart: a.selStart, selectionEnd: selEnd}))
   return undefined
 })
@@ -1150,15 +1182,17 @@ o("ec.formats", ["internal"], (a, p) => {
   ctx.dispatchEvent(e)
   return undefined
 })
-const EC_READ: Record<string, (m: any) => any> = {
+const EC_READ: Record<string, (m: any, v: EditorView) => any> = {
   text: m => m.editContext.text, selection: m => [m.editContext.selectionStart, m.editContext.selectionEnd],
   window: m => [m.from, m.to], composing: m => m.composing ? {...m.composing} : null, pending: m => !!m.pendingContextChange,
+  textLength: m => m.editContext.text.length, textEnds: m => [m.editContext.text.slice(0, 10), m.editContext.text.slice(-10)],
+  synced: (m, v) => m.editContext.text === v.state.doc.sliceString(m.from, m.to),
   handlers: m => ({names: Object.keys(m.handlers), protoNull: Object.getPrototypeOf(m.handlers) === null}),
 }
 o("ec.read", ["internal"], (a, p) => {
   const m = ecm(p, a), r: any = {}
   markRead(a.fields)
-  for (const f of a.fields) { if (!EC_READ[f]) throw new Error("ec.read: field " + f); r[f] = EC_READ[f](m) }
+  for (const f of a.fields) { if (!EC_READ[f]) throw new Error("ec.read: field " + f); r[f] = EC_READ[f](m, p.ev(a.view)) }
   return r
 })
 o("ec.watch", ["internal", "callbacks"], (a, p) => {
@@ -1283,4 +1317,31 @@ o("field.read", ["api"], (a, p) => {
   const out: number[][] = []
   for (let c = (p.ev(a.view) as EditorView).state.field(p.ev(a.field)).iter(); c.value; c.next()) out.push([c.from, c.to])
   return out
+})
+
+// The text window (gen-fix-5.ts)
+o("doc.numbered", ["harness"], a => Array.from({length: a.count}, (_, i) => String(i).padStart(5, "0") + a.pad).join("\n"))
+o("ext.transactionFilter", ["api"], a => {
+  const act = a.act, also = a.also
+  markRead(also)
+  if (["drop", "upper", "also", "instead", "still"].indexOf(act) < 0) throw new Error("ext.transactionFilter: act " + act)
+  return EditorState.transactionFilter.of(tr => {
+    if (act == "still") return !tr.docChanged && tr.selection && tr.isUserEvent("select") ? [] : tr
+    if (!tr.docChanged || !tr.isUserEvent("input")) return tr
+    if (act == "drop") return []
+    if (act == "also") return [tr, {changes: also}]
+    if (act == "instead") return {changes: also}
+    const changes: any[] = []
+    tr.changes.iterChanges((from, to, _fB, _tB, insert) => { changes.push({from, to, insert: insert.toString().toUpperCase()}) })
+    return {changes, selection: tr.selection, userEvent: tr.annotation(Transaction.userEvent)}
+  })
+})
+o("ec.calls", ["internal", "callbacks"], (a, p) => {
+  const ctx = ecm(p, a).editContext, log = p.ev(a.log), text = ctx.updateText.bind(ctx), selection = ctx.updateSelection.bind(ctx)
+  ctx.updateText = (from: number, to: number, t: string) => {
+    log.push(["updateText", ...p.passed("ec.calls", [from, to]), t.length > 40 ? {length: p.passed("ec.calls", t.length), first: t.slice(0, 10), last: t.slice(-10)} : t])
+    return text(from, to, t)
+  }
+  ctx.updateSelection = (from: number, to: number) => { log.push(["updateSelection", ...p.passed("ec.calls", [from, to])]); return selection(from, to) }
+  return undefined
 })

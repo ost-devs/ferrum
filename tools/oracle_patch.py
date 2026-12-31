@@ -218,7 +218,9 @@ def replay_env(tsconfig, env=None):
 def differ(crate, tsconfig, chunks, fixtures_dir=None, write_dir=None):
     env = replay_env(tsconfig)
     if fixtures_dir: env["REPLAY_FIXTURES"] = fixtures_dir
-    if write_dir: env["REPLAY_WRITE"] = write_dir
+    if write_dir:
+        os.makedirs(write_dir, exist_ok=True)
+        env["REPLAY_WRITE"] = write_dir
     r = subprocess.run(["npx", "--yes", "tsx", "--tsconfig", tsconfig, "tools/cm6/replay.ts", crate, *chunks],
                        cwd=ROOT, env=env, capture_output=True, text=True, timeout=7200)
     out = set()

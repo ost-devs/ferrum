@@ -1,6 +1,6 @@
 # spec-auditor card: ferrum-view, S5's runs ordered (@codemirror/view 6.44.3, mirror commit a257380)
 
-Your assignment names your section: *The text window* or *Standing cases*, both ordered by S5 call 16 (`docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
+Your assignment is the section *Standing cases*, ordered by S5 call 16 (`docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
 and the section "Rows" hold what you write. Everything you need is here; `docs/workflow/specification.md` §5, §6 and §8
 is the method behind it, for when this card is not enough.
 
@@ -105,67 +105,6 @@ result turns on them; the consumer values the behavior lists. A behavior no prog
 a page state cm6 reads is set by the runner, not a reason (`docs/workflow/specification.md` §5 item 3). Each throw of your chunk in `raw/throws.jsonl` gets the fixtures
 that reach it. A key of a program's `input` that the chunk's interpreter does not read (`variant` in `tooltip`) fails the whole `spec_check` and not `--no-run`: a name goes in `case`. Generators draw from `rng` of `"@harness/lib"` (reseeded by `ORACLE_SEED_SALT`) and state in their
 header the seed, the count and the checklist of `docs/workflow/specification.md` §5 item 5.
-
-## the text window: input
-
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-fix-5.ts docs/parity/ferrum-view/raw/input-questions.jsonl -->
-
-**Redoes:** none
-
-**Write:** `docs/parity/ferrum-view/raw/behaviors.jsonl`, `docs/parity/ferrum-view/raw/contracts.jsonl`, `docs/parity/ferrum-view/raw/positions.jsonl`, `docs/parity/ferrum-view/raw/units.jsonl`, `docs/parity/ferrum-view/raw/input-skeleton.jsonl`, `docs/parity/ferrum-view/raw/input-mutants.jsonl` (your chunk's rows of each), `docs/parity/ferrum-view/fixtures/input.jsonl`, `docs/parity/ferrum-view/oracle/cm6/input/` and the line `input` of `docs/parity/ferrum-view/oracle/cm6/order.json`.
-
-**What it is for.** When a person types into a long note, the platform's input method does not see the note: it sees a slice of
-it around the cursor, and every place it names is an offset in that slice. cm6 keeps the slice in `EditContextManager`
-(`mirrors/cm6/view/src/domobserver.ts:552-781`). Ferrum's core keeps the same one, on every platform
-(`docs/parity/ferrum-view/design.md` §4.8, "The protocol's unit and window"; read §4.8 whole first), and until this run nothing
-specified it: its parts were disposed `DROP`, with a reason that section ended. A wrong window puts typed text in a wrong place.
-Why: `docs/decisions/ferrum-view.md` "2026-12-31 · S5 call 16 (4)" and "(3)".
-
-**The program's means.** The `android` platform gives the view its manager. The ops are in the header of
-`docs/parity/ferrum-view/oracle/cm6/input/interp.ts`: `ec.textupdate`, `ec.event`, `ec.bounds`, `ec.formats`, and `ec.read`, whose fields
-`window`, `text`, `selection`, `composing` and `pending` are what this run reads; trusted `input.text` and `input.compose` reach the same
-handlers. cm6's sizes are `CxVp` (`mirrors/cm6/view/src/domobserver.ts:552-556`): a program needs a document of more than 10,000 units on
-a side of the head to have an edge of the window inside the document.
-
-1. **The units.** In `raw/units.jsonl`, the rows of `mirrors/cm6/view/src/domobserver.ts` at lines 564 (`from`), 565 (`to`), 571
-   (`pendingContextChange`), 575 (`composing`), 680 (`applyEdits`), 715 (`update`), 733 (`resetRange`), 739 (`reset`), 745
-   (`revertPending`), 753 (`setSelection`), 761 (`rangeIsValid`), 768 (`toEditorPos`) and 773 (`toContextPos`) get `disposition` `CORE` and
-   the `reason` `The input window the core keeps for the platform's input method (design.md §4.8)`. The `reason` of line 577 (`constructor`)
-   is changed to say that only the missed-`compositionend` work-around (`:623-627`) is not ported, the rest of its text kept where it still holds. The
-   consultant ordered these texts; no other `disposition` or `reason` is yours, and line 778 (`destroy`) stays as it is.
-2. **The behaviors**, of item `view.cm6.055`, ids `view.EditContextManager.<unit>.B<n>` from `B1` for each unit, and those of the constructor
-   after `B13`, by what they do: the window, and when it moves or is written anew; an edit outside it, before it, inside it, across its edge,
-   and past its largest size; a change the platform made itself, a change that a filter or a handler altered, and a change refused; the selection
-   sent, clipped to the window; a composition while a program changes the window's text, and its end; the two translations, before and after
-   such a change. The skeleton notes of `raw/input-skeleton.jsonl` on `domobserver.ts` lines 588, 593, 594, 618, 665 and 668 (nine notes) say that the window is not ported: each is
-   removed, and its branch held by a behavior. The notes of lines 624 and 671 stay. A new contracts row, where a unit
-   reaches the platform by a question the four rows of the constructor do not hold, goes after the chunk's last row and nowhere else, so that every
-   row keeps its key; a row of the constructor whose text calls the window not ported is corrected in place.
-3. **Their fixtures**, by a new generator `docs/parity/ferrum-view/oracle/cm6/input/gen-fix-5.ts`, last on the line `input` of `order.json`, ids from `F1714`, on the
-   `android` platform, each reading the window, the text and the selection with `ec.read`. For each kind of item 2: a document longer than the
-   window, astral characters at the window's edges, several cursors. State in the header, for each unit, the cases and the entries they reach.
-4. **`view.cm6.055.d7`**: a fixture with the separator `"\r\n"`, a selection over a line break and a text typed over it. It records what cm6 gives;
-   its behavior is `view.EditContextManager.constructor.B1`. Do not write `raw/decisions.jsonl`: name the fixture in your report.
-5. **The case of `view.imp.099`**: two cursors, a composition of at least two steps, and between two later steps a program's change of the
-   window's text that is no typing (no `input.type`). A fixture of it, and in your report the document under cm6 and under the patch,
-   `python3 tools/oracle_patch.py ferrum-view differ --patch docs/parity/ferrum-view/oracle/ferrum-page/cm6.patch input --write .scratch/text-window`, which
-   writes the patched output of every fixture that changes. Do not write `raw/improvements.jsonl`.
-6. **Two rows of `raw/input-mutants.jsonl`.** Row 635 (`mirrors/cm6/view/src/input.ts:690`) is killed by a fixture of yours; the program S1.F1237 of
-   `docs/parity/ferrum-view/oracle/standing/input.jsonl` kills it. Row 293 (`mirrors/cm6/view/src/input.ts:104`) stays `survived` and gets its `equivalent` written
-   anew: the output does differ, in the composition of the browser's own path alone, which Ferrum does not have (`design.md` §4.1).
-7. **`view.handlers.drop.B3`**: a fixture in which, under a line separator other than `"\n"`, two or more files are dropped at once and the
-   program reads the text of each line afterwards (`view.lineTexts`), so that joining the files with another string than the separator
-   (`mirrors/cm6/view/src/input.ts:765`) changes the output. F0473 and F0508 read the document as one string, which a wrong join leaves the same.
-
-**Before you report**, in this order, each passing: `python3 tools/spec_check.py ferrum-view --chunk input`; `python3 tools/spec_mutants.py ferrum-view input --ids new --write`;
-then `python3 tools/spec_mutants.py ferrum-view input --ids 158,159,160,161,164,165,169,226,227,228,635 --write`. Each row that survives either run is killed by a further
-fixture, or gets an `equivalent` that names no unit of item 1 as not ported. Then `python3 tools/spec_mutants.py ferrum-view input --check`, and `spec_check` again if a
-fixture was added. A command that may pass ten minutes runs in the background.
-
-**Questions** go in a new file `docs/parity/ferrum-view/raw/input-questions.jsonl`, ids from `input-q39`.
-
-**Final report:** the units and the number of behaviors and fixtures of each; the fixture of item 4 and of item 5 with the two documents; the mutants' outcomes before and
-after; the rows of another chunk you found wrong; the questions; then the two lines of `CLAUDE.md` "Reporting from a card".
 
 ## standing cases: heights, tooltip
 
