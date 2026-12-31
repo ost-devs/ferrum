@@ -2680,3 +2680,27 @@ Decided by the consultant, at S5 call 14.
 **Checked against.** The `stack` field of every row of `raw/behaviors.jsonl` (each distinct text read to its first 230 characters); the lines of `heightmap.ts`, `bidi.ts`, `keymap.ts` and `tile.ts` that §12.1 cites; the titles of the 96 rows of `raw/improvements.jsonl`, to give no opportunity two rows. No plan step is written.
 
 Decided by the consultant, at S5 call 14.
+
+## 2026-12-31 · S5 call 15 (1): a line break the tests could not see, a double click after a touch, two rows out of date; Q198, Q206, Q207
+**Question.** Under a separator other than `"\n"`, a document read as one string looks the same whether a line feed ends a line or sits inside one: does any test show the difference (Q198)? Soon after a touch, does a double click select a word that grows on both sides, as elsewhere, or one with a fixed start (Q206)? And two rows of `raw/throws.jsonl` say what later fixtures contradict (Q207).
+
+**Decision.**
+- *Q198.* Nothing is added to `view` or `extension`. In `input` one case is owed: files dropped together under a separator (*Files dropped under a separator*, `plan.md` "Runs ordered").
+- *Q206.* Reproduced: the range is directed (`design.md` §4.5, `view.cm6.064.d4`). `view.imp.098`, scheduled, makes it grow on both sides, as the same clicks do without a touch.
+- *Q207.* Both rows get their text by a script the orchestrator runs (*Rows of Q206 and Q207*). `view.handlers.mousedown.B8` loses its open question in the same run.
+
+**Why.**
+- *Q198.* The question is where this crate could get it wrong. The view turns text into lines at nine places, all in the code of `input` and of composition; in `view` and `extension` the splitting is `ferrum-state`'s, shown by its own fixtures (`state.EditorState.toText.B2`, `state.EditorState^lineSeparator.B3`). So those two chunks' reads hide nothing of theirs. In `input`, every behavior with a separator has a fixture that reads each line, except the drop of several files: a Ferrum that joined them with a plain line feed would pass both of its fixtures and leave the person with one long line.
+- *Q206.* cm6 is the floor, and six fixtures record it. The mark is missing because the browser owns that selection, so the better result is an improvement, made on code already shown equal. The table named the function for its ends; the evidence it was written from printed only the ends.
+
+**Alternatives.**
+- *Q198: a new field for the lines in every listener.* Lost: it regenerates two chunks to show what another crate's fixtures show.
+- *Q206: undirectional now.* It is what the person editing wants, and simpler by one word. Lost to the order of the work: six fixtures would leave the comparison with cm6, and the delta adds it with its own reference.
+
+**Confidence.** High on all three.
+
+**Reopens.** A place of the view outside `input` that makes a `Text` from a string.
+
+**Checked against.** A search of `mirrors/cm6/view/src/` for `toText`, `Text.of` and `lineBreak`; a count over `fixtures/input.jsonl` of the fixtures with `ext.lineSeparator` by behavior and by whether a line's text is read (`view.handlers.drop.B3`: 2 blind, 0 visible; each other behavior at least 2 visible); the outputs of F1696, F1700 and F1702; `mirrors/cm6/view/src/editorview.ts:306-320`; the script run on a copy of both files (two rows and one row changed).
+
+Decided by the consultant, at S5 call 15.
