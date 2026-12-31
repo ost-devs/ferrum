@@ -24,3 +24,18 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - Which cases: a content more than 1000 times as tall as the pixels of it in the window, and only when it had stopped touching the edge exactly; for a content of 22398 px, its first 22 px. A content that comes in from outside in one step is reported at its first pixel.
 - **Blocks.** What the replayer's surface reports for F2171 and F2172 (S5 call 18, the approval).
 - **Raised by.** spec-auditor, 2026-12-31 (chunk question input-q50, item view.cm6.001).
+
+## Q233. Eight statements or orders of the design, in 40 units drawn, are not what cm6 does or leave a case without an answer
+- **Found.** *Design facts* (`docs/parity/ferrum-view/plan.md` "Runs ordered") read 40 of the 614 units of `docs/parity/ferrum-view/design.md` and `docs/parity/ferrum-view/raw/decisions.jsonl` drawn with seed 20261231: 35 make a statement or give an order, 8 of them hold a high mismatch and 9 a low one (10 rows). Each row with its run: `docs/parity/ferrum-view/raw/verify-design/outcomes.jsonl`. The high ones, by the line of `design.md` at f312b4e3 (the file has not changed since):
+  - `design:34`, a view usable after a caught panic: when the step that threw made the document longer, cm6's later changes past the end of the drawing kept throw a `TypeError` out of `dispatch`.
+  - `design:256`, the focus taken "from whatever holds it outside the editor": cm6 takes it from a field of a panel or of a widget inside the editor too.
+  - `design:272`, a press on the selection that starts a drag: in the page the primary button without Shift alone does.
+  - `design:332`, the marked text mapped by every change: `set_state` during a composition maps nothing, and in the patched cm6 the next steps throw and write nothing.
+  - `design:338`, a replacement applied as `mirrors/cm6/view/src/input.ts:965-975` applies one: that code writes into a read-only document, and does not apply an empty text.
+  - `design:528`, the order of the scroller's children: a jump of the viewport puts the gutters after the content behind the layers.
+  - `design:563`, two patterns of special characters as cm6's joined expression: cm6 drops the flags of both.
+  - `design:674`, `a.eq(b)` as `==` between handles, the same allocation included: `mirrors/cm6/view/src/layer.ts:216` has no test of identity.
+- **Open because.** The units say otherwise or say nothing for these cases, and other rows repeat some of the words: `view.cm6.064.d3` and `view.handlers.mousedown.B7` (`design:256`), `view.cm6.064.d4` (`design:272`), `design.md` line 181 (`design:528`).
+- **Bears on it.** What a person editing would lose, by the verifier's reading: text or a way to go on in `design:34`, `design:332` and `design:338`; the keyboard in a search field in `design:256`; the selection by Shift in `design:272`; nothing in the text for the last three, which a theme, a pattern's flags or a layer's marker given again would show. The programs are in `.scratch/design-facts/` (`p01.ts`, `p03.mts`, `p04.ts`, `p05.mts`, `p07.mts`, `p09.ts`, `p10.ts`, `p11.ts`); none is a fixture. Not settled by the run: the platform interfaces `design:338` names (in no mirror), and that a nested update mixes `heightChangeFlag` (`design:907`; two programs gave the same flag either way). The low ones include two of the core's own patterns with a look-ahead, which the `regex` crate refuses (`design:560`; `mirrors/cm6/view/src/keymap.ts:82`, `:171`).
+- **Blocks.** The approval (S5 call 18); the plan's condition on *Design facts* (two high mismatches or more) is met.
+- **Raised by.** orchestrator, from the verifier's run, 2026-12-31.
