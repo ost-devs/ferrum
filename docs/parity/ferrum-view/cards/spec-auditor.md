@@ -1,6 +1,6 @@
 # spec-auditor card: ferrum-view, S5's runs ordered (@codemirror/view 6.44.3, mirror commit a257380)
 
-Your assignment is the section *Standing cases*, ordered by S5 call 16 (`docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
+Your assignment is the section *The window's rule*, ordered by the call between S5 calls 17 and 18 (`docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
 and the section "Rows" hold what you write. Everything you need is here; `docs/workflow/specification.md` §5, §6 and §8
 is the method behind it, for when this card is not enough.
 
@@ -106,36 +106,54 @@ a page state cm6 reads is set by the runner, not a reason (`docs/workflow/specif
 that reach it. A key of a program's `input` that the chunk's interpreter does not read (`variant` in `tooltip`) fails the whole `spec_check` and not `--no-run`: a name goes in `case`. Generators draw from `rng` of `"@harness/lib"` (reseeded by `ORACLE_SEED_SALT`) and state in their
 header the seed, the count and the checklist of `docs/workflow/specification.md` §5 item 5.
 
-## standing cases: heights, tooltip
+## the window's rule: input
 
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/heights/gen-s5-2.ts docs/parity/ferrum-view/oracle/cm6/tooltip/gen-fix-4.ts docs/parity/ferrum-view/raw/heights-questions.jsonl docs/parity/ferrum-view/raw/tooltip-questions.jsonl -->
+<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-fix-6.ts docs/parity/ferrum-view/raw/input-questions.jsonl -->
 
 **Redoes:** none
 
-**Write:** `docs/parity/ferrum-view/raw/behaviors.jsonl`, `docs/parity/ferrum-view/raw/positions.jsonl`, `docs/parity/ferrum-view/raw/heights-mutants.jsonl`, `docs/parity/ferrum-view/raw/tooltip-mutants.jsonl` (your two chunks' rows of each), `docs/parity/ferrum-view/fixtures/heights.jsonl`, `docs/parity/ferrum-view/fixtures/tooltip.jsonl`, `docs/parity/ferrum-view/oracle/cm6/heights/`, `docs/parity/ferrum-view/oracle/cm6/tooltip/` and the lines `heights` and `tooltip` of `docs/parity/ferrum-view/oracle/cm6/order.json`.
+**Write:** `docs/parity/ferrum-view/raw/behaviors.jsonl`, `docs/parity/ferrum-view/raw/positions.jsonl`, `docs/parity/ferrum-view/raw/tests.jsonl`, `docs/parity/ferrum-view/raw/input-mutants.jsonl` (your chunk's rows of each), `docs/parity/ferrum-view/fixtures/input.jsonl`, `docs/parity/ferrum-view/oracle/cm6/input/` and the line `input` of `docs/parity/ferrum-view/oracle/cm6/order.json`.
 
-**What it is for.** Four changes of cm6's code were judged harmless in `raw/heights-mutants.jsonl` and `raw/tooltip-mutants.jsonl` (`survived`, with an `equivalent`), and
-a program then showed each making a difference. A Ferrum with the same fault passes every check until a fixture holds the case. The programs are committed: read their
-steps, then write the cases in the two chunks' own words. Why: `docs/decisions/ferrum-view.md` "2026-12-31 · S5 call 16 (4)".
+**What it is for.** The platform's input method keeps its own copy of a slice of the document around the cursor (the window), and names every place as an
+offset in it. cm6's `EditContextManager` (`mirrors/cm6/view/src/domobserver.ts:552-781`) can leave that copy different from the document, and the next typed text
+then lands in a wrong place. Ferrum may not: its rule is `docs/parity/ferrum-view/design.md` §4.8, "The platform's copy is the window" to "The marked text"
+(read them first), decided in `docs/decisions/ferrum-view.md` "2026-12-31 · Between S5 calls 17 and 18". Your fixtures hold the cases of the rule that no fixture
+reaches yet. Each output is cm6's as it runs, unpatched: what Ferrum gives instead is made from your programs afterwards, by a patch, and is not yours to write.
 
-1. **`heights`, rows 671, 672 and 674** (`mirrors/cm6/view/src/viewstate.ts:492`, `ViewState.ensureLineGaps`). A fixture with this property: a reconfiguration changes the block
-   replaces of a long line, and neither the viewport, the document nor the height, so that `viewportLines` holds a line the decorations no longer
-   give: it is rebuilt only on a change of one of the three (`:248-252`, `ViewState.update`), while `lineStructure` reads the new decorations. The program is
-   `docs/workflow/trials/opus-5-6/opus-5-6/fixtures/heights-671.jsonl`. It builds its effect as a `record` of a `StateEffect`'s members, since the chunk's interpreter has no op
-   for a reconfiguration of the whole configuration: give it one (`StateEffect.reconfigure.of`), with its kinds and header line. The generator is a new file,
-   `docs/parity/ferrum-view/oracle/cm6/heights/gen-s5-2.ts`, last on the line `heights` of `order.json`, ids from `F0938`. The case belongs to `view.ViewState.ensureLineGaps.B8`; where it shows that
-   behavior's text, or `view.ViewState.update.B4`'s, narrower than its input class, the text is corrected as "Rows" says.
-2. **`tooltip`, row 367** (`mirrors/cm6/view/src/tooltip.ts:831`, `hoverTooltip`). A fixture with this property: two hover sources, one showing a tooltip and one empty with
-   `hideOn` or `hideOnChange` (one case each), and a transaction that changes neither. The forced side gives the empty one a new array, so the host tooltip is made again:
-   the fixture reads what each client view was told (`mount`, `update`, `positioned`, `destroy`). The programs are `docs/workflow/trials/opus-5-6/opus-5-6/fixtures/tooltip-367.jsonl` and
-   `docs/workflow/trials/opus-5-6/opus-5-5/fixtures/tooltip-367.jsonl`. The generator is a new file, `docs/parity/ferrum-view/oracle/cm6/tooltip/gen-fix-4.ts`, last on the line `tooltip` of `order.json`,
-   ids from `F0729`. No behavior says what an empty value keeps: one more of item `view.cm6.238`, the next id after `view.hoverTooltip.B9`, holds it.
+1. **The fixtures**, by a new generator `docs/parity/ferrum-view/oracle/cm6/input/gen-fix-6.ts`, last on the line `input` of `order.json`, ids from `F1924`, on the `android`
+   platform. A program for each property:
+   - a text typed over a selection whose anchor lies before the window, and one whose anchor lies after it, both refused, once by a read-only state and once by a filter;
+   - in a selection whose anchor lies outside the window, a text update that changes neither text nor selection, and then a text typed over the selection;
+   - the period rewritten to a space (`mirrors/cm6/view/src/domobserver.ts:606-609`: the content attribute `autocorrect` is `off`), and then a character;
+   - a composition of at least two steps by `input.compose`, four times: a program deletes the marked text whole between two steps; it deletes the marked text's first character together
+     with the one before it; it inserts exactly at the marked text's start; it replaces the whole document.
 
-**Before you report**, each passing: `python3 tools/spec_mutants.py ferrum-view heights --ids 671,672,674 --write --cut 30 --min-ms 60000` and
-`python3 tools/spec_mutants.py ferrum-view tooltip --ids 367 --write --cut 30 --min-ms 60000` give `killed` for each; `python3 tools/spec_check.py ferrum-view --chunk heights` and
-`python3 tools/spec_check.py ferrum-view --chunk tooltip`. Row 673 of `raw/heights-mutants.jsonl` rests on the same reading as the three: say in your report whether your
-fixture leaves its `equivalent` true.
+   After every stage a program records, in one record, `context` (`ec.read` with the fields `window`, `text`, `selection` and `pending`) and `selection` (`view.selection`), as
+   `docs/parity/ferrum-view/oracle/cm6/input/gen-fix-5.ts` does: `docs/parity/ferrum-view/oracle/ferrum-page/window.py` finds a record by those two names. The ops are in the header of
+   `docs/parity/ferrum-view/oracle/cm6/input/interp.ts`. Eight programs with most of these properties, tried on a model of the page and not in Chrome, are in
+   `.scratch/consultant/ad523fce213891659/extra.jsonl`, for a start. The text classes of "Fixtures" hold here as everywhere.
+2. **Their behaviors**, of item `view.cm6.055`: each case is stated by a behavior of `raw/behaviors.jsonl` that exists, which then names your fixture, or by a new one
+   (`view.EditContextManager.<unit>.B<n>`, `n` after the unit's last). A text your fixture shows wrong or narrower than its input class is corrected as "Rows" says. `raw/decisions.jsonl` is not yours.
+3. **Four rows of `raw/tests.jsonl`**: `webtest-composition#17`, `webtest-composition#18`, `webtest-composition#19` and `webtest-composition#24`. In the `class_reason` of each, two things no longer hold. The mapping of the drift is not ported because
+   a composition does not drift in Ferrum (`raw/decisions.jsonl` `view.cm6.055.d9`), while the manager's units are `CORE` in `raw/units.jsonl`. And a surface names
+   offsets of the window, its marked text where the core last ordered it (`design.md` §4.8), not document positions. Correct those two and keep the rest of each text, and every other field.
 
-**Questions** go in a new file of the chunk, `docs/parity/ferrum-view/raw/heights-questions.jsonl` (ids from `heights-q18`) or `docs/parity/ferrum-view/raw/tooltip-questions.jsonl` (ids from `tooltip-q15`).
+4. **The selection the platform makes** (a phone's selection handle, a long press, "Select all" of a system menu, a screen reader), `docs/parity/ferrum-view/design.md` §4.11, which you read first: the
+   browser moves its own selection, with no pointer event, and cm6 reads it back (`mirrors/cm6/view/src/domchange.ts:38-74`, `DOMChange.constructor`; `:130-131` and `:164-173`, `applyDOMChange`). An op of
+   `docs/parity/ferrum-view/oracle/cm6/input/interp.ts`, with its kinds, header line and positions rows, sets the page's selection from one document position to another, anchor and head, both in drawn text, and lets cm6
+   read it (`page.collapseIn` and `view.observerFlush`, in the same header, do the two halves for a cursor). Its row of `raw/replay.jsonl` is the consultant's: `spec_check` prints the op without one and does not fail.
+   Fixtures, in `gen-fix-6.ts`, with these properties, each reading the state's selection and, of every transaction, the user event and `scrollIntoView`: a range, forward and backward, and a cursor; the main range named again;
+   several ranges before; a view that is not editable, with the focus and without; an editable one without the focus; a composition running with several ranges; an end inside an atomic range; a cursor in a wrapped line less than
+   100 ms after a touch above it, and after one below it. A behavior `view.applyDOMChange.B<n>` of item `view.cm6.064` states what they show; where `view.handlers.mousedown.B8` already states a rule, the new text points to it. Where
+   cm6 gives another result than `design.md` §4.11 says, that is a question: record what cm6 gives.
+5. **One character deleted on Android**: on the `android` platform, a text update that deletes exactly one character beside the cursor, before it and after it, with a key binding that takes Backspace and Delete and without:
+   an accented letter of one UTF-16 unit, a Chinese character, an emoji of two units. The fixtures are added to `view.applyDOMChangeInner.B3` and `view.applyDOMChangeInner.B4`, whose text then says what is counted (`mirrors/cm6/view/src/domchange.ts:200`, `:203`;
+   `raw/decisions.jsonl` `view.cm6.055.d12`).
 
-**Final report:** the fixtures of each item and what each shows; the texts corrected; the outcome of each row; the questions; then the two lines of `CLAUDE.md` "Reporting from a card".
+**Before you report**, each passing: `python3 tools/spec_check.py ferrum-view --chunk input`; then `python3 tools/spec_mutants.py ferrum-view input --ids new --write`, which leaves no
+survivor without a reason, and `python3 tools/spec_mutants.py ferrum-view input --check`. A command that may pass ten minutes runs in the background.
+
+**Questions** go in a new file `docs/parity/ferrum-view/raw/input-questions.jsonl`, ids from `input-q45`.
+
+**Final report:** the fixtures of each property and what cm6 gives in it (in item 1, whether the platform's copy equals the document's text of the window at the end of each stage; in item 4, each rule of `design.md` §4.11 it bears out or not); the behaviors written, named or
+corrected; the mutants' outcomes; the rows of another chunk you found wrong; the questions; then the two lines of `CLAUDE.md` "Reporting from a card".

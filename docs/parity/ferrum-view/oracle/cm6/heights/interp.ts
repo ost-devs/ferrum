@@ -208,6 +208,8 @@
 //                                     (draw-selection.ts:57), the facet ViewState.update reads (viewstate.ts:262)]
 //                                     (part 4's survivor run)
 //   effect.appendConfig {ext: expr}  [StateEffect.appendConfig.of(ext)]
+//   effect.reconfigureAll {ext: expr}   [StateEffect.reconfigure.of(ext): the whole configuration replaced by ext when
+//                                     the transaction applies it] (gen-s5-2.ts's run)
 //   effect.scrollIntoView {pos: arg, y?}   [EditorView.scrollIntoView(pos, {y}) ({} when y is absent)] pos (pos)
 //   selection.cursor {pos: arg, assoc?}   [EditorSelection.cursor(pos, assoc) (assoc 0 when absent)] pos (pos)
 //   selection.range {anchor: arg, head: arg}   [EditorSelection.range(anchor, head)] anchor (pos), head (pos)
@@ -502,6 +504,7 @@ o("ext.gapLog", ["internal", "callbacks"], (a, p) => {
   }}))
 })
 o("effect.appendConfig", ["api"], (a, p) => StateEffect.appendConfig.of(p.ev(a.ext)))
+o("effect.reconfigureAll", ["api"], (a, p) => StateEffect.reconfigure.of(p.ev(a.ext)))
 o("effect.scrollIntoView", ["api"], (a, p) => EditorView.scrollIntoView(val(p, a.pos), "y" in a ? {y: a.y} : {}))
 o("selection.cursor", ["api"], (a, p) => EditorSelection.cursor(val(p, a.pos), "assoc" in a ? a.assoc : 0))
 o("selection.range", ["api"], (a, p) => EditorSelection.range(val(p, a.anchor), val(p, a.head)))
