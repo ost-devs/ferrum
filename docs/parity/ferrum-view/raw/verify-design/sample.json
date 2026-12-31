@@ -1,0 +1,167 @@
+{
+ "seed": 20261231,
+ "commit": "f312b4e3",
+ "of": 614,
+ "units": [
+  {
+   "subject": "design:21",
+   "text": "| `EditorView.measure`, reads (`editorview.ts:466-468`) | a measure request's `read` | its `write` is skipped (`BadMeasure`) | none |"
+  },
+  {
+   "subject": "design:23",
+   "text": "| `DocView.scrollIntoView` (`mirrors/cm6/view/src/docview.ts:535-536`) | a scroll handler | the next handler, then the default scroll | `scroll handler` |"
+  },
+  {
+   "subject": "design:34",
+   "text": "Wherever the panic is caught (at a place of 1.1, at an entry point of 1.4, or by an application that called `dispatch`, `set_state` or a query and caught it), the view is usable, and holds what cm6's view holds after the same throw:"
+  },
+  {
+   "subject": "design:40",
+   "text": "An application that calls the view directly gets the panic, as cm6's caller gets the exception (F0040's `try` records it); it catches it with `catch_unwind` over `AssertUnwindSafe`, since the view holds `dyn` values, and goes on with the view."
+  },
+  {
+   "subject": "design:97",
+   "text": "Record: `docs/decisions/ferrum-view.md` \"2026-12-30 · S5 call 2 (3)\"; `raw/decisions.jsonl` `view.cm6.048.d1`."
+  },
+  {
+   "subject": "design:112",
+   "text": "- **Answers are synchronous and current.** A question asked during the measure cycle is answered for what is drawn at that moment, including what the core changed earlier in the same cycle, as a browser lays out again when a script reads geometry after a change. cm6's measure runs up to 6 rounds of reads and writes in one frame (`mirrors/cm6/view/src/editorview.ts:421-525`) and draws once it has converged; answers that arrived a frame late would show the person editing each round as a frame of its own (lines appearing late, a scroll anchor jumping)."
+  },
+  {
+   "subject": "design:114",
+   "text": "- **Unit.** Every length and coordinate is an `f64` in logical pixels: the surface's device-independent unit, the unit of a theme's `px` lengths (D7). Coordinates are window coordinates, cm6's client coordinates (`getBoundingClientRect`, `clientX`): the origin is the top-left corner of the window's content area and y grows downward. `f64` because cm6 computes in JavaScript numbers and the fixtures record their fractions (line height 22.390625, a tab 31.999998608885324 px wide); a surface whose text system computes in `f32` (GPUI's) converts at its edge."
+  },
+  {
+   "subject": "design:209",
+   "text": "**What the core asks the surface to do,** besides §3.4's; each at the moment cm6 writes the DOM, with cm6's values, its Rust form §10.2's:"
+  },
+  {
+   "subject": "design:214",
+   "text": "- *The scroll of a snapshot* (`docview.ts:526-531`): the editor's scroller set to the given offsets, read back through question 11."
+  },
+  {
+   "subject": "design:227",
+   "text": "Record: `docs/decisions/ferrum-view.md` \"2026-12-30 · S5 call 6 (1)\" for the split between the core and the surface, and \"· S5 call 6 (2)\" for the motion and isolate questions it settles. Two orders exist, as in cm6, and each has one producer."
+  },
+  {
+   "subject": "design:229",
+   "text": "- **The core computes the order its logic reads.** `bidiSpans` is cm6's `computeOrder` (`mirrors/cm6/view/src/bidi.ts:396-404`) over the line's text, with the line's direction from `textDirectionAt` and the isolates `getIsolatedRanges` builds from the `bidiIsolatedRanges` facet (`mirrors/cm6/view/src/extension.ts:300-340`), cached as cm6 caches it (`mirrors/cm6/view/src/editorview.ts:858-870`). Every reader of a line's order uses it: visual motion (`moveVisually`, `moveByChar`, `moveByGroup`), `coordsAtPos`, `posAtCoords`' scan, the selection layer's rectangles (`mirrors/cm6/view/src/layer.ts:171`), the hover side. The surface is never asked for an order or a level: the motion of the person editing is the same on every surface and is shown by the fixtures headlessly. The analysis is cm6's reduced UAX #9 (`raw/decisions.jsonl` `view.cm6.044.d4`), with its state between analyses (`view.cm6.044.d2`, `.d3`), until `view.imp.013` replaces it in the improvement delta."
+  },
+  {
+   "subject": "design:256",
+   "text": "At a press where cm6 blurs another element (`input.ts:629-633`: after the content was asked to take the focus, the active element does not contain the content), the core asks the surface to take the keyboard focus from whatever holds it outside the editor, which is what `mirrors/cm6/view/CHANGELOG.md` 6.26.4 states for every editor that cannot take the focus. cm6's result in a shadow root, where the guard skips the blur, comes from the DOM's retargeting of `activeElement` and has no counterpart: a view mounted in a shadow root (`view.createShadow` of the `input` interpreter) is no input Ferrum's types express, and its fixtures (F1093, F1094 of `fixtures/input.jsonl`) are left out by type."
+  },
+  {
+   "subject": "design:272",
+   "text": "- **The drag of the selection: the surface starts it, the core handles it.** When a press the core left unprevented lies on the platform's selection (question 29) and the pointer moves past the platform's drag threshold before the release, the surface starts its platform's drag session and delivers its start, its moves over the editor, its drop and its end to the core's entry points (`handlers.dragstart`, `dragover`, `drop`, `dragend`), which give the transfer's text and effect and move or insert the text as cm6 does (F0245). The threshold (4 px on the oracle's Chromium on linux) and the session, which can carry the text to other applications, are the platform's conventions."
+  },
+  {
+   "subject": "design:327",
+   "text": "  - *The platform's change.* The core keeps the change a text update made in the platform's copy, as the platform wrote it (before the rewrite of a period, `domobserver.ts:606-609`), until an update answers it. An update that holds a change equal to it writes nothing for it. Any other update first takes it back, with the text of the state it was made on, and then writes its own changes in order."
+  },
+  {
+   "subject": "design:332",
+   "text": "- **The marked text** (`view.cm6.055.d9`). While a composition runs, from its first text update, the core keeps the marked text as a range of the document: after each text update of the composition, the range that update replaced, holding its new text. Every change of the document maps it. What the input method's own step puts at an end of the range belongs to it. Of any other change: what it inserts at an end, or puts in place of a text that reaches past an end, does not belong to it; what it puts in place of a part of the range does, and the input method writes over it at its next step. A change that takes the marked text away whole, puts another text in its place (a completion accepted, a line or the whole document written anew), or inserts where it is empty leaves it empty: at the main head, when the head then stands in what that change put there or at its edge, else after it. So the next step writes where the person sees the cursor, and takes nothing that another change wrote (`docs/parity/ferrum-view/oracle/design/marked-text.jsonl`: seven programs, with cm6 as Ferrum is on a model of the page). The window's text is kept up to date during a composition as outside one: cm6's drift (`composing`, `drifted`, `:573-575`, `:717-722`) exists because Chrome's `EditContext` takes badly a change of its text while it composes, and is not ported."
+  },
+  {
+   "subject": "design:338",
+   "text": "- **What the surface delivers.** A text update: the replaced range, its text, the new selection (`textupdate`). A replacement of a range with no selection given (a spelling correction or a platform's replacement outside the marked text: macOS `insertText:replacementRange:`, TSF `SetText` with `TS_ST_CORRECTION`, `UITextInput`'s `replace(_:withText:)`), applied as cm6 applies one (`mirrors/cm6/view/src/input.ts:965-975`). The start and the end of a composition: explicit on Windows, derived elsewhere from the marked text (it appears; it is committed or unmarked). Format ranges of the marked text, each with an underline style and thickness (`textformatupdate`, `domobserver.ts:639-656`), from the platform's attributes (macOS marked-text attributes, TSF display attributes, IMM32 `GCS_COMPATTR`, Wayland's `preedit_hint`). A request for character bounds (§3.5)."
+  },
+  {
+   "subject": "design:363",
+   "text": "- **An end outside the document, or inside a character, is an `Err`** and nothing changes (D13): an assistive program names positions of a text it read before."
+  },
+  {
+   "subject": "design:419",
+   "text": "- **The base theme** (`view.baseTheme.B1`, `B2`; `view.tooltipBaseTheme.render.B1`; `hideNativeSelection`) is cm6's, rule by rule and in its order, less the declarations of the table above and four rules: `.cm-scroller > *` (only the variable), `.cm-content[contenteditable=true]` (only `-webkit-user-modify`), `.cm-widgetBuffer` (the drawn model has none, §3.5), and `.cm-announced` with its `@media print` form (announcements go to assistive technology, not into the drawing). A `_fallback` declaration is left out: the one after it always applies. The rules that place the editor's own parts (the flex rows, the sticky gutters, the stacking) stay: §3.4 rests on them, and a theme overrides them as in cm6 (`.cm-scroller` with `overflow: auto`, `&` with a `height`). A surface may arrange those parts by its own means where the result is the one these rules give."
+  },
+  {
+   "subject": "design:450",
+   "text": "- A theme op's spec becomes a typed spec through §5.5's reader (`lineHeight: 1.4` read as `line-height: 1.4`). Rules recorded as text (`modules.rules`, `theme.build`) are compared rule by rule: at-rule, selectors as text, and declarations read by the same reader. A property outside §5.2 in a spec, and `null` under an at-rule, have no form: those declarations are left out of both sides, and the replayer lists each with its fixture."
+  },
+  {
+   "subject": "design:451",
+   "text": "- Class names made by `new_name` are compared up to a renaming, one to one within a program; the reads of cm6's counter have no counterpart (Q142)."
+  },
+  {
+   "subject": "design:467",
+   "text": "- **A block** is a line, a block widget, a gap, or a wrapper that holds blocks. **A piece** of a line is a mark that holds pieces, a text, an inline widget, or an empty replacement. Marks and wrappers nest as cm6 nests them."
+  },
+  {
+   "subject": "design:474",
+   "text": "| Widget (inline or block) | the application's widget, the element drawn for it, its length, and cm6's side flags (before, after, inclusive start, inclusive end) |"
+  },
+  {
+   "subject": "design:506",
+   "text": "| `TooltipView.dom`, `Panel.dom` (`tooltip.ts:497`, `panel.ts:34`) | the element the value made once and holds for its life; its `update` changes it |"
+  },
+  {
+   "subject": "design:528",
+   "text": "- the scroller, a `div` with `cm-scroller`. Its children: the gutters before, the content, then the gutters after, the layers and the drop cursor in the order cm6 appended them;"
+  },
+  {
+   "subject": "design:560",
+   "text": "- **`regex` is the engine** (1.x, MIT or Apache-2.0), a dependency of this crate, used by the core's own patterns too. Its search takes time in proportion to the text, so a pattern an application writes carelessly slows typing and never stops it. It has no look-around and no back-reference; an application that needs them implements the trait over another engine (`fancy-regex`), or decorates one group of the match with `decorate`."
+  },
+  {
+   "subject": "design:563",
+   "text": "- **`highlightSpecialChars`** takes `Arc<dyn MatchPattern>` for `special_chars` and `add_special_chars`. Given both, the match that starts first wins, and `special_chars` where both start at one place: what cm6's joined expression `a|b` finds. Two configurations conflict when they give different `Arc`s (`Arc::ptr_eq`), as cm6 compares the objects."
+  },
+  {
+   "subject": "design:650",
+   "text": "| `pattern` | JavaScript's `RegExp` (§7.1) | `MatchPattern`, `PatternMatch` | the core's own patterns |"
+  },
+  {
+   "subject": "design:652",
+   "text": "| `__test` | cm6's `@internal` members that tests read, and `run_press_handlers` (§4.7, Q204): the first half of the entry point of a press | under the feature `__test` only (D15) | |"
+  },
+  {
+   "subject": "design:674",
+   "text": "| `WidgetType`, `GutterMarker`, `LayerMarker` (values cm6 compares with their own kind) | a trait with cm6's name and the supertraits `PartialEq + Send + Sync + 'static`, whose `update_dom` and `update` receive the older value as `&Self`, and a handle `AnyWidget`, `AnyGutterMarker`, `AnyLayerMarker`, `From` every implementer (N19) | cm6's `a.eq(b)` is `a == b` between handles: the same allocation, or the same type and equal by the type's `PartialEq` (`mirrors/cm6/view/src/decoration.ts:127-129`). A value of another type never reaches the implementer's code. `handle.downcast_ref::<W>()` is cm6's `instanceof` |"
+  },
+  {
+   "subject": "design:739",
+   "text": "- **A listener of an element**: `element.on(event::CLICK, |event, element, view| …)`, with no return; it calls `prevent_default` itself."
+  },
+  {
+   "subject": "design:812",
+   "text": "| `resized()` (the scroller's size), `window_resized()`, `scrolled(&Scroller)`, `in_view(bool)`, `gap_in_view()`, `printing(bool)`, `fonts_loaded()` | §3.2's reports |"
+  },
+  {
+   "subject": "design:907",
+   "text": "| Results handed over in a module variable: `heightChangeFlag` (`mirrors/cm6/view/src/heightmap.ts:7`), `movedOver` (`bidi.ts:410`), `currentKeyEvent` (`keymap.ts:203`) | a value returned, or an argument | an application's function that runs in the middle and updates another editor cannot mix the two | a second view updated from a widget's `estimated_height` and from a key's `any` handler |"
+  },
+  {
+   "subject": "design:934",
+   "text": "What the replayer of `crates/ferrum-view/tests/` does with the fixtures of the ten chunks. Record: `docs/decisions/ferrum-view.md` \"2026-12-31 · S5 call 15 (2)\". `docs/parity/ferrum-state/design.md` §10 holds here whole (one evaluator in cm6's unit, values, key order, no counterpart and its consequences, engine errors, the file of what is left out); this section says what the view adds and what differs. A case neither settles is a question."
+  },
+  {
+   "subject": "design:980",
+   "text": "- An error in the exception sink's log is compared by §1.5. An op that writes it as `String(e)` gives the name, a colon and the message."
+  },
+  {
+   "subject": "decision:view.cm6.062.d1",
+   "text": "An update listener that panics when `update` calls it is caught there and reported with the context `update listener`, and the listeners after it still run (editorview.ts:338-341). One that panics when `measure` calls it after its rounds (editorview.ts:523-524) is not caught: the panic leaves `measure` after the cycle's state is reset (Idle, no measure scheduled, editorview.ts:518-521), the listeners after it miss that update, and a geometry query that ran the pending measure through `readMeasured` (editorview.ts:585-589) panics to its caller, where the next place cm6 catches (a key handler's wrapper, input.ts:290-296) or D13's rule for a panic leaving a surface's entry point takes it. The candidate `view.imp.003` would catch it at `measure` too."
+  },
+  {
+   "subject": "decision:view.cm6.214.d1",
+   "text": "`MatchDecorator.updateDeco` returns the old set, neither mapped nor rebuilt, when no change's new range overlaps the viewport and `viewportMoved` is false (matchdecorator.ts:104-115), as cm6 does: its marks and widgets stay at their old positions until the next rebuild. The fixture is built on a view whose change falls before the viewport (a real `ViewUpdate`, not a stub); the decoration chunk records cm6's result. Mapping the set is view.imp.007, made in the improvement delta."
+  },
+  {
+   "subject": "decision:view.cm6.200.d1",
+   "text": "A marker's `update` receives the marker drawn before at that place only when it is of the marker's own type; with a marker of another type there, the new one is drawn (docs/parity/ferrum-view/design.md §6.4; view.imp.012, adopted in the design under D16's exception, since the type of the parameter is public API). cm6 calls `update` whatever the old marker's kind (mirrors/cm6/view/src/layer.ts:274-275). The fixtures it changes, and the outputs they are compared with, are design.md §4.7's (docs/parity/ferrum-view/oracle/ferrum-page/)."
+  },
+  {
+   "subject": "decision:view.cm6.055.d4",
+   "text": "A text update's inserted text is split at \"\\n\" only (mirrors/cm6/view/src/domobserver.ts:604-605): a \"\\r\" stays inside a line unless the change takes applyDefaultInsert's selection-replacement branch (domchange.ts:230-236). Splitting by the state's line break is view.imp.053; webtest-domchange#24 is ported at the improvement delta with its reference values. docs/parity/ferrum-view/design.md §4.2. docs/decisions/ferrum-view.md \"2026-12-30 · S5 call 7 (2)\"."
+  },
+  {
+   "subject": "decision:view.cm6.016.d1",
+   "text": "A theme class name has cm6's form, `ͼ` and a counter in base 36, and promises only that no other theme of the process has it; the base theme's three are the constants `ͼ1`, `ͼ2` and `ͼ3` (design.md §5.1). Which number a theme gets depends in cm6 on what the page loaded before, so it is not a result Ferrum reproduces: the replayer compares strings that hold such names up to a renaming, one to one within a program and with the three constants fixed. Condition for the replayer: a read of style-mod's counter (`theme.counter`). docs/decisions/ferrum-view.md \"2026-12-30 · S5 call 9 (2)\"."
+  },
+  {
+   "subject": "decision:view.cm6.211.d1",
+   "text": "After a match of the empty string, matching goes on one character further, where cm6's two loops find the same empty match again without end (mirrors/cm6/view/src/matchdecorator.ts:9, :137). Each empty match is handed to the client like any other. On the path of an edit inside one line, an empty match at the end of the re-matched part is handed too, since the filter of :143 removes the decoration it had; a line without text is not matched on either path, as `iterMatches` gives it no piece. An empty mark still panics on the path of an edit, as cm6 throws (decoration:F0358; `view.imp.018`). docs/decisions/ferrum-view.md \"2026-12-30 · S5 call 11 (1)\"."
+  }
+ ]
+}
