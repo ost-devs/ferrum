@@ -40,6 +40,91 @@
 {"chunk": "decoration", "op": "view.queryElement", "how": "identity", "parts": [], "note": "a drawn element's handle compares by identity (design.md §13.3)"}
 {"chunk": "decoration", "op": "widget.compare", "how": "run", "parts": [], "note": "`==` between two `AnyWidget` (design.md §9.3)"}
 {"chunk": "decoration", "op": "widget.internal", "how": "test", "parts": [], "note": "`class` is the name of the widget's Rust type, which is cm6's; `render`, for `same`, is the function's address; a client widget of class \"E\" overrides an internal member of cm6 and is excluded by type (design.md §6.4)"}
+{"chunk": "heights", "op": "add", "how": "run", "parts": [], "note": ""}
+{"chunk": "heights", "op": "block.join", "how": "test", "parts": [], "note": "`BlockInfo`'s private constructor and join"}
+{"chunk": "heights", "op": "block.new", "how": "test", "parts": [], "note": "`BlockInfo`'s private constructor and join"}
+{"chunk": "heights", "op": "capture", "how": "run", "parts": [], "note": ""}
+{"chunk": "heights", "op": "changedRange", "how": "test", "parts": [], "note": "the view's private `ChangedRange`"}
+{"chunk": "heights", "op": "changes.ranges", "how": "test", "parts": [], "note": "the view's private `ChangedRange`"}
+{"chunk": "heights", "op": "clock.advance", "how": "fake", "parts": [], "note": ""}
+{"chunk": "heights", "op": "concat", "how": "run", "parts": [], "note": ""}
+{"chunk": "heights", "op": "copy", "how": "run", "parts": [], "note": ""}
+{"chunk": "heights", "op": "count", "how": "run", "parts": [], "note": ""}
+{"chunk": "heights", "op": "deco.blockGap", "how": "test", "parts": [], "note": "the private kinds and fields of a point decoration that the height map reads"}
+{"chunk": "heights", "op": "deco.point", "how": "test", "parts": [], "note": "the private kinds and fields of a point decoration that the height map reads"}
+{"chunk": "heights", "op": "div", "how": "run", "parts": [], "note": ""}
+{"chunk": "heights", "op": "ext.gapLog", "how": "test", "parts": [], "note": "a plugin whose `update` copies the view's line gaps"}
+{"chunk": "heights", "op": "ext.readProbe", "how": "run", "parts": [], "note": ""}
+{"chunk": "heights", "op": "ext.updateLog", "how": "run", "parts": [], "note": ""}
+{"chunk": "heights", "op": "flag.clear", "how": "none", "parts": [], "note": "cm6's module variable is a returned value in Ferrum (design.md §12.1); the evaluator forgets what it has gathered"}
+{"chunk": "heights", "op": "flag.get", "how": "test", "parts": [], "note": "whether any `map.applyChanges` or `map.updateHeight` evaluated since the last `flag.clear` returned that a height changed (design.md §12.1)"}
+{"chunk": "heights", "op": "heightRelevantDecoChanges", "how": "test", "parts": [], "note": ""}
+{"chunk": "heights", "op": "item", "how": "run", "parts": [], "note": ""}
+{"chunk": "heights", "op": "jsonEqual", "how": "run", "parts": [], "note": ""}
+{"chunk": "heights", "op": "label", "how": "run", "parts": [], "note": ""}
+{"chunk": "heights", "op": "let", "how": "run", "parts": [], "note": ""}
+{"chunk": "heights", "op": "lineGap.drawEq", "how": "test", "parts": [], "note": "`LineGap` and its widget are private; a `LineGap` has no identity (design.md §13.3)"}
+{"chunk": "heights", "op": "lineGap.same", "how": "test", "parts": [], "note": "`LineGap` and its widget are private; a `LineGap` has no identity (design.md §13.3)"}
+{"chunk": "heights", "op": "list", "how": "run", "parts": [], "note": ""}
+{"chunk": "heights", "op": "log.take", "how": "run", "parts": [], "note": ""}
+{"chunk": "heights", "op": "map", "how": "run", "parts": [], "note": ""}
+{"chunk": "heights", "op": "map.applyChanges", "how": "test", "parts": [], "note": "A program may read a map again after giving it to this op. cm6 changes a node in place where it can, so the variable names the result from then on. In F0182, F0183, F0192, F0193, F0244, F0253, F0263, F0271, F0276 and F0278 cm6 gives a new map and leaves the old one as it was: the variable keeps what it held (the op gets a clone). In F0264, F0269 and F0281 cm6 gives a new map and has changed a part of the old one: a later read of the old one has no counterpart. No caller sees either: the view keeps only the result (`mirrors/cm6/view/src/viewstate.ts:180`, `:232`, `:353`)"}
+{"chunk": "heights", "op": "map.blockAt", "how": "test", "parts": [], "note": "`HeightMap` and `HeightOracle` are private (design.md §9.1)"}
+{"chunk": "heights", "op": "map.depth", "how": "test", "parts": [], "note": "`HeightMap` and `HeightOracle` are private (design.md §9.1)"}
+{"chunk": "heights", "op": "map.empty", "how": "test", "parts": [], "note": "`HeightMap` and `HeightOracle` are private (design.md §9.1)"}
+{"chunk": "heights", "op": "map.forEachLine", "how": "test", "parts": [], "note": "`HeightMap` and `HeightOracle` are private (design.md §9.1)"}
+{"chunk": "heights", "op": "map.info", "how": "test", "parts": [], "note": "`HeightMap` and `HeightOracle` are private (design.md §9.1)"}
+{"chunk": "heights", "op": "map.lineAt", "how": "test", "parts": [], "note": "`HeightMap` and `HeightOracle` are private (design.md §9.1)"}
+{"chunk": "heights", "op": "map.same", "how": "none", "parts": [], "note": "whether a map was changed in place: no code compares two maps (the note of `map.updateHeight`)"}
+{"chunk": "heights", "op": "map.toString", "how": "test", "parts": [], "note": "`HeightMap` and `HeightOracle` are private (design.md §9.1)"}
+{"chunk": "heights", "op": "map.tree", "how": "test", "parts": [], "note": "`HeightMap` and `HeightOracle` are private (design.md §9.1)"}
+{"chunk": "heights", "op": "map.updateHeight", "how": "test", "parts": [], "note": "A program may read a map again after giving it to this op. cm6 changes a node in place where it can, so the variable names the result from then on. In F0182, F0183, F0192, F0193, F0244, F0253, F0263, F0271, F0276 and F0278 cm6 gives a new map and leaves the old one as it was: the variable keeps what it held (the op gets a clone). In F0264, F0269 and F0281 cm6 gives a new map and has changed a part of the old one: a later read of the old one has no counterpart. No caller sees either: the view keeps only the result (`mirrors/cm6/view/src/viewstate.ts:180`, `:232`, `:353`)"}
+{"chunk": "heights", "op": "measured.hasGap", "how": "test", "parts": [], "note": "`MeasuredHeights` is private"}
+{"chunk": "heights", "op": "measured.index", "how": "test", "parts": [], "note": "`MeasuredHeights` is private"}
+{"chunk": "heights", "op": "measured.more", "how": "test", "parts": [], "note": "`MeasuredHeights` is private"}
+{"chunk": "heights", "op": "measured.new", "how": "test", "parts": [], "note": "`MeasuredHeights` is private"}
+{"chunk": "heights", "op": "measured.setIndex", "how": "test", "parts": [], "note": "`MeasuredHeights` is private"}
+{"chunk": "heights", "op": "not", "how": "run", "parts": [], "note": ""}
+{"chunk": "heights", "op": "oracle.doc", "how": "test", "parts": [], "note": "the `Text` compares by `ferrum-state`'s identity"}
+{"chunk": "heights", "op": "oracle.fields", "how": "test", "parts": [], "note": "`HeightMap` and `HeightOracle` are private (design.md §9.1). `samples` is compared as a set of numbers when Ferrum's collection has no order; an oracle has no identity"}
+{"chunk": "heights", "op": "oracle.heightForGap", "how": "test", "parts": [], "note": "`HeightMap` and `HeightOracle` are private (design.md §9.1). `samples` is compared as a set of numbers when Ferrum's collection has no order; an oracle has no identity"}
+{"chunk": "heights", "op": "oracle.heightForLine", "how": "test", "parts": [], "note": "`HeightMap` and `HeightOracle` are private (design.md §9.1). `samples` is compared as a set of numbers when Ferrum's collection has no order; an oracle has no identity"}
+{"chunk": "heights", "op": "oracle.mustRefreshForHeights", "how": "test", "parts": [], "note": "`HeightMap` and `HeightOracle` are private (design.md §9.1). `samples` is compared as a set of numbers when Ferrum's collection has no order; an oracle has no identity"}
+{"chunk": "heights", "op": "oracle.mustRefreshForWrapping", "how": "test", "parts": [], "note": "`HeightMap` and `HeightOracle` are private (design.md §9.1). `samples` is compared as a set of numbers when Ferrum's collection has no order; an oracle has no identity"}
+{"chunk": "heights", "op": "oracle.new", "how": "test", "parts": [], "note": "`HeightMap` and `HeightOracle` are private (design.md §9.1). `samples` is compared as a set of numbers when Ferrum's collection has no order; an oracle has no identity"}
+{"chunk": "heights", "op": "oracle.refresh", "how": "test", "parts": [], "note": "`HeightMap` and `HeightOracle` are private (design.md §9.1). `samples` is compared as a set of numbers when Ferrum's collection has no order; an oracle has no identity"}
+{"chunk": "heights", "op": "oracle.set", "how": "test", "parts": [], "note": "`HeightMap` and `HeightOracle` are private (design.md §9.1). `samples` is compared as a set of numbers when Ferrum's collection has no order; an oracle has no identity"}
+{"chunk": "heights", "op": "oracle.setDoc", "how": "test", "parts": [], "note": "`HeightMap` and `HeightOracle` are private (design.md §9.1). `samples` is compared as a set of numbers when Ferrum's collection has no order; an oracle has no identity"}
+{"chunk": "heights", "op": "page.editorScroll", "how": "fake", "parts": [], "note": "the container of the editor and the window (design.md §13.1)"}
+{"chunk": "heights", "op": "page.scrollEditor", "how": "fake", "parts": [], "note": "the container of the editor and the window (design.md §13.1)"}
+{"chunk": "heights", "op": "page.scrollTo", "how": "fake", "parts": [], "note": "the container of the editor and the window (design.md §13.1)"}
+{"chunk": "heights", "op": "page.style", "how": "fake", "parts": [], "note": "the container of the editor and the window (design.md §13.1)"}
+{"chunk": "heights", "op": "page.window", "how": "fake", "parts": [], "note": "the container of the editor and the window (design.md §13.1)"}
+{"chunk": "heights", "op": "record", "how": "run", "parts": [], "note": ""}
+{"chunk": "heights", "op": "repeat", "how": "run", "parts": [], "note": ""}
+{"chunk": "heights", "op": "same", "how": "identity", "parts": [], "note": "design.md §13.3"}
+{"chunk": "heights", "op": "sameItems", "how": "identity", "parts": [], "note": "design.md §13.3"}
+{"chunk": "heights", "op": "slice", "how": "run", "parts": [], "note": ""}
+{"chunk": "heights", "op": "try", "how": "run", "parts": [], "note": ""}
+{"chunk": "heights", "op": "view.blur", "how": "fake", "parts": [], "note": "the focus leaves the editor, and the fake reports it"}
+{"chunk": "heights", "op": "view.measurePending", "how": "test", "parts": [], "note": "whether the view has a measure asked for: the fake's pending frame may be for a drawn element (design.md §10.2)"}
+{"chunk": "heights", "op": "view.new", "how": "run", "parts": [], "note": "`mount` false: the fake holds the editor outside its window, where every size is 0 and nothing is in view"}
+{"chunk": "heights", "op": "view.scroll", "how": "fake", "parts": [], "note": "the scroller's offsets and sizes, as the fake lays out what the core drew"}
+{"chunk": "heights", "op": "view.scroller", "how": "fake", "parts": [], "note": "the scroller's offsets and sizes, as the fake lays out what the core drew"}
+{"chunk": "heights", "op": "view.viewportObject", "how": "run", "parts": [], "note": "the range; two ranges have no identity (design.md §13.3)"}
+{"chunk": "heights", "op": "vs.get", "how": "test", "parts": [], "note": "`scrollParent` is the `Scroller` the surface answered: `Editor` is \"scrollDOM\", `Window` \"window\", any other \"other\""}
+{"chunk": "heights", "op": "vs.heightMap", "how": "test", "parts": [], "note": "`ViewState` and what it holds are private; a `LineGap` has no identity"}
+{"chunk": "heights", "op": "vs.lineGapDeco", "how": "test", "parts": [], "note": "the gap widget's fields and the inline style of its element, read as design.md §13.4 says (Chrome writes 2591039.559208816 as `2.59104e+06px`: F0655)"}
+{"chunk": "heights", "op": "vs.lineGaps", "how": "test", "parts": [], "note": "`ViewState` and what it holds are private; a `LineGap` has no identity"}
+{"chunk": "heights", "op": "vs.oracle", "how": "test", "parts": [], "note": "`ViewState` and what it holds are private; a `LineGap` has no identity"}
+{"chunk": "heights", "op": "vs.scaler", "how": "test", "parts": [], "note": "`ViewState` and what it holds are private; a `LineGap` has no identity"}
+{"chunk": "heights", "op": "vs.scalerMap", "how": "test", "parts": [], "note": "`ViewState` and what it holds are private; a `LineGap` has no identity"}
+{"chunk": "heights", "op": "vs.scalerObject", "how": "none", "parts": [], "note": "whether the scaler was made again: what follows from it is the update's `heightChanged`, which `updateScaler` sets (`mirrors/cm6/view/src/viewstate.ts:206-211`)"}
+{"chunk": "heights", "op": "vs.scrollAnchorAt", "how": "test", "parts": [], "note": "`ViewState` and what it holds are private; a `LineGap` has no identity"}
+{"chunk": "heights", "op": "vs.set", "how": "test", "parts": [], "note": "`ViewState` and what it holds are private; a `LineGap` has no identity"}
+{"chunk": "heights", "op": "vs.viewports", "how": "test", "parts": [], "note": "`ViewState` and what it holds are private; a `LineGap` has no identity"}
+{"chunk": "heights", "op": "widget.counted", "how": "run", "parts": [], "note": "the program's widget counts the calls of `estimated_height`, its own `PartialEq` among the callers; the number of calls is compared (D14)"}
+{"chunk": "heights", "op": "widget.reads", "how": "run", "parts": [], "note": "the program's widget counts the calls of `estimated_height`, its own `PartialEq` among the callers; the number of calls is compared (D14)"}
 {"chunk": "layer", "op": "add", "how": "run", "parts": [], "note": ""}
 {"chunk": "layer", "op": "box.make", "how": "run", "parts": [], "note": ""}
 {"chunk": "layer", "op": "box.set", "how": "run", "parts": [], "note": ""}
@@ -73,3 +158,58 @@
 {"chunk": "layer", "op": "view.layerElement", "how": "identity", "parts": [], "note": "a drawn element's handle compares by identity (design.md §13.3)"}
 {"chunk": "layer", "op": "view.mount", "how": "fake", "parts": [], "note": "`detached`: the fake holds the editor outside its window, where every size is 0 and nothing is in view"}
 {"chunk": "layer", "op": "vs.editorHeight", "how": "test", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "capture", "how": "run", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "cell.make", "how": "run", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "cell.set", "how": "run", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "clipMargins", "how": "test", "parts": [], "note": "a private function of `dom`"}
+{"chunk": "tooltip", "op": "clock.advance", "how": "fake", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "clock.now", "how": "fake", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "copy", "how": "run", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "create.box", "how": "run", "parts": [], "note": "a `Tooltip` whose `create` makes the program's `TooltipView`; what `mount` logs is whether `DrawnEditor::tooltips()` holds the element"}
+{"chunk": "tooltip", "op": "create.throwing", "how": "run", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "deferred.reject", "how": "run", "parts": [], "note": "answers \"deferred\" and \"promise\" are `HoverAnswer::Later`: the replayer's future, which `deferred.resolve` and `deferred.reject` complete, and which the fake polls (design.md §8.2)"}
+{"chunk": "tooltip", "op": "deferred.resolve", "how": "run", "parts": [], "note": "answers \"deferred\" and \"promise\" are `HoverAnswer::Later`: the replayer's future, which `deferred.resolve` and `deferred.reject` complete, and which the fake polls (design.md §8.2)"}
+{"chunk": "tooltip", "op": "effect.value", "how": "none", "parts": [], "note": "the value of an effect whose type is private (`view.cm6.238.d2` says what the effect does)"}
+{"chunk": "tooltip", "op": "ext.hoverTooltip", "how": "run", "parts": [], "note": "`hideOnChange` is the `bool` cm6's test gives (design.md §8.3)"}
+{"chunk": "tooltip", "op": "ext.tooltips", "how": "run", "parts": [], "note": "`position` is not given to Ferrum, whatever it is, and neither is a `parent` that is null; a program that gives a `parent` has no counterpart, by type (`view.cm6.217.d1`; design.md §4.7 has the outputs these fixtures are compared with)"}
+{"chunk": "tooltip", "op": "fn.coords", "how": "run", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "fn.hideOn", "how": "run", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "fn.space", "how": "run", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "hover.host", "how": "run", "parts": [], "note": "the recorded text is read as elements, which are compared with the drawn ones; the attributes of an element have no order"}
+{"chunk": "tooltip", "op": "hover.hostInfo", "how": "test", "parts": [], "note": "a member the host does not set, `undefined` in cm6, is the default of Ferrum's: `above` false, `offset` zero, `resize` true, `overlap` false"}
+{"chunk": "tooltip", "op": "hover.hostProp", "how": "test", "parts": [], "note": "`offset` and `getCoords` have no identity: an offset is a value, and `get_coords` a method"}
+{"chunk": "tooltip", "op": "hover.pending", "how": "test", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "hover.protoNull", "how": "none", "parts": [], "note": "the prototype of the object cm6 makes for a tooltip it moves"}
+{"chunk": "tooltip", "op": "hover.value", "how": "identity", "parts": [], "note": "the field's value, by `ferrum-state`'s rule for a value read from a state"}
+{"chunk": "tooltip", "op": "input.mouse", "how": "fake", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "item", "how": "run", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "label", "how": "run", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "let", "how": "run", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "list", "how": "run", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "log.take", "how": "run", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "page.bodyStyle", "how": "fake", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "page.children", "how": "fake", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "page.container", "how": "fake", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "page.containerClass", "how": "fake", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "page.errors", "how": "run", "parts": [], "note": "what the entry points returned in `Outcome::panic` (design.md §1.4), each by its error's name"}
+{"chunk": "tooltip", "op": "page.removeGlobal", "how": "fake", "parts": [], "note": "without `ResizeObserver` the fake does not report a tooltip's new size (`tooltip_resized`); without `IntersectionObserver`, not that one left the window (`tooltip_left_window`)"}
+{"chunk": "tooltip", "op": "page.resize", "how": "fake", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "page.rootStyle", "how": "fake", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "page.scroll", "how": "fake", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "page.scrollX", "how": "fake", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "page.spacer", "how": "fake", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "record", "how": "run", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "same", "how": "identity", "parts": [], "note": "design.md §13.3"}
+{"chunk": "tooltip", "op": "source.make", "how": "run", "parts": [], "note": "answers \"deferred\" and \"promise\" are `HoverAnswer::Later`: the replayer's future, which `deferred.resolve` and `deferred.reject` complete, and which the fake polls (design.md §8.2)"}
+{"chunk": "tooltip", "op": "tooltipList.make", "how": "run", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "tooltipPlugin.state", "how": "test", "parts": [], "note": "`measureRequests` is the number of measure requests the view holds"}
+{"chunk": "tooltip", "op": "tooltipPlugin.views", "how": "test", "parts": [], "note": "the views are compared by design.md §13.3"}
+{"chunk": "tooltip", "op": "tooltips.arrowRect", "how": "fake", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "tooltips.computed", "how": "run", "parts": [], "note": "design.md §13.4"}
+{"chunk": "tooltip", "op": "tooltips.rects", "how": "fake", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "tooltips.setLeft", "how": "run", "parts": [], "note": "the inline style of an element of the application, set through its handle"}
+{"chunk": "tooltip", "op": "tooltips.setSize", "how": "run", "parts": [], "note": "the inline style of an element of the application, set through its handle"}
+{"chunk": "tooltip", "op": "tooltips.setTop", "how": "run", "parts": [], "note": "the inline style of an element of the application, set through its handle"}
+{"chunk": "tooltip", "op": "tooltips.styles", "how": "part", "parts": ["position"], "note": "the surface places every tooltip in the window (`view.cm6.217.d1`)"}
+{"chunk": "tooltip", "op": "try", "how": "run", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "view.scrollTop", "how": "fake", "parts": [], "note": ""}
