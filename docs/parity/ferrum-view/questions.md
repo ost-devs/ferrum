@@ -58,12 +58,12 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
 ## Q230. Four rules of design.md §3.2, "What the surface reports without being asked", are wider or narrower than what cm6 does in the runs of What a surface reports.
 - **Found.**
   - "The last update with transactions": only a transaction that makes DocView draw something again starts the 75 ms; a selection-only or an empty transaction does not (F2080 to F2083 of fixtures/input.jsonl), and a new view and setState do (F2086 to F2090); view.EditorView.input.B1.
-  - With a text window for the input method, a scroll also asks for that window's measure request, which brings a measure at the next frame even with the content out of the window (F2151 to F2154, view.EditorView.input.B9; mirrors/cm6/view/src/domobserver.ts:146). §3.2 does not name it; design.md §4.8 has the core keep that window on every platform.
+  - With a text window for the input method, a scroll also asks for that window's measure request, which brings a measure at the next frame even with the content out of the window (F2151 to F2154, view.EditorView.input.B9; mirrors/cm6/view/src/domobserver.ts:146). design.md §3.2 does not name it; design.md §4.8 has the core keep that window on every platform.
   - Before the first report that the content meets the window, a scroll runs the scroll handlers and measures nothing (F2123).
   - Content that leaves the window with no scroll keeps the view's in_view true until some measure (F2126; view.EditorView.input.B5). After a printing that ends while the editor is out of the window, the whole document stays drawn until the editor is back in it (F2142, F2147; view.EditorView.input.B8).
 - **Open because.** The behaviors state what cm6 does and design.md §3.2 states the core's rule in other words; the run writes no design, and which text holds is in no decision.
 - **Bears on it.**
-  - The implementer writes the core's reports from §3.2 (docs/parity/ferrum-view/plan.md, Implementation).
+  - The implementer writes the core's reports from design.md §3.2 (docs/parity/ferrum-view/plan.md, Implementation).
   - A gap in view and the content coming into the window in one frame: the browser gives the two reports in either order, and one program gave two results; no fixture records it, view.EditorView.input.B6 states both from the code.
-- **Blocks.** The approval (S5 call 18) and Design facts, whose sample may draw §3.2.
+- **Blocks.** The approval (S5 call 18) and Design facts, whose sample may draw design.md §3.2.
 - **Raised by.** orchestrator, from the report of What a surface reports, 2026-12-31 (chunk question input-q48, item view.cm6.001).
