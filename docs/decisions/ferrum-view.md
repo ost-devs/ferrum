@@ -2736,3 +2736,35 @@ Decided by the consultant, at S5 call 15.
 **Checked against.** `tools/oracle_patch.py` `differ`, which writes each changed fixture's output; the patch tried on 18 `tooltip` fixtures (`position`, a transformed ancestor, a scaled editor): places in window coordinates, the boxes as recorded except those of a scaled editor and one rounding of 1/64 px (F0504). `tools/spec_check.py`, which accepts the seven values of `how`. A count of `input.platform` over the ten fixture files. The `onerror` entries of `view` and `extension` (all from `logException`: 11 programs of `extension` and 4 of `view` hold one, 36 none). The `view.walk` results of `motion`: a walk by character or by group ends in the 36 programs that hold one where the range returned equals the one given, and a vertical one never. Every op of the eight chunks was matched to a row by a script that names what is missing.
 
 Decided by the consultant, at S5 call 15.
+
+## 2026-12-31 · S5 call 16 (1): eight looks a browser computes in another way than the design said; Q208 to Q215
+**Question.** `design.md` §5 says how a theme's text becomes the look of a piece of text. The run *Theme resolution* asked Chromium for 408 looks, and eight points came out different or were not said. Which does Ferrum follow?
+
+**Decision.** The browser's, in all eight. The text is `design.md` §5.1, §5.2, §5.4 and §5.5.
+- *Line height in percent* (Q208): a length, worked out where it is declared and inherited so.
+- *`currentColor` inherited* (Q209): each piece takes its own color.
+- *Collapsing spaces in an editable text* (Q210): they do not collapse, whatever a theme says. In a text that is not editable, and in a widget, the theme's value stands.
+- *Widths under the style `none`* (Q211): a border's width is inherited as declared and takes no room; an outline keeps its width and is not drawn.
+- *Border and outline widths* (Q212): whole device pixels, rounded down, at least one. The function that resolves a look is told how many device pixels a logical one has.
+- *Negative numbers* (Q213): the list of the properties that refuse one is now complete.
+- *A `style` text cut short* (Q214): what is open is closed at the end, and the declaration counts.
+- *Block elements* (Q215): their text is isolated from the text around it, also when a theme draws them in the line.
+
+**Why.**
+- *Q210 is the one a person editing would notice.* Were spaces to collapse, two spaces typed in a row would show as one, and the cursor would have two positions at one place. cm6 gives no reason for its rule, but its result is what an editor needs. The rule is Chrome's; other browsers were not run.
+- *Q212.* cm6 writes its cursor as 1.2 px wide and lets the browser make it one sharp pixel on an ordinary screen. Left at 1.2, a surface would draw a blurred edge, and each surface its own. The width also moves the text after it, so it belongs in the one function all surfaces call.
+- *Q209, Q211.* A resolved look that forgets the declared value cannot give a child what a browser gives it. So the look keeps the declared value, and two functions give the color and the width that are drawn.
+- *Q208, Q213 to Q215* cost nothing to follow, and each difference would be a theme that looks one way in cm6 and another in Ferrum, with nobody told.
+
+**Alternatives.**
+- *Leave the rounding of borders to each surface.* It knows its screen. But then the place of the text after a border depends on the surface, and the tests on the fake would show nothing of it.
+- *Refuse a `style` text cut short*, since it is a mistake. A browser hides it, and an application moved from cm6 would lose a color with no message.
+- *Never collapse spaces in a text that is not editable either.* There cm6 obeys the theme, and an application that shows a note for reading may want it.
+
+**Confidence.** High. Each rule was read from a run on this Chromium. Low cost to undo before the module `style` is written.
+
+**Reopens.** A surface whose text system cannot draw a border on whole device pixels. A look read in Firefox or Safari that differs on Q210.
+
+**Checked against.** `docs/parity/ferrum-view/oracle/d7/computed.html`, run at one, one and a half and two device pixels to a logical one, output in `computed.txt`: the properties that refuse a negative length, percentage and number; `letter-spacing` and `text-indent` in percent inherited as percentages, unlike `line-height`; `white-space` under `-webkit-user-modify` with that property alone, which the question had deduced; the eight block names; eleven texts cut short. The outputs of F1390, F1392, F1412, F1414, F1415, F1427, F1428, F1430, F1443 to F1445, F1447, F1448, F1462, F1652 and F1653 of `fixtures/render.jsonl`, read against the new text. `tools/spec_check.py:574`, by which a behavior with fixtures needs no `golden_note`.
+
+Decided by the consultant, at S5 call 16.

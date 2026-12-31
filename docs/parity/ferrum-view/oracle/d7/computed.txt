@@ -1,0 +1,101 @@
+scale 1
+width 0.2 -> 1px inherited 1px outline 1px decoration 0.2px box 1 offset 1
+width 0.3 -> 1px inherited 1px outline 1px decoration 0.3px box 1 offset 1
+width 0.6 -> 1px inherited 1px outline 1px decoration 0.6px box 1 offset 1
+width 1.2 -> 1px inherited 1px outline 1px decoration 1.2px box 1 offset 1
+width 1.4 -> 1px inherited 1px outline 1px decoration 1.4px box 1 offset 1
+width 1.7 -> 1px inherited 1px outline 1px decoration 1.7px box 1 offset 1
+width 2.5 -> 2px inherited 2px outline 2px decoration 2.5px box 2 offset 2
+width 3.2 -> 3px inherited 3px outline 3px decoration 3.2px box 3 offset 3
+takes -3px: letter-spacing text-indent text-decoration-thickness vertical-align margin-top margin-inline-start top inset-inline-start background-position transform-origin
+refuses -3px: font-size line-height tab-size width height min-width min-height max-width max-height padding-top border-top-width border-top-left-radius outline-width flex-basis background-size
+refuses -3%: font-size line-height tab-size width height min-width min-height max-width max-height padding-top border-top-width border-top-left-radius outline-width flex-basis background-size
+takes 30%: font-size line-height letter-spacing text-indent text-decoration-thickness vertical-align width height min-width min-height max-width max-height padding-top margin-top margin-inline-start border-top-left-radius top inset-inline-start flex-basis background-size background-position transform-origin
+refuses -2: line-height tab-size flex-grow flex-shrink font-weight
+takes 1.5: line-height tab-size flex-grow font-weight
+percent line-height 30px child at 10px 30px
+percent letter-spacing 10% child at 10px 10%
+percent text-indent 10% child at 10px 10%
+percent tab-size 40px child at 10px 40px
+percent vertical-align 50% child at 10px baseline
+percent text-decoration-thickness 10% child at 10px auto
+white-space normal under plaintext-only: itself pre-wrap, child pre-wrap, contenteditable=false child pre-wrap and normal in it normal, contenteditable=true child normal
+white-space pre-line under plaintext-only: itself pre-wrap, child pre-wrap, contenteditable=false child pre-wrap and pre-line in it pre-line, contenteditable=true child pre-line
+white-space nowrap under plaintext-only: itself pre, child pre, contenteditable=false child pre and nowrap in it nowrap, contenteditable=true child nowrap
+white-space pre under plaintext-only: itself pre, child pre, contenteditable=false child pre and pre in it pre, contenteditable=true child pre
+white-space pre-wrap under plaintext-only: itself pre-wrap, child pre-wrap, contenteditable=false child pre-wrap and pre-wrap in it pre-wrap, contenteditable=true child pre-wrap
+white-space break-spaces under plaintext-only: itself break-spaces, child break-spaces, contenteditable=false child break-spaces and break-spaces in it break-spaces, contenteditable=true child break-spaces
+white-space normal under contenteditable: itself normal, child normal, contenteditable=false child normal and normal in it normal, contenteditable=true child normal
+white-space pre-line under contenteditable: itself pre-line, child pre-line, contenteditable=false child pre-line and pre-line in it pre-line, contenteditable=true child pre-line
+white-space nowrap under contenteditable: itself nowrap, child nowrap, contenteditable=false child nowrap and nowrap in it nowrap, contenteditable=true child nowrap
+white-space pre under contenteditable: itself pre, child pre, contenteditable=false child pre and pre in it pre, contenteditable=true child pre
+white-space pre-wrap under contenteditable: itself pre-wrap, child pre-wrap, contenteditable=false child pre-wrap and pre-wrap in it pre-wrap, contenteditable=true child pre-wrap
+white-space break-spaces under contenteditable: itself break-spaces, child break-spaces, contenteditable=false child break-spaces and break-spaces in it break-spaces, contenteditable=true child break-spaces
+white-space normal under neither: itself normal, child normal, contenteditable=false child normal and normal in it normal, contenteditable=true child normal
+white-space pre-line under neither: itself pre-line, child pre-line, contenteditable=false child pre-line and pre-line in it pre-line, contenteditable=true child pre-line
+white-space nowrap under neither: itself nowrap, child nowrap, contenteditable=false child nowrap and nowrap in it nowrap, contenteditable=true child nowrap
+white-space pre under neither: itself pre, child pre, contenteditable=false child pre and pre in it pre, contenteditable=true child pre
+white-space pre-wrap under neither: itself pre-wrap, child pre-wrap, contenteditable=false child pre-wrap and pre-wrap in it pre-wrap, contenteditable=true child pre-wrap
+white-space break-spaces under neither: itself break-spaces, child break-spaces, contenteditable=false child break-spaces and break-spaces in it break-spaces, contenteditable=true child break-spaces
+element div block isolate
+element section block isolate
+element article block isolate
+element aside block isolate
+element header block isolate
+element footer block isolate
+element nav block isolate
+element main block isolate
+element p block isolate
+element pre block isolate
+element blockquote block isolate
+element ul block isolate
+element li list-item isolate
+element h1 block isolate
+element table table isolate
+element td table-cell isolate
+element form block isolate
+element figure block isolate
+element address block isolate
+element details block normal
+element hr block isolate
+element center block isolate
+element span inline normal
+element label inline normal
+element button inline-block normal
+element x-y inline normal
+text color: rgb(1, 2, 3 => color: rgb(1, 2, 3);
+text color: hsl(120, 50%, 50% => color: rgb(64, 191, 64);
+text font-family: "a b => font-family: "a b";
+text color: red /* x => color: red;
+text border: 1px solid rgb(9,9,9 => border: 1px solid rgb(9, 9, 9);
+text color: red !important => color: red !important;
+text color: red !imp => 
+text background-image: linear-gradient(red, rgb(1,2,3 => background-image: linear-gradient(red, rgb(1, 2, 3));
+text content: "a\ => content: "a";
+text width: min(3px, 4px => width: calc(3px);
+text color: red; width: (3px; height: 4px => color: red;
+caret rgb(9, 9, 9)
+outline inherited 1px none
+border inherited 3px 0px rgb(255, 0, 0)
+
+== at a device scale factor of 1.5: the lines that differ
+scale 1.5
+width 0.2 -> 0.666667px inherited 0.666667px outline 0.666667px decoration 0.2px box 1 offset 0.6666669845581055
+width 0.3 -> 0.666667px inherited 0.666667px outline 0.666667px decoration 0.3px box 1 offset 0.6666669845581055
+width 0.6 -> 0.666667px inherited 0.666667px outline 0.666667px decoration 0.6px box 1 offset 0.6666669845581055
+width 1.2 -> 0.666667px inherited 0.666667px outline 0.666667px decoration 1.2px box 1 offset 0.6666669845581055
+width 1.4 -> 1.33333px inherited 1.33333px outline 1.33333px decoration 1.4px box 1 offset 1.333333969116211
+width 1.7 -> 1.33333px inherited 1.33333px outline 1.33333px decoration 1.7px box 1 offset 1.333333969116211
+width 2.5 -> 2px inherited 2px outline 2px decoration 2.5px box 2 offset 2
+width 3.2 -> 2.66667px inherited 2.66667px outline 2.66667px decoration 3.2px box 3 offset 2.6666669845581055
+
+== at 2: the lines that differ
+scale 2
+width 0.2 -> 0.5px inherited 0.5px outline 0.5px decoration 0.2px box 1 offset 0.5
+width 0.3 -> 0.5px inherited 0.5px outline 0.5px decoration 0.3px box 1 offset 0.5
+width 0.6 -> 0.5px inherited 0.5px outline 0.5px decoration 0.6px box 1 offset 0.5
+width 1.2 -> 1px inherited 1px outline 1px decoration 1.2px box 1 offset 1
+width 1.4 -> 1px inherited 1px outline 1px decoration 1.4px box 1 offset 1
+width 1.7 -> 1.5px inherited 1.5px outline 1.5px decoration 1.7px box 2 offset 1.5
+width 2.5 -> 2.5px inherited 2.5px outline 2.5px decoration 2.5px box 3 offset 2.5
+width 3.2 -> 3px inherited 3px outline 3px decoration 3.2px box 3 offset 3
