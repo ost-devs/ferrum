@@ -1,0 +1,13 @@
+# The text of the blind run (`blind/text.txt`), one line per sentence that these outcomes can decide. The facet read
+# in place of `TAB_SIZE` is "computed from it" where its input lists it. Its sentences on a read made again, on an
+# input the start state has and on the other messages are decided by the run's own probe (`blind/panics.rs`) alone.
+# "may also panic with ...: only when the first input is 0, one is computed and its output is not computed yet"
+M1 differ,same tab == '0' and (read == 'tab' or lists == 'yes') => patched in ('Invalid tab size 0', 'returns')
+O1 same not (tab == '0' and (read == 'tab' or lists == 'yes'))
+# "An input of 0 below another never makes it panic"
+R1 same tab == '4'
+# "In a state `create` is building, the first read of `TAB_SIZE` then panics"
+P1 differ phase == 'create' and read == 'tab' and tab == '0' => patched == 'Invalid tab size 0'
+# "In a state a transaction is building it may return": only by an input the start state has, unchanged; here every
+# input of 0 is new or its dependency changed
+P2 differ phase != 'create' and read == 'tab' and tab == '0' => patched == 'Invalid tab size 0'

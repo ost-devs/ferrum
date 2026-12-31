@@ -22,6 +22,21 @@ holds  R5 (same): same 1512
 
 checks passed
 exit 0
+== clauses-blind.txt
+holds  M1 (differ|same): differ 1242, same 462
+         differ: phase=create read=tab tab=0 lists=yes dep=none change=none inold=yes a=none acmp=default order=before | facet | Invalid tab size 0 | -
+         same: phase=create read=g1 tab=0 lists=yes dep=none change=none inold=yes a=none acmp=default order=before | facet | returns | -
+holds  O1 (same): same 3408
+         same: phase=create read=tab tab=4 lists=yes dep=none change=none inold=yes a=none acmp=default order=before | facet | returns | -
+holds  R1 (same): same 2556
+         same: phase=create read=tab tab=4 lists=yes dep=none change=none inold=yes a=none acmp=default order=before | facet | returns | -
+holds  P1 (differ): differ 42
+         differ: phase=create read=tab tab=0 lists=yes dep=none change=none inold=yes a=none acmp=default order=before | facet | Invalid tab size 0 | -
+holds  P2 (differ): differ 810
+         differ: phase=new read=tab tab=0 lists=yes dep=none change=none inold=yes a=none acmp=default order=before | facet | Invalid tab size 0 | -
+
+checks passed
+exit 0
 == clauses-de659b88.txt
 holds  P1 (differ): differ 852
          differ: phase=create read=tab tab=0 lists=yes dep=none change=none inold=yes a=none acmp=default order=before | facet | Invalid tab size 0 | -

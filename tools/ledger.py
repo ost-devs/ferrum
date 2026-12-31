@@ -7,7 +7,7 @@
     python3 tools/ledger.py report [<crate>] [--all]     cost per stage and step, escapes, the open expectations in full
                                                          and the settled ones as a count (--all prints them too: they are
                                                          history, read at a review, not at every session start)
-    python3 tools/ledger.py usage <transcript.jsonl> [--breakdown | --timeline]   a run's size from its transcript: requests,
+    python3 tools/ledger.py usage <transcript.jsonl> [--breakdown | --timeline]   a run's size from its transcript (and the sizes at which it was told of its report line): requests,
                                                          `tokens` (the last request's four usage counts, plus every fall
                                                          of the context between two requests, a compaction: M60) and `consumed`
                                                          (their sum over the requests), each request counted once by its
@@ -499,12 +499,29 @@ def session_effort():
     return e[-1] if e else None
 
 
+def report_lines(path):
+    """The sizes at which stop_line.py told the run it had reached its report line, each once: the watcher writes the
+    message and prints nothing, so a session that saw no report took the line for one that had not fired (the step row of
+    `Input lengths`, 2026-12-31; its transcript holds the message from 281,149 tokens on)."""
+    out = []
+    for line in open(path, encoding="utf-8"):
+        if "reached its report line (" not in line: continue
+        try: a = json.loads(line).get("attachment")
+        except ValueError: continue
+        if not isinstance(a, dict) or a.get("type") != "hook_additional_context": continue
+        for n in re.findall(r"reached its report line \(([\d,]+) tokens", " ".join(map(str, a.get("content") or []))):
+            n = int(n.replace(",", ""))
+            if n not in out: out.append(n)
+    return out
+
+
 def usage(path):
     if "--timeline" in sys.argv: return timeline(path)
     n, last, total = sizes(path)
     e = efforts(path)
     out = {"requests": n, "tokens": last, "consumed": total, "effort": e[-1] if len(set(e)) == 1 else (sorted(set(e)) or None),
            "model": ",".join(models(path)) or None}
+    if lines := report_lines(path): out["report_lines"] = lines
     if "--breakdown" in sys.argv: out["breakdown"] = breakdown(path)
     print(json.dumps(out, indent=1 if "--breakdown" in sys.argv else None))
 
