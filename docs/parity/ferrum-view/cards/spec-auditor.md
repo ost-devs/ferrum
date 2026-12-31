@@ -1,6 +1,6 @@
 # spec-auditor card: ferrum-view, S5's runs ordered (@codemirror/view 6.44.3, mirror commit a257380)
 
-Your assignment is the section *Kept lines*, ordered in `docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered" (*After Q226 to Q230*). The section "Fixtures"
+Your assignment is the section your session names (no run is ordered now; those of S5 are ordered in `docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
 and the section "Rows" hold what you write. Everything you need is here; `docs/workflow/specification.md` §5, §6 and §8
 is the method behind it, for when this card is not enough.
 
@@ -13,51 +13,6 @@ tools/cm6/page_probe.ts <probe file> [linux|mac|windows]` (its header says what 
 Your working files go in the directory the session names to you at your start (`.scratch/spec-auditor/<your id>/`).
 Every probe behind a value you record is committed under `docs/parity/ferrum-view/oracle/cm6/<chunk>/`, never only in
 that directory. No commit: the orchestrator merges.
-
-## kept lines: input
-
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-fix-8.ts docs/parity/ferrum-view/raw/input-questions.jsonl -->
-
-**Redoes:** none
-
-**Write:** `docs/parity/ferrum-view/raw/input-mutants.jsonl`, `docs/parity/ferrum-view/raw/behaviors.jsonl`, `docs/parity/ferrum-view/raw/positions.jsonl`, `docs/parity/ferrum-view/raw/input-skeleton.jsonl`, `docs/parity/ferrum-view/fixtures/input.jsonl`, `docs/parity/ferrum-view/oracle/cm6/input/` and the line `input` of `docs/parity/ferrum-view/oracle/cm6/order.json`.
-
-**What it is for.** Three units of cm6 are disposed `DROP` in `raw/units.jsonl` and yet hold lines whose rule Ferrum's core keeps: their field `kept` names the lines. The mutants of those lines ran for the
-first time, and ten change cm6's code with no fixture of the chunk seeing it. A Ferrum with the same fault passes every check until a fixture holds the case, or until the row says why both sides give one result.
-Why: `docs/decisions/ferrum-view.md` "2026-12-31 · Between S5 calls 17 and 18 (9)".
-
-**The ten rows** of `raw/input-mutants.jsonl` (`outcome` `survived`, `reached` the number of fixtures that ran the entry; what each `op` does: the header of `tools/cm6/mutate.cjs`):
-
-| Rows | Site | Behaviors that state the lines |
-|---|---|---|
-| 1323 | `mirrors/cm6/view/src/domchange.ts:62` `&&` `L` (`DOMChange.constructor`) | `view.applyDOMChange.B1` |
-| 1329, 1334 | `mirrors/cm6/view/src/domchange.ts:64` two `&&`, `L` and `R` | the same |
-| 1335 | `mirrors/cm6/view/src/domchange.ts:70` `if` `T` | the same |
-| 1343 | `mirrors/cm6/view/src/domchange.ts:130` `\|\|` `L` (`applyDOMChange`) | the same |
-| 1350 | `mirrors/cm6/view/src/domchange.ts:164` `&&` `R` | the same |
-| 1517, 1519, 1520 | `mirrors/cm6/view/src/domobserver.ts:123` `if` `T`, `&&` `L` and `R` (`DOMObserver.constructor`) | `view.EditorView.input.B5` |
-| 1526 | `mirrors/cm6/view/src/domobserver.ts:131` `&&` `R` | `view.EditorView.input.B6` |
-
-For each row, first look for a program on which the two sides differ in something a caller or the person editing sees: read which values of the other operand the 2,112 fixtures of the chunk never gave at that entry.
-- **There is one:** a fixture with that property, of the behavior the table names. Where it shows the behavior's text narrower than its input class, the text is corrected as "Rows" says.
-- **There is none:** the row's `equivalent`, the reason both sides give one result. One that is an argument names the situation it assumes, and cites a run of the mutant in each of these that lies outside it, or says why the entry
-  is not reached there: after a reconfigure, after the whole state is replaced, after the object is destroyed, with a second instance or source of the same extension, with several selection ranges, on a value changed since the last
-  measure. Every false `equivalent` found so far in this crate had left one of them out.
-- **The difference needs a report the browser never makes** (an empty list of entries, the same value reported twice) while a surface of Ferrum could make it: the `equivalent` says that this is what it rests on, and your report
-  lists the row apart, with what each side would do on that report. `docs/parity/ferrum-view/design.md` §3.2 says what a surface reports.
-
-The generator is a new file, `docs/parity/ferrum-view/oracle/cm6/input/gen-fix-8.ts`, last on the line `input` of `order.json`, ids from `F2155`. The ops that make these paths run are in the chunk's `interp.ts` and in `tools/cm6/page.ts`
-(their headers): `page.select` for a selection the platform makes, `page.resize`, the touch ops; the two generators that made the behaviors' fixtures are `gen-fix-6.ts` and `gen-fix-7.ts` beside yours. An op you add gets no row in
-`raw/replay.jsonl`: it is the consultant's, and `spec_check` prints it without failing.
-
-**Before you report**, each passing: `python3 tools/spec_mutants.py ferrum-view input --ids 1323,1329,1334,1335,1343,1350,1517,1519,1520,1526 --write --cut 30 --min-ms 60000`, then
-`python3 tools/spec_mutants.py ferrum-view input --check` and `python3 tools/spec_check.py ferrum-view --chunk input`. The first runs the three rows of `domobserver.ts:123` on nearly every fixture of the chunk (about four minutes each):
-while you look for a case, run a row alone on your own programs with `--ids <id> --fixtures <file>`. A command that may pass ten minutes runs in the background, and no other browser run goes beside it.
-
-**Questions** go in a new file, `docs/parity/ferrum-view/raw/input-questions.jsonl` (ids from `input-q50`).
-
-**Final report:** for each row its outcome, with the fixture and what it shows or the reason of its `equivalent`; the rows that rest on what the browser never reports; the texts corrected; the questions; then the two lines of
-`CLAUDE.md` "Reporting from a card".
 
 ## Rows: the forms every run writes
 
