@@ -303,7 +303,7 @@ Check: `impl_check core`.
 A question blocks only what it names. The consultant is called once per unit, after its code, with everything the unit raised, and before that only for a question that stops the code step.
 
 **The steps of a unit with more than one run.**
-- U3 checks: the 65 ops left of `heights`; chunk `extension`; chunk `view`. U3 code: `extension`, `keymap`, `dom`, `event`; then `viewstate`; then `editorview`, with the construction of the input state, which mounting reaches.
+- U3 checks: the 65 ops left of `heights`; chunk `extension`; chunk `view`. U3 code: `extension`, `keymap`, `dom`, `event`; then `viewstate`; then `editorview`, with what mounting and every update reach of files whose unit comes later: the construction of the input state; the reports of `design.md` §3.2 (`domobserver.ts:112`, `:123-133`, `:139-170`), which the fake gives from the first program; and of `textinput` the window and what an update does to it (`domobserver.ts:558-576`, `:680-779`). Their fixtures are in `input`, so U6's checks are the first to test them whole. What an input method's own events do stays with U6.
 - U4 checks: the 186 ops left of `render`, in two runs; then two runs of written tests (below). U4 code: `tile`; `buildtile`; `docview` and `drawn`, whose run ends with every fixture that was waiting for a drawing. This last step is the first at which the core and the fake meet. With the drawn tree equal, a difference in the target `surface` is the fake's, and is repaired by its author with a run of the page beside it. That target passes whole before U5.
 - U5: `bidi.ts` with `webtest-bidi.ts`, then `cursor.ts` with the rest, for checks and for code.
 - U6 checks: the ops in two runs by the parts of `input.ts` ("S2: the chunks"). U6 code: `input.ts`; then the other four files.
@@ -338,7 +338,7 @@ Tokens, as `docs/workflow/README.md` §5 counts them; the price is the figure ti
 | U1 heights | checks 490; code 110 (`decoration`), 300 (`heightmap`) | 1,620 |
 | U2 style | checks 480; code 300 | 1,400 |
 | F the fake | 350 | 630 |
-| U3 view | checks 450, 520, 550; code 320, 280, 320 | 4,390 |
+| U3 view | checks 450, 520, 550; code 320, 280, 400 | 4,540 |
 | U4 render | checks 500, 500; written 300, 300; code 170, 240, 320 | 4,190 |
 | U5 motion | checks 620, 450; code 160, 160 | 2,500 |
 | U6 input | checks 500, 500; code 300, 280 | 2,840 |
@@ -355,7 +355,7 @@ A run above 200,000 before the factor is not cut further where a cut would only 
 
 ### The end
 
-In order: the orchestrator writes `fixtures/no-counterpart.jsonl` from the replayer and lists the lines of `src/` no check reaches; the consultant, in one call, approves the file by reason, judges the lines, sets to `adopted` the rows `view.imp.006`, `.012` and `.100`, whose results are in the code, and makes the end-of-stage review; the rounds it names; `handoff` passes whole. To `ferrum-state`'s hand-off list this crate adds:
+In order: the orchestrator writes `fixtures/no-counterpart.jsonl` from the replayer and lists the lines of `src/` no check reaches; the consultant, in one call, approves the file by reason, judges the lines, sets to `adopted` the rows `view.imp.006`, `.012`, `.026` and `.100`, whose results are in the code, and makes the end-of-stage review; the rounds it names; `handoff` passes whole. To `ferrum-state`'s hand-off list this crate adds:
 - the ten chunks at 0 mismatches and 0 pending, the combination fixtures included, and the 698 of `oracle/ferrum-page/fixtures.jsonl` compared with their output there; the target `surface` and the tests of `oracle/reentry/` passing whole;
 - every change to the fake after its first commit names the run of the page it rests on (`design.md` §11.1);
 - the `Send` and `Sync` list of `design.md` §9.5 compiled both ways;

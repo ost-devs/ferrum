@@ -3221,3 +3221,25 @@ The twelve rows of `raw/replay.jsonl` are written: six are the page's own (`fake
 **Reopens.** An implementation unit that needs a rule of a unit disposed `DROP` which no behavior states.
 
 **Where.** `raw/units.jsonl`, `raw/replay.jsonl`, `design.md` §11.2. **Decided by** the consultant.
+
+## 2026-12-31 · S5 call 18 (4): decisions read again against behaviors corrected since, and which unit writes what call 17 did not know of
+
+**Question.** Row 18 of the plan: do the decisions of S4 and S5 still hold where a later run corrected a behavior they name; do 13 behaviors claim as fact what no input reaches; which unit of the implementation takes each unit of cm6 whose disposition changed after call 17.
+
+**Decision.**
+- *Corrected behaviors.* 46 decision rows name one or more of them, 77 pairs. In each, the reasons of the corrections add a case, a value or a unit the text left out, or replace a text by what the decision itself says. None contradicts its decision.
+- *The 13 `golden_note`s.* Each names its site and says what was run or that it is a deduction, and no text states the unreached side as something that happens (Q181's form). They stay.
+- *Lists left empty.* `view.cm6.001.d1` names `view.EditorView.input.B1`, `.B2` and `.B8`; `view.imp.106` names `.B1`.
+- *Units.* 24 units of cm6 changed, or keep lines they did not. `getScale` and `inWindow` fall in U3 by their files, `TileBuilder.flushBuffer` in U4, and what is kept of `domchange.ts` in U6. The other units, of `domobserver.ts`, are U6's by the table, and part of them cannot wait for it: the fake reports from the first program, and every update of a view moves the text window. So U3's last code step writes the reports and the window, and U6 what an input method's events do. U3's code goes up by 80,000 (145 lines at the plan's 490).
+
+**Reasons.** With the window left to U6, every program that updates a view would stop there, and U4 could not show the drawing it was written to show.
+
+**Alternatives.** *Move all of `domobserver.ts` to U3.* Lost: the handlers of a text update need `domchange.ts` and the input state, which are U6's.
+
+**Confidence.** High for the units. Medium for the corrected behaviors: I read each correction's reason beside the start of its decision, and the behavior whole only where the reason touched the rule.
+
+**Reopens.** U3's checks, if a program needs more of `textinput` than the window.
+
+**Checked against.** `raw/units.jsonl` at 5e022425 (call 17) and now, compared by a script; the lines counted without blank lines and comments; `tools/impl_check.py`'s use of the table is the plan's "The tools first", item 6: `code --modules` looks at the modules it is given, so `textinput` in two parts leaves its `todo!("U6")` for U6.
+
+**Where.** `plan.md` "Implementation", `raw/decisions.jsonl`, `raw/improvements.jsonl`. **Decided by** the consultant.
