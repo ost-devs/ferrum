@@ -107,10 +107,12 @@
 {"chunk": "heights", "op": "slice", "how": "run", "parts": [], "note": ""}
 {"chunk": "heights", "op": "try", "how": "run", "parts": [], "note": ""}
 {"chunk": "heights", "op": "view.blur", "how": "fake", "parts": [], "note": "the focus leaves the editor, and the fake reports it"}
+{"chunk": "heights", "op": "view.boxes", "how": "run", "parts": [], "note": "the boxes the fake gives what the core drew, and the size of its window"}
 {"chunk": "heights", "op": "view.measurePending", "how": "test", "parts": [], "note": "whether the view has a measure asked for: the fake's pending frame may be for a drawn element (design.md §10.2)"}
 {"chunk": "heights", "op": "view.new", "how": "run", "parts": [], "note": "`mount` false: the fake holds the editor outside its window, where every size is 0 and nothing is in view"}
 {"chunk": "heights", "op": "view.scroll", "how": "fake", "parts": [], "note": ""}
 {"chunk": "heights", "op": "view.scroller", "how": "run", "parts": [], "note": "the scroller's offsets and sizes, as the fake lays out what the core drew"}
+{"chunk": "heights", "op": "view.toBlankDocument", "how": "fake", "parts": [], "note": "the editor is drawn nowhere: every box is of zeros at the window's origin, the window stays (the case `s5c.window.noWindow` of `oracle/cm6/heights/gen-s5-3.ts`)"}
 {"chunk": "heights", "op": "view.viewportObject", "how": "run", "parts": [], "note": "the range; two ranges have no identity (design.md §13.3)"}
 {"chunk": "heights", "op": "vs.get", "how": "test", "parts": [], "note": "`scrollParent` is the `Scroller` the surface answered: `Editor` is \"scrollDOM\", `Window` \"window\", any other \"other\""}
 {"chunk": "heights", "op": "vs.heightMap", "how": "test", "parts": [], "note": "`ViewState` and what it holds are private; a `LineGap` has no identity"}
@@ -489,6 +491,7 @@
 {"chunk": "input", "op": "concat", "how": "run", "parts": [], "note": ""}
 {"chunk": "input", "op": "copy", "how": "run", "parts": [], "note": ""}
 {"chunk": "input", "op": "count", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "doc.numbered", "how": "run", "parts": [], "note": ""}
 {"chunk": "input", "op": "dom.textRange", "how": "run", "parts": [], "note": "a range of the line's text, for `replace_text` (see `event.fire`)"}
 {"chunk": "input", "op": "dropcursor.countReads", "how": "test", "parts": [], "note": "how often the drop cursor's measure request was read"}
 {"chunk": "input", "op": "dropcursor.element", "how": "run", "parts": [], "note": "the numbers of the element's inline style, written as design.md §13.4 says"}
@@ -545,6 +548,7 @@
 {"chunk": "input", "op": "merge", "how": "run", "parts": [], "note": ""}
 {"chunk": "input", "op": "not", "how": "run", "parts": [], "note": ""}
 {"chunk": "input", "op": "object", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "observer.read", "how": "test", "parts": [], "note": "`intersecting` is what the last `in_view` report left; `resizeWaiting`, whether the 50 ms after `resized` or `window_resized` still run (design.md §3.2); `gaps`, how many drawn gap placeholders the core has reports of"}
 {"chunk": "input", "op": "page.active", "how": "run", "parts": [], "note": "the element the core last asked the fake to focus, or the page did"}
 {"chunk": "input", "op": "page.appendMarker", "how": "fake", "parts": [], "note": "a node the core did not draw: an event on it arrives with the target `Outside` (design.md §6.7)"}
 {"chunk": "input", "op": "page.clearDomSelection", "how": "fake", "parts": [], "note": "the platform's selection is not in the content: `selection_rects` gives `None`"}
@@ -558,11 +562,17 @@
 {"chunk": "input", "op": "page.focusInput", "how": "fake", "parts": [], "note": ""}
 {"chunk": "input", "op": "page.fragmentCapture", "how": "fake", "parts": [], "note": "the target is no longer drawn when the event arrives (design.md §6.7)"}
 {"chunk": "input", "op": "page.keyboard", "how": "fake", "parts": [], "note": "the visual height of `window()`"}
+{"chunk": "input", "op": "page.matchMedia", "how": "fake", "parts": [], "note": "how the page tells of a printing: with `form` \"none\", a `page.media` reports none and only the event `beforeprint` does; with \"legacy\", as without the op"}
+{"chunk": "input", "op": "page.media", "how": "fake", "parts": [], "note": "\"print\" reports `printing(true)`, and `printing(false)` 500 ms later, as a surface in a browser does (design.md §3.2); \"\" reports nothing"}
 {"chunk": "input", "op": "page.preventCapture", "how": "fake", "parts": [], "note": "the fake delivers the event with its default already prevented"}
 {"chunk": "input", "op": "page.rect", "how": "run", "parts": [], "note": "the boxes the fake gives what the core drew"}
 {"chunk": "input", "op": "page.rejections", "how": "run", "parts": [], "note": "what an entry point returned in `Outcome::panic` for work of the queue (design.md §4.8), by its error's name and message"}
+{"chunk": "input", "op": "page.resize", "how": "fake", "parts": [], "note": ""}
 {"chunk": "input", "op": "page.rootSelectionNull", "how": "skip", "parts": [], "note": "a view in a shadow root (design.md §4.4)"}
 {"chunk": "input", "op": "page.scroll", "how": "fake", "parts": [], "note": ""}
+{"chunk": "input", "op": "page.scrollEditor", "how": "fake", "parts": [], "note": "the container of the editor and the window (design.md §13.1)"}
+{"chunk": "input", "op": "page.scrollTo", "how": "fake", "parts": [], "note": "the container of the editor and the window (design.md §13.1)"}
+{"chunk": "input", "op": "page.select", "how": "run", "parts": [], "note": "`ViewInput::select(anchor, head)` (design.md §4.11); with `unfocused`, after the fake took the focus from the content; it fails, as the op does, when an end is outside `viewport`"}
 {"chunk": "input", "op": "page.shadowActive", "how": "skip", "parts": [], "note": "a view in a shadow root (design.md §4.4)"}
 {"chunk": "input", "op": "page.size", "how": "fake", "parts": [], "note": ""}
 {"chunk": "input", "op": "page.style", "how": "fake", "parts": [], "note": "the container of the editor (design.md §13.1)"}
@@ -586,9 +596,11 @@
 {"chunk": "input", "op": "view.countUpdates", "how": "test", "parts": [], "note": "how often the view was updated with no transaction"}
 {"chunk": "input", "op": "view.createShadow", "how": "skip", "parts": [], "note": "a view in a shadow root (design.md §4.4)"}
 {"chunk": "input", "op": "view.editContextFormatting", "how": "test", "parts": [], "note": ""}
+{"chunk": "input", "op": "view.measured", "how": "test", "parts": [], "note": "`inView`, `editorWidth` and `printing` are fields of the private `ViewState`; `contentHeight` is public"}
 {"chunk": "input", "op": "view.observerFlush", "how": "none", "parts": [], "note": "cm6 reads the page's selection into its state; the core's is already there (design.md §4.5)"}
 {"chunk": "input", "op": "view.setScroll", "how": "fake", "parts": [], "note": "the person scrolls: the fake moves its offset and reports `scrolled`"}
 {"chunk": "input", "op": "view.styledText", "how": "run", "parts": [], "note": "each style read as design.md §13.4 says"}
+{"chunk": "input", "op": "view.watchMeasures", "how": "test", "parts": [], "note": "an entry for each measure asked for with no request of its own, but for those the reading of an input asks for, and one for each measure that starts, with the fake's clock"}
 {"chunk": "render", "op": "all", "how": "run", "parts": [], "note": ""}
 {"chunk": "render", "op": "attrs.combine", "how": "test", "parts": [], "note": "Ferrum's gives a new `Attributes`; the op's result is that"}
 {"chunk": "render", "op": "attrs.eq", "how": "test", "parts": [], "note": "`ignore` is the name `Attributes` is compared without"}

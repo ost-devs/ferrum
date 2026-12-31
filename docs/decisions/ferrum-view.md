@@ -3200,3 +3200,24 @@ Decided by the consultant.
 **Binding text.** `docs/parity/ferrum-view/design.md` §3.2, §3.3; `oracle/ferrum-page/fixtures.jsonl` as it stands.
 
 **Checked against.** Q231's and Q232's facts; `mirrors/cm6/view/src/domobserver.ts:120-133` through `view.EditorView.input.B5`; the patch's sections of `domobserver.ts` and `domchange.ts` read. No program was run for these two.
+
+## 2026-12-31 · S5 call 18 (3): the units left out that the design names
+
+**Question.** Row 18 of the plan: `python3 tools/spec_facts.py ferrum-view --dropped` lists 48 units of cm6 disposed `DROP` that the design or a decision names. A rule may give the core what a `DROP` says no part of Ferrum does. And twelve ops written since call 17 had no row in `raw/replay.jsonl`.
+
+**Decision.** Forty-two of the 48 agree: the surface answers the question the unit asked the browser, or the design names the unit to say it has no part, or its kept lines are already named. Six had a reason that said less than the design does, and `raw/units.jsonl` now says it:
+- the widget buffers and the line-end break (four of the six, and `WidgetBufferTile.constructor`, which the tool does not print). The elements are the browser's, but the core keeps them as leaves of no length, over which it resolves the position beside a widget. Where a buffer goes is specified (`view.TileBuilder.addInlineWidget.render.B2`), and the line that decides it for the end of a run (`mirrors/cm6/view/src/buildtile.ts:239-240`) is now `kept`, so that it gets mutants. The sentence of `view.TileBuilder.addInlineWidget.render.B1` that calls the buffers "not ported" is wrong and goes to the producer's run;
+- `DOMObserver.flush`: the measure asked for when nothing changed (`mirrors/cm6/view/src/domobserver.ts:413`) is the core's at a press, a paste and a key (`design.md` §3.5). No behavior said it and no fixture shows it: `kept`, a behavior and its fixtures, in the producer's run;
+- `DOMObserver.update`: turning the text input off and on with `editable`. A browser detaches a context there, so a fixture shows only that nothing is delivered; that the surface is told is a written test (`design.md` §11.2).
+
+The twelve rows of `raw/replay.jsonl` are written: six are the page's own (`fake`), three run, three read a private field (`test`).
+
+**Reasons.** A unit marked as left out has no mutant and no test. A rule of the core hidden in one is what conformance cannot see: the person would find the cursor on the wrong side of an image, and every check would pass.
+
+**Alternatives.** *Dispose the six `CORE`.* Lost: most of their lines build elements, which nothing in Ferrum does; `kept` names the lines that matter.
+
+**Confidence.** High for the six, read in cm6's code and the design. The other 42 were read by their reason and the design's line, not run.
+
+**Reopens.** An implementation unit that needs a rule of a unit disposed `DROP` which no behavior states.
+
+**Where.** `raw/units.jsonl`, `raw/replay.jsonl`, `design.md` §11.2. **Decided by** the consultant.
