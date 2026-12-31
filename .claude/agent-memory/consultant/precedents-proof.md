@@ -82,3 +82,4 @@ Precedents moved out of the index to keep it short. Each points at its record; r
 - A hook of cm6's page with no counterpart (`window.onerror`): first look for where the core already receives the same information, before the programs that install it are stopped or dropped (same entry)
 - Fixtures recorded under another engine's flags are found and compared by a patched run of cm6, never by reading the ops (same entry)
 - **Several mechanisms left out of a port, each with its own patched reference:** make one patch that is the port whole, and compare with that. Lists per mechanism gave wrong outputs where two met and left 69 changed fixtures of one chunk on no list (ferrum-view "S5 call 16 (3)").
+- **A runner's repair is replayed on every chunk before it is committed, and a new slowness is traced:** the wait that repaired a race made one program pass its limit, and the trace found pages throttled to one frame a second (method "2026-12-31 · M135").

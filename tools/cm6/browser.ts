@@ -235,6 +235,10 @@ class Page {
   }
   async perform(s: any) {
     this.lastInput = JSON.stringify(s)
+    // what the steps before this one left the browser to deliver (the first notifications of the observers of a view
+    // just mounted) comes before the input, not beside it: on a loaded machine the input came first, a timer of cm6's
+    // that it starts was then older than one of theirs due at the same time, and ran before it (M135)
+    await this.settle()
     const m = s.modifiers ?? 0
     switch (s.op) {
       case "input.key": {
@@ -269,8 +273,11 @@ class Page {
       }
       default: throw new Error(`browser: no runner action for the between op ${s.op}`)
     }
-    // two rendering frames, then two task turns of the real clock, so that the browser's own events (a resize comes in
-    // a rendering step) are delivered before the next step
+    await this.settle()
+  }
+  /** Two rendering frames, then two task turns of the real clock, so that the browser's own events (a resize comes in a
+   * rendering step) are delivered before the next step. */
+  async settle(): Promise<void> {
     await this.eval(`__ferrumFrames()`, true)
     await this.eval(`new Promise(r => { const c = new MessageChannel(); let n = 0; c.port1.onmessage = () => ++n < 2 ? c.port2.postMessage(0) : r(0); c.port2.postMessage(0) })`, true)
   }
@@ -473,7 +480,9 @@ export class Runner {
     return p
   }
   private async newPage(platform: Platform): Promise<Page> {
-    const {targetId} = await this.cdp.send("Target.createTarget", {url: "about:blank"})
+    // a window of its own: a press brings its page's tab to the front, and Chromium then gave the other tabs of the
+    // window one rendering frame a second (input's F0240 to F0290: 37 s in one window, 5.5 s in one each; M135)
+    const {targetId} = await this.cdp.send("Target.createTarget", {url: "about:blank", newWindow: true})
     const {sessionId} = await this.cdp.send("Target.attachToTarget", {targetId, flatten: true})
     const page = new Page(this.cdp, sessionId, platform, this.bundle.url, (p, pre, limit) => this.loadDocument(p, pre, limit), merger(this.harness), this.site, this.frame)
     const major = /\/(\d+)\./.exec(this.version)?.[1] ?? "0"

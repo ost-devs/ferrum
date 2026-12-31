@@ -5933,3 +5933,29 @@ The consultant, kind `method`, at the step boundary where `tools/ledger.py add s
 **Reopens.** E327: the runs priced with the factor stand at a median outside 0.8 to 1.25 of their figures. E328: *Design facts* finds more than one high mismatch. E329: a later reader finds a panic text of the new rule wrong. A second unsteady program, or a cause in cm6 itself.
 
 **Binding text.** `docs/workflow/README.md` §5 "Budgets" and §7 item 2; `docs/workflow/specification.md` §4 and §8 item 7; `docs/parity/ferrum-view/plan.md`, rows 15 to 18 of "S5: the calls" and "Runs ordered"; `.claude/agents/implementer.md`, "A `# Panics` text you write or change"; `docs/parity/ferrum-state/design.md` §5; `tools/spec_verify.py`, `tools/ledger.py`.
+
+## 2026-12-31 · M135: an input could reach the page before what the browser still had to deliver
+Decided by the consultant, at S5 call 16.
+
+**Question.** One program of `tooltip` gives another output now and then, first seen on a page just opened when four open together. Is it the runner, the program, or a race in cm6, and what does it mean for the replays of conformance?
+
+**Decision.** It is the runner, and it is repaired. `tools/cm6/browser.ts` (`Page.perform`) now lets the page settle before it sends an input, as it already did after one (`settle`: two rendering frames, then two turns of the page's own queue). And each page has a window of its own.
+
+**Why.**
+- *The cause, traced.* A copy of cm6 that writes a line at each notification, measure and timer shows the two orders. The program mounts an editor with tooltips and lets the fake clock pass, all in one stretch of script. The browser therefore still owes the editor the first notifications of its observers (the size of the scroller, the place of the tooltip) when the runner sends the pointer's move. Usually they come first. On a busy machine the move comes first. Both start a timer that is due 50 ms later, on the same tick of the fake clock, and the older one runs first; in one order the measure happens before the next step, in the other the next step cancels it.
+- *The question's deduction was half right.* It read "the first program of a page". Under load the later copies differ as well (F0005 to F0008 of eight): a page that is just opening is only the commonest way to be busy.
+- *The window, found by the replay of the repair.* With the longer wait, one program of `input` passed the runner's limit of 60 s. The pages were tabs of one window. A press of the mouse brings its tab to the front, and Chromium then gave the others one frame a second, so each wait took two seconds. It was so before the repair too, only half as slow. With a window for each page the 51 programs F0240 to F0290 take 5.5 s, and 37 s before; no output changes.
+- *Nothing recorded was wrong.* The recorded output is the order in which the page has finished what came before, which is what a person's pointer meets, and it is the order the runner now always gives.
+
+**Alternatives.**
+- *Run the first program of each page twice and keep the second.* It hides the commonest case and leaves the others.
+- *Wait, after each input, for a notification of an observer of the runner's own.* Tried, and it changes nothing (13 of 64 runs still differ): the wait is on the wrong side of the input.
+- *List the program as unsteady.* Conformance would then meet the same race in programs nobody has listed.
+
+**Confidence.** High. The two orders were seen, not supposed, and the repair acts on the order.
+
+**Reopens.** A program that gives two outputs on the present runner (E330).
+
+**Binding text.** `tools/cm6/browser.ts` (`perform`, `settle`, `newPage`), `tools/cm6/page.ts` (header). `docs/workflow/questions.md`: M135 removed.
+
+**Checked against.** `tools/cm6/replay.ts` on eight copies of S1.F0697, `FERRUM_PAGES` 4, while other replays held the machine: before, 11 of 48 runs of the program differ; with the wait after the input, 13 of 64; with the wait before it, 0 of 112. With the windows too, while another chunk was replayed beside it: 0 of 64. The plain replays of all ten chunks, by `tools/cm6/replay.ts`: 8,201 fixtures, none differs (`input` in 124 s).
