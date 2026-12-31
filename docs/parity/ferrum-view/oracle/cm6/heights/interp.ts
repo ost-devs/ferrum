@@ -247,6 +247,15 @@
 //                                     EditorSelection.cursor(pos), forward, includeWrap).head] pos (pos), result (pos)
 //   view.scroller {view: expr}       [{scrollTop, scrollLeft, scrollHeight, scrollWidth, clientHeight, clientWidth} of
 //                                     view.scrollDOM]
+//   view.toBlankDocument {view: expr}   [document.implementation.createHTMLDocument("").body.appendChild(view.dom);
+//                                     undefined]: the editor's element moved into a document that has no window
+//                                     (defaultView null) {harness} (gen-s5-3.ts's run)
+//   view.boxes {view: expr}          [{content: {width, height, layoutWidth, layoutHeight}, editor: {left, right, top,
+//                                     bottom}, window: {width, height}}: the bounding rectangle's size of
+//                                     view.contentDOM with its offsetWidth and offsetHeight (what getScale reads,
+//                                     dom.ts:126-132); the bounding rectangle of view.dom with the page's innerWidth and
+//                                     innerHeight (what inWindow reads, viewstate.ts:39-43)] {harness} (gen-s5-3.ts's
+//                                     run: the surface's answers a case turns on)
 //   view.scroll {view: expr, top?: arg, left?: arg}   [view.scrollDOM.scrollTop = top, scrollLeft = left, for the
 //                                     ones given; undefined]
 // the view's ViewState and measuring {internal}
@@ -542,6 +551,12 @@ o("view.elementAtHeight", ["api"], (a, p) => p.ev(a.view).elementAtHeight(val(p,
 o("view.moveToLineBoundary", ["api"], (a, p) => p.ev(a.view).moveToLineBoundary(EditorSelection.cursor(val(p, a.pos)), a.forward, a.includeWrap).head)
 o("view.scroller", ["api"], (a, p) => { const d = p.ev(a.view).scrollDOM
   return {scrollTop: d.scrollTop, scrollLeft: d.scrollLeft, scrollHeight: d.scrollHeight, scrollWidth: d.scrollWidth, clientHeight: d.clientHeight, clientWidth: d.clientWidth} })
+o("view.toBlankDocument", ["harness"], (a, p) => { document.implementation.createHTMLDocument("").body.appendChild(p.ev(a.view).dom); return undefined })
+o("view.boxes", ["harness"], (a, p) => {
+  const v = p.ev(a.view), c = v.contentDOM.getBoundingClientRect(), e = v.dom.getBoundingClientRect()
+  return {content: {width: c.width, height: c.height, layoutWidth: v.contentDOM.offsetWidth, layoutHeight: v.contentDOM.offsetHeight},
+    editor: {left: e.left, right: e.right, top: e.top, bottom: e.bottom}, window: {width: window.innerWidth, height: window.innerHeight}}
+})
 o("view.scroll", ["api"], (a, p) => { const d = p.ev(a.view).scrollDOM
   if ("top" in a) d.scrollTop = val(p, a.top)
   if ("left" in a) d.scrollLeft = val(p, a.left)

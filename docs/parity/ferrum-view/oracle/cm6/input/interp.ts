@@ -586,6 +586,37 @@
 //                                   to an editable element its selection enters when the page has the focus; with
 //                                   unfocused true the content is blurred before the flush, as in a window without the
 //                                   focus, where the browser gives none
+//
+// What a surface reports (docs/parity/ferrum-view/oracle/cm6/input/gen-fix-7.ts; the card's section "what a surface
+// reports: input, heights", items 3 and 4): resizes, scrolls, the content or a gap coming into the window, printing
+// (mirrors/cm6/view/src/domobserver.ts:110-169). The browser delivers its reports of a size, a scroll or an intersection
+// in a rendering step: a program that changed one takes a between op after it (the idle `input.mouse` above), and the
+// clock stands still meanwhile, so that the report comes at the time of the change.
+//   view.watchMeasures {view: expr, log: expr}   [undefined] {internal, callbacks}: wraps view.requestMeasure and
+//                                   view.measure (own properties over EditorView's methods, which the wrappers call):
+//                                   before it runs, a request without an argument pushes ["requestMeasure", Date.now()]
+//                                   and a measure ["measure", Date.now()]. A request with one (a measure request's
+//                                   object) is not logged, nor one DOMObserver.flush makes (domobserver.ts:413, at the
+//                                   start of a scroll report and of a measure): it belongs to the reading of the DOM,
+//                                   and the measure it asks for is the one that runs. The frame a request schedules
+//                                   calls view.measure
+//   observer.read {view: expr}      [{intersecting: whether the last report of the content's intersection with the window
+//                                   was above 0, resizeWaiting: resizeTimeout >= 0, the 50 ms timer runs, gaps: the count
+//                                   of gap elements watched} of view.observer] {internal}
+//   view.measured {view: expr}        [{inView: view.inView, contentHeight: view.contentHeight, editorWidth:
+//                                   view.viewState.editorWidth, printing: view.viewState.printing}] {api, internal}
+//   view.setState {view: expr, doc: arg, extensions?: [arg]}   [view.setState(EditorState.create({doc, extensions}));
+//                                   undefined] {api}
+//   page.scrollTo {y}               [undefined] window.scrollTo(0, y) {harness}
+//   page.scrollEditor {top}         [undefined] <div id="editor">.scrollTop = top (with page.style overflow, a container
+//                                   around the editor that scrolls) {harness}
+//   page.matchMedia {form}          [undefined] {harness}: what window.matchMedia is for the views created after it: form
+//                                   "none", undefined (a browser without media queries, where cm6 listens for
+//                                   "beforeprint": domobserver.ts:459); "legacy", a function whose list has `matches` and
+//                                   addListener alone, no addEventListener, and hands each listener the list itself, which has
+//                                   no `type` (Safari before 14: domobserver.ts:162, :457)
+// Additions to ops above: event.fire takes target "window"; ext.dispatchOn takes changes (from, to?, insert? as
+//   view.dispatch reads them (pos)), which its transaction then holds beside the user event.
 import {EditorView, ViewPlugin, Decoration, WidgetType, keymap, dropCursor, rectangularSelection, crosshairCursor, lineNumbers,
   gutter, placeholder, highlightSpecialChars} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, StateField, Transaction, RangeSet, ChangeSet, Text} from "@codemirror/state"
@@ -633,6 +664,7 @@ function node(view: EditorView, t: any): any {
   if (t === null) return null
   if (t == "body") return document.body
   if (t == "document") return document
+  if (t == "window") return window
   if (typeof t == "object" && "line" in t) return view.contentDOM.querySelectorAll(".cm-line")[t.line]
   if (typeof t == "object" && "selector" in t) return document.querySelector(t.selector)
   if (typeof t == "object" && "shadowIn" in t) return document.querySelector(t.shadowIn)!.shadowRoot!.firstChild
@@ -1259,7 +1291,9 @@ o("page.windowScroll", ["harness"], () => ({scrollX: window.scrollX, scrollY: wi
 o("ext.dispatchOn", ["api", "callbacks"], a => {
   const userEvent = a.userEvent
   if (typeof userEvent != "string") throw new Error("ext.dispatchOn: userEvent must be a string")
-  return EditorView.domEventHandlers({[a.type]: (_e: Event, view: EditorView) => { view.dispatch({userEvent}); return false }})
+  const spec: any = {userEvent}
+  if ("changes" in a) { markRead(a.changes); spec.changes = a.changes }
+  return EditorView.domEventHandlers({[a.type]: (_e: Event, view: EditorView) => { view.dispatch(spec); return false }})
 })
 o("view.createShadow", ["api"], (a, p) => {
   const c: any = {}
@@ -1366,5 +1400,41 @@ o("ec.calls", ["internal", "callbacks"], (a, p) => {
     return text(from, to, t)
   }
   ctx.updateSelection = (from: number, to: number) => { log.push(["updateSelection", ...p.passed("ec.calls", [from, to])]); return selection(from, to) }
+  return undefined
+})
+
+// What a surface reports (gen-fix-7.ts)
+o("view.watchMeasures", ["internal", "callbacks"], (a, p) => {
+  const v = p.ev(a.view) as any, log = p.ev(a.log), request = v.requestMeasure, measure = v.measure, flush = v.observer.flush
+  let reading = false
+  v.observer.flush = function (...args: any[]) { reading = true; try { return flush.apply(this, args) } finally { reading = false } }
+  v.requestMeasure = function (r?: any) { if (!r && !reading) log.push(["requestMeasure", Date.now()]); return request.call(this, r) }
+  v.measure = function (...args: any[]) { log.push(["measure", Date.now()]); return measure.apply(this, args) }
+  return undefined
+})
+o("observer.read", ["internal"], (a, p) => {
+  const ob = (p.ev(a.view) as any).observer
+  return {intersecting: ob.intersecting, resizeWaiting: ob.resizeTimeout >= 0, gaps: ob.gaps.length}
+})
+o("view.measured", ["api", "internal"], (a, p) => {
+  const v = p.ev(a.view) as any
+  return {inView: v.inView, contentHeight: v.contentHeight, editorWidth: v.viewState.editorWidth, printing: v.viewState.printing}
+})
+o("view.setState", ["api"], (a, p) => {
+  const c: any = {doc: A(p, a.doc)}
+  if ("extensions" in a) c.extensions = a.extensions.map((x: any) => A(p, x))
+  p.ev(a.view).setState(EditorState.create(c))
+  return undefined
+})
+o("page.scrollTo", ["harness"], a => { window.scrollTo(0, a.y); return undefined })
+o("page.scrollEditor", ["harness"], a => { editorParent().scrollTop = a.top; return undefined })
+o("page.matchMedia", ["harness"], a => {
+  const real = window.matchMedia.bind(window)
+  if (a.form == "none") { (window as any).matchMedia = undefined; return undefined }
+  if (a.form != "legacy") throw new Error("page.matchMedia: form " + a.form)
+  ;(window as any).matchMedia = (query: string) => {
+    const list = real(query), old = {get matches() { return list.matches }, addListener(f: any) { list.addEventListener("change", () => f(old)) }, removeListener() {}}
+    return old
+  }
   return undefined
 })

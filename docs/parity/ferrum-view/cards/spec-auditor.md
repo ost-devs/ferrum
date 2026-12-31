@@ -1,6 +1,6 @@
 # spec-auditor card: ferrum-view, S5's runs ordered (@codemirror/view 6.44.3, mirror commit a257380)
 
-Your assignment is the section *What a surface reports*, ordered by the interval review between S5 calls 17 and 18 (`docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
+Your assignment is the section your session names (no run is ordered now; those of S5 are ordered in `docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
 and the section "Rows" hold what you write. Everything you need is here; `docs/workflow/specification.md` §5, §6 and §8
 is the method behind it, for when this card is not enough.
 
@@ -105,45 +105,3 @@ result turns on them; the consumer values the behavior lists. A behavior no prog
 a page state cm6 reads is set by the runner, not a reason (`docs/workflow/specification.md` §5 item 3). Each throw of your chunk in `raw/throws.jsonl` gets the fixtures
 that reach it. A key of a program's `input` that the chunk's interpreter does not read (`variant` in `tooltip`) fails the whole `spec_check` and not `--no-run`: a name goes in `case`. Generators draw from `rng` of `"@harness/lib"` (reseeded by `ORACLE_SEED_SALT`) and state in their
 header the seed, the count and the checklist of `docs/workflow/specification.md` §5 item 5.
-
-## what a surface reports: input, heights
-
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-fix-7.ts docs/parity/ferrum-view/oracle/cm6/heights/gen-s5-3.ts docs/parity/ferrum-view/raw/input-questions.jsonl docs/parity/ferrum-view/raw/heights-questions.jsonl -->
-
-**Redoes:** none
-
-**Write:** `docs/parity/ferrum-view/raw/units.jsonl`, `docs/parity/ferrum-view/raw/behaviors.jsonl`, `docs/parity/ferrum-view/raw/contracts.jsonl`, `docs/parity/ferrum-view/raw/positions.jsonl`, `docs/parity/ferrum-view/raw/input-skeleton.jsonl`, `docs/parity/ferrum-view/raw/heights-skeleton.jsonl`, `docs/parity/ferrum-view/raw/input-mutants.jsonl`, `docs/parity/ferrum-view/raw/heights-mutants.jsonl`, `docs/parity/ferrum-view/raw/tests.jsonl` (the rows the items name), `docs/parity/ferrum-view/fixtures/input.jsonl`, `docs/parity/ferrum-view/fixtures/heights.jsonl`, `docs/parity/ferrum-view/oracle/cm6/input/`, `docs/parity/ferrum-view/oracle/cm6/heights/` and the lines `input` and `heights` of `docs/parity/ferrum-view/oracle/cm6/order.json`.
-
-**What it is for.** The surface tells the core that the editor or the window changed size, that something scrolled, that the text came into view, that a printing started or ended; the core
-decides what follows (`docs/parity/ferrum-view/design.md` §3.2, "What the surface reports without being asked"; read §3.2 first). In cm6 those rules are in `DOMObserver`
-(`mirrors/cm6/view/src/domobserver.ts:63-169`), `getScale` (`mirrors/cm6/view/src/dom.ts:126-132`) and `inWindow` (`mirrors/cm6/view/src/viewstate.ts:39-43`), and the specification left them out as a browser's work: no behavior states them and no
-fixture holds them. A Ferrum without them passes every check, and does not lay its text out again when its pane changes width. Why: `docs/decisions/ferrum-view.md` "2026-12-31 · Between S5 calls 17 and 18 (5)".
-
-1. **The units**, in `raw/units.jsonl`. `getScale` and `inWindow` go from `DROP` to `CONTRACT` with `chunk` `heights`; `DOMObserver.onScrollChanged`, `DOMObserver.onScroll`, `DOMObserver.onResize` and `DOMObserver.onPrint`
-   (`domobserver.ts:139`, `:144`, `:154`, `:161`) to `CONTRACT` with `chunk` `input`. Each `reason` names the answer or the report of `design.md` §3 it depends on. `DOMObserver.constructor` (`:63`) stays `DROP`, and its reason says that the rules of
-   `:111-113` and `:120-133` are the core's and names the behaviors that state them. The consultant ordered these; no other `disposition` or `reason` is yours. The behaviors that say one of the six is `DROP`, or that the surface gives the scale, say
-   what the core computes from which answer, with `corrected`: `view.ViewState.measure.B10`, `view.ViewState.measure.B21`, `view.EditorView.scaleX.B1`, and what a search of `raw/behaviors.jsonl` for the six names finds.
-2. **`getScale` and `inWindow`** (`heights`): behaviors, skeleton lines, and fixtures with these properties: on each axis, a ratio just inside and just outside each end of `(0.995, 1.005)` where the sizes differ by 1 px or more, and sizes that
-   differ by just under and just over 1 px where the ratio is outside; an editor whose box only touches each edge of the window, and one that enters it by less than a pixel.
-3. **The reports** (`input`), under item `view.cm6.001`, ids `view.EditorView.input.B<n>` from `B1`: behaviors, skeleton lines and fixtures on the runner's clock, each reading whether and when a measure ran and whether the `scroll` handlers did. The scroller's size changed at 74, 75
-   and 76 ms after an update with transactions, after an update with none, and the same change made by the window (`page.resize`); a second change while the 50 ms timer waits, and one after it fired; a scroll of the scroller, of a
-   container around it and of the window, with the content in the window and out of it, with a `scroll` handler that changes the state; the content leaving the window and coming back, where the view's `inView` already has the new value and
-   where it does not; a gap coming into view.
-4. **Printing** (`input`, the same item): what `onPrint` does at its start (what the view draws, the measure, a second start before the end) and at its end. The between op `page.media {media}` (`tools/cm6/page.ts`, its header) turns the query of `:109` true with `"print"` and false with `""`. The behavior
-   says that the 500 ms are cm6's, and that Ferrum's end is the surface's report (`raw/decisions.jsonl` `view.cm6.001.d1`).
-5. **Exchanged heights** (`heights`; `docs/decisions/ferrum-view.md` "2026-12-31 · Between S5 calls 17 and 18 (4)"): two neighbouring lines, each covered whole by a block replace, of unequal heights; a change of decorations exchanges the two heights and changes nothing else; the
-   program reads `viewportLineBlocks`, `lineBlockAt` of the second line and `elementAtHeight` inside it after the update, after the measure and after a change of the document. `view.ViewState.update.B4`, whose text says that every height stays, then says that the
-   map's total height does and that the Height flag is not set, with its `corrected` field.
-6. **The mutants of the six units**: `python3 tools/spec_mutants.py ferrum-view input --ids new --write` and `python3 tools/spec_mutants.py ferrum-view heights --ids new --write`, each mutant killed or with its `equivalent`.
-7. **`raw/contracts.jsonl`, the row of `view.cm6.001`** (chunk `view`): it states these rules in its question; it then names the behaviors that state them.
-8. **`raw/tests.jsonl`, `webtest-composition#17`**: its `port_notes` still calls the manager's drift state `DROP`; those units are `CORE` in `raw/units.jsonl`, and the drift is not ported by `raw/decisions.jsonl` `view.cm6.055.d9`. Correct that alone.
-
-The generators are two new files: `docs/parity/ferrum-view/oracle/cm6/input/gen-fix-7.ts`, last on the line `input` of `order.json`, ids from `F2072`, and `docs/parity/ferrum-view/oracle/cm6/heights/gen-s5-3.ts`, last on the line `heights`, ids from `F0946`.
-An op the fixtures need gets no row in `raw/replay.jsonl`: it is the consultant's, and `spec_check` prints it without failing.
-
-**Before you report**, each passing: `python3 tools/spec_check.py ferrum-view --chunk input`, `python3 tools/spec_check.py ferrum-view --chunk heights`, and item 6's two commands, then `python3 tools/spec_mutants.py ferrum-view input --check` and
-`python3 tools/spec_mutants.py ferrum-view heights --check`. A command that may pass ten minutes runs in the background.
-
-**Questions** go in new files, `docs/parity/ferrum-view/raw/input-questions.jsonl` (ids from `input-q47`) and `docs/parity/ferrum-view/raw/heights-questions.jsonl` (ids from `heights-q19`).
-
-**Final report:** for each item the behaviors and fixtures and what each shows; the rules of `design.md` §3.2 that a run shows wrong or narrower than cm6's; a rule no program reaches in the page, and why; the texts corrected; the mutants' outcomes; the questions; then the two lines of `CLAUDE.md` "Reporting from a card".
