@@ -29,7 +29,7 @@ Everything else propagates: a decoration or attribute function, a state field, a
 
 ### 1.2 How a caught panic is reported
 
-`log_exception(state, exception, context)` is cm6's `logException` (`extension.ts:91-97`), public as in cm6. The exception is the payload `catch_unwind` gives, handed on unchanged, as cm6 hands on the exception object. The first value of the `exception_sink` facet receives it; with none, the view writes `<context>: <message>`, or `<message>` with no context, to standard error, as cm6's `console.error`, where `<message>` is the payload's text when it is a `&str` or a `String`, as std's panic hook reads it. `window.onerror` has no counterpart: the global report of a panic is the panic hook, which runs at every panic, caught or not, and which belongs to the application; no foundation crate sets it (D6: no global mutable state). The payload's type is §9.4's. The two warnings of the measure loop (`editorview.ts:456-458`), which cm6 gives to `console.warn`, go to standard error too.
+`log_exception(state, exception, context)` is cm6's `logException` (`extension.ts:91-97`), public as in cm6. The exception is the payload `catch_unwind` gives, handed on unchanged, as cm6 hands on the exception object. The first value of the `exception_sink` facet receives it; with none, the view writes `<context>: <message>`, or `<message>` with no context, to standard error, as cm6's `console.error`, where `<message>` is the payload's text when it is a `&str` or a `String`, as std's panic hook reads it (an empty context is none, as cm6's truth test takes it). `window.onerror` has no counterpart: the global report of a panic is the panic hook, which runs at every panic, caught or not, and which belongs to the application; no foundation crate sets it (D6: no global mutable state). The payload's type is §9.4's. The two warnings of the measure loop (`editorview.ts:456-458`), which cm6 gives to `console.warn`, go to standard error too. A member of `__test` replaces the writer: it receives the context and the payload, or a warning's text, before they are made one line, so the replayer writes from them what a program's `console.error`, `console.warn` and `window.onerror` received (§13.2).
 
 ### 1.3 What the view holds after a panic
 
@@ -440,7 +440,7 @@ Each cm6 member that takes or returns a DOM node takes or returns an element. Wh
 | `TooltipView.dom`, `Panel.dom` (`tooltip.ts:497`, `panel.ts:34`) | the element the value made once and holds for its life; its `update` changes it |
 | `LayerMarker.draw`, `update` (`layer.ts:18-26`) | makes its element, placed by its own inline style; updates it from a marker of its own type (`view.imp.012`). `RectangleMarker` is one of them |
 | `LayerConfig.update`, `mount`, `destroy` (`layer.ts:201-212`) | receive the layer's container as a handle that reads and writes its classes, attributes and inline style, except `z-index`, and offers no children (Q63) |
-| `SpecialCharConfig.render`, the content of `placeholder` | a function that makes an element. `placeholder` also takes a text; a ready-made element, which cm6 clones for each view (`placeholder.ts:14-17`), is written as the function that makes it, since a state cannot hold one |
+| `SpecialCharConfig.render`, the content of `placeholder` | a function that makes an element; `render` gives an `Option`, and `None` takes the default drawing, as a function that returns nothing gets in cm6 (`mirrors/cm6/view/src/special-chars.ts:158`). `placeholder` also takes a text; a ready-made element, which cm6 clones for each view (`placeholder.ts:14-17`), is written as the function that makes it, since a state cannot hold one |
 | the dialog's `content`, and the forms its result gives | a function that makes the element; the result is the `form` element, whose fields are read from it |
 
 - **When a widget is drawn again** (Q132) is cm6's, call for call: which old widgets are candidates and in which order, the comparison before the update, and the drop (`view.WidgetType.toDOM.B1` to `B3`, `updateDOM.B1`, `destroy.B1`, `view.TileCache.findWidget.render.B1` to `B5`). An embed whose comparison holds is not rebuilt at a keystroke. Where an unchanged widget is rebuilt all the same is `view.imp.063`.
@@ -626,11 +626,11 @@ Dependencies: `ferrum-state`, `regex` 1 (§7.1). No other. Of the tests alone: t
 - **`pos_at_coords(coords) -> usize`** is cm6's call with `precise` false, and `try_pos_at_coords(coords) -> Option<usize>` the one without it; the same for `pos_and_side_at_coords` (N13).
 - **A `{from, to}`** (`viewport`, `visible_ranges`) is a `std::ops::Range<usize>`, which slices a text; `Rect`, `BlockInfo`, `BidiSpan` keep cm6's names, and what cm6 declares `readonly` on a class is a getter, as `Line`'s is.
 - **`BlockInfo::block_type()`** returns `BlockInfoType`: `Type(BlockType)`, or `Blocks(&[BlockInfo])` for a composite line.
-- **`BidiSpan::level`** is a `usize`: one level per nested isolate, with no bound.
+- **`BidiSpan::level`** is a `usize`: one level per nested isolate, with no bound. `bidi_spans(&line)` gives the `Rc<[BidiSpan]>` the view's cache holds, so asking again for a line that did not change copies nothing (`view.EditorView.bidiSpans`, F0101 and F0244 of `fixtures/motion.jsonl`).
 - **`MeasureRequest<T>`** is `MeasureRequest::new(read)` with the public fields `write` and `key`; `read` and `write` are `FnOnce`, and `write` receives the `T` `read` gave. cm6 drops a request already queued by the object's identity or by an equal `key`, which it replaces: in Ferrum the key does both, since a request is consumed. `MeasureKey` is a value with identity (`MeasureKey::new()`, kept by the object that asks, as cm6 passes `this`), or a name (`From<&'static str>`).
 - **An exception** (§1.2) is `Box<dyn Any + Send>`, what `catch_unwind` gives; the sink receives `&(dyn Any + Send)`. The error of a hover source's future is `Box<dyn std::error::Error + Send + Sync>`, handed on inside such a box, and `log_exception` writes its `Display`.
 - **`hover_tooltip`** returns a `HoverTooltip`, an extension with the public field `active: StateField<…>`; `close_hover_tooltip(&hover)` takes it. A source returns `HoverAnswer`: `None`, `Tooltips(Vec<…>)`, or `Later` with the future of §8.2.
-- **`show_dialog(view, config)`** returns `Dialog { close: StateEffect, result: DialogResult }`. `result.then(|view, form| …)` gives the handler, an `FnOnce(&EditorView, Option<Element>)`, which can hold `close`, as cm6's callers write it. The view keeps the handler, so it may hold elements. It runs from §4.8's queue after the check that closes the dialog (`view.showDialog.B2`), until `view.imp.078` turns the two round; a result nobody asked for is dropped, and `destroy` drops a handler that has not run.
+- **`show_dialog(view, config)`** returns `Dialog { close: StateEffect, result: DialogResult }`. `result.then(|view, form| …)` gives the handler, an `FnOnce(&EditorView, Option<Element>)`, which can hold `close`, as cm6's callers write it. The view keeps the handler, so it may hold elements. It runs from §4.8's queue after the check that closes the dialog (`view.showDialog.B2`), until `view.imp.078` turns the two round; a result nobody asked for is dropped, and `destroy` drops a handler that has not run. `then` takes `&self`: called again it adds a handler, and they run in the order given (F0164 of `fixtures/gutter.jsonl`).
 - **A panel's container** (`panels({topContainer, bottomContainer})`) is an `Element` the application places in content of its own. A state holds no element, so the config holds a shared function that gives it, and cm6's test of whether the container changed (`mirrors/cm6/view/src/panel.ts:80`) compares the functions by address.
 - **`PatternMatch`** (§7.1) is `#[non_exhaustive]`, made with `PatternMatch::new(range, groups)`, so that named groups can be added. The trait stays as written. A pattern whose ranges are not in the text or not on character boundaries panics where the text is sliced.
 
@@ -802,6 +802,7 @@ Record: `docs/decisions/ferrum-view.md` "2026-12-30 · S5 call 14 (3)".
 | **A view closed from inside** each of them | cm6's destroyed view differs by design (§2, §9.2) | §9.2's list |
 | **Nothing keeps a dropped view alive.** Plugins, widgets, elements, tooltips, panels and a queued dialog handler are dropped with the view, each having used every handle it is given; `weak()` then gives `None` | JavaScript collects cycles; Rust leaks them | §9.2, §9.5 |
 | **The messages of Ferrum's own** | cm6 has none | §1.6's third table and its `Err` |
+| **The target of a press has left the column**: a listener in a gutter marker removes the child that was pressed, and the column's handler takes the line at the pointer's height (`mirrors/cm6/view/src/gutter.ts:345-351`) | the two fixtures of it remove the marker's own element, which no client can (§6.3) | F0241 and F0242 of `fixtures/gutter.jsonl`, `calls` |
 | **Depth.** 100,000 marks nested on one character, elements nested, wrappers nested: made, drawn, compared, updated and dropped | at such a depth cm6's result, if it has one, is its engine's | D11 (a): what a depth of 100 gives |
 | **Later work.** A waker used from another thread, a `poll()` with nothing to do, an answer that arrives after its request was replaced or the view dropped | cm6 has promises | §8.2, §10.4 |
 | **Work bounded by what is drawn.** In documents of 1,000, 10,000 and 100,000 lines, a typed character, a cursor motion and a scroll by one line ask the surface the same number of questions and draw the same pieces | a fixture holds results, not work | equality among the three |
@@ -876,7 +877,7 @@ One row for each chunk and op whose kinds are not only `api`, and for an op only
 | `test` | the same through a member of `__test` (D15), of this crate unless the note names `ferrum-state`'s |
 | `part` | the same, but what `parts` names has no counterpart |
 | `identity` | compares two values by §13.3 |
-| `fake` | sets or reads the fake surface and calls nothing of the core. The result is compared; it says that the fake answers as the page did, and it is no evidence of a behavior by itself: a fixture whose compared positions all come from `fake` ops and the language counts for no behavior |
+| `fake` | sets the fake surface, or reads from it what the page alone decides (a clock, the size of the window). A result is compared, and is no evidence of a behavior: a fixture whose compared positions all come from `fake` ops and the language counts for no behavior. An op that reads from the fake what the core drew or asked for (a box, a scroll offset, the focus, the selection shown) is `run` |
 | `none` | evaluates the op's arguments; the result has no counterpart |
 | `skip` | stops the program when it reaches the op |
 
@@ -889,10 +890,12 @@ Besides `ferrum-state`'s table:
 | `Element`, a node of §6.2 | the handle's `==` |
 | `AnyWidget`, `AnyGutterMarker`, `AnyLayerMarker`, `Decoration` | the shared allocation, read through `__test`: their `==` compares contents (§9.3), and a program that compares objects asks whether a cached value was made again |
 | `ViewPlugin`, a plugin's value, a `TooltipView`, a `Panel` | `==` of the definition; `Rc::ptr_eq` |
+| `EditorView` | its address (`std::ptr::eq`) |
+| what `bidi_spans` gives | `Rc::ptr_eq` (§9.4) |
 | `DecorationSet`, any `RangeSet` | its `==` (§9.4) |
 | a function or a tooltip in a facet | its `ByAddress` |
 
-`Attributes`, a specification struct, a rectangle, a `Range`, a `BlockInfo`, a `BidiSpan` and a list have none.
+`Attributes`, a specification struct, a rectangle, a `Range`, a `BlockInfo`, a `BidiSpan`, a `ScrollTarget`, a `ChangedRange` and a list have none.
 
 ### 13.4 Styles and numbers read from the page
 

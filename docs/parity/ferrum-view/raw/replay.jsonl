@@ -36,7 +36,7 @@
 {"chunk": "decoration", "op": "set.hasNextLayer", "how": "test", "parts": [], "note": "`ferrum-state`'s `__test::range_set_next_layer`"}
 {"chunk": "decoration", "op": "slice", "how": "run", "parts": [], "note": ""}
 {"chunk": "decoration", "op": "try", "how": "run", "parts": [], "note": ""}
-{"chunk": "decoration", "op": "view.firstChildRect", "how": "fake", "parts": [], "note": "the rectangle the fake gives the drawn piece (design.md §3.2, question 14)"}
+{"chunk": "decoration", "op": "view.firstChildRect", "how": "run", "parts": [], "note": "the rectangle the fake gives the drawn piece (design.md §3.2, question 14)"}
 {"chunk": "decoration", "op": "view.queryElement", "how": "identity", "parts": [], "note": "a drawn element's handle compares by identity (design.md §13.3)"}
 {"chunk": "decoration", "op": "widget.compare", "how": "run", "parts": [], "note": "`==` between two `AnyWidget` (design.md §9.3)"}
 {"chunk": "decoration", "op": "widget.internal", "how": "test", "parts": [], "note": "`class` is the name of the widget's Rust type, which is cm6's; `render`, for `same`, is the function's address; a client widget of class \"E\" overrides an internal member of cm6 and is excluded by type (design.md §6.4)"}
@@ -95,11 +95,11 @@
 {"chunk": "heights", "op": "oracle.refresh", "how": "test", "parts": [], "note": "`HeightMap` and `HeightOracle` are private (design.md §9.1). `samples` is compared as a set of numbers when Ferrum's collection has no order; an oracle has no identity"}
 {"chunk": "heights", "op": "oracle.set", "how": "test", "parts": [], "note": "`HeightMap` and `HeightOracle` are private (design.md §9.1). `samples` is compared as a set of numbers when Ferrum's collection has no order; an oracle has no identity"}
 {"chunk": "heights", "op": "oracle.setDoc", "how": "test", "parts": [], "note": "`HeightMap` and `HeightOracle` are private (design.md §9.1). `samples` is compared as a set of numbers when Ferrum's collection has no order; an oracle has no identity"}
-{"chunk": "heights", "op": "page.editorScroll", "how": "fake", "parts": [], "note": "the container of the editor and the window (design.md §13.1)"}
+{"chunk": "heights", "op": "page.editorScroll", "how": "run", "parts": [], "note": "the offsets and extents of the container of the editor and of the window: they turn on the heights the core gives and on the scrolls it asks for"}
 {"chunk": "heights", "op": "page.scrollEditor", "how": "fake", "parts": [], "note": "the container of the editor and the window (design.md §13.1)"}
 {"chunk": "heights", "op": "page.scrollTo", "how": "fake", "parts": [], "note": "the container of the editor and the window (design.md §13.1)"}
 {"chunk": "heights", "op": "page.style", "how": "fake", "parts": [], "note": "the container of the editor and the window (design.md §13.1)"}
-{"chunk": "heights", "op": "page.window", "how": "fake", "parts": [], "note": "the container of the editor and the window (design.md §13.1)"}
+{"chunk": "heights", "op": "page.window", "how": "run", "parts": [], "note": "the offsets and extents of the container of the editor and of the window: they turn on the heights the core gives and on the scrolls it asks for"}
 {"chunk": "heights", "op": "record", "how": "run", "parts": [], "note": ""}
 {"chunk": "heights", "op": "repeat", "how": "run", "parts": [], "note": ""}
 {"chunk": "heights", "op": "same", "how": "identity", "parts": [], "note": "design.md §13.3"}
@@ -109,8 +109,8 @@
 {"chunk": "heights", "op": "view.blur", "how": "fake", "parts": [], "note": "the focus leaves the editor, and the fake reports it"}
 {"chunk": "heights", "op": "view.measurePending", "how": "test", "parts": [], "note": "whether the view has a measure asked for: the fake's pending frame may be for a drawn element (design.md §10.2)"}
 {"chunk": "heights", "op": "view.new", "how": "run", "parts": [], "note": "`mount` false: the fake holds the editor outside its window, where every size is 0 and nothing is in view"}
-{"chunk": "heights", "op": "view.scroll", "how": "fake", "parts": [], "note": "the scroller's offsets and sizes, as the fake lays out what the core drew"}
-{"chunk": "heights", "op": "view.scroller", "how": "fake", "parts": [], "note": "the scroller's offsets and sizes, as the fake lays out what the core drew"}
+{"chunk": "heights", "op": "view.scroll", "how": "fake", "parts": [], "note": ""}
+{"chunk": "heights", "op": "view.scroller", "how": "run", "parts": [], "note": "the scroller's offsets and sizes, as the fake lays out what the core drew"}
 {"chunk": "heights", "op": "view.viewportObject", "how": "run", "parts": [], "note": "the range; two ranges have no identity (design.md §13.3)"}
 {"chunk": "heights", "op": "vs.get", "how": "test", "parts": [], "note": "`scrollParent` is the `Scroller` the surface answered: `Editor` is \"scrollDOM\", `Window` \"window\", any other \"other\""}
 {"chunk": "heights", "op": "vs.heightMap", "how": "test", "parts": [], "note": "`ViewState` and what it holds are private; a `LineGap` has no identity"}
@@ -188,9 +188,9 @@
 {"chunk": "tooltip", "op": "list", "how": "run", "parts": [], "note": ""}
 {"chunk": "tooltip", "op": "log.take", "how": "run", "parts": [], "note": ""}
 {"chunk": "tooltip", "op": "page.bodyStyle", "how": "fake", "parts": [], "note": ""}
-{"chunk": "tooltip", "op": "page.children", "how": "fake", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "page.children", "how": "run", "parts": [], "note": "read from the element of the application, which holds what the core put in it"}
 {"chunk": "tooltip", "op": "page.container", "how": "fake", "parts": [], "note": ""}
-{"chunk": "tooltip", "op": "page.containerClass", "how": "fake", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "page.containerClass", "how": "run", "parts": [], "note": "read from the element of the application, which holds what the core put in it"}
 {"chunk": "tooltip", "op": "page.errors", "how": "run", "parts": [], "note": "what the entry points returned in `Outcome::panic` (design.md §1.4), each by its error's name"}
 {"chunk": "tooltip", "op": "page.removeGlobal", "how": "fake", "parts": [], "note": "without `ResizeObserver` the fake does not report a tooltip's new size (`tooltip_resized`); without `IntersectionObserver`, not that one left the window (`tooltip_left_window`)"}
 {"chunk": "tooltip", "op": "page.resize", "how": "fake", "parts": [], "note": ""}
@@ -204,9 +204,9 @@
 {"chunk": "tooltip", "op": "tooltipList.make", "how": "run", "parts": [], "note": ""}
 {"chunk": "tooltip", "op": "tooltipPlugin.state", "how": "test", "parts": [], "note": "`measureRequests` is the number of measure requests the view holds"}
 {"chunk": "tooltip", "op": "tooltipPlugin.views", "how": "test", "parts": [], "note": "the views are compared by design.md §13.3"}
-{"chunk": "tooltip", "op": "tooltips.arrowRect", "how": "fake", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "tooltips.arrowRect", "how": "run", "parts": [], "note": "the boxes the fake gives what the core placed"}
 {"chunk": "tooltip", "op": "tooltips.computed", "how": "run", "parts": [], "note": "design.md §13.4"}
-{"chunk": "tooltip", "op": "tooltips.rects", "how": "fake", "parts": [], "note": ""}
+{"chunk": "tooltip", "op": "tooltips.rects", "how": "run", "parts": [], "note": "the boxes the fake gives what the core placed"}
 {"chunk": "tooltip", "op": "tooltips.setLeft", "how": "run", "parts": [], "note": "the inline style of an element of the application, set through its handle"}
 {"chunk": "tooltip", "op": "tooltips.setSize", "how": "run", "parts": [], "note": "the inline style of an element of the application, set through its handle"}
 {"chunk": "tooltip", "op": "tooltips.setTop", "how": "run", "parts": [], "note": "the inline style of an element of the application, set through its handle"}
@@ -246,11 +246,11 @@
 {"chunk": "view", "op": "list", "how": "run", "parts": [], "note": ""}
 {"chunk": "view", "op": "measure.make", "how": "test", "parts": [], "note": "`view.updateState` is private. A `null` or absent `key` is none, and a request the program asks for twice then carries a `MeasureKey` of its own, which stands for the object (design.md §9.4); a string is a name; any other value is one `MeasureKey` for each value `===` takes as one, so a new one at each use of NaN"}
 {"chunk": "view", "op": "not", "how": "run", "parts": [], "note": ""}
-{"chunk": "view", "op": "page.capture", "how": "test", "parts": [], "note": "\"console.error\" and \"console.warn\" are what the view writes to standard error (design.md §1.2), through a writer `__test` replaces: the recorded arguments joined by a space, an error among them by its message. \"unhandledrejection\" is a panic `poll()` returned in `Outcome::panic`. \"onerror-null\" changes nothing. \"onerror\" has no counterpart (design.md §1.2), and changes what cm6 writes besides: a program that installs it stops there (F0108, F0109, F0122, F0349)"}
+{"chunk": "view", "op": "page.capture", "how": "test", "parts": [], "note": "What the view gives to its error writer (design.md §1.2), which `__test` replaces: it receives the context and the payload, or a warning. The replayer makes of them the entries the program's capture made: with \"onerror\" installed, [name, the payload as `String` writes it, the context, ...], and with its answer truthy no \"console.error\"; \"console.error\" is [context and a colon, payload], or [payload] with no context or an empty one; \"console.warn\" the text. \"onerror-null\" takes the first away. \"unhandledrejection\" is a panic `poll()` returned in `Outcome::panic`. No fixture records an \"onerror\" entry of the browser's own"}
 {"chunk": "view", "op": "page.contextMenu", "how": "fake", "parts": [], "note": "the replayer delivers the event through `deliver`"}
 {"chunk": "view", "op": "page.documentFocus", "how": "fake", "parts": [], "note": ""}
-{"chunk": "view", "op": "page.domSelection", "how": "fake", "parts": [], "note": "the selection the core last asked the fake to show (`show_selection`), or null"}
-{"chunk": "view", "op": "page.editorScroll", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "page.domSelection", "how": "run", "parts": [], "note": "the selection the core last asked the fake to show (`show_selection`), or null"}
+{"chunk": "view", "op": "page.editorScroll", "how": "run", "parts": [], "note": "an offset the core may have asked for, scrolling a container into view"}
 {"chunk": "view", "op": "page.editorStyle", "how": "fake", "parts": [], "note": ""}
 {"chunk": "view", "op": "page.editorTransform", "how": "fake", "parts": [], "note": ""}
 {"chunk": "view", "op": "page.removeFonts", "how": "fake", "parts": [], "note": "the fake does not report `fonts_loaded`"}
@@ -259,7 +259,7 @@
 {"chunk": "view", "op": "page.visualViewport", "how": "fake", "parts": [], "note": ""}
 {"chunk": "view", "op": "page.visualViewportState", "how": "fake", "parts": [], "note": ""}
 {"chunk": "view", "op": "page.wheelEvent", "how": "fake", "parts": [], "note": "the replayer delivers the event through `deliver`"}
-{"chunk": "view", "op": "page.windowScroll", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "page.windowScroll", "how": "run", "parts": [], "note": "an offset the core may have asked for, scrolling a container into view"}
 {"chunk": "view", "op": "plugin.arm", "how": "run", "parts": [], "note": ""}
 {"chunk": "view", "op": "plugin.define", "how": "test", "parts": [], "note": "`view.updateState` is private; `destroy` \"logFocus\" asks the fake which element holds the focus"}
 {"chunk": "view", "op": "record", "how": "run", "parts": [], "note": ""}
@@ -268,7 +268,7 @@
 {"chunk": "view", "op": "testExport.flag", "how": "none", "parts": [], "note": "cm6's module of internals for its tests; the height flag is a returned value (design.md §12.1)"}
 {"chunk": "view", "op": "testExport.keys", "how": "none", "parts": [], "note": "cm6's module of internals for its tests; the height flag is a returned value (design.md §12.1)"}
 {"chunk": "view", "op": "try", "how": "run", "parts": [], "note": ""}
-{"chunk": "view", "op": "view.activeIsContent", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "view.activeIsContent", "how": "run", "parts": [], "note": "whether the last focus the core asked for, or the program gave, is the content's"}
 {"chunk": "view", "op": "view.appendBlock", "how": "skip", "parts": [], "note": "a write of the page into the drawn text, which cm6 reads back through its DOM observer (D8: `raw/units.jsonl`, `domobserver.ts`); text reaches Ferrum by the protocol of design.md §4.8"}
 {"chunk": "view", "op": "view.attach", "how": "fake", "parts": [], "note": ""}
 {"chunk": "view", "op": "view.blur", "how": "fake", "parts": [], "note": ""}
@@ -288,6 +288,190 @@
 {"chunk": "view", "op": "view.plugins", "how": "test", "parts": [], "note": ""}
 {"chunk": "view", "op": "view.rootKind", "how": "none", "parts": [], "note": "a view has no root"}
 {"chunk": "view", "op": "view.scrollOffsetVar", "how": "none", "parts": [], "note": "the surface draws a scroll it puts off (design.md §3.2, question 11)"}
-{"chunk": "view", "op": "view.scrollPos", "how": "fake", "parts": [], "note": "on iOS, an offset the core sets less than 100 ms after a scroll is shown later, as the page shows it (`mirrors/cm6/view/src/editorview.ts:503-512`), while the fake answers the core with the sum (design.md §3.2, question 11): F0312, F0313"}
+{"chunk": "view", "op": "view.scrollPos", "how": "run", "parts": [], "note": "on iOS, an offset the core sets less than 100 ms after a scroll is shown later, as the page shows it (`mirrors/cm6/view/src/editorview.ts:503-512`), while the fake answers the core with the sum (design.md §3.2, question 11): F0312, F0313"}
 {"chunk": "view", "op": "view.scrollTo", "how": "fake", "parts": [], "note": ""}
 {"chunk": "view", "op": "view.styleModules", "how": "identity", "parts": [], "note": "the `StyleRules` of `DrawnEditor::style_rules()`, by pointer: a surface keeps its resolved looks while it is the same (design.md §12.3)"}
+{"chunk": "extension", "op": "anyFn", "how": "run", "parts": [], "note": ""}
+{"chunk": "extension", "op": "array.push", "how": "run", "parts": [], "note": ""}
+{"chunk": "extension", "op": "browser.allFlags", "how": "part", "parts": ["ie", "ie_version", "gecko", "gecko_version", "chrome", "chrome_version", "webkit", "webkit_version", "safari", "safari_version", "tabSize"], "note": "engine flags are `DROP` (design.md §4.6), and `tabSize` names a CSS property. The rest as `browser.flags`"}
+{"chunk": "extension", "op": "browser.flags", "how": "test", "parts": [], "note": "the `Platform` of a view the replayer makes on the page the input names, and what the core derives from it (design.md §4.6)"}
+{"chunk": "extension", "op": "capture", "how": "run", "parts": [], "note": ""}
+{"chunk": "extension", "op": "changedRange.addToSet", "how": "test", "parts": [], "note": ""}
+{"chunk": "extension", "op": "changedRange.extendWithRanges", "how": "test", "parts": [], "note": ""}
+{"chunk": "extension", "op": "changedRange.fields", "how": "test", "parts": [], "note": ""}
+{"chunk": "extension", "op": "changedRange.join", "how": "test", "parts": [], "note": ""}
+{"chunk": "extension", "op": "changedRange.list", "how": "test", "parts": [], "note": ""}
+{"chunk": "extension", "op": "clock.advance", "how": "fake", "parts": [], "note": ""}
+{"chunk": "extension", "op": "cmd", "how": "run", "parts": [], "note": ""}
+{"chunk": "extension", "op": "copy", "how": "run", "parts": [], "note": ""}
+{"chunk": "extension", "op": "count", "how": "run", "parts": [], "note": ""}
+{"chunk": "extension", "op": "coveredMargins.get", "how": "part", "parts": ["same"], "note": "a margin is a value, copied out of the function's answer. The rest through `__test`; `elt` is \"client\" for the element the op made, \"view.dom\" for the editor's outer element"}
+{"chunk": "extension", "op": "decorations.callLast", "how": "identity", "parts": [], "note": "`sameAsNone` by design.md §13.3 (an empty set is `Decoration::none()`); `marks` compared whole"}
+{"chunk": "extension", "op": "effect.ofTarget", "how": "test", "parts": [], "note": ""}
+{"chunk": "extension", "op": "effect.value", "how": "test", "parts": [], "note": "the value of the private effect type is a `ScrollTarget`; of any other type, public"}
+{"chunk": "extension", "op": "error.make", "how": "run", "parts": [], "note": ""}
+{"chunk": "extension", "op": "ext.exceptionSink", "how": "run", "parts": [], "note": ""}
+{"chunk": "extension", "op": "ext.scrollHandler", "how": "run", "parts": [], "note": ""}
+{"chunk": "extension", "op": "ext.updateListener", "how": "test", "parts": [], "note": "`flags`, `empty` and `changedRanges` are private; every other member of `show` is public"}
+{"chunk": "extension", "op": "fn.const", "how": "run", "parts": [], "note": ""}
+{"chunk": "extension", "op": "input.key", "how": "fake", "parts": [], "note": ""}
+{"chunk": "extension", "op": "isolates.empty", "how": "part", "parts": ["same"], "note": "whether the empty list is the facet's own: a list has no identity. `result` through `__test`"}
+{"chunk": "extension", "op": "isolates.get", "how": "test", "parts": [], "note": ""}
+{"chunk": "extension", "op": "item", "how": "run", "parts": [], "note": ""}
+{"chunk": "extension", "op": "keymap.binding", "how": "run", "parts": [], "note": ""}
+{"chunk": "extension", "op": "label", "how": "run", "parts": [], "note": ""}
+{"chunk": "extension", "op": "list", "how": "run", "parts": [], "note": ""}
+{"chunk": "extension", "op": "map", "how": "run", "parts": [], "note": ""}
+{"chunk": "extension", "op": "measure.make", "how": "test", "parts": [], "note": "`view.updateState` is private. A `null` or absent `key` is none, and a request the program asks for twice then carries a `MeasureKey` of its own, which stands for the object (design.md §9.4); a string is a name; any other value is one `MeasureKey` for each value `===` takes as one"}
+{"chunk": "extension", "op": "not", "how": "run", "parts": [], "note": ""}
+{"chunk": "extension", "op": "object", "how": "run", "parts": [], "note": ""}
+{"chunk": "extension", "op": "page.capture", "how": "test", "parts": [], "note": "What the view gives to its error writer (design.md §1.2), which `__test` replaces: it receives the context and the payload, or a warning. The replayer makes of them the entries the program's capture made: with \"onerror\" installed, [name, the payload as `String` writes it, the context, ...], and with its answer truthy no \"console.error\"; \"console.error\" is [context and a colon, payload], or [payload] with no context or an empty one; \"console.warn\" the text. \"onerror-null\" takes the first away. \"unhandledrejection\" is a panic `poll()` returned in `Outcome::panic`. No fixture records an \"onerror\" entry of the browser's own"}
+{"chunk": "extension", "op": "page.editorPos", "how": "fake", "parts": [], "note": ""}
+{"chunk": "extension", "op": "page.keyLog", "how": "run", "parts": [], "note": "a listener outside the editor: the entry is made from the `Outcome` of the key (design.md §10.3): `default_prevented`, and no entry when `propagation_stopped`"}
+{"chunk": "extension", "op": "page.window", "how": "fake", "parts": [], "note": ""}
+{"chunk": "extension", "op": "plugin.define", "how": "test", "parts": [], "note": "`flags`, `empty` and `changedRanges` of `show` are private. `keep` pushes a copy of the update made through `__test`, since an update does not outlive its call (design.md §9.5); `isViewState` compares with the state the view holds when it is read"}
+{"chunk": "extension", "op": "plugin.idDelta", "how": "none", "parts": [], "note": "the number of a definition, which no code reads as one; a definition has identity (design.md §9.3)"}
+{"chunk": "extension", "op": "plugin.provided", "how": "run", "parts": [], "note": "what `provide` receives; compared by design.md §13.3"}
+{"chunk": "extension", "op": "record", "how": "run", "parts": [], "note": ""}
+{"chunk": "extension", "op": "repeat", "how": "run", "parts": [], "note": ""}
+{"chunk": "extension", "op": "same", "how": "identity", "parts": [], "note": "design.md §13.3"}
+{"chunk": "extension", "op": "scrollTarget.clip", "how": "test", "parts": [], "note": ""}
+{"chunk": "extension", "op": "scrollTarget.fields", "how": "test", "parts": [], "note": ""}
+{"chunk": "extension", "op": "scrollTarget.make", "how": "test", "parts": [], "note": ""}
+{"chunk": "extension", "op": "scrollTarget.map", "how": "test", "parts": [], "note": ""}
+{"chunk": "extension", "op": "state.facetIndexes", "how": "identity", "parts": [], "note": "each input by its identity: a function or a set by design.md §13.3, another value by `ferrum-state`'s table"}
+{"chunk": "extension", "op": "state.viewPluginFacet", "how": "identity", "parts": [], "note": "the output of the private facet, read through `__test`: the address of the slot's value"}
+{"chunk": "extension", "op": "state.viewPlugins", "how": "test", "parts": [], "note": ""}
+{"chunk": "extension", "op": "try", "how": "run", "parts": [], "note": ""}
+{"chunk": "extension", "op": "update.changedRangeObjects", "how": "test", "parts": [], "note": ""}
+{"chunk": "extension", "op": "view.pluginValue", "how": "identity", "parts": [], "note": "design.md §13.3"}
+{"chunk": "extension", "op": "view.scroll", "how": "fake", "parts": [], "note": ""}
+{"chunk": "extension", "op": "view.style", "how": "fake", "parts": [], "note": ""}
+{"chunk": "extension", "op": "viewUpdate.create", "how": "test", "parts": [], "note": "on a view whose state is `startState`, which the constructor reads and nothing else of the view (`extension.ts:456-470`)"}
+{"chunk": "extension", "op": "viewUpdate.fields", "how": "test", "parts": [], "note": ""}
+{"chunk": "extension", "op": "viewUpdate.setFlags", "how": "test", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "capture", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "cell.make", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "cell.set", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "clock.advance", "how": "fake", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "count", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "dialog.onResult", "how": "run", "parts": [], "note": "`DialogResult::then`, once for each handler, in order (design.md §9.4); \"pending\" is a handler that has not run"}
+{"chunk": "gutter", "op": "dialog.shape", "how": "none", "parts": [], "note": "the types of the two fields"}
+{"chunk": "gutter", "op": "dialog.state", "how": "run", "parts": [], "note": "`DialogResult::then`, once for each handler, in order (design.md §9.4); \"pending\" is a handler that has not run"}
+{"chunk": "gutter", "op": "dialog.watch", "how": "run", "parts": [], "note": "`DialogResult::then`, once for each handler, in order (design.md §9.4); \"pending\" is a handler that has not run"}
+{"chunk": "gutter", "op": "dialogs.html", "how": "run", "parts": [], "note": "the recorded text is read as elements, which are compared with the drawn ones; the attributes of an element have no order"}
+{"chunk": "gutter", "op": "dom.find", "how": "run", "parts": [], "note": "a drawn element, by its handle"}
+{"chunk": "gutter", "op": "dom.focus", "how": "fake", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "dom.rect", "how": "run", "parts": [], "note": "the boxes the fake gives what the core drew"}
+{"chunk": "gutter", "op": "dom.setClass", "how": "run", "parts": [], "note": "an element of the application, and what it holds, read through its handle"}
+{"chunk": "gutter", "op": "dom.stray", "how": "none", "parts": [], "note": "an element put in a panel group from outside, which no client can (design.md §6.3): it shows whether cm6 arranged the group again. `dom.connected` of it is no counterpart either; what the program logs and reads besides is compared (F0131, F0132, F0139)"}
+{"chunk": "gutter", "op": "dom.style", "how": "fake", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "editor.rect", "how": "run", "parts": [], "note": "the boxes the fake gives what the core drew"}
+{"chunk": "gutter", "op": "ext.exceptionSink", "how": "run", "parts": [], "note": "an engine error or an error of the interpreter's own code by its name (design.md §13.5)"}
+{"chunk": "gutter", "op": "ext.txLog", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "ext.updateFlags", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "fn.dialogContent", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "fn.formatNumber", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "fn.gutterHandler", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "fn.initialSpacer", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "fn.lineMarker", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "fn.lineMarkerChange", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "fn.markers", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "fn.throwing", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "fn.updateSpacer", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "fn.widgetClass", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "fn.widgetDom", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "fn.widgetMarker", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "gutters.column", "how": "run", "parts": [], "note": "`style` is compared as declarations (design.md §13.4)"}
+{"chunk": "gutter", "op": "gutters.minHeight", "how": "run", "parts": [], "note": "`style` is compared as declarations (design.md §13.4)"}
+{"chunk": "gutter", "op": "gutters.rects", "how": "run", "parts": [], "note": "the boxes the fake gives what the core drew"}
+{"chunk": "gutter", "op": "gutters.snap", "how": "run", "parts": [], "note": "`style` is compared as declarations (design.md §13.4)"}
+{"chunk": "gutter", "op": "input.key", "how": "fake", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "input.mouse", "how": "fake", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "item", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "label", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "let", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "lines", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "list", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "log.take", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "map", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "marker.attached", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "marker.class", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "marker.compare", "how": "test", "parts": [], "note": "the comparison the gutter makes, `==` of two handles; of two types, false on both sides"}
+{"chunk": "gutter", "op": "marker.detaching", "how": "skip", "parts": [], "note": "the marker takes its own outermost element out of the gutter, which no client can (design.md §6.3): F0241, F0242. A written test shows what cm6 does when the target of a press has left the column (design.md §11.2)"}
+{"chunk": "gutter", "op": "marker.dom", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "marker.eq", "how": "run", "parts": [], "note": "`==` of two handles. Two markers of different types have no counterpart, by type: cm6 calls the first one's `eq` with the other (F0231)"}
+{"chunk": "gutter", "op": "marker.identity", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "marker.props", "how": "part", "parts": ["hasToDOM"], "note": "the trait always has the method; whether it gives a node is in what is drawn"}
+{"chunk": "gutter", "op": "obj.inherit", "how": "run", "parts": [], "note": "`GutterEventHandlers` has no prototype: the replayer gives it the members a `for...in` loop finds"}
+{"chunk": "gutter", "op": "page.active", "how": "run", "parts": [], "note": "the element the core last asked the fake to focus, or the page did, and the selection it asked for in a field"}
+{"chunk": "gutter", "op": "page.consoleError", "how": "test", "parts": [], "note": "as `page.capture` of `view`: what the view gives to its error writer (design.md §1.2)"}
+{"chunk": "gutter", "op": "page.container", "how": "run", "parts": [], "note": "an element of the application, and what it holds, read through its handle"}
+{"chunk": "gutter", "op": "page.errors", "how": "run", "parts": [], "note": "what the entry points returned in `Outcome::panic` (design.md §1.4), written as Chrome does: `Uncaught `, the name, a colon, the message"}
+{"chunk": "gutter", "op": "page.input", "how": "fake", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "page.layout", "how": "run", "parts": [], "note": "an element of the application, and what it holds, read through its handle"}
+{"chunk": "gutter", "op": "page.listen", "how": "run", "parts": [], "note": "a listener outside the editor: the entry is made from the `Outcome` of the event (design.md §10.3): `default_prevented`, and no entry when `propagation_stopped`"}
+{"chunk": "gutter", "op": "page.noMicrotask", "how": "skip", "parts": [], "note": "a window without `queueMicrotask`: the queue of design.md §4.8 is always there"}
+{"chunk": "gutter", "op": "panel.ctor", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "panel.throwing", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "panels.rects", "how": "run", "parts": [], "note": "the boxes the fake gives what the core drew"}
+{"chunk": "gutter", "op": "range.side0", "how": "run", "parts": [], "note": "a set of the replayer's own `RangeValue`, with a variant for a marker, whose point and sides are the marker's"}
+{"chunk": "gutter", "op": "record", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "same", "how": "identity", "parts": [], "note": "design.md §13.3"}
+{"chunk": "gutter", "op": "scroll.mutations", "how": "run", "parts": [], "note": "the scroller's children, by their handles, compared before and after each call of the core; two programs run cm6 with the detachment removed (design.md §4.7)"}
+{"chunk": "gutter", "op": "scroll.observe", "how": "run", "parts": [], "note": "the scroller's children, by their handles, compared before and after each call of the core; two programs run cm6 with the detachment removed (design.md §4.7)"}
+{"chunk": "gutter", "op": "try", "how": "run", "parts": [], "note": ""}
+{"chunk": "gutter", "op": "view.element", "how": "run", "parts": [], "note": "a drawn element, by its handle"}
+{"chunk": "gutter", "op": "view.scrollTop", "how": "fake", "parts": [], "note": ""}
+{"chunk": "motion", "op": "add", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "bidi.autoDirection", "how": "test", "parts": [], "note": ""}
+{"chunk": "motion", "op": "bidi.isolates", "how": "test", "parts": [], "note": ""}
+{"chunk": "motion", "op": "bidi.isolatesEq", "how": "test", "parts": [], "note": ""}
+{"chunk": "motion", "op": "bidi.moveVisually", "how": "test", "parts": [], "note": "the text moved over is a returned value (design.md §12.1): the replayer keeps the last one a call gave, empty before the first; a call that gives no cursor leaves it"}
+{"chunk": "motion", "op": "bidi.movedOver", "how": "test", "parts": [], "note": "the text moved over is a returned value (design.md §12.1): the replayer keeps the last one a call gave, empty before the first; a call that gives no cursor leaves it"}
+{"chunk": "motion", "op": "bidi.order", "how": "test", "parts": [], "note": ""}
+{"chunk": "motion", "op": "bidi.trivialOrder", "how": "test", "parts": [], "note": ""}
+{"chunk": "motion", "op": "bidi.walk", "how": "test", "parts": [], "note": "the text moved over is a returned value (design.md §12.1): the replayer keeps the last one a call gave, empty before the first; a call that gives no cursor leaves it"}
+{"chunk": "motion", "op": "block", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "capture", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "clock.advance", "how": "fake", "parts": [], "note": ""}
+{"chunk": "motion", "op": "concat", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "count", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "countOf", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "cursor.blockAt", "how": "test", "parts": [], "note": ""}
+{"chunk": "motion", "op": "cursor.groupAt", "how": "test", "parts": [], "note": ""}
+{"chunk": "motion", "op": "cursor.skipAtomicRanges", "how": "test", "parts": [], "note": ""}
+{"chunk": "motion", "op": "cursor.skipAtomsForSelection", "how": "test", "parts": [], "note": ""}
+{"chunk": "motion", "op": "div", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "ext.atoms", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "ext.decorationReads", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "ext.isolateMarks", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "ext.updateReads", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "floor", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "fn.by", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "ints", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "isolates.of", "how": "test", "parts": [], "note": ""}
+{"chunk": "motion", "op": "item", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "join", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "label", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "let", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "list", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "map", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "mod", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "page.browserOrder", "how": "none", "parts": [], "note": "the browser's order of a string, without cm6"}
+{"chunk": "motion", "op": "range.invertedNoAssoc", "how": "test", "parts": [], "note": "through `ferrum-state`'s `__test`"}
+{"chunk": "motion", "op": "record", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "repeat", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "same", "how": "identity", "parts": [], "note": "design.md §13.3"}
+{"chunk": "motion", "op": "span.find", "how": "test", "parts": [], "note": ""}
+{"chunk": "motion", "op": "span.forward", "how": "test", "parts": [], "note": ""}
+{"chunk": "motion", "op": "span.make", "how": "test", "parts": [], "note": ""}
+{"chunk": "motion", "op": "span.side", "how": "test", "parts": [], "note": ""}
+{"chunk": "motion", "op": "try", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "view.bidiCache", "how": "test", "parts": [], "note": "the entries of the cache, in order"}
+{"chunk": "motion", "op": "view.oracle", "how": "test", "parts": [], "note": ""}
+{"chunk": "motion", "op": "view.posAndSideShape", "how": "none", "parts": [], "note": "the names and the types of a result"}
+{"chunk": "motion", "op": "view.requestMeasure", "how": "run", "parts": [], "note": ""}
+{"chunk": "motion", "op": "view.scrollTo", "how": "fake", "parts": [], "note": ""}
+{"chunk": "motion", "op": "view.visualOrder", "how": "run", "parts": [], "note": "the boxes the fake gives, whose order is the fake's own UAX #9 over what the core drew (design.md §3.6)"}
+{"chunk": "motion", "op": "view.walk", "how": "run", "parts": [], "note": "a range has no identity. For `moveByChar` and `moveByGroup` the walk ends when the range returned equals the one given, which in the 36 programs that walk so is where cm6 returned the object it was given; `moveVertically` makes a range at each call, so its walk ends at `max`"}
