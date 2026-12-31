@@ -81,3 +81,4 @@ Precedents moved out of the index to keep it short. Each points at its record; r
 - Whether a recorded op proves nothing without the double turns on one question: can a fault of the core change its result? A read of what the core drew or asked for is evidence, however much the double answers it (ferrum-view "S5 call 15 (2)")
 - A hook of cm6's page with no counterpart (`window.onerror`): first look for where the core already receives the same information, before the programs that install it are stopped or dropped (same entry)
 - Fixtures recorded under another engine's flags are found and compared by a patched run of cm6, never by reading the ops (same entry)
+- **Several mechanisms left out of a port, each with its own patched reference:** make one patch that is the port whole, and compare with that. Lists per mechanism gave wrong outputs where two met and left 69 changed fixtures of one chunk on no list (ferrum-view "S5 call 16 (3)").
