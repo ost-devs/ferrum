@@ -2704,3 +2704,35 @@ Decided by the consultant, at S5 call 14.
 **Checked against.** A search of `mirrors/cm6/view/src/` for `toText`, `Text.of` and `lineBreak`; a count over `fixtures/input.jsonl` of the fixtures with `ext.lineSeparator` by behavior and by whether a line's text is read (`view.handlers.drop.B3`: 2 blind, 0 visible; each other behavior at least 2 visible); the outputs of F1696, F1700 and F1702; `mirrors/cm6/view/src/editorview.ts:306-320`; the script run on a copy of both files (two rows and one row changed).
 
 Decided by the consultant, at S5 call 15.
+
+## 2026-12-31 · S5 call 15 (2): what the tests do with each recorded program; another browser's results
+**Question.** The specification holds 7,793 recorded programs of cm6. Ferrum's tests run each of them again on Ferrum. For each operation a program uses, what does the test call, what does it compare, and what has nothing in Ferrum to compare with?
+
+**Decision.**
+- *The rules* are `design.md` §13, on top of `ferrum-state`'s. The rows of eight chunks are in `raw/replay.jsonl` (477; `input` and `render` are call 16's). A new value, `fake`, marks an operation that only sets the test's page or reads what the page alone decides.
+- *Another browser's results* (nobody asked). 1,137 programs name a platform, and 521 of them name Safari, Firefox or iOS, where the browser is Safari's. cm6 ran those with that browser's own work-arounds, which `design.md` §4.6 leaves out. They are compared with what cm6 gives when it believes it is in Chrome, on the operating system the program names. A run finds them (*The page Ferrum has*, `plan.md` "Runs ordered"), with a patch of cm6 kept in `oracle/ferrum-page/`.
+- *Tooltips* inside a scaled or moved container are compared the same way, in window coordinates. This replaces call 4's plan of converting the recorded places by arithmetic (`view.cm6.217.d1`).
+- *Three forms* the rows needed: the special-character function may return nothing (§6.4); `then` on a dialog's result can be called more than once (§9.4); `bidi_spans` gives the cache's own shared list (§9.4).
+- *Decision rows.* `view.cm6.004.d1` and `view.cm6.064.d4` now say what is left out of their fixtures and what is still compared; `view.cm6.182.d3` leaves out nothing; `view.cm6.014.d1` also leaves out F0301 of `view`, a wait for a key that Android sends late.
+- *What stops a program*: a text or a selection the page changes by itself (`view`), a gutter marker that removes itself, and a page without a microtask queue (`gutter`). A written test takes the place of the second (§11.2).
+
+**Why.**
+- *Only what the page decides is no evidence.* A box or a scroll offset read from the fake follows from what the core drew. Counting such a read as nothing would hide that a fixture does show a behavior; counting the page's own clock as something would claim evidence there is not.
+- *Another browser.* Left alone, these fixtures would fail in the implementation with no error in the code, or lead an implementer to port a Safari work-around the design leaves out. Reading cannot find them: of the programs that name a browser, only those that reach a work-around change.
+- *The arithmetic for tooltips* fails in a scaled editor. cm6 measures the tooltip there at its scaled size, so its choice of side can differ, and not only its place.
+- *`window.onerror`.* Ferrum has none, and my first rows stopped the 51 programs that install it. In 36 of them it is never called, and in the others it receives the error and its context, which Ferrum's error writer receives too. So they run whole.
+- *A panel group given a stray element*: only the element has nothing to compare with. The order of the panels' calls in the same programs is compared.
+- *Two height maps.* cm6 changes a map in place where it can, and a program can still read the old one. The editor never does: it keeps the result. So the row says which of the two a later read means.
+
+**Alternatives.**
+- *Leave out every fixture recorded for another browser.* Simple, but it drops most of what is shown of iOS and Android, whose operating system Ferrum does support.
+- *Port the work-arounds.* They answer defects of browsers Ferrum does not run in.
+- *Rows only where the gate asks for one.* The gate asks nothing of an operation that is public API. 44 of those read the page or need a conversion before they are compared, and without a row the author of the tests would have to guess.
+
+**Confidence.** High on the rules and on the rows whose operations have a direct counterpart. Medium on the list of the changed fixtures until the run gives it, since it was tried on 18 of them only.
+
+**Reopens.** A fixture the run changes for a reason that is neither an engine flag nor the place of a tooltip. A call of the test's author that a row does not settle.
+
+**Checked against.** `tools/oracle_patch.py` `differ`, which writes each changed fixture's output; the patch tried on 18 `tooltip` fixtures (`position`, a transformed ancestor, a scaled editor): places in window coordinates, the boxes as recorded except those of a scaled editor and one rounding of 1/64 px (F0504). `tools/spec_check.py`, which accepts the seven values of `how`. A count of `input.platform` over the ten fixture files. The `onerror` entries of `view` and `extension` (all from `logException`: 11 programs of `extension` and 4 of `view` hold one, 36 none). The `view.walk` results of `motion`: a walk by character or by group ends in the 36 programs that hold one where the range returned equals the one given, and a vertical one never. Every op of the eight chunks was matched to a row by a script that names what is missing.
+
+Decided by the consultant, at S5 call 15.
