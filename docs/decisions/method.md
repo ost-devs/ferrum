@@ -5992,3 +5992,32 @@ The consultant, held in the call that decided Q225, at the boundary where `tools
 **Binding text.** `docs/parity/ferrum-view/plan.md` "Runs ordered" (*Design facts*, *What a surface reports*, *The window's rule, checked*) and the row of call 18; `docs/workflow/specification.md` §8 item 7 and §9 (S5); `.claude/agents/consultant.md` "Evidence"; `tools/spec_facts.py`, `tools/README.md`.
 
 **Checked against.** `python3 tools/spec_facts.py ferrum-view --dropped` on the working tree, and its function `dropped` on `design.md`, `raw/units.jsonl` and `raw/decisions.jsonl` of 50774a66^. `tools/spec_verify.py` `design-check` reads rows by `subject` and `claim`, so a row for an order needs no change of it. The ledger's rows 2038 to 2072, and the notes of its step rows for the figures of point 6. E330's 0 of 64: `docs/decisions/method.md`, the entry on M135; the runs beside that call: the ledger's row 2068.
+
+## 2026-12-31 · The interval review at the approval of `ferrum-view`'s specification: the design is read whole, set by set, before code is written from it
+The consultant, held in S5 call 18, at the boundary where `tools/ledger.py add step` prints METHOD REVIEW DUE. Its interval is lines 2073 to 2104 of the ledger.
+
+**Question.** *Design facts* read 40 of the design's 614 units and found a high mismatch in 8 of the 35 that say anything. Each is a sentence of mine that code would have been written from. How are the rest found, at what cost, and what makes them?
+
+**Decision.**
+1. *The design is read whole, in nine sets, each before the first code written from it* (`docs/parity/ferrum-view/plan.md` "Implementation", Steps). If the sample speaks for the rest, some hundred units still hold one. `tools/spec_verify.py design-draw --sections … --set …` draws a set and `design-check --set` checks it.
+   - *What makes it cheaper than the sample.* A set is a few whole sections, so what is read to understand one line serves the next. A statement that a replayed fixture shows is marked `shown` and gets no probe, since its replay is its proof. The work goes to the orders of Ferrum's own, which nothing else reads.
+   - *What is left out*: the sections whose results a run already compared with the browser, and those that say how the work is done.
+   - *When it stops*: after three sets, below one unit with a high mismatch in 20, the rest is sampled.
+   - *Text written meanwhile*: the tool compares by text, so a unit rewritten after its reading is in the last set again.
+2. *Asking me to list the cases was not enough.* That sentence entered my definition at ecd9bdff (18:03). The rule on the marked text was written anew at 0c359ed2 (19:42), with a list: a completion, a line, the whole document. The list holds changes of the document, and `set_state` is not one. So the sentence stays, because it costs nothing and gave that list, and it is not counted as the safeguard: the reader of point 1 is.
+   - *Where the eight were made*: seven in S5 calls 2 to 13, before the sentence; one after it. Four are rules for a class with a kind left out (the element that holds the focus, the button of a press, a replaced text, a read-only state). Two are equalities with a cm6 result argued and not run (two patterns joined, a marker equal by its handle). Two followed one path to its first end (a panic whose step made the document longer, a jump that takes the gutters out). `Checked against.` names runs only where an entry writes a plan step, so none of the eight had to show one.
+3. *Reading the left-out units against the design has paid again.* Six reasons that said less than the design does, and two rules of the core with no mutant (`docs/decisions/ferrum-view.md` "S5 call 18 (3)").
+4. *Two low escapes of tools.* The page kept a finger down between programs; one reader of `kept` was forgotten. Both causes are gone, and the first was answered by confirming all 5,021 kills again. Nothing is added.
+5. *A run that writes fixtures, on Opus 5.6, is priced at 270,000 and 20,000 an item.* The eight such runs since the move had 2 to 10 items (*Kept lines*, whose card counted mutants, taken as 2) and cost 297,000 to 515,000. This gives six of them within 0.94 to 1.08, one at 1.26 and one at 0.69. It replaces "100,000 plus 4,000 an item, times 1.3, times 1.8", under which their base was too low. It holds for the orders of this stage; part (a) of the stage's end settles the general rule.
+
+**Why.** An error found by the reader costs a sentence. Found by a fixture in the middle of a unit it costs a question, a call and a step run again. Found by nobody, it is a person whose keyboard stays in a panel after a click on their note. About half of the eight would have met a fixture; the others are orders to a surface, which no fixture of cm6 can hold.
+
+**Alternatives.** *Read it all now, before the approval.* Lost: it gives nothing the code needs before U0, and what the first units teach would not reach the later sections. *I read my own design again.* Lost: I wrote each of these with the source at hand. *Trust the fixtures.* Lost for what they do not hold. *A run cited beside every statement, by a check at the write.* Lost for now: 500 units have none, and a check would ask for a citation, not for a case left out; it comes back if the sets find mostly equalities argued and not run.
+
+**Confidence.** High that the rest holds more such errors; medium on the figure of a set, which has one run behind it. **Reopens.** The first three sets' rate; a high escape of the design found by a unit after its section was read.
+
+**Measured by.** E338 and E339. **Settled here**: E328 and E335 (refuted), E337 (held), E325 and E336 (partial). E330 waits for the end of the whole `tools/spec_check.py` from HEAD.
+
+**Binding text.** `docs/parity/ferrum-view/plan.md` "Implementation"; `docs/workflow/specification.md` §8 item 7; `tools/spec_verify.py`, `tools/README.md`.
+
+**Checked against.** `tools/spec_verify.py`, its functions `design_sections` and `design_check` run on a copy of the design: the nine sets hold 33 to 74 units, a name used twice and a section that does not exist are refused, a set without outcomes fails, the committed sample still passes. `git blame` of the eight lines at f312b4e3. `python3 .claude/hooks/guard.py paths verifier` on a set's outcomes file. The ledger's step rows of the eight runs for point 5.

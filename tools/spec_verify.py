@@ -10,7 +10,11 @@ every subject drawn has its outcome row, so that a verifier that reads part of w
     python3 tools/spec_verify.py <crate> design-draw --seed <n> --count <k>
                                                             draws k units of design.md and raw/decisions.jsonl, and writes
                                                             raw/verify-design/sample.json
-    python3 tools/spec_verify.py <crate> design-check       checks raw/verify-design/outcomes.jsonl against that sample
+    python3 tools/spec_verify.py <crate> design-draw --sections <n.n>[,<n.n> ...] --set <name>
+                                                            those sections of design.md whole, with the decision rows
+                                                            they name: raw/verify-design/<name>/sample.json
+    python3 tools/spec_verify.py <crate> design-check [--set <name>]
+                                                            checks the outcomes.jsonl beside that sample against it
     (either takes --base <dir>, a copy of docs/parity/<crate>/ read and written instead, for a trial)
 
 `draw`: for each chunk of the in-scope inventory rows (disposition not DROP), in sorted order, `random.Random(seed)`
@@ -61,7 +65,13 @@ the commit, since a later edit moves the lines. It never writes over a sample. `
 row in raw/verify-design/outcomes.jsonl, {"subject", "claim", "outcome": "ok"|"mismatch"|"none", "severity" (a
 mismatch only), "evidence"}: one row for each statement the unit makes of what cm6, a browser or a mirrored package
 does, or one row `none`, with an empty claim, for a unit that makes none. It prints the units with a statement, the
-statements, the mismatches by severity and the share of units with a high one.
+statements, the mismatches by severity and the share of units with a high one. `outcome` "shown": a replayed fixture
+whose program holds the case and whose output says the statement, named in `evidence`; it counts as `ok`.
+
+`design-draw --sections` (the same item, after a sample with two high mismatches or more): the units of the sections
+named (`4.8`; a `## 9.` heading's own lines are section `9`), and each decision row a line of them names; `unnamed` among
+the sections adds the rows no line of design.md names. A unit whose text an earlier sample or set holds is left out, so a
+unit rewritten since is read again. A set never writes over another.
 """
 import collections, glob, json, math, os, random, re, subprocess, sys
 
@@ -149,25 +159,51 @@ def design_draw(base, seed, count):
     print(f"{count} of {len(units)} units, {sum(len(units[i][1]) for i in got)} characters: {out}")
 
 
-def design_check(base):
-    d = os.path.join(base, "raw", "verify-design")
+def design_sections(base, name, wanted):
+    """Every unit of the sections named, and every decision row one of their lines names, that no sample or set before
+    this one holds (compared by text: a line's number moves, and a text rewritten since is read again)."""
+    d = os.path.join(base, "raw", "verify-design", name)
+    if os.path.exists(d): sys.exit(f"{d} exists: a second set takes another name")
+    old = {u["text"] for p in glob.glob(os.path.join(base, "raw", "verify-design", "**", "sample.json"), recursive=True)
+           for u in json.load(open(p, encoding="utf-8"))["units"]}
+    dec = {r["id"]: r["decision"] for r in rows(os.path.join(base, "raw", "decisions.jsonl"))}
+    got, seen, named, cur, line = [], set(), {}, None, 0
+    for line, l in enumerate(open(os.path.join(base, "design.md"), encoding="utf-8").read().split("\n"), 1):
+        m = re.match(r"#{2,3} (\d+(?:\.\d+)?)\.? ", l)
+        if m: cur = m.group(1); seen.add(cur); continue
+        for i in re.findall(r"view\.cm6\.\d+\.d\d+|[a-z]+\.cm6\.\d+\.d\d+", l): named.setdefault(i, set()).add(cur)
+        if cur in wanted and len(l) >= 80 and not l.startswith(("#", "|---", "<!--")): got.append((f"design:{line}", l))
+    bad = [w for w in wanted if w not in seen and w != "unnamed"]
+    if bad: sys.exit(f"design.md has no section {', '.join(bad)}")
+    got += [(f"decision:{i}", t) for i, t in dec.items() if named.get(i, set()) & set(wanted) or ("unnamed" in wanted and i not in named)]
+    left = [(s, t) for s, t in got if t not in old]
+    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    os.makedirs(d)
+    with open(os.path.join(d, "sample.json"), "w", encoding="utf-8") as f:
+        json.dump({"sections": wanted, "commit": commit, "units": [{"subject": s, "text": t} for s, t in left]}, f, ensure_ascii=False, indent=1)
+    print(f"{len(left)} units of sections {' '.join(wanted)} ({sum(s.startswith('decision:') for s, _ in left)} decision rows), {len(got) - len(left)} read before, "
+          f"{sum(len(t) for _, t in left)} characters: {d}")
+
+
+def design_check(base, name=""):
+    d = os.path.join(base, "raw", "verify-design", name)
     want = [u["subject"] for u in json.load(open(os.path.join(d, "sample.json"), encoding="utf-8"))["units"]]
     p, bad, by = os.path.join(d, "outcomes.jsonl"), [], collections.defaultdict(list)
     for n, r in enumerate(rows(p) if os.path.exists(p) else (), 1):
         o = r.get("outcome")
         if r.get("subject") not in want: bad.append(f"row {n}: subject {r.get('subject')!r} is not of the sample")
-        if o not in ("ok", "mismatch", "none"): bad.append(f"row {n}: outcome {o!r}")
+        if o not in ("ok", "shown", "mismatch", "none"): bad.append(f"row {n}: outcome {o!r}")
         if (o == "mismatch") != (r.get("severity") in ("high", "low")): bad.append(f"row {n}: severity {r.get('severity')!r} with outcome {o!r}")
-        if o in ("ok", "mismatch") and not (r.get("claim") and r.get("evidence")): bad.append(f"row {n}: a statement needs its claim and its evidence")
+        if o in ("ok", "shown", "mismatch") and not (r.get("claim") and r.get("evidence")): bad.append(f"row {n}: a statement needs its claim and its evidence")
         by[r.get("subject")].append(r)
     for s in want:
         if not by[s]: bad.append(f"{s}: no row")
         elif len(by[s]) > 1 and any(r.get("outcome") == "none" for r in by[s]): bad.append(f"{s}: `none` beside a statement")
-    said = [s for s in want if any(r.get("outcome") in ("ok", "mismatch") for r in by[s])]
+    said = [s for s in want if any(r.get("outcome") in ("ok", "shown", "mismatch") for r in by[s])]
     all_ = [r for s in said for r in by[s]]
     sev = collections.Counter(r.get("severity") for r in all_ if r.get("outcome") == "mismatch")
     high = sum(any(r.get("severity") == "high" for r in by[s]) for s in said)
-    print(f"{len(want)} units, {len(said)} with a statement, {len(all_)} statements: {sev['high']} high, {sev['low']} low; "
+    print(f"{len(want)} units, {len(said)} with a statement, {len(all_)} statements ({sum(r.get('outcome') == 'shown' for r in all_)} shown by a fixture): {sev['high']} high, {sev['low']} low; "
           f"units with a high one {high} of {len(said)}")
     for b in bad: print("FAIL", b)
     print("design sample: " + ("FAILED" if bad else "complete")); sys.exit(1 if bad else 0)
@@ -306,9 +342,11 @@ if __name__ == "__main__":
     if cmd == "draw" and "--seed" in a:
         if ("--drawn-only" in a) != ("--exclude" in a): sys.exit("--drawn-only and --exclude <sample.json> go together")
         draw(crate, base, int(a[a.index("--seed") + 1]), a[a.index("--exclude") + 1] if "--exclude" in a else None, "--mutants" in a)
+    elif cmd == "design-draw" and "--sections" in a and "--set" in a:
+        design_sections(base, a[a.index("--set") + 1], a[a.index("--sections") + 1].split(","))
     elif cmd == "design-draw" and "--seed" in a and "--count" in a:
         design_draw(base, int(a[a.index("--seed") + 1]), int(a[a.index("--count") + 1]))
-    elif cmd == "design-check": design_check(base)
+    elif cmd == "design-check": design_check(base, a[a.index("--set") + 1] if "--set" in a else "")
     elif cmd == "check":
         kind = a[a.index("--kind") + 1] if "--kind" in a else None
         if kind not in (None, "drawn", "contracts"): sys.exit(f"--kind {kind!r}: drawn or contracts")

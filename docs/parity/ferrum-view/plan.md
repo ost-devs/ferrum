@@ -285,6 +285,25 @@ The orchestrator changes the tools before U0. Each change is accepted when it ha
 
 All at effort `high`: no deterministic check shows every error of any of them. One worker at a time, because a half-written module stops the build and the replay of whoever else works in the tree, and a worktree has no harness and no mirrors. The orchestrator's tools and cards run beside a worker.
 
+**The design, read whole.** The sample of the design found a high mismatch in 8 of its 35 units with a statement (`docs/decisions/method.md` "2026-12-31 · The interval review at the approval of `ferrum-view`'s specification"). So each section is read before code is written from it, by one `verifier` a set, on the card of *Design facts* with the outcome `shown` added (`docs/workflow/specification.md` §8 item 7). The orchestrator draws each set when its turn comes, `python3 tools/spec_verify.py ferrum-view design-draw --sections <sections> --set <name>`, and commits it; the run passes `design-check --set <name>` before it reports.
+
+| Set | Sections | Read before |
+|---|---|---|
+| `errors` | 1, 1.1, 1.2, 1.3, 1.4, 1.6, 2 | U0 |
+| `core` | 9, 9.2, 9.3, 9.4, 9.6, 9.7 | U0 |
+| `geometry` | 3, 3.1, 3.2, 3.3, 10, 10.1, 10.2, 10.3, 10.4 | U0 |
+| `drawn` | 5, 5.1, 5.4, 5.5, 6, 6.1, 6.2, 6.3, 7, 7.1, 7.2, 7.3, 7.4 | U1 |
+| `content` | 3.5, 3.6, 6.4, 6.5, 6.6, 6.7 | U3 |
+| `rest` | unnamed (the decision rows no section names) | U3 |
+| `press` | 4, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7 | U6 |
+| `text` | 4.8, 4.10, 4.11, 4.12 | U6 |
+| `parts` | 3.4, 8, 8.1, 8.2, 8.3, and every section of the sets before it, of which the tool leaves only the text written since | U8 |
+
+- *Not read:* 5.2, 5.3 and 5.6, whose results *Theme resolution* ran in the browser; 11.1, whose rules the target `surface` compares with 861 programs of the page; 1.5, 4.9, 9.1, 9.5, 11.2 to 11.4, 12 and 13, which say how Ferrum's own work is done, or replace a mechanism whose result the fixtures compare.
+- *Figure:* 420,000 a set, the factor of Opus 5.6 included: 180,000, and 5,400 for each statement probed, which the sample's 57 give; 1,500 for one shown by a fixture, a guess the first set tests. The nine come to 3.8 million.
+- *What was found* goes to one consultant call a set, before the step the table names. A correction that a fixture can show also gets one, through the chunk's generator.
+- *When it stops being worth it:* after `errors`, `core` and `geometry` the consultant reads the rate. Below one unit with a high mismatch in 20 read, the sets that remain are sampled, 15 units each, and read whole only where that finds one.
+
 **U0, the skeleton.** An `implementer`, two runs in sequence. (a) the crate and the workspace member; the modules cm6 has no file for (`error`, `pattern`, `surface`, `event`, `element`, `drawn`, `style`) and the values (`attributes`, `decoration`, `heightmap`, `bidi`, `dom`). (b) every other module of `design.md` §9.1, `__test` with what the `test` and `identity` rows of `raw/replay.jsonl` need, and `docs/parity/ferrum-view/implementation.md`. Every public item has its signature, doc comment, annotations and `# Panics` text; every body is `todo!()`. The facets are defined in the order of `design.md` §9.6. Each method of `Surface` lists the cm6 call sites it replaces. Check: `impl_check skeleton`. Then a consultant call approves the signatures against `design.md` §1.6, §9 and §10.
 
 **R, the replayer's core.** A `test-writer`. It reads `ferrum-state`'s replayer where it is, and copies none of it: the test target of this crate declares `#[path = "../../ferrum-state/tests/replay"] mod replay { … }` with the modules it uses, whose own paths (`crate::replay::…`) then hold as written, and its own modules sit beside it. So `ferrum-state`'s language, conversions, driver and ops have one text. Its items:
@@ -349,7 +368,7 @@ Tokens, as `docs/workflow/README.md` §5 counts them; the price is the figure ti
 | a round of a check that is wrong | 60 | 110 each, counted apart |
 | what a unit found | 40, and 40 for each case | 70 and 70 |
 
-The 39 runs come to about 25 million. With some 20 rounds, the units' findings and some 25 consultant calls at 430,000, the stage is expected at about 39 million, against 64.6 for the specification so far.
+The 39 runs come to about 25 million, and the nine readings of the design to 3.8. With some 20 rounds, the units' findings and some 30 consultant calls at 430,000, the stage is expected at about 45 million, against 64.6 for the specification so far.
 
 A run above 200,000 before the factor is not cut further where a cut would only repeat the fixed part. It marks a checkpoint at each group of ops or each file.
 
