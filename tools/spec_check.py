@@ -443,6 +443,12 @@ def coverage_entries(base):
     return set(re.findall(r"`([^`\s]+:\d+)`", m.group(1))) if m else None
 
 
+def scope_lines(u):
+    """The line ranges of a unit of a chunk's scope: the unit's own, or, of a unit disposed DROP whose row has `kept`,
+    those lines alone (tools/chunk_checks.py `kept`): the rest of it is left out, its reason the disposition."""
+    return [tuple(x) for x in u.get("kept") or [(u["line"], u.get("end", u["line"]))]]
+
+
 def dropped_sites(crate, chunks, sites):
     """For a crate with raw/functions.jsonl (None without it): the `<file>:<line>` of each site that no unit of any
     chunk's scope holds and a unit out of scope by a DROP holds (its own disposition in raw/units.jsonl, or every
@@ -456,7 +462,7 @@ def dropped_sites(crate, chunks, sites):
     disp = {r["id"]: r.get("disposition") for r in d["inv"]}
     held = collections.defaultdict(list)
     for c in chunks:
-        for u in cc.scope(cc.load(crate, c, None), c)[0]: held[u["file"]].append((u["line"], u.get("end", u["line"])))
+        for u in cc.scope(cc.load(crate, c, None), c)[0]: held[u["file"]] += scope_lines(u)
     def drop(u):
         ud = d["udisp"].get((u["file"], u["line"], u["symbol"]), {})
         return cc.dropped(ud.get("disposition")) or bool(u["reached_from"]) and all(cc.dropped(disp.get(r)) for r in u["reached_from"])
@@ -907,7 +913,7 @@ def main():
             for c in only:
                 units, _ = chunk_checks.scope(chunk_checks.load(crate, c, None), c)
                 spans = collections.defaultdict(list)
-                for u in units: spans[u["file"]].append((u["line"], u.get("end", u["line"])))
+                for u in units: spans[u["file"]] += scope_lines(u)
                 owed = sorted({(s["file"], s["line"]) for s in sites if any(a <= s["line"] <= b for a, b in spans.get(s["file"], ()))
                                and f"{s['file']}:{s['line']}" not in noted | entries})
                 if run_cov is not None:
