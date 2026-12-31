@@ -88,7 +88,7 @@ Kinds and their keys (date defaults to today; numbers are parsed):
                                                                      review, part (a) of a stage's end, as its report says),
                                                                      else `none`; absent on other roles; after each step row,
                                                                      `add` prints METHOD REVIEW DUE when the worker runs since
-                                                                     the last such row reach 1,000,000 tokens, and `report
+                                                                     the last such row reach 1,800,000 tokens, and `report
                                                                      --brief` prints the same line (M62's interval review was
                                                                      passed unseen at 1,000,000 and called at 3,180,426: 2026-12-20)
   escape   crate defect class severity made_in found_in cause fix recurs [question] [note]
@@ -212,7 +212,7 @@ def add(kind, pairs):
     if kind == "step": review_due()
 
 
-REVIEW_EVERY = 1_000_000  # docs/workflow/README.md §7 item 2 (M62)
+REVIEW_EVERY = 1_800_000  # docs/workflow/README.md §7 item 2 (M62); 1,000,000 before runs on Opus 5.6
 
 
 def review_due():

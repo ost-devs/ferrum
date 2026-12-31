@@ -7,6 +7,10 @@ every subject drawn has its outcome row, so that a verifier that reads part of w
                                                             checks the verify-*.jsonl beside the sample against it
     python3 tools/spec_verify.py <crate> mismatches [--sample <sample.json>] --chunk <c> ... [--part 1|2]
                                                             the mismatches an item 4 run fixes, with their notes
+    python3 tools/spec_verify.py <crate> design-draw --seed <n> --count <k>
+                                                            draws k units of design.md and raw/decisions.jsonl, and writes
+                                                            raw/verify-design/sample.json
+    python3 tools/spec_verify.py <crate> design-check       checks raw/verify-design/outcomes.jsonl against that sample
     (either takes --base <dir>, a copy of docs/parity/<crate>/ read and written instead, for a trial)
 
 `draw`: for each chunk of the in-scope inventory rows (disposition not DROP), in sorted order, `random.Random(seed)`
@@ -49,6 +53,15 @@ plus, for `claims`, "uncrossed": true|false on a mismatch; for `contract`, "via"
 "override"|"other"}, how the unit the row names reaches each callee of its `via` at its code (M121: a call at the
 unit; a function handed on as a value; an instance passed where its members may run; a call of a base member an
 override may run). Subjects: an item id, a behavior id, `contracts:<chunk>:<n>`, `coverage:<file>:<line>`.
+
+`design-draw` (docs/workflow/specification.md §8 item 7): the units are each line of design.md that is no heading and
+holds 80 characters or more (a paragraph, a bullet, a row of a table), keyed `design:<line>`, and each row of
+raw/decisions.jsonl, keyed `decision:<id>`; `random.Random(seed).sample` of k of them, written with their text and
+the commit, since a later edit moves the lines. It never writes over a sample. `design-check`: every unit drawn has a
+row in raw/verify-design/outcomes.jsonl, {"subject", "claim", "outcome": "ok"|"mismatch"|"none", "severity" (a
+mismatch only), "evidence"}: one row for each statement the unit makes of what cm6, a browser or a mirrored package
+does, or one row `none`, with an empty claim, for a unit that makes none. It prints the units with a statement, the
+statements, the mismatches by severity and the share of units with a high one.
 """
 import collections, glob, json, math, os, random, re, subprocess, sys
 
@@ -119,6 +132,45 @@ def draw(crate, base, seed, exclude=None, mutants=False):
     print(f"DROP rows {len(sample['drop'])}; contract rows {len(sample['contracts'])}; coverage sites {len(sample['coverage'])}")
     if mutants: print("mutants with an equivalent drawn: " + ("; ".join(f"{c} {len(v)} ({', '.join(map(str, v))})" for c, v in drawn_m.items()) or "none"))
     print("wrote raw/verify-sample.json")
+
+
+def design_draw(base, seed, count):
+    out = os.path.join(base, "raw", "verify-design", "sample.json")
+    if os.path.exists(out): sys.exit(f"{out} exists: a second sample takes another directory")
+    text = open(os.path.join(base, "design.md"), encoding="utf-8").read().split("\n")
+    units = [(f"design:{i}", l) for i, l in enumerate(text, 1) if len(l) >= 80 and not l.startswith(("#", "|---", "<!--"))]
+    units += [(f"decision:{r['id']}", r["decision"]) for r in rows(os.path.join(base, "raw", "decisions.jsonl"))]
+    if count > len(units): sys.exit(f"--count {count}: {len(units)} units")
+    got = sorted(random.Random(seed).sample(range(len(units)), count))
+    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        json.dump({"seed": seed, "commit": commit, "of": len(units), "units": [{"subject": units[i][0], "text": units[i][1]} for i in got]}, f, ensure_ascii=False, indent=1)
+    print(f"{count} of {len(units)} units, {sum(len(units[i][1]) for i in got)} characters: {out}")
+
+
+def design_check(base):
+    d = os.path.join(base, "raw", "verify-design")
+    want = [u["subject"] for u in json.load(open(os.path.join(d, "sample.json"), encoding="utf-8"))["units"]]
+    p, bad, by = os.path.join(d, "outcomes.jsonl"), [], collections.defaultdict(list)
+    for n, r in enumerate(rows(p) if os.path.exists(p) else (), 1):
+        o = r.get("outcome")
+        if r.get("subject") not in want: bad.append(f"row {n}: subject {r.get('subject')!r} is not of the sample")
+        if o not in ("ok", "mismatch", "none"): bad.append(f"row {n}: outcome {o!r}")
+        if (o == "mismatch") != (r.get("severity") in ("high", "low")): bad.append(f"row {n}: severity {r.get('severity')!r} with outcome {o!r}")
+        if o in ("ok", "mismatch") and not (r.get("claim") and r.get("evidence")): bad.append(f"row {n}: a statement needs its claim and its evidence")
+        by[r.get("subject")].append(r)
+    for s in want:
+        if not by[s]: bad.append(f"{s}: no row")
+        elif len(by[s]) > 1 and any(r.get("outcome") == "none" for r in by[s]): bad.append(f"{s}: `none` beside a statement")
+    said = [s for s in want if any(r.get("outcome") in ("ok", "mismatch") for r in by[s])]
+    all_ = [r for s in said for r in by[s]]
+    sev = collections.Counter(r.get("severity") for r in all_ if r.get("outcome") == "mismatch")
+    high = sum(any(r.get("severity") == "high" for r in by[s]) for s in said)
+    print(f"{len(want)} units, {len(said)} with a statement, {len(all_)} statements: {sev['high']} high, {sev['low']} low; "
+          f"units with a high one {high} of {len(said)}")
+    for b in bad: print("FAIL", b)
+    print("design sample: " + ("FAILED" if bad else "complete")); sys.exit(1 if bad else 0)
 
 
 def want_all(s, beh, inv, fchunk):
@@ -254,6 +306,9 @@ if __name__ == "__main__":
     if cmd == "draw" and "--seed" in a:
         if ("--drawn-only" in a) != ("--exclude" in a): sys.exit("--drawn-only and --exclude <sample.json> go together")
         draw(crate, base, int(a[a.index("--seed") + 1]), a[a.index("--exclude") + 1] if "--exclude" in a else None, "--mutants" in a)
+    elif cmd == "design-draw" and "--seed" in a and "--count" in a:
+        design_draw(base, int(a[a.index("--seed") + 1]), int(a[a.index("--count") + 1]))
+    elif cmd == "design-check": design_check(base)
     elif cmd == "check":
         kind = a[a.index("--kind") + 1] if "--kind" in a else None
         if kind not in (None, "drawn", "contracts"): sys.exit(f"--kind {kind!r}: drawn or contracts")

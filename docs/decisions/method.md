@@ -5859,3 +5859,28 @@ Points 11 and 12: high, both seen failing and then passing. Point 13: high that 
 **Checked against.** `tools/oracle_patch.py` `clauses` (the classes, the claim, and that a `differ` line no clause names fails); `bash docs/parity/ferrum-state/conformance/panics-clauses/run.sh`, whose output is `clauses.out`, run on the crate now and at de659b88 with the same outcomes; `bash docs/parity/ferrum-state/conformance/panics-clauses/blind-copy.sh`, whose copy compiles; `python3 .claude/hooks/guard.py paths implementer` on `.scratch/panics-blind/`; the ledger's rows of delta/ID, V, ID2 and V2.
 
 Decided by the consultant, at S5 call 14 of `ferrum-view`.
+
+## 2026-12-31 · The interval review before S5 call 15: what a run on Opus 5.6 costs, the design read against cm6, and the defects since the last review
+
+The consultant, kind `method`, at the step boundary where `tools/ledger.py add step` printed METHOD REVIEW DUE: 1,034,920 tokens of worker runs since "2026-12-30 · The interval review before S5 call 8", in four runs (*Input fix*, *Input lengths*, the blind `# Panics` text, a researcher of call 11), beside S5 calls 8 to 14. Its points are written as they are decided, each batch in its own commit.
+
+**Question.** What do the first runs on Opus 5.6 show against their figures (E322)? Which step made each defect found since the last review, and what stops its kind? What else has come due?
+
+**Decision.**
+1. *A run on Opus 5.6 ends 1.8 times as large as its figure, at no more cost (E322 refuted).* Ten runs stand against a figure: S5 calls 8 to 14 at 1.88, 2.34, 1.66, 2.02, 1.50, 1.76 and 2.16, *Input fix* 2.23, *Input lengths* 1.78, the blind text 1.45. The median is 1.83. The seven S5 calls on Opus 5.5 stood at 1.19.
+   - *Why.* It is not the text: a consultant call's first request is 51,000 tokens on 5.6 and 54,000 on 5.5. It is how the model works: calls 8 to 14 took in 640,000 to 1,050,000 characters of tool results in 33 to 67 requests, where calls 2 to 6 took in 200,000 to 440,000 in 53 to 85. It reads more at once.
+   - *What it costs.* What a run consumed over all its requests did not grow: a median of 9.1 million tokens for calls 8 to 14 against 10.4 million for calls 2 to 7. The size is the context the run held, not its price.
+   - *What changes.* A figure for a run on Opus 5.6 is what the rule gives, times 1.8. The limits above which a card is cut stay compared with the figure before that factor. A cut was cheaper than a compaction when it was measured on Opus 5.5; here *Input fix* read 43,000 tokens again after its compaction and *Input lengths*, which had written everything, about nothing, while each had read 90,000 to 118,000 before its first written line, which is what a second run would repeat.
+   - The review within a stage comes at 1,800,000 tokens of worker runs and no longer at 1,000,000: the same work between two reviews, in the new size.
+2. *The design is read against cm6 by someone who did not write it, on a drawn sample, before it is approved.* Of the statements of S5 calls 7 to 14 about what cm6 or the browser does, about fourteen have since been given to a worker to record. Four were wrong or said more than their evidence:
+
+   | Statement | What a run shows |
+   |---|---|
+   | call 7: a press on a shown selection keeps it for the primary button alone | it does for the middle and the secondary one too, and Shift extends it (high: a right click would have lost the selected text) |
+   | call 8: `input` mutant 292 survives | F0710 kills it |
+   | call 12: after a touch, the second and third click give `rangeForClick`'s range | the ends are the same and the mark `undirectional` is not (Q206) |
+   | call 14, in the plan: every geometry query fails while a scroll target lies past the end | a query fails only while a measure is scheduled |
+
+   Each was caught because a run happened to be ordered on it. `docs/parity/ferrum-view/design.md` has some 390 paragraphs and rows, and `raw/decisions.jsonl` 70, and no step reads the rest: `docs/workflow/README.md` §1 promises that a sample measures the decisions that rest on a false fact, and the two samples of S4 came before S5 wrote any. A wrong statement on which a fixture exists shows at the replay; one no fixture records shows nowhere. So a `verifier` reads a drawn sample of the design and of the decision rows, *Design facts* in the plan's "Runs ordered", and call 18 reads its rates.
+
+**Checked against, points 1 and 2.** `python3 tools/ledger.py usage <transcript> --breakdown` on S5 calls 2 to 14, and `--timeline` on *Input fix* and *Input lengths* (their first writes at requests 10 and 8, their compactions at 256,633 and 272,336 tokens, what each read after). The figures: the rows of `plan.md` "S5: the calls" as they stood, and the step rows' notes. The four statements: `docs/parity/ferrum-view/oracle/cm6/input/probe-press-rest.mts` (its last line prints `anchor..head`), `probe-editorview-shrink.ts` as call 14's record quotes it, the reports of both runs. `tools/spec_verify.py` `design_draw` and `design_check`, run on a copy: 531 units, 48 drawn; the check fails with no outcomes, passes with one row a unit, and fails again with a severity or a row taken away. `python3 .claude/hooks/guard.py paths verifier docs/parity/ferrum-view/raw/verify-design/outcomes.jsonl`: inside the role's write rules.
