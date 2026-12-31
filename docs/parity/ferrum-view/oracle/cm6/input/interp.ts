@@ -572,6 +572,20 @@
 //   {from: r.from, to: r.to, insert: text + ")"}, range: a cursor after the text}, with the user event "input.type", and
 //   returns true: a pair inserted at every cursor, as mirrors/cm6/autocomplete/src/closebrackets.ts handleOpen does at
 //   empty ranges.
+//
+// A selection the platform makes (docs/parity/ferrum-view/oracle/cm6/input/gen-fix-6.ts; the card's section "the window's
+// rule: input", item 4): a selection handle, a long press, "Select all" of a system menu, a screen reader
+// (docs/parity/ferrum-view/design.md §4.11).
+//   page.select {view: expr, anchor, head, unfocused?}   [undefined] {harness, internal}: getSelection().setBaseAndExtent(a.node, a.offset,
+//                                   h.node, h.offset) of a = view.domAtPos(anchor) and h = view.domAtPos(head), the
+//                                   browser's selection moved with no key, pointer or touch event, then
+//                                   view.observer.flush(), which reads it into the view now, as page.collapseIn and
+//                                   view.observerFlush do for a widget's text. anchor, head (pos): both in text the view
+//                                   has drawn (the op throws for one outside view.viewport). The browser queues its own
+//                                   selectionchange, which finds the selection already read. Chromium gives the focus
+//                                   to an editable element its selection enters when the page has the focus; with
+//                                   unfocused true the content is blurred before the flush, as in a window without the
+//                                   focus, where the browser gives none
 import {EditorView, ViewPlugin, Decoration, WidgetType, keymap, dropCursor, rectangularSelection, crosshairCursor, lineNumbers,
   gutter, placeholder, highlightSpecialChars} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, StateField, Transaction, RangeSet, ChangeSet, Text} from "@codemirror/state"
@@ -1209,6 +1223,15 @@ o("dom.textRange", ["harness"], (a, p) => {
 
 // item 4 fix, part 2
 o("page.collapseIn", ["harness"], a => { getSelection()!.collapse(document.querySelector(a.selector)!.firstChild!, a.offset); return undefined })
+o("page.select", ["harness", "internal"], (a, p) => {
+  const v = p.ev(a.view) as EditorView, {from, to} = v.viewport
+  for (const pos of [a.anchor, a.head]) if (pos < from || pos > to) throw new Error(`page.select: ${pos} is not drawn (${from}..${to})`)
+  const anchor = v.domAtPos(a.anchor), head = v.domAtPos(a.head)
+  getSelection()!.setBaseAndExtent(anchor.node, anchor.offset, head.node, head.offset)
+  if (a.unfocused) v.contentDOM.blur()
+  ;(v as any).observer.flush()
+  return undefined
+})
 o("dropcursor.countReads", ["internal"], (a, p) => {
   const v = p.ev(a.view) as EditorView, inst = v.plugin((dropCursor() as any[])[1]) as any, cell = {n: 0}, orig = inst.measureReq.read
   const read = (...args: any[]) => { cell.n++; return orig(...args) }

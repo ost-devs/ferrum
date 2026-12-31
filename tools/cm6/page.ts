@@ -36,6 +36,10 @@
 //                               scale 2 gave visualViewport.height 300 under innerHeight 600, 2026-12-24); the
 //                               layout viewport and client rectangles stay as they were; 1 again at the next
 //                               program's document
+//   page.media {media}          between [undefined] the page's CSS media becomes media ("print"), and the window's own
+//                               again with "" (Emulation.setEmulatedMedia): the queries of matchMedia and their
+//                               change events follow, as when the browser prints; beforeprint does not fire; the
+//                               window's own again at the next program's document
 // Before and after a between op the runner lets the page settle (two of the browser's rendering frames, then two task
 // turns of the real clock): what the steps before it left the browser to deliver comes before the input, and
 // before the next step, so that the browser's own events (input, selectionchange, mutation records,
@@ -59,7 +63,7 @@ const clock = (): Clock => {
 /** Register the browser ops on a chunk's language. */
 export function browserOps(lang: Language): Language {
   lang.op("clock.advance", ["harness"], a => { if (typeof a.ms != "number" || !(a.ms >= 0)) throw new Error("clock.advance: ms must be a number >= 0"); clock().advance(a.ms); return undefined })
-  for (const name of ["input.key", "input.text", "input.compose", "input.mouse", "input.wheel", "input.touch", "page.resize", "page.visualViewport"]) lang.op(name, ["harness"], () => undefined, {between: true})
+  for (const name of ["input.key", "input.text", "input.compose", "input.mouse", "input.wheel", "input.touch", "page.resize", "page.visualViewport", "page.media"]) lang.op(name, ["harness"], () => undefined, {between: true})
   return lang
 }
 

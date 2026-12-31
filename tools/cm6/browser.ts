@@ -22,7 +22,7 @@
 // - Pages per platform (property 6): the user agent and navigator.platform of linux, mac, windows, android, ios, safari
 //   or gecko (`UA`), and for the last four navigator.vendor and maxTouchPoints, set before cm6's module runs; the
 //   Chrome ones with the browser's own major version. The window is 800 by 600 at every document's start, whatever an
-//   earlier program's page.resize or page.visualViewport left. Programs run on up to FERRUM_PAGES pages of a platform at
+//   earlier program's page.resize, page.visualViewport or page.media left. Programs run on up to FERRUM_PAGES pages of a platform at
 //   once (default the machine's cores, at most 4), each in a fresh document (property 9), so a program's output does
 //   not depend on the page it ran on: `run` and `replayOne` may be called without awaiting the one before.
 // - A program that does not end (property 10): every evaluation of a program carries the wall time left of its limit,
@@ -71,8 +71,8 @@ const UA: Record<Platform, {ua: string, platform: string, vendor?: string, touch
 }
 const shim = (p: Platform) => [UA[p].vendor != null ? `Object.defineProperty(Navigator.prototype, "vendor", {get: () => ${JSON.stringify(UA[p].vendor)}, configurable: true});` : "",
   UA[p].touch != null ? `Object.defineProperty(Navigator.prototype, "maxTouchPoints", {get: () => ${UA[p].touch}, configurable: true});` : ""].join("")
-/** The page's window and visual viewport at the start of every document: page.resize and page.visualViewport (page.ts)
- * change them for the rest of a program only, since the emulation outlives a navigation. */
+/** The page's window and visual viewport at the start of every document: page.resize, page.visualViewport and page.media
+ * (its CSS media; page.ts) change them for the rest of a program only, since the emulation outlives a navigation. */
 const WINDOW = {width: 800, height: 600, deviceScaleFactor: 1, mobile: false}
 const PAGE = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;font-size:16px}` +
   `#editor{position:absolute;left:0;top:0;width:600px;height:400px}</style></head><body><div id="editor"></div></body></html>`
@@ -210,7 +210,7 @@ const NO_LIMIT = 60000
 class Page {
   /** Whether a program ran in the page's current realm: the next one loads a fresh document first (property 9). */
   used = false
-  /** Whether a program changed the window or the visual viewport (page.resize, page.visualViewport): the next
+  /** Whether a program changed the window, the visual viewport or the media (page.resize, page.visualViewport, page.media): the next
    * document sets them back first. */
   resized = false
   /** The URL the page went to while a program ran or after it, and the last trusted input sent to it (M133). */
@@ -269,6 +269,12 @@ class Page {
         if (!(s.scale >= 1)) throw new Error("page.visualViewport: scale must be a number >= 1")
         this.resized = true
         await this.send("Emulation.setPageScaleFactor", {pageScaleFactor: s.scale})
+        break
+      }
+      case "page.media": {
+        if (s.media != "print" && s.media != "") throw new Error('page.media: media must be "print" or ""')
+        this.resized = true
+        await this.send("Emulation.setEmulatedMedia", {media: s.media})
         break
       }
       default: throw new Error(`browser: no runner action for the between op ${s.op}`)
@@ -507,6 +513,7 @@ export class Runner {
     if (page.resized || !page.used) {
       await page.send("Emulation.setDeviceMetricsOverride", WINDOW)
       await page.send("Emulation.setPageScaleFactor", {pageScaleFactor: 1})
+      await page.send("Emulation.setEmulatedMedia", {media: ""})
       page.resized = false
     }
     const {frameId} = await page.send("Page.navigate", {url: "about:blank"})
