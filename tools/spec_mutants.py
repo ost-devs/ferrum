@@ -7,6 +7,7 @@ the chunk's units no fixture pins.
     python3 tools/spec_mutants.py <crate> <chunk> --set-survived <id>,... --why <text>
     python3 tools/spec_mutants.py <crate> <chunk> --rescope
     python3 tools/spec_mutants.py <crate> <chunk>|all --check
+    python3 tools/spec_mutants.py <crate> <chunk>|all --confirm
     python3 tools/spec_mutants.py <crate> <chunk>|all --standing --salts <n>,...
     (each takes --raw <dir>, a copy of docs/parity/<crate>/raw/ read and written instead, for a trial)
 
@@ -34,6 +35,10 @@ naming a behavior of raw/behaviors.jsonl whose own golden_note names the row's s
 (`<file>:<line>`, as tools/spec_check.py reads a coverage site's), and the fixture of every `killed` or `timeout` row is one of
 fixtures/<chunk>.jsonl (a fixture removed takes its kills with it: run those ids again with --write); printed per
 chunk: the survivors settled by `equivalent`, by `golden_note`, and those not, each listed; exit 1 when any is not.
+
+--confirm: every committed `killed` or `timeout` row run again on the one fixture that ended it, alone, at the row's own limit; a
+row whose output there is the recorded one is printed (its kill was not the mutant's work: input that another program left
+down in the page once gave one) and is run again with --ids <id> --write. No committed file is written; exit 1 when any is.
 
 Ids (Q201): a committed row's id names its site (file, line, symbol, kind, operator, and its place among the rows of
 the same site), not its place in the generated list, so an id stays when a unit is disposed DROP and leaves the chunk's
@@ -214,7 +219,12 @@ def main():
         chunks = sorted(f[:-len("-mutants.jsonl")] for f in os.listdir(raw) if f.endswith("-mutants.jsonl")) if chunk == "all" else [chunk]
         ok = [standing(crate, c, raw, [int(x) for x in opt("--salts").split(",")]) for c in chunks]
         sys.exit(0 if all(ok) else 1)
-    if chunk == "all": sys.exit("all goes only with --check or --standing")
+    if "--confirm" in a and chunk == "all":
+        chunks = sorted(f[:-len("-mutants.jsonl")] for f in os.listdir(raw) if f.endswith("-mutants.jsonl"))
+        rest = [x for x in a[2:]]
+        codes = [subprocess.run([sys.executable, os.path.abspath(__file__), crate, c, *rest], cwd=ROOT).returncode for c in chunks]
+        sys.exit(1 if any(codes) else 0)
+    if chunk == "all": sys.exit("all goes only with --check, --confirm or --standing")
     if "--set-survived" in a:
         if not opt("--why"): sys.exit("--set-survived needs --why <text>")
         return set_survived(os.path.join(raw, f"{chunk}-mutants.jsonl"), {int(x) for x in opt("--set-survived").split(",")}, opt("--why"))
@@ -256,6 +266,21 @@ def main():
     after = max(row.values(), default=-1) + 1  # a site the rows do not hold gets an id past every id used
     out_id = {gen[k]: row.get(k, after + gen[k]) for k in gen} if row else {}
     in_id = {v: k for k, v in out_id.items()}
+    if "--confirm" in a:
+        ended = {r["id"]: r for r in rows(held) if r["outcome"] in ("killed", "timeout")}
+        lost = [i for i in ended if i not in in_id]
+        if lost: sys.exit(f"{chunk}: rows of no mutant in the chunk's scope: {', '.join(map(str, lost[:20]))}")
+        pairs, res = os.path.join(work, "pairs.json"), os.path.join(work, "confirm.jsonl")
+        json.dump([{"id": in_id[i], "fixture": r["fixture"], "cut": r.get("cut", 10), "min_ms": r.get("min_ms", 1000)} for i, r in ended.items()], open(pairs, "w"))
+        r = subprocess.run(["npx", "tsx", "--tsconfig", tsconfig, os.path.join(ROOT, "tools", "cm6", "mutants.mts"), crate, chunk,
+                            "--copy", copy, "--mutants", mpath, "--out", res, "--pairs", pairs], cwd=ROOT)
+        if r.returncode: sys.exit(r.returncode)
+        got = {out_id[q["id"]]: q for q in rows(res)}
+        false = [i for i in ended if not got.get(i, {}).get("differs")]
+        turned = [i for i in ended if i in got and got[i]["differs"] and got[i]["timeout"] != (ended[i]["outcome"] == "timeout")]
+        for i in false: print(f"  not confirmed {i} {ended[i]['file'].replace('mirrors/cm6/', '')}:{ended[i]['line']} {ended[i]['symbol']} {ended[i]['kind']} {ended[i]['op']}: {ended[i]['outcome']} by {ended[i]['fixture']}")
+        print(f"{chunk}: {len(ended)} rows run again on their fixture alone, {len(false)} not confirmed; killed in one run and cut off in the other: {', '.join(map(str, turned)) or 'none'}")
+        sys.exit(1 if false else 0)
     trial = any(k in a for k in ("--ids", "--draw", "--every", "--fixtures", "--write"))
     cut, min_ms = float(opt("--cut") or 10), float(opt("--min-ms") or 1000)
     cut, min_ms = (int(x) if x == int(x) else x for x in (cut, min_ms))

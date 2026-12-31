@@ -213,6 +213,11 @@ class Page {
   /** Whether a program changed the window, the visual viewport or the media (page.resize, page.visualViewport, page.media): the next
    * document sets them back first. */
   resized = false
+  /** The finger and the mouse buttons a program left down (one that throws or is cut off between its press and its release):
+   * the browser keeps them past the document, and with a finger left down 24 of 75 fixtures of `input` that ran next on
+   * the page gave another output. The next document lifts them first (`release`). A key left down reached none of the 75. */
+  private finger = false
+  private buttons = new Map<string, {x: number, y: number}>()
   /** The URL the page went to while a program ran or after it, and the last trusted input sent to it (M133). */
   left: string | null = null
   lastInput = "no trusted input"
@@ -250,12 +255,16 @@ class Page {
       }
       case "input.text": await this.send("Input.insertText", {text: s.text}); break
       case "input.compose": await this.send("Input.imeSetComposition", {text: s.text, selectionStart: s.start, selectionEnd: s.end}); break
-      case "input.mouse": await this.send("Input.dispatchMouseEvent", {type: s.type, x: s.x, y: s.y, button: s.button ?? "left", clickCount: s.clickCount ?? 1, modifiers: m}); break
+      case "input.mouse":
+        if (s.type == "mousePressed") this.buttons.set(s.button ?? "left", {x: s.x, y: s.y})
+        else if (s.type == "mouseReleased") this.buttons.delete(s.button ?? "left")
+        await this.send("Input.dispatchMouseEvent", {type: s.type, x: s.x, y: s.y, button: s.button ?? "left", clickCount: s.clickCount ?? 1, modifiers: m}); break
       // Chromium rejects a mouseWheel without deltaX and deltaY, so the wheel is its own op
       case "input.wheel": await this.send("Input.dispatchMouseEvent", {type: "mouseWheel", x: s.x, y: s.y, deltaX: s.deltaX ?? 0, deltaY: s.deltaY ?? 0, modifiers: m}); break
       case "input.touch": {
         const type = ({start: "touchStart", move: "touchMove", end: "touchEnd", cancel: "touchCancel"} as any)[s.type]
         if (!type) throw new Error(`input.touch: type must be start, move, end or cancel, not ${s.type}`)
+        this.finger = (s.type == "start" || s.type == "move") && (s.points ?? []).length > 0
         await this.send("Input.dispatchTouchEvent", {type, touchPoints: type == "touchEnd" || type == "touchCancel" ? [] : (s.points ?? []).map((q: any) => ({x: q.x, y: q.y})), modifiers: m})
         break
       }
@@ -280,6 +289,12 @@ class Page {
       default: throw new Error(`browser: no runner action for the between op ${s.op}`)
     }
     await this.settle()
+  }
+  /** Lift the finger and the mouse buttons the last program left down; called on the blank document between two programs. */
+  async release(): Promise<void> {
+    if (this.finger) await this.send("Input.dispatchTouchEvent", {type: "touchCancel", touchPoints: []})
+    for (const [button, at] of this.buttons) await this.send("Input.dispatchMouseEvent", {type: "mouseReleased", ...at, button, clickCount: 1})
+    this.finger = false; this.buttons.clear()
   }
   /** Two rendering frames, then two task turns of the real clock, so that the browser's own events (a resize comes in a
    * rendering step) are delivered before the next step. */
@@ -517,6 +532,7 @@ export class Runner {
       page.resized = false
     }
     const {frameId} = await page.send("Page.navigate", {url: "about:blank"})
+    await page.release()
     await page.send("Page.setDocumentContent", {frameId, html: PAGE})
     // precise coverage is started again in each new document: started once, the realms after the first gave V8's
     // best-effort coverage (function counts, no blocks), which @bcoe/v8-coverage's merge drops beside block coverage

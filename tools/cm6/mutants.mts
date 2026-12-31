@@ -1,6 +1,6 @@
 // The run of a chunk's mutants for tools/spec_mutants.py (docs/parity/ferrum-view/plan.md, step T8):
 //   npx tsx --tsconfig .harness/<package>/tsconfig.json tools/cm6/mutants.mts <crate> <chunk> --copy <dir>
-//       --mutants <mutants.json> --out <rows.jsonl> [--ids <id>,...] [--fixtures <file>] [--every] [--cut <f>] [--min-ms <ms>]
+//       --mutants <mutants.json> --out <rows.jsonl> [--pairs <pairs.json>] [--ids <id>,...] [--fixtures <file>] [--every] [--cut <f>] [--min-ms <ms>]
 // <dir> is a copy of the harness whose cm6 source tools/cm6/mutate.cjs rewrote into one schema of every mutant of the
 // chunk; <mutants.json> its output. The page runs the copy's bundle (tools/cm6/browser.ts, `harness`, with `deep`: an
 // interpreter's relative imports of the harness's cm6 modules resolve in the copy too).
@@ -18,6 +18,8 @@
 //    entry no fixture reached is `survived` with no fixture (`reached: 0`). Later batches are not run once it is
 //    killed. A program that throws in the page is a different output like any other. --every: every fixture of the
 //    chunk runs for each mutant, whether it reached the entry or not (the trial of the selection, M105).
+// --pairs (tools/spec_mutants.py --confirm): <pairs.json> is [{id, fixture, cut, min_ms}], and each mutant runs on that fixture
+//    alone, the plain run being of those fixtures only; <out> gets {id, fixture, differs, timeout} per pair.
 // Rows written to <out>, one per mutant: {id, file, line, kind, symbol, entry, op, outcome, fixture, reached, ms}
 // (`reached`: the fixtures that reached the entry; `ms`: the mutant's wall time). Printed: the plain run's time, then
 // one line per 50 mutants.
@@ -35,7 +37,9 @@ const cut = Number(opt("--cut") ?? 10), minMs = Number(opt("--min-ms") ?? 1000)
 if (!(cut > 0) || !(minMs > 0)) { console.error("--cut and --min-ms take a positive number"); process.exit(2) }
 const only = opt("--ids") ? new Set(opt("--ids")!.split(",").map(Number)) : null
 const fxFile = opt("--fixtures") ?? resolve("docs", "parity", crate, "fixtures", chunk + ".jsonl")
-const all: any[] = readFileSync(fxFile, "utf8").split("\n").filter(l => l.trim()).map(l => JSON.parse(l))
+const pairs: any[] | null = opt("--pairs") ? JSON.parse(readFileSync(resolve(opt("--pairs")!), "utf8")) : null
+const paired = pairs && new Set(pairs.map(p => p.fixture))
+const all: any[] = readFileSync(fxFile, "utf8").split("\n").filter(l => l.trim()).map(l => JSON.parse(l)).filter(fx => !paired || paired.has(fx.id))
 const isTimeout = (o: any) => o && typeof o == "object" && Object.keys(o).length == 1 && typeof o.timeout == "number"
 const same = (a: any, b: any) => JSON.stringify(a) == JSON.stringify(b)
 
@@ -56,9 +60,22 @@ try {
   }
   console.log(`plain run: ${all.length} fixtures in ${Date.now() - t0} ms (${all.filter(f => isTimeout(f.output)).length} timeout fixtures left out)`)
   writeFileSync(out, "")
+  if (pairs) {
+    const at = new Map(all.map((fx, i) => [fx.id, i]))
+    let n = 0
+    await Promise.all(pairs.map(async q => {
+      const i = at.get(q.fixture)
+      if (i == null || !plain[i]) return appendFileSync(out, JSON.stringify({id: q.id, fixture: q.fixture, differs: null}) + "\n")
+      const got = await b.runWith(all[i].input, {pre: `globalThis.__fm = ${q.id}`, limit: Math.max(q.min_ms, q.cut * plain[i]!.ms)})
+        .then(one => one.output, (e: any) => ({error: String(e?.message ?? e)}))
+      appendFileSync(out, JSON.stringify({id: q.id, fixture: q.fixture, differs: !same(got, all[i].output), timeout: isTimeout(got)}) + "\n")
+      if (++n % 200 == 0) console.log(`${n} pairs, ${Date.now() - t0} ms`)
+    }))
+    console.log(`${pairs.length} pairs in ${Date.now() - t0} ms`)
+  }
   const size = Math.max(1, Number(process.env.FERRUM_PAGES) || 4)
   let n = 0
-  for (const m of mutants) {
+  for (const m of pairs ? [] : mutants) {
     if (only && !only.has(m.id)) continue
     const s = Date.now()
     const reach = all.map((fx, i) => [fx, plain[i]] as const).filter(([, p]) => p && (every || p.hits.has(m.entry)))
@@ -76,5 +93,5 @@ try {
       outcome, fixture, reached: reach.length, ms: Date.now() - s}) + "\n")
     if (++n % 50 == 0) console.log(`${n} mutants, ${Date.now() - t0} ms`)
   }
-  console.log(`${n} mutants in ${Date.now() - t0} ms`)
+  if (!pairs) console.log(`${n} mutants in ${Date.now() - t0} ms`)
 } finally { await b.close() }
