@@ -1,6 +1,6 @@
 # spec-auditor card: ferrum-view, S5's runs ordered (@codemirror/view 6.44.3, mirror commit a257380)
 
-Your assignment names your section: *Theme resolution*, ordered by S5 calls 9 and 10, or *Beside the fixtures*, by call 14 (`docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
+Your assignment names your section: *Beside the fixtures*, ordered by S5 call 14 (`docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
 and the section "Rows" hold what you write. Everything you need is here; `docs/workflow/specification.md` §5, §6 and §8
 is the method behind it, for when this card is not enough.
 
@@ -106,74 +106,6 @@ a page state cm6 reads is set by the runner, not a reason (`docs/workflow/specif
 that reach it. A key of a program's `input` that the chunk's interpreter does not read (`variant` in `tooltip`) fails the whole `spec_check` and not `--no-run`: a name goes in `case`. Generators draw from `rng` of `"@harness/lib"` (reseeded by `ORACLE_SEED_SALT`) and state in their
 header the seed, the count and the checklist of `docs/workflow/specification.md` §5 item 5.
 
-
-## theme resolution: render, layer
-
-**Redoes:** none
-
-Your chunks: `render`, then `layer` (items 6 and 7, text only). Read first `docs/parity/ferrum-view/design.md` §5.1 to §5.6:
-the typed style, its selectors, which rule wins, the `style` attribute's reader. They are decided and bind. What they lack is a
-reference: Ferrum's resolver will be compared with the fixtures you write, so what matters in each program is that a resolver wrong
-in the one property named gives another output. A result `design.md` §5 does not give is a question of yours, with the output and what `design.md` §5
-gives side by side; never a change of either.
-
-**The op.** `view.computed` of `docs/parity/ferrum-view/oracle/cm6/render/interp.ts` (its line in the header, and `:764`) takes two
-optional keys: the pseudo-element (`"::before"`, `"::after"`, `"::selection"`) and the index among the elements that match the
-selector (the first when absent). Every fixture already in `docs/parity/ferrum-view/fixtures/render.jsonl` regenerates identical.
-
-**The programs.** One new generator, `gen-fix-3.ts` beside the others in `docs/parity/ferrum-view/oracle/cm6/render/`, named
-last in `render`'s list of `docs/parity/ferrum-view/oracle/cm6/order.json`, ids from F1270; its shape is `gen-fix-s2.ts`'s of the
-same directory, but its inputs are drawn from `rng`. Themes come from `ext.theme`, `ext.baseTheme` and `ext.prec`, pieces from
-`deco.mark`, `deco.line`, `deco.widget`, `wrapper.create` and the attribute facets through `ext.facet`. Focus is given by
-`view.focus`, hover and active by a trusted pointer (`input.mouse`, header of `tools/cm6/page.ts`). Record beside the computed values what Ferrum's resolver is asked with, the tile tree (`view.tiles`) and the
-attributes of the editor and the content (`view.attrs`), so that a difference can be placed. Draw only what `design.md` §5.2 and §5.3 hold: a program with a
-property or a selector outside them shows nothing about Ferrum, unless the item asks for one.
-
-Facts read in the page on 2026-12-30, so that you need not probe them: `getComputedStyle` with `"::selection"`,
-`"::before"` and `"::after"` gives those pseudo-elements' own values; `content` is `none` for a pseudo-element no rule gives
-content. For the size and place properties of a drawn element it gives the value layout used, not the cascade's: `top` of a positioned mark no
-applying rule places reads `0px`, where the cascade gives `auto`. `design.md` §5.4 leaves `auto` and percentages to the
-surface's layout, so a behavior states no such reading as the resolver's result. A shorthand can be read too, but `design.md` §5.2 resolves
-longhands: read those.
-
-The behaviors go to inventory item `view.cm6.052`, ids after `view.EditorView.mountStyles.B6`. Each cites the line whose rules it
-resolves, in `mirrors/cm6/view/src/theme.ts`, `mirrors/cm6/view/src/editorview.ts` or
-`mirrors/marijn/style-mod/src/style-mod.js`, and says that the browser computes the value. One behavior per item 1 to 5, or more where one text would hold
-two rules a test must tell apart. A behavior whose fixtures hold document positions needs one with an astral character before
-them, or an `astral_note`.
-
-1. **The winner.** Several themes and base themes at several precedences, whose rules set one property of the same piece. Among the
-   programs, some where importance decides; where the more specific selector decides against the order, a nested `&` rule against
-   its parent's among them; where a list, `:is()` or `:not()` gives the specificity; where only the order decides. Pseudo-elements
-   included. The generator prints, and its header states, how many programs each of these decides, counted from the rules drawn and the output: a kind
-   with none is a kind not shown.
-2. **Computed values.** `em` and percentages of nested font sizes; a line-height factor inherited by a piece of another font size;
-   `bolder` nested; `currentColor`; `inherit` and `initial`; a border width under style `none`; a number a property does not
-   allow after one it does (`design.md` §5.1 names which); the `inline` margins and insets in both directions beside their physical sides.
-3. **`style` attributes** of a mark, a line, the content and the editor against rules, important and not: shorthands, each color
-   notation of `design.md` §5.5, repeated properties, and declarations a browser rejects.
-4. **Elements.** Each `tagName` of `design.md` §5.4's default look: plain, nested in itself, and under a theme's class; and the attribute
-   `dir` with each value, and in capitals. `docs/parity/ferrum-view/oracle/d7/runs.txt` holds the browser's looks `design.md` §5.4 was written from.
-5. **At-rules and lists.** Rules under `@media` `print`, `screen` and `all`; an `&` directly under one (cm6 gives declarations
-   the browser drops: `design.md` §5.1); and a comma list one of whose selectors uses `:has()`, which is outside `design.md` §5.3 and which a browser that knows it applies:
-   the behavior says which part of the output is Ferrum's.
-6. **`view.LayerView.update.B1`** (`layer`). Its last sentence, which leaves the container to Q63, says what is decided: a client reads and writes
-   the container's classes, attributes and inline style except `z-index`, and reaches no children (`design.md` §6.4;
-   `docs/parity/ferrum-view/raw/decisions.jsonl` `view.cm6.196.d1`, `view.cm6.311.d1`).
-7. **`view.LayerView.draw.B2`**, **`view.LayerMarker.update.B1`** and **`view.RectangleMarker.update.B1`** (`layer`) say which
-   part of their text is cm6's alone: in Ferrum a marker's `update` receives only a marker of its own type
-   (`view.cm6.200.d1`, `view.imp.012`), and the outputs that differ are those of
-   `docs/parity/ferrum-view/oracle/marker-kind/fixtures.jsonl`.
-
-Items 6 and 7 change text only, each with its `corrected` entry, and no fixture.
-
-**Before you report**, `python3 tools/spec_check.py ferrum-view --chunk render` and `python3 tools/spec_check.py ferrum-view --chunk
-layer` pass (give the last ten lines of each). Each regenerates its whole chunk and takes many minutes: run each once, when its
-rows are final, and `--no-run` while you work.
-**Final report:** per item, the ids written or corrected; the counts of item 1; the questions raised; then the two
-lines `CLAUDE.md` "Reporting from a card" asks for.
-
-Question ids: from `render-q31` and from `layer-q8`.
 
 ## beside the fixtures: the page's answers, re-entry
 

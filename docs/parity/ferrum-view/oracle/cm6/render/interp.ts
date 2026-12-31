@@ -403,8 +403,10 @@
 //                                   whether the text of some rule of the root's adopted sheets contains it}] {api}
 //   styles.sameAdopted {a: expr, b: expr}   [the first adopted sheet of view a's root === that of view b's root]
 //                                   {api, identity}
-//   view.computed {view: expr, selector, prop}   [getComputedStyle(the first element inside view.dom matching
-//                                   selector).getPropertyValue(prop)] {api}
+//   view.computed {view: expr, selector, prop, pseudo?, index?}   [getComputedStyle(e, pseudo).getPropertyValue(prop):
+//                                   e the element at index (0 when absent) among those inside view.dom matching selector,
+//                                   in document order; pseudo ("::before", "::after" or "::selection") the pseudo-element
+//                                   of e read in its place] {api}
 // ext.gutter also takes eq (true: the markers' eq returns true for any other marker, so two markers of the op's class
 //   compare equal) and byLines (true: the elementClass is first or others followed by "-" and the document's line
 //   count when lineMarker is called).
@@ -761,7 +763,11 @@ o("styles.adopted", ["api"], (a, p) => {
   const text = sheets.map(s => Array.from(s.cssRules).map(r => r.cssText).join("\n")).join("\n")
   return {adopted: sheets.length, styleElements: root.querySelectorAll("style").length, keys: a.keys.map((k: string) => text.includes(k))}
 })
-o("view.computed", ["api"], (a, p) => getComputedStyle(p.ev(a.view).dom.querySelector(a.selector)).getPropertyValue(a.prop))
+o("view.computed", ["api"], (a, p) => {
+  const el = p.ev(a.view).dom.querySelectorAll(a.selector)[a.index ?? 0]
+  if (!el) throw new Error(`render: view.computed: no element at ${a.index ?? 0} matches ${a.selector}`)
+  return ("pseudo" in a ? getComputedStyle(el, a.pseudo) : getComputedStyle(el)).getPropertyValue(a.prop)
+})
 o("styles.sameAdopted", ["api", "identity"], (a, p) => {
   const x: any = p.ev(a.a).root, y: any = p.ev(a.b).root
   return (x.adoptedStyleSheets ?? [])[0] === (y.adoptedStyleSheets ?? [])[0]
