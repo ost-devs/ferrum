@@ -178,7 +178,7 @@ A surface for Android and iOS will be built (section 1). No work on it starts be
 - **The foundation is not shaped by the phone.** No crate knows which device it runs on, depends on a mobile library or holds a type that only a phone uses when a general one serves. What a phone needs of the core enters by the contracts every surface uses (D4, D8), where another surface has the need too, or as a value the surface gives (the operating system, a touch's kind). What no other platform needs, and a surface can do from the public API, is the surface's.
 - **Each crate builds for both.** The gates of conformance check it (`docs/workflow/conformance.md` G9), and no code branches on the platform it is compiled for (`.claude/rules/decisions.md` D18).
 
-What the surface has to give, and what it asks of the core, is in the design of `ferrum-view` (`docs/parity/ferrum-view/design.md` §4.11).
+What the surface has to give, and what it asks of the core, is in the design of `ferrum-view` (`docs/parity/ferrum-view/design.md` §4.12).
 
 ---
 
