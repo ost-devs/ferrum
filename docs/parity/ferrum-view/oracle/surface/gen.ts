@@ -52,26 +52,26 @@
 // platform's flags, draws no editor or several, draws a lone surrogate, or changed the drawn document from outside;
 // one whose row is over 40,000 bytes; one with an op Ferrum's replayer stops at (`how` "skip" in raw/replay.jsonl);
 // one of docs/parity/ferrum-view/oracle/ferrum-page/fixtures.jsonl, which Ferrum's replay compares with another output
-// (design.md 4.7). The plain run fails when a chosen program is in that file. The scan behind programs.json, of
-// 2026-12-31, also left out the fixtures of eight lists that commit 9fc403f3 took out of the tree for that one.
+// (design.md 4.7). The plain run fails when a chosen program is in that file. The scan behind programs.json is of
+// 2026-12-31, on that file's 809 fixtures.
 // Of the rest it takes, for each property below, the rarest first, up to 60 programs, the chunks in turn, in the
 // order of a hash of their names, and then others in the same order while the file has room.
 //
 // How many programs have each property. The first nine are the rows of design.md 11.1's first table but the
 // platform's:
-//   looks 95; blocks stack 223; text in a line 809; order in a row 103; another size 64; empty lines 196; widget
-//   edges 152; scrolling 133; around the content 269;
+//   looks 89; blocks stack 224; text in a line 800; order in a row 94; another size 63; empty lines 185; widget
+//   edges 152; scrolling 133; around the content 270;
 // and of the rest:
-//   wrapping lines 60; right-to-left text 108; wide characters 130; combining characters 70; tabs 78; another font
-//   size 64; block wrappers 60; a set width 84; block widgets 100; gaps 81; inline widgets 115; replacements 71;
-//   gutters 109; panels 60; tooltips 62; layers 78; a scrolled container 77; a right-to-left editor 72;
+//   wrapping lines 60; right-to-left text 98; wide characters 127; combining characters 69; tabs 72; another font
+//   size 63; block wrappers 60; a set width 90; block widgets 97; gaps 85; inline widgets 115; replacements 72;
+//   gutters 111; panels 60; tooltips 61; layers 79; a scrolled container 79; a right-to-left editor 70;
 // "looks" and "another size": a size, padding or indent that is not the base theme's; a size other than 16 px. "text
 // in a line": a text with a cluster; "order in a row": a Hebrew or Arabic text of two clusters or more. "empty
 // lines": a line with an `end` and no piece. "scrolling": a container inside the body with content larger than
 // itself, or a scroll that is not 0; "a scrolled container", the second alone. "wrapping lines": the lines wrap and
 // one has two rows. "a set width": the editor is not as wide as the slot.
-// By chunk: decoration 82; extension 71; gutter 141; input 92; layer 97; motion 72; render 143; tooltip 95; view 78.
-// In all 871 programs.
+// By chunk: decoration 79; extension 68; gutter 143; input 93; layer 96; motion 73; render 144; tooltip 94; view 71.
+// In all 861 programs.
 import {mkdirSync, readFileSync, writeFileSync} from "node:fs"
 import {dirname, join, relative, resolve} from "node:path"
 import {fileURLToPath} from "node:url"
