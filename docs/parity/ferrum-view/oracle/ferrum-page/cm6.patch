@@ -1,0 +1,93 @@
+--- cm6/view/src/browser.ts
++++ cm6/view/src/browser.ts
+@@ -11,21 +11,22 @@
+ const safari = !ie && /Apple Computer/.test(nav.vendor)
+ const ios = safari && (/Mobile\/\w+/.test(nav.userAgent) || nav.maxTouchPoints > 2)
+ 
++// Ferrum keeps the operating system and takes Chrome's value of every engine flag (design.md §4.6).
+ export default {
+   mac: ios || /Mac/.test(nav.platform),
+   windows: /Win/.test(nav.platform),
+   linux: /Linux|X11/.test(nav.platform),
+   ie,
+   ie_version: ie_upto10 ? doc.documentMode || 6 : ie_11up ? +ie_11up[1] : ie_edge ? +ie_edge[1] : 0,
+-  gecko,
+-  gecko_version: gecko ? +(/Firefox\/(\d+)/.exec(nav.userAgent) || [0, 0])[1] : 0,
+-  chrome: !!chrome,
+-  chrome_version: chrome ? +chrome[1] : 0,
++  gecko: false,
++  gecko_version: 0,
++  chrome: true,
++  chrome_version: chrome ? +chrome[1] : 156,
+   ios,
+   android: /Android\b/.test(nav.userAgent),
+   webkit,
+   webkit_version: webkit ? +(/\bAppleWebKit\/(\d+)/.exec(nav.userAgent) || [0, 0])[1] : 0,
+-  safari,
+-  safari_version: safari ? +(/\bVersion\/(\d+(\.\d+)?)/.exec(nav.userAgent) || [0, 0])[1] : 0,
++  safari: false,
++  safari_version: 0,
+   tabSize: doc.documentElement.style.tabSize != null ? "tab-size" : "-moz-tab-size"
+ }
+--- cm6/view/src/tooltip.ts
++++ cm6/view/src/tooltip.ts
+@@ -140,7 +140,7 @@
+ 
+ const tooltipConfig = Facet.define<Partial<TooltipConfig>, TooltipConfig>({
+   combine: values => ({
+-    position: browser.ios ? "absolute" : values.find(conf => conf.position)?.position || "fixed",
++    position: "fixed",
+     parent: values.find(conf => conf.parent)?.parent || null,
+     tooltipSpace: values.find(conf => conf.tooltipSpace)?.tooltipSpace || windowSpace,
+   })
+@@ -148,6 +148,18 @@
+ 
+ const knownHeight = new WeakMap<TooltipView, number>()
+ 
++// Ferrum's surface draws a tooltip in window coordinates at its natural size (design.md §3.4). A page places a fixed
++// element in the frame of a transformed ancestor: this undoes the frame, and leaves top and left as written.
++function inWindow(dom: HTMLElement) {
++  let frame = dom.offsetParent as HTMLElement | null
++  if (!frame) { if (dom.style.transform) dom.style.transform = dom.style.transformOrigin = ""; return }
++  let rect = frame.getBoundingClientRect()
++  let {a: scaleX, d: scaleY} = new DOMMatrix(getComputedStyle(frame).transform)
++  let left = parseFloat(dom.style.left) || 0, top = parseFloat(dom.style.top) || 0
++  dom.style.transformOrigin = "0 0"
++  dom.style.transform = `translate(${(left - rect.left) / scaleX - frame.clientLeft - left}px, ${(top - rect.top) / scaleY - frame.clientTop - top}px) scale(${1 / scaleX}, ${1 / scaleY})`
++}
++
+ const tooltipPlugin = ViewPlugin.fromClass(class {
+   manager: TooltipViewManager
+   above: boolean[] = []
+@@ -267,22 +279,7 @@
+ 
+   readMeasure(): Measured {
+     let scaleX = 1, scaleY = 1, makeAbsolute = false, fixedLeft = 0
+-    if (this.position == "fixed" && this.manager.tooltipViews.length) {
+-      let {dom} = this.manager.tooltipViews[0]
+-      if (browser.safari) {
+-        // Safari always sets offsetParent to null, even if a fixed
+-        // element is positioned relative to a transformed parent. So
+-        // we use this kludge to try and detect this.
+-        if (dom.style.top == Outside && dom.style.left == "0px") {
+-          let rect = dom.getBoundingClientRect()
+-          makeAbsolute = Math.abs(rect.top + 10000) > 1 || Math.abs(rect.left) > 1
+-        }
+-      } else {
+-        // More conforming browsers will set offsetParent to the
+-        // transformed element.
+-        makeAbsolute = !!dom.offsetParent && dom.offsetParent != this.container.ownerDocument.body
+-      }
+-    }
++    for (let {dom} of this.manager.tooltipViews) inWindow(dom)
+     if (makeAbsolute || this.position == "absolute") {
+       if (this.parent) {
+         let rect = this.parent.getBoundingClientRect()
+@@ -376,6 +373,7 @@
+       dom.classList.toggle("cm-tooltip-below", !above)
+       if (tView.positioned) tView.positioned(measured.space)
+     }
++    for (let {dom} of this.manager.tooltipViews) inWindow(dom)
+   }
+ 
+   maybeMeasure() {

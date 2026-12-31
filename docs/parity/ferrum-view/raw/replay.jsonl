@@ -171,7 +171,7 @@
 {"chunk": "tooltip", "op": "deferred.resolve", "how": "run", "parts": [], "note": "answers \"deferred\" and \"promise\" are `HoverAnswer::Later`: the replayer's future, which `deferred.resolve` and `deferred.reject` complete, and which the fake polls (design.md §8.2)"}
 {"chunk": "tooltip", "op": "effect.value", "how": "none", "parts": [], "note": "the value of an effect whose type is private (`view.cm6.238.d2` says what the effect does)"}
 {"chunk": "tooltip", "op": "ext.hoverTooltip", "how": "run", "parts": [], "note": "`hideOnChange` is the `bool` cm6's test gives (design.md §8.3)"}
-{"chunk": "tooltip", "op": "ext.tooltips", "how": "run", "parts": [], "note": "`position` is not given to Ferrum, whatever it is, and neither is a `parent` that is null; a program that gives a `parent` has no counterpart, by type (`view.cm6.217.d1`; design.md §4.7 has the outputs these fixtures are compared with)"}
+{"chunk": "tooltip", "op": "ext.tooltips", "how": "run", "parts": [], "note": "`position` is not given to Ferrum, whatever it is, and neither is a `parent` that is null; a program that gives a `parent` has no counterpart, by type (`view.cm6.217.d1`; design.md §4.7, \"Another engine\", has the outputs these fixtures are compared with)"}
 {"chunk": "tooltip", "op": "fn.coords", "how": "run", "parts": [], "note": ""}
 {"chunk": "tooltip", "op": "fn.hideOn", "how": "run", "parts": [], "note": ""}
 {"chunk": "tooltip", "op": "fn.space", "how": "run", "parts": [], "note": ""}
@@ -213,3 +213,81 @@
 {"chunk": "tooltip", "op": "tooltips.styles", "how": "part", "parts": ["position"], "note": "the surface places every tooltip in the window (`view.cm6.217.d1`)"}
 {"chunk": "tooltip", "op": "try", "how": "run", "parts": [], "note": ""}
 {"chunk": "tooltip", "op": "view.scrollTop", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "add", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "array.push", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "block", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "capture", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "clock.advance", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "clock.now", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "copy", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "count", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "dom.scrollRectIntoView", "how": "test", "parts": [], "note": "the walk of design.md §3.5, over the containers question 25 answers for the boxes the op builds; a shadow root or a slot between two of them leaves the list as the page's walk finds it, and \"foreignDoc\", which has no window, gives an empty one"}
+{"chunk": "view", "op": "dom.scrollWalk", "how": "test", "parts": [], "note": "the walk of design.md §3.5, over the containers question 25 answers for the boxes the op builds; a shadow root or a slot between two of them leaves the list as the page's walk finds it, and \"foreignDoc\", which has no window, gives an empty one"}
+{"chunk": "view", "op": "effect.target", "how": "test", "parts": [], "note": ""}
+{"chunk": "view", "op": "error.make", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "ext.decoSet", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "ext.exceptionSink", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "ext.focusChangeEffect", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "ext.keyLog", "how": "run", "parts": [], "note": "`synthetic` is false: cm6 makes such a key only for its delayed keys, which D8 does not port"}
+{"chunk": "view", "op": "ext.scrollHandler", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "ext.updateListener", "how": "test", "parts": [], "note": "`flags` is private; every other member of `show` is public"}
+{"chunk": "view", "op": "facet.isFacet", "how": "none", "parts": [], "note": "the type of a constant"}
+{"chunk": "view", "op": "flattenRect", "how": "part", "parts": ["same"], "note": "a `Rect` is a value; the function is private"}
+{"chunk": "view", "op": "fn.dispatch", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "fn.dispatchTransactions", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "fn.lastView", "how": "identity", "parts": [], "note": "the address of the `EditorView` (`std::ptr::eq`)"}
+{"chunk": "view", "op": "input.key", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "input.mouse", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "input.touch", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "item", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "label", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "let", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "lines", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "list", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "measure.make", "how": "test", "parts": [], "note": "`view.updateState` is private. A `null` or absent `key` is none, and a request the program asks for twice then carries a `MeasureKey` of its own, which stands for the object (design.md §9.4); a string is a name; any other value is one `MeasureKey` for each value `===` takes as one, so a new one at each use of NaN"}
+{"chunk": "view", "op": "not", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "page.capture", "how": "test", "parts": [], "note": "\"console.error\" and \"console.warn\" are what the view writes to standard error (design.md §1.2), through a writer `__test` replaces: the recorded arguments joined by a space, an error among them by its message. \"unhandledrejection\" is a panic `poll()` returned in `Outcome::panic`. \"onerror-null\" changes nothing. \"onerror\" has no counterpart (design.md §1.2), and changes what cm6 writes besides: a program that installs it stops there (F0108, F0109, F0122, F0349)"}
+{"chunk": "view", "op": "page.contextMenu", "how": "fake", "parts": [], "note": "the replayer delivers the event through `deliver`"}
+{"chunk": "view", "op": "page.documentFocus", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "page.domSelection", "how": "fake", "parts": [], "note": "the selection the core last asked the fake to show (`show_selection`), or null"}
+{"chunk": "view", "op": "page.editorScroll", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "page.editorStyle", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "page.editorTransform", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "page.removeFonts", "how": "fake", "parts": [], "note": "the fake does not report `fonts_loaded`"}
+{"chunk": "view", "op": "page.resize", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "page.setDomSelection", "how": "skip", "parts": [], "note": "the page's own selection moved without an event; no surface has one (design.md §4.5)"}
+{"chunk": "view", "op": "page.visualViewport", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "page.visualViewportState", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "page.wheelEvent", "how": "fake", "parts": [], "note": "the replayer delivers the event through `deliver`"}
+{"chunk": "view", "op": "page.windowScroll", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "plugin.arm", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "plugin.define", "how": "test", "parts": [], "note": "`view.updateState` is private; `destroy` \"logFocus\" asks the fake which element holds the focus"}
+{"chunk": "view", "op": "record", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "repeat", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "same", "how": "identity", "parts": [], "note": "design.md §13.3"}
+{"chunk": "view", "op": "testExport.flag", "how": "none", "parts": [], "note": "cm6's module of internals for its tests; the height flag is a returned value (design.md §12.1)"}
+{"chunk": "view", "op": "testExport.keys", "how": "none", "parts": [], "note": "cm6's module of internals for its tests; the height flag is a returned value (design.md §12.1)"}
+{"chunk": "view", "op": "try", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "view.activeIsContent", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "view.appendBlock", "how": "skip", "parts": [], "note": "a write of the page into the drawn text, which cm6 reads back through its DOM observer (D8: `raw/units.jsonl`, `domobserver.ts`); text reaches Ferrum by the protocol of design.md §4.8"}
+{"chunk": "view", "op": "view.attach", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "view.blur", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "view.connected", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "view.create", "how": "run", "parts": [], "note": "without `parent`, or with \"detached\", the fake holds the editor outside its window until `view.attach`. A shadow root, as `parent` or `root`, has no counterpart, by type; `root` \"document\" is not given"}
+{"chunk": "view", "op": "view.dispatchUnbound", "how": "run", "parts": [], "note": "a closure that calls `dispatch`"}
+{"chunk": "view", "op": "view.domFocus", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "view.inputState", "how": "part", "parts": ["lastIOSMomentumScroll", "lastContextMenu"], "note": "the surface puts off a scroll while its platform scrolls (design.md §3.2, question 11), and Safari's focus after a context menu is a browser's; both are `DROP` in `raw/units.jsonl`. `touchActive` is read through `__test`"}
+{"chunk": "view", "op": "view.internal", "how": "part", "parts": ["bidiCacheArray", "viewStateObject"], "note": "objects no caller reads. The other fields through `__test`; `inputTimes` 0 is no time yet (design.md §10.1); `scrollParentIsEditor` is whether the scroller the surface answered is the container of the editor"}
+{"chunk": "view", "op": "view.lineMarkup", "how": "run", "parts": [], "note": "the recorded text is read as elements, texts, widget buffers and breaks, and compared with the core's tree (design.md §6.6)"}
+{"chunk": "view", "op": "view.measure", "how": "test", "parts": [], "note": ""}
+{"chunk": "view", "op": "view.measureState", "how": "test", "parts": [], "note": ""}
+{"chunk": "view", "op": "view.mutateText", "how": "skip", "parts": [], "note": "a write of the page into the drawn text, which cm6 reads back through its DOM observer (D8: `raw/units.jsonl`, `domobserver.ts`); text reaches Ferrum by the protocol of design.md §4.8"}
+{"chunk": "view", "op": "view.observerState", "how": "none", "parts": [], "note": "fields of the DOM observer (D8)"}
+{"chunk": "view", "op": "view.pluginMapHolds", "how": "none", "parts": [], "note": "the table that remembers a look-up: `view.plugin` gives the same with and without it"}
+{"chunk": "view", "op": "view.pluginValue", "how": "identity", "parts": [], "note": "design.md §13.3"}
+{"chunk": "view", "op": "view.plugins", "how": "test", "parts": [], "note": ""}
+{"chunk": "view", "op": "view.rootKind", "how": "none", "parts": [], "note": "a view has no root"}
+{"chunk": "view", "op": "view.scrollOffsetVar", "how": "none", "parts": [], "note": "the surface draws a scroll it puts off (design.md §3.2, question 11)"}
+{"chunk": "view", "op": "view.scrollPos", "how": "fake", "parts": [], "note": "on iOS, an offset the core sets less than 100 ms after a scroll is shown later, as the page shows it (`mirrors/cm6/view/src/editorview.ts:503-512`), while the fake answers the core with the sum (design.md §3.2, question 11): F0312, F0313"}
+{"chunk": "view", "op": "view.scrollTo", "how": "fake", "parts": [], "note": ""}
+{"chunk": "view", "op": "view.styleModules", "how": "identity", "parts": [], "note": "the `StyleRules` of `DrawnEditor::style_rules()`, by pointer: a surface keeps its resolved looks while it is the same (design.md §12.3)"}
