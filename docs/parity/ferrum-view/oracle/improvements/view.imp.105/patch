@@ -1,0 +1,21 @@
+--- cm6/view/src/viewstate.ts
++++ cm6/view/src/viewstate.ts
+@@ -224,14 +224,15 @@
+     this.stateDeco = staticDeco(this.state)
+     let contentChanges = update.changedRanges
+ 
+-    let heightChanges = ChangedRange.extendWithRanges(contentChanges, heightRelevantDecoChanges(
+-      prevDeco, this.stateDeco, update ? update.changes : ChangeSet.empty(this.state.doc.length)))
++    let decoChanges = heightRelevantDecoChanges(
++      prevDeco, this.stateDeco, update ? update.changes : ChangeSet.empty(this.state.doc.length))
++    let heightChanges = ChangedRange.extendWithRanges(contentChanges, decoChanges)
+     let prevHeight = this.heightMap.height
+     let scrollAnchor = this.scrolledToBottom ? null : this.scrollAnchorAt(this.scrollOffset)
+     clearHeightChangeFlag()
+     this.heightMap = this.heightMap.applyChanges(this.stateDeco, update.startState.doc,
+                                                  this.heightOracle.setDoc(this.state.doc), heightChanges)
+-    if (this.heightMap.height != prevHeight || heightChangeFlag)
++    if (this.heightMap.height != prevHeight || heightChangeFlag || decoChanges.length)
+       update.flags |= UpdateFlag.Height
+     if (scrollAnchor) {
+       this.scrollAnchorPos = update.changes.mapPos(scrollAnchor.from, -1)

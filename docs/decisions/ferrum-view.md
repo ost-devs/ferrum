@@ -3022,3 +3022,28 @@ Decided by the consultant, from a `rust-researcher` run on the two platforms' te
 **Confidence.** High that nothing large is missing, medium on the details of each platform: how iOS orders its calls, which one carries a correction, and what the common Android keyboards do when the cursor leaves the composed word are not documented and need a device. **Reopens.** The first surface on a device showing a need that §4.11 and §4.12 cannot give.
 
 **Binding text.** `design.md` §4.8 (one line), §4.12, §10.1 (`Platform`), and §4.9, whose Android item moved to §4.12; `docs/foundation/ferrum-foundation.md` §7, the row of the phone's surface.
+
+## 2026-12-31 · Between S5 calls 17 and 18 (4): line blocks kept past a change of decorations (Q225)
+Decided by the consultant.
+
+**Question.** When one block (a table, an image) takes the place of another and the text's total height stays the same, cm6 keeps the list of line blocks it had. The gutter beside the block goes on showing the mark of the one that is gone, and an application that asks for the blocks gets the old ones. Does Ferrum do the same?
+
+**Decision.** For now, yes: the core ports cm6's condition as it is. It is an improvement, `view.imp.105`, scheduled for this crate's improvement delta: a change of decorations that touches a block always counts as a change of height, as it already does in cm6 whenever the changed lines hold text. The patch of cm6 that gives its values is written.
+
+**Found beyond the question.** It is not only the widget. The question says that every height must stay; the code asks only that the total does. Two neighbouring blocks that exchange their heights keep their old tops and heights too, so the gutter's elements stand beside the wrong place, and `line_block_at` gives a wrong top. A run shows it for the update; that the measure after it changes nothing where the drawn heights are the estimated ones is read from the code.
+
+**Why.**
+- *cm6 means the list to be current.* Its changelog corrects the same fault twice for other changes. So nobody relies on the old list, and the improvement goes where cm6 was going.
+- *The first consumer meets it.* Live preview puts blocks in the place of lines, and a gutter with marks for them is ordinary. The case is rare: no text line among the changed ones and the same total height.
+- *Why not now.* D16 brings an improvement forward when a later change would break the API or stored data, or when cm6's result is a view that fails again at its next frame. Here nothing fails: the positions of the old blocks are valid, since the document is the same, and the next key corrects them. That the reference page is made again after the next run, so that a change of it now costs no pass of its own, is no reason of D16's.
+- *Why the flag, and not only the list.* A gutter redraws when it is told of a change. With the list alone rebuilt it would keep the old mark until something else moved.
+
+**Q176 stands.** It declined a row for heights that differ by at most a thousandth of a pixel, which nobody can see. Its reason does not reach another widget or a block 60 pixels off.
+
+**Alternatives.** *Rebuild the list and have the gutter compare it.* Lost: every other extension that listens for a change of height would still miss it. *Set the flag only when a block really differs.* Lost: it needs a comparison of the lines at each change to spare 37 needless redraws in 40,000 changes. *Decline, the case being rare.* Lost: the fault is silent, and the correction is one condition.
+
+**Confidence.** High on the floor and on the patch for the blocks; medium-high on the gutter, whose redraw under the patch is read from `gutter.ts:226` and runs at the delta. **Reopens.** The delta's run changing a fixture of another chunk in a way a person would notice; an extension found that swaps blocks at each key, for which a redraw each time would cost.
+
+**Binding text.** `raw/improvements.jsonl` `view.imp.105`; `docs/parity/ferrum-view/oracle/improvements/view.imp.105/`; `plan.md` "Runs ordered", *Exchanged heights*. Q225 removed from `questions.md`.
+
+**Checked against.** `mirrors/cm6/view/src/viewstate.ts:222-268`, `:345-375`, `heightmap.ts:170-262`, `:540-583`, `:625-740`, `gutter.ts:160-245`, `extension.ts:492-502` read. `lines.mts` of the directory above, run in Node with no page: cm6 keeps old blocks for another widget, for exchanged heights and for one block in the place of two, and rebuilds them where a text line lies between; over 40,000 random pairs, the counts its row gives. The outputs of F0938 to F0945 and of the gutter probe are taken from the question; no page was opened.
