@@ -4,7 +4,7 @@
 // that a program reached it, so that one bundle serves the plain run and every mutant.
 //   node tools/cm6/mutate.cjs --harness <harness dir> --spec <spec.json> > mutants.json
 // <spec.json>: {"copy": <the copy's directory, holding cm6/<package>/src/>, "package": <name>, "units": [{file, symbol,
-// line, end, kind, branches}], "roots": [{file, symbol, line, end, kind}]}: the chunk's units in scope, and every unit
+// line, end, kind, branches, kept?}] (`kept`: line ranges, of a unit whose other lines get no mutant), "roots": [{file, symbol, line, end, kind}]}: the chunk's units in scope, and every unit
 // of their files, as raw/functions.jsonl gives them (`file` mirrors/cm6/..., `kind` the unit node's SyntaxKind name).
 // A node belongs to the unit whose node is its nearest ancestor among the roots (a unit node: that kind, starting and
 // ending on that unit's lines), as used_by.cjs's skeleton walks a unit and stops at another unit's node; a node whose
@@ -88,7 +88,8 @@ for (const [file, units] of Object.entries(byFile)) {
       if (cur.ambiguous) throw new Error(`${file}: two units share ${cur.ambiguous}, and a ${k} is in one of them`);
       // the line the skeleton gives (used_by.cjs): a logical operator's token, a `?.` token, else the node's start
       const at = k === "&&" || k === "||" || k === "??" ? n.operatorToken : k === "?." ? n.questionDotToken : n;
-      nodes.push([n, k, lineOf(at.getStart(sf)), cur]);
+      const l = lineOf(at.getStart(sf));
+      if (!cur.kept || cur.kept.some(([a, z]) => a <= l && l <= z)) nodes.push([n, k, l, cur]);
     }
     ts.forEachChild(n, c => visit(c, cur));
   })(sf, null);

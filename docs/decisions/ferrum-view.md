@@ -3074,3 +3074,81 @@ For the second group no behavior states the rules and no mutant tries them. The 
 **Binding text.** `docs/parity/ferrum-view/design.md` §2, §3.2, §10.3; `raw/decisions.jsonl` `view.cm6.001.d1`; `raw/improvements.jsonl` `view.imp.106`; `docs/parity/ferrum-view/plan.md`, the row of call 18 and "Runs ordered", *What a surface reports*, which replaces *Exchanged heights*.
 
 **Checked against.** `python3 tools/spec_facts.py ferrum-view --dropped`: 53 units, each read against its reason. `mirrors/cm6/view/src/domobserver.ts:100-169`, `:448-462`, `dom.ts:126-132`, `viewstate.ts:39-43`, `docview.ts:111` read; no page opened. A search of `raw/behaviors.jsonl` for the names and numbers of those rules finds none that states them; `raw/contracts.jsonl` `view.cm6.001` does, in its question. `tools/chunk_checks.py` (`scope`): a unit is in a chunk's scope, and so gets its skeleton, its coverage and its mutants, when it is not disposed `DROP`. `tools/spec_mutants.py` `--ids new --write`, for units that come into the scope. `.claude/hooks/guard.py paths spec-auditor`: the run's paths are inside.
+
+## 2026-12-31 · Between S5 calls 17 and 18 (6): where a composed word goes when its text was replaced
+Decided by the consultant, from the programs that *The window's rule* recorded (F1944 to F1959). It completes "2026-12-31 · Between S5 calls 17 and 18".
+
+**Question.** A person is composing a word (Japanese, or any word on a phone's keyboard), and something else changes the text under it: a colleague, a completion, the note read again from the disk. Where does the next letter go? In cm6 it can take two characters nobody touched (`one two`, the word deleted by a program, becomes `onekanwo`). The check of the rule looks only at whether the platform's copy equals the note, and it did at every stage.
+
+**Decision.**
+1. *Ferrum loses no such character, and did not before this call.* The core moves the marked text with the note, so the same program gives `onekan two`.
+2. *The rule was wrong in another case, and is corrected.* When the marked text is replaced whole, or something is inserted where it stands empty, it is empty at the cursor if the cursor is in what was put there, else after it. Before, it stood after a whole document written anew, while the cursor was at its start: the person saw the cursor at the top and the word came at the bottom. And a completion put exactly in the word's place was taken for the word: the next key wrote over it.
+3. *The check reads the words too.* `window.py` now also asks that each step of a composition replace the composed text and nothing else.
+
+**Why.** The rule I wrote said that a range deleted whole is "empty at the place it had". When something else is put there, that place is two places, and I had the case of a deletion in mind. The cursor is what the person sees, and what a new word would follow if the platform started again. A completion stays because nobody but the person may take it back.
+
+**The kinds of case.** A change before the word, after it, at either end; over a part of it (the input method writes over that part at its next step, since it owns the word); over it and past one end; exactly over it; over the whole document; an insertion where it is empty; the cursor in what was put there, at its edge, or elsewhere. Each has a program in the fixtures or in `oracle/design/marked-text.jsonl`.
+
+**Alternatives.** *Always at the cursor.* Lost: a selection moved elsewhere by a script would take the word along, out of the place it was written in. *Always after what was put there.* Lost, above. *End the composition when its text is replaced.* Lost for the core: whether a platform can is its surface's, which sees that the marked text has become empty (`update_marked_text`) and may end it.
+
+**Confidence.** High on the rule; high on the runs, on a model that gives what Chrome gave with the patch before. **Reopens.** *After Q226 to Q230* giving another text for F1956 to F1959; a platform that goes wrong when its marked text becomes empty.
+
+**Binding text.** `docs/parity/ferrum-view/design.md` §4.7, §4.8, §11.2; `raw/decisions.jsonl` `view.cm6.055.d9`; `oracle/ferrum-page/window.py`; `oracle/design/marked-text.jsonl`; `oracle/ferrum-page/cm6.patch`, which the orchestrator replaces when the run that reads it has ended (`plan.md` "Runs ordered", *After Q226 to Q230*).
+
+**Checked against.** The outputs of the *Ferrum's cm6* that ran beside this call, on Chrome with the patch as committed (`.scratch/ferrum-page/input.jsonl`): F1944 gives `onekanji! two`, F1956 to F1959 `newkanji!` with the cursor at 0 before the step; `window.py` prints none of 731 records and 44 steps, and with cm6 plain it prints the steps of F1944. The model of `EditContext` of the first entry, whose events now name the range unclipped, gives that run's outputs for 237 of the 241 android programs of F1714 to F1959 (the other four read rectangles). On it the new patch changes F1956 to F1959, to `kanji!new`, and no other. The completion: `onekana two` then the step `kan` gives `onekan two` before and `onekanakan two` now. That `window.py` does not see a word written away from the cursor is why the four programs are named in the order. No browser was opened.
+
+## 2026-12-31 · Between S5 calls 17 and 18 (7): text selected in an editor without the focus; "Select all" of a long note; Q226, Q227
+Decided by the consultant.
+
+**Question.** A screen reader, a long press or a system menu selects text. (Q226) The editor does not have the keyboard: is the selection taken? (Q227) The person chooses "Select all" in a note longer than the screen: at which end is the moving end of the selection?
+
+**Decision.**
+- *Q226.* It is taken, and the editor asks for the keyboard first. The design said the opposite, from one line of cm6's code. In Chrome that line never stops a person: the browser gives the focus to the editor as the selection enters it. The eight programs that take the focus away in between show a case only a browser has, and are not compared.
+- *Q227.* At the end, in a note of any length: anchor 0, head the length. cm6 gives that for a short note and by its own command. For a long one it leaves the head at the start, a trace of the correction it makes because a browser cannot select what is not drawn.
+
+**Why.** Both are results of the browser, one that helps the person and one that does not. The first is part of what they get with cm6, so it is the floor. The second makes Shift with an arrow work from the other end only because the note is long; nothing in cm6 says it is meant, and its own command does the other thing.
+
+**Alternatives.** *Q226: do nothing, as the line of code says.* Lost: the selection would be dropped with no sign. *Take the selection and leave the focus.* Lost: the person's next key would go elsewhere, and Chrome does not do it. *Q227: the head at 0 for a long note.* Lost, above. *Drop only the direction and keep the correction.* Lost: a selection of just the drawn part, which a program of assistance may mean, would become the whole note.
+
+**Confidence.** High on both for Chrome on a desktop and its Android form; not tried with a screen reader, Firefox, Safari or a device. That the focus is asked for when the same selection is named again is a deduction. **Reopens.** A surface's platform where selecting by an assistive program must not move the keyboard.
+
+**Binding text.** `docs/parity/ferrum-view/design.md` §4.7, §4.11, §11.2; `raw/decisions.jsonl` `view.cm6.064.d5`, `.d6`; `oracle/ferrum-page/cm6.patch`, the section of `domchange.ts` (the same replacement as (6)).
+
+**Checked against.** Outputs of F1976, F1977, F1998, F2002, F2048 of `fixtures/input.jsonl` and the text of `view.applyDOMChange.B1`, `.B2` for the others; `mirrors/cm6/view/src/domchange.ts:38-74`, `:130-173`; `domobserver.ts:180-240`; the op `page.select` (`oracle/cm6/input/interp.ts`). The patched `domchange.ts` has not run in a page.
+
+## 2026-12-31 · Between S5 calls 17 and 18 (8): what a surface reports, as the runs show it; Q228, Q229, Q230
+Decided by the consultant.
+
+**Question.** The first runs of the rules on sizes, scrolls and printing show `design.md` §3.2 inexact in four places (Q230). Which text holds?
+
+**Decision.** The runs. §3.2 now says each rule as recorded, one item per report: which updates start the 75 ms; the request a scroll makes for the input method; that a new view counts as out of the window until the surface's first report; that content which leaves without a scroll is not measured. Three points beyond them:
+- *Two reports in one frame.* Where a browser gives "the content is in the window" and "a gap came in" in either order, a surface gives the first one first. The end is the same and the text is measured once.
+- *After a printing that ends while the editor is out of its page's window*, the whole note stays drawn until the person comes back to it. Kept as cm6 has it, and recorded as an improvement to weigh, `view.imp.107`: it costs memory and work, nothing the person sees.
+- *Q228, Q229.* The reason of `EditorView.scaleX` says that the core computes the scale. The three reports get a contract row of their own, after the last of their chunk, so that the row about events is about events again.
+
+**Why.** §3.2 was written by reading and is what the code will be written from; none of the four differences is a fault of cm6's that a person meets, so there is nothing to depart for.
+
+**Alternatives.** *Leave §3.2 short and point to the behaviors.* Lost: the order "report first, measure after" and what a surface owes at its first frame are in no behavior, and a surface's author reads the design. *Q229: leave the reports in the event row.* Lost: its outcomes were made for the event question alone.
+
+**Confidence.** High. **Reopens.** *Design facts* finding one of the items wrong; the first surface that cannot order its two reports.
+
+**Binding text.** `docs/parity/ferrum-view/design.md` §3.2; `raw/improvements.jsonl` `view.imp.107`; `raw/units.jsonl`; `plan.md` "Runs ordered", *After Q226 to Q230* (iii).
+
+**Checked against.** `view.EditorView.input.B1` to `.B9`, `view.getScale.B1`, `view.inWindow.B1`; `mirrors/cm6/view/src/docview.ts:60-115`, `domobserver.ts:100-180`, `:448-505`, `editorview.ts:218-224` read. `tools/chunk_checks.py` `contracts_check`: a unit has to be named by a row of its own chunk, whatever the row's item.
+
+## 2026-12-31 · Between S5 calls 17 and 18 (9): lines the core keeps of a unit that is left out
+Decided by the consultant, raised by the orchestrator: no mutant tries the hundred fixtures of a selection the platform makes, since the two functions that hold its rules are left out of the port.
+
+**Question.** A mutant is a small error put in cm6 on purpose: if no fixture notices it, no fixture pins that rule. The mutants skip whatever is disposed `DROP`. Three functions are left out for the half that reads a page and kept, in the design, for the other half. What tries that half?
+
+**Decision.** `raw/units.jsonl` can say which lines of a left-out unit the core keeps (`kept`). Those lines' decisions then need a behavior that names them, and get mutants, as any other. Three units have it: `DOMChange.constructor` (:62-73), `applyDOMChange` (:130, :164-170) and `DOMObserver.constructor` (:112, :123-133, the rules of a resize and of what comes into view). That is 25 decisions and 49 mutants. The orchestrator writes `kept` and the lines the four behaviors name, together, by the script of this call, and runs the mutants (`plan.md` "Runs ordered", *After Q226 to Q230*, (iv)).
+
+**Why.** It is the same error as in the interval review: `DROP` takes a whole unit out of every later check, and a reason that says "half of it is kept" is read by nobody's tool. The last review brought whole units back; these three cannot come back whole, since their other half would ask for behaviors of reading a page.
+
+**Alternatives.** *Bring the three back whole and mark the other half's survivors.* Lost: dozens of marks for code that has no counterpart. *Leave it to conformance's mutants, which are put in Ferrum's own code.* Lost: they come after the approval, when a missing fixture costs a run in another stage. *A trial by hand of these lines.* Lost: `ferrum-language` and `ferrum-commands` will have such halves too.
+
+**Confidence.** High. **Reopens.** A half-kept unit found later with no `kept`: then the reasons are to be searched for the words that say so by a tool.
+
+**Binding text.** `tools/chunk_checks.py` (`kept`), `tools/spec_mutants.py`, `tools/cm6/mutate.cjs`, `tools/README.md`; `plan.md` "Runs ordered".
+
+**Checked against.** `tools/chunk_checks.py` (`scope`, `join`) with the three `kept` and the behaviors' new lines in memory: 164 units, no entry unnamed, where without the lines 21 are. `tools/cm6/mutate.cjs`, given what `tools/spec_mutants.py` gives it, on a copy of cm6: 944 mutants, 49 at sites no committed row holds, all in the three units' lines, and no node without its entry. `python3 tools/chunk_checks.py ferrum-view input --no-text` and `heights` pass as the tree stands. No mutant has run.

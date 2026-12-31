@@ -174,9 +174,23 @@ def scope(d, chunk):
         if u['reached_from'] and all(dropped(disp.get(r)) for r in u['reached_from']):
             continue
         if dropped(ud.get('disposition')):
+            if ud.get('kept'):
+                out.append(kept(u, ud['kept']))
             continue
         out.append(u)
     return out, missing
+
+
+def kept(u, ranges):
+    """A unit disposed DROP whose line in raw/units.jsonl has `kept`: the line ranges (["112-112", "123-133"]) whose
+    decisions the core has. In scope with the branch entries of those lines alone, for the skeleton join and the mutants
+    (tools/spec_mutants.py); not for the contracts, whose rows name whole units."""
+    rs = [tuple(int(x) for x in r.split('-')) for r in ranges]
+    inside = [b for b in u['branches'] if any(a <= b['line'] <= z for a, z in rs)]
+    for a, z in rs:
+        if not (u['line'] <= a <= z <= u['end'] and any(a <= b['line'] <= z for b in inside)):
+            sys.exit(f"raw/units.jsonl, {unit_key(u)}: kept {a}-{z} holds no branch entry of the unit")
+    return {**u, 'branches': inside, 'kept': [list(x) for x in rs]}
 
 
 def join(units, behaviors, skel):
@@ -312,12 +326,13 @@ def contracts_check(d, crate, chunk, units, files):
     """Check 5: the failures. The rows of raw/<chunk>-contracts.jsonl against the units of the scope that reach
     the platform and the chunk's rows disposed CONTRACT."""
     rows = chunk_rows(os.path.join(d['base'], 'raw'), chunk, 'contracts')
+    units = [u for u in units if 'kept' not in u]
     ids = {r['id'] for r in d['inv']}
     mine = {unit_key(u) for u in units}
     every = set()  # units in some chunk's scope
     for c in {r.get('chunk') for r in d['inv']} | {f.get('chunk') for f in d['files'].values()} | {u.get('chunk') for u in d['udisp'].values()}:
         if c:
-            every |= {unit_key(u) for u in scope(d, c)[0]}
+            every |= {unit_key(u) for u in scope(d, c)[0] if 'kept' not in u}
     by = {unit_key(u): u for u in d['units']}
     reach = []
     for u in units:

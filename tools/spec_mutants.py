@@ -12,7 +12,8 @@ the chunk's units no fixture pins.
 
 A copy of the harness (tools/oracle_patch.py `patched`, under .scratch/patches/<crate>/mutants-<chunk>/) gets every
 mutant of the chunk written into its cm6 source as one schema (tools/cm6/mutate.cjs: the branch entries of
-raw/functions.jsonl of each unit in the chunk's scope, `tools/chunk_checks.py <crate> <chunk> --scope`; the operators per
+raw/functions.jsonl of each unit in the chunk's scope, `tools/chunk_checks.py <crate> <chunk> --scope`, of a unit in it
+by the `kept` lines of raw/units.jsonl those lines' alone; the operators per
 kind are in its header), and tools/cm6/mutants.mts runs it in the page: the plain run first (every fixture's output the
 recorded one, and the entries each program reaches), then each mutant on the fixtures that reached its entry, each
 cut off at ten times its plain time. Rows (one per mutant: entry, operator, `killed` with the first fixture that
@@ -234,7 +235,7 @@ def main():
     spec = os.path.join(work, "spec.json")
     files = {u["file"] for u in units}
     roots = [{k: u[k] for k in ("file", "symbol", "line", "end", "kind")} for u in rows(os.path.join(ROOT, "docs", "parity", crate, "raw", "functions.jsonl")) if u["file"] in files]
-    json.dump({"copy": copy, "package": pkg, "units": [{k: u[k] for k in ("file", "symbol", "line", "end", "kind", "branches")} for u in units], "roots": roots}, open(spec, "w"))
+    json.dump({"copy": copy, "package": pkg, "units": [{k: u[k] for k in ("file", "symbol", "line", "end", "kind", "branches", "kept") if k in u} for u in units], "roots": roots}, open(spec, "w"))
     r = subprocess.run(["node", os.path.join(ROOT, "tools", "cm6", "mutate.cjs"), "--harness", os.path.join(ROOT, ".harness", pkg), "--spec", spec],
                        capture_output=True, text=True, cwd=ROOT)
     if r.returncode: sys.exit(f"mutate.cjs: {r.stderr}")
