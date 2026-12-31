@@ -1,0 +1,39 @@
+--- cm6/view/src/buildtile.ts
++++ cm6/view/src/buildtile.ts
+@@ -16,7 +16,7 @@
+ // destroy on the proper widgets after an update.
+ export const enum Reused { Full = 1, DOM = 2 }
+ 
+-const enum C { Chunk = 512, Bucket = 6, WrapperReset = 10000 }
++const enum C { Chunk = 1e9, Bucket = 6, WrapperReset = 10000 }
+ 
+ // Used to track open block wrappers
+ class OpenWrapper {
+@@ -306,6 +306,7 @@
+   }
+ 
+   find<Cls extends Tile>(cls: new (...args: any) => Cls, test?: (a: Cls) => boolean, type: Reused = Reused.DOM): Cls | null {
++    if ((cls as any) != WidgetBufferTile) return null
+     let i: number = (cls as any).bucket
+     let bucket = this.buckets[i], off = this.index[i]
+     // When running through a preserved section, use last-in,
+@@ -495,7 +496,8 @@
+       },
+       enter: (tile) => {
+         if (tile.isLine()) {
+-          this.builder.addLineStart(tile.attrs, this.cache.maybeReuse(tile))
++          this.cache.maybeReuse(tile)
++          this.builder.addLineStart(tile.attrs)
+         } else {
+           this.cache.add(tile)
+           if (tile instanceof MarkTile) activeMarks.unshift(tile.mark)
+--- oracle/cm6/render/interp.ts
++++ oracle/cm6/render/interp.ts
+@@ -1099,7 +1099,6 @@
+ o("pointer.root", ["internal", "identity"], (a, p) => p.ev(a.of).root)
+ o("browser.set", ["internal"], a => {
+   for (const k of Object.keys(a)) if (k != "op" && k != "as" && k != "if" && !BROWSER_FLAGS.includes(k)) throw new Error("render: browser.set " + k)
+-  for (const k of BROWSER_FLAGS) if (k in a) (browser as any)[k] = a[k]
+   return undefined
+ })
+ o("view.contentDOM", ["api"], (a, p) => p.ev(a.view).contentDOM)

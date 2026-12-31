@@ -29,6 +29,252 @@
 +  safari_version: 0,
    tabSize: doc.documentElement.style.tabSize != null ? "tab-size" : "-moz-tab-size"
  }
+--- cm6/view/src/domobserver.ts
++++ cm6/view/src/domobserver.ts
+@@ -84,9 +84,8 @@
+         this.flush()
+     })
+ 
+-    if (window.EditContext && browser.android && (view.constructor as any).EDIT_CONTEXT !== false &&
+-        // Chrome <126 doesn't support inverted selections in edit context (#1392)
+-        !(browser.chrome && browser.chrome_version < 126)) {
++    // Ferrum has one path for text input, the protocol, on every platform (design.md §4.8).
++    if (true) {
+       this.editContext = new EditContextManager(view)
+       if (view.state.facet(editable))
+         view.contentDOM.editContext = this.editContext.editContext
+@@ -573,6 +572,9 @@
+   // Kludge to work around the fact that EditContext does not respond
+   // well to having its content updated during a composition (see #1472)
+   composing: {contextBase: number, editorBase: number, drifted: boolean} | null = null
++  // Chrome leaves the marked text's range where it was when `updateText` changes the text before it (another cursor's
++  // copy of the composition). A surface moves it with its text (design.md §4.8): how far it should have moved.
++  moved = 0
+ 
+   constructor(view: EditorView) {
+     this.resetRange(view.state)
+@@ -582,7 +584,20 @@
+       selectionStart: this.toContextPos(Math.max(this.from, Math.min(this.to, view.state.selection.main.anchor))),
+       selectionEnd: this.toContextPos(view.state.selection.main.head)
+     })
+-    this.handlers.textupdate = e => {
++    // An extension hears a composition from the protocol (design.md §4.1): its observers, the core, its handlers.
++    let hear = (type: string, data = "") => view.inputState.runHandlers(type, new CompositionEvent(type, {data}))
++    this.handlers.textupdate = raw => {
++      let k = this.moved, e = {text: raw.text, updateRangeStart: raw.updateRangeStart + k, updateRangeEnd: raw.updateRangeEnd + k,
++                               selectionStart: raw.selectionStart + k, selectionEnd: raw.selectionEnd + k}
++      update(e)
++      // Chrome applied the update to its own text where it was: the window's text again
++      if (k && this.composing && !this.composing.drifted) {
++        context.updateText(0, context.text.length, view.state.doc.sliceString(this.from, this.to))
++        this.setSelection(view.state)
++      }
++    }
++    let update = (e: any) => {
++      if (view.inputState.composing >= 0) hear("compositionupdate", e.text)
+       let main = view.state.selection.main, {anchor, head} = main
+       let from = this.toEditorPos(e.updateRangeStart), to = this.toEditorPos(e.updateRangeEnd)
+       if (view.inputState.composing >= 0 && !this.composing)
+@@ -593,7 +608,7 @@
+       if (from == this.from && anchor < this.from) from = anchor
+       else if (to == this.to && anchor > this.to) to = anchor
+ 
+-      let diff = findDiff(view.state.sliceDoc(from, to), e.text, (deletes ? main.from : main.to) - from, deletes ? "end" : null)
++      let diff = findDiff(view.state.doc.sliceString(from, to), e.text, (deletes ? main.from : main.to) - from, deletes ? "end" : null)
+       // Edit contexts sometimes fire empty changes
+       if (!diff) {
+         let newSel = EditorSelection.single(this.toEditorPos(e.selectionStart), this.toEditorPos(e.selectionEnd))
+@@ -620,11 +635,6 @@
+         this.setSelection(view.state)
+       }
+ 
+-      // Work around missed compositionend events. See https://discuss.codemirror.net/t/a/9514
+-      if (change.from < change.to && !change.insert.length && view.inputState.composing >= 0 &&
+-          !/[\\p{Alphabetic}\\p{Number}_]/.test(context.text.slice(Math.max(0, e.updateRangeStart - 1),
+-                                                                   Math.min(context.text.length, e.updateRangeStart + 1))))
+-        this.handlers.compositionend(e)
+     }
+     this.handlers.characterboundsupdate = e => {
+       let rects: DOMRect[] = [], prev: DOMRect | null = null
+@@ -653,21 +663,8 @@
+       }
+       view.dispatch({effects: setEditContextFormatting.of(Decoration.set(deco))})
+     }
+-    this.handlers.compositionstart = () => {
+-      if (view.inputState.composing < 0) {
+-        view.inputState.composing = 0
+-        view.inputState.compositionFirstChange = true
+-      }
+-    }
+-    this.handlers.compositionend = () => {
+-      view.inputState.composing = -1
+-      view.inputState.compositionFirstChange = null
+-      if (this.composing) {
+-        let {drifted} = this.composing
+-        this.composing = null
+-        if (drifted) this.reset(view.state)
+-      }
+-    }
++    this.handlers.compositionstart = () => hear("compositionstart")
++    this.handlers.compositionend = () => hear("compositionend")
+     for (let event in this.handlers) context.addEventListener(event as any, this.handlers[event])
+ 
+     this.measureReq = {read: view => {
+@@ -677,6 +674,15 @@
+     }}
+   }
+ 
++  compositionEnded(state: EditorState) {
++    if (this.composing) {
++      let {drifted} = this.composing
++      this.composing = null
++      if (drifted) this.reset(state)
++    }
++    this.moved = 0
++  }
++
+   applyEdits(update: ViewUpdate) {
+     let off = 0, abort = false, pending = this.pendingContextChange
+     update.changes.iterChanges((fromA, toA, _fromB, _toB, insert) => {
+@@ -703,6 +709,7 @@
+           abort = true
+           return
+         } 
++        if (this.composing && this.toContextPos(toA) <= this.composing.contextBase + this.moved) this.moved += dLen
+         this.editContext.updateText(this.toContextPos(fromA), this.toContextPos(toA), insert.toString())
+         this.to += dLen
+       }
+--- cm6/view/src/gutter.ts
++++ cm6/view/src/gutter.ts
+@@ -170,7 +170,7 @@
+       // faster.
+       let vpA = this.prevViewport, vpB = update.view.viewport
+       let vpOverlap = Math.min(vpA.to, vpB.to) - Math.max(vpA.from, vpB.from)
+-      this.syncGutters(vpOverlap < (vpB.to - vpB.from) * 0.8)
++      this.syncGutters(false)
+     }
+     if (update.geometryChanged) {
+       let min = (this.view.contentHeight / this.view.scaleY) + "px"
+--- cm6/view/src/input.ts
++++ cm6/view/src/input.ts
+@@ -146,8 +146,6 @@
+     this.lastKeyCode = event.keyCode
+     this.lastKeyTime = Date.now()
+ 
+-    if (this.composing >= 0 && event.isComposing === false) compositionEnd(this.view)
+-
+     if (event.keyCode == 9 && this.tabFocusMode > -1 && (!this.tabFocusMode || Date.now() <= this.tabFocusMode))
+       return true
+     if (this.tabFocusMode > 0 && event.keyCode != 27 && modifierCodes.indexOf(event.keyCode) < 0)
+@@ -158,7 +156,7 @@
+     // composition changes. When an enter or backspace key event is
+     // seen, hold off on handling DOM events for a bit, and then
+     // dispatch it.
+-    if (browser.android && browser.chrome && !(event as any).synthetic &&
++    if (false && !(event as any).synthetic &&
+         (event.keyCode == 13 || event.keyCode == 8)) {
+       this.view.observer.delayAndroidKey(event.key, event.keyCode)
+       return true
+@@ -168,7 +166,7 @@
+     // state. So we let it go through, and then, in
+     // applyDOMChange, notify key handlers of it and reset to
+     // the state they produce.
+-    if (browser.ios && !(event as any).synthetic && !event.altKey && !event.metaKey &&
++    if (false && !(event as any).synthetic && !event.altKey && !event.metaKey &&
+         (PendingKeys.some(key => key.keyCode == event.keyCode) && !event.ctrlKey ||
+          EmacsyPendingKeys.indexOf(event.key) > -1 && event.ctrlKey)) {
+       let mods = {ctrlKey: event.ctrlKey, altKey: event.altKey, metaKey: event.metaKey, shiftKey: event.shiftKey}
+@@ -905,47 +903,18 @@
+   updateForFocusChange(view)
+ }
+ 
+-observers.compositionstart = observers.compositionupdate = (view, event) => {
+-  LOG_input && console.log(event.type, view.inputState.composing ? "(new)" : "")
+-  if (view.observer.editContext) return // Composition handled by edit context
+-  if (view.inputState.compositionFirstChange == null)
+-    view.inputState.compositionFirstChange = true
++// The protocol's start and end (EditContextManager's handlers), reached through the event's own handler table.
++observers.compositionstart = view => {
+   if (view.inputState.composing < 0) {
+-    let {main} = view.state.selection
+-    if (!main.empty && view.lineBlockAt(main.from).from != view.lineBlockAt(main.to).from && !view.state.readOnly) {
+-      view.dispatch({
+-        changes: view.state.selection.ranges.filter(r => !r.empty).map(r => ({from: r.from, to: r.to})),
+-        userEvent: "input"
+-      })
+-    }
+-    // FIXME possibly set a timeout to clear it again on Android
+     view.inputState.composing = 0
++    view.inputState.compositionFirstChange = true
+   }
+ }
+ 
+-const compositionEnd = observers.compositionend = view => {
+-  LOG_input && console.log("compositionend")
+-  if (view.observer.editContext) return // Composition handled by edit context
++observers.compositionend = view => {
+   view.inputState.composing = -1
+-  view.inputState.compositionEndedAt = Date.now()
+-  view.inputState.compositionPendingKey = true
+-  view.inputState.compositionPendingChange = view.observer.pendingRecords().length > 0
+   view.inputState.compositionFirstChange = null
+-  if (browser.chrome && browser.android) {
+-    // Delay flushing for a bit on Android because it'll often fire a
+-    // bunch of contradictory changes in a row at end of composition
+-    view.observer.flushSoon()
+-  } else if (view.inputState.compositionPendingChange) {
+-    // If we found pending records, schedule a flush.
+-    Promise.resolve().then(() => view.observer.flush())
+-  } else {
+-    // Otherwise, make sure that, if no changes come in soon, the
+-    // composition view is cleared.
+-    setTimeout(() => {
+-      if (view.inputState.composing < 0 && view.docView.hasComposition)
+-        view.update([])
+-    }, 50)
+-  }
++  view.observer.editContext!.compositionEnded(view.state)
+ }
+ 
+ observers.contextmenu = view => {
+@@ -955,8 +924,6 @@
+ 
+ handlers.beforeinput = (view, event: InputEvent) => {
+   LOG_input && console.log("beforeinput", event.inputType, event.data)
+-  if (view.inputState.composing >= 0 && event.isComposing === false) compositionEnd(view)
+-
+   if (event.inputType == "insertText" || event.inputType == "insertCompositionText") {
+     view.inputState.insertingText = event.data!
+     view.inputState.insertingTextAt = Date.now()
+@@ -982,7 +949,7 @@
+   // (preventDefault on beforeinput, though supported in the spec,
+   // seems to do nothing at all on Chrome).
+   let pending
+-  if (browser.chrome && browser.android && (pending = PendingKeys.find(key => key.inputType == event.inputType))) {
++  if (false && (pending = PendingKeys.find(key => key.inputType == event.inputType))) {
+     view.observer.delayAndroidKey(pending.key, pending.keyCode)
+     if (pending.key == "Backspace" || pending.key == "Delete") {
+       let startViewHeight = window.visualViewport?.height || 0
+@@ -997,7 +964,7 @@
+       }, 100)
+     }
+   }
+-  if (browser.ios && event.inputType == "deleteContentForward") {
++  if (false && event.inputType == "deleteContentForward") {
+     // For some reason, DOM changes (and beforeinput) happen _before_
+     // the key event for ctrl-d on iOS when using an external
+     // keyboard.
+--- cm6/view/src/layer.ts
++++ cm6/view/src/layer.ts
+@@ -271,7 +271,7 @@
+     if (markers.length != this.drawn.length || markers.some((p, i) => !sameMarker(p, this.drawn[i]))) {
+       let old = this.dom.firstChild, oldI = 0
+       for (let marker of markers) {
+-        if (marker.update && old && marker.constructor && this.drawn[oldI].constructor &&
++        if (marker.update && old && marker.constructor == this.drawn[oldI].constructor &&
+             marker.update(old as HTMLElement, this.drawn[oldI])) {
+           old = old.nextSibling
+           oldI++
 --- cm6/view/src/tooltip.ts
 +++ cm6/view/src/tooltip.ts
 @@ -140,7 +140,7 @@
@@ -91,3 +337,12 @@
    }
  
    maybeMeasure() {
+@@ -848,7 +846,7 @@
+       }
+       for (let effect of tr.effects) {
+         if (effect.is(setHover)) { value = effect.value; lock = undefined }
+-        if (effect.is(closeHoverTooltipEffect) && !effect.value || effect.value == hoverState) value = []
++        if (effect.is(closeHoverTooltipEffect) && (!effect.value || effect.value == hoverState)) value = []
+       }
+       if (value.length && lock) locked.set(value, lock)
+       return value

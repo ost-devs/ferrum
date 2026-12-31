@@ -2768,3 +2768,82 @@ Decided by the consultant, at S5 call 15.
 **Checked against.** `docs/parity/ferrum-view/oracle/d7/computed.html`, run at one, one and a half and two device pixels to a logical one, output in `computed.txt`: the properties that refuse a negative length, percentage and number; `letter-spacing` and `text-indent` in percent inherited as percentages, unlike `line-height`; `white-space` under `-webkit-user-modify` with that property alone, which the question had deduced; the eight block names; eleven texts cut short. The outputs of F1390, F1392, F1412, F1414, F1415, F1427, F1428, F1430, F1443 to F1445, F1447, F1448, F1462, F1652 and F1653 of `fixtures/render.jsonl`, read against the new text. `tools/spec_check.py:574`, by which a behavior with fixtures needs no `golden_note`.
 
 Decided by the consultant, at S5 call 16.
+
+## 2026-12-31 · S5 call 16 (2): what the tests do with each recorded program of `input` and `render`
+Decided by the consultant, at S5 call 16.
+
+**Question.** The 266 operations of the recorded programs of these two chunks that are more than a plain call, and those that only look plain: which of them does Ferrum's test run, which does it act out on the fake surface, and which have no counterpart?
+
+**Decision.** 295 rows in `raw/replay.jsonl`, in the terms of `design.md` §13.2 as call 15 set them. `input`: 113. `render`: 182. §13 needs no new rule.
+- *What a person does* (a key, a pointer, typed text, a composition, a file dropped) is done by the fake through the entry points of §10.3. A composition is its start, one update for each step in place of the marked text, and its end.
+- *What the browser alone has* (its tree of nodes, the edit context that can be turned off, a flush of its observer) has no counterpart, and a program that needs a view in a shadow root stops there.
+- *Fields of cm6's own input state that only the browser's path writes* are left out by name, and the others are compared.
+
+**Why.** A row says what is compared, so an operation wrongly left out hides a difference for good. Each row marked as having no counterpart rests on a decision that says so (§2, §4, §6), and each one read in part names the parts.
+
+**Alternatives.** *Leave out every fixture that types on a desktop page*, since Ferrum does not have that path. It was the plan until this call, and it would have left 132 programs of composition compared with nothing: entry (3).
+
+**Confidence.** High on the counts, which a script checks against the operations; medium on single rows of `render`, whose drawn elements no code reads yet.
+
+**Reopens.** The replayer meets an operation whose row does not say what to compare.
+
+**Binding text.** `raw/replay.jsonl`; `design.md` §5.6 (a declaration with no form is left out of both sides and listed), and its header, which says no longer that §13 waits for this call.
+
+**Checked against.** `python3 tools/spec_facts.py ferrum-view`'s files in `.scratch/s5/ferrum-view/`; `raw/units.jsonl` for each field and function named; the script that wrote the rows finds no operation without one and none that does not exist.
+
+## 2026-12-31 · S5 call 16 (3): one reference for "cm6 as Ferrum is"; text typed under `\r\n`; two cursors and an input method
+Decided by the consultant, at S5 call 16. Nobody had asked the first and the last.
+
+**Question.** Nine lists held the recorded programs whose result Ferrum changes on purpose, one list for each mechanism, each made by a patch of cm6 with that mechanism alone. Which output does a program on two lists take? And what do the programs that type text on a desktop page compare with, when Ferrum takes the path cm6 takes on Android?
+
+**Decision.**
+- *One patch.* `oracle/ferrum-page/cm6.patch` makes cm6 what Ferrum is, all at once, and a second part, `nodes.patch`, is for `render` alone. A fixture whose output it changes is compared with the output under the patch. The eight other lists and their patches are gone. `design.md` §4.7 says what the patch writes, and *Ferrum's cm6* in the plan makes the list.
+- *`view.cm6.055.d7`.* The text a person replaces is compared as the editor holds it, not joined with the document's line separator.
+- *The marked text moves with its text* (§4.8), a duty of each surface.
+- *A key does what a binding does* (§4.8): in a view with no keymap, Enter and Backspace change nothing.
+- The three groups of the element list: the compositions take their output from the new patch; the two that read a tile no longer drawn leave those reads out; the two in which the program writes into a drawn element have no counterpart.
+
+**Why.**
+- *The lists were wrong in ways no reading had shown.* Under the whole patch the outputs of `input` that change are 169. Sixty-nine of them were on no list: Ferrum would have failed on each, and somebody would have had to find out why one at a time. `view` has 172 more, `heights` 59. One measure explains nearly all of the last: cm6's text protocol asks for one after each change, to tell the platform where the cursor is. Thirty-seven names on the composition list no longer existed. The eight programs on two lists had their right output on neither.
+- *And 132 programs of composition had nothing to be compared with.* They were to be left out, as another path's. With cm6 made to take Ferrum's path on the same page, each gives an answer.
+- *Text under `\r\n`.* The new outputs showed two programs that lost what was typed. cm6's protocol path reads the replaced text joined with the document's separator, so with `\r\n` each line break counts double. Typing over a selection of two lines then fails, or takes a character after it. cm6 on a desktop does not do this. Ferrum took the protocol path for everybody, so a fault that in cm6 is met on some phones would have been met by everyone who keeps Windows line endings. The floor is what cm6 gives a person at a desk, and that is what Ferrum gives.
+- *Two cursors.* The new outputs showed a third fault. With two cursors and an input method that composes in steps, Chrome keeps the composed text's place as a number and does not move it when the editor writes the copy at the first cursor. The next step replaces whatever stands at the old place: "é" and a line break, in F1533. Dead keys are such an input method, so on a system that sends them this way, anyone who types "é" with two cursors would meet it. The place belongs to the surface, so the rule is written where surfaces are told what to deliver, and the patch does the same, so that the tests expect the right text.
+
+**Alternatives.**
+- *Keep one list for each mechanism and run the shared programs twice.* Lost: eight programs would be repaired, and the 69 and the 172 would stay unknown.
+- *Reproduce the `\r\n` fault and schedule its repair.* Lost: the rule that keeps cm6's oddities protects what a cm6 user has, and at a desk no cm6 user has this one.
+- *Have the core treat a second cursor's copy as cm6 treats a program's change during a composition* (stop telling the platform until the composition ends). It would protect a surface that forgets. Lost for now: it makes the platform's copy of the text wrong for the length of every composition with two cursors, which a native input method reads. A first surface that cannot move its marked text reopens it.
+- *Leave out the measure the protocol asks for.* Lost: the platform must learn where the cursor went, to place its list of candidates.
+
+**Confidence.** High on the one reference and on `\r\n`: both are runs. High that the marked text must move, medium that every native system lets a surface do it: macOS asks the application for the marked range, and what Windows does was not read here; no surface has run.
+
+**Reopens.** A second run of the patch that gives another output for a fixture. A surface whose platform does not let the marked range move. A fixture whose output under the patch no section of the design explains.
+
+**Binding text.** `design.md` §4.6, §4.7, §4.8. `raw/decisions.jsonl` `view.cm6.055.d7`. `raw/improvements.jsonl` `view.imp.099`, and the references of `view.imp.006` and `view.imp.012`. `plan.md` "Runs ordered", *Ferrum's cm6*. `tools/oracle_patch.py` `differ` (several patches as one, `--out`, `--except`).
+
+**Checked against.** `python3 tools/oracle_patch.py ferrum-view differ` with the patch on every chunk, as it stood before the marked text was made to move, so that the ordered run's counts may differ by the programs with two cursors (the first run of `tooltip` was cut by a change of the runner, and its outputs are the ordered run's to give); fixtures whose output changes: `input` 169, `view` 174, `render` 157, `heights` 59, `layer` 24, `gutter` 15, `extension` 5, `motion` 2. The outputs of the eight old lists: equal under the whole patch for the compositionend, engine-flag, text-cut, marker and gutter lists, and for 82 of the 101 of the element list, the other 19 being compositions and programs whose viewport moved. The measure request taken out of the patch: eleven of twelve fixtures of six chunks give their recorded output again. F1433 and F1537 recorded, under the patch without `d7`, and with it; F1471 and F1591 with it. The 99 fixtures of `input` that compose, with the marked text left and moved: F1533 alone differs, and each cursor then has the composed text. F1426 to F1428 of `render`. `mirrors/cm6/view/src/domobserver.ts:585-628`, `:680-776`.
+
+## 2026-12-31 · S5 call 16 (4): the programs that kill a survivor (Q200), and thirteen parts of cm6 that nothing specified
+Decided by the consultant, at S5 call 16. Nobody had asked the second part.
+
+**Question.** *Standing equivalents* ran new programs against the changes of cm6's code that no recorded program notices and that a person had judged harmless. Twenty-four such judgments were contradicted. Which of them hide something Ferrum must do?
+
+**Decision.**
+- *Five are real and get a fixture:* `heights` 671, 672 and 674, `tooltip` 367, `input` 635.
+- *Ten rows of `input` (158 to 161, 164, 165, 169, 226 to 228; 165 was not among the killed ones) were judged by a premise that is no longer true.* They say "only in code Ferrum does not have": the window of text the platform's input method sees. Since call 7 the core has that window (§4.8), and nobody had changed the list of what is ported. So thirteen parts of `EditContextManager` had no behavior, no fixture and no test planned. They become part of the specification: *The text window* in the plan.
+- *The rest hold for Ferrum, whatever a cm6 page shows.* `input` 3, 34, 194, 196, 198 and 199 act only in code that is not ported (keys on iOS, a last key only the browser's path passes, the work-around for a missed end of a composition). `tooltip` 75 and 80 act only on a tooltip's `position` and `parent`, which Ferrum does not have (§4.7). `view` 226 needs a change sent to a destroyed view, which Ferrum's types refuse (§2). `input` 293 holds with another reason than its row gives, and the run writes it.
+
+**Why.** The thirteen parts are the finding that matters. The window decides where text lands when a person types into a long note, and what an input method reads. It would have been written from the design's one paragraph, and conformance would have found nothing to compare it with. The cause: call 7 wrote in the design that the core keeps the window and did not read the list where, eleven days before, the same parts had been left out with the opposite reason. The later question about the killed rows is what led there.
+
+**Alternatives.**
+- *Let the surface keep the window, as the old reason says.* Lost: call 7's reasons stand (one behavior on every platform, shown by tests without a window), and the edit context's text, its limits and its moves are what an input method sees.
+- *Write the fixtures of the window with the implementation.* Lost: they are recorded from cm6 and need no code, and the approval would pass a specification with a hole.
+- *One run for everything.* Lost: `heights` and `tooltip` share nothing with the window, and the run would pass the size at which a worker's context is cut.
+
+**Confidence.** High on the five and on the window. High on the rest: each rests on a decision that already stands, not on the killing program.
+
+**Reopens.** A further row of the ten chunks whose reason names a unit that a section of the design has since taken in: *Design facts* and call 18 read for it.
+
+**Binding text.** `plan.md` "Runs ordered", *The text window*, *Standing cases* (which take *Files dropped under a separator*). `questions.md`: Q200 removed. `tools/spec_mutants.py` `--ids new`.
+
+**Checked against.** `docs/parity/ferrum-view/raw/units.jsonl`, the fourteen rows of `domobserver.ts` from line 564 on disposed `DROP` (the fourteenth, `destroy`, stays); `docs/parity/ferrum-view/raw/behaviors.jsonl`, whose rows of `EditContextManager` are the constructor's thirteen and the handler table's; `docs/parity/ferrum-view/raw/input-mutants.jsonl`, `heights-`, `tooltip-` and `view-mutants.jsonl`, the rows named; `docs/parity/ferrum-view/oracle/standing/input.jsonl` and the other files there. `tools/spec_mutants.py ferrum-view motion --ids new --write` on a copy of `raw/` with four rows taken out: the four are run and written back. `python3 .claude/hooks/guard.py paths spec-auditor` on the paths of both runs: none outside. The programs of `heights` and `tooltip` were not run again here; the orchestrator's runs of them are in Q200.

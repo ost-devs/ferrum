@@ -36,7 +36,8 @@ chunk: the survivors settled by `equivalent`, by `golden_note`, and those not, e
 
 Ids (Q201): a committed row's id names its site (file, line, symbol, kind, operator, and its place among the rows of
 the same site), not its place in the generated list, so an id stays when a unit is disposed DROP and leaves the chunk's
-scope. A run takes and prints the committed ids. --rescope removes from raw/<chunk>-mutants.jsonl the rows whose site
+scope. A run takes and prints the committed ids. `--ids new` names every mutant whose site no committed row holds (a unit
+that came into the scope after the chunk's run), and with --write their rows are added. --rescope removes from raw/<chunk>-mutants.jsonl the rows whose site
 the chunk's scope no longer holds, prints them, and renumbers nothing; --ids refuses such an id.
 
 --standing --salts (M134, docs/decisions/method.md): the chunk's `survived` rows that carry an `equivalent`, run on
@@ -92,13 +93,14 @@ def write_rows(path, rs):
         for r in rs: f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
 
-def merge(path, run, cut, min_ms):
-    """Replace the rows of `path` whose ids the run gives by the run's rows (--write)."""
+def merge(path, run, cut, min_ms, add=False):
+    """Replace the rows of `path` whose ids the run gives by the run's rows (--write); with `add` (--ids new), those no
+    row holds are written after them."""
     old = rows(path); by = {r["id"]: r for r in run}
     missing = sorted(set(by) - {r["id"] for r in old})
-    if missing: sys.exit(f"{path}: no rows for ids {missing[:20]}")
+    if missing and not add: sys.exit(f"{path}: no rows for ids {missing[:20]}")
     out = []
-    for r in old:
+    for r in old + [by[i] for i in missing]:
         n = by.get(r["id"])
         if not n: out.append(r); continue
         n = dict(n)
@@ -257,6 +259,10 @@ def main():
     cut, min_ms = float(opt("--cut") or 10), float(opt("--min-ms") or 1000)
     cut, min_ms = (int(x) if x == int(x) else x for x in (cut, min_ms))
     ids = opt("--ids")
+    if ids == "new":  # the mutants of sites no committed row holds: units that came into the chunk's scope
+        ids = ",".join(str(out_id[gen[k]]) for k in gen if k not in row) if row else ""
+        if not ids: return print(f"{chunk}: every site of the chunk's scope has its row")
+        print(f"new: {ids}")
     if "--draw" in a:
         ids = ",".join(str(i) for i in sorted(random.Random(int(opt("--seed"))).sample([out_id.get(m["id"], m["id"]) for m in mutants], int(opt("--draw")))))
         print(f"drawn: {ids}")
@@ -274,7 +280,7 @@ def main():
     if r.returncode: sys.exit(r.returncode)
     if out_id: write_rows(out, [{**m, "id": out_id[m["id"]]} for m in rows(out)])
     report(crate, chunk, out)
-    if "--write" in a: merge(os.path.join(raw, f"{chunk}-mutants.jsonl"), rows(out), cut, min_ms)
+    if "--write" in a: merge(os.path.join(raw, f"{chunk}-mutants.jsonl"), rows(out), cut, min_ms, add=opt("--ids") == "new")
 
 
 if __name__ == "__main__":
