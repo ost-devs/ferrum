@@ -29,6 +29,19 @@
 +  safari_version: 0,
    tabSize: doc.documentElement.style.tabSize != null ? "tab-size" : "-moz-tab-size"
  }
+--- cm6/view/src/domchange.ts
++++ cm6/view/src/domchange.ts
+@@ -48,8 +48,9 @@
+       // select-all.
+       // Chrome will put the selection *inside* them, confusing
+       // posFromDOM
++      // Ferrum's surface names the whole document itself (design.md §4.11), and a selection stays as it is named
+       let vp = view.viewport
+-      if ((browser.ios || browser.chrome) && head != anchor &&
++      if (false && (browser.ios || browser.chrome) && head != anchor &&
+           Math.min(head, anchor) <= curSel.main.from && Math.max(head, anchor) >= curSel.main.to &&
+           (vp.from > 0 || vp.to < view.state.doc.length)) {
+         let from = Math.min(head, anchor), to = Math.max(head, anchor)
 --- cm6/view/src/domobserver.ts
 +++ cm6/view/src/domobserver.ts
 @@ -84,9 +84,8 @@
@@ -228,7 +241,7 @@
        }
  
        fromA += off; toA += off
-@@ -708,32 +732,41 @@
+@@ -708,32 +732,45 @@
        }
        off += dLen
      })
@@ -249,9 +262,13 @@
 +    let reverted = this.pendingContextChange, c = this.composing
 +    if (c) {
 +      // What the input method's own step puts at an end of the marked text is part of it, what anything else puts there is not
-+      let out = this.stepping ? -1 : 1
-+      c.editorBase = update.changes.mapPos(c.editorBase, out)
-+      this.markedTo = Math.max(c.editorBase, update.changes.mapPos(this.markedTo, -out))
++      let out = this.stepping ? -1 : 1, {editorBase: from} = c, to = this.markedTo, {head} = update.state.selection.main
++      c.editorBase = update.changes.mapPos(from, out)
++      this.markedTo = Math.max(c.editorBase, update.changes.mapPos(to, -out))
++      // Marked text another change replaces or deletes whole is empty, at the main head when it stands in what was put there, else after it
++      if (!this.stepping) update.changes.iterChanges((fromA, toA, fromB, toB) => {
++        if (fromA <= from && toA >= to) c.editorBase = this.markedTo = head >= fromB && head <= toB ? head : toB
++      })
 +    }
 +    if (!this.applyEdits(update) || !this.rangeIsValid(update.state)) {
        this.reset(update.state)
@@ -283,7 +300,7 @@
    }
  
    reset(state: EditorState) {
-@@ -745,35 +778,31 @@
+@@ -745,35 +782,31 @@
    revertPending(state: EditorState) {
      let pending = this.pendingContextChange!
      this.pendingContextChange = null
