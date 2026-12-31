@@ -475,3 +475,298 @@
 {"chunk": "motion", "op": "view.scrollTo", "how": "fake", "parts": [], "note": ""}
 {"chunk": "motion", "op": "view.visualOrder", "how": "run", "parts": [], "note": "the boxes the fake gives, whose order is the fake's own UAX #9 over what the core drew (design.md §3.6)"}
 {"chunk": "motion", "op": "view.walk", "how": "run", "parts": [], "note": "a range has no identity. For `moveByChar` and `moveByGroup` the walk ends when the range returned equals the one given, which in the 36 programs that walk so is where cm6 returned the object it was given; `moveVertically` makes a range at each call, so its walk ends at `max`"}
+{"chunk": "input", "op": "array.push", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "block", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "browser.set", "how": "fake", "parts": [], "note": "the operating system it names is given when the view is made (design.md §4.6)"}
+{"chunk": "input", "op": "capture", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "cell.set", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "clip.data", "how": "run", "parts": [], "note": "a `DataTransfer` (design.md §9.7)"}
+{"chunk": "input", "op": "clip.files", "how": "run", "parts": [], "note": "a `DataTransfer` with files, each file's text a future the fake completes when the page would"}
+{"chunk": "input", "op": "clip.nullFiles", "how": "run", "parts": [], "note": "a `DataTransfer` without files: the list cm6 finds `null` is the empty one"}
+{"chunk": "input", "op": "clip.read", "how": "run", "parts": [], "note": "what the core or the program wrote into the `DataTransfer`"}
+{"chunk": "input", "op": "clock.advance", "how": "fake", "parts": [], "note": ""}
+{"chunk": "input", "op": "clock.now", "how": "fake", "parts": [], "note": ""}
+{"chunk": "input", "op": "concat", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "copy", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "count", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "dom.textRange", "how": "run", "parts": [], "note": "a range of the line's text, for `replace_text` (see `event.fire`)"}
+{"chunk": "input", "op": "dropcursor.countReads", "how": "test", "parts": [], "note": "how often the drop cursor's measure request was read"}
+{"chunk": "input", "op": "dropcursor.element", "how": "run", "parts": [], "note": "the numbers of the element's inline style, written as design.md §13.4 says"}
+{"chunk": "input", "op": "dropcursor.pos", "how": "test", "parts": [], "note": ""}
+{"chunk": "input", "op": "ec.bounds", "how": "run", "parts": [], "note": "`character_bounds`"}
+{"chunk": "input", "op": "ec.event", "how": "run", "parts": [], "note": "`composition_start` and `composition_end`"}
+{"chunk": "input", "op": "ec.formats", "how": "run", "parts": [], "note": "`text_formats`; with `plain`, the spellings Chromium used before 2025 are read into the same `TextFormat` by the replayer, as a surface reads its platform's"}
+{"chunk": "input", "op": "ec.read", "how": "part", "parts": ["handlers"], "note": "the listeners of a browser object. `text` and `selection` are what the fake keeps from `update_text` and `update_text_selection`; `window`, `composing` and `pending` are read through `__test`"}
+{"chunk": "input", "op": "ec.textupdate", "how": "run", "parts": [], "note": "`update_text` with a `TextUpdate`"}
+{"chunk": "input", "op": "ec.watch", "how": "run", "parts": [], "note": "the orders `update_selection_bounds` the fake receives"}
+{"chunk": "input", "op": "effect.editContextFormatting", "how": "test", "parts": [], "note": "the effect `text_formats` dispatches, which is private"}
+{"chunk": "input", "op": "effect.mapThrough", "how": "run", "parts": [], "note": "`{kept: false}` is `None`"}
+{"chunk": "input", "op": "event.fire", "how": "run", "parts": [], "note": "`deliver` with the event's type, its data and its target (design.md §9.7), and nothing after it (design.md §4.7: a press runs `run_press_handlers`). Four types go elsewhere: `compositionstart` and `compositionend` are `composition_start` and `composition_end`, `compositionupdate` runs the handlers of that type alone; a `beforeinput` whose `inputType` is `insertReplacementText` is `replace_text`, after the handlers of `BEFOREINPUT`, unless one prevented it; `focus` and `blur` are given to the handlers with the focus where it was; `selectionchange` has no counterpart, and the op does nothing"}
+{"chunk": "input", "op": "event.fireDuringUpdate", "how": "run", "parts": [], "note": "the plugin's update makes the fake deliver the event, which waits in the queue of design.md §4.8"}
+{"chunk": "input", "op": "ext.clipFilter", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "ext.crosshairAttrsOnly", "how": "test", "parts": [], "note": "one of the two extensions `crosshair_cursor` joins"}
+{"chunk": "input", "op": "ext.dispatchOn", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "ext.effectCatcher", "how": "test", "parts": [], "note": "the type of the effect that sets the drop cursor, which is private"}
+{"chunk": "input", "op": "ext.exceptionSink", "how": "run", "parts": [], "note": "each error written as the op writes it: `String(e)`, or its name and its message (design.md §13.5)"}
+{"chunk": "input", "op": "ext.focusChangeEffect", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "ext.gutterHandlers", "how": "run", "parts": [], "note": "a `domEventHandlers` left out and one given as `undefined` are the same empty `GutterEventHandlers`"}
+{"chunk": "input", "op": "ext.handlers", "how": "test", "parts": [], "note": "`updateState`, `keyState` and `synthetic` are private; every other member of `show` is public. A type given `absent` is not given"}
+{"chunk": "input", "op": "ext.inputHandler", "how": "run", "parts": [], "note": "`typeof insert` is the word `function`; the two results of `memo` are compared by `ferrum-state`'s identity of a transaction"}
+{"chunk": "input", "op": "ext.keymap", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "ext.lineNumbersHandlers", "how": "run", "parts": [], "note": "with `again`, a clone of the handlers given before"}
+{"chunk": "input", "op": "ext.predicate", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "ext.style", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "ext.trLog", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "ext.updateListener", "how": "test", "parts": [], "note": "`focusAnn` reads the private annotation of a focus change; every other member of `show` is public"}
+{"chunk": "input", "op": "facet.isModuleFacet", "how": "none", "parts": [], "note": "whether two names give one facet; in Rust each facet has one name"}
+{"chunk": "input", "op": "gesture.read", "how": "test", "parts": [], "note": "`scrollParents` by the class of the element each `Scroller` is"}
+{"chunk": "input", "op": "input.clearContentOffset", "how": "none", "parts": [], "note": "the surface applies a deferred scroll itself (design.md §3.2, question 11)"}
+{"chunk": "input", "op": "input.compose", "how": "fake", "parts": [], "note": "the platform's input method: `composition_start`, one `update_text` for each step in place of the marked text, `composition_end` where the program ends it (design.md §4.8)"}
+{"chunk": "input", "op": "input.editContext", "how": "run", "parts": [], "note": "`attached`: whether the core last asked for text input (`text_input`); `text`: what the fake keeps from `update_text`"}
+{"chunk": "input", "op": "input.gesture", "how": "skip", "parts": [], "note": "a stand-in for cm6's `MouseSelection`, which is a private type in Rust; that a new gesture ends the one before, and hears each update, is shown by the presses of the other programs"}
+{"chunk": "input", "op": "input.key", "how": "fake", "parts": [], "note": ""}
+{"chunk": "input", "op": "input.mouse", "how": "fake", "parts": [], "note": ""}
+{"chunk": "input", "op": "input.offsetContentBy", "how": "none", "parts": [], "note": "the surface applies a deferred scroll itself (design.md §3.2, question 11)"}
+{"chunk": "input", "op": "input.read", "how": "part", "parts": ["compositionEndedAt", "compositionPendingKey", "compositionPendingChange", "lastScrollTop", "lastScrollLeft", "lastIOSMomentumScroll", "pendingIOSKey", "delayedAndroidKey", "delayedFlush", "contentOffset"], "note": "fields of the DOM path, of iOS and Android keys, and of a scroll the surface applies (`raw/units.jsonl`, `DROP`); the others are read through `__test`. `handlerTypes` and `handlerCounts` are compared without the types only the DOM path handles: `beforeinput`, `contextmenu` and `scroll`, less the functions an extension gave for them. A time at 0 in cm6 is `None` (design.md §10.1)"}
+{"chunk": "input", "op": "input.scheduleContentOffsetClear", "how": "none", "parts": [], "note": "the surface applies a deferred scroll itself (design.md §3.2, question 11)"}
+{"chunk": "input", "op": "input.set", "how": "test", "parts": [], "note": ""}
+{"chunk": "input", "op": "input.startMouseSelection", "how": "skip", "parts": [], "note": "see `input.gesture`"}
+{"chunk": "input", "op": "input.text", "how": "fake", "parts": [], "note": "the platform's text field: one `update_text` with the text, in place of the selection the fake keeps (design.md §4.8)"}
+{"chunk": "input", "op": "input.touch", "how": "fake", "parts": [], "note": ""}
+{"chunk": "input", "op": "internal.applyChange", "how": "test", "parts": [], "note": ""}
+{"chunk": "input", "op": "internal.findDiff", "how": "test", "parts": [], "note": ""}
+{"chunk": "input", "op": "internal.sameSelPos", "how": "test", "parts": [], "note": ""}
+{"chunk": "input", "op": "item", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "label", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "let", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "lines", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "list", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "merge", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "not", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "object", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "page.active", "how": "run", "parts": [], "note": "the element the core last asked the fake to focus, or the page did"}
+{"chunk": "input", "op": "page.appendMarker", "how": "fake", "parts": [], "note": "a node the core did not draw: an event on it arrives with the target `Outside` (design.md §6.7)"}
+{"chunk": "input", "op": "page.clearDomSelection", "how": "fake", "parts": [], "note": "the platform's selection is not in the content: `selection_rects` gives `None`"}
+{"chunk": "input", "op": "page.collapseIn", "how": "skip", "parts": [], "note": "the browser's selection put inside a widget's text, which a surface's cannot be (design.md §4.5)"}
+{"chunk": "input", "op": "page.countIn", "how": "run", "parts": [], "note": "the drawn elements that match"}
+{"chunk": "input", "op": "page.detachCapture", "how": "fake", "parts": [], "note": "the target is no longer drawn when the event arrives (design.md §6.7)"}
+{"chunk": "input", "op": "page.domRanges", "how": "fake", "parts": [], "note": "whether the platform's selection is in the content"}
+{"chunk": "input", "op": "page.editContextOff", "how": "none", "parts": [], "note": "Ferrum has one path for text input, on every platform (design.md §4.8)"}
+{"chunk": "input", "op": "page.errors", "how": "run", "parts": [], "note": "what the entry points returned in `Outcome::panic` (design.md §1.4), each by its error's name and message"}
+{"chunk": "input", "op": "page.failingReader", "how": "fake", "parts": [], "note": "the future of a dropped file's text fails"}
+{"chunk": "input", "op": "page.focusInput", "how": "fake", "parts": [], "note": ""}
+{"chunk": "input", "op": "page.fragmentCapture", "how": "fake", "parts": [], "note": "the target is no longer drawn when the event arrives (design.md §6.7)"}
+{"chunk": "input", "op": "page.keyboard", "how": "fake", "parts": [], "note": "the visual height of `window()`"}
+{"chunk": "input", "op": "page.preventCapture", "how": "fake", "parts": [], "note": "the fake delivers the event with its default already prevented"}
+{"chunk": "input", "op": "page.rect", "how": "run", "parts": [], "note": "the boxes the fake gives what the core drew"}
+{"chunk": "input", "op": "page.rejections", "how": "run", "parts": [], "note": "what an entry point returned in `Outcome::panic` for work of the queue (design.md §4.8), by its error's name and message"}
+{"chunk": "input", "op": "page.rootSelectionNull", "how": "skip", "parts": [], "note": "a view in a shadow root (design.md §4.4)"}
+{"chunk": "input", "op": "page.scroll", "how": "fake", "parts": [], "note": ""}
+{"chunk": "input", "op": "page.shadowActive", "how": "skip", "parts": [], "note": "a view in a shadow root (design.md §4.4)"}
+{"chunk": "input", "op": "page.size", "how": "fake", "parts": [], "note": ""}
+{"chunk": "input", "op": "page.style", "how": "fake", "parts": [], "note": "the container of the editor (design.md §13.1)"}
+{"chunk": "input", "op": "page.viewportRead", "how": "fake", "parts": [], "note": ""}
+{"chunk": "input", "op": "page.visualViewport", "how": "fake", "parts": [], "note": ""}
+{"chunk": "input", "op": "page.watchDefault", "how": "run", "parts": [], "note": "`Outcome::default_prevented` of each event of the type"}
+{"chunk": "input", "op": "page.watchTransfer", "how": "run", "parts": [], "note": "the `DataTransfer` after the core handled the event"}
+{"chunk": "input", "op": "page.windowScroll", "how": "run", "parts": [], "note": "an offset the core may have asked for, scrolling a container into view"}
+{"chunk": "input", "op": "plugin.handlers", "how": "run", "parts": [], "note": "`this` is the plugin's value, named by its `id`"}
+{"chunk": "input", "op": "plugin.readAtCreate", "how": "part", "parts": ["inputState"], "note": "whether a field of cm6's view is set yet"}
+{"chunk": "input", "op": "record", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "rect.dispatchFollow", "how": "run", "parts": [], "note": "the style receives the update the view's dispatch makes, which holds the fields the op builds"}
+{"chunk": "input", "op": "repeat", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "same", "how": "identity", "parts": [], "note": "design.md §13.3"}
+{"chunk": "input", "op": "try", "how": "run", "parts": [], "note": ""}
+{"chunk": "input", "op": "view.announcer", "how": "run", "parts": [], "note": "`html` is written from the children of the announcements' element"}
+{"chunk": "input", "op": "view.blur", "how": "fake", "parts": [], "note": "the focus leaves the editor, and the fake reports it"}
+{"chunk": "input", "op": "view.contentAttrsStyle", "how": "test", "parts": [], "note": "the combined text, before §5.5 reads it"}
+{"chunk": "input", "op": "view.contentStyle", "how": "run", "parts": [], "note": "read as design.md §13.4 says"}
+{"chunk": "input", "op": "view.countMeasures", "how": "test", "parts": [], "note": "how often the drop cursor asked for a measure"}
+{"chunk": "input", "op": "view.countUpdates", "how": "test", "parts": [], "note": "how often the view was updated with no transaction"}
+{"chunk": "input", "op": "view.createShadow", "how": "skip", "parts": [], "note": "a view in a shadow root (design.md §4.4)"}
+{"chunk": "input", "op": "view.editContextFormatting", "how": "test", "parts": [], "note": ""}
+{"chunk": "input", "op": "view.observerFlush", "how": "none", "parts": [], "note": "cm6 reads the page's selection into its state; the core's is already there (design.md §4.5)"}
+{"chunk": "input", "op": "view.setScroll", "how": "fake", "parts": [], "note": "the person scrolls: the fake moves its offset and reports `scrolled`"}
+{"chunk": "input", "op": "view.styledText", "how": "run", "parts": [], "note": "each style read as design.md §13.4 says"}
+{"chunk": "render", "op": "all", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "attrs.combine", "how": "test", "parts": [], "note": "Ferrum's gives a new `Attributes`; the op's result is that"}
+{"chunk": "render", "op": "attrs.eq", "how": "test", "parts": [], "note": "`ignore` is the name `Attributes` is compared without"}
+{"chunk": "render", "op": "attrs.noAttrs", "how": "none", "parts": [], "note": "one shared empty object; `Attributes` is a value (design.md §9.4)"}
+{"chunk": "render", "op": "attrs.shape", "how": "part", "parts": ["protoIsNull", "frozen"], "note": "of a JavaScript object. `keys` is compared as a set: `Attributes` is a `BTreeMap` (design.md §9.4)"}
+{"chunk": "render", "op": "attrs.update", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "block", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "browser.set", "how": "none", "parts": [], "note": "engine flags (design.md §4.6); the fixtures it changes: design.md §4.7"}
+{"chunk": "render", "op": "cache.add", "how": "test", "parts": [], "note": "design.md §4.7: the core's cache holds widgets, and the entries `cache.textTiles` makes are widget entries of those names"}
+{"chunk": "render", "op": "cache.clear", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "cache.findText", "how": "none", "parts": [], "note": "answers `null`, as in the patched outputs (design.md §4.7)"}
+{"chunk": "render", "op": "cache.findWidget", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "cache.make", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "cache.maybeReuse", "how": "none", "parts": [], "note": "the element of an old node, which is the surface's (design.md §6.2)"}
+{"chunk": "render", "op": "cache.reuse", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "cache.reused", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "cache.reusedOf", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "cache.setDir", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "cache.state", "how": "test", "parts": [], "note": "`texts` is the ring of `cache.add`"}
+{"chunk": "render", "op": "cache.textTiles", "how": "test", "parts": [], "note": "widget entries of the names `t1`, `t2`, … (design.md §4.7)"}
+{"chunk": "render", "op": "capture", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "clock.advance", "how": "fake", "parts": [], "note": ""}
+{"chunk": "render", "op": "concat", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "count", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "countOf", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "deco.fields", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "doc.blockTiles", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "doc.resolveBlock", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "docView.blockGaps", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "docView.coordsAt", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "docView.coordsForChar", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "docView.decoIdentity", "how": "test", "parts": [], "note": "which set comes first and which last"}
+{"chunk": "render", "op": "docView.decorations", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "docView.dynamicMap", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "docView.editContextFormatting", "how": "test", "parts": [], "note": "`isNone`: the set is empty"}
+{"chunk": "render", "op": "docView.lineAt", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "docView.measureLines", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "docView.measureTextSize", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "docView.minWidth", "how": "test", "parts": [], "note": "`flexBasis` is the content's inline style"}
+{"chunk": "render", "op": "docView.scrollIntoView", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "docView.setMinWidth", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "docView.spy", "how": "test", "parts": [], "note": "the redraws and the results of an update"}
+{"chunk": "render", "op": "docView.spySelection", "how": "none", "parts": [], "note": "cm6 writes the page's selection (`DROP`); the core gives it with `show_selection`"}
+{"chunk": "render", "op": "docView.state", "how": "none", "parts": [], "note": "the page's selection and the node a composition keeps (`DROP`)"}
+{"chunk": "render", "op": "docView.textDirectionAt", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "docView.wrapperSets", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "dom.append", "how": "run", "parts": [], "note": "the call of `Element`. Into an element the core drew for the document, which is no `Element` of a client: the step stops the program (design.md §6.1)"}
+{"chunk": "render", "op": "dom.attrs", "how": "run", "parts": [], "note": "compared name by name, `style` as design.md §13.4 says"}
+{"chunk": "render", "op": "dom.focus", "how": "fake", "parts": [], "note": ""}
+{"chunk": "render", "op": "dom.make", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "dom.nodeName", "how": "run", "parts": [], "note": "the name of an `Element`, in upper case"}
+{"chunk": "render", "op": "dom.rect", "how": "run", "parts": [], "note": "the boxes the fake gives what the core drew"}
+{"chunk": "render", "op": "dom.rects", "how": "run", "parts": [], "note": "the boxes the fake gives what the core drew"}
+{"chunk": "render", "op": "dom.setAttr", "how": "run", "parts": [], "note": "the call of `Element`; on an element the core drew for the document, as `dom.append`"}
+{"chunk": "render", "op": "dom.spyScrollIntoView", "how": "run", "parts": [], "note": "the order `reveal_line`, and the window's offsets before and after it, which are the fake's"}
+{"chunk": "render", "op": "dom.styleLog", "how": "run", "parts": [], "note": "the changes of the inline style, each read as design.md §13.4 says"}
+{"chunk": "render", "op": "dom.text", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "dom.textNode", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "dom.watchStyle", "how": "run", "parts": [], "note": "the changes the `Element` counts (design.md §6.3)"}
+{"chunk": "render", "op": "editor.style", "how": "fake", "parts": [], "note": "the container of the editor (design.md §13.1)"}
+{"chunk": "render", "op": "effect.editContextFormatting", "how": "test", "parts": [], "note": "the effect `text_formats` dispatches, which is private"}
+{"chunk": "render", "op": "ext.attrsFn", "how": "run", "parts": [], "note": "every value cm6 takes for no attributes (`null`, `undefined`, `false`, `\"\"`, 0) is `None`"}
+{"chunk": "render", "op": "ext.cspNonce", "how": "none", "parts": [], "note": "the nonce of a page's style element"}
+{"chunk": "render", "op": "ext.decorationsFnLog", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "ext.exceptionSink", "how": "run", "parts": [], "note": "each error written as the op writes it: `String(e)`, or its name and its message (design.md §13.5)"}
+{"chunk": "render", "op": "ext.internalFacet", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "ext.scrollHandler", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "ext.tooltips", "how": "run", "parts": [], "note": "`position` is not given to Ferrum"}
+{"chunk": "render", "op": "ext.wrappersFn", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "facet.same", "how": "none", "parts": [], "note": "whether two names give one facet; in Rust each facet has one name"}
+{"chunk": "render", "op": "input.compose", "how": "fake", "parts": [], "note": "the platform's input method: `composition_start`, one `update_text` for each step in place of the marked text, `composition_end` where the program ends it (design.md §4.8)"}
+{"chunk": "render", "op": "input.mouse", "how": "fake", "parts": [], "note": ""}
+{"chunk": "render", "op": "input.set", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "input.text", "how": "fake", "parts": [], "note": "the platform's text field: one `update_text` with the text, in place of the selection the fake keeps (design.md §4.8)"}
+{"chunk": "render", "op": "internal.applyChange", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "item", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "label", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "let", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "line.dropBuffers", "how": "test", "parts": [], "note": "on a copy of the line: a node of the core's tree does not change (design.md §6.2)"}
+{"chunk": "render", "op": "line.resolveInline", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "lineTile.start", "how": "test", "parts": [], "note": "`dom` and `keepAttrs` are the surface's"}
+{"chunk": "render", "op": "lines", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "list", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "log.take", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "map", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "markTile.of", "how": "test", "parts": [], "note": "`dom` is the surface's"}
+{"chunk": "render", "op": "modules.rules", "how": "run", "parts": [], "note": "the rules of a `StyleModule`, compared as design.md §5.6 says"}
+{"chunk": "render", "op": "not", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "num.add", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "obj.freeze", "how": "run", "parts": [], "note": "the value itself"}
+{"chunk": "render", "op": "obj.set", "how": "skip", "parts": [], "note": "changes an object after cm6 received it; Ferrum converted it (D11 (b), design.md §9.4)"}
+{"chunk": "render", "op": "obj.withProto", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "observer.flush", "how": "none", "parts": [], "note": "cm6 reads the page back (`DROP`)"}
+{"chunk": "render", "op": "observer.gaps", "how": "run", "parts": [], "note": "the gaps drawn, each with the kind of its parent and its height. `observing` is true"}
+{"chunk": "render", "op": "observer.pending", "how": "none", "parts": [], "note": "the changes of the page cm6 has not read (`DROP`)"}
+{"chunk": "render", "op": "page.visualViewport", "how": "fake", "parts": [], "note": ""}
+{"chunk": "render", "op": "pointer.advance", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "pointer.make", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "pointer.root", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "pointer.state", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "record", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "same", "how": "identity", "parts": [], "note": "design.md §13.3"}
+{"chunk": "render", "op": "scrollTarget.fields", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "scrollTarget.make", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "scrollTarget.ofRange", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "slice", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "state.internalFacet", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "str.repeat", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "styles.adopted", "how": "none", "parts": [], "note": "how a page holds its rules"}
+{"chunk": "render", "op": "styles.nonces", "how": "none", "parts": [], "note": "the nonce of a page's style element"}
+{"chunk": "render", "op": "styles.rank", "how": "run", "parts": [], "note": "the place of each key's rule in `StyleRules`, from the first applied"}
+{"chunk": "render", "op": "styles.sameAdopted", "how": "none", "parts": [], "note": "one sheet of the page for two views in one root"}
+{"chunk": "render", "op": "styles.watch", "how": "test", "parts": [], "note": "how often the view made its `StyleRules` again, and from how many modules"}
+{"chunk": "render", "op": "textStream.run", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "textTile.of", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "theme.baseRules", "how": "test", "parts": [], "note": "compared as design.md §5.6 says, less what §5.2 leaves out of the base theme"}
+{"chunk": "render", "op": "theme.build", "how": "test", "parts": [], "note": "compared as design.md §5.6 says"}
+{"chunk": "render", "op": "theme.counter", "how": "none", "parts": [], "note": "style-mod's counter (design.md §5.6)"}
+{"chunk": "render", "op": "theme.ids", "how": "test", "parts": [], "note": "design.md §5.1"}
+{"chunk": "render", "op": "tile.addBreak", "how": "test", "parts": [], "note": "on a composite, whose parent keeps the flag beside it (design.md §6.2)"}
+{"chunk": "render", "op": "tile.append", "how": "test", "parts": [], "note": "on a node under construction"}
+{"chunk": "render", "op": "tile.at", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "tile.children", "how": "test", "parts": [], "note": "by the identity of each child"}
+{"chunk": "render", "op": "tile.coordsIn", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "tile.describe", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "tile.destroy", "how": "test", "parts": [], "note": "the drop of a node: the widgets in it hear `destroy`"}
+{"chunk": "render", "op": "tile.dom", "how": "none", "parts": [], "note": "the element a node is drawn on, the surface's, except a widget's, which is its `Element`"}
+{"chunk": "render", "op": "tile.domAttrs", "how": "test", "parts": [], "note": "the attributes by value: they are no object in Rust (design.md §13.3)"}
+{"chunk": "render", "op": "tile.domFlags", "how": "none", "parts": [], "note": "what is written to the page already (the surface's)"}
+{"chunk": "render", "op": "tile.flags", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "tile.hiddenWalk", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "tile.kind", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "tile.lastChild", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "tile.list", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "tile.otherFlags", "how": "none", "parts": [], "note": "what is written to the page already, and the node a composition keeps (`DROP`)"}
+{"chunk": "render", "op": "tile.parent", "how": "none", "parts": [], "note": "a node holds no parent (design.md §6.2); a reader keeps the path"}
+{"chunk": "render", "op": "tile.pos", "how": "test", "parts": [], "note": "from the root down, by the path the program took to the tile (design.md §6.2)"}
+{"chunk": "render", "op": "tile.posAfter", "how": "test", "parts": [], "note": "from the root down, as `tile.pos`"}
+{"chunk": "render", "op": "tile.posBefore", "how": "test", "parts": [], "note": "from the root down, as `tile.pos`"}
+{"chunk": "render", "op": "tile.preds", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "tile.root", "how": "none", "parts": [], "note": "a node holds no parent (design.md §6.2)"}
+{"chunk": "render", "op": "tile.show", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "tile.sync", "how": "none", "parts": [], "note": "writes a node to the page, the surface's"}
+{"chunk": "render", "op": "tileUpdate.fresh", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "tileUpdate.run", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "tileUpdate.spy", "how": "part", "parts": ["clear", "composition"], "note": "the count of cached lines, marks and texts, which the core does not cache, and the range of the page's composition node (`DROP`)"}
+{"chunk": "render", "op": "tiles.buckets", "how": "none", "parts": [], "note": "the cache holds one kind of node"}
+{"chunk": "render", "op": "try", "how": "run", "parts": [], "note": ""}
+{"chunk": "render", "op": "view.attrs", "how": "run", "parts": [], "note": "compared name by name, `style` as design.md §13.4 says"}
+{"chunk": "render", "op": "view.attrsModel", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "view.blur", "how": "fake", "parts": [], "note": "the focus leaves the editor, and the fake reports it"}
+{"chunk": "render", "op": "view.computed", "how": "run", "parts": [], "note": "design.md §5.4, for the element and the pseudo-element at that index, written as design.md §13.4 says; a border side of style `none` reads 0"}
+{"chunk": "render", "op": "view.contentDOM", "how": "run", "parts": [], "note": "the content's `Element`; its children are design.md §6.2's tree"}
+{"chunk": "render", "op": "view.domSelection", "how": "none", "parts": [], "note": "where the page's selection stands in its nodes (`DROP`)"}
+{"chunk": "render", "op": "view.find", "how": "run", "parts": [], "note": "an `Element` of a widget, or a node of design.md §6.2, by its identity (design.md §13.3)"}
+{"chunk": "render", "op": "view.html", "how": "run", "parts": [], "note": "written from the drawn tree (design.md §6.2) and the widgets' elements; the `br` of an empty line is the leaf of design.md §6.2, and styles are read as §13.4 says"}
+{"chunk": "render", "op": "view.line", "how": "run", "parts": [], "note": "compared name by name, `style` as design.md §13.4 says"}
+{"chunk": "render", "op": "view.lineTileAttrs", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "view.measureScheduled", "how": "test", "parts": [], "note": "a frame was asked for and has not come"}
+{"chunk": "render", "op": "view.mustMeasure", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "view.rangeRects", "how": "run", "parts": [], "note": "`text_rects` of the drawn texts between the two positions"}
+{"chunk": "render", "op": "view.scrollTo", "how": "fake", "parts": [], "note": "the person scrolls, and a frame follows at once"}
+{"chunk": "render", "op": "view.setRoot", "how": "none", "parts": [], "note": "a page's root (design.md §4.4)"}
+{"chunk": "render", "op": "view.setScroll", "how": "fake", "parts": [], "note": "the person scrolls: the fake moves its offset and reports `scrolled`"}
+{"chunk": "render", "op": "view.tileSnapshot", "how": "identity", "parts": [], "note": "the nodes and the widgets' elements of the tree now"}
+{"chunk": "render", "op": "view.tiles", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "view.tilesKept", "how": "identity", "parts": [], "note": "`tile` is the same node; `element` is said of a widget only, whose `Element` stayed (design.md §4.7)"}
+{"chunk": "render", "op": "view.toShadow", "how": "skip", "parts": [], "note": "a view in a shadow root (design.md §4.4)"}
+{"chunk": "render", "op": "view.viewports", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "view.widgetEditable", "how": "run", "parts": [], "note": "the element's attribute `contenteditable` (`view.WidgetType.toDOM.B4`)"}
+{"chunk": "render", "op": "view.widgets", "how": "identity", "parts": [], "note": "the shared allocation of each `AnyWidget` (design.md §13.3)"}
+{"chunk": "render", "op": "view.wrappers", "how": "test", "parts": [], "note": "both classes are the node's"}
+{"chunk": "render", "op": "widget.compare", "how": "run", "parts": [], "note": "`==` between two `AnyWidget` (design.md §9.3)"}
+{"chunk": "render", "op": "widget.make", "how": "run", "parts": [], "note": "the kind of the parent that cls `watch` reads in `destroy` is not given to a widget: that member has no counterpart"}
+{"chunk": "render", "op": "widget.newLike", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "widgetTile.make", "how": "test", "parts": [], "note": "`other` is ignored: those flags are the page's"}
+{"chunk": "render", "op": "window.noVisualViewport", "how": "fake", "parts": [], "note": "a window whose visual size is its layout size"}
+{"chunk": "render", "op": "window.viewport", "how": "part", "parts": ["exists"], "note": "whether the browser has the interface"}
+{"chunk": "render", "op": "window.visual", "how": "fake", "parts": [], "note": ""}
+{"chunk": "render", "op": "wrapper.fields", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "wrapper.list", "how": "test", "parts": [], "note": ""}
+{"chunk": "render", "op": "wrapperTile.of", "how": "test", "parts": [], "note": "`dom` is the surface's"}
