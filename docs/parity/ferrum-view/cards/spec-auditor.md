@@ -1,6 +1,6 @@
 # spec-auditor card: ferrum-view, S5's runs ordered (@codemirror/view 6.44.3, mirror commit a257380)
 
-Your assignment names your section: *Input lengths*, ordered by S5 calls 8, 12 and 14, *Theme resolution*, by calls 9 and 10, or *Beside the fixtures*, by call 14 (`docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
+Your assignment names your section: *Theme resolution*, ordered by S5 calls 9 and 10, or *Beside the fixtures*, by call 14 (`docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
 and the section "Rows" hold what you write. Everything you need is here; `docs/workflow/specification.md` §5, §6 and §8
 is the method behind it, for when this card is not enough.
 
@@ -103,75 +103,9 @@ result turns on them; the consumer values the behavior lists. A behavior no prog
 `golden_note` with the reason, and stays without fixtures; one whose fixtures reach some of its branches keeps them, and its
 `golden_note` names each branch they leave unreached as `` `<file>:<line>` `` and why no run reaches it. A platform or
 a page state cm6 reads is set by the runner, not a reason (`docs/workflow/specification.md` §5 item 3). Each throw of your chunk in `raw/throws.jsonl` gets the fixtures
-that reach it. Generators draw from `rng` of `"@harness/lib"` (reseeded by `ORACLE_SEED_SALT`) and state in their
+that reach it. A key of a program's `input` that the chunk's interpreter does not read (`variant` in `tooltip`) fails the whole `spec_check` and not `--no-run`: a name goes in `case`. Generators draw from `rng` of `"@harness/lib"` (reseeded by `ORACLE_SEED_SALT`) and state in their
 header the seed, the count and the checklist of `docs/workflow/specification.md` §5 item 5.
 
-
-## input lengths: input, tooltip, view
-
-**Redoes:** none
-
-Your chunks: `input`, then `tooltip` (item 6 alone), then `view` (item 10 alone). Write every item of `input` before you read for the other two. In items 1 to 5
-cm6 counts an amount in UTF-16 units, or places a second cursor by an offset: Ferrum counts bytes for positions and UTF-16 units for amounts (D1), so an
-implementation that mixes the two passes every fixture written so far. Each item is a fixture that such an implementation fails. Choose
-the input yourself, and show the property by the output: a program whose output is the same with the amount counted in bytes
-shows nothing. The behavior's text is corrected, with its `corrected` entry, where it does not say what the fixture shows.
-
-1. **`view.applyDefaultInsert.B10`**: outside the copy conditions, with a second cursor after the change, (a) a replacement that changes
-   the text's length; (b) one that keeps its UTF-16 length and changes its UTF-8 length; (c) one that shortens the document so that
-   the second cursor's old offset lies past its end, which throws. `docs/parity/ferrum-view/oracle/cm6/input/probe-call8.ts`,
-   cases `multi`, shows the three on cm6. The throw is a row of `raw/throws.jsonl` if none covers it (the rows of
-   `checkSelection` there have other conditions).
-2. **`view.applyDefaultInsert.B1`**: the atomic branch taken with a second cursor, which the transaction drops (the same probe, "atomic
-   with a second cursor").
-3. **`view.applyDefaultInsert.B5`**: a composition change whose end lies at most 10 UTF-16 units and more than 10 UTF-8 bytes
-   before the main selection's end, with a second cursor that receives the copy.
-4. **`view.rectangleFor.B1`**: a rectangle with an end at most 2000 UTF-16 units and more than 2000 UTF-8 bytes into its line, which
-   stays in column mode.
-5. **`view.absoluteColumn.B1`**: a rectangle that starts and ends at the ends of wrapped lines (the same probe, `rect`).
-6. **`view.HoverPlugin.activateHover.B2`** (`tooltip`) says that a rejected request stays pending, so that the next update asks the
-   source again 20 ms later (`view.HoverPlugin.update.B1`), with a fixture that shows it:
-   `docs/parity/ferrum-view/oracle/cm6/tooltip/probe-call12.mts`, case "rejected", is the program.
-7. and 8. **`view.handlers.mousedown.B8`** says what `docs/parity/ferrum-view/design.md` §4.5 says, its table included; read that
-   section first: it is decided and binds, and the text written before the table is wrong where they differ. A fixture of each of these, every
-   press trusted (`input.mouse`):
-   - on a selection the platform shows, a press and a release in place of the middle button, of the secondary button, and of the
-     primary button with Shift (`docs/parity/ferrum-view/oracle/cm6/input/probe-press-shown.mts` and `probe-press-rest.mts` beside it);
-   - within 2000 ms of a touch: a press and a release in place on a shown selection; a double and a triple click; and a move
-     before the release (`probe-press-rest.mts`, its cases "after a touch");
-   - a press during which `clickAddsSelectionRange` throws, released in place.
-
-   The behavior names the fixtures with the table's case each records; read each output against the table before you name it.
-   A result the table does not give is a question of yours, with the table's result and the output side by side; never a
-   change of the table. `probe-press-rest.mts` copies this chunk's directory under `.scratch/` when it runs; no item needs its addition to the interpreter.
-9. **References to that behavior**, text only. The sentences of `view.MouseSelection.constructor.B1` and
-   `view.MouseSelection.select.B1` on what the browser does after a trusted press that was not prevented become a reference
-   to `view.handlers.mousedown.B8`. `view.eventBelongsToEditor.B4` says that such a press in a widget changes no selection in Ferrum
-   (`design.md` §4.5), and that F0371's transaction is Chrome's hit test on the widget's text. Each with its `corrected` entry.
-10. **`view.EditorView.update.B13`** (`view`) says what happens when one transaction shortens the document and scrolls to a position
-    past its new end and at most at its old one: the target is kept there; every frame and every geometry query fails with
-    `No tile at position <pos>`; the next transaction that changes the document fails while the target is mapped, and the
-    document stays as it was. `docs/parity/ferrum-view/oracle/cm6/view/probe-editorview-shrink.ts`, cases pastNewEnd, atOldEnd and
-    pastOldEnd, shows it. A fixture shows each of these, with the `corrected` entry. In `raw/throws.jsonl`, the row of chunk `view` whose `error` is
-    `No tile at position ${pos}` names this condition beside the negative position, and a row on `ChangeDesc.mapPos`'s error names this
-    way to it, if none does.
-
-New fixtures of `input` go in one new generator, `gen-fix-4.ts` beside the others in `docs/parity/ferrum-view/oracle/cm6/input/`,
-named last in `input`'s list of `docs/parity/ferrum-view/oracle/cm6/order.json`, ids from F1659. That of `tooltip` goes in
-`gen-fix-3.ts` in `docs/parity/ferrum-view/oracle/cm6/tooltip/`, named the same way, ids from F0727.
-
-Those of `view` go in `gen-fix-2.ts` in `docs/parity/ferrum-view/oracle/cm6/view/`, named the same way, ids from F0614.
-
-Shape: `gen-fix-3.ts` of `input`, `gen-fix-2.ts` of `tooltip` and `gen-fix-s2.ts` of `view`, the last ones written. Every fixture already recorded regenerates identical.
-
-**Before you report**, `python3 tools/spec_check.py ferrum-view --chunk input`, the same with `tooltip` and the same with `view`
-pass (give the last ten lines of each), and `python3 tools/spec_mutants.py ferrum-view input --check`, the same with `tooltip`
-and the same with `view` list nothing unsettled. The three whole checks take several minutes each: run each once, when its chunk's rows are final,
-and `--no-run` while you work.
-**Final report:** per item, the ids written or corrected and the property its output shows; the fixtures of items 7 and 8 with the
-table's case each records; the questions raised; then the two lines `CLAUDE.md` "Reporting from a card" asks for.
-
-Question ids: from `input-q38`, from `tooltip-q15` and from `view-q12`.
 
 ## theme resolution: render, layer
 
