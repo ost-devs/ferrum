@@ -39,3 +39,26 @@ Open questions only (`docs/workflow/README.md` §3). Ids are stable and never re
   - For a primary press the measure runs inside the press, since the position under the pointer is read with a measure waiting (`readMeasured`, mirrors/cm6/view/src/editorview.ts:585-589): the press is placed by the new heights.
 - **Blocks.** What the core does at a press or a paste an application's handler took, and at Tab in that mode: the comparison of F2238, F2244 and F2247.
 - **Raised by.** spec-auditor (S5, "what the design's readers found: input, view, layer, render"), 2027-01-01 (chunk question input-q52, item view.cm6.001).
+
+## Q237. A spelling correction writes into a view that is not editable, where the core ignores the rest of the platform's text.
+- **Found.**
+  - In cm6 on Android the correction is written and the event prevented with `EditorView.editable.of(false)` (F2212, and F2219 with an astral letter; `view.applyDOMChangeInner.B10`). On linux cm6's handler does nothing (F2226, F2231).
+  - Under `docs/parity/ferrum-view/oracle/ferrum-page/cm6.patch` the correction is written in a view not editable on both: F2212 is unchanged, and F2226 and F2231 enter `oracle/ferrum-page/fixtures.jsonl` with the document changed. In a read-only state nothing is written (F2210, F2213, F2217, F2220, F2224, F2227, F2229, F2232).
+- **Open because.** `docs/parity/ferrum-view/design.md` §4.3 (Q122) has the core ignore what the protocol delivers while `editable` is false and lists text updates, the start and end of a composition, format updates and character-bounds requests; it does not name the replacement of a range. `design.md` §4.8 and `view.cm6.055.d13` say what a read-only state does with it, and nothing of a view not editable.
+- **Bears on it.**
+  - `design.md` §4.3 also has the core tell the surface that text input is off, so whether a platform still offers a correction there is the platform's; not verified for any.
+  - `mirrors/cm6/view/src/input.ts:965-975` tests neither `readOnly` nor `editable`.
+  - A correction on linux has its effect in cm6 by the browser's default, which an event made by a program does not have; what a browser does with one in a `contenteditable="false"` element was not run.
+- **Blocks.** The comparison of F2212, F2219, F2226 and F2231, and what `replace_text` does in such a view.
+- **Raised by.** orchestrator, 2027-01-01.
+
+## Q238. Sentences of S5 call 18 and of two rows say less, or other, than what the new fixtures record of cm6.
+- **Found.**
+  - `docs/decisions/ferrum-view.md` "2026-12-31 · S5 call 18 (1)" point 4, "In cm6 the next keys fail and are lost": so for a shorter or an empty document (F2191, F2195). With an equal or a longer one nothing fails, and the next step overwrites two letters of the new document (F2192, F2193; `view.EditContextManager.update.B9`). With `phrases` changed together with an insertion before the word, letters are overwritten and the composed word stays beside it (F2199, `view.EditContextManager.update.B10`).
+  - The same entry, point 1, tells the case of a longer document. After a shorter one the drawing is wrong with no error (F0623, `view.EditorView.update.B20`), and a height function that throws then makes each later change throw in the heights (F0634, `view.EditorView.update.B21`).
+  - The same entry, point 5, "cm6 on a desktop does not": the handler does nothing there; the browser's own default was not observed (`view.applyDOMChangeInner.B10`).
+  - `raw/units.jsonl`, `TileBuilder.addInlineWidget`: its `reason` calls the widget buffers not ported, and the last sentence of `view.TileBuilder.addInlineWidget.render.B2` calls them disposed `DROP`; the core keeps them as leaves of no length (the row of `TileBuilder.flushBuffer`, its `kept`).
+- **Open because.** The entries, and the `reason` of a unit, are the consultant's text.
+- **Bears on it.** Under the patch the drawing is the text at the first step at which the function no longer throws, in every fixture of the list (F0622 to F0626, F0628 to F0631, F0633 to F0635, F0639, F0641), and a word composed while another document arrives goes on at the new cursor, or where it stood when the text is the same (F2191 to F2196, F2200 to F2205): the decided results hold in all these cases, so what is open is the text. No fixture that was on the list before changed.
+- **Blocks.** Nothing of the code; the reader of the design in sets reads these rows.
+- **Raised by.** orchestrator and spec-auditor, 2027-01-01.
