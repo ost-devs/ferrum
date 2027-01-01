@@ -69,7 +69,7 @@ None derived (`delta/accepted/items.txt`). 61 recorded item lines differ from th
 ## What the verdict does not claim
 
 From the consultant's record of the floor, each still holding:
-- the contracts left to `ferrum-view` (`docs/parity/ferrum-view/questions.md` Q3);
+- the contracts left to `ferrum-view` (`docs/parity/ferrum-view/design.md` §1, §9);
 - a residual error rate of about 4 to 5% in the lines no reading drew, of kinds where each error found was a claim or a text, not a behavior;
 - the hazard lines labelled `EXERCISED` under a decision (about 5%), not relabelled;
 - two windows no test repeats, shown by the delayed probes of `conformance/g/race/`, run again by hand after a change to `StateCells::find` or `ensure_addr`.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """SessionStart hook (matcher "compact"): the orchestrator's current rules and state after a compaction (M46).
 
-    python3 "$CLAUDE_PROJECT_DIR"/.claude/hooks/session_refresh.py rules | state | intent
+    python3 "$CLAUDE_PROJECT_DIR"/.claude/hooks/session_refresh.py rules | rules-2 | state | intent
 
 Why: a skill's text enters a session once, rendered when the session invoked it, and Claude Code never re-reads it;
 at each compaction it re-attaches that same rendering (`mirrors/claude-code-docs/en/skills.md` "Skill content
@@ -15,7 +15,7 @@ plain stdout reaches the model after a compaction (tried at Claude Code 2.1.330,
 
 Only a session that invoked `/ferrum-run` gets output (its transcript holds the command or the skill's
 re-attachment); any other session gets nothing, and so does a subagent's compaction (input with `agent_id`). Each part stays under the 10,000 characters a hook's output may
-hold (`hooks.md`); what does not fit is named for the session to Read. Exit status is always 0.
+hold (`hooks.md`), so the rules are printed in two, cut before item SPLIT; what does not fit is named for the session to Read. Exit status is always 0.
 """
 import json
 import os
@@ -28,6 +28,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 SKILL = ROOT / '.claude/skills/ferrum-run/SKILL.md'
 NOTES = ROOT / '.claude/skills/ferrum-run/notes.md'
 CAP = 9500
+SPLIT = 7  # the item of the skill that `rules-2` starts at: the rules whole passed the cap on 2027-01-01
 INVOKED = re.compile(r'<command-name>/ferrum-run</command-name>|"type":"invoked_skills","skills":\[[^\]]*?"name":"ferrum-run"')
 # The binding text a session reads once at its start and acts on afterwards, which decisions change and the
 # orchestrator does not write: the skill, the workflow and its stage briefs, the definitions of the agents it spawns
@@ -61,24 +62,38 @@ def git(*args):
     return r.stdout if r.returncode == 0 else ''
 
 
-def rules(since):
+def cut(s):
+    return s if len(s) <= CAP else s[:CAP - 200] + '\n[cut at the hook\'s limit: Read .claude/skills/ferrum-run/SKILL.md]'
+
+
+def body(part):
+    """The skill's rules before item SPLIT (part 0) or from it on (part 1)."""
     text = SKILL.read_text()
-    body = text[text.index('# Run Ferrum'):text.index('## In force now')].rstrip()
+    whole = text[text.index('# Run Ferrum'):text.index('## In force now')].rstrip()
+    return whole.split(f'\n{SPLIT}. ', 1)[0] if part == 0 else f'{SPLIT}. ' + whole.split(f'\n{SPLIT}. ', 1)[1]
+
+
+def rules():
     out = ['The orchestrator\'s rules as `.claude/skills/ferrum-run/SKILL.md` holds them now, printed by a hook at this '
            'compaction. The copy of /ferrum-run re-attached above was rendered when this session invoked the skill and '
            'is never re-read: where the two differ, this text holds, and that copy\'s "Where the work is" and "What the '
            'work cost and missed" are stale (the next part of this hook prints the progress file; '
-           '`python3 tools/ledger.py report` prints the ledger).']
+           '`python3 tools/ledger.py report` prints the ledger).', '', body(0), '',
+           f'[items {SPLIT} on: the next part of this hook]']
+    return cut('\n'.join(out))
+
+
+def rules_2(since):
+    out = [f'The orchestrator\'s rules, items {SPLIT} on (`.claude/skills/ferrum-run/SKILL.md`), printed by a hook at this compaction:', '', body(1)]
     if since:
         log = git('log', '--format=%h %ad %s', '--date=short', f'--since={since}', '--', *METHOD).strip()
         if log:
             lines = log.split('\n')
+            out.append('')
             out.append(f'Commits since this session invoked /ferrum-run ({since[:10]}) that change the method it acts on; '
                        'read what each changed (`git show <commit> --stat`, then the parts) before your next step:')
             out += ['  ' + l for l in lines[:25]] + ([f'  … and {len(lines) - 25} more'] if len(lines) > 25 else [])
-    out += ['', body]
-    s = '\n'.join(out)
-    return s if len(s) <= CAP else s[:CAP - 200] + '\n[cut at the hook\'s limit: Read .claude/skills/ferrum-run/SKILL.md]'
+    return cut('\n'.join(out))
 
 
 def state():
@@ -122,7 +137,9 @@ def main():
             return
         part = sys.argv[1] if len(sys.argv) > 1 else ''
         if part == 'rules':
-            print(rules(since))
+            print(rules())
+        elif part == 'rules-2':
+            print(rules_2(since))
         elif part == 'state':
             print(state())
         elif part == 'intent':

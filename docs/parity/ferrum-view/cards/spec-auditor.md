@@ -1,6 +1,6 @@
-# spec-auditor card: ferrum-view, S5's runs ordered (@codemirror/view 6.44.3, mirror commit a257380)
+# spec-auditor card: ferrum-view, a change of its rows and fixtures (@codemirror/view 6.44.3, mirror commit a257380)
 
-Your assignment is the section your session names (no run is ordered now; those of S5 are ordered in `docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
+Your assignment is the section your session names (none is ordered now; what orders one: `docs/parity/ferrum-view/plan.md`, "A change of a row, a fixture, an op or a generator", and "Each unit", item 3). The section "Fixtures"
 and the section "Rows" hold what you write. Everything you need is here; `docs/workflow/specification.md` §5, §6 and §8
 is the method behind it, for when this card is not enough.
 

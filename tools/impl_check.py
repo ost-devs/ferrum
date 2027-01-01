@@ -90,7 +90,7 @@ What the tool expects to find (the plan fixes what each thing is; this fixes whe
                     paths altered, one at a time, "passing": [each altered path with which the fixture still passes]}
     trace/<chunk>-<id>.jsonl   the lines tools/trace_diff.py reads
 
-  Improved fixtures (docs/workflow/README.md §1; the crate's plan.md "Improvement delta" step 0 item 2): for each row
+  Improved fixtures (docs/workflow/README.md §1 "The reference of an adopted improvement"): for each row
   of raw/improvements.jsonl whose `status` is `adopted`, docs/parity/<crate>/fixtures/improved/<row id>.jsonl (written
   by tools/oracle_patch.py `improve`, one line per fixture {"chunk", "id", "item_id", "behaviors", "output"}) gives the
   expected output of each fixture it names in place of the recorded one (the control run alters it, the trace's last

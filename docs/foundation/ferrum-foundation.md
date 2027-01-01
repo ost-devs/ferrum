@@ -16,7 +16,7 @@ Anything marked *preliminary* comes from a first reading of cm6, not from a spec
 
 Ferrum is **not**:
 
-- a line-by-line translation of cm6 to Rust. Everything in cm6 that exists because of the DOM, CSS or browser quirks is out of scope (see section 3);
+- a line-by-line translation of cm6 to Rust. Everything in cm6 that exists because of the DOM, CSS or browser quirks is out of scope (section 2, "Not ported");
 - a DOM or WebView editor. If an editor will run inside a WebView, cm6 itself is the right tool. A future DOM surface would be a separate, decoupled crate, and is not a short- or medium-term goal;
 - a UI toolkit (no tabs, dialogs, file trees);
 - a PKM application. A note-taking app is a *consumer* of Ferrum, not part of the engine.
@@ -52,7 +52,7 @@ Every cm6 item falls into one of three kinds of fidelity. This is the filter tha
 |---|---|---|---|
 | **Behavioral parity** | The logic is platform-independent. Ferrum reproduces it exactly. | Values recorded by running cm6 are replayed against Ferrum; cm6 tests are ported with identical scenarios and expected values; cm6 and Ferrum are run on the same generated inputs and compared. | `Text`, `ChangeSet`, `EditorSelection`, `RangeSet`, facets, transactions, history, comment toggling, heightmap, bidi ordering, keymap resolution logic |
 | **Contract parity** | In cm6 the logic asks the DOM (geometry) or Lezer (syntax). Ferrum defines a Rust trait for that question and reproduces the logic on top of it. | Tests run against a fake implementation of the trait (fixed-width layout, hand-built trees) and reproduce cm6's expected results where the scenario permits. | `moveVertically`, `moveToLineBoundary` (visual lines), `posAtCoords`, `coordsAtPos`, syntax-driven indentation, folding, bracket matching |
-| **Not ported** | Exists only because of the DOM, CSS or browsers. | One-line reason; note whether a surface crate must offer a native equivalent. | DOM reconciliation (`docview`, `tile`, `buildtile`), `MutationObserver` handling (`domobserver`, `domchange`, `domreader`), `style-mod` theming, `EditContext`, browser workarounds |
+| **Not ported** | Exists only because of the DOM, CSS or browsers. | One-line reason; note whether a surface crate must offer a native equivalent. | creating and reconciling DOM nodes, reading text back from the DOM (`domreader`), `MutationObserver` handling, style sheets written through `style-mod`, browser workarounds. A file can hold both kinds: what `docview`, `tile`, `buildtile`, `domobserver`, `domchange` and `theme` compute for the editor is ported, unit by unit |
 
 **cm6's stack is not the target.** cm6 is shaped by where it runs: one JavaScript thread, a garbage collector, UTF-16 strings, a browser that owns layout and input. That shows in some of its behavior (positions in UTF-16 code units) and in many of its mechanisms (parsing in time slices so the only thread stays responsive). Ferrum ports what cm6 does for the editor, not what its stack forced on it. For each behavior or mechanism, ask what problem it solves and whether Rust has the same problem. If it does not (Rust can run work on other threads), Ferrum may solve it another way when that serves a goal of section 1; a capability is never used only because Rust has it. If the problem exists natively too (measuring text is costly in any toolkit), cm6's solution is the starting point. A different mechanism with the same observable behavior is an implementation choice, shown by the ported tests; a change in observable behavior or public API is a decision (section 6) that names the limitation as cm6's code shows it and records the consequences of each option.
 
@@ -125,7 +125,7 @@ The four foundation packages of cm6 depend on each other like this (verified in 
                               │ ferrum-language   │  → state, view (+ syntax backend, D3)
                               └─────────┬─────────┘
                               ┌─────────▼─────────┐
-                              │ ferrum-view       │  → state (layout/input via traits)
+                              │ ferrum-view       │  → state (layout via a trait, input via entry points)
                               └─────────┬─────────┘
                               ┌─────────▼─────────┐
                               │ ferrum-state      │  → no Ferrum deps
@@ -138,10 +138,10 @@ The facade crate `ferrum` re-exports the foundation behind feature flags, so app
 
 ### 4.2 What each foundation crate owns
 
-**`ferrum-state`** ⇔ `@codemirror/state`. A first reading found no DOM dependency in it.
+**`ferrum-state`** ⇔ `@codemirror/state`. It has no DOM dependency.
 `Text`, `Line`, `ChangeSet`/`ChangeDesc`/`MapMode`, `EditorSelection`/`SelectionRange`, `EditorState`, `Transaction`, `Annotation`/`AnnotationType`, `StateEffect`/`StateEffectType`, `Facet`, `StateField`, `Compartment`, `Prec`, extension resolution, `RangeSet`/`RangeValue`/`RangeSetBuilder`, `findClusterBreak`, `countColumn`/`findColumn`, `CharCategory`, plus the built-in facets (`allowMultipleSelections`, `tabSize`, `lineSeparator`, `readOnly`, `phrases`, `languageData`, `changeFilter`, `transactionFilter`, `transactionExtender`) and `toJSON`/`fromJSON`.
 
-**`ferrum-view`** ⇔ the platform-independent part of `@codemirror/view`. The package mixes platform-independent logic, logic that asks the DOM for geometry, and DOM machinery. What each file holds, from a first reading of cm6 (dispositions are decided per export when the crate is specified, `docs/workflow/specification.md` §3):
+**`ferrum-view`** ⇔ the platform-independent part of `@codemirror/view`. The package mixes platform-independent logic, logic that asks the DOM for geometry, and DOM machinery. What each file holds; what of it Ferrum ports is decided per export and per unit (`docs/parity/ferrum-view/raw/`: `files.jsonl`, `inventory.jsonl`, `units.jsonl`):
 
 | cm6 `view/src` file | What it holds |
 |---|---|
@@ -153,8 +153,8 @@ The facade crate `ferrum` re-exports the foundation behind feature flags, so app
 | `cursor.ts`, parts of `editorview.ts` | cursor motion logic that asks the DOM for geometry |
 | `matchdecorator.ts`, `special-chars.ts`, `highlight-space.ts`, `active-line.ts`, `placeholder.ts` | logic that produces decorations, and the widgets it draws |
 | `gutter.ts`, `panel.ts`, `tooltip.ts`, `dialog.ts`, `layer.ts`, `draw-selection.ts`, `rectangular-selection.ts`, `dropcursor.ts`, `scrollpastend.ts` | each mixes a model (state, facets, effects) with DOM drawing |
-| `theme.ts`, `attributes.ts` | CSS themes and DOM attributes (the question of D7) |
-| `docview.ts`, `tile.ts`, `buildtile.ts`, `dom.ts`, `domchange.ts`, `domobserver.ts`, `domreader.ts`, `browser.ts`, `editcontext.d.ts`, `input.ts` | DOM reconciliation and reading, mutation observation, browser detection, `EditContext`; `input.ts` also holds what a key press, paste, drop or composition does to the state (the question of D8) |
+| `theme.ts`, `attributes.ts` | CSS themes and DOM attributes (D7) |
+| `docview.ts`, `tile.ts`, `buildtile.ts`, `dom.ts`, `domchange.ts`, `domobserver.ts`, `domreader.ts`, `browser.ts`, `editcontext.d.ts`, `input.ts` | DOM reconciliation and reading, mutation observation, browser detection, `EditContext`; `input.ts` also holds what a key press, paste, drop or composition does to the state (D8) |
 
 **`ferrum-language`** ⇔ `@codemirror/language`. cm6's language package is built on `@lezer/common` (`Tree`, `SyntaxNode`, `NodeType`, `NodeProp`, incremental parsing with fragments, mixed-language parsing) and on `@lezer/highlight` tags, which Ferrum does not have; what replaces them is D3 (tree-sitter is the backend considered so far). Scope: `Language`/`LanguageSupport`/`LanguageDescription`, the `language` facet, `syntaxTree`/`ensureSyntaxTree`/`forceParsing`, parse scheduling, language data, indentation (`indentService`, `indentUnit`, `IndentContext`, `getIndentation`, `indentRange`, node-based indentation strategies, `indentOnInput`), folding (`foldService`, `foldState`, fold effects and commands, fold gutter model), bracket matching, highlighting (style model), bidi isolates (`isolate.ts`). `StreamLanguage` is a separate decision (D3).
 
@@ -192,7 +192,7 @@ What the surface has to give, and what it asks of the core, is in the design of 
 
 ## 6. Foundational decisions (before any implementation)
 
-These decisions shape the whole foundation; implementing before taking them risks doing the work twice. The `consultant` agent (`docs/workflow/README.md` §2) takes each when its evidence exists and before the work that needs it; their first iteration is drafted for the maintainer to confirm (`docs/foundation/maintainer-intent.md`). A decision taken is written in `.claude/rules/decisions.md` under its id, its record with the reasoning in `docs/decisions/foundation.md`, and its entry below then points there instead of repeating it (`docs/workflow/README.md` §3). An open entry states the question and, where a first reading found them, facts that bear on it, preliminary until verified; it never states an answer.
+These decisions shape the whole foundation; implementing before taking them risks doing the work twice. The `consultant` agent (`docs/workflow/README.md` §2) takes each when its evidence exists and before the work that needs it; their first iteration is drafted for the maintainer to confirm (`docs/foundation/maintainer-intent.md`). A decision taken is written in `.claude/rules/decisions.md` under its id, its record with the reasoning in `docs/decisions/` (the entry names the file), and its entry below then points there instead of repeating it (`docs/workflow/README.md` §3). An open entry states the question and, where a first reading found them, facts that bear on it, preliminary until verified; it never states an answer.
 
 **D1. Position unit. Decided 2026-11-13 (consultant, confirmed by the maintainer): UTF-8 bytes.** `.claude/rules/decisions.md` D1; record: `docs/decisions/foundation.md`.
 
@@ -222,7 +222,7 @@ Not started before the four foundation crates are complete and stable (section 5
 
 | Area | Crate(s) | cm6 counterpart | Notes |
 |---|---|---|---|
-| Surfaces | `ferrum-view-gpui`, `ferrum-view-wgpu` | DOM | GPUI: desktop only, fastest path to a real window. `wgpu` + `winit` + `cosmic-text`: portable surface (desktop; a candidate for the phone, next row; possibly a web canvas). Both implement the same contracts. A cheap **TUI surface** (monospace) or a **test surface** is a good way to validate the layout contract early. |
+| Surfaces | `ferrum-view-gpui`, `ferrum-view-wgpu` | DOM | GPUI: for the desktop, the fastest path to a real window. `wgpu` + `winit` + `cosmic-text`: portable surface (desktop; a candidate for the phone, next row; possibly a web canvas). Both implement the same contracts. A cheap **TUI surface** (monospace) or a **test surface** is a good way to validate the layout contract early. |
 | Surface for phones and tablets | to be named | the browsers of Android and iOS, and cm6's code for them | Will be built, after the desktop's (section 1); what it asks of the foundation until then is section 4.4. Its route is open: the portable `wgpu` surface, or a view of the platform's own toolkit that draws what Ferrum computes and speaks the platform's text-input interface. Which one is chosen when it is planned, on what the person editing gets from each: the platform's keyboard, selection handles, menus and accessibility first. As of 2026-12-31, read and type-checked but run on no device: Rust can implement the text-input interfaces of both platforms, and AccessKit reaches both; `winit` carries no composition on either, `cosmic-text` finds no system font on either, and GPUI has an experimental iOS port and none for Android. |
 | Search | `ferrum-search` | `@codemirror/search` | Query model, matching, replace, highlight decorations; panel UI is surface. |
 | Autocomplete | `ferrum-autocomplete` | `@codemirror/autocomplete` | Sources, matching, ranking, snippets, close brackets; tooltip drawing is surface. |

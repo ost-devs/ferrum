@@ -22,5 +22,5 @@ Your task is in the card the orchestrator names (`docs/parity/<crate>/cards/veri
 - **Shared reasons are suspects.** Check a reason text repeated across rows against every row that carries it.
 - **Compare bodies, not names**, when you read tests: a test named after a cm6 case may assert less, use other inputs, or assert nothing. A test that only runs the code, or asserts part of the result, is `WEAKER`.
 - **Report each mismatch** with its id, what the row or test says, what cm6 or the crate shows (`file:line` or the re-run output), and its severity: high when Ferrum would behave differently or lack a behavior, or a decision would rest on a false fact; low otherwise. Do not fix anything.
-- Write where your card says: your outcome rows of a specification's sample (`raw/verify-<part>.jsonl`), your section of `verification.md`, or your verdict rows.
+- Write where your card says: your outcome rows of a specification's sample (`raw/verify-<part>.jsonl`) or of its design (`raw/verify-design/`), your section of `verification.md`, or your verdict rows.
 - End with: items checked, mismatches or failing verdicts with ids, the rate per severity.

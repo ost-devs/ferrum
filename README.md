@@ -7,9 +7,10 @@ A native, embeddable text editor engine in Rust whose core reproduces the archit
 | Crate | Ports | State | Evidence |
 |---|---|---|---|
 | `ferrum-state` | `@codemirror/state` 6.7.6 | implemented; conformance verdict `CONFORMANT` with ten adopted improvements, accepted 2026-12-15 (0.2.0) | `docs/parity/ferrum-state/conformance.md` |
-| `ferrum-view`, `ferrum-language`, `ferrum-commands` | `@codemirror/view`, `@codemirror/language`, `@codemirror/commands` | not started | |
+| `ferrum-view` | `@codemirror/view` 6.44.3 | specified (approved 2027-01-01); no code yet | `docs/parity/ferrum-view/design.md`, `verification.md` |
+| `ferrum-language`, `ferrum-commands` | `@codemirror/language`, `@codemirror/commands` | not started | |
 
-This table is brought up to date at each accepted or restated verdict (`docs/workflow/conformance.md` §4). No crate is published.
+This table is brought up to date when a specification is approved and at each accepted or restated verdict (`docs/workflow/conformance.md` §4). No crate is published.
 
 **Goals:** 1:1 behavioral parity with CodeMirror 6, with cm6's names in Rust conventions; native performance; a stable public API through a facade crate. These are goals, not results: each is reported as reached only with the evidence that proves it.
 

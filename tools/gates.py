@@ -189,8 +189,10 @@ class Run:
         paths = [self.rel(f) for f in files] + [self.rel(self.readme)]
         git("add", "--", *paths)
         if not git("diff", "--cached", "--quiet", "--", *paths).returncode: return  # the same output as committed
-        r = git("commit", "-q", "-m", f"gates({self.crate}): {self.run} {label} at {self.commit}, exit {code}\n\n"
-                "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>", "--", *paths)
+        # the session's own attribution, read from its last commit that has one: a name written here outlived its model
+        by = git("log", "-1", "--grep=^Co-Authored-By: ", "--format=%(trailers:key=Co-Authored-By)").stdout.strip()
+        r = git("commit", "-q", "-m", f"gates({self.crate}): {self.run} {label} at {self.commit}, exit {code}"
+                + (f"\n\n{by}" if by else ""), "--", *paths)
         if r.returncode: print(r.stdout + r.stderr, file=sys.stderr); sys.exit(f"gates.py: the commit of {label} failed")
 
     # -- running

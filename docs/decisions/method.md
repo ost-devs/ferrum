@@ -6076,3 +6076,27 @@ The figures are read from the notes of the step rows by a script. Those of S5 on
 **Binding text.** `docs/workflow/specification.md` §8 item 6; `docs/workflow/README.md` §5 "Budgets"; `docs/workflow/evolution.md` §1 and §2; `docs/parity/ferrum-view/plan.md` "Implementation" ("Each unit", "Budgets"); `.claude/agents/consultant.md`; `tools/ledger.py`, `tools/README.md`. M136 is removed from `docs/workflow/questions.md`.
 
 **Checked against.** `tools/ledger.py add`, which refuses a partial result without `next`. `tools/spec_check.py ferrum-view --no-run` on the tree: passes, with the contracts of every chunk. `tools/oracle_patch.py`, the `--out` branch of `differ`: the lines of chunks not named stay. `tools/spec_mutants.py --fixtures` on the chunks of point 2. The step rows by phase, and the session transcripts for the expectations that ask for them.
+
+## 2027-01-01 · The end-of-stage review of `ferrum-view`'s specification, part (c): the method
+The consultant, in part (c) of the end-of-stage review (kind `coherence`), on `docs/workflow/reviews/ferrum-view-specification-method.md` (27 findings, line numbers at 25dc2849).
+
+**Question.** Which of the findings are defects, and what does each ask of the documents?
+
+**Decision.** All 27 are defects, two of them in part. Most were one sentence behind a decision that named another file; each is corrected where it stood. Five asked for more than a correction:
+1. *The budgets are rewritten* (R6; `docs/workflow/README.md` §5). The rule for Opus 5.5 stood first and its exception reached every run. The text now goes from the rows of the same step, to the model's figures, to joining before cutting. The suspected clause, that a conformance stage keeps the factors by role, rested on no record: part (a) had called those factors wrong in both directions, and I had written the clause myself. It is gone.
+2. *S4 has an order* (R8; `docs/workflow/specification.md` §9 "The order of S4"). The numbered list of §8 was called the order and was not. The list now numbers kinds of check, and the order is written once: tool, blind list and matcher, combinations, join and contract rows, mutants and survivors, one drawn sample, the design.
+3. *An improvement made with the design is `adopted` once its reference has run, by the approval at the latest* (R16 of the crate part; `docs/workflow/README.md` §1). D16 lets code differ from cm6 only under an adopted row, and the plan set the four rows of `ferrum-view` to `adopted` after the code.
+4. *Code waits for the reading of the design* (R16; `docs/workflow/implementation.md` §1). The condition stood only in the brief of the stage before.
+5. *One patch for what the design does otherwise* (R26). The reference, the implementation's comparison and G4 knew only one patch a row. G4 as written would have compared 868 fixtures of `ferrum-view` with a result Ferrum does not give.
+
+**In part.** R8: "the fixes of item 4" before the mutants was a second error of the same sentence, and is out. R23: the template did let a run write its positions, in `raw/<chunk>-positions.jsonl`; what it lacked was the joined file, for a run after the join.
+
+**Alternatives.** *Point 1: mend the first sentence and keep the paragraph.* Lost: an exception eleven sentences after its rule is how the rule came to be read as general. *Point 2: renumber the items of §8.* Lost: cards, tools and records cite them by number. *Point 3: leave the rows `scheduled` and let D16 accept "scheduled, in the design".* Lost: the annotation check reads one word, and two meanings of `scheduled` would pass code no reference covers. *R12, resuming from a new session: try it now.* Lost: it needs a second session and a cut worker, and the rule that holds either way costs nothing: try the resume first.
+
+**Confidence.** High on the classification: each pair was read at both places. Medium on the order of S4, which no crate has run.
+
+**Reopens.** A run priced by the new text that leaves 0.9 to 1.1 at a stage's median. A step of S4 that needs the output of a later one.
+
+**Binding text.** `docs/workflow/README.md` §1, §2, §5, §8; `docs/workflow/specification.md` §4, §8, §9, Appendix A; `docs/workflow/implementation.md` §1 to §5; `docs/workflow/conformance.md` G4; `docs/workflow/evolution.md` §2; `.claude/rules/rust-crates.md` Architecture 2 and 6; `docs/foundation/ferrum-foundation.md` §1, §2, §4, §6, §7; `docs/decisions/README.md`; `README.md`.
+
+**Checked against.** `tools/check_refs.py docs .claude tools README.md CLAUDE.md`: 0 findings. `docs/parity/ferrum-view/raw/files.jsonl`, the disposition of each file the foundation names. `tools/conf_check.py:640-670` and `tools/impl_check.py:1239-1251`, which read `adopted`. `mirrors/claude-code-docs/en/sub-agents.md` "Resume subagents". `git ls-files docs/parity/ferrum-view`, the kinds of file the list of deliverables lacked.
