@@ -229,11 +229,14 @@
 {"chunk": "view", "op": "error.make", "how": "run", "parts": [], "note": ""}
 {"chunk": "view", "op": "ext.decoSet", "how": "run", "parts": [], "note": ""}
 {"chunk": "view", "op": "ext.exceptionSink", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "ext.failing", "how": "run", "parts": [], "note": "a function of the application that panics with \"boom \" and `at` while the switch has calls left: the decorations function, or the widget's `estimated_height`"}
 {"chunk": "view", "op": "ext.focusChangeEffect", "how": "run", "parts": [], "note": ""}
 {"chunk": "view", "op": "ext.keyLog", "how": "run", "parts": [], "note": "`synthetic` is false: cm6 makes such a key only for its delayed keys, which D8 does not port"}
 {"chunk": "view", "op": "ext.scrollHandler", "how": "run", "parts": [], "note": ""}
 {"chunk": "view", "op": "ext.updateListener", "how": "test", "parts": [], "note": "`flags` is private; every other member of `show` is public"}
 {"chunk": "view", "op": "facet.isFacet", "how": "none", "parts": [], "note": "the type of a constant"}
+{"chunk": "view", "op": "failure.arm", "how": "run", "parts": [], "note": ""}
+{"chunk": "view", "op": "failure.make", "how": "run", "parts": [], "note": ""}
 {"chunk": "view", "op": "flattenRect", "how": "part", "parts": ["same"], "note": "a `Rect` is a value; the function is private"}
 {"chunk": "view", "op": "fn.dispatch", "how": "run", "parts": [], "note": ""}
 {"chunk": "view", "op": "fn.dispatchTransactions", "how": "run", "parts": [], "note": ""}
@@ -559,7 +562,9 @@
 {"chunk": "input", "op": "page.editContextOff", "how": "none", "parts": [], "note": "Ferrum has one path for text input, on every platform (design.md §4.8)"}
 {"chunk": "input", "op": "page.errors", "how": "run", "parts": [], "note": "what the entry points returned in `Outcome::panic` (design.md §1.4), each by its error's name and message"}
 {"chunk": "input", "op": "page.failingReader", "how": "fake", "parts": [], "note": "the future of a dropped file's text fails"}
+{"chunk": "input", "op": "page.fieldValue", "how": "run", "parts": [], "note": "the letters `input.text` gave the element while it held the keyboard focus: the fake gives each to whichever element holds it, the one the core last asked it to focus or to take it from"}
 {"chunk": "input", "op": "page.focusInput", "how": "fake", "parts": [], "note": ""}
+{"chunk": "input", "op": "page.focusSelector", "how": "fake", "parts": [], "note": "the first drawn element that matches takes the keyboard focus, and the fake reports `focus_changed`"}
 {"chunk": "input", "op": "page.fragmentCapture", "how": "fake", "parts": [], "note": "the target is no longer drawn when the event arrives (design.md §6.7)"}
 {"chunk": "input", "op": "page.keyboard", "how": "fake", "parts": [], "note": "the visual height of `window()`"}
 {"chunk": "input", "op": "page.matchMedia", "how": "fake", "parts": [], "note": "how the page tells of a printing: with `form` \"none\", a `page.media` reports none and only the event `beforeprint` does; with \"legacy\", as without the op"}
@@ -576,6 +581,7 @@
 {"chunk": "input", "op": "page.shadowActive", "how": "skip", "parts": [], "note": "a view in a shadow root (design.md §4.4)"}
 {"chunk": "input", "op": "page.size", "how": "fake", "parts": [], "note": ""}
 {"chunk": "input", "op": "page.style", "how": "fake", "parts": [], "note": "the container of the editor (design.md §13.1)"}
+{"chunk": "input", "op": "page.styleRule", "how": "fake", "parts": [], "note": "every program's rule makes the second to the fourth drawn line 50 px high: the fake answers so from then on. Nothing is reported, as no browser tells an editor of it"}
 {"chunk": "input", "op": "page.viewportRead", "how": "fake", "parts": [], "note": ""}
 {"chunk": "input", "op": "page.visualViewport", "how": "fake", "parts": [], "note": ""}
 {"chunk": "input", "op": "page.watchDefault", "how": "run", "parts": [], "note": "`Outcome::default_prevented` of each event of the type"}
