@@ -227,7 +227,7 @@ Record: `docs/decisions/ferrum-view.md` "2026-12-31 · S5 call 17". What binds t
 ### What shapes the stage
 
 - **Most fixtures need a drawn editor.** Of about 8,300 fixtures, 1,244 create no view. The rest run only once the state of a view, its drawing and the fake surface all exist. So the work starts with what runs alone, then takes the shortest way to the first drawn editor, and the features come after it, each with all its fixtures running from its first line of code.
-- **The proof is the fixtures**, as for `ferrum-state`: whole programs whose output cm6 gave, or gave with the patch of what Ferrum does otherwise (`design.md` §4.7). Three things can make a replay pass or fail for a wrong reason here: the fake (kept honest by `design.md` §11.1), what is left out (the approved file), and the 698 outputs that replace a recorded one (a list a run makes).
+- **The proof is the fixtures**, as for `ferrum-state`: whole programs whose output cm6 gave, or gave with the patch of what Ferrum does otherwise (`design.md` §4.7). Three things can make a replay pass or fail for a wrong reason here: the fake (kept honest by `design.md` §11.1), what is left out (the approved file), and the outputs that replace a recorded one (a list a run makes).
 - **An op belongs to its chunk.** 171 names are used by more than one chunk, and in 113 of the 144 whose code can be compared the code differs. So an op is written per chunk; what the chunks share is the functions under it (mounting, an extension, a widget, a page action), in one module that each later test-writer extends.
 
 ### Units
@@ -314,12 +314,12 @@ All at effort `high`: no deterministic check shows every error of any of them. O
 
 Check: `impl_check core`.
 
-**F, the fake**, after U2's code. A `test-writer` writes `ferrum-view-fake` (`design.md` §11.1); before its card the orchestrator commits the empty package, its place in the workspace and the dev-dependency, which the role cannot write. What can be tested with no view has tests of its own: advances, rows and rectangles from `oracle/cm6/metrics.json`, the order in a row from the reads of `oracle/design/bidi-order.rs`. The comparison with the 871 rows of `oracle/surface/answers.jsonl` is written now as a test target `surface` of this crate, runs its programs through the replayer, and is pending until U4.
+**F, the fake**, after U2's code. A `test-writer` writes `ferrum-view-fake` (`design.md` §11.1); before its card the orchestrator commits the empty package, its place in the workspace and the dev-dependency, which the role cannot write. What can be tested with no view has tests of its own: advances, rows and rectangles from `oracle/cm6/metrics.json`, the order in a row from the reads of `oracle/design/bidi-order.rs`. The comparison with the rows of `oracle/surface/answers.jsonl` is written now as a test target `surface` of this crate, runs its programs through the replayer, and is pending until U4.
 
 **Each unit.**
 1. *Checks*, by a `test-writer` that has not seen the unit's code: the chunk's ops, the unit's ported cases, its written tests ("Written tests" below). Committed before the unit's code. Check: `impl_check checks <unit>`.
 2. *Code*, by an `implementer`: whole functions ported from cm6's source, not from the rows. It lists in `implementation.md` each mechanism of `design.md` §12.1 it replaced, each case of cm6 with no behavior row, each check it believes wrong. Check: `impl_check code <unit> --since <commit>`, with `--modules` for a step that is not the unit's last.
-3. *What the unit found*, only when the consultant names a case (as `ferrum-state` ran it: `git show a512703:docs/parity/ferrum-state/plan.md`, "Each unit", step 3).
+3. *What the unit found*, only when the consultant names a case (as `ferrum-state` ran it: `git show a512703:docs/parity/ferrum-state/plan.md`, "Each unit", step 3). All the unit's cases go to one run, since most of such a run is its fixed part. At its merge: `spec_check ferrum-view --chunk <c>` for its chunks, `spec_check ferrum-view --no-run` (seconds, every chunk's rows and contracts), and *Ferrum's cm6* ("Runs ordered") with its chunks alone, which keeps the other chunks' lines. The whole `spec_check` (32 minutes) and *Ferrum's cm6* on every chunk (17) run once, before `handoff`, and no `survived` mutant is run again for a fixture added (`docs/workflow/specification.md` §8 item 6).
 
 A question blocks only what it names. The consultant is called once per unit, after its code, with everything the unit raised, and before that only for a question that stops the code step.
 
@@ -368,16 +368,16 @@ Tokens, as `docs/workflow/README.md` §5 counts them; the price is the figure ti
 | U9 layer | checks 440; code 170 | 1,100 |
 | U10 tooltip | checks 520; code 340 | 1,550 |
 | a round of a check that is wrong | 60 | 110 each, counted apart |
-| what a unit found | 40, and 40 for each case | 70 and 70 |
+| what a unit found | 270, and 20 for each case | as written: a figure of Opus 5.6 (`docs/workflow/README.md` §5) |
 
-The 39 runs come to about 25 million, and the nine readings of the design to 3.8. With some 20 rounds, the units' findings and some 30 consultant calls at 430,000, the stage is expected at about 45 million, against 64.6 for the specification so far.
+The 39 runs come to about 25 million, and the nine readings of the design to 3.8. With some 20 rounds, a run for what each of the ten units found and some 30 consultant calls at 480,000, the stage is expected at about 48 million, against 71.0 for the specification.
 
 A run above 200,000 before the factor is not cut further where a cut would only repeat the fixed part. It marks a checkpoint at each group of ops or each file.
 
 ### The end
 
 In order: the orchestrator writes `fixtures/no-counterpart.jsonl` from the replayer and lists the lines of `src/` no check reaches; the consultant, in one call, approves the file by reason, judges the lines, sets to `adopted` the rows `view.imp.006`, `.012`, `.026` and `.100`, whose results are in the code, and makes the end-of-stage review; the rounds it names; `handoff` passes whole. To `ferrum-state`'s hand-off list this crate adds:
-- the ten chunks at 0 mismatches and 0 pending, the combination fixtures included, and the 698 of `oracle/ferrum-page/fixtures.jsonl` compared with their output there; the target `surface` and the tests of `oracle/reentry/` passing whole;
+- the ten chunks at 0 mismatches and 0 pending, the combination fixtures included, and those of `oracle/ferrum-page/fixtures.jsonl` compared with their output there; the target `surface` and the tests of `oracle/reentry/` passing whole;
 - every change to the fake after its first commit names the run of the page it rests on (`design.md` §11.1);
 - the `Send` and `Sync` list of `design.md` §9.5 compiled both ways;
 - `THIRD-PARTY-NOTICES.md` holds the notice of each `@marijn` or cm6 dependency whose code was ported.

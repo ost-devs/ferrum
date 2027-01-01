@@ -112,9 +112,12 @@ Kinds and their keys (date defaults to today; numbers are parsed):
                                                                      lapsed unmeasured and 6 more were settled on the absence
                                                                      of an escape, not on a run; 55 held several clauses, so one
                                                                      estimate clause refuted the rest; review 2026-12-09)
-  result   id outcome [note]                                         the outcome of an expectation (confirmed | refuted | revised),
+  result   id outcome [note] [next]                                  the outcome of an expectation (confirmed | refuted | revised),
                                                                      or `partial`: what one of several checking points measured,
-                                                                     the expectation staying open for the others
+                                                                     the expectation staying open for the others, which needs
+                                                                     next=<the point that settles the rest>: the reports list it
+                                                                     under that point, since under its first one, already past,
+                                                                     21 open ones stood unread at ferrum-view's S6 (a)
 """
 import collections, datetime, json, os, re, sys
 
@@ -154,6 +157,8 @@ def add(kind, pairs):
             sys.exit("an escape whose cause is untraced or not removed needs question=<Q or M id>: the question that removes it (M63)")
     if kind == "result" and row["outcome"] not in ("confirmed", "refuted", "revised", "partial"):
         sys.exit(f"outcome must be confirmed, refuted, revised or partial, not {row['outcome']}")
+    if kind == "result" and row["outcome"] == "partial" and not str(row.get("next", "")).strip():
+        sys.exit("a partial result needs next=<the checking point that settles the rest>: its first point is past, and nobody reads the list under it")
     if kind == "expect" and any(r["kind"] == "expect" and r["id"] == row["id"] for r in load()):
         sys.exit(f"expectation {row['id']} exists; the next id is one above the highest in the ledger")
     if kind == "step" and row["role"] == "orchestrator":
@@ -259,7 +264,7 @@ def brief(crate=None):
         if r["kind"] != "expect": continue
         res = done.get(r["id"])
         if res and res["outcome"] != "partial": continue
-        at[r["check_at"]].append(r["id"] + ("*" if res else ""))
+        at[(res or {}).get("next") or r["check_at"]].append(r["id"] + ("*" if res else ""))
     for point in sorted(at): print(f"- {point}: {', '.join(at[point])}")
     print()
     review_due()
@@ -325,7 +330,7 @@ def report(crate=None, settled=False):
                 closed[res["outcome"]] += 1
                 if not settled: continue
                 state = f"{res['outcome']} ({res['date']})"
-            else: state = f"OPEN, check at {r['check_at']}" + (f" (partial result {res['date']})" if res else "")
+            else: state = f"OPEN, check at {(res or {}).get('next') or r['check_at']}" + (f" (partial result {res['date']})" if res else "")
             print(f"- {r['id']}: {r['change']} | expects: {r['expects']}" + (f" | measure: {r['measure']}" if r.get("measure") else "") + f" | {state}")
         if closed and not settled:
             print(f"settled, not printed (report --all): {sum(closed.values())} ("

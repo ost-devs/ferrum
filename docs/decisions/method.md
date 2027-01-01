@@ -6021,3 +6021,58 @@ The consultant, held in S5 call 18, at the boundary where `tools/ledger.py add s
 **Binding text.** `docs/parity/ferrum-view/plan.md` "Implementation"; `docs/workflow/specification.md` §8 item 7; `tools/spec_verify.py`, `tools/README.md`.
 
 **Checked against.** `tools/spec_verify.py`, its functions `design_sections` and `design_check` run on a copy of the design: the nine sets hold 33 to 74 units, a name used twice and a section that does not exist are refused, a set without outcomes fails, the committed sample still passes. `git blame` of the eight lines at f312b4e3. `python3 .claude/hooks/guard.py paths verifier` on a set's outcomes file. The ledger's step rows of the eight runs for point 5.
+
+## 2027-01-01 · The end-of-stage review of `ferrum-view`'s specification, part (a)
+The consultant. Settles M136. Read at 4afa9340: the ledger to line 2121.
+
+**Question.** Where did the stage's tokens go, which step made what a later step found, and what follows for the implementation of `ferrum-view` and for the next crate's specification? With M136: a `survived` row and its reason can be out of date at the approval, and no check says so.
+
+**Decision.**
+1. *M136: a stale `survived` row is not run again.* What makes the row stale is a fixture that kills the mutant, and that fixture pins the line: the proof is whole and the prose alone is late. The error that weakens the proof is the opposite one, a false reason no fixture contradicts, and `--standing` looks for it on fresh programs. This is what the review after `input` part 8 had decided (2026-12-27); the fourteen rows of W101 are new evidence on the same side, since none hid a behavior of Ferrum and one reason was false. The remedy is the order of the steps, in points 2 and 3.
+2. *In the next crate the mutants run after the combination programs.* I ran the mutants the survivor runs had turned into kills against the combination fixtures alone, in six chunks: 27 of 127 fall (`gutter` 7 of 24, `decoration` 4 of 9, `extension` 0 of 6, `layer` 6 of 18, `tooltip` 6 of 26, `motion` 4 of 44; in `view`, `heights`, `render` and `input` it was not run to an end). So about a fifth of the cases agents wrote by hand would have cost nothing. At 5,800 tokens a case and 2,600 an entry that is well under a million of the 8.1, by deduction. The order costs nothing, so it is taken; it is no reason to expect few survivors.
+3. *And one drawn sample is read, after the survivors.* Here the two samples and their fixes took 7.6 million tokens, a tenth of the stage, and survivor runs rewrote rows between them. The contracts runs of item 3 stay where they are: no mutant reads a contract row.
+4. *Budgets go by the kind of the run and by the model* (`docs/workflow/README.md` §5). The factors by role were wrong in both directions. For Opus 5.6: 270,000 and 20,000 an item for a run that writes fixtures, 480,000 for a consultant call, 1.8 times the rule for a kind not yet run. Items of several chunks are joined, since the fixed part is most of the run. In the plan of the implementation this changes one line, what a unit found, and the expected total, from 45 to 48 million. The figures of the checks and code runs stay, and U1 tests them (E331).
+5. *After a fixture is added during the implementation, the chunk is checked and not the crate.* `spec_check --chunk`, the whole `--no-run` (seconds) and *Ferrum's cm6* on those chunks; the two long runs once, before `handoff`. The one escape that a check of the chunks alone had let through is caught by `--no-run` since 4dd8953d.
+6. *A partial result names where the rest is settled* (`next=`), and the reports list it there.
+7. *The interval of the review stays at 1,800,000.* Reviews took 13.2% of the stage, most of them while it was 1,000,000. The implementation makes other kinds of error than the specification did, so its first reviews are worth most; E343 measures what they take.
+8. *I run `spec_check --no-run` before I commit under `raw/`* (E151).
+
+**Where the tokens went.** 70,989,029 in 309 runs.
+
+| Step | Millions | Share | Median of tokens over the figure (runs with one) |
+|---|---|---|---|
+| S5, consultant calls | 10.2 | 14.4% | 1.21 on Opus 5.5 (6), 1.71 on 5.6 (10) |
+| method reviews | 9.4 | 13.2% | |
+| S4, survivors | 8.1 | 11.5% | 1.17 (37) |
+| S4, matchers | 7.1 | 9.9% | 1.29 (18) |
+| S2 (b), fixtures | 6.5 | 9.2% | 1.10 (14) |
+| S2 (a), behaviors | 6.1 | 8.6% | 1.30 (15) |
+| S5, runs ordered | 6.0 | 8.5% | 0.90 on 5.5 (4), 1.45 on 5.6 (11) |
+| S4, two samples | 4.2 | 5.9% | 1.14 (9), 1.48 (5) |
+| S4, their fixes | 3.4 | 4.8% | 0.63 (7), 1.25 (9) |
+| S4, combinations | 2.3 | 3.2% | 1.01 (11) |
+| S4, listers | 2.2 | 3.1% | 0.89 (15) |
+| S1, facts and dispositions | 2.5 | 3.6% | 1.36 (3, dispositions) |
+| the rest | 3.0 | 4.2% | |
+
+The figures are read from the notes of the step rows by a script. Those of S5 on 5.6 carry the factor 1.8 only from 2026-12-31. A survivor run is 109,000 and 6,700 an entry, a noted entry at 0.375 of one; what it costs follows the cases it writes (E291).
+
+**Which step made the defects.**
+- *Wrong rows, 207, of them 25 high.* S2 (a) made 169, 16 of them high. The survivor runs found 175 and the samples most of the high ones. Each found what the other did not, so both stay.
+- *High errors of decisions, 21.* All mine, and the largest group after the rows. Eight are the sentences of `design.md` the sample of *Design facts* found, and seven more a rule, or a unit left out whole, written from one case or one half. Four come from one sweep of reasons (M124). A sentence in my definition did not stop them; the reading of the design by sets is the safeguard, and it is not measured yet (E338).
+- *Tools, 41, of them 4 high.* Mostly a small change tried on fewer shapes than its users give it, or a reader of a changed layout not searched for. `docs/workflow/README.md` §5 already asks for both. A suite of regression cases was weighed and lost: most were new shapes, which no kept case would hold.
+- *Cards, 28, one above low.* A missing fact the writer held. Each was mended in the card when met.
+
+**Why no step is removed.** Each of the expensive ones found high errors that no other did, and a wrong row here becomes wrong code that passes. What is saved is repetition: an agent writing a case a program would have given, a sample read twice, a run's fixed part paid for two items.
+
+**Alternatives.** *Run every `survived` row again at the approval.* Lost: 6 hours of the browser for fourteen texts. *Only the rows whose entry more fixtures reach.* Cheaper, and lost for the same reason: it mends prose. *A check that fails on a stale row.* Lost: it would stop a merge because a fixture is good. *A longer review interval now.* Lost for want of evidence on the implementation. *A hook that runs `--no-run` at my commits.* Lost: another session's unfinished rows in the same tree would block them.
+
+**Confidence.** High on M136. Medium on the order of mutants and sample, which no crate has run. Medium on the figures for Opus 5.6, from nine fixture runs and nineteen calls.
+
+**Reopens.** A `survived` row whose stale reason led a decision or a line of code wrong. A high mismatch in the next crate's one sample that an earlier sample would have spared other work.
+
+**Measured by.** E340 to E344. *Settled here*, in the ledger with what was read: 25 confirmed, 17 refuted, 8 revised, 9 partial with their next point. E194 and E248 wait for the files of part (b).
+
+**Binding text.** `docs/workflow/specification.md` §8 item 6; `docs/workflow/README.md` §5 "Budgets"; `docs/workflow/evolution.md` §1 and §2; `docs/parity/ferrum-view/plan.md` "Implementation" ("Each unit", "Budgets"); `.claude/agents/consultant.md`; `tools/ledger.py`, `tools/README.md`. M136 is removed from `docs/workflow/questions.md`.
+
+**Checked against.** `tools/ledger.py add`, which refuses a partial result without `next`. `tools/spec_check.py ferrum-view --no-run` on the tree: passes, with the contracts of every chunk. `tools/oracle_patch.py`, the `--out` branch of `differ`: the lines of chunks not named stay. `tools/spec_mutants.py --fixtures` on the chunks of point 2. The step rows by phase, and the session transcripts for the expectations that ask for them.
