@@ -3243,3 +3243,30 @@ The twelve rows of `raw/replay.jsonl` are written: six are the page's own (`fake
 **Checked against.** `raw/units.jsonl` at 5e022425 (call 17) and now, compared by a script; the lines counted without blank lines and comments; `tools/impl_check.py`'s use of the table is the plan's "The tools first", item 6: `code --modules` looks at the modules it is given, so `textinput` in two parts leaves its `todo!("U6")` for U6.
 
 **Where.** `plan.md` "Implementation", `raw/decisions.jsonl`, `raw/improvements.jsonl`. **Decided by** the consultant.
+
+## 2027-01-01 · S5 call 18 (5): the specification of `ferrum-view` approved, with one producer run before S6
+Decided by the consultant.
+
+**Question.** Is the specification of `ferrum-view` ready for code to be written from it?
+
+**Decision.** Yes, with two conditions and no open question of the crate left.
+1. *One run adds fixtures for what the readers of the design found* (`plan.md` "Runs ordered", *What the design's readers found*), and a check of the reference follows it (*The reference again*). S6 starts when both have ended with nothing unexpected. They add evidence to rules already decided; no rule waits on them.
+2. *The design is read whole, in sets, each before the code written from it* (`plan.md` "Implementation", `docs/decisions/method.md` "2026-12-31 · The interval review at the approval of `ferrum-view`'s specification"). This is the specification's residual risk, and it is not small: a sentence of the design in every four read was wrong or stopped short.
+
+**What the approval rests on.**
+- *Fixtures.* 8,703, replayed and regenerated with 0 outputs differing in all ten chunks, twice. The second time the whole check stopped after that, in its coverage part, on a line range I had written in `raw/units.jsonl` without reading what the tool accepts. The range is corrected, `tools/spec_check.py` now refuses such a range at its start, also with `--no-run`, and its parts without a browser pass. The coverage part has not run on the corrected file: *The reference again* runs the whole.
+- *The rows of the specification, sampled.* High mismatches in 6 of 203 claims of the first sample and 6 of 163 of the second, on cases no fixture crossed: 3.3 in 100, and each one found is corrected. 3 of 43 arguments for leaving a mutant alive were wrong in the second; the rest were run again on new programs by tool.
+- *The design, sampled.* 8 of 35 units with a high mismatch; all eight decided in "S5 call 18 (1)".
+- *cm6 as Ferrum is*, with the sections written for those decisions. Of the nine chunks run without a second patch, one output changed and one entered the list, both as decided: after a decoration function failed once, the line is the document's `abc` where cm6 draws `ac` (F0040 of `view`); a spelling correction with an empty text deletes the word (F1051 of `input`). `render`, with its second patch, gives its 154 committed outputs again. The list holds 810 fixtures. After an error in each of 90 kinds of function of an application, a change and a frame raise nothing more and the drawing is the document; in cm6 six kinds left another drawing. A composition goes on after `setState` with an equal, a longer and a shorter document.
+
+**Reasons.** Waiting for the whole design to be read would hold the first code for 3.8 million tokens of reading, most of it about sections no code touches for a long time, and what the first units teach would come too late to guide it. Approving without the run of fixtures would leave rules whose only proof is a program in a scratch directory.
+
+**Alternatives.** *Hold the approval until the run has merged.* Lost: nothing it can return changes a rule, and one that did would come as a question. *Approve with no reading of the design.* Lost: half of its wrong sentences are orders to a surface, which no fixture shows.
+
+**Confidence.** High that the rows and fixtures are ready; medium on the design, which is why it is read before each use. Point 1 of "S5 call 18 (1)" goes from medium-high to high, since its reference ran.
+
+**Reopens.** An output that changes in *The reference again* outside the new fixtures; the first three sets finding more than one unit in four wrong.
+
+**Where.** `plan.md` "Runs ordered"; `oracle/ferrum-page/cm6.patch`, `fixtures.jsonl`; `oracle/reentry/ferrum.jsonl`; `tools/spec_check.py`.
+
+**Checked against.** `tools/oracle_patch.py` `differ` on the ten chunks and `run` with `docs/parity/ferrum-view/oracle/reentry/gen.ts --ferrum`, both under the new patch, compared by a script with the committed files; the programs p01, p05 and p07 of *Design facts* and one of three `setState`s under it. `tools/spec_check.py` `--no-run` with the range right and wrong. `python3 tools/spec_verify.py ferrum-view check` and `design-check`. `python3 .claude/hooks/guard.py paths spec-auditor` on the run's files: none outside. The programs of `oracle/surface/programs.json` hold neither fixture that changed.
