@@ -37,18 +37,21 @@ Findings:
            and the closed summaries are read later, from a clone that has no .scratch/)
   CARD     a docs/parity/<crate>/cards/<role>.md, or docs/showcase/cards/<role>.md, above CARD_MAX bytes: a merged run's section leaves its card in the
            commit that merges the run, and a finished stage's at the stage's end (M64); or a run's section (one that
-           carries **Redoes:**) of docs/parity/<crate>/cards/ whose name a step row of the crate's ledger has
-           ("<step>, <name>" or "<name>"): that run was merged
+           carries **Redoes:**) whose name a step row of the crate's ledger has ("<step>, <name>" or "<name>"; in
+           the showcase's cards "<step>" for a heading "Step <n>, run R<step>: …"): that run was merged
   PYDUP    a Python file of tools/ or .claude/hooks/ (any .py under a directory argument there, or named) that
            defines one top-level function or class name twice, or assigns a top-level name it also defines: Python
            keeps the later one silently, and a check that calls the earlier one breaks or, with the same signature,
            runs other code (M74); a file that does not parse is a PYDUP finding too
-  HELP     a Python file of tools/ that reads sys.argv and has no docstring, or neither answers --help nor uses
-           argparse: tools/README.md makes each tool's docstring, which --help prints, the reference of its usage, and
+  HELP     a Python file of tools/ that reads sys.argv and has no docstring, or does not answer --help with it
+           (by hand, or argparse given __doc__): tools/README.md makes each tool's docstring, which --help prints, the reference of its usage, and
            tools/card_check.py reads it; seven tools crashed or printed nothing on --help (2026-12-15 review)
-  TRIAL    a row of tools/README.md that holds a trial record ("tried …", "seen to fail"): a row states what the
-           tool does now; the trial is in the adopting decision's **Checked against.**, and a replaced behavior
+  TRIAL    a row of tools/README.md that holds a trial record ("tried …", "seen to fail", "trial on …", "before the
+           fix", a measurement dated "on <date>", outside quotes and backticks): a row states what the tool does now; the trial is in the adopting decision's **Checked against.**, and a replaced behavior
            leaves the row (docs/decisions/method.md, part (c) of ferrum-state's delta review, R12)
+  ROW      a row of tools/README.md above ROW_MAX bytes that is longer than at HEAD, or new: what a tool does is said
+           once, in its docstring (four of the five docstring findings of ferrum-view's first coherence review were a
+           change written in the row alone)
   CHECKED  (M87) an entry of docs/decisions/*.md dated CHECKED_FROM or later whose "Binding text" names a plan.md
            (a step a worker or the orchestrator will run) and holds no paragraph `**Checked against.**` naming, in
            backticks, at least one existing repository path (a tool's function as `tools/<t>.py:<n>`, a run's
@@ -187,6 +190,7 @@ def ledger_rows():
     return ledger_rows.rows
 
 
+ROW_MAX = 1500        # a row of tools/README.md; the file grew from 59,455 to 96,561 bytes in one stage
 CARD_MAX = 40000      # ferrum-state's test-writer card reached 209,169 bytes in 42 sections, one appended per run
 
 
@@ -331,19 +335,26 @@ def check_record(md, text, out):
             out.append(('RECORD', md, i, f'{e} was written again at {last[:7]}, after its row ({row_commit[:7]})'))
 
 
-TRIAL_RE = re.compile(r"\b[Tt]ried\b|\bseen to fail\b")
+TRIAL_RE = re.compile(r"\b[Tt]ried\b|\bseen (?:to fail|on)\b|\b[Tt]rials? (?:on|at)\b|\bbefore the fix\b|\b[Oo]n 20\d\d-\d\d-\d\d\b")
+QUOTED_RE = re.compile(r'`[^`]*`|"[^"]*"')  # a decision's title or a command: its date is no trial's
 
 
 def check_state(md, out):
-    """COUNTER, PROGRESS, RECORD, MEMORY, PLAN, CARD, TRIAL: drift of the living files every session loads or a verdict cites
+    """COUNTER, PROGRESS, RECORD, MEMORY, PLAN, CARD, TRIAL, ROW: drift of the living files every session loads or a verdict cites
     (docs/decisions/method.md, M34 to M38 and M46)."""
     text = md.read_text(errors='replace')
     if md == ROOT / 'tools/README.md':
         for i, l in enumerate(text.split('\n'), 1):
-            if l.startswith('| `') and TRIAL_RE.search(l):
+            if l.startswith('| `') and TRIAL_RE.search(QUOTED_RE.sub('', l)):
                 out.append(('TRIAL', md, i, 'a row of tools/README.md holds a trial record ("tried …", "seen to fail"): '
                                             'the row states what the tool does now; the trial goes in the adopting '
                                             'decision\'s **Checked against.**, and a replaced behavior leaves the row'))
+        old = {l.split('|')[1]: len(l.encode()) for l in (git('show', 'HEAD:tools/README.md') or '').split('\n') if l.startswith('| `')}
+        for i, l in enumerate(text.split('\n'), 1):
+            if l.startswith('| `') and len(l.encode()) > max(ROW_MAX, old.get(l.split('|')[1], 0)):
+                out.append(('ROW', md, i, f'{len(l.encode())} bytes, above {ROW_MAX} and longer than at HEAD: what the tool '
+                                          'does goes in its docstring, which --help prints; the row says where it is '
+                                          'used, its commands, and in a sentence or two what it gives'))
     if md.name == 'questions.md':
         m = NEXT.search(text)
         if m:
@@ -375,18 +386,20 @@ def check_state(md, out):
         if size > CARD_MAX:
             out.append(('CARD', md, 1, f"{size} bytes, above {CARD_MAX}: a merged run's section leaves its card in the "
                                        'commit that merges the run; git keeps it'))
-        if md.parent.parent.parent == ROOT / 'docs/parity':
-            # a run section whose run has its step row in the ledger was merged: it leaves the card (M64); a section
-            # "## <name>" is a run's when it carries **Redoes:**, and its row's step is "<step>, <name>" or "<name>"
-            crate = md.parent.parent.name
-            done = {r['step'] for r in ledger_rows() if r.get('kind') == 'step' and r.get('crate') == crate}
-            lines = text.split('\n')
-            heads = [k for k, l in enumerate(lines) if l.startswith('## ')] + [len(lines)]
-            for a, b in zip(heads, heads[1:]):
-                name = lines[a][3:].strip()
-                if any(l.startswith('**Redoes:**') for l in lines[a:b]) and any(st == name or st.endswith(', ' + name) for st in done):
-                    out.append(('CARD', md, a + 1, f"section '{name}' has its step row in docs/progress/ledger.jsonl: "
-                                                   "a merged run's section leaves its card in the merge commit (M64)"))
+        # a run section whose run has its step row in the ledger was merged: it leaves the card (M64); a section
+        # "## <name>" is a run's when it carries **Redoes:**, and its row's step is "<step>, <name>" or "<name>";
+        # the showcase names a run "Step <n>, run R<step>: …" and its row's step "<step>"
+        crate = md.parent.parent.name
+        done = {r['step'] for r in ledger_rows() if r.get('kind') == 'step' and r.get('crate') == crate}
+        lines = text.split('\n')
+        heads = [k for k, l in enumerate(lines) if l.startswith('## ')] + [len(lines)]
+        for a, b in zip(heads, heads[1:]):
+            name = lines[a][3:].strip()
+            run = re.search(r', run R(\w+):', name) if crate == 'showcase' else None
+            if any(l.startswith('**Redoes:**') for l in lines[a:b]) and any(
+                    st == name or st.endswith(', ' + name) or (run and st == run.group(1)) for st in done):
+                out.append(('CARD', md, a + 1, f"section '{name}' has its step row in docs/progress/ledger.jsonl: "
+                                               "a merged run's section leaves its card in the merge commit (M64)"))
     if md.name == 'MEMORY.md' and md.parent.parent == ROOT / '.claude/agent-memory':
         size = len(text.encode())
         if size > MEMORY_MAX:
@@ -415,13 +428,14 @@ def check_py(py, out):
                 if isinstance(t, ast.Name):
                     assigned.setdefault(t.id, node.lineno)
     text = py.read_text(errors='replace')
-    if (ROOT / 'tools') in py.parents and 'sys.argv' in text:
+    if (ROOT / 'tools') in py.parents and ('sys.argv' in text or 'ArgumentParser(' in text):
         if ast.get_docstring(tree) is None:
             out.append(('HELP', py, 1, 'a tool with no docstring: its usage goes in the module docstring, which '
                                        '--help prints (tools/README.md)'))
-        elif "'--help'" not in text and '"--help"' not in text and 'argparse' not in text:
+        elif "'--help'" not in text and '"--help"' not in text and 'description=__doc__' not in text:
             out.append(('HELP', py, 1, "the tool does not answer --help: print __doc__ and exit 0 when sys.argv[1] is "
-                                       "-h or --help, before any other use of sys.argv (tools/README.md)"))
+                                       "-h or --help, before any other use of sys.argv, or give argparse "
+                                       "description=__doc__ (tools/README.md)"))
     for name, line in assigned.items():
         if name in defs:
             out.append(('PYDUP', py, max(line, defs[name]), f'{name} is both assigned (line {line}) and defined '

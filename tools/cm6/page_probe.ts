@@ -3,10 +3,10 @@
 // a .ts file that sets `globalThis.__probe` to a function, sync or async, returning a JSON-able value; it imports cm6
 // and "@harness/lib" as a probe under tsx does, mounts its views on document.getElementById("editor"), and moves time
 // with `globalThis.__ferrumClock.advance(ms)`. Prints what __probe() returns, as JSON.
-//   npx tsx --tsconfig .harness/<package>/tsconfig.json tools/cm6/page_probe.ts <probe.ts> [linux|mac|windows]
-// The crate is read from the probe's path (docs/parity/<crate>/...), else ferrum-view. Generalized from the probe
-// runner the decoration (a) run wrote (docs/parity/ferrum-view/oracle/cm6/decoration/probe-run.mts).
-import {openBrowser} from "@harness/browser"
+//   npx tsx --tsconfig .harness/<package>/tsconfig.json tools/cm6/page_probe.ts <probe.ts> [<platform>]
+// <platform> is one of PLATFORMS of tools/cm6/browser.ts (linux, the default, mac, windows, android, ios, safari, gecko).
+// The crate is read from the probe's path (docs/parity/<crate>/...), else ferrum-view.
+import {openBrowser, PLATFORMS} from "@harness/browser"
 import {createRequire} from "node:module"
 import {readFileSync, mkdirSync} from "node:fs"
 import {join, resolve, dirname, relative} from "node:path"
@@ -14,7 +14,9 @@ import {fileURLToPath} from "node:url"
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..")
 const [arg, platform = "linux"] = process.argv.slice(2)
-if (!arg) { console.error("usage: page_probe.ts <probe.ts> [linux|mac|windows]"); process.exit(2) }
+if (!arg || !(PLATFORMS as readonly string[]).includes(platform)) {
+  console.error(`usage: page_probe.ts <probe.ts> [${PLATFORMS.join("|")}]`); process.exit(2)
+}
 const file = resolve(arg)
 const crate = /^docs\/parity\/([^/]+)\//.exec(relative(REPO, file))?.[1] ?? "ferrum-view"
 const loader = [...process.execArgv, ...process.argv].map(a => /^(?:file:\/\/)?(\/.*\/tsx)\/dist\//.exec(a)?.[1]).find(Boolean)

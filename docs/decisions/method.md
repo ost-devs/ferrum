@@ -6100,3 +6100,30 @@ The consultant, in part (c) of the end-of-stage review (kind `coherence`), on `d
 **Binding text.** `docs/workflow/README.md` §1, §2, §5, §8; `docs/workflow/specification.md` §4, §8, §9, Appendix A; `docs/workflow/implementation.md` §1 to §5; `docs/workflow/conformance.md` G4; `docs/workflow/evolution.md` §2; `.claude/rules/rust-crates.md` Architecture 2 and 6; `docs/foundation/ferrum-foundation.md` §1, §2, §4, §6, §7; `docs/decisions/README.md`; `README.md`.
 
 **Checked against.** `tools/check_refs.py docs .claude tools README.md CLAUDE.md`: 0 findings. `docs/parity/ferrum-view/raw/files.jsonl`, the disposition of each file the foundation names. `tools/conf_check.py:640-670` and `tools/impl_check.py:1239-1251`, which read `adopted`. `mirrors/claude-code-docs/en/sub-agents.md` "Resume subagents". `git ls-files docs/parity/ferrum-view`, the kinds of file the list of deliverables lacked.
+
+## 2027-01-01 · The end-of-stage review of `ferrum-view`'s specification, part (c): the roles and tools; what a tool does is said once
+The consultant, in part (c) of the end-of-stage review (kind `coherence`), on `docs/workflow/reviews/ferrum-view-specification-roles-and-tools.md` (23 findings, line numbers at 25dc2849).
+
+**Question.** Which of the findings are defects, and why did E194, which expected none on a tool's docstring, fail?
+
+**Decision.** All 23 are defects, one of them in part, and all are corrected where they stood. Four asked for more:
+1. *What a tool does is said once, in its docstring* (R15 to R17, R21, R22; E194 refuted). In four of the five the row of `tools/README.md` was right and the docstring was late: each change had been written where the writer was looking, in the table. The header made the docstring the reference and nothing held the two together. The table also grew from 59,455 to 96,561 bytes in this stage. Now a row says where the tool is used, its commands, and in a sentence or two what it gives. `tools/check_refs.py` `ROW` refuses a row above 1,500 bytes that is longer than at `HEAD`, so the long rows can only shrink, and a new behavior has one place to go.
+2. *The checks that missed R9 and R23 read more* (`TRIAL`, `CARD`). `TRIAL` knew two phrases and the records used others; it now also reads a trial "on" a date, a measurement dated "on", and "before the fix". `CARD` left the showcase's cards out, and now reads them.
+3. *`HELP` asks that `--help` print the docstring* (R14). It accepted any use of `argparse`, which prints its usage alone.
+4. *The hook after a compaction prints the orchestrator's rules in two parts* (R3). One part was over what Claude Code shows of a hook's output, and the rules from item 8 on were cut. Since the rules passed the limit, a compacted session had those only if it read the file again.
+
+**In part.** R8: `tools/showcase.py` needs Node 22 as a minimum, for its `WebSocket`, as its own sentence says. It now reads "22 or later", and so does the table's header.
+
+**Rejected, outside the three files.** `check_refs` over `dev/maintainer/` gives five MISSING and one SECTION. They are not defects: dated instructions and a dated report, which name what stood on their day. They are not rewritten.
+
+**Alternatives.** *Generate the table from the docstrings.* Lost: the row's own part, who uses the tool and at which step, is not in the docstring, and would have to be moved there first. *Cut every long row now.* Lost for its cost: sixteen rows above 1,500 bytes, 127,000 characters of docstring to compare with, for texts nobody is misled by today. The check makes each shrink when its tool next changes. *A check that compares row and docstring.* Lost: it would compare prose.
+
+**Confidence.** High on the classification and on the cause. Medium on the check: a writer can still leave the docstring late and say nothing anywhere.
+
+**Reopens.** E345 refuted: a docstring that states what its tool no longer does, found by the next review of the roles and tools.
+
+**Measured by.** E345.
+
+**Binding text.** `tools/README.md`, its header and the rows named; `tools/check_refs.py`; the docstrings of `tools/spec_check.py`, `tools/chunk_checks.py`, `tools/showcase.py` and `tools/cm6/page_probe.ts`, which now refuses a platform it does not know; `tools/render.py`, `tools/cm6/setup_harness.py`, `tools/cm6/make_font.py`; `tools/gates.py`; `.claude/hooks/session_refresh.py`, `.claude/settings.json`; `.claude/skills/ferrum/SKILL.md`, `.claude/skills/ferrum-run/notes.md`; `.claude/agents/consultant.md`, `.claude/agents/verifier.md`; `docs/workflow/README.md` §5 and §8; `docs/showcase/cards/showcase-reviewer.md`.
+
+**Checked against.** `tools/check_refs.py docs .claude tools README.md CLAUDE.md`: 0 findings; the new patterns on `git show 25dc2849:tools/README.md` match rows 23, 29, 33, 37, 40, 53 and 56; a row made longer by hand fails `ROW`; the showcase's card failed `CARD` before its section left. `tools/chunk_checks.py` `scope`, `contracts_check` and `check`, and `tools/spec_check.py:919`, for what the docstrings now say. `tools/cm6/page_probe.ts` run with `android` and with an unknown name. The `--help` of the three tools of point 3. The hook's four parts run by hand on a session's transcript: none is cut.

@@ -9,9 +9,9 @@ oracle/cm6/order.json ({"package": <cm6 package>, "chunks": {<chunk>: [generator
 Every path a comment of a chunk's oracle files names (under docs/ from the repository root; a bare raw/, fixtures/
 or oracle/ path from the crate's directory) must exist: a header naming a file a join or a move removed fails.
 
-With --chunk, for a crate whose S1 wrote raw/functions.jsonl, it also runs the skeleton join and the text classes of
-tools/chunk_checks.py on each chunk named (with --no-run, the join alone). Without --chunk, it runs the skeleton join
-and its checks of ids, rows and contracts on every chunk that has behaviors, before anything that takes time.
+With --chunk, for a crate whose S1 wrote raw/functions.jsonl, it also runs the five checks of
+tools/chunk_checks.py on each chunk named (with --no-run, all but the text classes). Without --chunk, it runs the
+skeleton join and the checks of ids, rows and contracts on every chunk that has behaviors, before anything that takes time.
 
 Without --no-run it also re-runs every generator, in a scratch copy under .scratch/spec-check/ so that no
 tracked file changes, compares each regenerated fixtures/<chunk>.jsonl with the committed one byte for byte, and
@@ -42,6 +42,14 @@ a committed raw/coverage.jsonl and raw/functions.jsonl also gets, per chunk name
 lines of a unit of the chunk's scope (tools/chunk_checks.py) with neither reason, less (without --no-run) each site
 the run's own coverage reaches, since the committed file is rewritten only by the full run: the list the chunk's S4
 matcher reads. It is printed, not failed.
+
+On the whole crate (no --chunk), the test rows are joined by (file, line, describe, name) with the cases cm6's own
+runner registers (tools/cm6/run_tests.ts --list): a registered case with no row, and a row no case matches, fail (M104).
+In order.json, of every chunk, a generator named twice fails; of a chunk --chunk does not name, so does a name that is
+no file of its directory, or a list that does not start with its list at HEAD: every run writes that file, and an edit
+can land on another chunk's line (M129). A generator of order.json that draws from Math.random, or from a PRNG that
+does not read ORACLE_SEED_SALT, in its own file or a local module it imports, fails (Q156): a fresh seed would leave
+its programs as they were.
 
 It fails when a behavior row's `fixtures` and the fixtures' `behaviors` do not name each other both ways: they are one
 relation written twice, the replayer and tools/impl_check.py report per behavior through the fixture's list and a
@@ -107,7 +115,7 @@ With or without a run it reads the consultant's raw/decisions.jsonl and raw/repl
 It also prints how many values of each chunk are still written in a form older than the one encoding.
 
 Needs the harness (python3 tools/cm6/setup_harness.py <package>) and npx (tsx, c8). Exit status 1 when a check
-fails; an unreached branch is a fact to judge, not a failure.
+fails, an unreached site without its reason among them.
 """
 import collections, difflib, glob, json, os, re, shutil, subprocess, sys
 

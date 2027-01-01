@@ -25,6 +25,8 @@ measures is a function of the text alone, and the crate's layout fake reads the 
 same bytes (the head's dates are fixed).
 """
 import json, os, sys, unicodedata
+if sys.argv[1:] and sys.argv[1] in ('-h', '--help'):  # before fontTools, which only the venv above has
+    print(__doc__); sys.exit(0)
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib.tables._c_m_a_p import CmapSubtable

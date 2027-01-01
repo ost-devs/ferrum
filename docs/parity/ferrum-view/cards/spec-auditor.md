@@ -9,7 +9,7 @@ Run probes from the repository root: `npx tsx --tsconfig .harness/view/tsconfig.
 `encode`, `fixtureWriter`: `tools/cm6/oracle-lib.ts`), the language as `"@harness/program"`, the browser runner as
 `"@harness/browser"` (`tools/cm6/browser.ts`, its header) and the page's ops as `"@harness/page"` (`tools/cm6/page.ts`).
 A probe that needs a document runs in the page with `npx tsx --tsconfig .harness/view/tsconfig.json
-tools/cm6/page_probe.ts <probe file> [linux|mac|windows]` (its header says what a page probe is); write no runner of your own.
+tools/cm6/page_probe.ts <probe file> [<platform>]` (its header says what a page probe is); write no runner of your own.
 Your working files go in the directory the session names to you at your start (`.scratch/spec-auditor/<your id>/`).
 Every probe behind a value you record is committed under `docs/parity/ferrum-view/oracle/cm6/<chunk>/`, never only in
 that directory. No commit: the orchestrator merges.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The checks an S2 run of a chunk passes before it reports (docs/parity/ferrum-view/plan.md, step T3, and its
-paragraph "The skeleton, and the two checks of T3"). tools/spec_check.py runs both for each `--chunk` of a crate
-whose S1 wrote raw/functions.jsonl; run alone:
+"""The five checks an S2 run of a chunk passes before it reports (docs/workflow/specification.md §5).
+tools/spec_check.py runs them for each `--chunk` of a crate whose S1 wrote raw/functions.jsonl (all but the text
+classes with `--no-run`); run alone:
 
   python3 tools/chunk_checks.py <crate> <chunk> [--scope] [--no-text] [--files <name>,...] [--functions <functions.jsonl>]
 
@@ -17,7 +17,9 @@ positions.jsonl, else the rows of raw/positions.jsonl with that `chunk`) and fix
 The scope. A unit is in the chunk's scope when its chunk is the chunk: its own `chunk` in raw/units.jsonl, else its
 file's in raw/files.jsonl (a unit of editorview.ts: the `chunk` of the row whose declaration holds it, `held_by`;
 with none, its file's), and a row not
-disposed DROP reaches it or no row does, unless its line in raw/units.jsonl is disposed DROP. A file any unit of
+disposed DROP reaches it or no row does, unless its line in raw/units.jsonl is disposed DROP. A unit disposed
+DROP whose line carries `kept`, the line ranges whose decisions the core has all the same (["62-73"]), is in the scope
+with the branch entries of those lines alone, for the join and the mutants and not for the contracts. A file any unit of
 which carries a `disposition` in raw/units.jsonl is kept in part: every unit of it must carry a `disposition` and a
 `reason` (every unit of it in raw/functions.jsonl, whether or not raw/units.jsonl has a line for it), and the
 check of a chunk fails on each of its units that does not. `--scope` prints the units in scope by file, then those
@@ -57,12 +59,16 @@ stops: their behaviors are the chunk's to write too.
    logic, fake`: `item_id` an id of raw/inventory.jsonl or null (a question no single row owns), `units` the units at
    which the question reaches the platform, each written `<file>:<line> <symbol>` as raw/functions.jsonl gives them
    (`mirrors/cm6/view/src/dropcursor.ts:42 drawDropCursor.readPos`, the form tools/cm6/unit_facts.py prints). Fails on
-   an `item_id` that is no inventory id, on a `units` entry that is no unit of the chunk's scope, on a row of the chunk
+   an `item_id` that is no inventory id, on a `units` entry that is in no chunk's scope (a unit of
+   another chunk's scope is accepted: an item of this chunk may ask its question there, Q38), on a row of the chunk
    disposed CONTRACT that no row's `item_id` names, and on a unit of the scope that reaches the platform and that no
    row's `units` names. A unit reaches the platform when it reads it directly (`dom` in raw/functions.jsonl: the DOM,
    the browser, the clock) or calls a unit that is in no chunk's scope and reads it or reaches it (`dom`,
    `dom_reach`): the question is asked where the kept code meets the platform, and the units that only compute over
    the answer are check 1's.
+   A row may carry `kept: false`: its units reach the platform only through code not ported, whose answer or effect
+   no kept code reads (Q39). Such a row has no `item_id`. Fails on a `kept` other than false, and on `kept: false` with
+   an `item_id`.
    A row may carry `via`, units in no chunk's scope that reach the platform and that a unit the row names calls: each
    such reach of a unit of the scope, a pair (unit, callee), is in the `via` of a row whose `units` names the unit, a
    kept row when kept code reads the callee's answer or effect (its `question` says what), a `kept: false` row when
@@ -399,7 +405,7 @@ def contracts_check(d, crate, chunk, units, files):
 
 
 def check(crate, chunk, functions=None, text=True, got=None, data=None, files=None):
-    """Prints both checks for one chunk; returns the list of failures (empty when it passes)."""
+    """Prints the five checks for one chunk; returns the list of failures (empty when it passes)."""
     d = data or load(crate, chunk, functions)
     if not d['units']:
         sys.exit(f'{crate}: no units (raw/functions.jsonl, or --functions)')

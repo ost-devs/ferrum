@@ -1,11 +1,11 @@
 """Render JSON Lines rows as a Markdown table (docs/workflow/specification.md §4).
 
-    python3 render.py rows.jsonl --cols id,item,file,line [--title "Inventory"] [--header "> What: ..."] > out.md
+    python3 tools/render.py rows.jsonl --cols id,item,file,line [--title "Inventory"] [--header "> What: ..."] > out.md
 
 Arrays are joined with ", "; "|" and newlines inside cells are escaped. Prints the row count under the title.
 """
 import json, sys, argparse
-ap = argparse.ArgumentParser(); ap.add_argument('jsonl'); ap.add_argument('--cols', required=True)
+ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument('jsonl'); ap.add_argument('--cols', required=True)
 ap.add_argument('--title'); ap.add_argument('--header')
 a = ap.parse_args(); cols = a.cols.split(',')
 rows = [json.loads(l) for l in open(a.jsonl) if l.strip()]

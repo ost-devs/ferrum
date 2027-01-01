@@ -112,7 +112,7 @@ its HEAD, and after them when the tree's HEAD moved (the code timed would not be
 
 shots: full-page screenshots of <page.html> in headless Chromium (/usr/bin/chromium, or $CHROMIUM) at widths 1280
 (device scale 1) and 390 (mobile, device scale 2), written as <dir>/<page>-1280.png and <dir>/<page>-390.png; any
-request to http(s) or ws(s) is blocked and printed (the page stands alone). Needs Node 22 (its WebSocket drives the
+request to http(s) or ws(s) is blocked and printed (the page stands alone). Needs Node 22 or later (its WebSocket drives the
 DevTools protocol).
 """
 import decimal

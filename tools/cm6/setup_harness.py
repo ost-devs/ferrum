@@ -23,7 +23,7 @@ A package of node_modules a patch wrote is reinstalled on the next build, so tha
 import json, os, shutil, subprocess, sys, argparse
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.realpath(__file__)), *['..'] * 2))
 CM6 = f'{REPO}/mirrors/cm6'
-ap = argparse.ArgumentParser(); ap.add_argument('package'); ap.add_argument('--dir'); ap.add_argument('--npm', nargs='*', default=[]); ap.add_argument('--patches', nargs='*', default=[])
+ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument('package'); ap.add_argument('--dir'); ap.add_argument('--npm', nargs='*', default=[]); ap.add_argument('--patches', nargs='*', default=[])
 a = ap.parse_args(); d = os.path.abspath(a.dir or f'{REPO}/.harness/{a.package}')  # tsconfig paths are absolute
 def writable(top):  # mirror copies are read-only; the harness copy must be replaceable on the next run
     for root, dirs, files in os.walk(top):

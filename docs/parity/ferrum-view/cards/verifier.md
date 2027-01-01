@@ -9,7 +9,7 @@ repeat them or write scripts for them.
 Run probes from the repository root: `npx tsx --tsconfig .harness/view/tsconfig.json <file>.ts` (a `.mts` file for
 top-level `await`). Import cm6 as `"@codemirror/view"` and `"@codemirror/state"`, helpers as `"@harness/lib"`
 (`tools/cm6/oracle-lib.ts`). A probe that needs a document runs in the page with
-`npx tsx --tsconfig .harness/view/tsconfig.json tools/cm6/page_probe.ts <probe file> [linux|mac|windows]` (its header
+`npx tsx --tsconfig .harness/view/tsconfig.json tools/cm6/page_probe.ts <probe file> [<platform>]` (its header
 says what a page probe is; the platforms the runner sets: `tools/cm6/browser.ts`, its header); write no runner of your
 own. The page runs a fake clock (`tools/cm6/browser.ts`, `CLOCK`): a probe that waits on real time uses
 `__ferrumClock.real.setTimeout`. Keep probes and working files in the directory the
