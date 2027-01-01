@@ -3314,12 +3314,13 @@ The consultant, in part (c) of the end-of-stage review (kind `coherence`), on `d
 5. *The errors of §1.6 cover the eight later rows of `raw/throws.jsonl`.* Taken as the last eight of the file, five repeat a case the section had, and one, the panic of a function the application gave, is added. Two do not happen in Ferrum: the walk past an old drawing, and a composition step counted on the text before `set_state`. In the outputs under the patch of the nine fixtures read, neither message occurs. The count is out of the sentence, since it dates with each row.
 6. *The 47 implicit throws of `ferrum-state` are 49 rows.* The two left out are `change.ts:416` and `:563`, which the same paragraph treats at its end. Nothing was undecided.
 7. *The unit table has today's counts*: `input` 2,206 fixtures against 1,671, `heights` 68 and 68 ops. The three tests added to `design.md` §11.2 after the plan was written have a place, with U6's checks.
+8. *Whether the decisions reached the design was sampled here.* No reader had compared the bodies of this file's S5 entries with what they bind. Of the 38 entries whose binding text names the design I took 28 from S5 calls 5 to 18, without those on panics, and drew six (seed 20270101: calls 8 (1), 12 (2) and 18 (2), and between calls 17 and 18 the entries on the platform's copy, (7) and (8)), and read each decision against the sections, rows and register lines it names. None differs. Six say that the error is not common, not that there is none; the reading of the design by sets, before code is written from it, stays the check.
 
 **Alternatives.** *Keep the runs ordered in the plan, as history.* Lost: git holds them, and an implementer's card would be written from a file ten times its use. *Move the browser's properties to the runner's header.* Lost: they are what the crate's evidence needs of the runner, and the next crate's plan reads them as such.
 
-**Confidence.** High.
+**Confidence.** High; medium on point 8.
 
-**Reopens.** A later stage that needs a passage of the closed section and has to find it in git twice.
+**Reopens.** A set's reading that finds a decision of S5 the design does not hold. A later stage that needs a passage of the closed section and has to find it in git twice.
 
 **Binding text.** `docs/parity/ferrum-view/plan.md`; `docs/parity/ferrum-view/design.md` §1, §2, §3, §4.7, §5.6, §9.4, §11.1; `raw/improvements.jsonl` of both crates; `docs/parity/ferrum-view/cards/`; `docs/parity/ferrum-state/design.md` §3, §5, §9, §10; `docs/parity/ferrum-state/plan.md`; `docs/parity/ferrum-state/conformance.md` (one pointer).
 
