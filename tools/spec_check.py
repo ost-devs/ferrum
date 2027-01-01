@@ -537,6 +537,10 @@ def main():
     def opt(name): p = os.path.join(base, "raw", name); return rows(p) if os.path.exists(p) else []
     import chunk_checks as cc
     rawd = os.path.join(base, "raw")
+    # before anything that takes time: `kept` refuses a range that holds no branch entry, and only the coverage part read it
+    fn = {(r["file"], r["line"], r["symbol"]): r for r in opt("functions.jsonl")}
+    for r in opt("units.jsonl"):
+        if r.get("kept"): cc.kept(fn[r["file"], r["line"], r["symbol"]], r["kept"])
     # after tools/spec_join.py the chunks' rows are in the joined files with their `chunk`, read per chunk as before
     def base_rows(kind): return [r for r in opt(f"{kind}.jsonl") if "chunk" not in r]
     beh = base_rows("behaviors")
