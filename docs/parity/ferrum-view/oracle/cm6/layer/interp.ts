@@ -4,7 +4,7 @@
 // (scrollPastEnd). Every fixture of docs/parity/ferrum-view/fixtures/layer.jsonl stores the `input` this module ran;
 // `run(input)` returns the output written beside it ({"ok": value} or {"error": {name, message}}). The chunk runs in
 // the page of tools/cm6/browser.ts (oracle/cm6/order.json `engines`); the generators are
-// docs/parity/ferrum-view/oracle/cm6/layer/gen.ts, gen-s4.ts, gen-fix.ts, gen-mut.ts, gen-fix-s2.ts and gen-combo.ts
+// docs/parity/ferrum-view/oracle/cm6/layer/gen.ts, gen-s4.ts, gen-fix.ts, gen-mut.ts, gen-fix-s2.ts, gen-combo.ts and gen-fix-2.ts
 // (run in that order, oracle/cm6/order.json), and they only build inputs.
 //
 // An input is a program or a bare expression of the language of tools/cm6/program.ts (its header: steps, variables,
@@ -189,6 +189,11 @@
 //                                   update(dom, old) appends ["update", "KC", id, old's id or null when old is null or
 //                                   undefined, dom's data-el or, when it has none, its className], sets dom's
 //                                   textContent to id and returns true: it reads nothing else of old] {api, callbacks}
+// Ops of the run "what the design's readers found" (docs/parity/ferrum-view/oracle/cm6/layer/gen-fix-2.ts)
+//   marker.client with cls "KE"     [a client LayerMarker of a fifth class whose eq returns the argument `eq` whatever it
+//                                   is given: eq(o) appends ["eq", id, o.id, o === this]; update(dom, old) appends
+//                                   ["update", id, old.id, old === this, dom's data-el] and returns `upd`, and with upd
+//                                   null the marker has no update method; draw() as KA's] {api, callbacks}
 //   view.layerKidRects {view: expr, cls}   [for each child element of the view's layer element of class cls, the
 //                                   {left, right, top, bottom} of its getBoundingClientRect()] {api}
 // Ops of the combinations run (docs/parity/ferrum-view/oracle/cm6/layer/gen-combo.ts; Q188: decorations that follow
@@ -240,6 +245,14 @@ class KC implements LayerMarker {
     dom.textContent = String(this.id)
     return true
   }
+}
+class KE implements LayerMarker {
+  update?: (dom: HTMLElement, old: any) => boolean
+  constructor(readonly id: any, readonly same: boolean, upd: boolean | null, readonly rec: Rec) {
+    if (upd !== null) this.update = (dom, old) => { rec.calls.push(["update", id, old.id, old === this, dom.dataset.el ?? null]); return upd }
+  }
+  eq(o: any) { this.rec.calls.push(["eq", this.id, o.id, o === this]); return this.same }
+  draw() { return drawClient(this.rec, "KE", this.id) }
 }
 class KN implements LayerMarker {
   constructor(readonly id: any, readonly rec: Rec) {}
@@ -303,6 +316,7 @@ o("marker.client", ["api", "callbacks"], (a, p) => {
   if (a.cls == "KB") return new KB(a.id, rec)
   if (a.cls == "KN") return new KN(a.id, rec)
   if (a.cls == "KC") return new KC(a.id, rec)
+  if (a.cls == "KE") return new KE(a.id, a.eq, a.upd, rec)
   throw new Error("marker.client: unknown class " + a.cls)
 })
 o("layer.config", ["api", "callbacks", "internal"], (a, p) => {

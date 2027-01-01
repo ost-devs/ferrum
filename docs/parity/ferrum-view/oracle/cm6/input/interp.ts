@@ -617,8 +617,19 @@
 //                                   no `type` (Safari before 14: domobserver.ts:162, :457)
 // Additions to ops above: event.fire takes target "window"; ext.dispatchOn takes changes (from, to?, insert? as
 //   view.dispatch reads them (pos)), which its transaction then holds beside the user event.
+//
+// What the design's readers found (docs/parity/ferrum-view/oracle/cm6/input/gen-fix-9.ts; the card's section "what the
+// design's readers found", items 2 to 5).
+//   ext.fieldPanel {}               [showPanel.of(c)] {api}: a panel at the bottom whose dom is a <div> holding an
+//                                   <input class="in-panel">
+//   page.focusSelector {selector}   [undefined] focuses the page's first element matching selector {harness}
+//   page.fieldValue {selector}      [the value of the first field matching selector] {harness}
+//   page.styleRule {css}            [undefined] appends a <style> holding css to the page's head: the page is laid out
+//                                   anew with no DOM change inside the editor {harness}
+//   ext.phrases {phrases}           [EditorState.phrases.of(phrases)] {api}
+// Additions to ops above: ext.widgets takes field (true: the widget's <span> also holds an <input class="in-<name>">).
 import {EditorView, ViewPlugin, Decoration, WidgetType, keymap, dropCursor, rectangularSelection, crosshairCursor, lineNumbers,
-  gutter, placeholder, highlightSpecialChars} from "@codemirror/view"
+  gutter, placeholder, highlightSpecialChars, showPanel} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, StateField, Transaction, RangeSet, ChangeSet, Text} from "@codemirror/state"
 import {Language, Program, markRead} from "@harness/program"
 import {browserOps} from "@harness/page"
@@ -1048,11 +1059,12 @@ o("ext.style", ["api", "callbacks"], (a, p) => {
 })
 o("ext.atomic", ["api"], a => { markRead(a.ranges); const set = RangeSet.of(a.ranges.map(([f, t]: number[]) => Decoration.mark({}).range(f, t))); return EditorView.atomicRanges.of(() => set) })
 class ProbeWidget extends WidgetType {
-  constructor(readonly name: string, readonly ignore: string, readonly hidden: boolean, readonly drag: boolean, readonly shadow = false) { super() }
+  constructor(readonly name: string, readonly ignore: string, readonly hidden: boolean, readonly drag: boolean, readonly shadow = false, readonly field = false) { super() }
   eq(o: ProbeWidget) { return o.name == this.name }
   toDOM() {
     const s = document.createElement("span"); s.textContent = "[" + this.name + "]"; s.className = "w-" + this.name; if (this.drag) s.draggable = true
     if (this.shadow) { const b = document.createElement("b"); b.className = "in-shadow"; b.textContent = this.name; s.attachShadow({mode: "open"}).appendChild(b) }
+    if (this.field) { const i = document.createElement("input"); i.className = "in-" + this.name; s.appendChild(i) }
     return s
   }
   ignoreEvent(e: Event) { return this.ignore == "all" ? true : this.ignore == "none" ? false : this.ignore == "notX" ? e.type != "x" : (() => { throw new Error("widget: ignore " + this.ignore) })() }
@@ -1067,7 +1079,7 @@ class PlainWidget extends WidgetType {
 o("ext.widgets", ["api"], a => {
   markRead(a.specs)
   return EditorView.decorations.of(RangeSet.of(a.specs.map((s: any) => {
-    const widget = s.ignore == "inherit" ? new PlainWidget(s.name) : new ProbeWidget(s.name, s.ignore, !!s.hidden, !!s.draggable, !!s.shadow)
+    const widget = s.ignore == "inherit" ? new PlainWidget(s.name) : new ProbeWidget(s.name, s.ignore, !!s.hidden, !!s.draggable, !!s.shadow, !!s.field)
     return "to" in s ? Decoration.replace({widget}).range(s.from, s.to) : Decoration.widget({widget, side: 1}).range(s.from)
   })))
 })
@@ -1438,3 +1450,14 @@ o("page.matchMedia", ["harness"], a => {
   }
   return undefined
 })
+
+// What the design's readers found (gen-fix-9.ts)
+o("ext.fieldPanel", ["api"], () => showPanel.of(() => {
+  const dom = document.createElement("div"), i = document.createElement("input")
+  i.className = "in-panel"; dom.appendChild(i)
+  return {dom}
+}))
+o("page.focusSelector", ["harness"], a => { (document.querySelector(a.selector) as HTMLElement).focus(); return undefined })
+o("page.fieldValue", ["harness"], a => (document.querySelector(a.selector) as HTMLInputElement).value)
+o("page.styleRule", ["harness"], a => { const s = document.createElement("style"); s.textContent = a.css; document.head.appendChild(s); return undefined })
+o("ext.phrases", ["api"], a => { markRead(a.phrases); return EditorState.phrases.of(a.phrases) })

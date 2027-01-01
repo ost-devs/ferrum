@@ -206,7 +206,7 @@
 //   view.measure {view: expr}       [view.measure(); undefined] {internal}
 //   view.requestMeasure {view: expr, request?: expr}   [view.requestMeasure() or view.requestMeasure(request);
 //                                   undefined] {api}
-//   view.coordsAtPos {view: expr, pos}   [{left, right, top, bottom} of view.coordsAtPos(pos), or null] pos (pos) {api}
+//   view.coordsAtPos {view: expr, pos: arg}   [{left, right, top, bottom} of view.coordsAtPos(pos), or null] pos (pos) {api}
 //   view.lineBlockAt {view: expr, pos: arg}   [{from, top} of view.lineBlockAt(pos)] pos (pos), from (pos) {api}
 //   view.lineBlockAtHeight {view: expr, height: arg}   [{from, top} of view.lineBlockAtHeight(height)] from (pos) {api}
 //   view.scrollTo {view: expr, top?: arg, left?: arg}   [undefined] sets view.scrollDOM.scrollTop and scrollLeft {api}
@@ -388,6 +388,20 @@
 //                                   replaces take a third member, [from (pos), to (pos), text]: Decoration.replace({widget})
 //                                   with an inline widget of that kind holding text (no widget when the member is
 //                                   absent, as before)
+// Added by the run "what the design's readers found" (gen-fix-3.ts)
+//   failure.make {}                 [a switch {left: 0}: how many calls of the functions built on it still throw] {harness}
+//   failure.arm {of: expr, times}   [undefined] sets left to the number times, or to every call from now on ("always")
+//                                   {harness}
+//   ext.failing {of: expr, at}      [an extension whose function throws new Error("boom " + at) while the switch `of` has
+//                                   calls left, taking one from it each time] {api, callbacks}. at "decorations":
+//                                   EditorView.decorations.of(f), f(view) giving Decoration.none when it does not throw;
+//                                   at "estimatedHeight": a StateField provided to EditorView.decorations whose value is
+//                                   a block widget (side -1) at 0, made anew by each transaction that changes the
+//                                   document and equal to no other (eq gives false), a <div> of 20 px whose
+//                                   estimatedHeight is a getter: the function, giving 20
+//   view.drawnLines {view: expr}    [the textContent of each .cm-line element of view.contentDOM, in order: the text
+//                                   drawn, whatever the state's] {api}
+//   view.coordsAtPos takes its pos as an arg (an <expr> or data)
 import {EditorView, ViewPlugin, ViewUpdate, Decoration, WidgetType, logException, __test} from "@codemirror/view"
 import {EditorState, EditorSelection, Compartment, Prec, StateEffect, StateField, ChangeSet, Facet, Transaction, Text} from "@codemirror/state"
 import {flattenRect, scrollRectIntoView} from "../../../../../../.harness/view/cm6/view/src/dom"
@@ -730,7 +744,7 @@ o("view.plugin", ["api"], (a, p) => { const v = p.ev(a.view).plugin(p.ev(a.plugi
 o("view.pluginValue", ["api", "identity"], (a, p) => p.ev(a.view).plugin(p.ev(a.plugin)))
 o("view.measure", ["internal"], (a, p) => { (p.ev(a.view) as any).measure(); return undefined })
 o("view.requestMeasure", ["api"], (a, p) => { const v = p.ev(a.view); if ("request" in a) v.requestMeasure(p.ev(a.request)); else v.requestMeasure(); return undefined })
-o("view.coordsAtPos", ["api"], (a, p) => rect(p.ev(a.view).coordsAtPos(a.pos)))
+o("view.coordsAtPos", ["api"], (a, p) => rect(p.ev(a.view).coordsAtPos(A(p, a.pos))))
 o("view.lineBlockAt", ["api"], (a, p) => { const b = p.ev(a.view).lineBlockAt(A(p, a.pos)); return {from: b.from, top: b.top} })
 o("view.lineBlockAtHeight", ["api"], (a, p) => { const b = p.ev(a.view).lineBlockAtHeight(A(p, a.height)); return {from: b.from, top: b.top} })
 o("view.scrollTo", ["api"], (a, p) => {
@@ -961,5 +975,25 @@ o("ext.decoField", ["api"], a => {
 o("ext.lineSeparator", ["api"], a => EditorState.lineSeparator.of(a.sep))
 o("ext.allowMultiple", ["api"], () => EditorState.allowMultipleSelections.of(true))
 o("selection.make", ["api"], a => EditorSelection.create(a.ranges.map(([x, y]: number[]) => EditorSelection.range(x, y)), a.main ?? 0))
+
+// Added by the run "what the design's readers found" (gen-fix-3.ts)
+o("failure.make", ["harness"], () => ({left: 0}))
+o("failure.arm", ["harness"], (a, p) => { p.ev(a.of).left = a.times == "always" ? Infinity : a.times; return undefined })
+/** The block widget of ext.failing: its estimate is a call of the function that may throw. */
+class FailingW extends WidgetType {
+  constructor(readonly call: () => void) { super() }
+  eq() { return false }
+  toDOM() { const d = document.createElement("div"); d.style.height = "20px"; return d }
+  get estimatedHeight() { this.call(); return 20 }
+}
+o("ext.failing", ["api", "callbacks"], (a, p) => {
+  const sw = p.ev(a.of), at = a.at
+  const call = () => { if (sw.left > 0) { sw.left--; throw new Error("boom " + at) } }
+  if (at == "decorations") return EditorView.decorations.of(() => { call(); return Decoration.none })
+  if (at != "estimatedHeight") throw new Error("ext.failing: at " + at)
+  const make = () => Decoration.set(Decoration.widget({widget: new FailingW(call), block: true, side: -1}).range(0))
+  return StateField.define<any>({create: make, update: (v, tr) => tr.docChanged ? make() : v, provide: f => EditorView.decorations.from(f)})
+})
+o("view.drawnLines", ["api"], (a, p) => Array.from((p.ev(a.view) as EditorView).contentDOM.querySelectorAll(".cm-line"), e => e.textContent))
 
 export const run = lang.run

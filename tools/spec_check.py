@@ -10,7 +10,8 @@ Every path a comment of a chunk's oracle files names (under docs/ from the repos
 or oracle/ path from the crate's directory) must exist: a header naming a file a join or a move removed fails.
 
 With --chunk, for a crate whose S1 wrote raw/functions.jsonl, it also runs the skeleton join and the text classes of
-tools/chunk_checks.py on each chunk named (with --no-run, the join alone).
+tools/chunk_checks.py on each chunk named (with --no-run, the join alone). Without --chunk, it runs the skeleton join
+and its checks of ids, rows and contracts on every chunk that has behaviors, before anything that takes time.
 
 Without --no-run it also re-runs every generator, in a scratch copy under .scratch/spec-check/ so that no
 tracked file changes, compares each regenerated fixtures/<chunk>.jsonl with the committed one byte for byte, and
@@ -551,6 +552,11 @@ def main():
     tests = [filled.pop(t["id"], t) for t in opt("tests.jsonl")] + list(filled.values())
     specified = set(chunks) & set(cc.chunks_of(rawd, "behaviors"))
     per_chunk = bool(specified) and not base_rows("behaviors")
+    # the whole check holds each chunk to what --chunk does, less the text classes (a chunk's run replays for them): a
+    # unit that comes back in one chunk's scope changes what another chunk's contracts row may name in its `via`
+    if not only and os.path.exists(os.path.join(rawd, "functions.jsonl")):
+        for c in chunks:
+            if c in specified: bad += cc.check(crate, c, text=False)
     # with per-chunk files, a chunk whose (b) run has not written its fixtures yet has none, unless --chunk names it
     fx = {c: rows(os.path.join(base, "fixtures", c + ".jsonl")) if not per_chunk or (only and c in only)
           or os.path.exists(os.path.join(base, "fixtures", c + ".jsonl")) else [] for c in chunks}

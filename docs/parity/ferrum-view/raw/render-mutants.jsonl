@@ -909,3 +909,7 @@
 {"id": 909, "file": "mirrors/cm6/view/src/tile.ts", "line": 570, "kind": "&&", "symbol": "TilePointer.advance", "entry": 498, "op": "R", "outcome": "killed", "fixture": "F0117", "reached": 319, "ms": 1065}
 {"id": 910, "file": "mirrors/cm6/view/src/tile.ts", "line": 580, "kind": "?:", "symbol": "TilePointer.root", "entry": 499, "op": "T", "outcome": "killed", "fixture": "F0041", "reached": 861, "ms": 1117}
 {"id": 911, "file": "mirrors/cm6/view/src/tile.ts", "line": 580, "kind": "?:", "symbol": "TilePointer.root", "entry": 499, "op": "F", "outcome": "killed", "fixture": "F0118", "reached": 861, "ms": 7764}
+{"id": 1055, "file": "mirrors/cm6/view/src/buildtile.ts", "line": 239, "kind": "if", "symbol": "TileBuilder.flushBuffer", "entry": 80, "op": "T", "outcome": "killed", "fixture": "F0041", "reached": 1556, "ms": 526}
+{"id": 1056, "file": "mirrors/cm6/view/src/buildtile.ts", "line": 239, "kind": "if", "symbol": "TileBuilder.flushBuffer", "entry": 80, "op": "F", "outcome": "killed", "fixture": "F0497", "reached": 1556, "ms": 55587}
+{"id": 1057, "file": "mirrors/cm6/view/src/buildtile.ts", "line": 239, "kind": "&&", "symbol": "TileBuilder.flushBuffer", "entry": 81, "op": "L", "outcome": "killed", "fixture": "F0495", "reached": 1556, "ms": 61315}
+{"id": 1058, "file": "mirrors/cm6/view/src/buildtile.ts", "line": 239, "kind": "&&", "symbol": "TileBuilder.flushBuffer", "entry": 81, "op": "R", "outcome": "killed", "fixture": "F0041", "reached": 1556, "ms": 487}

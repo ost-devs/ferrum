@@ -1,6 +1,6 @@
 # spec-auditor card: ferrum-view, S5's runs ordered (@codemirror/view 6.44.3, mirror commit a257380)
 
-Your assignment is the section *What the design's readers found*, ordered by S5 call 18 (`docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
+Your assignment is the section your session names (no run is ordered now; those of S5 are ordered in `docs/parity/ferrum-view/plan.md`, "S5: the calls", its paragraph "Runs ordered"). The section "Fixtures"
 and the section "Rows" hold what you write. Everything you need is here; `docs/workflow/specification.md` §5, §6 and §8
 is the method behind it, for when this card is not enough.
 
@@ -13,48 +13,6 @@ tools/cm6/page_probe.ts <probe file> [linux|mac|windows]` (its header says what 
 Your working files go in the directory the session names to you at your start (`.scratch/spec-auditor/<your id>/`).
 Every probe behind a value you record is committed under `docs/parity/ferrum-view/oracle/cm6/<chunk>/`, never only in
 that directory. No commit: the orchestrator merges.
-
-## what the design's readers found: input, view, layer, render
-
-<!-- refs:planned docs/parity/ferrum-view/oracle/cm6/input/gen-fix-9.ts docs/parity/ferrum-view/oracle/cm6/view/gen-fix-3.ts docs/parity/ferrum-view/oracle/cm6/layer/gen-fix-2.ts docs/parity/ferrum-view/oracle/cm6/render/gen-fix-4.ts docs/parity/ferrum-view/raw/input-questions.jsonl docs/parity/ferrum-view/raw/view-questions.jsonl docs/parity/ferrum-view/raw/layer-questions.jsonl docs/parity/ferrum-view/raw/render-questions.jsonl -->
-
-**Redoes:** none
-
-**Write:** `docs/parity/ferrum-view/raw/behaviors.jsonl`, `docs/parity/ferrum-view/raw/positions.jsonl`, `docs/parity/ferrum-view/raw/throws.jsonl`, `docs/parity/ferrum-view/raw/units.jsonl` (`logic` of the units the items name), and for `<c>` each of `input`, `view`, `layer` and `render`: `docs/parity/ferrum-view/raw/<c>-skeleton.jsonl`, `docs/parity/ferrum-view/raw/<c>-mutants.jsonl`, `docs/parity/ferrum-view/fixtures/<c>.jsonl`, `docs/parity/ferrum-view/oracle/cm6/<c>/` and the line `<c>` of `docs/parity/ferrum-view/oracle/cm6/order.json`.
-
-**What it is for.** A reading of 40 units of the design against cm6 found eight that were wrong or stopped short, and the consultant has decided each (`docs/decisions/ferrum-view.md` "2026-12-31 · S5 call 18 (1)" and "(3)"). In five of them the person editing
-could lose text, the keyboard or a selection. What cm6 does in these cases stands only in programs of a scratch directory: no fixture holds it, so a Ferrum that gets it wrong passes every check. This run records it. Every output is **cm6's own**, as the pinned cm6
-runs it, also where Ferrum will do better on purpose: the comparison with the decided result is made apart, from your fixtures, by the orchestrator. The behavior of each case states what cm6 does.
-
-The verifier's programs are a start, in `.scratch/design-facts/`: `p01.ts` (item 1), `p04.ts` (2), `p05.mts` (3), `p07.mts` (4), `p11.ts` (6). They are page probes; write the cases in the chunks' own words.
-
-1. **`view`: a function of the application that throws while the editor is brought up to date** (items `view.cm6.014`, `EditorView.update`, and `view.cm6.015`, `EditorView.setState`). Two kinds of function: a decoration function, and one more that `docs/parity/ferrum-view/design.md` §1.3 names. Each throws once: while an
-   update makes the document longer, while one makes it shorter, while one replaces it; while `setState` gives a longer, a shorter and an equal document. After the throw, in this order: a change at the document's end, a frame, a question about the layout, a change of the whole document; each step is read with the state's text and the
-   drawn text, and with what it throws. Then one function that throws at every call, with two changes after it.
-2. **`input`: a press that takes the keyboard from a field of the editor** (`view.cm6.064`). A primary press on the text of a view that is not editable, while a field of one of its panels holds the focus, and while a field inside a widget does: the active element before and after, and the transactions. `view.handlers.mousedown.B7` says the
-   focus is taken from what holds it "outside the editor", which holds for neither: its text follows cm6, with `corrected`.
-3. **`input`, `android`: another state given while a word is being composed** (`view.cm6.055`). A composition of at least two steps between which `setState` gives a shorter document, an equal one and a longer one, and one between which an update changes `phrases`. Each is read as sections R, U, D and C of
-   `docs/parity/ferrum-view/oracle/cm6/input/gen-fix-6.ts` read theirs (its header: the context by `ec.read`, the state's selection, the calls made on the EditContext, each update), with the document's text and what each step throws.
-4. **`input`, `android` and `linux`: a spelling correction** (`view.cm6.055`; `mirrors/cm6/view/src/input.ts:965-975`). A `beforeinput` of type `insertReplacementText`: in a read-only state; with an empty text; in a view that is not editable; while a composition runs (`android`). On each platform, the document after it and whether the event's default was prevented.
-5. **`input`: the measure asked for when nothing was found changed** (`mirrors/cm6/view/src/domobserver.ts:412-413`, `DOMObserver.flush`, the lines its row of `raw/units.jsonl` names in `kept`; `docs/parity/ferrum-view/design.md` §3.5, "A measure after an event"). At a press, at a paste and at a key, whether a measure runs at the next
-   frame, seen by something that only a measure changes: a line whose height the program changed behind the view's back. Beside each, the same change with no event. A behavior states the rule and a skeleton line names it.
-6. **`layer`: one marker object whose `eq` is false, given twice** (`view.sameMarker.B1`, `view.LayerView.draw.B1`; `mirrors/cm6/view/src/layer.ts:216`): read with the calls of `eq`, `update` and `draw` the marker received.
-7. **`render`: where a widget buffer goes at the end of a run** (`mirrors/cm6/view/src/buildtile.ts:239-240`, `TileBuilder.flushBuffer`, `kept`). Its mutants, each killed or with its `equivalent`. And the sentence of `view.TileBuilder.addInlineWidget.render.B1` that calls the buffers "not ported": the core keeps them as leaves of no length,
-   and what is not ported is their element (the reasons in `raw/units.jsonl`); the text says so, with `corrected`.
-8. **The mutants no committed row holds**: `python3 tools/spec_mutants.py ferrum-view <c> --ids new --write` for `input` and `render`, whose units have new `kept` lines, and a row of the four chunks at a line your fixtures reach for the first time (`reached` 0 in `raw/<c>-mutants.jsonl`) run again with `--ids <ids> --write`. Each is killed
-   or has its `equivalent`: the reason both sides give one result, which names the situation it assumes and cites a run of the mutant in each of these that lies outside it, or says why the entry is not reached there: after a reconfigure, after the whole state is replaced, after the object is destroyed, with a second instance or source of
-   the same extension, with several selection ranges, on a value changed since the last measure.
-
-The generators are new files, each last on its chunk's line of `order.json`: `docs/parity/ferrum-view/oracle/cm6/input/gen-fix-9.ts` (ids from `F2173`), `docs/parity/ferrum-view/oracle/cm6/view/gen-fix-3.ts` (from `F0622`), `docs/parity/ferrum-view/oracle/cm6/layer/gen-fix-2.ts` (from `F0520`), and, if a mutant of item 7 needs a case,
-`docs/parity/ferrum-view/oracle/cm6/render/gen-fix-4.ts` (from `F1678`). A new behavior takes the next number of its item. An op you add gets no row in `raw/replay.jsonl`: name it in your report with what it does; it is the consultant's.
-
-Settle the items in this order, and finish one (fixtures, behavior, rows) before the next. Trial a case with `DRY=1` in your generator, as `gen-fix-6.ts` does, before you write it. A program that leaves a finger or a mouse button down no longer reaches the next one (`tools/cm6/browser.ts`), and a program that fails on purpose still ends with its own release.
-
-**Before you report**, each passing: for each of the four chunks `python3 tools/spec_mutants.py ferrum-view <c> --check` and `python3 tools/spec_check.py ferrum-view --chunk <c>`. A command that may pass ten minutes runs in the background, one browser run at a time; no other run uses the browser beside you.
-
-**Questions** go in a new file of the chunk, `docs/parity/ferrum-view/raw/<c>-questions.jsonl` (ids from `input-q51`, `view-q18`, `layer-q14`, `render-q39`).
-
-**Final report:** for each item the behaviors and fixtures and what cm6 does in each case; where cm6 does something else than the decision entry says it does; the ops added; the texts corrected; the mutants' outcomes; the questions; then the two lines of `CLAUDE.md` "Reporting from a card".
 
 ## Rows: the forms every run writes
 
