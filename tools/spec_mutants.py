@@ -207,7 +207,8 @@ def standing(crate, chunk, raw, salts):
 
 def main():
     a = sys.argv[1:]
-    if len(a) < 2 or a[0] in ("-h", "--help"): print(__doc__); sys.exit(0 if a and a[0] in ("-h", "--help") else 2)
+    help = "-h" in a or "--help" in a   # anywhere: `<crate> <chunk> --help` ran every mutant and wrote over the committed rows
+    if len(a) < 2 or help: print(__doc__); sys.exit(0 if help else 2)
     crate, chunk = a[0], a[1]
     opt = lambda k: a[a.index(k) + 1] if k in a else None
     raw = os.path.abspath(opt("--raw")) if opt("--raw") else os.path.join(ROOT, "docs", "parity", crate, "raw")
